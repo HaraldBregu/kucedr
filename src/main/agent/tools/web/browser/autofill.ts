@@ -1,5 +1,6 @@
 import { matchLogins } from '../../../../browser/passwords';
 import { fillLogin } from '../../../../browser/fill';
+import { forgetFormValue, formValues } from '../../../../browser/forms';
 import { randomBytes } from 'node:crypto';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { CAPTURE_PREFIX } from './capture';
