@@ -6,6 +6,7 @@ import { DEFAULT_WORKSPACE, DEFAULT_WORKSPACE_NAME } from '../../shared/workspac
 import { workspaceImages } from './images';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
+import { workspaceRoute } from './route';
 
 export function listWorkspaces(): WorkspaceInfo[] {
 	return [
