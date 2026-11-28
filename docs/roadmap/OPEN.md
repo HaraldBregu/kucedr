@@ -142,7 +142,6 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 23.7 | [Agent signs in with a saved login](BROWSER.md) | All; waits on an open decision | M |
 | 23.8 | [Carry over the old agent profile](BROWSER.md) | All; waits on an open decision | S |
 | 23.11 | [Addresses and contact details](BROWSER.md) | All | M |
-| 23.12 | [Form history](BROWSER.md) | All | S |
 | 23.13 | [Secure password store](BROWSER.md) | The optional primary password | M |
 | 23.14 | [Password manager in Settings](BROWSER.md) | Add by hand, reveal, copy, export, "last used", undo | S–M |
 | 23.15 | [Bookmarks in Settings](BROWSER.md) | Folders, moving, multi-select, undo | M |
