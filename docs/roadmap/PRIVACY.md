@@ -36,8 +36,9 @@ storage, plus configured cloud backup. It also reports total and per-area storag
 log cleanup, and session, memory and knowledge controls. It can export sessions, persistent memory
 and the local knowledge index together as a readable JSON archive; remote knowledge data is
 excluded. Per-scope export and purge remain available. The combined export does not include
-provider settings or other app configuration. A complete inventory of media, plugin and tool
-traffic, plus configurable chat retention, remains open.
+provider settings or other app configuration. Since 2026-11-28 the recipients also include media
+and voice model providers and remote tool server hosts, and chats can be deleted after a chosen
+period. Plugin traffic remains open: plugin manifests declare no network hosts to list.
 
 ## Plain files left (1.3)
 
