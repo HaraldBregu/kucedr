@@ -45,6 +45,8 @@ const WorkspaceDetailsPage: React.FC = () => {
 
 	const personal = workspace.id === DEFAULT_WORKSPACE;
 	const title = personal ? t('spaces.personal') : workspace.name;
+	const routeLabel = (route: BrowserRoute): string =>
+		route === 'direct' ? t('settings.workspaces.routeDirect') : t(`browserPane.routes.${route}.label`);
 	const attempt = (action: Promise<unknown>): Promise<boolean> => {
 		setError('');
 		return action.then(
