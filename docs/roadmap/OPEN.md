@@ -95,7 +95,6 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 14.1 | [Sound back end](TERMINAL.md) | The remainder | M |
 | 14.2 | [Terminal panel](TERMINAL.md) | All | M |
 | 14.3 | [Tabs and essentials](TERMINAL.md) | All | M |
-| 14.4 | [Clean environment](TERMINAL.md) | All | S |
 | 14.5 | [Terminal and chat](TERMINAL.md) | All | M |
 | 14.6 | [Agent commands visible](TERMINAL.md) | All | M |
 | 14.7 | [Checks](TERMINAL.md) | All | S |
