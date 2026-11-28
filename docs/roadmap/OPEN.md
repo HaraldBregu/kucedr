@@ -1,8 +1,8 @@
 # Open items
 
-Part of the [Roadmap](README.md). Written 2026-11-28 from the status text of each area file, not
-re-checked against the code. An item leaves this list when its area file marks it built; the area
-file is the source of truth.
+Part of the [Roadmap](README.md). Written 2026-11-28 from the status text of each area file, and
+every row re-checked against the code the same day. An item leaves this list when its area file
+marks it built; the area file is the source of truth.
 
 Size: **S** a few days, **M** one to two weeks, **L** more than that or dependent on an outside
 decision.
