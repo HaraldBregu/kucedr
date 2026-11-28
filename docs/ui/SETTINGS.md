@@ -264,8 +264,8 @@ required. Filesystem policy should:
 - Detail routes should show a useful missing-item state or return to their parent when an ID is not
   valid.
 - The current router has no dedicated Image, Video, or Audio studio pages; media model selection lives in Agent settings, and agent-generated output is saved to the Workspace by default. Files imported into Library are browsed there.
-- Data-control **Purge** does not show a renderer confirmation dialog; it immediately performs the
-  backend preview-token and purge sequence.
+- Data-control **Purge** asks first with a native confirmation from the main process
+  (`src/main/ipc/data.ts`), after the backend preview token; Cancel is the default.
 - Permissions **Reset** is immediate. Managed app deletion requests native confirmation.
 - Ordinary Settings links do not close the mobile sidebar sheet after navigation; **Return to
   Home** does.
