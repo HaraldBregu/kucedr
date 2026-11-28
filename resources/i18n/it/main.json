@@ -2910,6 +2910,7 @@
 		},
 		"routeTab": "Scheda {{route}}",
 		"newRouted": "Nuova scheda privata, Tor o proxy",
+		"newDirect": "Nuova scheda diretta",
 		"newPrivate": "Nuova scheda privata",
 		"newTor": "Nuova scheda Tor",
 		"newProxy": "Nuova scheda proxy",
