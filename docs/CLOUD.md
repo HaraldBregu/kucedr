@@ -48,7 +48,7 @@ Storage backup is an incremental upload plus an explicit restore, not bidirectio
 synchronization. Backup overwrites matching remote objects and retains other remote objects.
 Restore atomically replaces matching local files and retains other local files.
 
-When Version history sync is enabled, the manual backup action instead snapshots edits to
+Once Version history sync is wired in (not yet, see above), the manual backup action would instead snapshot edits to
 `~/.kucedr/storage/blobs/`, queues them in SQLite, publishes immutable S3 content with Supabase
 version ancestry, and catches up from the change feed. The fetch action verifies remote versions
 and creates only missing working files; it does not overwrite existing local work. The legacy
