@@ -80,7 +80,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 13.4 | [Command and plugin limits](SHIELD.md) | Plugin scripts, local connector servers, the plugin `network:` permission (commands are built, 21.10) | M |
 | 13.6 | [Browsing hygiene](SHIELD.md) | HTTPS first (left out by decision: the http fallback broke pages on Electron 44) | S |
 | 13.8 | [Network view](SHIELD.md) | All | M |
-| 13.9 | [Local-only switch](SHIELD.md) | All | M |
+| 13.9 | [Local-only switch](SHIELD.md) | A dedicated switch and a "model provider only" mode (Privacy Mode with no proxy already blocks everything but loopback) | M |
 | 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
 
