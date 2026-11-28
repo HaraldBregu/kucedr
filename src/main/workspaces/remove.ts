@@ -9,6 +9,7 @@ import { workspaceImages } from './images';
 import { openedWorkspaces } from './opened';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
+import { setWorkspaceRoute } from './route';
 import { withinWorkspace } from './within';
 import { writeWorkspaces } from './write';
 
