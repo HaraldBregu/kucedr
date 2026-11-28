@@ -4,6 +4,9 @@ import type { LoggerService } from '../shared';
 type ShellEnvironmentReader = (shell?: string) => Promise<Readonly<Record<string, string>>>;
 
 const loginEnvironmentTimeout = 5000;
+// Set by Electron, Node, the dev server or the app itself, not by the user.
+const APP_INTERNAL =
+	/^(?:ELECTRON_.*|CHROME_.*|VITE_.*|KUCEDR_.*|npm_.*|NODE_OPTIONS|NODE_PATH|NODE_ENV|NODE_CHANNEL_FD|INIT_CWD|ORIGINAL_XDG_CURRENT_DESKTOP)$/i;
 
 export class EnvironmentManager {
 	private loginEnvironment?: Promise<Readonly<Record<string, string>>>;
