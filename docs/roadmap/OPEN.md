@@ -111,8 +111,8 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 19.3 | [Approvals by voice](VOICE.md) | Other side-effect tools, approval by voice | M |
-| 19.4 | [Hand off to chat](VOICE.md) | All | M |
+| 19.3 | [Approvals by voice](VOICE.md) | Ask-first defaults for side-effect tools in voice, spoken yes or no (on-screen cards work) | M |
+| 19.4 | [Hand off to chat](VOICE.md) | Voice to chat (chat to voice works) | M |
 | 20.1 | [Coding page shipped](CODING.md) | All | L |
 | 20.2 | [Same permission rules](CODING.md) | All | M |
 | 20.3 | [Terminal inside coding](CODING.md) | All | M |
