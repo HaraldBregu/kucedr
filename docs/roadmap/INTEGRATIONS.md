@@ -8,7 +8,8 @@ Connecting Google, Microsoft and other services so the agent can work with mail,
 
 Read from the docs on 2026-11-19; the setup flows were _not verified_ in the running app.
 
-- Google and Microsoft arrive as plugins, plus a Google Drive client (`src/main/drive/client.ts`).
+- Google and Microsoft are plugins installed from the online catalog (no longer bundled since
+  2026-10-25/26), plus a Google Drive client (`src/main/drive/client.ts`).
 - Each user must register their own developer app. Microsoft needs an Entra app registration and a
   tenant ([MICROSOFT.md](../MICROSOFT.md)); Google needs a client ID and secret in plugin settings.
 - The mail tools have gaps recorded in [GMAIL.md](../GMAIL.md).
