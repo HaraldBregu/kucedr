@@ -70,7 +70,6 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 10.5 | [Delete and move](WORKSPACES.md) | All | S |
 | 10.10 | [Sealed case](WORKSPACES.md) | All | M |
 | 10 | [Workspaces](WORKSPACES.md#left) | The "Left" list | — |
 | 11.4 | [Built-in Tor](TOR.md) | All | L |
