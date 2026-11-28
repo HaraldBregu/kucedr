@@ -10,7 +10,9 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
 - Setup can finish with a local model and no key (15.1).
 - Downloading models from inside the app is designed in [Plugin system](../PLUGIN_SYSTEM.md) and
   not built.
-- Knowledge search needs an embedding model; whether a local one is available is _not verified_.
+- Knowledge search needs an embedding model. The pipeline accepts a local, keyless one, but none is
+  offered: the only bundled embedding models are OpenAI's, and models discovered from a local
+  server are listed as text models only (checked 2026-11-28).
 - Home says when the machine is offline (15.4).
 - A real Ollama run (2026-11-27, `qwen3:latest`, a browser and capture task) failed: every model
   call used 4,098 input tokens, Ollama's default context, so the prompt was cut and the model never
