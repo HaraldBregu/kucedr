@@ -17,7 +17,7 @@ it('merges the macOS login-shell environment without losing inherited values', a
 	await expect(manager.get('/bin/zsh')).resolves.toMatchObject({
 		PATH: '/opt/homebrew/bin:/usr/bin',
 		NVM_DIR: '/Users/test/.nvm',
-		KUCEDR_VALUE: 'preserved',
+		EDITOR: 'preserved',
 		TERM: 'xterm-256color',
 		COLORTERM: 'truecolor',
 		TERM_PROGRAM: 'Kucedr',
