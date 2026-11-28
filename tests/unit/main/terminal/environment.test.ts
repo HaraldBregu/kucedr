@@ -10,7 +10,7 @@ it('merges the macOS login-shell environment without losing inherited values', a
 	const manager = new EnvironmentManager(
 		logger as never,
 		'darwin',
-		{ PATH: '/usr/bin', KUCEDR_VALUE: 'preserved' },
+		{ PATH: '/usr/bin', EDITOR: 'preserved' },
 		readShellEnvironment
 	);
 
