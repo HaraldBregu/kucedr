@@ -19,6 +19,10 @@ decision.
 Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12). Encrypted backup (1.5) turned out to be built
 2026-11-25, and workspace delete and move (10.5) on 2026-11-27; both checked 2026-11-28.
 
+Re-checked against the code 2026-11-28 (every open row): also already built were the ad list
+(13.1, with 13.15) and workspace skills no longer overriding trusted ones (21.2); 8.1, 8.2, 13.4,
+13.9, 15.3, 16.7, 18.5, 19.3 and 19.4 were partly built, and their rows now say what is left.
+
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
 
