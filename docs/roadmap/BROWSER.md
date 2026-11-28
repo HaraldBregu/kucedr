@@ -368,12 +368,12 @@ verified in the built app.
 
 ### What exists today
 
-Updated 2026-11-20. Bookmarks are kept as a flat list of address and title in
-`~/.kucedr/browser/library.json` (`src/main/browser/library.ts`), so the folders of an imported
-browser are lost. Settings → Browser → Bookmarks lists them with search, and renames, changes the
-address of or deletes one. The star button in the pane's toolbar opens a menu of the first 60
-bookmarks. There is no way yet to bookmark the page on screen, to add a folder, or to move a
-bookmark.
+Updated 2026-11-28. Bookmarks are kept as a flat list of address and title in each workspace's
+`browser/library.json` (`src/main/browser/library.ts`, sealed by the vault), so the folders of an
+imported browser are lost. Settings → Browser → Bookmarks lists them with search, and renames,
+changes the address of or deletes one (a single delete has no undo). The star in the address field
+bookmarks the page on screen, and the toolbar menu shows the first 45 bookmarks. There is no way
+yet to add a folder or to move a bookmark.
 
 ### What the user gets
 
