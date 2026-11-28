@@ -9,7 +9,7 @@ Part of the [Roadmap](README.md). Status: proposal.
 - A task record keeps its last 20 runs with their result and chat (16.2, since 2026-11-28).
 - A failed run is shown on the task and raises a notification (16.3).
 - A task can catch up a run missed while the app was closed (16.4, since 2026-11-28).
-- There is no limit on how often a task may run ([Security audit](../SECURITY_AUDIT.md) #22).
+- A task runs at most once every 5 minutes, and at most 3 run at once (16.5).
 - A health check that needs attention is only logged (`src/main/health/run.ts`), and several of its
   settings are not applied yet ([FEATURES.md](../FEATURES.md), marked partial).
 
