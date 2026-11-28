@@ -11,6 +11,7 @@ export const workspaces: WorkspacesApi = {
 	openWindow: (id) => typedInvokeUnwrap(WorkspacesChannels.openWindow, id),
 	pickImage: (id) => typedInvokeUnwrap(WorkspacesChannels.pickImage, id),
 	removeImage: (id) => typedInvokeUnwrap(WorkspacesChannels.removeImage, id),
+	setRoute: (id, route) => typedInvokeUnwrap(WorkspacesChannels.setRoute, id, route),
 	contents: (id) => typedInvokeUnwrap(WorkspacesChannels.contents, id),
 	reveal: (id) => typedInvokeUnwrap(WorkspacesChannels.reveal, id),
 	remove: (id, deleteChats) => typedInvokeUnwrap(WorkspacesChannels.remove, id, deleteChats),
