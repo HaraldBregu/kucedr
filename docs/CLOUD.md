@@ -4,7 +4,7 @@ Kucedr separates account services from folder backup. Accounts use a build-confi
 folder backup runs a STORAGE script (such as `backup-s3`) selected in Settings → Cloud; see [Backup](BACKUP.md). Backup users
 configure the bucket, region, optional endpoint, access key, and secret key themselves.
 
-AI model, search, database, storage, and messaging providers are user-configured services.
+AI model, search, database, and storage providers are user-configured services.
 The infrastructure behind a Kucedr account is configured by the application distributor.
 
 ## Boundaries
