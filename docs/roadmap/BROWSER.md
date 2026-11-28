@@ -119,7 +119,8 @@ it says otherwise. Windows and Linux paths are written but not exercised.
 - **Offer to move the exported password CSV to the bin** after an import.
 - **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_.
 - **23.17–23.20 follow-ups** in [Browser restore plan](../BROWSER_RESTORE.md#status): a "Reopen
-  tabs at start" switch, scroll position, and private and Tor tabs once they exist.
+  tabs at start" switch and scroll position. Private and Tor tabs exist and are deliberately not
+  restored (`browser/snapshot.ts`).
 
 ### How the import works
 
