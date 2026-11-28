@@ -14,8 +14,9 @@ Plugins that can sign the user in to a service (OAuth) and plugins that can be p
 - That design lists paid plugins as a non-goal for its first version, and puts self-serve
   publishing and package signing in its later phases.
 - Kucedr already runs OAuth sign-in for connector servers and keeps the tokens sealed
-  (`src/main/mcp/mcp_oauth_create_provider.ts`, `src/main/mcp/mcp_oauth_callback.ts`). The plugin
-  design notes that OAuth sign-in for a plugin's remote servers is not supported yet.
+  (`src/main/mcp/mcp_oauth_create_provider.ts`, `src/main/mcp/mcp_oauth_callback.ts`). A plugin's
+  remote server declared in `mcp/<id>/manifest.json` with `authentication: "oauth2"` gets the
+  same Connect button, with the client id from the plugin's settings (Tavily ships one).
 - Plugin settings can already hold sealed password fields
   (`src/main/plugins/plugins_save_settings.ts`).
 - The command-line tool installs plugins to a separate folder with an older manifest version that
