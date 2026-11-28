@@ -75,7 +75,9 @@ for the rest of the computer.
   by the app. No phishing list.
 - **Routes:** private, proxy and Tor tabs (Settings → Browser → Connections) and app-wide Privacy
   Mode ([Privacy](PRIVACY.md), 1.10).
-- **Not present:** a network log or view (13.8), a local-only switch (13.9) and site rules (13.2).
+- **Not present:** a network log or view (13.8), a dedicated local-only switch (13.9) and site
+  rules for the web tools (13.2). Privacy Mode with no valid proxy already blocks all traffic
+  except loopback, which covers "everything off with a local model", after a restart.
   The app sends no telemetry.
 
 ## Outbound
