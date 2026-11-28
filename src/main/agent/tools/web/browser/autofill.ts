@@ -282,7 +282,8 @@ const SCRIPT = `((payloadJson) => {
 		document.addEventListener(
 			'keydown',
 			(e) => {
-				if (e.isTrusted && e.key === 'Enter' && e.target instanceof HTMLInputElement && !af.open) {
+				// An Enter that picked a suggestion is handled (default prevented), not a form being sent.
+				if (e.isTrusted && !e.defaultPrevented && e.key === 'Enter' && e.target instanceof HTMLInputElement && !af.open) {
 					af.capture();
 					af.captureForm(e.target.form || e.target);
 				}
