@@ -18,6 +18,8 @@ import { listWorkspaces } from '../workspaces/list';
 import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
+import { setWorkspaceRoute } from '../workspaces/route';
+import { BROWSER_ROUTES } from '../../shared/browser';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceSessions } from '../workspaces/sessions';
 import { withinWorkspace } from '../workspaces/within';
