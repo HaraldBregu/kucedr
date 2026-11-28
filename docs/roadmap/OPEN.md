@@ -105,7 +105,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 17.3 | [Connector management](INTEGRATIONS.md) | All | M |
 | 17.4 | [Per-workspace accounts](INTEGRATIONS.md) | All | M |
 | 17.5 | [Messaging channels](INTEGRATIONS.md) | All | L |
-| 18.5 | [Refresh while closed](MEMORY.md) | All | L |
+| 18.5 | [Refresh while closed](MEMORY.md) | After quitting (with 16.7), other workspaces, reindex on file change (scheduled indexing exists) | M |
 
 ## 19 to 22. Voice, coding, security, quality
 
