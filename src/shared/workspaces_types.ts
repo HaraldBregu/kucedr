@@ -14,6 +14,8 @@ export interface WorkspaceInfo {
 	folder: string;
 	image?: string;
 	missing: boolean;
+	/** The connection new browser tabs in this workspace take unless one is chosen. */
+	route: import('./browser').BrowserRoute;
 	running?: number;
 	waiting?: number;
 }
