@@ -151,6 +151,9 @@ The sidebar should contain **New chat**, chat history, and a [Settings](SETTINGS
 - Create and select a UUID immediately when the user starts a new chat.
 - Restore the selected session's stored transcript and active-run snapshot.
 - Offer Rename, Clear, Compact, Open location, and Delete from a session's context menu.
+- Pin chats to the top, archive them, and sort them into user-made categories (drag and drop or
+  the menu); several chats can be selected at once. "Move to workspace …" moves chats to another
+  workspace.
 - Rename inline, save on blur or Enter, and cancel on Escape.
 - After deleting the selected session, create a fresh UUID-backed chat.
 
