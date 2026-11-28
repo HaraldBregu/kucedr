@@ -14,12 +14,14 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			name: DEFAULT_WORKSPACE_NAME,
 			folder: resolveWorkspace(DEFAULT_WORKSPACE).files,
 			missing: false,
+			route: workspaceRoute(DEFAULT_WORKSPACE),
 		},
 		...readWorkspaces().map((record) => ({
 			id: record.id,
 			name: record.name,
 			folder: record.folder,
 			missing: !existsSync(record.folder),
+			route: workspaceRoute(record.id),
 			...(record.image && path.basename(record.image) === record.image
 				? {
 						image: `local-resource://file${pathToFileURL(path.join(workspaceImages(), record.image)).pathname}`,
