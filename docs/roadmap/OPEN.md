@@ -132,7 +132,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 21.11 | [Assistant edits its own prompt](SECURITY.md) | A decision; a diff in the approval card | S |
 | 22.2 | [Coverage in CI](QUALITY.md) | All | S |
 | 22.3 | [Real-app checks](QUALITY.md) | All | M |
-| 22.4 | [Docs match the app](QUALITY.md) | All | S |
+| 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status (stale statements fixed 2026-11-28) | S |
 
 ## 23 to 25. Browser, computer use, evidence
 
