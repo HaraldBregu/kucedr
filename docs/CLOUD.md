@@ -22,8 +22,9 @@ the renderer to application services; trusted settings views can edit provider c
 record services. Folder transfers resolve the selected storage provider and create an S3 client
 for each transfer through `backup/fork.ts`.
 
-Version history sync is an opt-in path described in [Cloud file synchronization design](STORAGE_SYNC.md).
-It uses the same saved S3 provider selection for public bucket settings, the account's Supabase
+Version history sync is designed in [Cloud file synchronization design](STORAGE_SYNC.md) and its
+code exists in `src/main/storage/cloud`, but it is not wired into the app yet: nothing outside its
+tests calls it (checked 2026-11-28). As designed, it uses the same saved S3 provider selection for public bucket settings, the account's Supabase
 SDK client for metadata, and trusted Edge Functions for narrow S3 upload/download grants.
 
 ## Security and lifecycle rules
