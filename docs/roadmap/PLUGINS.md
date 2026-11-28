@@ -7,8 +7,10 @@ Plugins that can sign the user in to a service (OAuth) and plugins that can be p
 ## What exists today
 
 - Plugins contribute apps, connector servers, providers, skills and modes
-  ([Plugins](../PLUGINS.md)). The catalogue, updates, the install confirmation and plugin
-  permissions are designed in [Plugin system](../PLUGIN_SYSTEM.md) but not built.
+  ([Plugins](../PLUGINS.md)). The online catalogue and updates are built (checked 2026-11-28:
+  `plugins_catalog.ts` reads an index with sha512 integrity, Settings → Plugins → Marketplace
+  installs and updates, `kucedr://plugins/<id>` opens a plugin's page). The install confirmation,
+  plugin permissions and an install-from-URL or upload screen are not built.
 - That design lists paid plugins as a non-goal for its first version, and puts self-serve
   publishing and package signing in its later phases.
 - Kucedr already runs OAuth sign-in for connector servers and keeps the tokens sealed
