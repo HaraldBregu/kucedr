@@ -36,9 +36,9 @@ Read from code on 2026-11-19; nothing here was run.
   routing (`src/renderer/src/router.tsx`), so changing page would probably close every terminal.
 - **Start-up risk.** The native terminal module is imported when the app starts. If it fails to
   load, the whole app may fail to start, not just the terminal _(inferred)_.
-- **Environment.** The user's shell inherits the app's entire environment
-  (`src/main/terminal/environment.ts`), including app-internal variables. The agent's own commands
-  get a filtered one (`src/main/agent/execution/environment.ts`).
+- **Environment.** Fixed 2026-11-28 (14.4): the user's shell no longer gets the app's internal
+  variables (`src/main/terminal/environment.ts`). The agent's own commands get a stricter,
+  allow-list environment (`src/main/agent/execution/environment.ts`).
 - **Output.** Every chunk is sent to the window as it arrives, with no batching, no flow control
   and no kept history, so a session cannot be reattached after a reload.
 - **Stopping.** One signal is sent with no forced stop afterwards, and there is no limit on the
