@@ -37,7 +37,7 @@ Keep these properties when changing the code below.
 | 8 | Medium | `env` on elevated host commands (`PERMISSIONS_SECURITY.md` #6) | Fixed: rejected in `parseInput`, before approval |
 | 9 | Medium | macOS case-insensitive deny bypass (`PERMISSIONS_SECURITY.md` #5) | Fixed: `realpathSync.native` + case-insensitive compare on darwin/win32 |
 | 10 | Medium | Microphone and full-screen recording without approval | Decision (approval removed on purpose in `29710d7216`) |
-| 11 | Medium | Workspace skills override trusted skills of the same name | Decision (`FEATURES.md` documents project-first precedence) |
+| 11 | Medium | Workspace skills override trusted skills of the same name | Fixed (2026-11-14, `e5b1a9cda7`): skills are read only from `~/.kucedr/skills` and plugin folders; the workspace is not scanned |
 | 12 | Medium | `AppIpc` has no caller check; `openVideo` launches any file type | Partial: `openVideo` only opens video files; other unchecked handlers open |
 | 13 | Medium | MCP OAuth authorization URL opened without scheme check | Fixed: passes `externalUrl()` (http/https/mailto) |
 | 14 | Medium | MCP server marks its own tools read-only to skip approval | Decision |
