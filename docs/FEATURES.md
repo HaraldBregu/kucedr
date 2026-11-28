@@ -232,7 +232,7 @@ Important boundaries:
 
 ### Skills
 
-Skills are folders containing `SKILL.md`. Runtime discovery scans the active workspace and the managed user directory at `~/.kucedr/skills`, including nested skill collections. Project skills take precedence over user skills with the same case-insensitive name.
+Skills are folders containing `SKILL.md`. Runtime discovery scans the managed user directory at `~/.kucedr/skills` and the `skills` folders of installed plugins, skipping hidden folders. The workspace is not scanned, so a file in the workspace cannot replace a skill.
 
 The Skills settings area can:
 
