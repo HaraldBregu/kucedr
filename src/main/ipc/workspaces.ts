@@ -158,5 +158,12 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			setWorkspaceImage(identifier.parse(id));
 			changed();
 		});
+		registerCommandWithEvent(WorkspacesChannels.setRoute, (event, id, route) => {
+			trusted.assert(event);
+			const workspaceId = identifier.parse(id);
+			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
+			setWorkspaceRoute(workspaceId, z.enum(BROWSER_ROUTES).parse(route));
+			changed();
+		});
 	}
 }
