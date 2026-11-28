@@ -66,13 +66,6 @@ The composer uses **Ask anything** in an empty chat and **Send follow-up** when 
 
 ### Command modes
 
-- Typing `/plan` at the start should create a styled Plan token, require following prompt text, and
-  send the request in the session's Plan interaction mode.
-- A completed plan envelope should render as a **Proposed plan** card. The latest completed plan
-  should offer **Implement**, which returns to the default interaction mode and sends the approved
-  implementation request.
-- Typing `/goal` at the start should create a styled Goal token. Send should remain disabled until
-  an objective or control action follows it.
 - `/task_list`, `/create_task`, and `/delete_task` should expand into agent instructions before
   sending.
 
