@@ -96,7 +96,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 14.6 | [Agent commands visible](TERMINAL.md) | All | M |
 | 14.7 | [Checks](TERMINAL.md) | All | S |
 | 15.2 | [Model downloads](LOCAL.md) | All | M |
-| 15.3 | [Local knowledge](LOCAL.md) | All | M |
+| 15.3 | [Local knowledge](LOCAL.md) | Offer a local embedding model (the pipeline already accepts one) | M |
 | 15.5 | [Built-in runtime](LOCAL.md) | All | L |
 | 16.6 | [Health results](AUTOMATION.md) | All | M |
 | 16.7 | [Run while closed](AUTOMATION.md) | All | L |
