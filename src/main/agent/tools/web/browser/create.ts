@@ -26,7 +26,7 @@ let disposable = 0;
 export function createTab(
 	chat?: string,
 	owner?: string,
-	route: BrowserRoute = 'direct',
+	route: BrowserRoute = workspaceRoute(currentWorkspace().id),
 	partition = route === 'direct' ? currentWorkspace().partition : `${route}-${++disposable}`
 ): BrowserTab {
 	const workspace = currentWorkspace();
