@@ -50,10 +50,14 @@ export class EnvironmentManager {
 	}
 
 	private toStringRecord(environment: NodeJS.ProcessEnv): Record<string, string> {
-		return Object.fromEntries(
+		const record = Object.fromEntries(
 			Object.entries(environment).filter((entry): entry is [string, string] => {
-				return typeof entry[1] === 'string';
+				return typeof entry[1] === 'string' && !APP_INTERNAL.test(entry[0]);
 			})
 		);
+		// Electron on Linux replaces the desktop name and keeps the user's in this variable.
+		const desktop = environment.ORIGINAL_XDG_CURRENT_DESKTOP;
+		if (desktop) record.XDG_CURRENT_DESKTOP = desktop;
+		return record;
 	}
 }
