@@ -99,7 +99,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 15.3 | [Local knowledge](LOCAL.md) | Offer a local embedding model (the pipeline already accepts one) | M |
 | 15.5 | [Built-in runtime](LOCAL.md) | All | L |
 | 16.6 | [Health results](AUTOMATION.md) | All | M |
-| 16.7 | [Run while closed](AUTOMATION.md) | All | L |
+| 16.7 | [Run while closed](AUTOMATION.md) | Start at login, tray task controls (close-to-tray and background timers exist) | M |
 | 17.1 | [One-click sign-in](INTEGRATIONS.md) | All; needs provider verification | L |
 | 17.2 | [Complete mail tools](INTEGRATIONS.md) | All | M |
 | 17.3 | [Connector management](INTEGRATIONS.md) | All | M |
