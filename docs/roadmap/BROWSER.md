@@ -100,7 +100,6 @@ it says otherwise. Windows and Linux paths are written but not exercised.
 
 ### Not implemented yet
 
-- **23.1:** the one-time import offer when the pane first opens.
 - **23.4 direct read** of another browser's live password store: not planned (it is the technique
   password-stealing malware uses); the CSV export is the path.
 - **23.5 Sign-ins (cookies) import**, **23.7 the agent signing in with a saved login** and
