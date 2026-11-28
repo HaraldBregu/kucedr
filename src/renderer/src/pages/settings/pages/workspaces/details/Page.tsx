@@ -140,6 +140,35 @@ const WorkspaceDetailsPage: React.FC = () => {
 				</SettingsPanel>
 			</SettingsSection>
 
+			<SettingsSection title={t('settings.workspaces.browser')}>
+				<SettingsPanel>
+					<SettingsRow
+						title={t('settings.workspaces.route')}
+						description={t('settings.workspaces.routeDescription')}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Select
+								value={workspace.route}
+								onValueChange={(value) => {
+									if (value) void attempt(window.workspaces.setRoute(workspace.id, value as BrowserRoute));
+								}}
+							>
+								<SelectTrigger size="sm" className="w-32 text-xs [&_svg]:size-3" aria-label={t('settings.workspaces.route')}>
+									<SelectValue>{routeLabel(workspace.route)}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{BROWSER_ROUTES.map((route) => (
+										<SelectItem key={route} value={route}>
+											{routeLabel(route)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						}
+					/>
+				</SettingsPanel>
+			</SettingsSection>
+
 			<SettingsSection title={t('settings.workspaces.data')}>
 				<SettingsPanel>
 					<SettingsRow title={t('settings.workspaces.chats')}>
