@@ -43,9 +43,9 @@ Keep these properties when changing the code below.
 | 14 | Medium | MCP server marks its own tools read-only to skip approval | Fixed (2026-11-27, `efdd3ab7b5`): `readOnlyHint` no longer allows a tool; only the user's choice or the server's `require_approval: never` does (`mcp_tool_permission.ts`) |
 | 15 | Medium | Plugin script name collision hands over S3 credentials | Fixed: built-in plugin scripts claim names first |
 | 16 | Medium | `update_soul` / `update_user` / `update_identity` always allowed (`PERMISSIONS_SECURITY.md` #7) | Decision |
-| 17 | Medium | *Suspected:* cloud restore can plant plugins, MCP servers, skills | Decision |
-| 18 | Medium | *Suspected:* no Electron fuses; entitlements allow library injection | Decision |
-| 19 | Low | Plugin catalog integrity: same-source checksum, redirects, downgrade, extraction limits | Partial: the final URL must be HTTPS and desktop extraction limits are enforced. Catalog signing and downgrade policy remain open. |
+| 17 | Medium | *Suspected:* cloud restore can plant plugins, MCP servers, skills | Partial: a backup restore holds `plugins`, `mcp` and `skills` aside and uses the restored copy only if the user chooses it (`backup/hold.ts`, used in `bootstrap.ts`). Cloud version sync (not wired in) and the `coder` folders are not held (roadmap 21.3) |
+| 18 | Medium | *Suspected:* no Electron fuses; entitlements allow library injection | Partial: one fuse is set (`enableCookieEncryption`, `electron-builder.json`); the other fuses, signing and the entitlements (`allow-unsigned-executable-memory`, `disable-library-validation`, `allow-dyld-environment-variables`) remain (roadmap 21.8, with 6.1) |
+| 19 | Low | Plugin catalog integrity: same-source checksum, redirects, downgrade, extraction limits | Partial: the catalogue pins a `sha512-` integrity checked on download (`plugins_catalog.ts`, `plugins_download.ts`), the final URL must be HTTPS and desktop extraction limits are enforced. Catalog signing and downgrade policy remain open. |
 | 20 | Low | Hook timeout sends SIGTERM only; stderr unbounded | Fixed: `killSignal: 'SIGKILL'`, stderr capped at 2 MB |
 | 21 | Low | `use_web_browser` reaches private hosts; `private.ts` misses ranges | Partial: `192.0.0.0/24` added; `198.18.0.0/15` skipped (Clash/Surge fake-IP range); browser policy is a Decision |
 | 22 | Low | Tasks: global off-switch bypassed; no cron frequency cap | Partial: `activate()` respects the off-switch; frequency cap open |
