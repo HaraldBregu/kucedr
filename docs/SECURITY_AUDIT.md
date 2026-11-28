@@ -33,7 +33,7 @@ Keep these properties when changing the code below.
 | 4 | High | Prompt injection persists as a scheduled task that never asks | Fixed: agent can only pause; prompt/cron edits disable; `run_task_now` refuses disabled tasks |
 | 5 | High | App views can drive the voice agent and read its tool results | Fixed: voice IPC uses `TrustedRenderer`; no events forwarded to apps |
 | 6 | High | Read anywhere + open network + auto-loaded remote images = exfiltration | Partial: remote images in assistant messages render as links; in user messages, summary messages and workspace documents they load only on click; credential deny list is a Decision |
-| 7 | Medium | Voice runs side-effect tools unattended | Decision |
+| 7 | Medium | Voice runs side-effect tools unattended | Partial: browser page actions started by voice wait for a click (`run_tool_call.ts`, `spokenPageAction`), and every voice tool shows the on-screen card when its setting asks; voice tools default to allow. Ask-first defaults and approval by voice are a Decision (roadmap 19.3, 21.1) |
 | 8 | Medium | `env` on elevated host commands (`PERMISSIONS_SECURITY.md` #6) | Fixed: rejected in `parseInput`, before approval |
 | 9 | Medium | macOS case-insensitive deny bypass (`PERMISSIONS_SECURITY.md` #5) | Fixed: `realpathSync.native` + case-insensitive compare on darwin/win32 |
 | 10 | Medium | Microphone and full-screen recording without approval | Decision (approval removed on purpose in `29710d7216`) |
