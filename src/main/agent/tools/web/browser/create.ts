@@ -16,6 +16,7 @@ import { prepare } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { currentWorkspace } from '../../../../workspaces/current';
+import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
 
 const CONSOLE_BUFFER_MAX = 100;
