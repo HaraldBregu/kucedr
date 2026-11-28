@@ -2910,6 +2910,7 @@
 		},
 		"routeTab": "{{route}} tab",
 		"newRouted": "New private, Tor or proxy tab",
+		"newDirect": "New direct tab",
 		"newPrivate": "New private tab",
 		"newTor": "New Tor tab",
 		"newProxy": "New proxy tab",
