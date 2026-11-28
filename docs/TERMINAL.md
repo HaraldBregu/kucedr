@@ -33,8 +33,9 @@ npm run test:terminal
 npm run dev
 ```
 
-`npm ci` runs `electron-builder install-app-deps`, rebuilding `node-pty` for Electron's ABI. The
-smoke test uses Electron's embedded Node runtime, starts a PTY, and verifies bidirectional data.
+`npm ci` runs the `postinstall` script, which installs Electron and makes `node-pty`'s prebuilt
+macOS `spawn-helper` executable; `node-pty` ships prebuilt binaries, and packaging rebuilds native
+modules (`npmRebuild` in `electron-builder.json`). The smoke test uses Electron's embedded Node runtime, starts a PTY, and verifies bidirectional data.
 
 ## Production builds
 
