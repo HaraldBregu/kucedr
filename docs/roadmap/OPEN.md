@@ -16,7 +16,8 @@ decision.
 | 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
 | 23.21 | [Saved passwords that work](BROWSER.md) | Sign-in forms inside a frame | S–M |
 
-Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12). Encrypted backup (1.5) turned out to be built
+Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12), the clean terminal
+environment (14.4). Encrypted backup (1.5) turned out to be built
 2026-11-25, and workspace delete and move (10.5) on 2026-11-27; both checked 2026-11-28.
 
 Re-checked against the code 2026-11-28 (every open row): also already built were the ad list
