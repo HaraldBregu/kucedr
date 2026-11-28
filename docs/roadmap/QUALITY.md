@@ -52,15 +52,18 @@ Not user-facing features, but what keeps the features above from regressing.
 
 ## Documentation known to be out of date
 
-- [FEATURES.md](../FEATURES.md): the provider count, and a signed installer that is not signed.
-- [APPS.md](../APPS.md): says no apps are bundled; several are.
-- [CLOUD.md](../CLOUD.md) and the root security policy: describe sync and cloud chat records as
-  live, and mention messaging providers that do not exist.
-- [Security audit](../SECURITY_AUDIT.md): status table behind
-  [PERMISSIONS_PLAN.md](../PERMISSIONS_PLAN.md).
-- [Terminal](../TERMINAL.md): an install step the project does not use.
-- [Settings](../ui/SETTINGS.md): says data Purge has no confirmation; it has a native one.
-- [Home](../ui/HOME.md): does not mention pin, archive or categories _(reported, not verified)_.
+Corrected 2026-11-28 after checking each against the code: the unsigned Windows installer in
+[FEATURES.md](../FEATURES.md); the five bundled apps in [APPS.md](../APPS.md); version-history
+sync (designed, not wired in) and messaging (gone) in [CLOUD.md](../CLOUD.md) and the root security
+policy; the status table of the [Security audit](../SECURITY_AUDIT.md); the install step in
+[Terminal](../TERMINAL.md); the Purge confirmation in [Settings](../ui/SETTINGS.md); pin, archive,
+categories and the removed `/plan` and `/goal` in [Home](../ui/HOME.md); the deleted bundled
+manifest in [MICROSOFT.md](../MICROSOFT.md); workspace skills in [FEATURES.md](../FEATURES.md).
+
+Still open:
+
+- [FEATURES.md](../FEATURES.md): the provider count _(not found when checked; may already be gone)_.
+- Each feature doc naming its status (built, partial, planned).
 
 ## Open decisions
 
