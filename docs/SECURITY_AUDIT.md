@@ -6,6 +6,8 @@ Method: code reading. #9 was reproduced with Node 24.16 on APFS. Items marked *s
 
 Status legend: **Fixed**, **Partial**, **Open**, **Decision** (fix changes product behaviour; needs a call before implementing).
 
+The status column was re-checked against the code on 2026-11-28 ([Security roadmap](roadmap/SECURITY.md), 21.9). The detailed sections below keep their original findings.
+
 ## What is already solid
 
 Keep these properties when changing the code below.
