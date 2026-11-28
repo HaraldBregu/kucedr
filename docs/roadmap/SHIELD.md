@@ -70,9 +70,9 @@ for the rest of the computer.
 - **Listeners:** the sign-in callback, only during a sign-in (port 3001 for preset and typed client
   IDs, a free port for servers that register themselves), and the command sandbox's proxy on
   127.0.0.1 after the first sandboxed command (13.14).
-- **Block lists:** EasyPrivacy (trackers) and the urlhaus-filter malware host list ship in
-  `resources/shield/`, read from disk only, never fetched by the app. No ad, phishing or
-  cookie-banner list.
+- **Block lists:** EasyPrivacy (trackers), EasyList (ads), the EasyList Cookie List and the
+  urlhaus-filter malware host list ship in `resources/shield/`, read from disk only, never fetched
+  by the app. No phishing list.
 - **Routes:** private, proxy and Tor tabs (Settings → Browser → Connections) and app-wide Privacy
   Mode ([Privacy](PRIVACY.md), 1.10).
 - **Not present:** a network log or view (13.8), a local-only switch (13.9) and site rules (13.2).
