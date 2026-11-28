@@ -1690,6 +1690,7 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.openWindow]: { args: [id: string]; result: void };
 	[WorkspacesChannels.pickImage]: { args: [id: string]; result: boolean };
 	[WorkspacesChannels.removeImage]: { args: [id: string]; result: void };
+	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.contents]: {
 		args: [id: string];
 		result: import('./workspaces_types').WorkspaceContents;
