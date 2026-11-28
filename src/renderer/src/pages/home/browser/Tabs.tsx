@@ -188,12 +188,13 @@ export function BrowserTabs({
 				onClick={() =>
 					void window.win
 						.showContextMenu([
+							{ id: 'direct', label: t('browserPane.newDirect') },
 							{ id: 'private', label: t('browserPane.newPrivate') },
 							{ id: 'tor', label: t('browserPane.newTor') },
 							{ id: 'proxy', label: t('browserPane.newProxy') },
 						])
 						.then((route) => {
-							if (route === 'private' || route === 'tor' || route === 'proxy') onNew(route);
+							if (route === 'direct' || route === 'private' || route === 'tor' || route === 'proxy') onNew(route);
 						})
 				}
 			>
