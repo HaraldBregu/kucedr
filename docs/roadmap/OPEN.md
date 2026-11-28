@@ -16,7 +16,7 @@ decision.
 | 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
 | 23.21 | [Saved passwords that work](BROWSER.md) | Sign-in forms inside a frame | S–M |
 
-Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4). Encrypted backup (1.5) turned out to be built
+Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12). Encrypted backup (1.5) turned out to be built
 2026-11-25; checked and completed 2026-11-28.
 
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
