@@ -48,7 +48,7 @@ Keep these properties when changing the code below.
 | 19 | Low | Plugin catalog integrity: same-source checksum, redirects, downgrade, extraction limits | Partial: the catalogue pins a `sha512-` integrity checked on download (`plugins_catalog.ts`, `plugins_download.ts`), the final URL must be HTTPS and desktop extraction limits are enforced. Catalog signing and downgrade policy remain open. |
 | 20 | Low | Hook timeout sends SIGTERM only; stderr unbounded | Fixed: `killSignal: 'SIGKILL'`, stderr capped at 2 MB |
 | 21 | Low | `use_web_browser` reaches private hosts; `private.ts` misses ranges | Partial: `192.0.0.0/24` added; `198.18.0.0/15` skipped (Clash/Surge fake-IP range); browser policy is a Decision |
-| 22 | Low | Tasks: global off-switch bypassed; no cron frequency cap | Partial: `activate()` respects the off-switch; frequency cap open |
+| 22 | Low | Tasks: global off-switch bypassed; no cron frequency cap | Fixed: `activate()` respects the off-switch; a task runs at most once every 5 minutes and at most 3 at once (2026-11-25, `tasks_limits.ts`, roadmap 16.5) |
 | 23 | Low | `select_screen_source` in voice blocks the tool queue for 10 minutes | Fixed: voice builds tools with `restricted: true` |
 | 24 | Low | CSP `unsafe-inline` + CDN scripts; `local-resource://file` serves any path | Partial: unused CSP sources removed (CDN, workers, ws/wss, data/blob frames and connects); `unsafe-inline` and the any-path handler stay |
 | 25 | Low | Updater: `allowPrerelease`, unsigned Linux, Windows `forceCodeSigning: false` | Decision |
