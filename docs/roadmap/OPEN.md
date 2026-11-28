@@ -76,7 +76,6 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 12.3 | [Browse through a VPN profile](VPN.md) | All | L |
 | 12.4 | [Route indicator and per-workspace default](VPN.md) | The per-workspace default | S |
 | 12.5 | [Proxy profiles with login](VPN.md) | All | S–M |
-| 13.1 | [Tracker and ad blocking](SHIELD.md) | The ad list | M |
 | 13.2 | [Site rules](SHIELD.md) | All | M |
 | 13.4 | [Command and plugin limits](SHIELD.md) | All | M–L |
 | 13.6 | [Browsing hygiene](SHIELD.md) | HTTPS first (left out by decision: the http fallback broke pages on Electron 44) | S |
