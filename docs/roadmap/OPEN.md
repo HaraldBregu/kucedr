@@ -44,6 +44,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | All | S–M |
+| 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |

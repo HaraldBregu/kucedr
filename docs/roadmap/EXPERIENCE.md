@@ -22,6 +22,7 @@ Part of the [Roadmap](README.md). Status: proposal; 3.1–3.4, 3.6–3.9, 3.11 a
 | 3.16 | A useful empty chat | A new chat offers a few starting points instead of a greeting only | Built 2026-11-26: localized greeting, three prompt starters and a recent-chat continuation suggestion when available | S |
 | 3.17 | Smoother first-run setup | Connect a model first, skip what can wait, and land in a chat that works | Built 2026-11-26: model → chat → optional plugins and voice, with Skip for now | S–M |
 | 3.18 | Find any setting | Typing a setting's name (for example "sound" or "dark") finds the switch, not only the page | The command menu lists Settings pages from `SETTINGS_NAVIGATION`; individual options are not searchable | S |
+| 3.19 | Library page UI | A clearer, more cohesive way to browse and manage files in Settings → Library | The existing `/settings/library` page, with search, filters, folders, list and collection views, preview, and file actions | M |
 
 The terminal panel has its own area: [Terminal](TERMINAL.md).
 

@@ -38,7 +38,7 @@ on an outside decision.
 | --- | --- | --- |
 | 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data |
 | 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking |
-| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting) |
+| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI) |
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
 | 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home |
 | 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK |
@@ -100,8 +100,9 @@ were built 2026-11-27). Cases and evidence
 the buyer test passes. Computer use (24), the coding page (20), the terminal panel (14.2 onward),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
-The Settings search item (3.18) and the other listed user-experience improvements are built; see
-[User experience in detail](EXPERIENCE.md#user-experience-in-detail) for implementation scope.
+The Settings search item (3.18) and the previously listed user-experience improvements are built;
+the Library page UI (3.19) remains planned. See [User experience in detail](EXPERIENCE.md#user-experience-in-detail)
+for implementation scope.
 
 The user-experience area was chosen to be planned in detail first; see
 [User experience in detail](EXPERIENCE.md#user-experience-in-detail).
