@@ -5,8 +5,7 @@ Part of the [Roadmap](README.md). Status: proposal.
 ## What exists today
 
 - Scheduled tasks run on a timer while the app is open, and Settings has Tasks and Health pages.
-- Only the agent can create a task; there is no form to create or edit one
-  ([FEATURES.md](../FEATURES.md)).
+- Tasks are created and edited in a form, or by the agent (16.1).
 - A task record keeps its last 20 runs with their result and chat (16.2, since 2026-11-28).
 - A failed run is shown on the task and raises a notification (16.3).
 - A task can catch up a run missed while the app was closed (16.4, since 2026-11-28).
