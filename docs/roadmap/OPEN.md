@@ -39,7 +39,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | All | S–M |
-| 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; blocked on two development dependencies | S |
+| 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |
 | 6.3 | [arm64 builds for Windows and Linux](DISTRIBUTION.md) | All | M |
