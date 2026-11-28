@@ -58,7 +58,7 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 8.5 | Paid plugins sold by the author | All | S |
 | 8.6 | Paid plugins sold in the catalogue | All | L |
 | 8.7 | Publisher accounts and payouts | All | L |
-| 8.8 | App bridge and settings forms | The unbuilt part | M |
+| 8.8 | App bridge and settings forms | Composer insert, agent prompt, tool calls, app open, embedded-app theme, permissions, richer form fields | M |
 | 9.1 | Kucedr Storage | All | L |
 | 9.2 | Plans and checkout | All | M |
 | 9.3 | Entitlements | All | M |
