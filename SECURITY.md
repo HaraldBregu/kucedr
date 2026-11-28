@@ -84,9 +84,11 @@ Local use does not require a Kucedr account. External model requests, embeddings
 and web browsing can send task inputs or results to the configured services.
 Their retention and processing policies apply to that data.
 
-Folder backup and version history sync upload selected content to configured storage. Version sync
+Folder backup uploads selected content to configured storage, encrypted with the backup passphrase
+when one is set ([Backup](docs/BACKUP.md#encryption)). Version history sync is designed
+([Cloud file synchronization](docs/STORAGE_SYNC.md)) but not wired into the app yet; once it is, it
 also sends saved S3 credentials to the authenticated backend registration function for encrypted
-server storage. See [Cloud file synchronization](docs/STORAGE_SYNC.md) for the deployment and data flow.
+server storage.
 
 Kucedr does not claim formal certification for regulated data. See the
 [application guide](docs/APPLICATION.md) and [contribution requirements](CONTRIBUTING.md#security-requirements)
