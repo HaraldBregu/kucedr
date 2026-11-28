@@ -81,7 +81,7 @@ the rest of the machine. Install trusted extensions and review permissions befor
 ## Data Sent to Services
 
 Local use does not require a Kucedr account. External model requests, embeddings, MCP calls,
-web browsing, and messaging can send task inputs or results to the configured services.
+and web browsing can send task inputs or results to the configured services.
 Their retention and processing policies apply to that data.
 
 Folder backup and version history sync upload selected content to configured storage. Version sync
