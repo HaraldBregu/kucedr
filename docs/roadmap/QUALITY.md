@@ -48,7 +48,7 @@ Not user-facing features, but what keeps the features above from regressing.
 | 22.1 | Green baseline | Every test suite loads and passes, or is removed with its dead code | The existing suites | M |
 | 22.2 | Coverage in CI | The coverage threshold is enforced on every change | `jest.config.cjs` | S |
 | 22.3 | Real-app checks | A small set of end-to-end runs through the built app: first run, a chat with tools, a long chat, settings | The existing end-to-end specs | M |
-| 22.4 | Docs match the app | The stale statements below are corrected, and each feature doc names its status | [Documentation index](../README.md) | S |
+| 22.4 | Docs match the app | The stale statements below are corrected, and each feature doc names its status | [Documentation index](../README.md). Stale statements corrected 2026-11-28 (listed below); each feature doc naming its status is left | S |
 
 ## Documentation known to be out of date
 
