@@ -80,7 +80,6 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 10 | [Workspaces](WORKSPACES.md#left) | The "Left" list | — |
 | 11.4 | [Built-in Tor](TOR.md) | All | L |
 | 12.3 | [Browse through a VPN profile](VPN.md) | All | L |
-| 12.4 | [Route indicator and per-workspace default](VPN.md) | The per-workspace default | S |
 | 12.5 | [Proxy profiles with login](VPN.md) | All | S–M |
 | 13.2 | [Site rules](SHIELD.md) | All | M |
 | 13.4 | [Command and plugin limits](SHIELD.md) | Plugin scripts, local connector servers, the plugin `network:` permission (commands are built, 21.10) | M |
