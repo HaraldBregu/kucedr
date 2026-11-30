@@ -62,9 +62,8 @@ encryption on, these still hold personal data as plain files:
 - The coding harness home (`coder/<runtime>/`): written by the outside coding program, not by Kucedr.
 - The media library (generated media, recordings, browser captures and their `.json` notes): the
   user opens these files directly.
-- Chromium partitions (cookies, cache, form data), the downloads waiting folder, password-store
-  site addresses and usernames (the passwords themselves are encrypted), mini-app stores, and
-  `.damaged-*` copies of browser files set aside before 2026-11-28.
+- Chromium partitions (cookies, cache, form data), the downloads waiting folder, mini-app stores,
+  and `.damaged-*` copies of browser files set aside before 2026-11-28.
 - Logs: URLs and errors; no prompt text found.
 
 A sealed file that the keystore cannot open is no longer set aside as damaged by the browser
