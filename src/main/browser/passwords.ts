@@ -105,7 +105,11 @@ function load(): { store: Store | undefined; broken: boolean } {
 		isVaultEnabled() &&
 		!readFileSync(sealed).subarray(0, MAGIC.length).equals(MAGIC)
 	)
-		save(cached.store);
+		try {
+			save(cached.store);
+		} catch {
+			return cached;
+		}
 	return cached;
 }
 
