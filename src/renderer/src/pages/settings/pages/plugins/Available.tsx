@@ -90,7 +90,7 @@ export default function Available({
 										disabled={installing !== null}
 										onClick={(event) => {
 											event.stopPropagation();
-											void install(plugin);
+											setPending(plugin);
 										}}
 										onKeyDown={(event) => event.stopPropagation()}
 									>
