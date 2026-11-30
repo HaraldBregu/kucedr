@@ -1,12 +1,14 @@
 import { safeStorage } from 'electron';
-import { copyFileSync, existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { getDomain } from 'tldts';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { VaultError } from '../vault/error';
+import { MAGIC } from '../vault/magic';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
+import { isVaultEnabled } from '../vault/state';
 import { currentWorkspace } from '../workspaces/current';
 import { readLogins } from './csv';
 import { writeFileAtomic } from './write';
