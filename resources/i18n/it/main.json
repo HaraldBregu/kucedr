@@ -1418,6 +1418,8 @@
 				"description": "Chiedi una passphrase all'apertura di Kucedr e dopo un periodo di inattività del computer.",
 				"touchId": "Sblocca con Touch ID",
 				"touchIdDescription": "Usa l'impronta digitale al posto della passphrase.",
+				"hello": "Sblocca con Windows Hello",
+				"helloDescription": "Usa PIN, impronta digitale o volto al posto della passphrase.",
 				"idle": "Blocca dopo",
 				"idleDescription": "Blocca quando il computer resta inattivo per questo tempo. Kucedr si blocca anche quando si blocca lo schermo o il computer va in stop.",
 				"never": "Mai",
@@ -3529,6 +3531,7 @@
 		"passphrase": "Passphrase",
 		"unlock": "Sblocca",
 		"touchId": "Usa Touch ID",
+		"hello": "Usa Windows Hello",
 		"failed": "Impossibile sbloccare Kucedr.",
 		"touchIdReason": "sbloccare le tue chat"
 	},

@@ -6,19 +6,21 @@ import { systemPreferences } from 'electron';
 import { LOCK_IDLE_MINUTES, type LockState, type LockUpdate } from '../../shared/lock';
 import { writeFileAtomic } from '../browser/write';
 import { userDataLocation } from '../shared/user_data_location';
+import { helloAvailable } from './hello';
 
 interface Config {
 	readonly enabled: boolean;
 	readonly salt: string;
 	readonly hash: string;
 	readonly touchId: boolean;
+	readonly hello: boolean;
 	readonly idleMinutes: number;
 }
 
 const file = path.join(userDataLocation(), 'settings', 'lock.json');
 const events = new EventEmitter();
 
-let config: Config = { enabled: false, salt: '', hash: '', touchId: false, idleMinutes: 15 };
+let config: Config = { enabled: false, salt: '', hash: '', touchId: false, hello: false, idleMinutes: 15 };
 try {
 	const saved = JSON.parse(readFileSync(file, 'utf8')) as Partial<Config> | null;
 	if (typeof saved?.salt === 'string' && typeof saved.hash === 'string') {
@@ -49,6 +51,8 @@ export function getLock(): LockState {
 		locked,
 		touchId: config.touchId,
 		touchIdAvailable: process.platform === 'darwin' && systemPreferences.canPromptTouchID(),
+		hello: config.hello,
+		helloAvailable: process.platform === 'win32' && helloAvailable(),
 		idleMinutes: config.idleMinutes,
 	};
 }
@@ -60,9 +64,14 @@ export function setLock(update: LockUpdate): LockState {
 		enabled,
 		passphrase,
 		touchId = config.touchId,
+		hello = config.hello,
 		idleMinutes = config.idleMinutes,
 	} = update;
-	if (typeof touchId !== 'boolean' || !LOCK_IDLE_MINUTES.includes(idleMinutes)) {
+	if (
+		typeof touchId !== 'boolean' ||
+		typeof hello !== 'boolean' ||
+		!LOCK_IDLE_MINUTES.includes(idleMinutes)
+	) {
 		throw new Error('Invalid app lock setting.');
 	}
 	let { salt, hash } = config;
@@ -74,7 +83,7 @@ export function setLock(update: LockUpdate): LockState {
 		hash = derive(passphrase, salt).toString('base64');
 	}
 	if (enabled && !hash) throw new Error('Choose a passphrase to turn on the app lock.');
-	const next: Config = { enabled, salt, hash, touchId, idleMinutes };
+	const next: Config = { enabled, salt, hash, touchId, hello, idleMinutes };
 	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
 	writeFileAtomic(file, JSON.stringify(next));
 	config = next;

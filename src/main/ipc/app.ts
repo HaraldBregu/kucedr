@@ -107,6 +107,7 @@ import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { remoteImage } from '../remote_image';
+import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
 import { TrustedRenderer } from './core/trusted';
 
@@ -736,6 +737,20 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.unlockWithTouchId,
 			wrapTrustedHandler(unlockWithTouchId, AppChannels.unlockWithTouchId)
+		);
+		ipcMain.handle(
+			AppChannels.unlockWithHello,
+			wrapTrustedHandler(unlockWithHello, AppChannels.unlockWithHello)
+		);
+		ipcMain.handle(
+			AppChannels.refreshHello,
+			wrapTrustedHandler(
+				async () => {
+					await checkHelloAvailability();
+					return getLock();
+				},
+				AppChannels.refreshHello
+			)
 		);
 		ipcMain.handle(AppChannels.lockNow, wrapTrustedHandler(lock, AppChannels.lockNow));
 

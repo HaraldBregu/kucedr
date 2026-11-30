@@ -7,7 +7,13 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export function Screen({ touchId }: { readonly touchId: boolean }): React.JSX.Element {
+export function Screen({
+	touchId,
+	hello,
+}: {
+	readonly touchId: boolean;
+	readonly hello: boolean;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const [passphrase, setPassphrase] = useState('');
 	const [busy, setBusy] = useState(false);
@@ -68,6 +74,17 @@ export function Screen({ touchId }: { readonly touchId: boolean }): React.JSX.El
 							>
 								<Fingerprint />
 								{t('lock.touchId')}
+							</Button>
+						)}
+						{hello && (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={busy}
+								onClick={() => void run(() => window.app.unlockWithHello())}
+							>
+								<Fingerprint />
+								{t('lock.hello')}
 							</Button>
 						)}
 					</form>

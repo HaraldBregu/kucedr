@@ -5,6 +5,10 @@ export interface LockState {
 	readonly locked: boolean;
 	readonly touchId: boolean;
 	readonly touchIdAvailable: boolean;
+	/** Unlock with Windows Hello (PIN, fingerprint or face). */
+	readonly hello: boolean;
+	/** Windows Hello is available and configured for this user. */
+	readonly helloAvailable: boolean;
 	readonly idleMinutes: number;
 }
 
@@ -12,5 +16,6 @@ export interface LockUpdate {
 	readonly enabled: boolean;
 	readonly passphrase?: string;
 	readonly touchId?: boolean;
+	readonly hello?: boolean;
 	readonly idleMinutes?: number;
 }

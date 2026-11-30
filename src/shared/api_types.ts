@@ -677,6 +677,8 @@ export interface AppApi extends AppStorageApi {
 	setSites: (sites: import('./sites').CommandSites) => Promise<import('./sites').CommandSites>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
+	unlockWithHello: () => Promise<import('./lock').LockState>;
+	refreshHello: () => Promise<import('./lock').LockState>;
 	lockNow: () => Promise<import('./lock').LockState>;
 	onLockChanged: (callback: (state: import('./lock').LockState) => void) => () => void;
 	setSoundFeedbackEnabled: (enabled: boolean) => Promise<void>;

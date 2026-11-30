@@ -1418,6 +1418,8 @@
 				"description": "Ask for a passphrase when Kucedr opens and after the computer has been idle.",
 				"touchId": "Unlock with Touch ID",
 				"touchIdDescription": "Use your fingerprint instead of the passphrase.",
+				"hello": "Unlock with Windows Hello",
+				"helloDescription": "Use your PIN, fingerprint or face instead of the passphrase.",
 				"idle": "Lock after",
 				"idleDescription": "Lock when the computer has been idle for this long. Kucedr also locks when the screen locks or the computer sleeps.",
 				"never": "Never",
@@ -3529,6 +3531,7 @@
 		"passphrase": "Passphrase",
 		"unlock": "Unlock",
 		"touchId": "Use Touch ID",
+		"hello": "Use Windows Hello",
 		"failed": "Could not unlock Kucedr.",
 		"touchIdReason": "unlock your chats"
 	},

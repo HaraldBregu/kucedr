@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LOCK_IDLE_MINUTES, type LockState } from '@shared/lock';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,20 @@ export function Lock(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { state, failed, setState } = useLock();
 	const [busy, setBusy] = useState(false);
+
+	// Windows Hello availability is cached in main at start; re-check it when the page opens.
+	useEffect(() => {
+		let active = true;
+		void window.app.refreshHello().then(
+			(next) => {
+				if (active) setState(next);
+			},
+			() => undefined
+		);
+		return () => {
+			active = false;
+		};
+	}, [setState]);
 	const [error, setError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState(false);
 	const [passphrase, setPassphrase] = useState('');
@@ -116,6 +130,22 @@ export function Lock(): React.JSX.Element {
 										disabled={busy}
 										onCheckedChange={(touchId) =>
 											void run(() => window.app.setLock({ enabled: true, touchId }))
+										}
+									/>
+								}
+							/>
+						)}
+						{state.helloAvailable && (
+							<SettingsRow
+								title={t('settings.privacy.lock.hello')}
+								description={t('settings.privacy.lock.helloDescription')}
+								actions={
+									<Switch
+										aria-label={t('settings.privacy.lock.hello')}
+										checked={state.hello}
+										disabled={busy}
+										onCheckedChange={(hello) =>
+											void run(() => window.app.setLock({ enabled: true, hello }))
 										}
 									/>
 								}

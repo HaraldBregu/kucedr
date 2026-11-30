@@ -59,6 +59,7 @@ import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { isPrivacyEnabled, privacyChanged } from './privacy/state';
 import { rewriteTaskPrompts } from './tasks/tasks_rewrite';
+import { checkHelloAvailability } from './lock/hello';
 import { enableVaultOnFreshInstall } from './vault/fresh';
 import { isVaultEnabled, registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
@@ -246,6 +247,8 @@ registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
 	enableVaultOnFreshInstall();
+	// Caches whether Windows Hello is configured so the lock screens can offer it.
+	if (process.platform === 'win32') void checkHelloAvailability();
 	if (!startedEarly) {
 		await configurePrivacy();
 		agentService.start(logger);

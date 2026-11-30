@@ -283,6 +283,8 @@ export const AppChannels = {
 	setSites: 'app:set-sites',
 	unlock: 'app:unlock',
 	unlockWithTouchId: 'app:unlock-touch-id',
+	unlockWithHello: 'app:unlock-hello',
+	refreshHello: 'app:refresh-hello',
 	lockNow: 'app:lock-now',
 	lockChanged: 'app:lock-changed',
 	setSoundFeedbackEnabled: 'app:set-sound-feedback-enabled',

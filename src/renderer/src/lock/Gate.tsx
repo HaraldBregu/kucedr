@@ -5,7 +5,8 @@ import { Screen } from './Screen';
 export function LockGate({ children }: { readonly children: ReactNode }): React.JSX.Element {
 	const { state, failed } = useLock();
 
-	if (state?.locked) return <Screen touchId={state.touchId && state.touchIdAvailable} />;
+	if (state?.locked)
+		return <Screen touchId={state.touchId && state.touchIdAvailable} hello={state.hello && state.helloAvailable} />;
 	if (state || failed) return <>{children}</>;
 	return <div className="h-screen bg-background" aria-label="Loading application" />;
 }
