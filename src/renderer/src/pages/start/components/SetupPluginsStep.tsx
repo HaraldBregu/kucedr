@@ -181,6 +181,14 @@ export function SetupPluginsStep(): React.JSX.Element {
 					)}
 				</TabsContent>
 			</Tabs>
+			<Install
+				plugin={pending}
+				onCancel={() => setPending(null)}
+				onConfirm={(plugin) => {
+					setPending(null);
+					void install(plugin);
+				}}
+			/>
 		</div>
 	);
 }
