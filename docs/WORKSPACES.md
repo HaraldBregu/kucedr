@@ -21,7 +21,7 @@ Several named workspaces, each with an optional picture, used side by side:
 - **The chat model can differ per workspace.** The default workspace uses the global model. Another
   workspace follows it until the user picks a different model there.
 
-This matches [PRODUCT.md](mission/PRODUCT.md) ("separate everything: files, chats, memory, knowledge,
+This matches PRODUCT.md ("separate everything: files, chats, memory, knowledge,
 sign-ins") and items 10.1–10.4 and 10.6–10.9 of [roadmap/WORKSPACES.md](roadmap/WORKSPACES.md).
 
 ## What a workspace owns
