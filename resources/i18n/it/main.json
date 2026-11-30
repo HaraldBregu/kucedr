@@ -918,6 +918,7 @@
 				"delete": "Impossibile eliminare la cronologia chat.",
 				"clear": "Impossibile cancellare la cronologia chat.",
 				"compact": "Impossibile compattare la conversazione.",
+				"export": "Impossibile esportare la chat.",
 				"archive": "Impossibile aggiornare le chat archiviate.",
 				"pin": "Impossibile aggiornare le chat fissate.",
 				"rename": "Impossibile rinominare la chat. Riprova.",
