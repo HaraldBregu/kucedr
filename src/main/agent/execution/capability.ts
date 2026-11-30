@@ -1,4 +1,6 @@
 import type { AgentToolEffect } from '../../../shared/agent_types';
+import { workspaceRoute } from '../../workspaces/route';
+import { workspaceScope } from '../../workspaces/scope';
 
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
@@ -63,7 +65,11 @@ export function builtinCapability(
 		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };
 		if (input.action === 'act' && input.kind === 'evaluate') return { effects: ['execute'] };
-		if (input.action === 'open' && input.route === 'tor') return { effects: ['external'], approval: true };
+		if (input.action === 'open' || input.action === 'start') {
+			const route =
+				(input.action === 'open' && input.route) || workspaceRoute(workspaceScope.getStore()?.id ?? '');
+			if (route === 'tor') return { effects: ['external'], approval: true };
+		}
 		const passive = ['status', 'tabs', 'snapshot', 'console'].includes(
 			String(input.action)
 		);
