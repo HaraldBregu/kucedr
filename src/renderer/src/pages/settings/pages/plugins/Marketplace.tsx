@@ -156,6 +156,14 @@ export default function MarketplacePage(): React.JSX.Element {
 					{plugin.version}
 				</Badge>
 			</header>
+			<Install
+				plugin={confirming ? plugin : null}
+				onCancel={() => setConfirming(false)}
+				onConfirm={() => {
+					setConfirming(false);
+					void install(plugin.id);
+				}}
+			/>
 		</SettingsPageShell>
 	);
 }
