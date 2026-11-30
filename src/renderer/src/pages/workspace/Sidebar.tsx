@@ -347,16 +347,10 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				<SidebarMenu>
 					<Spaces />
 					<SidebarMenuItem className="relative">
-						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 pr-18 text-sm" onClick={() => navigate('/home')}>
+						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 pr-10 text-sm" onClick={() => navigate('/home')}>
 							<ArrowLeft className="size-4 shrink-0" />
 							<span className="truncate">{t('settings.returnToChat', 'Back to home')}</span>
 						</SidebarMenuButton>
-						<Button type="button" variant="ghost" size="icon-sm" className="absolute inset-y-0 right-9 my-auto text-muted-foreground" aria-label={t('workspaceSidebar.search', 'Search files')} aria-pressed={searchOpen} onClick={() => {
-							setSearchOpen((open) => {
-								if (open) setQuery('');
-								return !open;
-							});
-						}}><Search className="size-4" /></Button>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="absolute inset-y-0 right-1 my-auto text-muted-foreground"><Plus /></Button>
