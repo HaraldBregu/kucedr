@@ -482,7 +482,7 @@
 			"remove": "Remove {{name}}",
 			"uninstall": "Uninstall {{name}}",
 			"confirmRemoveTitle": "Uninstall plugin?",
-			"confirmRemoveDescription": "Uninstall {{name}} from Kucedr? You can install it again later.",
+			"confirmRemoveDescription": "Uninstall {{name}} from Kucedr? Its saved settings and sign-ins are removed. You can install it again later.",
 			"cancel": "Cancel",
 			"confirmRemove": "Uninstall",
 			"confirmInstallTitle": "Install {{name}}?",
