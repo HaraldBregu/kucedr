@@ -248,7 +248,8 @@ registerVaultHook(rewriteTaskPrompts);
 app.whenReady().then(async () => {
 	enableVaultOnFreshInstall();
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
-	if (process.platform === 'win32') void checkHelloAvailability();
+	if (process.platform === 'win32')
+		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));
 	if (!startedEarly) {
 		await configurePrivacy();
 		agentService.start(logger);
