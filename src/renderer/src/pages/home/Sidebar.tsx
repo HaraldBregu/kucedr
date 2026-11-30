@@ -705,7 +705,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</SidebarMenuItem>
 					)}
 				</SidebarMenu>
-				{searchOpen && <ChatFinder query={search} onQueryChange={setSearch} onOpen={openResult} />}
+				<ChatFinder query={search} onQueryChange={setSearch} onOpen={openResult} />
 			</header>
 			<section
 				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3', search.trim() && 'hidden')}
