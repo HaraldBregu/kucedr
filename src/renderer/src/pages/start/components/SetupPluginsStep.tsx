@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import Install from '../../settings/pages/plugins/Install';
 import PluginIcon from '../../settings/pages/plugins/PluginIcon';
 import { SetupStepHeader } from './SetupStepHeader';
 
@@ -15,6 +16,7 @@ export function SetupPluginsStep(): React.JSX.Element {
 	const [tab, setTab] = useState<'installed' | 'download'>('installed');
 	const [installed, setInstalled] = useState<PluginInfo[] | null>(null);
 	const [available, setAvailable] = useState<AvailablePlugin[] | null>(null);
+	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState<string | null>(null);
 	const [error, setError] = useState('');
 	const [query, setQuery] = useState('');
