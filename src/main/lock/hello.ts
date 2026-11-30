@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import path from 'node:path';
 import type { LockState } from '../../shared/lock';
 import { loadTranslations } from '../i18n';
 import { getLanguage } from '../settings_store';
