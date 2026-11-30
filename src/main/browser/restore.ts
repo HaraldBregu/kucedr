@@ -19,7 +19,7 @@ export function restoreTabs(): void {
 			}[];
 		};
 		for (const item of saved.tabs) {
-			const tab = createTab(item.chat);
+			const tab = createTab(item.chat, undefined, 'direct');
 			tab.agent = item.agent === true;
 			tab.pending = { entries: item.entries, index: item.index };
 			tab.order = item.order;
