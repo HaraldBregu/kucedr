@@ -57,8 +57,8 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 8.1 | Plugin catalogue | Install confirmation, plugin permissions, install from URL or file (catalogue and updates are built) | M |
-| 8.2 | Sign-in for plugin servers | `servers.json` http entries; tokens left after uninstall (manifest servers are built) | S |
+| 8.1 | Plugin catalogue | Plugin permissions, install from URL or file (catalogue, updates and the install confirmation are built) | M |
+| 8.2 | Sign-in for plugin servers | `servers.json` http entries; after uninstall, local servers copied to the user's folder and provider API keys stay (settings, secrets and server sign-ins are removed since 2026-11-30) | S |
 | 8.3 | Sign-in declared by a plugin | All | M |
 | 8.4 | Kucedr identity for plugins | All | M |
 | 8.5 | Paid plugins sold by the author | All | S |
