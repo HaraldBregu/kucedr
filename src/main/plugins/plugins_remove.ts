@@ -17,7 +17,8 @@ export async function removePlugin(id: string): Promise<void> {
 			? new URL(url).href.replace(/\/agents\/tenants\/[^/]+\//, '/agents/tenants/-/')
 			: undefined;
 	const servers = new Map<string, string | undefined>();
-	let scripts: string[] = [];
+	const scripts: string[] = [];
+	const scriptsDirectory = path.join(plugin.directory, 'scripts');
 	try {
 		for (const server of readPluginMcpServers(plugin.directory).mcp_servers ?? []) {
 			const { id: serverId, url } = server as { id: string; url?: unknown };
