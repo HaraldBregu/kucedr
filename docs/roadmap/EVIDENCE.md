@@ -6,7 +6,7 @@ investigation desk. 25.1 and 25.2 built 2026-11-27
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
 check it. The buyers are investigation firms, due-diligence boutiques and AML consultants
-([Paying markets worldwide](../mission/MARKETS.md)).
+(Paying markets worldwide).
 
 ## What exists today
 
