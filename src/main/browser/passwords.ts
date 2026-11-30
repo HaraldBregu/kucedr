@@ -90,9 +90,10 @@ function load(): { store: Store | undefined; broken: boolean } {
 	if (!existsSync(sealed)) cached = { store: undefined, broken: false };
 	else
 		try {
-			const store = JSON.parse(readFileSync(sealed, 'utf8')) as Store;
+			const store = JSON.parse(readSealed(sealed)) as Store;
 			cached = { store, broken: store.version !== 2 || !Array.isArray(store.logins) };
-		} catch {
+		} catch (error) {
+			if (error instanceof VaultError) return { store: undefined, broken: true };
 			cached = { store: undefined, broken: true };
 		}
 	cache.set(sealed, cached);
