@@ -485,6 +485,9 @@
 			"confirmRemoveDescription": "Uninstall {{name}} from Kucedr? You can install it again later.",
 			"cancel": "Cancel",
 			"confirmRemove": "Uninstall",
+			"confirmInstallTitle": "Install {{name}}?",
+			"confirmUpdateTitle": "Update {{name}}?",
+			"confirmInstallDescription": "Version {{version}} by {{author}}. This plugin adds:",
 			"microsoft": {
 				"title": "Add {{name}}",
 				"description": "Microsoft 365 Work IQ is in preview and requires a Frontier tenant, a Microsoft 365 Copilot license, and an Entra app registration.",
