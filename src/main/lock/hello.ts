@@ -58,6 +58,7 @@ function script(call: string, result: string, key: string): string {
 		`$o=[${UI}.UserConsentVerifier,${UI},ContentType=WindowsRuntime]::${call}`,
 		`$t=$a.MakeGenericMethod([${UI}.${result},${UI},ContentType=WindowsRuntime]).Invoke($null,@($o))`,
 		'$t.Wait()',
+		"if($t.Status -ne 'RanToCompletion'){exit 1}",
 		`Write-Output ('${key}'+[int]$t.Result)`,
 	].join(';');
 }
