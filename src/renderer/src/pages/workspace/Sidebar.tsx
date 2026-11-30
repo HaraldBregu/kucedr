@@ -39,7 +39,6 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 	const anchorPath = useRef<string | null>(null);
 	const navRef = useRef<HTMLElement>(null);
 	const [query, setQuery] = useState('');
-	const [searchOpen, setSearchOpen] = useState(false);
 	const { current: currentWorkspace, workspaces } = useSpaces();
 	const otherWorkspaces = workspaces.filter((workspace) => workspace.id !== currentWorkspace && !workspace.missing);
 	const filter =(list: WorkspaceTreeEntry[], text: string): WorkspaceTreeEntry[] => list.flatMap((item) => {
