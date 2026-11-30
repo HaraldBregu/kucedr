@@ -511,6 +511,23 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					if (action === 'open-location') {
 						void window.agent.openSessionFolder(session.id);
 					}
+					if (action?.startsWith('export:')) {
+						const format = action.slice(7) as 'md' | 'html' | 'pdf';
+						setActionError('');
+						void window.agent.getLastMessages(session.id)
+							.then((messages) => {
+								const markdown = transcript(title, messages, {
+									user: t('settings.chatHistory.exportUser'),
+									assistant: t('settings.chatHistory.exportAssistant'),
+								});
+								return window.app.exportDocument(
+									title.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'chat',
+									format,
+									format === 'md' ? markdown : html(title, markdown, true)
+								);
+							})
+							.catch(() => setActionError(t('settings.chatHistory.errors.export')));
+					}
 					if (action === 'clear') void confirm({ title: t('settings.chatHistory.clear', 'Clear chat'), description: t('settings.chatHistory.confirmClear', { title }), confirmLabel: t('common.clear', 'Clear') }).then((confirmed) => {
 						if (!confirmed) return;
 						setActionError('');
