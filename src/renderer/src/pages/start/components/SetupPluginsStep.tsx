@@ -170,7 +170,7 @@ export function SetupPluginsStep(): React.JSX.Element {
 											type="button"
 											size="sm"
 											disabled={installing !== null}
-											onClick={() => void install(plugin)}
+											onClick={() => setPending(plugin)}
 										>
 											{installing === plugin.id ? 'Installing…' : plugin.update ? 'Update' : 'Install'}
 										</Button>
