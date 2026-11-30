@@ -138,7 +138,7 @@ export default function MarketplacePage(): React.JSX.Element {
 						size="sm"
 						className="mt-4"
 						disabled={installing}
-						onClick={() => void install(plugin.id)}
+						onClick={() => setConfirming(true)}
 					>
 						{installing
 							? t('settings.integrations.installed.installing')
