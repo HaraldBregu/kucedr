@@ -482,7 +482,7 @@
 			"remove": "Rimuovi {{name}}",
 			"uninstall": "Disinstalla {{name}}",
 			"confirmRemoveTitle": "Disinstallare il plugin?",
-			"confirmRemoveDescription": "Disinstallare {{name}} da Kucedr? Puoi installarlo di nuovo in seguito.",
+			"confirmRemoveDescription": "Disinstallare {{name}} da Kucedr? Le impostazioni salvate e gli accessi vengono rimossi. Puoi installarlo di nuovo in seguito.",
 			"cancel": "Annulla",
 			"confirmRemove": "Disinstalla",
 			"confirmInstallTitle": "Installare {{name}}?",
