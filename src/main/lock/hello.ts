@@ -10,7 +10,13 @@ import { getLock, unlocked } from './state';
  * Windows Hello API, and the PowerShell bridge below needs no extra dependency:
  * `powershell.exe` (Windows-only) runs the WinRT call and prints an integer result.
  */
-const POWERSHELL = 'powershell.exe';
+const POWERSHELL = path.join(
+	process.env.SystemRoot ?? 'C:\\Windows',
+	'System32',
+	'WindowsPowerShell',
+	'v1.0',
+	'powershell.exe'
+);
 const AVAILABILITY_KEY = 'KUCEDR_AVAILABILITY=';
 const VERIFICATION_KEY = 'KUCEDR_VERIFICATION=';
 
