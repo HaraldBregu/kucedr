@@ -918,6 +918,7 @@
 				"delete": "Could not delete chat history.",
 				"clear": "Could not clear the chat history.",
 				"compact": "Could not compact the conversation.",
+				"export": "Could not export the chat.",
 				"archive": "Could not update the archived chats.",
 				"pin": "Could not update the pinned chats.",
 				"rename": "Could not rename the chat. Try again.",
