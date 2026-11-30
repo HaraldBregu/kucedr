@@ -72,7 +72,9 @@ Tor tabs share one mechanism with private and VPN tabs; see
   connection. Address lookups also go through Tor.
 - **Downloads off** in Tor tabs.
 - **Approval.** Each time the agent opens a Tor tab, the user approves it; the answer is never
-  remembered (`src/main/agent/execution/capability.ts`). Existing tool approvals still apply.
+  remembered (`src/main/agent/execution/capability.ts`). Since 2026-11-30 this also covers `open`
+  with no route and `start` in a workspace whose default connection is Tor. Existing tool
+  approvals still apply.
 - **Interactive only.** Background and scheduled runs do not use Tor in the first version:
   `use_web_browser` there refuses any route but direct, and their address check in
   `src/main/public.ts` rejects `.onion` before any lookup.
