@@ -22,7 +22,7 @@ export default function MarketplacePage(): React.JSX.Element {
 	const navigate = useNavigate();
 	const { pluginId } = useParams<{ pluginId: string }>();
 	const [plugin, setPlugin] = useState<AvailablePlugin | null | undefined>(undefined);
-	const [confirming, setConfirming] = useState(false);
+	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState(false);
 	const [error, setError] = useState('');
 
