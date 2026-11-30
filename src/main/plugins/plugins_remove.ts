@@ -1,7 +1,6 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import path from 'node:path';
-import { resolveMcpEndpoint } from '../mcp/endpoint';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
 import { deleteMcpServer } from '../mcp/mcp_server_delete';
 import { getMcpServersState } from '../mcp/mcp_store_state';
@@ -13,19 +12,23 @@ export async function removePlugin(id: string): Promise<void> {
 	const plugin = scanPlugins().find((item) => item.id === id);
 	if (!plugin) throw new Error(`Plugin "${id}" is not installed.`);
 	if (plugin.builtIn) throw new Error('Built-in plugins can be disabled but not removed.');
-	const servers = new Map<string, string>();
+	const address = (url: string): string | undefined =>
+		URL.canParse(url)
+			? new URL(url).href.replace(/\/agents\/tenants\/[^/]+\//, '/agents/tenants/-/')
+			: undefined;
+	const servers = new Map<string, string | undefined>();
+	let scripts: string[] = [];
 	try {
 		for (const server of readPluginMcpServers(plugin.directory).mcp_servers ?? []) {
 			const { id: serverId, url } = server as { id: string; url?: unknown };
-			if (typeof url === 'string') servers.set(serverId, resolveMcpEndpoint(url));
+			if (typeof url === 'string') servers.set(serverId, address(url));
 		}
 		for (const server of listLocalMcpServers(path.join(plugin.directory, 'mcp')).servers)
-			if (server.data.type === 'http') servers.set(server.id, server.data.url);
+			if (server.data.type === 'http') servers.set(server.id, address(server.data.url));
+		scripts = readdirSync(path.join(plugin.directory, 'scripts'));
 	} catch {
-		servers.clear();
+		scripts = [];
 	}
-	const scriptsDirectory = path.join(plugin.directory, 'scripts');
-	const scripts = existsSync(scriptsDirectory) ? readdirSync(scriptsDirectory) : [];
 	await rm(plugin.directory, { recursive: true, force: true });
 	refreshPlugins();
 	const others = scanPlugins();
@@ -46,9 +49,12 @@ export async function removePlugin(id: string): Promise<void> {
 		),
 	});
 	for (const record of getMcpServersState()) {
-		const url = servers.get(record.id);
-		if (!url || record.type !== 'http' || !URL.canParse(url) || !URL.canParse(record.url)) continue;
 		if (others.some((other) => other.manifest?.contributes.mcp.includes(record.id))) continue;
-		if (new URL(record.url).href === new URL(url).href) deleteMcpServer(record.id);
+		const owned =
+			record.type === 'http'
+				? servers.get(record.id) !== undefined && servers.get(record.id) === address(record.url)
+				: record.cwd !== undefined &&
+					path.resolve(record.cwd).startsWith(`${plugin.directory}${path.sep}`);
+		if (owned) deleteMcpServer(record.id);
 	}
 }
