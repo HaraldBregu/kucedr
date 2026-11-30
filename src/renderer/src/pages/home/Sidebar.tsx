@@ -68,7 +68,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
 	const [search, setSearch] = useState('');
-	const [searchOpen, setSearchOpen] = useState(false);
 	const [undo, setUndo] = useState<{ action: 'archive' | 'delete'; ids: string[] }>();
 	const undone = useRef(false);
 	const [deleted, setDeleted] = useState<string[]>([]);
