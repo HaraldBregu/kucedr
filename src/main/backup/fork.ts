@@ -2,6 +2,7 @@ import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { StorageOperation } from '../../shared/storage_types';
 import { pluginScripts } from '../plugins';
+import { rewriteTaskPrompts } from '../tasks/tasks_rewrite';
 import { userDataLocation } from '../shared/user_data_location';
 import { storageProviders } from '../storage/providers';
 import { transferRoots } from '../storage/roots';
@@ -54,7 +55,11 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 			vaultKey: key,
 		});
 	});
-	if (operation === 'restore' && isVaultEnabled()) convertVault();
+	if (operation === 'restore' && isVaultEnabled()) {
+		convertVault();
+		// A restored tasks store follows the vault's current state like any other restored file.
+		rewriteTaskPrompts();
+	}
 	if (reply.error !== undefined) throw new Error(reply.error);
 	return reply.result as T;
 }

@@ -58,8 +58,9 @@ import { paneEvents } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { isPrivacyEnabled, privacyChanged } from './privacy/state';
+import { rewriteTaskPrompts } from './tasks/tasks_rewrite';
 import { enableVaultOnFreshInstall } from './vault/fresh';
-import { isVaultEnabled } from './vault/state';
+import { isVaultEnabled, registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
 import { openAppWindows } from './apps/app_render';
 import { watchIdle } from './lock/idle';
@@ -238,6 +239,10 @@ lockChanged.on('change', () => menuManager.create());
 voiceBrowsing.on('use', () => {
 	if (!isLocked() && !mainWindow.isVisible()) mainWindow.showOrCreate();
 });
+
+// The tasks store keeps its prompts sealed or unsealed with the vault; the hook must be
+// registered before any vault change, including the fresh-install one below.
+registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
 	enableVaultOnFreshInstall();

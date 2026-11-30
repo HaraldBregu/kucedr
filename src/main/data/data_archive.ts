@@ -31,7 +31,11 @@ export class DataArchive {
 		});
 	}
 
-	async addTree(root: string, prefix: string): Promise<void> {
+	async addTree(
+		root: string,
+		prefix: string,
+		exclude: (name: string) => boolean = () => false
+	): Promise<void> {
 		let entries;
 		try {
 			entries = await fs.readdir(root, { withFileTypes: true });
@@ -43,8 +47,8 @@ export class DataArchive {
 			const filePath = path.join(root, entry.name);
 			const archivePath = path.join(prefix, entry.name);
 			if (entry.isSymbolicLink()) throw new Error(`Refusing to export symlink: ${archivePath}`);
-			if (entry.isDirectory()) await this.addTree(filePath, archivePath);
-			else if (entry.isFile()) await this.addFile(filePath, archivePath);
+			if (entry.isDirectory()) await this.addTree(filePath, archivePath, exclude);
+			else if (entry.isFile() && !exclude(entry.name)) await this.addFile(filePath, archivePath);
 		}
 	}
 

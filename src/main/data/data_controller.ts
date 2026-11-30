@@ -123,6 +123,13 @@ export class DataController {
 		} finally {
 			store.close();
 		}
+		await archive.addTree(
+			path.join(userDataLocation(), 'settings'),
+			'settings',
+			// The vault key stays on the machine: it never leaves in an export.
+			(name) => name === 'vault.json'
+		);
+		await archive.addTree(path.join(userDataLocation(), 'providers'), 'providers');
 		const scope = { kind: 'all' } as const;
 		const document = {
 			version: 1,

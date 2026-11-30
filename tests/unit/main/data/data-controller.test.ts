@@ -95,3 +95,35 @@ it('exports and deletes only explicitly listed sessions through the agent lock b
 	await expect(fs.stat(sessionDirectory)).rejects.toMatchObject({ code: 'ENOENT' });
 	await fs.rm(root, { recursive: true, force: true });
 });
+
+it('exportAll includes app settings and provider state but never the vault key', async () => {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-data-all-'));
+	const previousDataRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+	process.env.KUCEDR_E2E_DATA_ROOT = root;
+	const workspace = path.join(root, 'workspace');
+	await fs.mkdir(workspace, { recursive: true });
+	await fs.mkdir(path.join(root, 'settings', 'images'), { recursive: true });
+	await fs.mkdir(path.join(root, 'providers'), { recursive: true });
+	await fs.writeFile(path.join(root, 'settings', 'vault.json'), '{ "enabled": true }\n', 'utf8');
+	await fs.writeFile(path.join(root, 'settings', 'app.json'), '{ "language": "en" }\n', 'utf8');
+	await fs.writeFile(path.join(root, 'settings', 'images', 'pic.png'), 'png', 'utf8');
+	await fs.writeFile(path.join(root, 'providers', 'settings.json'), '{ "models": [] }\n', 'utf8');
+	const controller = new DataController({
+		config: { location: workspace, workspace: buildWorkspace('default', root, workspace) },
+		listSessions: () => [],
+		deleteSession: jest.fn(),
+	});
+	const exportPath = path.join(root, 'all-export.json');
+
+	await controller.exportAll(exportPath);
+	const archive = JSON.parse(await fs.readFile(exportPath, 'utf8'));
+	const paths = archive.files.map((file: { path: string }) => file.path);
+	expect(paths).toContain('settings/app.json');
+	expect(paths).toContain('settings/images/pic.png');
+	expect(paths).toContain('providers/settings.json');
+	expect(paths).not.toContain('settings/vault.json');
+	expect(archive.remoteDataIncluded).toBe(false);
+	await fs.rm(root, { recursive: true, force: true });
+	if (previousDataRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+	else process.env.KUCEDR_E2E_DATA_ROOT = previousDataRoot;
+});

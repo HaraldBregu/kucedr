@@ -73,10 +73,12 @@ on one page: [Open items](OPEN.md).
    13.13, 13.14).
 2. **Privacy: finish the Privacy centre and vault coverage** (1.1, 1.3). The centre lists configured
    chat, search, embedding, vector database and cloud backup recipients, plus media and voice
-   providers, remote tool server hosts and each plugin's declared network hosts (built 2026-11-28),
-   and chat retention periods are built. Left from 1.1: an export of settings. Vault coverage of the
-   plain files listed under 1.3 remains. Vault encryption covers sessions (`run.jsonl` sealed line
-   by line since 2026-11-27), memory and health notes. App lock (1.4) and sealed credentials (1.2) are implemented.
+   providers, remote tool server hosts, each plugin's declared network hosts, and chat retention
+   periods; the combined export includes app settings and provider state and never the vault key
+   (1.1 built 2026-11-28, see [Privacy](PRIVACY.md)). Vault coverage of the
+   plain files listed under 1.3 remains; scheduled task prompts are sealed since 2026-11-28.
+   Vault encryption covers sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and
+   health notes. App lock (1.4) and sealed credentials (1.2) are implemented.
 3. **Agent efficiency.** Automatic compaction, Run insights, run budgets, lighter first messages,
    long-chat streaming measurement, the smaller renderer entry chunk, the performance check and
    spend tracking (2.1–2.8) are built.

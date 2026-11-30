@@ -30,6 +30,13 @@ export function getVault(): VaultState {
 	return { enabled, available: isSafeStorageAvailable() };
 }
 
+/** Run when the vault is turned on or off, after the on-disk conversion. Kept out of `vault/` to
+ * avoid an import cycle with the data stores that register here. */
+const vaultHooks: Array<() => void> = [];
+export function registerVaultHook(hook: () => void): void {
+	vaultHooks.push(hook);
+}
+
 export function setVault(next: boolean): VaultState {
 	if (typeof next !== 'boolean') throw new Error('Invalid encryption setting.');
 	if (broken) throw new Error('Encryption settings could not be read, so nothing was changed.');
@@ -41,5 +48,8 @@ export function setVault(next: boolean): VaultState {
 	writeFileAtomic(file, JSON.stringify({ enabled: next, key }));
 	enabled = next;
 	convertVault();
+	// The tasks store is sealed through electron-store, not as a plain file, so it is
+	// rewritten under the vault's new state by whichever store registered a hook.
+	for (const hook of vaultHooks) hook();
 	return getVault();
 }

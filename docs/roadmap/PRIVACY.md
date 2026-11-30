@@ -7,9 +7,9 @@ portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Built. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view lists media and voice model providers, remote tool server hosts, and per-plugin declared network hosts (`src/main/plugins/plugins_traffic.ts`, surfaced through `plugins:traffic`): every host an enabled, error-free plugin declares in its provider manifest (model urls, baseUrl, modelsUrl, mcp servers, vector databases, web searches, storage endpoint) and in remote app entries. Docs and dashboard addresses (`apiKeyUrl`, `modelUrl`, icons) are left out. Built 2026-11-28 | M |
+| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Built. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view lists media and voice model providers, remote tool server hosts, and per-plugin declared network hosts (`src/main/plugins/plugins_traffic.ts`, surfaced through `plugins:traffic`): every host an enabled, error-free plugin declares in its provider manifest (model urls, baseUrl, modelsUrl, mcp servers, vector databases, web searches, storage endpoint) and in remote app entries. Docs and dashboard addresses (`apiKeyUrl`, `modelUrl`, icons) are left out. The combined export adds the `settings/` and `providers/` trees (provider credentials stay sealed on disk and the stored vault key is excluded), 2026-11-28 (`src/main/data/data_archive.ts`, `data_controller.ts`). Built 2026-11-28 | M |
 | 1.2 | Sealed credentials | Every key (model, database, search) protected by the OS keychain and never sent to the app window; Settings shows only whether a key is saved, with replace and remove | Done 2026-11-23: model, database and search keys are sealed on disk (`src/main/providers/seal.ts`), like S3 and connector tokens (`src/main/shared/safe_storage.ts`, `src/main/mcp/mcp_record_seal.ts`). Settings never showed keys on screen, but the provider and search list queries returned the plain key to the renderer; they now return `saved` only (`src/main/providers/saved.ts`), and the custom model list reads the key in main. `plugins:get-settings` returns configured field names only. Plugin Settings can replace or reset one credential at a time, and integrations decrypt saved credentials in the main process | S |
-| 1.3 | Encrypted data at rest | A switch that encrypts chats, memory, attachments and health notes on disk with a key held in the OS keychain; export still produces readable files | Partially implemented: sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and health notes use the vault, on by default for new installs. Audited 2026-11-28; sealed since then: Coder session records and transcripts, the user, soul and identity profiles, and browser history, bookmarks and tabs. See [Plain files left](#plain-files-left-13) | L |
+| 1.3 | Encrypted data at rest | A switch that encrypts chats, memory, attachments and health notes on disk with a key held in the OS keychain; export still produces readable files | Partially implemented: sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and health notes use the vault, on by default for new installs. Audited 2026-11-28; sealed since then: Coder session records and transcripts, the user, soul and identity profiles, browser history, bookmarks and tabs, and scheduled task prompts (`settings/tasks.json` via the store's serializer, `src/main/agent/agent_profile_tasks_storage.ts`, rewritten on every vault change through `registerVaultHook`). See [Plain files left](#plain-files-left-13) | L |
 | 1.4 | App lock | Touch ID, Windows Hello or a passphrase to open the app or after idle | Implemented: passphrase, optional Touch ID on macOS, idle and system-lock handling. Windows Hello is not implemented | S–M |
 | 1.5 | Encrypted backup | Backups encrypted with a passphrase before upload, so the bucket owner cannot read them | Built 2026-11-25 ([Backup encryption](../BACKUP.md#encryption)): an optional backup passphrase on the storage form; every file is AES-256-GCM encrypted with a scrypt key before upload, the object key is authenticated, and a wrong passphrase or changed object stops the restore. Checked 2026-11-28 against a local S3 server; the same day, line-sealed vault files (`run.jsonl`, Coder transcripts) were made portable too. Not hidden: file names and sizes; no version history | M |
 | 1.6 | Private chat | A chat that is never written to disk and never feeds memory | Session persistence in `src/main/agent/session`; a memory toggle already exists | M |
@@ -45,14 +45,21 @@ Hosts come from the plugin's provider manifest (model `url`s, `baseUrl`, `models
 `apiKeyUrl`, `modelUrl` and icon addresses (documentation and artwork, not data egress) are not
 listed. Only plugins that are enabled and load without error are shown.
 
+The combined export now includes the `settings/` tree (app configuration, scheduled tasks,
+workspaces, permissions) and the `providers/` tree (provider credential state; keys are sealed on
+disk, never plaintext) under matching prefixes. The stored vault key (`settings/vault.json`) is
+left out, so an export never carries key material.
+
 ## Plain files left (1.3)
 
-Audited from the code 2026-11-28. With encryption on, these still hold personal data as plain files:
+Audited from the code 2026-11-28. Scheduled task prompts (`settings/tasks.json`) were sealed
+2026-11-28: the store writes plain JSON while the vault is off and a marker+base64 vault seal while
+it is on, so legacy files keep working and the file is rewritten on every vault change. With
+encryption on, these still hold personal data as plain files:
 
 - The knowledge index (`rag/vectors.sqlite`, `rag/index*.json`): extracted text and file paths. A
   SQLite file needs database-level encryption; sealing the text column would break full-text search.
 - The coding harness home (`coder/<runtime>/`): written by the outside coding program, not by Kucedr.
-- Scheduled task prompts (`settings/tasks*.json`).
 - The media library (generated media, recordings, browser captures and their `.json` notes): the
   user opens these files directly.
 - Chromium partitions (cookies, cache, form data), the downloads waiting folder, password-store

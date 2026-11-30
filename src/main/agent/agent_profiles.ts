@@ -14,6 +14,7 @@ import {
 import { userDataLocation } from '../shared/user_data_location';
 import { healthRoot } from '../health/root';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
+import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
 
 type AgentProfileStore = {
 	llm?: AgentMediaModelSettings;
@@ -82,6 +83,10 @@ const stores = Object.fromEntries(
 			name: profileId === 'health' ? 'settings' : profileStoreName(profileId),
 			cwd: profileId === 'health' ? healthDirectory : settingsDirectory,
 			accessPropertiesByDotNotation: false,
+			// Task prompts are personal data; the store is sealed while the vault is on.
+			...(profileId === 'tasks'
+				? { serialize: serializeTaskStore, deserialize: deserializeTaskStore }
+				: {}),
 		}),
 	])
 ) as Record<AgentToolProfileId, Store<Partial<AgentProfileStore>>>;
