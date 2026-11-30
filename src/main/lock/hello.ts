@@ -66,7 +66,10 @@ function script(call: string, result: string, key: string): string {
 export async function checkHelloAvailability(): Promise<boolean> {
 	if (process.platform !== 'win32') return false;
 	try {
-		availabilityAvailable = parseAvailability(await runScript(availabilityScript)) === 0;
+		availabilityAvailable =
+			parseAvailability(
+				await runScript(script('CheckAvailabilityAsync()', 'UserConsentVerifierAvailability', AVAILABILITY_KEY))
+			) === 0;
 	} catch {
 		availabilityAvailable = false;
 	}
