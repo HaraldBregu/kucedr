@@ -88,7 +88,7 @@ async function verifiedNow(): Promise<boolean> {
 		lock: { touchIdReason: string };
 	};
 	try {
-		return parseVerification(await runScript(verificationScript(lock.touchIdReason))) === 0;
+		return parseVerification(await runScript(verificationScript(lock.touchIdReason), 120_000)) === 0;
 	} catch {
 		return false;
 	}
