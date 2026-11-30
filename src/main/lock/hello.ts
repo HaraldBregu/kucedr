@@ -79,11 +79,7 @@ export async function checkHelloAvailability(): Promise<boolean> {
 
 function verificationScript(message: string): string {
 	const safe = message.replace(/'/g, "''");
-	return [
-		'$u=[Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime]',
-		`$r=[Windows.Security.Credentials.UI.UserConsentVerifier]::RequestVerificationAsync('${safe}').GetAwaiter().GetResult()`,
-		`Write-Output '${VERIFICATION_KEY}'+[int]$r`,
-	].join(';');
+	return script(`RequestVerificationAsync('${safe}')`, 'UserConsentVerificationResult', VERIFICATION_KEY);
 }
 
 async function verifiedNow(): Promise<boolean> {
