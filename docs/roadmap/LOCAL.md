@@ -18,7 +18,7 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
   call used 4,098 input tokens, Ollama's default context, so the prompt was cut and the model never
   saw the URL. The `/v1` endpoint cannot set the context size and the app does not warn. Parked;
   re-run with a 32K context before claiming a local run works (gate 5 of
-  [Target](../mission/TARGET.md)).
+  Target).
 
 ## Features
 
