@@ -34,12 +34,12 @@ export function helloAvailable(): boolean {
 	return availabilityKnown && availabilityAvailable;
 }
 
-function runScript(script: string): Promise<string> {
+function runScript(script: string, timeout = 20_000): Promise<string> {
 	return new Promise((resolve, reject) => {
 		execFile(
 			POWERSHELL,
 			['-NoProfile', '-NonInteractive', '-Command', script],
-			{ timeout: 20_000, windowsHide: true },
+			{ timeout, windowsHide: true },
 			(error, stdout) => {
 				if (error) reject(error);
 				else resolve(String(stdout));
@@ -52,6 +52,7 @@ const UI = 'Windows.Security.Credentials.UI';
 
 function script(call: string, result: string, key: string): string {
 	return [
+		"$ErrorActionPreference='Stop'",
 		'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
 		"$a=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
 		`$o=[${UI}.UserConsentVerifier,${UI},ContentType=WindowsRuntime]::${call}`,
