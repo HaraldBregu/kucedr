@@ -95,7 +95,7 @@ on one page: [Open items](OPEN.md).
    environment (14.4), before any terminal screen is built on it. Most of 14.1 was built
    2026-11-25.
 
-**If the investigation desk is adopted** ([Target](../mission/TARGET.md), proposal 2026-11-27), this
+**If the investigation desk is adopted** (Target, proposal 2026-11-27), this
 order changes. The trust gates come first and start now: signed builds (6.1), the vault on by
 default and covering `run.jsonl` (1.3), local knowledge (15.3), a real Tor and proxy check, a
 recorded local-model run, and the security item 21.10 step 2 (13.10, 21.3, 21.5 and 21.10 step 1
