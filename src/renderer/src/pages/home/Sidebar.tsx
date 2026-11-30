@@ -22,6 +22,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import type { AgentSessionSummary } from '@/lib/compat';
+import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
 import type { AgentSessionSearchResult } from '@shared/agent_types';
