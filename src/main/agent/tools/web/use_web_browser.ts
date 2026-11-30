@@ -338,7 +338,7 @@ export const useWebBrowserTool = tool({
 			.enum(BROWSER_ROUTES)
 			.optional()
 			.describe(
-				'open: how the new tab connects. "private": no logins, history or cookies kept, wiped when closed. "tor": through Tor, needed for .onion sites; Tor must be running and the user approves. "proxy": through the proxy the user set. Default "direct", with the user\'s logins. Only the browser is routed; page text you read still reaches the model provider.'
+				'open: how the new tab connects. "private": no logins, history or cookies kept, wiped when closed. "tor": through Tor, needed for .onion sites; Tor must be running and the user approves. "proxy": through the proxy the user set. "direct": the normal connection, with the user\'s logins. Default: the connection the user set for this workspace, "direct" unless changed. Only the browser is routed; page text you read still reaches the model provider.'
 			),
 		back: z.boolean().optional().describe('navigate: go back in history instead of to a url.'),
 		forward: z.boolean().optional().describe('navigate: go forward in history.'),
