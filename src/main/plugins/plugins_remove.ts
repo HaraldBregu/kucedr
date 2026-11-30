@@ -26,9 +26,9 @@ export async function removePlugin(id: string): Promise<void> {
 		}
 		for (const server of listLocalMcpServers(path.join(plugin.directory, 'mcp')).servers)
 			if (server.data.type === 'http') servers.set(server.id, address(server.data.url));
-		scripts = readdirSync(path.join(plugin.directory, 'scripts'));
+		if (existsSync(scriptsDirectory)) scripts.push(...readdirSync(scriptsDirectory));
 	} catch {
-		scripts = [];
+		scripts.length = 0;
 	}
 	await rm(plugin.directory, { recursive: true, force: true });
 	refreshPlugins();
