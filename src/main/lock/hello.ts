@@ -16,15 +16,15 @@ const VERIFICATION_KEY = 'KUCEDR_VERIFICATION=';
 /** 0 is UserConsentVerifierAvailability.Available. */
 export function parseAvailability(stdout: string): number {
 	const line = stdout.split(/\r?\n/).find((entry) => entry.includes(AVAILABILITY_KEY));
-	if (!line) return -1;
-	return Number(line.slice(line.indexOf(AVAILABILITY_KEY) + AVAILABILITY_KEY.length).trim());
+	const value = line?.slice(line.indexOf(AVAILABILITY_KEY) + AVAILABILITY_KEY.length).trim() ?? '';
+	return /^\d+$/.test(value) ? Number(value) : -1;
 }
 
 /** 0 is UserConsentVerificationResult.Verified. */
 export function parseVerification(stdout: string): number {
 	const line = stdout.split(/\r?\n/).find((entry) => entry.includes(VERIFICATION_KEY));
-	if (!line) return -1;
-	return Number(line.slice(line.indexOf(VERIFICATION_KEY) + VERIFICATION_KEY.length).trim());
+	const value = line?.slice(line.indexOf(VERIFICATION_KEY) + VERIFICATION_KEY.length).trim() ?? '';
+	return /^\d+$/.test(value) ? Number(value) : -1;
 }
 
 let availabilityKnown = false;
