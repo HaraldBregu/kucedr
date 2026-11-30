@@ -48,6 +48,7 @@ export function convertVault(): void {
 			}
 			// Chat lists sort by these times, so a rewrite must not reorder them.
 			utimesSync(file, stats.atime, stats.mtime);
+			chmodSync(file, stats.mode);
 			changed = true;
 		}
 		if (changed) utimesSync(directory, times.atime, times.mtime);
