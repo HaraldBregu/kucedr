@@ -33,6 +33,7 @@ import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
 import { stored } from './stored';
+import { transcript } from './transcript';
 
 const SESSION_MIME = 'application/x-chat-session';
 
