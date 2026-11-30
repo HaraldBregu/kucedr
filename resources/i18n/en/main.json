@@ -1398,6 +1398,7 @@
 				"toolsDescription": "When the assistant uses one of these tools, its request and the data in it go to that server.",
 				"extensions": "Plugins and tools",
 				"extensionsDescription": "Enabled plugins and external tools can contact their configured services when used. Review installed plugins and connections.",
+				"pluginDescription": "Data this plugin sends goes to these hosts when its features are used.",
 				"reviewExtensions": "Review plugins",
 				"loadError": "Could not load configured data destinations."
 			},

@@ -32,6 +32,10 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			trusted.assert(event);
 			return plugins.listPlugins();
 		});
+		registerQueryWithEvent(PluginsChannels.traffic, (event) => {
+			trusted.assert(event);
+			return plugins.pluginTraffic();
+		});
 		registerCommandWithEvent(PluginsChannels.installUrl, async (event, url: string) => {
 			trusted.assert(event);
 			const installed = await plugins.downloadPlugin(url);

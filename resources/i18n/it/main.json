@@ -1398,6 +1398,7 @@
 				"toolsDescription": "Quando l'assistente usa uno di questi strumenti, la richiesta e i dati che contiene vanno a quel server.",
 				"extensions": "Plugin e strumenti",
 				"extensionsDescription": "Plugin e strumenti esterni abilitati possono contattare i servizi configurati quando vengono usati. Controlla i plugin e le connessioni installati.",
+				"pluginDescription": "I dati inviati da questo plugin vanno a questi host quando usi le sue funzioni.",
 				"reviewExtensions": "Controlla i plugin",
 				"loadError": "Impossibile caricare le destinazioni dei dati configurate."
 			},

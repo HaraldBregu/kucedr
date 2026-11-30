@@ -27,4 +27,7 @@ export const plugins: PluginsApi = {
 	saveSettings: (id: string, key: string, value: string | null) => {
 		return typedInvokeUnwrap(PluginsChannels.saveSettings, id, key, value);
 	},
+	traffic: () => {
+		return typedInvokeUnwrap(PluginsChannels.traffic);
+	},
 };

@@ -1,13 +1,13 @@
 # 1. Privacy
 
-Part of the [Roadmap](README.md). Status: 1.1 in progress (chat retention built 2026-11-28); 1.2 built 2026-11-23, the first
+Part of the [Roadmap](README.md). Status: 1.1 built 2026-11-28 (recipient view lists plugin traffic and chat retention); 1.2 built 2026-11-23, the first
 release of 1.10 built 2026-11-24 (local models kept off the proxy and outbound paths audited
 2026-11-27), 1.4 implemented, 1.7 built 2026-11-26, the backup
 portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Storage totals, per-scope purge/export and a combined local export are available. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view now also lists media and voice model providers and remote tool server hosts. Still open: plugin traffic, which cannot be listed from configuration | M |
+| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Built. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view lists media and voice model providers, remote tool server hosts, and per-plugin declared network hosts (`src/main/plugins/plugins_traffic.ts`, surfaced through `plugins:traffic`): every host an enabled, error-free plugin declares in its provider manifest (model urls, baseUrl, modelsUrl, mcp servers, vector databases, web searches, storage endpoint) and in remote app entries. Docs and dashboard addresses (`apiKeyUrl`, `modelUrl`, icons) are left out. Built 2026-11-28 | M |
 | 1.2 | Sealed credentials | Every key (model, database, search) protected by the OS keychain and never sent to the app window; Settings shows only whether a key is saved, with replace and remove | Done 2026-11-23: model, database and search keys are sealed on disk (`src/main/providers/seal.ts`), like S3 and connector tokens (`src/main/shared/safe_storage.ts`, `src/main/mcp/mcp_record_seal.ts`). Settings never showed keys on screen, but the provider and search list queries returned the plain key to the renderer; they now return `saved` only (`src/main/providers/saved.ts`), and the custom model list reads the key in main. `plugins:get-settings` returns configured field names only. Plugin Settings can replace or reset one credential at a time, and integrations decrypt saved credentials in the main process | S |
 | 1.3 | Encrypted data at rest | A switch that encrypts chats, memory, attachments and health notes on disk with a key held in the OS keychain; export still produces readable files | Partially implemented: sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and health notes use the vault, on by default for new installs. Audited 2026-11-28; sealed since then: Coder session records and transcripts, the user, soul and identity profiles, and browser history, bookmarks and tabs. See [Plain files left](#plain-files-left-13) | L |
 | 1.4 | App lock | Touch ID, Windows Hello or a passphrase to open the app or after idle | Implemented: passphrase, optional Touch ID on macOS, idle and system-lock handling. Windows Hello is not implemented | S–M |
@@ -37,8 +37,13 @@ log cleanup, and session, memory and knowledge controls. It can export sessions,
 and the local knowledge index together as a readable JSON archive; remote knowledge data is
 excluded. Per-scope export and purge remain available. The combined export does not include
 provider settings or other app configuration. Since 2026-11-28 the recipients also include media
-and voice model providers and remote tool server hosts, and chats can be deleted after a chosen
-period. Plugin traffic remains open: plugin manifests declare no network hosts to list.
+and voice model providers and remote tool server hosts, chats can be deleted after a chosen
+period, and each installed plugin lists the network hosts it declares in its manifests
+(`plugins:traffic`, `src/main/plugins/plugins_traffic.ts`). A plugin that declares none is left out.
+Hosts come from the plugin's provider manifest (model `url`s, `baseUrl`, `modelsUrl`, `mcp_servers`,
+`vector_databases`, `web_search`, the storage endpoint) and from remote `apps` entries; the
+`apiKeyUrl`, `modelUrl` and icon addresses (documentation and artwork, not data egress) are not
+listed. Only plugins that are enabled and load without error are shown.
 
 ## Plain files left (1.3)
 

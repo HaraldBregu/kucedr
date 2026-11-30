@@ -2,6 +2,7 @@ export { pluginDirs } from './plugins_dirs';
 export type { PluginDirectory } from './plugins_dirs';
 export { pluginOwner } from './plugins_owner';
 export { listPlugins } from './plugins_list';
+export { pluginTraffic } from './plugins_traffic';
 export { installPlugin } from './plugins_install';
 export { downloadPlugin } from './plugins_download';
 export { availablePlugins } from './plugins_available';

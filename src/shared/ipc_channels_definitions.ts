@@ -191,6 +191,7 @@ export const PluginsChannels = {
 	setEnabled: 'plugins:set-enabled',
 	getSettings: 'plugins:get-settings',
 	saveSettings: 'plugins:save-settings',
+	traffic: 'plugins:traffic',
 } as const;
 
 export const ScriptsChannels = {

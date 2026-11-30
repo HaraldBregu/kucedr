@@ -87,6 +87,13 @@ export interface PluginScriptInfo {
 	readonly plugin: PluginSource;
 }
 
+/** The network hosts an installed plugin declares: where its features send data when they are used. */
+export interface PluginTraffic {
+	readonly pluginId: string;
+	readonly pluginName: string;
+	readonly hosts: readonly string[];
+}
+
 /** A plugin listed in the remote catalog (`index.json` of the kucedr-plugins repo). */
 export interface CatalogPlugin {
 	readonly id: string;
