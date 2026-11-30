@@ -119,6 +119,14 @@ export default function Available({
 					</Card>
 				))}
 			</div>
+			<Install
+				plugin={pending}
+				onCancel={() => setPending(null)}
+				onConfirm={(plugin) => {
+					setPending(null);
+					void install(plugin);
+				}}
+			/>
 		</section>
 	);
 }
