@@ -138,7 +138,7 @@ function decrypt(key: Buffer, entry: Entry): Buffer {
 function save(store: Store): void {
 	const target = file();
 	if (existsSync(target)) copyFileSync(target, `${target}.bak`);
-	writeFileAtomic(target, JSON.stringify(store));
+	writeFileAtomic(target, seal(JSON.stringify(store)));
 	cache.set(target, { store, broken: false });
 }
 
