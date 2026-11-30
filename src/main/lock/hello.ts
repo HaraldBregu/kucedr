@@ -48,11 +48,19 @@ function runScript(script: string): Promise<string> {
 	});
 }
 
-const availabilityScript = [
-	'$u=[Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime]',
-	'$r=[Windows.Security.Credentials.UI.UserConsentVerifier]::CheckAvailabilityAsync().GetAwaiter().GetResult()',
-	`Write-Output '${AVAILABILITY_KEY}'+[int]$r`,
-].join(';');
+const UI = 'Windows.Security.Credentials.UI';
+
+/** Windows PowerShell cannot await a WinRT operation, so it is turned into a .NET task first. */
+function script(call: string, result: string, key: string): string {
+	return [
+		'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
+		"$a=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
+		`$o=[${UI}.UserConsentVerifier,${UI},ContentType=WindowsRuntime]::${call}`,
+		`$t=$a.MakeGenericMethod([${UI}.${result},${UI},ContentType=WindowsRuntime]).Invoke($null,@($o))`,
+		'$t.Wait()',
+		`Write-Output ('${key}'+[int]$t.Result)`,
+	].join(';');
+}
 
 /** Returns whether Windows Hello is available to this user now and caches it for the lock screens. */
 export async function checkHelloAvailability(): Promise<boolean> {
