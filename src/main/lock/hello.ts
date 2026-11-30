@@ -50,7 +50,6 @@ function runScript(script: string): Promise<string> {
 
 const UI = 'Windows.Security.Credentials.UI';
 
-/** Windows PowerShell cannot await a WinRT operation, so it is turned into a .NET task first. */
 function script(call: string, result: string, key: string): string {
 	return [
 		'Add-Type -AssemblyName System.Runtime.WindowsRuntime',
