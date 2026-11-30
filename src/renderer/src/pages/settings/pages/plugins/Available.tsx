@@ -8,6 +8,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { SettingsEmptyState, SettingsLoadingRows, SettingsNotice } from '../../components';
 import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
+import Install from './Install';
 import PluginIcon from './PluginIcon';
 
 export default function Available({
@@ -18,6 +19,7 @@ export default function Available({
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [plugins, setPlugins] = useState<AvailablePlugin[] | null>(null);
+	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState<string | null>(null);
 	const [error, setError] = useState('');
 
