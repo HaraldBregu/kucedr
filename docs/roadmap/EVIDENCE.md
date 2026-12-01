@@ -2,7 +2,7 @@
 
 Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.8 and 25.10 built
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.10 built
 2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
@@ -75,6 +75,14 @@ its own folder, so its captures already stay in the case.
   collapsible table lists the answer's claims with the captures behind them (a click opens the
   capture) and marks a claim with none "Unverified" (`Claims.tsx`, `claim.ts`). Fact-check mode
   itself is not switched on; the rules do its job in a case.
+- **25.9 Trusted timestamps.** Each case can name an RFC 3161 service (Settings → Workspaces → the
+  case). "Timestamp the log" sends it the SHA-256 of the latest log entry's hash, which fixes the
+  whole chain up to that entry in time; the request is encoded by hand in DER, with no new
+  dependency (`src/main/case/timestamp.ts`). The token is kept in the case's `timestamps/`, the log
+  records the service, the entry and the digest, and the bundle carries the tokens with the
+  OpenSSL command to check them. Only the digest leaves the computer, and only to the chosen
+  service. The token is not verified in the app; `openssl ts -verify` with the service's CA does
+  that. Taken despite the recommendation to wait for paying firms, since it was asked for.
 - **25.10 Chronology and memo skill.** The bundled `case-memo` skill drafts a chronology table or a
   memo from the case's captures, every sentence cited, with a Gaps section for what is unverified
   and a Sources list with capture times and hashes.
@@ -85,7 +93,11 @@ source capture and a 7-entry log with an intact chain; the exported bundle passe
 and `kucedr verify`; after one byte was added to a capture both reported it, against the manifest
 and against the capture's own record. In a second check, the case rules were in the request to the
 model, case_captures listed the capture, an answer citing it next to an uncited sentence showed "2
-claims, 1 unverified" with the capture linked, and case-memo was listed among the skills.
+claims, 1 unverified" with the capture linked, and case-memo was listed among the skills. For
+25.9, a request built by the code was accepted by FreeTSA (status Granted), and in the app a local
+stand-in service received a request OpenSSL reads as SHA-256 with a certificate request, carrying
+the SHA-256 of the previous log entry's hash; the token went into the case and the bundle, and the
+bundle passed `kucedr verify`.
 
 ## Rules the design keeps
 

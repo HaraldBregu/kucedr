@@ -35,11 +35,14 @@ const WorkspaceDetailsPage: React.FC = () => {
 	const [error, setError] = useState('');
 	const [caseInfo, setCaseInfo] = useState<CaseInfo>();
 	const [caseNotice, setCaseNotice] = useState<{ text: string; failed?: boolean }>();
+	const [stampService, setStampService] = useState('');
 
 	useEffect(() => setName(workspace?.name ?? ''), [workspace?.name]);
 	useEffect(() => {
-		if (workspace?.sealed) void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
-		else setCaseInfo(undefined);
+		if (workspace?.sealed) {
+			void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
+			void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
+		} else setCaseInfo(undefined);
 	}, [workspaceId, workspace?.sealed, workspaces]);
 	useEffect(() => {
 		void window.workspaces.contents(workspaceId).then(setContents, () => setContents(undefined));
@@ -208,6 +211,42 @@ const WorkspaceDetailsPage: React.FC = () => {
 											}
 										>
 											{t('settings.workspaces.caseCheck')}
+										</Button>
+									</>
+								}
+							/>
+						) : null}
+						{caseInfo ? (
+							<SettingsRow
+								title={t('settings.workspaces.timestamps')}
+								description={t('settings.workspaces.timestampsDescription')}
+								actionClassName="w-full justify-end gap-2 sm:w-auto"
+								actions={
+									<>
+										<Input
+											className="h-8 w-56 text-xs"
+											aria-label={t('settings.workspaces.timestampService')}
+											placeholder="https://"
+											value={stampService}
+											onChange={(event) => setStampService(event.target.value)}
+											onBlur={() => void attempt(window.workspaces.caseTimestampServiceSet(workspace.id, stampService))}
+										/>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											disabled={!stampService || caseInfo.log.entries === 0}
+											onClick={() =>
+												void window.workspaces
+													.caseTimestampServiceSet(workspace.id, stampService)
+													.then(() => window.workspaces.caseTimestamp(workspace.id))
+													.then(
+														(result) => setCaseNotice({ text: t('settings.workspaces.timestamped', { digest: result.digest.slice(0, 16) }) }),
+														(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
+													)
+											}
+										>
+											{t('settings.workspaces.timestampNow')}
 										</Button>
 									</>
 								}

@@ -1731,6 +1731,9 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.caseOpen]: { args: [id: string, file: string]; result: void };
 	[WorkspacesChannels.caseExport]: { args: [id: string]; result: string | null };
 	[WorkspacesChannels.caseCheck]: { args: []; result: import('./case').BundleCheck | null };
+	[WorkspacesChannels.caseTimestampService]: { args: [id: string]; result: string };
+	[WorkspacesChannels.caseTimestampServiceSet]: { args: [id: string, url: string]; result: void };
+	[WorkspacesChannels.caseTimestamp]: { args: [id: string]; result: { file: string; digest: string } };
 	[WorkspacesChannels.contents]: {
 		args: [id: string];
 		result: import('./workspaces_types').WorkspaceContents;

@@ -23,6 +23,10 @@ anything is admissible or that a capture is complete.
 - case-log.jsonl is the case's log: one JSON object per line, each with the SHA-256 of the entry
   before it (prev) and its own (hash, the SHA-256 of the entry's JSON without the hash field), so an
   entry that was removed or edited breaks the chain. case-log.txt is the same log to read.
+- timestamps/ holds the tokens of any trusted timestamp service the case used (RFC 3161). Each
+  signs the SHA-256 of one log entry's hash (the entry number is in its name, and the log records
+  the service and the digest). To check one with OpenSSL:
+  \`openssl ts -verify -digest <digest from the log> -in timestamps/<token>.tsr -CAfile <the service's CA>\`.
 - manifest.json lists the SHA-256 of every file here.
 
 To check it: in Kucedr, Settings → Workspaces → the case → Check a bundle; or from a terminal,
@@ -50,6 +54,11 @@ export function exportBundle(workspace: Workspace, name: string, destination: st
 			),
 		].join('\n') + '\n'
 	);
+	const stamps = workspace.case ? path.join(workspace.case, 'timestamps') : '';
+	if (stamps && existsSync(stamps)) {
+		mkdirSync(path.join(directory, 'timestamps'));
+		for (const token of readdirSync(stamps)) copyFileSync(path.join(stamps, token), path.join(directory, 'timestamps', token));
+	}
 	const log = readCaseLog(workspace);
 	writeFileSync(path.join(directory, 'case-log.jsonl'), log.map((entry) => JSON.stringify(entry)).join('\n') + (log.length ? '\n' : ''));
 	writeFileSync(

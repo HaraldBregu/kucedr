@@ -21,6 +21,7 @@ import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
 import { checkBundle } from '../case/check';
+import { setTimestampService, timestampLog, timestampService } from '../case/timestamp';
 import path from 'node:path';
 import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
@@ -202,6 +203,21 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const window = trusted.assert(event);
 			const directory = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Check' });
 			return directory ? checkBundle(directory) : null;
+		});
+		registerQueryWithEvent(WorkspacesChannels.caseTimestampService, (event, id) => {
+			trusted.assert(event);
+			return timestampService(resolveWorkspace(identifier.parse(id)));
+		});
+		registerCommandWithEvent(WorkspacesChannels.caseTimestampServiceSet, (event, id, url) => {
+			trusted.assert(event);
+			setTimestampService(resolveWorkspace(identifier.parse(id)), z.string().trim().max(2048).parse(url));
+		});
+		// Sends only a digest, and only to the service the user chose for this case.
+		registerCommandWithEvent(WorkspacesChannels.caseTimestamp, async (event, id) => {
+			trusted.assert(event);
+			const result = await timestampLog(resolveWorkspace(identifier.parse(id)));
+			changed();
+			return result;
 		});
 		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
 			trusted.assert(event);

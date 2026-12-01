@@ -50,6 +50,10 @@ export interface WorkspacesApi {
 	caseOpen(id: string, file: string): Promise<void>;
 	caseExport(id: string): Promise<string | null>;
 	caseCheck(): Promise<import('./case').BundleCheck | null>;
+	// The RFC 3161 service this case chose, and a timestamp of its log's latest entry.
+	caseTimestampService(id: string): Promise<string>;
+	caseTimestampServiceSet(id: string, url: string): Promise<void>;
+	caseTimestamp(id: string): Promise<{ file: string; digest: string }>;
 	contents(id: string): Promise<WorkspaceContents>;
 	reveal(id: string): Promise<void>;
 	remove(id: string, deleteChats: boolean): Promise<void>;
