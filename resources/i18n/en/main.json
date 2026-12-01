@@ -1473,8 +1473,15 @@
 				"saveFailed": "Could not change encryption."
 			},
 			"personal": {
-				"title": "Hide personal details from the model",
-				"description": "Emails, phone numbers with a country code, IBANs, card numbers and tax codes are replaced with placeholders such as [EMAIL_1] before a chat is sent, and put back on this device in the reply and in tool actions. Keys and passwords are always hidden. Names, addresses and text in images or audio are still sent.",
+				"title": "Hidden from the model",
+				"description": "Keys and passwords are always replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Text in images, PDFs and audio is still sent.",
+				"details": "Hide personal details",
+				"detailsDescription": "Also hide emails, phone numbers with a country code, IBANs, card numbers and tax codes.",
+				"add": "Hide a term",
+				"addDescription": "Names, addresses or any other text, matched as whole words in any case. Always hidden.",
+				"placeholder": "Mario Rossi",
+				"addAction": "Add",
+				"remove": "Remove {{term}}",
 				"loadFailed": "Could not load this setting.",
 				"saveFailed": "Could not change this setting."
 			},
