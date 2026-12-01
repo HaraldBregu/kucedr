@@ -174,27 +174,36 @@ export class LlmModel implements LlmAdapter {
 			maxTokens: request.maxTokens,
 			signal: request.signal,
 			streaming: request.streaming,
-		})) {
+		});
+		const text = restore(masked.values);
+		const args = new Map<string, ReturnType<typeof restore>>();
+
+		for await (const event of this.createProviderModel(request.provider).stream(masked.request)) {
 			if (event.type === 'text_delta') {
-				yield { type: 'model_call_delta', delta: event.text };
+				const delta = text.push(event.text);
+				if (delta) yield { type: 'model_call_delta', delta };
 			}
 			if (event.type === 'reasoning_item' && event.provider && event.item) {
 				yield { type: 'model_provider_item', provider: event.provider, item: event.item };
 			}
 			if (event.type === 'tool_call_start') {
+				const delta = text.flush();
+				if (delta) yield { type: 'model_call_delta', delta };
+				args.set(event.id, restore(masked.values, true));
 				yield { type: 'model_tool_call_start', id: event.id, name: event.name };
 			}
 			if (event.type === 'tool_call_args_delta') {
-				yield {
-					type: 'model_tool_call_args_delta',
-					id: event.id,
-					jsonDelta: event.jsonDelta,
-				};
+				const jsonDelta = args.get(event.id)?.push(event.jsonDelta) ?? event.jsonDelta;
+				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
 			}
 			if (event.type === 'tool_call_end') {
+				const jsonDelta = args.get(event.id)?.flush();
+				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
 				yield { type: 'model_tool_call_end', id: event.id };
 			}
 			if (event.type === 'message_end') {
+				const delta = text.flush();
+				if (delta) yield { type: 'model_call_delta', delta };
 				yield {
 					type: 'model_call_end',
 					model: request.model,
