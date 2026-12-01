@@ -7,6 +7,9 @@ import { getMask } from './settings';
 // [EMAIL_2] and returns the placeholders with their values. Numbers follow the order of first
 // appearance, so an append-only chat keeps the same placeholder for a value from turn to turn.
 // ponytail: the map lives for one request only; a compacted chat can renumber its placeholders.
+// Values are swapped longest first across the whole text, so two values that overlap ("anna
+// rossi@x.it" with the term "Anna Rossi") leave part of one visible; swap by match position if
+// that matters.
 export function mask(request: LlmStreamRequest): { request: LlmStreamRequest; values: Map<string, string> } {
 	const settings = getMask();
 	const found = new Map<string, string>();
