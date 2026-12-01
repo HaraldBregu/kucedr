@@ -34,6 +34,8 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 5.4 | [Runs that pick up where they stopped](RELIABILITY.md) | All | M |
 | 10.13 | [Excel files in the workspace](WORKSPACES.md) | All | M |
 | 10.14 | [Word files in the workspace](WORKSPACES.md) | All | M |
+| 3.31 | [Window size remembered](EXPERIENCE.md) | All | S |
+| 3.32 | [Browser pane width remembered](EXPERIENCE.md) | All | S |
 
 Built from the same list on 2026-12-01: better file attachments (3.25), a clean empty chat (3.26), the tray menu on left click (3.27),
 the command menu that remembers its search (3.28), the composer background (3.29), the chat sources
