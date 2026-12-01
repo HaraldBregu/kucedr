@@ -66,9 +66,33 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 	const hidden = (path: string | undefined): boolean =>
 		[...closed].some((folder) => path !== undefined && (path === folder || path.startsWith(`${folder}/`)));
 
+	// Dragging bookmarks onto a folder (or the top level) moves them; with a selection, all of it.
+	const drop = (folder: string): React.HTMLAttributes<HTMLDivElement> => ({
+		onDragOver: (event) => {
+			if (event.dataTransfer.types.includes('application/x-kucedr-bookmark')) event.preventDefault();
+		},
+		onDrop: (event) => {
+			const url = event.dataTransfer.getData('application/x-kucedr-bookmark');
+			if (!url) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const urls = selected.has(url) ? [...selected] : [url];
+			void window.browserPane.bookmarksMove(urls, folder).then(() => {
+				setSelected(new Set());
+				reload();
+			}, fail);
+		},
+	});
 	const bookmarkRow = (item: BrowserPlace, indent: number): React.JSX.Element => (
-		<SettingsRow
+		<div
 			key={item.url}
+			draggable
+			onDragStart={(event) => {
+				event.dataTransfer.setData('application/x-kucedr-bookmark', item.url);
+				event.dataTransfer.effectAllowed = 'move';
+			}}
+		>
+		<SettingsRow
 			title={
 				<span className="flex min-w-0 items-center gap-2" style={{ paddingLeft: indent * 20 }}>
 					<Checkbox
@@ -119,13 +143,14 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 				</>
 			}
 		/>
+		</div>
 	);
 
 	const folderRow = (path: string): React.JSX.Element => {
 		const open = !closed.has(path);
 		return (
+			<div key={`folder:${path}`} {...drop(path)}>
 			<SettingsRow
-				key={`folder:${path}`}
 				title={
 					<button
 						type="button"
@@ -175,6 +200,7 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 					</>
 				}
 			/>
+			</div>
 		);
 	};
 
@@ -270,7 +296,7 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 					</Button>
 				</div>
 			) : null}
-			<SettingsPanel>
+			<SettingsPanel {...drop('')}>
 				{bookmarks !== null && matches.length === 0 && (needle || folders.length === 0) ? (
 					<SettingsEmptyState
 						icon={Star}

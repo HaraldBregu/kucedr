@@ -102,10 +102,10 @@ it says otherwise. Windows and Linux paths are written but not exercised.
 
 - **23.4 direct read** of another browser's live password store: not planned (it is the technique
   password-stealing malware uses); the CSV export is the path.
-- **23.15:** moving bookmarks by dragging (the edit dialog and "Move to…" cover it, keyboard
-  included), and editing the folder from the star in the address field.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
-- **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_.
+- **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_. The
+  pane already leaves Electron and the app's name out of its user agent (`prepare.ts`); whether
+  Google still refuses needs a real account to check.
 
 Built 2026-12-02 from this list, each checked in the built app:
 
@@ -121,6 +121,9 @@ Built 2026-12-02 from this list, each checked in the built app:
   CSV to the Trash or Recycle Bin; it is never deleted without asking. Checked with the dialogs
   stubbed.
 - **Reopen tabs at start** (23.17 follow-up): a switch in Settings → Browser, on by default.
+- **23.15 leftovers.** Bookmarks drag onto a folder, or onto the list for the top level, in
+  Settings (a selection moves together); the star's menu in the address field has "Move to
+  folder". Dragging checked with drag events sent to the page; the star's native menu not opened.
 - **Scroll position** (23.17 follow-up): the page on screen reports how far it is scrolled from
   Kucedr's private script world; it is saved with the tab and scrolled to once the restored page
   has loaded (`snapshot.ts`, `wake.ts`). Chromium's own page state stays dropped, since it also

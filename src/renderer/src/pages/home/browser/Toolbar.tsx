@@ -71,12 +71,22 @@ export function BrowserToolbar({
 	const toggleBookmark = async (): Promise<void> => {
 		if (!saved) await window.browserPane.bookmarksAdd({ url: tab.url, title: tab.title });
 		else {
+			const folders = await window.browserPane.bookmarkFolders();
 			const choice = await window.win.showContextMenu([
+				{
+					type: 'submenu',
+					label: 'Move to folder',
+					items: [
+						{ id: 'folder:', label: 'Top level' },
+						...folders.slice(0, 200).map((folder) => ({ id: `folder:${folder}`, label: folder.replace(/\//g, ' › ').slice(0, 100) })),
+					],
+				},
 				{ id: 'remove', label: 'Remove bookmark' },
 				{ id: 'edit', label: 'Edit bookmarks…' },
 			]);
 			if (choice === 'edit') window.location.hash = '#/settings/browser/bookmarks';
 			if (choice === 'remove') await window.browserPane.bookmarksDelete([tab.url]);
+			if (choice?.startsWith('folder:')) await window.browserPane.bookmarksMove([tab.url], choice.slice('folder:'.length));
 		}
 		refreshSaved();
 	};
