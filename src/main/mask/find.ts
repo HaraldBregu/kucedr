@@ -1,3 +1,4 @@
+import type { MaskSettings } from '../../shared/mask';
 import { ASSIGNED_SECRET, TOKEN } from '../agent/knowledge/secrets';
 import { storedSecrets } from '../shield/secrets';
 import { iban } from './iban';
