@@ -945,7 +945,7 @@ function PageContent(): ReactElement {
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
 				)}
 					<PromptEditor
-						placeholder={showEmptyConversation ? 'Ask anything' : 'Send follow-up'}
+						placeholder={showEmptyConversation ? 'Ask anything' : agent.isLoading ? 'Send follow-up' : 'Reply'}
 						ariaLabel="Message your assistant"
 						value={agent.input}
 						expanded={false}
