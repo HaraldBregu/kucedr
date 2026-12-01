@@ -40,7 +40,45 @@ only #17, #22 and #24 were checked in code. Rows 21.10–21.12 are the open find
   encrypted in the prompt would be useless to it. Recommended: swap each value for a typed
   placeholder (`[EMAIL_1]`, `[CARD_1]`) and keep the encrypted mapping per chat on the machine. Real
   end-to-end encryption exists only with providers that run the model in a confidential enclave,
-  which is a separate, later choice; a local model ([Local](LOCAL.md)) needs neither.
+  which is a separate, later choice; a local model ([Local](LOCAL.md)) needs neither. The options
+  weighed on 2026-12-01:
+
+  | | Approach | What the model sees | Trade-off |
+  | --- | --- | --- | --- |
+  | A | Typed placeholders, encrypted map per chat (recommended) | `[EMAIL_1]` | The model knows the type, not the value; the map is kept on the machine |
+  | B | Keyed tokens (HMAC or deterministic encryption) | `[EMAIL_7f3a9c]` | No map to store, but the same token in every chat links chats together |
+  | C | Realistic fake values | `mario.rossi@example.com` | Best for the model's reasoning; a fake value can be taken as real in a reply or a sent mail |
+  | D | Sensitive chats on a local model | The real value, which never leaves the machine | Quality depends on the local model ([Local](LOCAL.md), 15.1) |
+  | E | Confidential-compute provider | The real value, encrypted while in use | Needs an attested provider; an outside decision |
+  | F | Block and ask | Nothing | Safe, but the task stops |
+
+  A is the default. D is the per-chat "fully private" choice. F is for paths where a value cannot
+  be swapped back (embeddings).
+- **21.14: how A works.** The user writes "send the invoice to anna@acme.it"; the model gets
+  "send the invoice to [EMAIL_1]" and calls `mail.send(to=[EMAIL_1])`; the tool runs with
+  `anna@acme.it`; the chat shows the real address with a mark that it was hidden from the model.
+  Steps:
+  - Detect, cheapest first: stored keys (exact match), patterns (the secret patterns, plus email,
+    phone, IBAN, card numbers with a Luhn check, codice fiscale, IP addresses), and a list of
+    terms the user adds in Settings → Privacy. Names found by a local model come later.
+  - Mask in `LlmModel.streamAgent`: the system prompt, messages, attachment text, tool results and
+    past tool arguments. Encrypted reasoning items from the provider pass through unchanged.
+  - Map: the same value always gets the same placeholder within a chat, so the model can follow
+    it across turns. The map is sealed with the vault next to the chat.
+  - Swap back on the text and tool-argument events. A placeholder can be split across two
+    chunks, so a short buffer holds back a partial `[...`. Tools and the saved chat get the real
+    value.
+  - Paths that bypass it: voice masks the instructions, history and tool results and swaps the
+    transcript back; the Codex harness masks its input; remote embeddings skip chunks that hold a
+    secret, since a vector cannot be swapped back.
+  - Not covered: images, audio, and PDFs the provider reads itself. The model cannot do arithmetic
+    on a hidden amount or use a hidden email's domain. Free-form names are missed unless they are
+    on the user's list.
+- **21.14: phases.** 1, secrets always: stored keys and secret patterns, few false matches (S–M).
+  2, personal details by pattern, behind a switch in Settings → Privacy (level 2 of 1.14) (M). 3,
+  the user's term list and the "hidden from the model" mark in chat (S). 4, voice, the Codex
+  harness and embeddings (M). 5, names found by a local model, and whole chats routed to a local
+  model (option D) (L).
 - **21.14: what counts as sensitive.** The levels in [Privacy](PRIVACY.md), 1.14 decide what is
   hidden from the model: levels 3 and 4 always, level 2 by a switch. Recommended: secrets always (patterns and stored keys);
   personal details by pattern, on by a switch in Settings → Privacy; free-form detection of names
