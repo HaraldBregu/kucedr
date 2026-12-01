@@ -1,4 +1,5 @@
 import type { CatalogModel } from '../../../../shared/model_types';
+import { blank } from '../../../mask/blank';
 import { embeddingProtocol } from './embedding_factory';
 import { validateEmbeddingVectors } from './validate';
 
