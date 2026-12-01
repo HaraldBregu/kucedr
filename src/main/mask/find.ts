@@ -22,9 +22,9 @@ const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) =>
 ];
 
 // The sensitive values in the text, each with its kind: stored keys and tokens, private keys,
-// values that look like keys or passwords, and with personal on, emails, phone numbers, IBANs,
-// card numbers and tax codes.
-export function find(text: string, personal: boolean): Array<[kind: string, value: string]> {
+// values that look like keys or passwords, the user's terms as whole words in any case, and with
+// personal on, emails, phone numbers, IBANs, card numbers and tax codes.
+export function find(text: string, { personal, terms }: MaskSettings): Array<[kind: string, value: string]> {
 	const values: Array<[string, string]> = storedSecrets()
 		.filter((secret) => text.includes(secret))
 		.map((secret) => ['SECRET', secret]);
