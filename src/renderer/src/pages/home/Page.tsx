@@ -698,9 +698,14 @@ function PageContent(): ReactElement {
 					capabilities?.rules ?? []
 				) ?? largeAttachmentError(accepted, capabilities?.rules ?? []);
 			setAttachmentError(
-				rejected.length > 0
-					? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
-					: (limitError ?? null)
+				[
+					rejected.length > 0
+						? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
+						: undefined,
+					limitError,
+				]
+					.filter(Boolean)
+					.join(' ') || null
 			);
 			if (!limitError) setAttachments((current) => [...current, ...filesToAttachments(accepted)]);
 		},
