@@ -299,14 +299,21 @@ const SCRIPT = `((payloadJson) => {
 			if (f.length) af.send({ o: location.origin, f });
 		};
 		document.addEventListener('submit', (e) => { if (e.isTrusted) { af.capture(); af.captureForm(e.target); } }, true);
+		// Sites that sign in from a script use a plain button or a link styled as one, so a click on
+		// one that reads like signing in counts too; leaving the page with a password typed catches
+		// the rest.
+		const signIn = /log ?in|sign ?in|continue|next|submit|accedi|entra|avanti|continua/i;
 		document.addEventListener(
 			'click',
 			(e) => {
-				const button = e.isTrusted && e.target.closest && e.target.closest('button,input[type=submit]');
-				if (button && button.type === 'submit') { af.capture(); af.captureForm(button.form); }
+				const button = e.isTrusted && e.target.closest && e.target.closest('button,input[type=submit],input[type=button],[role=button],a');
+				if (!button) return;
+				if (button.type === 'submit') { af.capture(); af.captureForm(button.form); }
+				else if (signIn.test(button.value || button.textContent || button.getAttribute('aria-label') || '')) af.capture();
 			},
 			true
 		);
+		window.addEventListener('pagehide', () => af.capture(), true);
 		document.addEventListener(
 			'keydown',
 			(e) => {
@@ -332,7 +339,7 @@ const SCRIPT = `((payloadJson) => {
 	const pick = af.pick;
 	af.pick = null;
 	const framed = document.activeElement instanceof HTMLIFrameElement;
-	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, kind: af.req && af.req.kind, pick, keyed: Boolean(af.key), framed });
+	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, kind: af.req && af.req.kind, pick, keyed: Boolean(af.key), framed, y: Math.round(scrollY) });
 })`;
 
 interface State {
@@ -343,6 +350,7 @@ interface State {
 	pick: number | 'manage' | { remove: string } | null;
 	keyed: boolean;
 	framed: boolean;
+	y: number;
 }
 
 // Per tab, per world (the top page, or a frame's document): the last focus seen and the login
@@ -367,6 +375,7 @@ async function probe(tab: BrowserTab, frame: FrameWorld | undefined, push: strin
 export async function pollAutofill(tab: BrowserTab): Promise<void> {
 	if (tab.view.webContents.isDestroyed()) return;
 	const top = await pollWorld(tab, undefined);
+	if (top) tab.scroll = { url: tab.view.webContents.getURL(), y: top.y };
 	// Every secure frame gets its world as soon as it loads, so it sees the user's first focus;
 	// the frames are only asked for that focus while it is inside one of them.
 	const frames = await frameWorlds(tab).catch(() => []);

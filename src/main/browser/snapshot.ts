@@ -23,6 +23,7 @@ export function saveTabs(final = false): void {
 				order: number;
 				entries: { url: string; title: string }[];
 				index: number;
+				scroll?: number;
 			}[]
 		>([...last.keys()].map((directory) => [directory, []]));
 		for (const tab of [...paneTabs.values()].sort((a, b) => a.position - b.position)) {
@@ -39,6 +40,8 @@ export function saveTabs(final = false): void {
 			if (!kept.length) continue;
 			const index = Math.max(0, kept.findLastIndex((entry) => entry.at <= all.index));
 			const start = Math.max(0, Math.min(index, kept.length - ENTRY_LIMIT));
+			const active = kept[index];
+			const scroll = tab.pending?.scroll ?? (tab.scroll && tab.scroll.url === active.url ? tab.scroll.y : 0);
 			const list = saved.get(tab.workspace.browser) ?? [];
 			saved.set(tab.workspace.browser, list);
 			list.push({
@@ -47,6 +50,7 @@ export function saveTabs(final = false): void {
 				order: tab.order,
 				entries: kept.slice(start, start + ENTRY_LIMIT).map(({ url, title }) => ({ url, title })),
 				index: index - start,
+				...(scroll > 0 ? { scroll } : {}),
 			});
 		}
 		for (const [directory, list] of saved) {

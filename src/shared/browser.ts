@@ -142,4 +142,6 @@ export interface BrowserPaneApi {
 	torFind(): Promise<string | null>;
 	cursor(): Promise<boolean>;
 	cursorSet(enabled: boolean): Promise<void>;
+	reopenTabs(): Promise<boolean>;
+	reopenTabsSet(enabled: boolean): Promise<void>;
 }

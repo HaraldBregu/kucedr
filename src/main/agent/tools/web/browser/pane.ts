@@ -43,7 +43,9 @@ export interface BrowserTab {
 	captureKey?: Buffer;
 	// A sign-in waiting for the user's answer; the password stays in main memory only.
 	offer?: { url: string; username: string; password: Buffer; update: boolean };
-	pending?: { entries: { url: string; title: string }[]; index: number };
+	pending?: { entries: { url: string; title: string }[]; index: number; scroll?: number };
+	// How far down the page on screen is scrolled, as the autofill world last reported it.
+	scroll?: { url: string; y: number };
 	// Debugger sessions of frames from other sites, and the autofill world in each secure frame.
 	frameSessions?: Set<string>;
 	frameWorlds?: Map<string, FrameWorld>;

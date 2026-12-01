@@ -68,4 +68,6 @@ export const browserPane: BrowserPaneApi = {
 	torFind: () => typedInvokeUnwrap(BrowserChannels.torFind),
 	cursor: () => typedInvokeUnwrap(BrowserChannels.cursor),
 	cursorSet: (enabled) => typedInvokeUnwrap(BrowserChannels.cursorSet, enabled),
+	reopenTabs: () => typedInvokeUnwrap(BrowserChannels.reopenTabs),
+	reopenTabsSet: (enabled) => typedInvokeUnwrap(BrowserChannels.reopenTabsSet, enabled),
 };

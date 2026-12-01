@@ -48,6 +48,7 @@ export type AppSettingsState = {
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
 	agentCursor: boolean;
+	reopenTabs: boolean;
 	updateChannel: UpdateChannel;
 	chatTextSize: ChatTextSize;
 	zoomFactor: ZoomFactor;
@@ -73,6 +74,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	soundFeedbackEnabled: false,
 	notificationsEnabled: true,
 	agentCursor: true,
+	reopenTabs: true,
 	updateChannel: 'stable',
 	chatTextSize: 'medium',
 	zoomFactor: 1,
@@ -207,6 +209,15 @@ export function getAgentCursor(): boolean {
 export function setAgentCursor(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid agent cursor setting.');
 	store.set('agentCursor', enabled);
+}
+
+export function getReopenTabs(): boolean {
+	return store.get('reopenTabs');
+}
+
+export function setReopenTabs(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid reopen tabs setting.');
+	store.set('reopenTabs', enabled);
 }
 
 export function getUpdateChannel(): UpdateChannel {

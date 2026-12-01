@@ -1510,6 +1510,8 @@
 			"searchSet": "Motore di ricerca impostato su {{host}}.",
 			"cursor": "Mostra il puntatore dell'agente",
 			"cursorDescription": "Disegna un puntatore sulla pagina dove l'agente fa clic e scrive. Disattivalo per evitare il breve spostamento prima di ogni clic.",
+			"reopenTabs": "Riapri le schede all'avvio",
+			"reopenTabsDescription": "Apre le schede del browser aperte alla chiusura di Kucedr, alla pagina e alla posizione in cui erano.",
 			"stored": "Salvati in Kucedr",
 			"storedDescription": "{{bookmarks}} segnalibri, {{history}} voci di cronologia. Ricerca con {{host}}.",
 			"connections": {

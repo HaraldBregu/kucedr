@@ -106,18 +106,31 @@ it says otherwise. Windows and Linux paths are written but not exercised.
   **23.8 the old agent profile**: waiting on the open decisions below.
 - **23.13:** the optional primary password (scrypt, unlock prompt, Touch ID, locking on idle,
   sleep and screen lock).
-- **23.10:** sign-ins sent by a script-driven button that is not a submit button are not caught
-  (Enter in the field still is).
 - **23.15:** moving bookmarks by dragging (the edit dialog and "Move to…" cover it, keyboard
   included), and editing the folder from the star in the address field.
-- **⌘[ and ⌘] in the pane** (keyboard back and forward follow the mouse rule), see the open
-  decisions.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
-- **Offer to move the exported password CSV to the bin** after an import.
 - **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_.
-- **23.17–23.20 follow-ups** in [Browser restore plan](../BROWSER_RESTORE.md#status): a "Reopen
-  tabs at start" switch and scroll position. Private and Tor tabs exist and are deliberately not
-  restored (`browser/snapshot.ts`).
+
+Built 2026-12-02 from this list, each checked in the built app:
+
+- **23.10, sign-ins sent from a script.** A click on a button, a `role="button"` element or a
+  link whose text reads like signing in ("Sign in", "Log in", "Continue", "Next", "Accedi" and
+  others), and leaving the page with a password typed, both capture the sign-in for the offer to
+  save (`autofill.ts`). Checked with a `<div role="button">` that signs in by `fetch`.
+- **⌘[ and ⌘] in the pane.** When the pane's page has the keyboard, the app menu's Back and
+  Forward move the tab instead of the app (`menu.ts`); on Windows and Linux, Alt+Left and
+  Alt+Right in the page do the same (`create.ts`). Checked on macOS through the menu item; Windows
+  and Linux not run.
+- **The exported password file.** After a password import, a native question offers to move the
+  CSV to the Trash or Recycle Bin; it is never deleted without asking. Checked with the dialogs
+  stubbed.
+- **Reopen tabs at start** (23.17 follow-up): a switch in Settings → Browser, on by default.
+- **Scroll position** (23.17 follow-up): the page on screen reports how far it is scrolled from
+  Kucedr's private script world; it is saved with the tab and scrolled to once the restored page
+  has loaded (`snapshot.ts`, `wake.ts`). Chromium's own page state stays dropped, since it also
+  holds typed form values. Checked: 1,800 pixels saved and restored.
+
+Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
 
 ### How the import works
 

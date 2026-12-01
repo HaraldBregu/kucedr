@@ -1566,6 +1566,8 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.torFind]: { args: []; result: string | null };
 	[BrowserChannels.cursor]: { args: []; result: boolean };
 	[BrowserChannels.cursorSet]: { args: [enabled: boolean]; result: void };
+	[BrowserChannels.reopenTabs]: { args: []; result: boolean };
+	[BrowserChannels.reopenTabsSet]: { args: [enabled: boolean]; result: void };
 }
 
 export interface BrowserEventChannelMap {

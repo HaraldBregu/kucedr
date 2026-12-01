@@ -1510,6 +1510,8 @@
 			"searchSet": "Search engine set to {{host}}.",
 			"cursor": "Show the agent's pointer",
 			"cursorDescription": "Draw a pointer on the page where the agent clicks and types. Turn off to skip the short glide before each click.",
+			"reopenTabs": "Reopen tabs at start",
+			"reopenTabsDescription": "Open the browser tabs that were open when Kucedr last closed, at the page and scroll position they had.",
 			"stored": "Stored in Kucedr",
 			"storedDescription": "{{bookmarks}} bookmarks, {{history}} history entries. Search with {{host}}.",
 			"connections": {

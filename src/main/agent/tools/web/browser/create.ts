@@ -159,6 +159,16 @@ export function createTab(
 		if (user()) record(contents.getURL(), title);
 	});
 	watchMouseButtons(contents);
+	// Alt+Left and Alt+Right move the tab when the page has the keyboard (Windows and Linux; on
+	// macOS ⌘[ and ⌘] reach the tab through the app menu).
+	contents.on('before-input-event', (event, input) => {
+		if (process.platform === 'darwin' || input.type !== 'keyDown' || !input.alt || input.control || input.meta) return;
+		const history = contents.navigationHistory;
+		if (input.key === 'ArrowLeft' && history.canGoBack()) history.goBack();
+		else if (input.key === 'ArrowRight' && history.canGoForward()) history.goForward();
+		else return;
+		event.preventDefault();
+	});
 	contents.once('destroyed', () => {
 		drop(tab);
 		paneTabs.delete(tab.id);

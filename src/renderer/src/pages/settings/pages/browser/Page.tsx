@@ -42,6 +42,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 	const [torFound, setTorFound] = useState<string | null | undefined>(undefined);
 	const [routesNotice, setRoutesNotice] = useState<{ readonly error: boolean; readonly text: string } | null>(null);
 	const [cursor, setCursor] = useState<boolean | null>(null);
+	const [reopen, setReopen] = useState<boolean | null>(null);
 	const host = (template: string): string => {
 		try {
 			return new URL(template).hostname.replace(/^www\./, '');
@@ -55,6 +56,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 		void window.browserPane.passwordsStatus().then(setPasswords);
 		void window.browserPane.connections().then(setRoutes);
 		void window.browserPane.cursor().then(setCursor);
+		void window.browserPane.reopenTabs().then(setReopen);
 	}, []);
 	const connectionsLoaded = routes !== null;
 	useEffect(() => {
@@ -320,6 +322,23 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							/>
 						}
 					/>
+					{reopen !== null ? (
+						<SettingsRow
+							title={t('settings.browser.reopenTabs')}
+							description={t('settings.browser.reopenTabsDescription')}
+							actionClassName="w-auto justify-end"
+							actions={
+								<Switch
+									checked={reopen}
+									onCheckedChange={(checked) => {
+										setReopen(checked);
+										void window.browserPane.reopenTabsSet(checked).catch(() => setReopen(!checked));
+									}}
+									aria-label={t('settings.browser.reopenTabs')}
+								/>
+							}
+						/>
+					) : null}
 				</SettingsPanel>
 			) : null}
 			{routes ? (

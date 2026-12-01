@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog } from 'electron';
+import { BrowserWindow, clipboard, dialog, shell } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
@@ -25,7 +25,7 @@ import {
 	restoreBookmarks,
 } from '../browser/bookmarks';
 import { loadTranslations } from '../i18n';
-import { getAgentCursor, getLanguage, setAgentCursor } from '../settings_store';
+import { getAgentCursor, getLanguage, getReopenTabs, setAgentCursor, setReopenTabs } from '../settings_store';
 import { fillLogin } from '../browser/fill';
 import { userCheck, userVerified, verifyUser } from '../lock/verify';
 import { deleteAddress, listAddresses, saveAddress } from '../browser/addresses';
@@ -229,7 +229,22 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			};
 			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
 			if (result.canceled || !result.filePaths[0]) return null;
-			return importLogins(readFileSync(result.filePaths[0], 'utf8'));
+			const file = result.filePaths[0];
+			const added = importLogins(readFileSync(file, 'utf8'));
+			// The exported file holds every password in plain text; once they are in the store it
+			// is only a risk, so offer to move it to the bin (never deleted without asking).
+			const offer = {
+				type: 'question' as const,
+				buttons: ['Keep the file', process.platform === 'win32' ? 'Move to Recycle Bin' : 'Move to Trash'],
+				cancelId: 0,
+				defaultId: 1,
+				noLink: true,
+				message: 'Move the exported password file to the bin?',
+				detail: `${file}\n\nIt holds every password in plain text. Your passwords are now kept encrypted in Kucedr.`,
+			};
+			const answer = await (window ? dialog.showMessageBox(window, offer) : dialog.showMessageBox(offer));
+			if (answer.response === 1) await shell.trashItem(file).catch(() => undefined);
+			return added;
 		});
 		trusted.query(BrowserChannels.passwordsList, () => listLogins());
 		trusted.commandWithEvent(BrowserChannels.passwordsClear, async ({ sender }) => {
@@ -341,6 +356,8 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.torFind, async () => (await findTor()) ?? null);
 		trusted.query(BrowserChannels.cursor, () => getAgentCursor());
 		trusted.command(BrowserChannels.cursorSet, (enabled) => setAgentCursor(z.boolean().parse(enabled)));
+		trusted.query(BrowserChannels.reopenTabs, () => getReopenTabs());
+		trusted.command(BrowserChannels.reopenTabsSet, (enabled) => setReopenTabs(z.boolean().parse(enabled)));
 		trusted.commandWithEvent(BrowserChannels.view, ({ sender }, request) => {
 			const next = viewSchema.parse(request);
 			const tab = next ? findTab(next.targetId) : undefined;

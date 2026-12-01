@@ -5,8 +5,10 @@ import { createTab } from '../agent/tools/web/browser/create';
 import { pane, paneEvents } from '../agent/tools/web/browser/pane';
 import { currentWorkspace } from '../workspaces/current';
 import { aside } from './aside';
+import { getReopenTabs } from '../settings_store';
 
 export function restoreTabs(): void {
+	if (!getReopenTabs()) return;
 	const file = path.join(currentWorkspace().browser, 'tabs.json');
 	try {
 		const saved = JSON.parse(readSealed(file)) as {
@@ -16,12 +18,13 @@ export function restoreTabs(): void {
 				order: number;
 				entries: { url: string; title: string }[];
 				index: number;
+				scroll?: number;
 			}[];
 		};
 		for (const item of saved.tabs) {
 			const tab = createTab(item.chat, undefined, 'direct');
 			tab.agent = item.agent === true;
-			tab.pending = { entries: item.entries, index: item.index };
+			tab.pending = { entries: item.entries, index: item.index, scroll: item.scroll };
 			tab.order = item.order;
 			pane.order = Math.max(pane.order, item.order);
 		}

@@ -3,6 +3,7 @@ import { is } from '@electron-toolkit/utils';
 import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
 import { getWindowSize, setWindowSize } from './settings_store';
+import { paneTabs } from './agent/tools/web/browser/pane';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
 	CHAT_TEXT_SIZES,
@@ -85,7 +86,11 @@ export class Menu {
 			const appContents = Array.from(openAppWindows.values()).find(
 				(appWindow) => appWindow.window === focusedWindow
 			)?.contents;
-			const history = (appContents ?? focusedWindow?.webContents)?.navigationHistory;
+			// With the keyboard in the browser pane's page, the keys are the browser's: the tab moves.
+			const page = [...paneTabs.values()].find(
+				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
+			)?.view.webContents;
+			const history = (page ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
 			if (offset === -1 && history?.canGoBack()) history.goBack();
 			if (offset === 1 && history?.canGoForward()) history.goForward();
 		};

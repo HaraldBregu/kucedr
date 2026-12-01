@@ -655,6 +655,8 @@ export const BrowserChannels = {
 	torFind: 'browser:tor:find',
 	cursor: 'browser:cursor',
 	cursorSet: 'browser:cursor:set',
+	reopenTabs: 'browser:reopen-tabs',
+	reopenTabsSet: 'browser:reopen-tabs:set',
 } as const;
 
 export const MemoryChannels = {
