@@ -4,7 +4,8 @@ import { forgetFormValue, formValues } from '../../../../browser/forms';
 import { randomBytes } from 'node:crypto';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { CAPTURE_PREFIX } from './capture';
-import type { BrowserTab } from './pane';
+import { evaluate, frameWorlds } from './frames';
+import type { BrowserTab, FrameWorld } from './pane';
 
 const WORLD = 4118;
 
@@ -70,8 +71,9 @@ const SCRIPT = `((payloadJson) => {
 			const password = fields.findIndex((input, i) => i > fields.indexOf(el) && input.type === 'password');
 			// with a password field after it: a field named like a username, or the one right before the password
 			if (password >= 0) return hinted || fields.slice(0, password).reverse().find(isText) === el;
-			// a sign-in split over two pages: the only text field of its form, so plain search boxes are ignored
-			return hinted && Boolean(el.form) && fields.filter(isText).length === 1;
+			// a sign-in split over two pages: the only text field of its form, or of the page when there
+			// is no form, so plain search boxes are ignored
+			return hinted && fields.filter(isText).length === 1;
 		};
 		// An ordinary text field whose earlier values are worth suggesting: named, not a login,
 		// and not a card, one-time code or a field the site asked browsers not to remember.
@@ -300,7 +302,8 @@ const SCRIPT = `((payloadJson) => {
 	if (payload && payload.items && payload.seq === af.seq) af.apply(payload.items);
 	const pick = af.pick;
 	af.pick = null;
-	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, pick, keyed: Boolean(af.key) });
+	const framed = document.activeElement instanceof HTMLIFrameElement;
+	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, pick, keyed: Boolean(af.key), framed });
 })`;
 
 interface State {
@@ -309,58 +312,89 @@ interface State {
 	field?: string | null;
 	pick: number | 'manage' | { remove: string } | null;
 	keyed: boolean;
+	framed: boolean;
 }
 
-const lastSeq = new WeakMap<BrowserTab, number>();
-const shownItems = new WeakMap<BrowserTab, string[]>();
+// Per tab, per world (the top page, or a frame's document): the last focus seen and the login
+// ids behind the list shown there.
+const lastSeq = new WeakMap<BrowserTab, Map<string, number>>();
+const shownItems = new WeakMap<BrowserTab, Map<string, string[]>>();
 
-async function probe(tab: BrowserTab, push: string | null): Promise<State> {
-	const json = (await tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [
-		{ code: `${SCRIPT}(${push === null ? 'null' : JSON.stringify(push)})` },
-	])) as string;
+function of<T>(map: WeakMap<BrowserTab, Map<string, T>>, tab: BrowserTab): Map<string, T> {
+	let inner = map.get(tab);
+	if (!inner) map.set(tab, (inner = new Map()));
+	return inner;
+}
+
+async function probe(tab: BrowserTab, frame: FrameWorld | undefined, push: string | null): Promise<State> {
+	const code = `${SCRIPT}(${push === null ? 'null' : JSON.stringify(push)})`;
+	const json = (await (frame
+		? evaluate(tab, frame, code)
+		: tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]))) as string;
 	return JSON.parse(json) as State;
 }
 
 export async function pollAutofill(tab: BrowserTab): Promise<void> {
 	if (tab.view.webContents.isDestroyed()) return;
-	const state = await probe(tab, null).catch(() => null);
-	if (!state) return;
-	if (!state.keyed) {
-		tab.captureKey ??= randomBytes(32);
-		await probe(tab, JSON.stringify({ k: tab.captureKey.toString('base64') })).catch(() => undefined);
+	const top = await pollWorld(tab, undefined);
+	// Every secure frame gets its world as soon as it loads, so it sees the user's first focus;
+	// the frames are only asked for that focus while it is inside one of them.
+	const frames = await frameWorlds(tab).catch(() => []);
+	const installed = of(lastSeq, tab);
+	for (const frame of frames) {
+		if (top?.framed) await pollWorld(tab, frame);
+		else if (!installed.has(frame.key)) installed.set(frame.key, (await install(tab, frame))?.seq ?? 0);
 	}
+	for (const key of installed.keys()) if (key !== 'top' && !frames.some((frame) => frame.key === key)) installed.delete(key);
+}
+
+// Sets up the world and hands it the capture key, so a sign-in sent right away is still caught.
+async function install(tab: BrowserTab, frame: FrameWorld | undefined): Promise<State | null> {
+	const state = await probe(tab, frame, null).catch(() => null);
+	if (state && !state.keyed) {
+		tab.captureKey ??= randomBytes(32);
+		await probe(tab, frame, JSON.stringify({ k: tab.captureKey.toString('base64') })).catch(() => undefined);
+	}
+	return state;
+}
+
+async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promise<State | null> {
+	const key = frame?.key ?? 'top';
+	const state = await install(tab, frame);
+	if (!state) return null;
 	if (state.pick === 'manage') {
 		tab.host?.webContents.send(BrowserChannels.managePasswords, null);
-		return;
+		return state;
 	}
 	if (typeof state.pick === 'object' && state.pick !== null) {
 		if (state.origin && state.field) forgetFormValue(state.origin, state.field, state.pick.remove);
-		return;
+		return state;
 	}
 	if (state.pick !== null) {
-		const chosen = shownItems.get(tab)?.[state.pick];
-		if (chosen) await fillLogin(tab, chosen).catch(() => undefined);
-		return;
+		const chosen = of(shownItems, tab).get(key)?.[state.pick];
+		if (chosen) await fillLogin(tab, chosen, frame).catch(() => undefined);
+		return state;
 	}
-	if (state.seq === lastSeq.get(tab)) return;
-	lastSeq.set(tab, state.seq);
+	if (state.seq === of(lastSeq, tab).get(key)) return state;
+	of(lastSeq, tab).set(key, state.seq);
 	if (state.field) {
 		// The user's own earlier values for this field on this site; nothing else leaves main.
 		const values = state.origin ? formValues(state.origin, state.field) : [];
-		await probe(tab, JSON.stringify({ seq: state.seq, items: values.map((label) => ({ label })) })).catch(
+		await probe(tab, frame, JSON.stringify({ seq: state.seq, items: values.map((label) => ({ label })) })).catch(
 			() => undefined
 		);
-		return;
+		return state;
 	}
 	const logins = state.origin ? matchLogins(state.origin) : [];
-	shownItems.set(tab, logins.map((login) => login.id));
+	of(shownItems, tab).set(key, logins.map((login) => login.id));
 	// Only names and sites go to the page's private world; ids and passwords stay in main.
 	const items = logins.map((login) => ({
 		label: login.username || hostOf(login.url),
 		detail: login.savedFor ? `Saved for ${login.savedFor}` : hostOf(login.url),
 	}));
 	// push right away so the list appears without waiting for the next poll
-	await probe(tab, JSON.stringify({ seq: state.seq, items })).catch(() => undefined);
+	await probe(tab, frame, JSON.stringify({ seq: state.seq, items })).catch(() => undefined);
+	return state;
 }
 
 export function resetAutofill(tab: BrowserTab): void {

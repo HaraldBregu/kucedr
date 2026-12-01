@@ -15,6 +15,7 @@ import { acting, pane, paneEvents, paneTabs, type BrowserTab } from './pane';
 import { prepare } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
+import { attachFrames } from './frames';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
@@ -63,6 +64,8 @@ export function createTab(
 		position: ++pane.position,
 		workspace,
 	};
+	// Saved passwords and form history are offered in direct tabs only, frames included.
+	if (route === 'direct') attachFrames(tab);
 	const contents = view.webContents;
 	const changed = (): void => {
 		paneEvents.emit('change');

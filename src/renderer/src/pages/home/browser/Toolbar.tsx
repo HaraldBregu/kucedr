@@ -42,12 +42,14 @@ export function BrowserToolbar({
 	onStopAgent,
 	onClose,
 	onSuggestionsOpen,
+	onError,
 }: {
 	readonly tab: BrowserPaneTab;
 	readonly onCommand: (command: BrowserPaneCommand['command'], url?: string) => void;
 	readonly onStopAgent?: () => void;
 	readonly onClose: () => void;
 	readonly onSuggestionsOpen: (open: boolean) => void;
+	readonly onError: (message: string) => void;
 }): ReactElement {
 	const blank = tab.url === 'about:blank' || tab.url === '';
 	const { t } = useTranslation();
@@ -158,7 +160,10 @@ export function BrowserToolbar({
 							: await window.win.showContextMenu(
 									logins.map((login) => ({ id: login.id, label: loginLabel(login) }))
 								);
-					if (choice) void window.browserPane.passwordsFill(tab.targetId, choice).catch(() => undefined);
+					if (choice)
+						void window.browserPane
+							.passwordsFill(tab.targetId, choice)
+							.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : String(cause)));
 				}),
 		},
 		{ label: 'Hide browser', icon: PanelRightClose, show: true, run: onClose },

@@ -13,7 +13,6 @@ decision.
 | --- | --- | --- | --- |
 | 20.10 | [Coding interface and module](CODING.md) | All | L |
 | 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
-| 23.21 | [Saved passwords that work](BROWSER.md) | Sign-in forms inside a frame | S–M |
 
 Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12), the clean terminal
 environment (14.4), Windows Hello for the app lock (1.4). Encrypted backup (1.5) turned out to be built
@@ -22,6 +21,8 @@ environment (14.4), Windows Hello for the app lock (1.4). Encrypted backup (1.5)
 Re-checked against the code 2026-11-28 (every open row): also already built were the ad list
 (13.1, with 13.15) and workspace skills no longer overriding trusted ones (21.2); 8.1, 8.2, 13.4,
 13.9, 15.3, 16.7, 18.5, 19.3 and 19.4 were partly built, and their rows now say what is left.
+
+Built 2026-12-01: saved passwords in sign-in forms inside a frame (23.21).
 
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).

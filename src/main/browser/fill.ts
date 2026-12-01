@@ -1,4 +1,5 @@
-import type { BrowserTab } from '../agent/tools/web/browser/pane';
+import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
+import { evaluate } from '../agent/tools/web/browser/frames';
 import { canFill, secretFor } from './passwords';
 
 // Tags the password field and the username field before it, so each can be focused by
@@ -40,41 +41,45 @@ const LOCATE = `(() => {
 	return Boolean(username || password);
 })()`;
 
+// Runs in the top page, or in the frame's private world when the form is inside a frame; both
+// see the same fields.
+function run(tab: BrowserTab, frame: FrameWorld | undefined, code: string): Promise<unknown> {
+	return frame ? evaluate(tab, frame, code) : tab.view.webContents.executeJavaScript(code, true);
+}
+
 // Selects what the field holds first, so the value replaces it instead of being added to it.
-async function type(tab: BrowserTab, which: 'username' | 'password', value: string): Promise<boolean> {
-	const focused = (await tab.view.webContents.executeJavaScript(
+async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'username' | 'password', value: string): Promise<boolean> {
+	const focused = (await run(
+		tab,
+		frame,
 		`(() => {
 			const el = document.querySelector('[data-kucedr-fill="${which}"]');
 			if (!el) return false;
 			el.focus();
 			el.select();
 			return true;
-		})()`,
-		true
+		})()`
 	)) as boolean;
-	if (focused) await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value });
+	if (focused) await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
 	return focused;
 }
 
 // The password is read from the sealed store here and inserted straight into the field.
 // It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
-export async function fillLogin(tab: BrowserTab, id: string): Promise<boolean> {
+export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
 	const login = secretFor(id);
 	if (!login) throw new Error('That saved password is no longer available.');
 	try {
 		// Re-check the tab's real address here, not the page's own report, before using the secret.
-		if (!canFill(login.url, tab.view.webContents.getURL()))
+		if (!canFill(login.url, frame?.url ?? tab.view.webContents.getURL()))
 			throw new Error('This saved password is for a different, secure site.');
-		const found = (await tab.view.webContents.executeJavaScript(LOCATE, true)) as boolean;
+		const found = (await run(tab, frame, LOCATE)) as boolean;
 		if (!found) throw new Error('No sign-in field is visible on this page.');
-		if (login.username) await type(tab, 'username', login.username);
-		if (await type(tab, 'password', login.password.toString('utf8'))) tab.filled = true;
+		if (login.username) await type(tab, frame, 'username', login.username);
+		if (await type(tab, frame, 'password', login.password.toString('utf8'))) tab.filled = true;
 	} finally {
 		login.password.fill(0);
 	}
-	await tab.view.webContents.executeJavaScript(
-		`for (const el of document.querySelectorAll('[data-kucedr-fill]')) el.removeAttribute('data-kucedr-fill')`,
-		true
-	);
+	await run(tab, frame, `for (const el of document.querySelectorAll('[data-kucedr-fill]')) el.removeAttribute('data-kucedr-fill')`);
 	return true;
 }

@@ -95,6 +95,7 @@ export function BrowserPane({
 				onStopAgent={busy && active.chat === chat ? onStop : undefined}
 				onClose={onClose}
 				onSuggestionsOpen={setSuggesting}
+				onError={setError}
 			/>
 			{active.offer ? (
 				<BrowserOffer
