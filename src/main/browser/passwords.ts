@@ -58,7 +58,7 @@ function host(url: string): string {
 
 // A password is only ever offered or filled on a secure page: https, or localhost over http
 // for local development. Never on a plain http site.
-function secure(url: string): boolean {
+export function secure(url: string): boolean {
 	const parsed = parse(url);
 	if (!parsed) return false;
 	if (parsed.protocol === 'https:') return true;
