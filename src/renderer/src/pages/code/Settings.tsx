@@ -88,7 +88,7 @@ export function CodeSettings({ onClose, project, onSaved }: { readonly onClose: 
 					icon: Bot,
 					description: t(
 						'codeSettings.harnessDescription',
-						'The coding agent used for new sessions.'
+						'The coding agent used for new sessions. It sends your prompts and the files it reads to its provider as they are: keys, personal details and your hidden terms are not hidden from it.'
 					),
 					label: project ? t('codeWorkspace.harness', 'Harness') : t('codeSettings.harness', 'Default harness'),
 					value: runtime,
