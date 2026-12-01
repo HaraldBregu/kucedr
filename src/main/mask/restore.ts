@@ -1,6 +1,6 @@
-const PLACEHOLDER = /\[SECRET_\d+\]/g;
-// The start of a placeholder at the end of a chunk, held back until the next chunk completes it.
-const PARTIAL = /\[(?:S(?:E(?:C(?:R(?:E(?:T(?:_\d*)?)?)?)?)?)?)?$/;
+const PLACEHOLDER = /\[[A-Z_]+_\d+\]/g;
+// What could be the start of a placeholder at the end of a chunk, held back until the next chunk.
+const PARTIAL = /\[[A-Z_]{0,10}\d*$/;
 
 // Puts the real values back into streamed model output. Pass json for tool arguments, so a value
 // with quotes or line breaks stays valid inside a JSON string.
