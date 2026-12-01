@@ -96,6 +96,12 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			{ label: t('settings.browser.passwordsPage.title') },
 		];
 	}
+	if (location.pathname === '/settings/browser/addresses') {
+		return [
+			{ label: t('settings.browser.title'), path: '/settings/browser' },
+			{ label: t('settings.browser.addressesPage.title') },
+		];
+	}
 	if (location.pathname === '/settings/browser/bookmarks') {
 		return [
 			{ label: t('settings.browser.title'), path: '/settings/browser' },

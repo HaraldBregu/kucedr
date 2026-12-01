@@ -1,4 +1,6 @@
 import type {
+	BrowserAddress,
+	BrowserAddressValues,
 	BrowserImportPick,
 	BrowserImportRequest,
 	BrowserImportSummary,
@@ -117,6 +119,9 @@ export interface BrowserPaneApi {
 	passwordsNeverRemove(site: string): Promise<void>;
 	passwordsMatch(targetId: string): Promise<BrowserLogin[]>;
 	passwordsFill(targetId: string, id: string): Promise<void>;
+	addressesList(): Promise<BrowserAddress[]>;
+	addressesSave(id: string | null, values: BrowserAddressValues): Promise<void>;
+	addressesDelete(id: string): Promise<boolean>;
 	downloadAnswer(targetId: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'): Promise<void>;
 	permissionAnswer(targetId: string, answer: 'allow' | 'block' | 'dismiss'): Promise<void>;
 	dangerContinue(targetId: string): Promise<void>;

@@ -40,6 +40,7 @@ const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
 const LibraryPage = lazy(() => import('./pages/settings/pages/library/Page'));
 const BrowserSettingsPage = lazy(() => import('./pages/settings/pages/browser/Page'));
 const BrowserPasswordsPage = lazy(() => import('./pages/settings/pages/browser/passwords/Page'));
+const BrowserAddressesPage = lazy(() => import('./pages/settings/pages/browser/addresses/Page'));
 const BrowserBookmarksPage = lazy(() => import('./pages/settings/pages/browser/bookmarks/Page'));
 const BrowserHistoryPage = lazy(() => import('./pages/settings/pages/browser/history/Page'));
 const PrivacyPage = lazy(() => import('./pages/settings/pages/privacy/Page'));
@@ -390,6 +391,14 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<BrowserPasswordsPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'addresses',
+								element: (
+									<SettingsRouteWrapper>
+										<BrowserAddressesPage />
 									</SettingsRouteWrapper>
 								),
 							},

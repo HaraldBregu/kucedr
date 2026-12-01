@@ -1565,6 +1565,25 @@
 				"neverDescription": "Sites where you chose not to save passwords. Remove one to be asked again.",
 				"neverRemove": "Ask again on {{site}}"
 			},
+			"addressesPage": {
+				"title": "Addresses",
+				"description": "Names, emails, phone numbers and postal addresses offered on forms in the browser. Once filled, they are part of the page the assistant reads.",
+				"add": "Add address",
+				"edit": "Edit address",
+				"editDescription": "Every field is optional. Picking this address on a form fills each field the form asks for.",
+				"empty": "No saved addresses.",
+				"fields": {
+					"name": "Full name",
+					"organization": "Company",
+					"email": "Email",
+					"tel": "Phone",
+					"street": "Street address",
+					"city": "City",
+					"region": "State or province",
+					"postal": "Postal code",
+					"country": "Country"
+				}
+			},
 			"bookmarksPage": {
 				"title": "Bookmarks",
 				"description": "Bookmarks the browser suggests as you type. Rename, change or delete them.",

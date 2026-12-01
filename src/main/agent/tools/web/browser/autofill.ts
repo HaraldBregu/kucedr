@@ -1,5 +1,9 @@
 import { matchLogins } from '../../../../browser/passwords';
 import { fillLogin } from '../../../../browser/fill';
+import { fillAddress } from '../../../../browser/address';
+import { listAddresses } from '../../../../browser/addresses';
+import { ADDRESS_KIND } from '../../../../browser/kind';
+import { secure } from '../../../../browser/passwords';
 import { forgetFormValue, formValues } from '../../../../browser/forms';
 import { randomBytes } from 'node:crypto';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
@@ -23,6 +27,9 @@ function hostOf(url: string): string {
 // The main process polls `probe`, supplies the usernames to show, and does the filling.
 const KEY_ICON =
 	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>';
+
+const ADDRESS_ICON =
+	'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>';
 
 const SCRIPT = `((payloadJson) => {
 	if (!window.__kucedrAutofill) {
@@ -56,6 +63,7 @@ const SCRIPT = `((payloadJson) => {
 			'.del:hover{background:var(--chip);color:var(--fg)}' +
 			'</style><div class="box" role="listbox" aria-label="Saved passwords"></div>';
 		af.box = root.querySelector('.box');
+		af.addressKind = ${ADDRESS_KIND};
 		const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 		const nameHints = /user|login|email|e-mail|account|identifier|phone|tel/i;
 		af.isLogin = (el) => {
@@ -105,6 +113,21 @@ const SCRIPT = `((payloadJson) => {
 								'<div class="row' + (i === af.active ? ' on' : '') + '" role="option" data-i="' + i + '">' +
 								'<span class="text"><span class="name">' + esc(it.label) + '</span></span>' +
 								'<span class="del" role="button" aria-label="Remove" title="Remove" data-del="' + i + '">×</span></div>'
+						)
+						.join('') +
+					'</div>';
+				af.box.querySelector('.row.on')?.scrollIntoView({ block: 'nearest' });
+				return;
+			}
+			if (af.mode === 'address') {
+				af.box.innerHTML =
+					'<div class="list">' +
+					af.items
+						.map(
+							(it, i) =>
+								'<div class="row' + (i === af.active ? ' on' : '') + '" role="option" data-i="' + i + '">' +
+								'<span class="icon">${ADDRESS_ICON}</span>' +
+								'<span class="text"><span class="name">' + esc(it.label) + '</span><span class="site">' + esc(it.detail) + '</span></span></div>'
 						)
 						.join('') +
 					'</div>';
@@ -162,7 +185,7 @@ const SCRIPT = `((payloadJson) => {
 			af.items = [];
 		};
 		af.move = (d) => {
-			const count = af.items.length + (af.mode === 'form' ? 0 : 1);
+			const count = af.items.length + (af.mode === 'login' ? 1 : 0);
 			af.active = (af.active + d + count) % count;
 			af.render();
 		};
@@ -177,7 +200,7 @@ const SCRIPT = `((payloadJson) => {
 				el.dispatchEvent(new Event('change', { bubbles: true }));
 				return;
 			}
-			af.pick = i === af.items.length ? 'manage' : af.all.indexOf(af.items[i]);
+			af.pick = af.mode === 'login' && i === af.items.length ? 'manage' : af.all.indexOf(af.items[i]);
 			af.hide();
 		};
 		// Removing a value takes it out of the list here and asks main to forget it.
@@ -193,7 +216,10 @@ const SCRIPT = `((payloadJson) => {
 			'focusin',
 			(e) => {
 				if (af.isLogin(e.target)) { af.el = e.target; af.mode = 'login'; af.typed = false; af.seq += 1; af.req = { origin: location.origin }; }
-				else if (af.fieldName(e.target)) { af.el = e.target; af.mode = 'form'; af.typed = false; af.seq += 1; af.req = { origin: location.origin, field: af.fieldName(e.target) }; }
+				else if (af.fieldName(e.target) || (e.target instanceof HTMLInputElement && af.addressKind(e.target))) {
+					af.el = e.target; af.mode = 'form'; af.typed = false; af.seq += 1;
+					af.req = { origin: location.origin, field: af.fieldName(e.target), kind: af.addressKind(e.target) };
+				}
 				else if (e.target !== host) af.hide();
 			},
 			true
@@ -299,17 +325,21 @@ const SCRIPT = `((payloadJson) => {
 		const raw = Uint8Array.from(atob(payload.k), (c) => c.charCodeAt(0));
 		crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']).then((key) => { af.key = key; }, () => {});
 	}
-	if (payload && payload.items && payload.seq === af.seq) af.apply(payload.items);
+	if (payload && payload.items && payload.seq === af.seq) {
+		if (payload.mode) af.mode = payload.mode;
+		af.apply(payload.items);
+	}
 	const pick = af.pick;
 	af.pick = null;
 	const framed = document.activeElement instanceof HTMLIFrameElement;
-	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, pick, keyed: Boolean(af.key), framed });
+	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, kind: af.req && af.req.kind, pick, keyed: Boolean(af.key), framed });
 })`;
 
 interface State {
 	seq: number;
 	origin: string | null;
 	field?: string | null;
+	kind?: string | null;
 	pick: number | 'manage' | { remove: string } | null;
 	keyed: boolean;
 	framed: boolean;
@@ -318,7 +348,7 @@ interface State {
 // Per tab, per world (the top page, or a frame's document): the last focus seen and the login
 // ids behind the list shown there.
 const lastSeq = new WeakMap<BrowserTab, Map<string, number>>();
-const shownItems = new WeakMap<BrowserTab, Map<string, string[]>>();
+const shownItems = new WeakMap<BrowserTab, Map<string, { kind: 'login' | 'address'; ids: string[] }>>();
 
 function of<T>(map: WeakMap<BrowserTab, Map<string, T>>, tab: BrowserTab): Map<string, T> {
 	let inner = map.get(tab);
@@ -371,22 +401,40 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 		return state;
 	}
 	if (state.pick !== null) {
-		const chosen = of(shownItems, tab).get(key)?.[state.pick];
-		if (chosen) await fillLogin(tab, chosen, frame).catch(() => undefined);
+		const shown = of(shownItems, tab).get(key);
+		const chosen = shown?.ids[state.pick];
+		if (chosen)
+			await (shown.kind === 'address' ? fillAddress(tab, chosen, frame) : fillLogin(tab, chosen, frame)).then(
+				() => undefined,
+				() => undefined
+			);
 		return state;
 	}
 	if (state.seq === of(lastSeq, tab).get(key)) return state;
 	of(lastSeq, tab).set(key, state.seq);
-	if (state.field) {
-		// The user's own earlier values for this field on this site; nothing else leaves main.
-		const values = state.origin ? formValues(state.origin, state.field) : [];
-		await probe(tab, frame, JSON.stringify({ seq: state.seq, items: values.map((label) => ({ label })) })).catch(
-			() => undefined
-		);
+	if (state.field || state.kind) {
+		// An address field on a secure page lists the saved addresses; with none saved, or on any
+		// other field, the user's own earlier values for this field on this site.
+		const addresses = state.kind && state.origin && secure(state.origin) ? listAddresses() : [];
+		if (addresses.length) {
+			of(shownItems, tab).set(key, { kind: 'address', ids: addresses.map((address) => address.id) });
+			const items = addresses.map((address) => ({
+				label: address.name || address.organization || address.email || address.tel || address.street || '',
+				detail: [address.street, address.city].filter(Boolean).join(', ') || address.email || address.tel || '',
+			}));
+			await probe(tab, frame, JSON.stringify({ seq: state.seq, mode: 'address', items })).catch(() => undefined);
+			return state;
+		}
+		const values = state.origin && state.field ? formValues(state.origin, state.field) : [];
+		await probe(
+			tab,
+			frame,
+			JSON.stringify({ seq: state.seq, mode: 'form', items: values.map((label) => ({ label })) })
+		).catch(() => undefined);
 		return state;
 	}
 	const logins = state.origin ? matchLogins(state.origin) : [];
-	of(shownItems, tab).set(key, logins.map((login) => login.id));
+	of(shownItems, tab).set(key, { kind: 'login', ids: logins.map((login) => login.id) });
 	// Only names and sites go to the page's private world; ids and passwords stay in main.
 	const items = logins.map((login) => ({
 		label: login.username || hostOf(login.url),

@@ -238,6 +238,15 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 						/>
 					</Link>
 				) : null}
+				<Link to="/settings/browser/addresses" className="block hover:bg-muted/40">
+					<SettingsRow
+						title={t('settings.browser.addressesPage.title')}
+						description={t('settings.browser.addressesPage.description')}
+						className="grid-cols-[minmax(0,1fr)_auto]"
+						actionClassName="w-auto justify-end"
+						actions={<ChevronRight className="size-4 text-muted-foreground" />}
+					/>
+				</Link>
 			</SettingsPanel>
 			{counts ? (
 				<SettingsPanel>

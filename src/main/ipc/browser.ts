@@ -18,6 +18,8 @@ import { bookmarksHtml } from '../browser/html';
 import { loadTranslations } from '../i18n';
 import { getAgentCursor, getLanguage, setAgentCursor } from '../settings_store';
 import { fillLogin } from '../browser/fill';
+import { deleteAddress, listAddresses, saveAddress } from '../browser/addresses';
+import { ADDRESS_FIELDS } from '../../shared/browser_import';
 import {
 	clearLogins,
 	countLogins,
@@ -73,6 +75,9 @@ const importSchema = kindsSchema.extend({ sources: z.array(z.string().max(64)).m
 const pickSchema = kindsSchema.extend({ folder: z.boolean() });
 const urlSchema = z.string().max(4096);
 const placeSchema = z.object({ url: z.string().trim().max(4096), title: z.string().trim().max(1024) });
+const addressSchema = z.object(
+	Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, z.string().max(500).optional()]))
+);
 const loginChangeSchema = z.object({
 	url: z.string().trim().min(1).max(4096),
 	username: z.string().max(1024),
@@ -222,6 +227,21 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				`${login.url}\n\nThe password is removed from this computer. This cannot be undone.`
 			);
 			if (confirmed) deleteLogin(login.id);
+			return confirmed;
+		});
+		trusted.query(BrowserChannels.addressesList, () => listAddresses());
+		trusted.command(BrowserChannels.addressesSave, (id, values) =>
+			saveAddress(z.string().max(64).nullable().parse(id), addressSchema.parse(values))
+		);
+		trusted.commandWithEvent(BrowserChannels.addressesDelete, async ({ sender }, id) => {
+			const address = listAddresses().find((item) => item.id === z.string().max(64).parse(id));
+			if (!address) throw new Error('That address is no longer saved.');
+			const confirmed = await confirmDeletion(
+				sender,
+				`Delete the saved address${address.name ? ` for ${address.name}` : ''}?`,
+				'It is removed from this computer. This cannot be undone.'
+			);
+			if (confirmed) deleteAddress(address.id);
 			return confirmed;
 		});
 		// Saved passwords belong to direct tabs; private, Tor and proxy tabs never see them.

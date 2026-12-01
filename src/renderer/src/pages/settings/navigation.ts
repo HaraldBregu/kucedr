@@ -159,6 +159,12 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'browser passwords logins saved edit delete',
 	},
 	{
+		path: '/settings/browser/addresses',
+		labelKey: 'settings.browser.addressesPage.title',
+		descriptionKey: 'settings.browser.addressesPage.description',
+		keywords: 'browser addresses autofill contact name email phone postal saved edit delete',
+	},
+	{
 		path: '/settings/browser/bookmarks',
 		labelKey: 'settings.browser.bookmarksPage.title',
 		descriptionKey: 'settings.browser.bookmarksPage.description',

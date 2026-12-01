@@ -1565,6 +1565,25 @@
 				"neverDescription": "Siti in cui hai scelto di non salvare le password. Rimuovine uno per ricevere di nuovo la richiesta.",
 				"neverRemove": "Chiedi di nuovo su {{site}}"
 			},
+			"addressesPage": {
+				"title": "Indirizzi",
+				"description": "Nomi, email, numeri di telefono e indirizzi postali proposti nei moduli del browser. Una volta inseriti, fanno parte della pagina che l'assistente legge.",
+				"add": "Aggiungi indirizzo",
+				"edit": "Modifica indirizzo",
+				"editDescription": "Ogni campo è facoltativo. Scegliendo questo indirizzo in un modulo, si compila ogni campo richiesto.",
+				"empty": "Nessun indirizzo salvato.",
+				"fields": {
+					"name": "Nome e cognome",
+					"organization": "Azienda",
+					"email": "Email",
+					"tel": "Telefono",
+					"street": "Indirizzo",
+					"city": "Città",
+					"region": "Provincia o stato",
+					"postal": "CAP",
+					"country": "Paese"
+				}
+			},
 			"bookmarksPage": {
 				"title": "Segnalibri",
 				"description": "I segnalibri che il browser suggerisce mentre scrivi. Rinominali, modificali o eliminali.",

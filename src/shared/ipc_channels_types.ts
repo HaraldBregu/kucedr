@@ -1538,6 +1538,12 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.passwordsNeverRemove]: { args: [site: string]; result: void };
 	[BrowserChannels.passwordsMatch]: { args: [targetId: string]; result: import('./browser_import').BrowserLogin[] };
 	[BrowserChannels.passwordsFill]: { args: [targetId: string, id: string]; result: void };
+	[BrowserChannels.addressesList]: { args: []; result: import('./browser_import').BrowserAddress[] };
+	[BrowserChannels.addressesSave]: {
+		args: [id: string | null, values: import('./browser_import').BrowserAddressValues];
+		result: void;
+	};
+	[BrowserChannels.addressesDelete]: { args: [id: string]; result: boolean };
 	[BrowserChannels.downloadAnswer]: {
 		args: [targetId: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'];
 		result: void;
