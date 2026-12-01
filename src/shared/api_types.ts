@@ -682,6 +682,8 @@ export interface AppApi extends AppStorageApi {
 	remoteImage: (url: string) => Promise<string>;
 	getSites: () => Promise<import('./sites').CommandSites>;
 	setSites: (sites: import('./sites').CommandSites) => Promise<import('./sites').CommandSites>;
+	getPersonal: () => Promise<boolean>;
+	setPersonal: (enabled: boolean) => Promise<boolean>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
 	unlockWithHello: () => Promise<import('./lock').LockState>;
