@@ -9,9 +9,8 @@ import { readWorkspaces } from './workspaces/read';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
-import { getLastWorkspace, getWindowSize, setLastWorkspace } from './settings_store';
+import { getLastWorkspace, getWindowBounds, setLastWorkspace, setWindowBounds } from './settings_store';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
-import { WINDOW_SIZES } from '../shared/window_size';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
 
 const MINIMUM_WINDOW_WIDTH = 650;
@@ -36,7 +35,7 @@ export class Main {
 	private createWindowOptions(trafficLightPosition = { x: 16, y: 17 }) {
 		const isMac = process.platform === 'darwin';
 		return {
-			...WINDOW_SIZES[getWindowSize()],
+			...getWindowBounds(),
 			minWidth: MINIMUM_WINDOW_WIDTH,
 			minHeight: MINIMUM_WINDOW_HEIGHT,
 			resizable: true,
@@ -100,6 +99,10 @@ export class Main {
 		if (workspaceId) bindWorkspace(win.webContents, workspaceId);
 		const contentsId = win.webContents.id;
 		win.on('focus', () => setLastWorkspace(boundWorkspaces.get(contentsId) ?? DEFAULT_WORKSPACE));
+		win.on('close', () => {
+			const { width, height } = win.getNormalBounds();
+			setWindowBounds(width, height);
+		});
 
 		attachWindowHandlers(win);
 		this.trackWindowVisibility(win);
