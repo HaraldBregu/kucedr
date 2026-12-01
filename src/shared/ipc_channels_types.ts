@@ -721,8 +721,12 @@ export interface AppInvokeChannelMap {
 		args: [sites: import('./sites').CommandSites];
 		result: import('./sites').CommandSites;
 	};
-	[AppChannels.getPersonal]: { args: []; result: boolean };
-	[AppChannels.setPersonal]: { args: [enabled: boolean]; result: boolean };
+	[AppChannels.getMask]: { args: []; result: import('./mask').MaskSettings };
+	[AppChannels.setMask]: {
+		args: [settings: import('./mask').MaskSettings];
+		result: import('./mask').MaskSettings;
+	};
+	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];
 		result: import('./lock').LockState;
