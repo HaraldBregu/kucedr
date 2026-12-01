@@ -18,7 +18,7 @@ import { RealtimeVoiceManager } from './manager';
 
 export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): RealtimeVoiceManager {
 	const manager = new RealtimeVoiceManager({
-		createAdapter: buildRealtimeVoiceAdapter,
+		createAdapter: (provider, model) => voice(buildRealtimeVoiceAdapter(provider, model)),
 		resources: agent.resources,
 		memoryContext: (query) => agent.memory?.context(query) ?? Promise.resolve(''),
 		createConversation: (chatSessionId, modelId) =>
