@@ -6,6 +6,8 @@ import { breakpoint } from './breakpoint';
 import { content } from './content';
 import { findModel, loadProviders } from '../../../models';
 import { normalizeProviderId } from '../../../../shared/provider_types';
+import { mask } from '../../../mask/mask';
+import { restore } from '../../../mask/restore';
 import { metadata } from './metadata';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
