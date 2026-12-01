@@ -7,6 +7,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { watch } from 'chokidar';
 import { realPath } from '../shared/real_path';
+import { attachmentsFolder } from '../attachments/folder';
+import { pickFile } from '../attachments/pick';
+import { readable } from '../attachments/readable';
+import { saveAttachment } from '../attachments/save';
+import { currentWorkspace } from '../workspaces/current';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import { wrapIpcHandler } from './core/error_handler';
@@ -827,6 +832,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				async (filePath: unknown): Promise<Uint8Array> => {
 					if (typeof filePath !== 'string' || !path.isAbsolute(filePath))
 						throw new Error('Invalid prompt file path.');
+					if (!readable(filePath, [currentWorkspace().library, workspacePath(agent.config), attachmentsFolder()]))
+						throw new Error('This file was not picked for the prompt.');
 					const stats = await fs.stat(filePath);
 					if (!stats.isFile()) throw new Error('Prompt attachment must be a file.');
 					return new Uint8Array(await fs.readFile(filePath));
@@ -834,6 +841,28 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				AgentChannels.readPromptFile
 			)
 		);
+
+		ipcMain.handle(
+			AgentChannels.savePromptFile,
+			wrapAgentHandler(
+				mainAccess,
+				(name: unknown, data: unknown): Promise<string> => {
+					if (typeof name !== 'string' || !(data instanceof Uint8Array))
+						throw new Error('Invalid prompt file.');
+					return saveAttachment(name, data);
+				},
+				AgentChannels.savePromptFile
+			)
+		);
+
+		ipcMain.on(AgentChannels.pickPromptFile, (event, filePath: unknown) => {
+			try {
+				mainAccess(event as unknown as IpcMainInvokeEvent);
+				if (typeof filePath === 'string' && path.isAbsolute(filePath)) pickFile(filePath);
+			} catch (error) {
+				logger.warn('AgentIpc', 'Rejected picked prompt file', error);
+			}
+		});
 
 		ipcMain.handle(
 			AgentChannels.readWorkspaceAsset,

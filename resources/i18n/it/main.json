@@ -668,12 +668,6 @@
 			"openScreenRecording": "Apri Registrazione Schermo",
 			"menuBar": "Mostra icona nel menu",
 			"menuBarDescription": "Mostra o nascondi l'icona di Kucedr nella barra dei menu",
-			"trayClickAction": {
-				"title": "Clic sull'icona nel menu",
-				"description": "Scegli cosa accade quando fai clic sull'icona nel menu",
-				"chat": "Chat Agent",
-				"voiceAgent": "Voice Agent"
-			},
 			"windowSize": "Dimensioni finestra",
 			"windowSizeDescription": "Ridimensiona questa finestra e usa le dimensioni selezionate per le nuove finestre.",
 			"chatTextSize": {
@@ -2809,14 +2803,9 @@
 		"titlePlaceholder": "Chat Senza Titolo",
 		"placeholder": "Chat in arrivo",
 		"empty": {
-			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" },
-			"suggestions": {
-				"continue": "Continua: {{title}}",
-				"summarize": "Riassumi un documento",
-				"draft": "Aiutami a migliorare una bozza",
-				"plan": "Aiutami a pianificare un progetto"
-			}
+			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
 		},
+		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti" },
 		"toolSelection": {
 			"selecting": "Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"

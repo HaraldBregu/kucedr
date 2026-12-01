@@ -1,12 +1,12 @@
-import { ChevronDown, Globe } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { openExternalUrl } from '@/lib/external-links';
 import type { ChatLink } from './components/links';
+import { Source } from './components/Source';
 
-export function ChatDetails({ links }: { readonly links: readonly ChatLink[] }): React.JSX.Element {
+export function ChatDetails({ links, onOpen }: { readonly links: readonly ChatLink[]; readonly onOpen: (url: string) => void }): React.JSX.Element {
 	const { t } = useTranslation();
 	return (
 		<Card id="chat-information" aria-label={t('chat.sources.title')} className="max-h-full min-h-0 gap-0 rounded-2xl border border-border py-0 shadow-sm ring-0">
@@ -17,16 +17,9 @@ export function ChatDetails({ links }: { readonly links: readonly ChatLink[] }):
 				</CollapsibleTrigger>
 				<CollapsibleContent className="no-scrollbar min-h-0 overflow-y-auto">
 					<ul className="space-y-1 px-2 pb-2">
-						{links.map(({ url, site, title, description }) => (
-							<li key={url}>
-								<button type="button" title={url} className="flex w-full gap-3 rounded-xl px-2 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => void openExternalUrl(url)}>
-									<span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Globe className="size-3.5" aria-hidden /></span>
-									<span className="min-w-0 flex-1">
-										<span className="block truncate text-xs text-muted-foreground">{site}</span>
-										<span className="line-clamp-2 text-sm text-foreground">{title}</span>
-										{description ? <span className="line-clamp-3 text-sm text-muted-foreground">{description}</span> : null}
-									</span>
-								</button>
+						{links.map((link) => (
+							<li key={link.url}>
+								<Source link={link} onOpen={onOpen} />
 							</li>
 						))}
 					</ul>

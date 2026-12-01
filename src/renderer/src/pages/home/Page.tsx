@@ -16,10 +16,12 @@ import {
 	FileImageIcon,
 	FileTextIcon,
 	Globe,
+	Link,
 	Library,
 	Mic,
 	MonitorUp,
-	Ellipsis,
+	ChevronsLeft,
+	ChevronsRight,
 	Plus,
 	TableIcon,
 	X,
@@ -34,9 +36,7 @@ import { workspaceFileType } from '../../../../shared/workspace';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { AudioPlayer } from '@/components/audio-player';
 import { Button } from '@/components/ui/button';
-import { PromptSuggestion } from '@/components/ui/prompt-suggestion';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -89,6 +89,9 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ChatSearch } from './Search';
+import { chatLinks } from './components/links';
 import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
 import { accepts } from './attachments/accepts';
@@ -108,6 +111,7 @@ import { formatFileSize } from './attachments/size';
 import { attachmentPath } from './attachments/path';
 import { readDraftAttachments } from './attachments/read';
 import { saveDraftAttachments } from './attachments/save';
+import { keepAttachment } from './attachments/keep';
 import { HomeSidebar } from './Sidebar';
 import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
 import { ModeBackground } from './components/ModeBackground';
@@ -173,27 +177,10 @@ function RecorderErrorMessage({
 	);
 }
 
-function EmptyConversation({
-	sessionId,
-	onSelect,
-}: {
-	readonly sessionId: string;
-	readonly onSelect: (prompt: string) => void;
-}): ReactElement {
+function EmptyConversation(): ReactElement {
 	const { t } = useTranslation();
-	const [lastChatTitle, setLastChatTitle] = useState<string>();
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
-	useEffect(() => {
-		let active = true;
-		void window.agent.listSessions().then((sessions) => {
-			const previous = sessions
-				.filter((session) => session.id !== sessionId)
-				.sort((left, right) => right.createdAtMs - left.createdAtMs)[0];
-			if (active && previous) setLastChatTitle(previous.title.trim() || t('settings.chatHistory.untitled'));
-		}).catch(() => undefined);
-		return () => { active = false; };
-	}, [sessionId, t]);
 	return (
 		<Empty className="mx-auto max-w-2xl flex-none border-0 p-0">
 			<EmptyHeader className="max-w-lg flex-row gap-2">
@@ -202,14 +189,6 @@ function EmptyConversation({
 					{t(`chat.empty.greeting.${greeting}`)}
 				</EmptyTitle>
 			</EmptyHeader>
-			<EmptyContent className="mt-3 flex-row flex-wrap justify-center gap-2">
-				{lastChatTitle ? <PromptSuggestion onClick={() => onSelect(t('chat.empty.suggestions.continue', { title: lastChatTitle }))}>{t('chat.empty.suggestions.continue', { title: lastChatTitle })}</PromptSuggestion> : null}
-				{(['summarize', 'draft', 'plan'] as const).map((suggestion) => (
-					<PromptSuggestion key={suggestion} onClick={() => onSelect(t(`chat.empty.suggestions.${suggestion}`))}>
-						{t(`chat.empty.suggestions.${suggestion}`)}
-					</PromptSuggestion>
-				))}
-			</EmptyContent>
 		</Empty>
 	);
 }
@@ -312,7 +291,7 @@ function AttachmentButton({
 						type="button"
 						variant="ghost"
 						size="icon"
-						className={cn('size-9 rounded-full text-foreground hover:bg-muted dark:hover:bg-accent', className)}
+						className={cn('size-9 rounded-full text-foreground hover:bg-accent', className)}
 						aria-label="Add attachment"
 						disabled={disabled}
 					>
@@ -356,7 +335,7 @@ function VoiceButton({
 			type="button"
 			variant="ghost"
 			size="icon"
-			className={cn('size-9 rounded-full text-foreground hover:bg-muted dark:hover:bg-accent [&_svg]:size-5', className)}
+			className={cn('size-9 rounded-full text-foreground hover:bg-accent [&_svg]:size-5', className)}
 			aria-label="Dictate"
 			aria-description={reason}
 			disabled={isDisabled}
@@ -470,8 +449,9 @@ function PageContent(): ReactElement {
 	const voiceButtonMode = useVoiceButtonMode();
 	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
 	const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
-	const [detailsPopoverOpen, setDetailsPopoverOpen] = useState(false);
-	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number }>({ query: '' });
+	const [linksHidden, setLinksHidden] = useState(false);
+	const { t } = useTranslation();
+	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number; session?: string }>({ query: '' });
 	const browser = useBrowserTabs();
 	const [browserHidden, setBrowserHidden] = useState(false);
 	const browserAlive = browser.tabs.length > 0;
@@ -525,7 +505,6 @@ function PageContent(): ReactElement {
 		};
 		const search = (event: Event): void => {
 			setChatSearch((event as CustomEvent<{ query: string; position: number }>).detail);
-			setDetailsPopoverOpen(true);
 		};
 		window.addEventListener('kucedr:open-extension', open);
 		window.addEventListener('kucedr:focus-chat-input', close);
@@ -597,6 +576,13 @@ function PageContent(): ReactElement {
 	const runStatus = agent.isLoading && lastMessage?.role === 'agent' ? lastMessage.state : 'idle';
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading;
+	const links = useMemo(() => chatLinks(visibleMessages), [visibleMessages]);
+	useEffect(() => {
+		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
+	}, [chatSessionId]);
+	const sources = links.length > 0 && !showEmptyConversation;
+	const sidePanel = sources && !linksHidden && !browserCovers;
+	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
 		if (!composer) return;
@@ -707,7 +693,10 @@ function PageContent(): ReactElement {
 					.filter(Boolean)
 					.join(' ') || null
 			);
-			if (!limitError) setAttachments((current) => [...current, ...filesToAttachments(accepted)]);
+			if (limitError) return;
+			void Promise.allSettled(accepted.map(keepAttachment)).then(() =>
+				setAttachments((current) => [...current, ...filesToAttachments(accepted)])
+			);
 		},
 		[attachments, capabilities, filesAccept]
 	);
@@ -764,6 +753,7 @@ function PageContent(): ReactElement {
 		}
 		const submittedFiles = attachments.map((attachment) => attachment.file);
 		setAttachmentError(null);
+		setChatSearch({ query: '' });
 		saveDraftAttachments(chatSessionId, []);
 		clearAttachments();
 		await agent.handleSubmit(submittedFiles);
@@ -899,7 +889,8 @@ function PageContent(): ReactElement {
 			}}
 			className={cn(
 				'z-20 flex justify-center',
-				showEmptyConversation ? 'w-full shrink-0 px-2' : 'absolute inset-x-0 bottom-0 pb-2 pt-3'
+				showEmptyConversation ? 'w-full shrink-0 px-2' : 'absolute inset-x-0 bottom-0 pb-2 pt-3',
+				sidePanel && 'right-76'
 			)}
 		>
 			{showEmptyConversation ? null : (
@@ -1011,21 +1002,27 @@ function PageContent(): ReactElement {
 		</div>
 	);
 
-	const infoButton = (
-		<Button type="button" variant={detailsPopoverOpen ? 'secondary' : 'ghost'} size="icon" className="rounded-full" aria-label={detailsPopoverOpen ? 'Hide chat information' : 'Show chat information'} aria-expanded={detailsPopoverOpen} aria-controls="chat-information"><Ellipsis className="size-4" strokeWidth={1.8} /></Button>
-	);
-
-	const chatDetails = (
-		<ChatDetails onClose={() => setDetailsPopoverOpen(false)} scroll={chatScrollRef} messages={visibleMessages} model={modelContext} draft={agent.input} hasAttachments={attachments.length > 0} search={chatSearch} onAttach={addLibraryFiles} onWorkspaceAttach={addFiles} onJump={(messageId, toolCallId) => {
-			const scroll = chatScrollRef.current;
-			const viewport = scroll?.scrollRef.current;
-			const response = Array.from(scroll?.contentRef.current?.querySelectorAll<HTMLElement>('[data-chat-response]') ?? []).find((element) => element.dataset.chatResponse === messageId);
-			const anchor = toolCallId ? Array.from(response?.querySelectorAll<HTMLElement>('[data-chat-script]') ?? []).find((element) => element.dataset.chatScript === toolCallId) : response;
-			if (!scroll || !viewport || !anchor) return;
-			setDetailsPopoverOpen(false);
-			scroll.stopScroll();
-			viewport.scrollTo({ top: viewport.scrollTop + anchor.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-		}} />
+	const openLink = (url: string): void => {
+		setSourcesPopover(false);
+		setBrowserHidden(false);
+		void window.browserPane.command({ command: 'new', chat: chatSessionId, url }).catch(() => undefined);
+	};
+	const sourcesPopoverButton = sources && browserCovers ? (
+		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
+			<Tooltip>
+				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
+				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
+			</Tooltip>
+			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
+				<ChatDetails links={links} onOpen={openLink} />
+			</PopoverContent>
+		</Popover>
+	) : undefined;
+	const sourcesLabel = sidePanel ? t('chat.sources.hide') : t('chat.sources.show');
+	const sourcesButton = (
+		<Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={sourcesLabel} aria-expanded={sidePanel} aria-controls="chat-information" onClick={() => setLinksHidden(sidePanel)}>
+			{sidePanel ? <ChevronsRight className="size-4" strokeWidth={1.8} /> : <ChevronsLeft className="size-4" strokeWidth={1.8} />}
+		</Button>
 	);
 
 	return (
@@ -1034,6 +1031,7 @@ function PageContent(): ReactElement {
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<Split
 				overlayNavigation={!openExtension}
+				navigationActions={sourcesPopoverButton}
 				sidebar={
 					<StableHomeSidebar
 						refreshKey={`${chatSessionId}:${visibleMessages.length}:${agent.isLoading}`}
@@ -1056,7 +1054,7 @@ function PageContent(): ReactElement {
 					<ModeBackground modes={agent.modes} modeIds={agent.modeIds} status={runStatus} />
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					{(!showEmptyConversation || (browserAlive && !browserOpen)) && (
-						<div className="absolute right-2 top-12 z-40 flex items-center gap-1 sm:right-3">
+						<div className={cn('absolute right-2 top-12 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-82 sm:right-82')}>
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -1076,21 +1074,11 @@ function PageContent(): ReactElement {
 									<TooltipContent side="bottom">Show browser</TooltipContent>
 								</Tooltip>
 							) : null}
-							{showEmptyConversation ? null : (
-							<Popover open={detailsPopoverOpen} onOpenChange={(open) => {
-							setDetailsPopoverOpen(open);
-							setChatSearch({ query: '' });
-						}}>
-					<Tooltip>
-						<TooltipTrigger render={<PopoverTrigger asChild>{infoButton}</PopoverTrigger>} />
-						<TooltipContent side="bottom">{detailsPopoverOpen ? 'Hide chat information' : 'Show chat information'}</TooltipContent>
-					</Tooltip>
-					<PopoverContent align="end" sideOffset={-32} className="w-64 border-0 bg-transparent p-0 shadow-lg" onInteractOutside={(event) => {
-						if (chatSearch.query) event.preventDefault();
-					}}>
-						{chatDetails}
-					</PopoverContent>
-				</Popover>
+							{!sources || browserCovers ? null : (
+							<Tooltip>
+								<TooltipTrigger render={sourcesButton} />
+								<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
+							</Tooltip>
 							)}
 						</div>
 					)}
@@ -1112,13 +1100,7 @@ function PageContent(): ReactElement {
 										</EmptyContent>
 									</Empty>
 								) : (
-									<EmptyConversation
-										sessionId={chatSessionId}
-										onSelect={(prompt) => {
-											agent.setInput(prompt);
-											window.dispatchEvent(new Event('kucedr:focus-chat-input'));
-										}}
-									/>
+									<EmptyConversation />
 								)}
 							</div>
 							{composer}
@@ -1129,7 +1111,7 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-18">
+								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-18" scrollClassName={sidePanel ? 'pr-78' : undefined}>
 									<Messages
 										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
@@ -1145,7 +1127,7 @@ function PageContent(): ReactElement {
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
 								<ChatOutline key={chatSessionId} messages={visibleMessages} />
-								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4">
+								<div className={cn('pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4', sidePanel && 'right-76')}>
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton
 											type="button"
@@ -1158,6 +1140,12 @@ function PageContent(): ReactElement {
 							{composer}
 						</>
 					)}
+					{sidePanel ? (
+						<div className="absolute bottom-3 right-5 top-14 z-30 flex w-72 flex-col"><ChatDetails links={links} onOpen={openLink} /></div>
+					) : null}
+					{chatSearch.query ? (
+						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
+					) : null}
 				</div>
 				{browserOpen && browserCovers ? (
 					<div className="absolute inset-x-0 bottom-0 top-12 z-40 bg-background">

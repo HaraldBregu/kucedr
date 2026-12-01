@@ -232,6 +232,7 @@ export interface AgentApi {
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
 	readWorkspaceFile: (filePath: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
+	savePromptFile: (name: string, data: Uint8Array) => Promise<string>;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
 	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
@@ -660,8 +661,6 @@ export interface AppApi extends AppStorageApi {
 	unfurlUrl: (url: string) => Promise<import('./app_types').UrlMetadata>;
 	setTrayEnabled: (enabled: boolean) => Promise<void>;
 	getTrayEnabled: () => Promise<boolean>;
-	setTrayClickAction: (action: import('./app_types').TrayClickAction) => Promise<void>;
-	getTrayClickAction: () => Promise<import('./app_types').TrayClickAction>;
 	getLaunchState: () => Promise<AppLaunchState>;
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	getPrivacy: () => Promise<import('./privacy').PrivacyState>;

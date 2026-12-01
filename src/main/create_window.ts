@@ -4,10 +4,13 @@ import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
 import { bindWorkspace } from './workspaces/bind';
+import { boundWorkspaces } from './workspaces/bound';
+import { readWorkspaces } from './workspaces/read';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
-import { getWindowSize } from './settings_store';
+import { getLastWorkspace, getWindowSize, setLastWorkspace } from './settings_store';
+import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { WINDOW_SIZES } from '../shared/window_size';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
 
@@ -95,6 +98,8 @@ export class Main {
 		// Create window context for isolated services
 		this.windowContextManager.create(win);
 		if (workspaceId) bindWorkspace(win.webContents, workspaceId);
+		const contentsId = win.webContents.id;
+		win.on('focus', () => setLastWorkspace(boundWorkspaces.get(contentsId) ?? DEFAULT_WORKSPACE));
 
 		attachWindowHandlers(win);
 		this.trackWindowVisibility(win);
@@ -149,7 +154,9 @@ export class Main {
 	}
 
 	create(): BrowserWindow {
-		return this.createLauncherWindow({ closeToTray: true, content: { hash: 'start' } });
+		const last = getLastWorkspace();
+		const workspaceId = readWorkspaces().some((entry) => entry.id === last) ? last : undefined;
+		return this.createLauncherWindow({ closeToTray: true, workspaceId, content: { hash: 'start' } });
 	}
 
 	showOrCreate(): void {

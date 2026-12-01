@@ -1,6 +1,6 @@
 import { webUtils } from 'electron';
-import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
-import { AppChannels } from '../shared/ipc_channels_definitions';
+import { typedInvokeUnwrap, typedOn, typedSend } from '../shared/ipc_types';
+import { AgentChannels, AppChannels } from '../shared/ipc_channels_definitions';
 import type { AppApi } from './index.d';
 import type { AppThemeData } from '../shared/app_types';
 import { optionalTrimmedString } from './normalize';
@@ -50,7 +50,9 @@ export const app: AppApi = {
 		return typedOn(AppChannels.modelsChanged, callback);
 	},
 	getPathForFile: (file: File): string => {
-		return webUtils.getPathForFile(file);
+		const filePath = webUtils.getPathForFile(file);
+		if (filePath) typedSend(AgentChannels.pickPromptFile, filePath);
+		return filePath;
 	},
 	openAppDataFolder: (): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.openAppDataFolder);
@@ -75,12 +77,6 @@ export const app: AppApi = {
 	},
 	getTrayEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getTrayEnabled);
-	},
-	setTrayClickAction: (action) => {
-		return typedInvokeUnwrap(AppChannels.setTrayClickAction, action);
-	},
-	getTrayClickAction: () => {
-		return typedInvokeUnwrap(AppChannels.getTrayClickAction);
 	},
 	getLaunchState: () => {
 		return typedInvokeUnwrap(AppChannels.getLaunchState);

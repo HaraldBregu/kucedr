@@ -13,8 +13,9 @@ import { pane, paneEvents } from './pane';
 export async function command(request: BrowserPaneCommand): Promise<void> {
 	const tab = request.targetId === undefined ? undefined : findTab(request.targetId);
 	if (request.command === 'new') {
-		createTab(tab?.chat ?? request.chat, undefined, request.route);
+		const created = createTab(tab?.chat ?? request.chat, undefined, request.route);
 		paneEvents.emit('change');
+		if (request.url) await command({ targetId: created.id, command: 'navigate', url: request.url });
 		return;
 	}
 	if (!tab) throw new Error('This tab is closed.');

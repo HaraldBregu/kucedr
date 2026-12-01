@@ -1,4 +1,5 @@
 import type { WebContents } from 'electron';
+import { setLastWorkspace } from '../settings_store';
 import { boundWorkspaces } from './bound';
 import { openWorkspace } from './open';
 import { resolveWorkspace } from './resolve';
@@ -9,4 +10,5 @@ export function bindWorkspace(contents: WebContents, id: string): void {
 	if (!boundWorkspaces.has(key)) contents.once('destroyed', () => boundWorkspaces.delete(key));
 	boundWorkspaces.set(key, id);
 	openWorkspace(workspace);
+	setLastWorkspace(id);
 }

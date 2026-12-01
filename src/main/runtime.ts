@@ -6,7 +6,6 @@ import { setTrayEnabled } from './set_tray_enabled';
 import {
 	getTrayEnabled,
 	setTrayEnabled as setStoredTrayEnabled,
-	getTrayClickAction,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled,
@@ -145,7 +144,6 @@ app.on('browser-window-created', (_event, win) => {
 
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
-	onShowChat: () => mainWindow.showOrCreate(),
 	onStartPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.start()),
 	onHidePersona: () => voiceWindow.hide(),
 	onShowPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.show()),
@@ -156,7 +154,6 @@ const trayManager = new Tray({
 	isAppVisible: () => mainWindow.isVisible(),
 	isPersonaActive: () => voiceWindow.isActive(),
 	isPersonaVisible: () => voiceWindow.isVisible(),
-	getTrayClickAction,
 	getMicrophoneInputs: async () => {
 		const win = mainWindow.getWindow();
 		if (!win || win.isDestroyed()) return [];

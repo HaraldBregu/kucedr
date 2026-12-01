@@ -263,6 +263,7 @@ export const agent: AgentApi = {
 		if (!normalizedFilePath) throw new Error('Invalid prompt file path.');
 		return typedInvokeUnwrap(AgentChannels.readPromptFile, normalizedFilePath);
 	},
+	savePromptFile: (name, data) => typedInvokeUnwrap(AgentChannels.savePromptFile, name, data),
 	readWorkspaceAsset: (filePath) => {
 		const normalizedFilePath = optionalTrimmedString(filePath);
 		if (!normalizedFilePath) throw new Error('Invalid workspace file path.');

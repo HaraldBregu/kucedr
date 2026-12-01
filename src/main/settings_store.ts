@@ -13,13 +13,11 @@ import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
-	TRAY_CLICK_ACTIONS,
 	UPDATE_CHANNELS,
 	VOICE_AGENT_APPEARANCES,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
-	type TrayClickAction,
 	type UpdateChannel,
 	type VoiceAgentAppearance,
 	type WorkspaceTextSize,
@@ -45,7 +43,7 @@ import { pluginSettings } from './plugins/plugins_settings';
 
 export type AppSettingsState = {
 	trayEnabled: boolean;
-	trayClickAction: TrayClickAction;
+	lastWorkspace: string;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
@@ -69,7 +67,7 @@ const APP_SETTINGS_STORE_NAME = 'app';
 
 const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	trayEnabled: true,
-	trayClickAction: 'toggle-chat',
+	lastWorkspace: '',
 	keepAwake: false,
 	soundFeedbackEnabled: false,
 	notificationsEnabled: true,
@@ -166,17 +164,12 @@ export function setTrayEnabled(enabled: boolean): void {
 	store.set('trayEnabled', enabled);
 }
 
-export function getTrayClickAction(): TrayClickAction {
-	const action = store.get('trayClickAction') as string;
-	if (TRAY_CLICK_ACTIONS.includes(action as TrayClickAction)) return action as TrayClickAction;
-	const migratedAction: TrayClickAction =
-		action === 'start-persona' ? 'toggle-persona' : 'toggle-chat';
-	store.set('trayClickAction', migratedAction);
-	return migratedAction;
+export function getLastWorkspace(): string {
+	return store.get('lastWorkspace');
 }
 
-export function setTrayClickAction(action: TrayClickAction): void {
-	store.set('trayClickAction', action);
+export function setLastWorkspace(id: string): void {
+	store.set('lastWorkspace', id);
 }
 
 export function getKeepAwake(): boolean {

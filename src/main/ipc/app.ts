@@ -32,14 +32,12 @@ import type {
 	AppTheme,
 	AppThemeData,
 	AppThemeColors,
-	TrayClickAction,
 	UpdateChannel,
 	VoiceAgentAppearance,
 	WorkspaceTextSize,
 	ChatTextSize,
 	ZoomFactor,
 } from '../../shared/app_types';
-import { TRAY_CLICK_ACTIONS } from '../../shared/app_types';
 import { workspaceFileType } from '../../shared/workspace';
 import { wrapIpcHandler, wrapSimpleHandler } from './core/error_handler';
 import { setKeepAwake as applyKeepAwake } from '../keep_awake';
@@ -48,8 +46,6 @@ import { autoUpdater, availableUpdateVersion } from '../updater';
 import {
 	getTrayEnabled as getStoredTrayEnabled,
 	setTrayEnabled as setStoredTrayEnabled,
-	getTrayClickAction as getStoredTrayClickAction,
-	setTrayClickAction as setStoredTrayClickAction,
 	getKeepAwake as getStoredKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled as getStoredSoundFeedbackEnabled,
@@ -669,7 +665,10 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.unfurlUrl,
-			wrapTrustedHandler((url: string) => unfurlUrl(url), AppChannels.unfurlUrl)
+			wrapTrustedHandler((url: string) => {
+				requireUnrestrictedNetwork();
+				return unfurlUrl(url);
+			}, AppChannels.unfurlUrl)
 		);
 
 		ipcMain.handle(
@@ -686,23 +685,6 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return getStoredTrayEnabled();
 			}, AppChannels.getTrayEnabled)
-		);
-
-		ipcMain.handle(
-			AppChannels.setTrayClickAction,
-			wrapTrustedHandler((action: TrayClickAction) => {
-				if (!TRAY_CLICK_ACTIONS.includes(action)) {
-					throw new Error('Invalid tray click action.');
-				}
-				setStoredTrayClickAction(action);
-			}, AppChannels.setTrayClickAction)
-		);
-
-		ipcMain.handle(
-			AppChannels.getTrayClickAction,
-			wrapSimpleHandler(() => {
-				return getStoredTrayClickAction();
-			}, AppChannels.getTrayClickAction)
 		);
 
 		ipcMain.handle(

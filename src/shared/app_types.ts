@@ -63,10 +63,6 @@ export const VOICE_AGENT_APPEARANCES = ['persona', 'radial', 'cloud', 'bars'] as
 
 export type VoiceAgentAppearance = (typeof VOICE_AGENT_APPEARANCES)[number];
 
-export const TRAY_CLICK_ACTIONS = ['toggle-chat', 'toggle-persona'] as const;
-
-export type TrayClickAction = (typeof TRAY_CLICK_ACTIONS)[number];
-
 export const UPDATE_CHANNELS = ['stable', 'beta', 'off'] as const;
 
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];

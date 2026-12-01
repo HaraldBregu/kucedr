@@ -6,7 +6,6 @@ import GeneralPage from '../../../src/renderer/src/pages/settings/pages/general/
 
 const mockSetTheme = jest.fn();
 const mockSetKeepAwake = jest.fn();
-const mockSetTrayClickAction = jest.fn();
 const mockSetWindowSize = jest.fn();
 const mockSetSoundFeedbackEnabled = jest.fn();
 let mockSoundFeedbackEnabled = true;
@@ -39,7 +38,6 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	mockSoundFeedbackEnabled = true;
 	mockSetKeepAwake.mockResolvedValue(undefined);
-	mockSetTrayClickAction.mockResolvedValue(undefined);
 	mockSetWindowSize.mockResolvedValue(undefined);
 	Object.defineProperty(window, 'win', {
 		configurable: true,
@@ -64,8 +62,6 @@ beforeEach(() => {
 			getUpdateChannel: jest.fn().mockResolvedValue('stable'),
 			getTrayEnabled: jest.fn().mockResolvedValue(true),
 			setTrayEnabled: jest.fn().mockResolvedValue(undefined),
-			getTrayClickAction: jest.fn().mockResolvedValue('toggle-chat'),
-			setTrayClickAction: mockSetTrayClickAction,
 			onTrayEnabledChanged: jest.fn((callback) => {
 				notifyTrayEnabled = callback;
 				return jest.fn();
@@ -131,27 +127,6 @@ it.each([true, false])('changes sound feedback from %s in Settings', async (enab
 		name: 'settings.application.soundFeedback',
 		checked: !enabled,
 	})).toBe(soundFeedback);
-});
-
-it('saves the configured tray icon click action from Settings', async () => {
-	const user = userEvent.setup();
-	render(
-		<MemoryRouter>
-			<GeneralPage />
-		</MemoryRouter>
-	);
-
-	const trayClickAction = await screen.findByRole('combobox', {
-		name: 'settings.application.trayClickAction.title',
-	});
-	await user.click(trayClickAction);
-	await user.click(
-		await screen.findByRole('option', {
-			name: 'settings.application.trayClickAction.voiceAgent',
-		})
-	);
-
-	expect(mockSetTrayClickAction).toHaveBeenCalledWith('toggle-persona');
 });
 
 it('resizes the window when a size preset is selected', async () => {

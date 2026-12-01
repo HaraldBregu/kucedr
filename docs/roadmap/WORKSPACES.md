@@ -61,6 +61,7 @@ not moved and no longer read.
 | 10.12 | Workspaces in the app menu | A Workspace menu in the menu bar lists every workspace with the focused window's one checked; choosing one switches that window | Built 2026-12-01: `src/main/menu.ts`, switching through `src/main/workspaces/switch.ts`, shared with the sidebar switcher. The menu is rebuilt when a window gets focus and when a workspace is chosen, created, renamed or deleted. Checked in the built app with a temporary profile and two workspaces: the check follows the window, and choosing Work switched the window to it. Open in New Window and New Workspace… are not in the menu; File → New Window and the sidebar still do that | S |
 | 10.13 | Excel files in the workspace | Opening an `.xlsx` file in the workspace file list shows its sheets as tables, one tab per sheet, instead of "not supported" | Added 2026-12-01. The viewer (`src/renderer/src/pages/workspace/Viewer.tsx`) shows `.xlsx` as unsupported. Knowledge indexing already reads sheet text without a new dependency (`src/main/agent/knowledge/extract/office.ts`); reading cells as a grid from the same XML is the starting point. Open: read-only first, or editing; `.xls`, `.ods` and `.csv` | M |
 | 10.14 | Word files in the workspace | Opening a `.docx` file shows the document with headings, lists, tables and images instead of "not supported" | Added 2026-12-01. Shown as unsupported today; knowledge indexing reads its plain text only (`office.ts`). Open: read-only first; whether formatting needs a new dependency, which is a decision; `.doc` and `.odt` | M |
+| 10.15 | Last workspace reopened | Reopening the app opens the workspace used last instead of the default one | Added 2026-12-01; today one window opens on the default workspace after a restart. Built 2026-12-01: the workspace of the window last focused, switched or opened is stored as `lastWorkspace` in `app.json` (`bindWorkspace`, and a focus handler in `src/main/create_window.ts`); the main window opens on it at start if it still exists, otherwise on the default one. One window only; other windows are not restored. Checked in the built app with a temporary profile: switched to a second workspace, quit, relaunched, and the window opened on it | S |
 
 ## Left
 
@@ -71,8 +72,6 @@ not moved and no longer read.
 - Voice in a second workspace is built and not checked (needs a realtime key).
 - Encryption and backup of a second workspace are built and not checked.
 - Connected accounts per workspace ([Integrations](INTEGRATIONS.md), 17.4).
-- Reopening every window on its workspace after a restart. One window opens on the default
-  workspace.
 - Runs that finish after their window is closed. Closing a window still cancels its runs.
 - A reply streaming live in two windows at once.
 

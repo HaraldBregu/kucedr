@@ -59,7 +59,6 @@ it('labels the main-window action as Show Chat Agent or Hide Chat Agent', () => 
 		isAppVisible: () => appVisible,
 		isPersonaActive: () => false,
 		isPersonaVisible: () => false,
-		getTrayClickAction: () => 'toggle-chat',
 	});
 
 	tray.create();
@@ -84,7 +83,6 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 		isAppVisible: () => false,
 		isPersonaActive: () => false,
 		isPersonaVisible: () => false,
-		getTrayClickAction: () => 'toggle-chat',
 		getMicrophoneInputs: async () => [
 			{ id: 'built-in', label: 'Built-in microphone' },
 			{ id: 'usb', label: 'USB microphone' },
@@ -136,7 +134,6 @@ it('starts, hides, and shows the Voice Agent without ending its conversation', (
 		isAppVisible: () => false,
 		isPersonaActive: () => active,
 		isPersonaVisible: () => visible,
-		getTrayClickAction: () => 'toggle-chat',
 	});
 
 	tray.create();
@@ -162,43 +159,22 @@ it('starts, hides, and shows the Voice Agent without ending its conversation', (
 	expect(active).toBe(true);
 });
 
-it('activates, hides, and shows Voice Agent from the configured tray icon action', () => {
-	let action: 'toggle-chat' | 'toggle-persona' = 'toggle-chat';
-	let active = false;
-	let visible = false;
-	const toggleChat = jest.fn();
-	const startPersona = jest.fn(() => {
-		active = true;
-		visible = true;
-	});
-	const hidePersona = jest.fn(() => {
-		visible = false;
-	});
-	const showPersona = jest.fn(() => {
-		visible = true;
-	});
+it('opens the tray menu on a left click', async () => {
 	const tray = new Tray({
-		onToggleChat: toggleChat,
-		onStartPersona: startPersona,
-		onHidePersona: hidePersona,
-		onShowPersona: showPersona,
+		onToggleChat: jest.fn(),
+		onStartPersona: jest.fn(),
+		onHidePersona: jest.fn(),
+		onShowPersona: jest.fn(),
 		onQuit: jest.fn(),
 		isAppVisible: () => false,
-		isPersonaActive: () => active,
-		isPersonaVisible: () => visible,
-		getTrayClickAction: () => action,
+		isPersonaActive: () => false,
+		isPersonaVisible: () => false,
 	});
 
 	tray.create();
-	const click = trayClickHandler();
-	click();
-	action = 'toggle-persona';
-	click();
-	click();
-	click();
-
-	expect(toggleChat).toHaveBeenCalledTimes(1);
-	expect(startPersona).toHaveBeenCalledTimes(1);
-	expect(hidePersona).toHaveBeenCalledTimes(1);
-	expect(showPersona).toHaveBeenCalledTimes(1);
+	const builds = buildFromTemplate.mock.calls.length;
+	trayClickHandler()();
+	await Promise.resolve();
+	await Promise.resolve();
+	expect(buildFromTemplate.mock.calls.length).toBeGreaterThan(builds);
 });

@@ -668,12 +668,6 @@
 			"openScreenRecording": "Open Screen Recording",
 			"menuBar": "Show Tray Icon",
 			"menuBarDescription": "Show or hide the Kucedr icon in the system tray",
-			"trayClickAction": {
-				"title": "Tray Icon Click",
-				"description": "Choose what happens when you click the tray icon",
-				"chat": "Chat Agent",
-				"voiceAgent": "Voice Agent"
-			},
 			"windowSize": "Window size",
 			"windowSizeDescription": "Resize this window and use the selected size for new windows.",
 			"chatTextSize": {
@@ -2809,14 +2803,9 @@
 		"titlePlaceholder": "Untitled Chat",
 		"placeholder": "Chat coming soon",
 		"empty": {
-			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
-			"suggestions": {
-				"continue": "Continue: {{title}}",
-				"summarize": "Summarize a document for me",
-				"draft": "Help me improve a draft",
-				"plan": "Help me plan a project"
-			}
+			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
 		},
+		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources" },
 		"toolSelection": {
 			"selecting": "Selecting tools…",
 			"selected": "Selected: {{tools}}"

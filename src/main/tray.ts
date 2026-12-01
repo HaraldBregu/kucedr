@@ -3,11 +3,9 @@ import path from 'node:path';
 
 import { loadTranslations } from './i18n';
 import { resourceRoot } from './shared/resource_root';
-import type { TrayClickAction } from '../shared/app_types';
 
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
-	onShowChat: () => void;
 	onStartPersona: () => void;
 	onHidePersona: () => void;
 	onShowPersona: () => void;
@@ -15,7 +13,6 @@ interface TrayManagerCallbacks {
 	isAppVisible: () => boolean;
 	isPersonaActive: () => boolean;
 	isPersonaVisible: () => boolean;
-	getTrayClickAction: () => TrayClickAction;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
 	onMicrophoneInputChange?: (inputId: string) => void;
@@ -53,14 +50,8 @@ export class Tray {
 		this.tray = new ElectronTray(icon);
 		this.tray.setToolTip('Kucedr');
 
-		this.tray.on('click', () => this.handleTrayIconClick());
-
-		this.tray.on('right-click', () => {
-			void this.refreshMicrophoneInputs().finally(() => {
-				this.buildContextMenu();
-				if (this.contextMenu) this.tray?.popUpContextMenu(this.contextMenu);
-			});
-		});
+		this.tray.on('click', () => this.showContextMenu());
+		this.tray.on('right-click', () => this.showContextMenu());
 
 		this.buildContextMenu();
 		void this.refreshMicrophoneInputs();
@@ -90,18 +81,11 @@ export class Tray {
 		this.buildContextMenu();
 	}
 
-	private handleTrayIconClick(): void {
-		switch (this.callbacks.getTrayClickAction()) {
-			case 'toggle-persona':
-				if (!this.callbacks.isPersonaActive()) {
-					this.callbacks.onStartPersona();
-				} else {
-					this.callbacks.onShowPersona();
-				}
-				return;
-			default:
-				this.callbacks.onShowChat();
-		}
+	private showContextMenu(): void {
+		void this.refreshMicrophoneInputs().finally(() => {
+			this.buildContextMenu();
+			if (this.contextMenu) this.tray?.popUpContextMenu(this.contextMenu);
+		});
 	}
 
 	private async refreshMicrophoneInputs(): Promise<void> {

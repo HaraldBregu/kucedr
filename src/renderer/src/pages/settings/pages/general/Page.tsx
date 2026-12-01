@@ -12,7 +12,6 @@ import {
 	Keyboard,
 	Languages,
 	Lock,
-	MousePointerClick,
 	PanelTop,
 	Scale,
 	ScrollText,
@@ -62,13 +61,6 @@ const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
 	{ value: 'it', labelKey: 'settings.language.it' },
 ] as const;
 
-const TRAY_CLICK_ACTION_OPTIONS = [
-	{ value: 'toggle-chat', labelKey: 'settings.application.trayClickAction.chat' },
-	{ value: 'toggle-persona', labelKey: 'settings.application.trayClickAction.voiceAgent' },
-] as const;
-
-type TrayClickAction = (typeof TRAY_CLICK_ACTION_OPTIONS)[number]['value'];
-
 const LEGAL_LINKS = [
 	{ url: __APP_LINKS__.terms, titleKey: 'settings.application.termsOfService', icon: FileText },
 	{ url: __APP_LINKS__.privacy, titleKey: 'settings.application.privacyPolicy', icon: Lock },
@@ -94,7 +86,6 @@ const GeneralPage: React.FC = () => {
 		null
 	);
 	const [trayEnabled, setTrayEnabled] = useState(true);
-	const [trayClickAction, setTrayClickAction] = useState<TrayClickAction>('toggle-chat');
 	const [keepAwake, setKeepAwake] = useState(false);
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>('stable');
@@ -129,7 +120,6 @@ const GeneralPage: React.FC = () => {
 			setSidebarTranslucency(data.colors['sidebar-translucency-opacity'] !== '1');
 		});
 		void window.app.getTrayEnabled().then(setTrayEnabled);
-		void window.app.getTrayClickAction().then(setTrayClickAction);
 		void window.app.getKeepAwake().then(setKeepAwake);
 		void window.app.getNotificationsEnabled().then(setNotificationsEnabled);
 		void window.app.getUpdateChannel().then(setUpdateChannel);
@@ -164,14 +154,6 @@ const GeneralPage: React.FC = () => {
 			.setNotificationsEnabled(checked)
 			.catch(() => setNotificationsEnabled(!checked));
 	}, []);
-
-	const handleTrayClickActionChange = (next: string | null): void => {
-		if (next === null) return;
-		const option = TRAY_CLICK_ACTION_OPTIONS.find((item) => item.value === next);
-		if (!option) return;
-		setTrayClickAction(option.value);
-		void window.app.setTrayClickAction(option.value);
-	};
 
 	const handleUpdateChannelChange = (next: string | null): void => {
 		const channel = UPDATE_CHANNELS.find((item) => item === next);
@@ -306,40 +288,6 @@ const GeneralPage: React.FC = () => {
 								onCheckedChange={handleTrayToggle}
 								aria-label={t('settings.application.menuBar')}
 							/>
-						}
-					/>
-					<SettingsRow
-						title={t('settings.application.trayClickAction.title')}
-						description={t('settings.application.trayClickAction.description')}
-						media={
-							<MousePointerClick
-								className="size-5 shrink-0 text-muted-foreground"
-								aria-hidden="true"
-							/>
-						}
-						actionClassName="w-auto justify-end"
-						actions={
-							<Select value={trayClickAction} onValueChange={handleTrayClickActionChange}>
-								<SelectTrigger
-									size="sm"
-									className="w-28 text-xs [&_svg]:size-3"
-									aria-label={t('settings.application.trayClickAction.title')}
-								>
-									<SelectValue>
-										{t(
-											TRAY_CLICK_ACTION_OPTIONS.find((item) => item.value === trayClickAction)
-												?.labelKey ?? ''
-										)}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{TRAY_CLICK_ACTION_OPTIONS.map((option) => (
-										<SelectItem key={option.value} value={option.value}>
-											{t(option.labelKey)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
 						}
 					/>
 					<SettingsRow

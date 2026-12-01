@@ -260,6 +260,7 @@ export interface AgentInvokeChannelMap {
 	};
 	[AgentChannels.readWorkspaceFile]: { args: [filePath: string]; result: string };
 	[AgentChannels.readPromptFile]: { args: [filePath: string]; result: Uint8Array };
+	[AgentChannels.savePromptFile]: { args: [name: string, data: Uint8Array]; result: string };
 	[AgentChannels.readWorkspaceAsset]: {
 		args: [filePath: string];
 		result: import('./workspace').WorkspaceAsset;
@@ -708,14 +709,6 @@ export interface AppInvokeChannelMap {
 	[AppChannels.installUpdate]: {
 		args: [];
 		result: void;
-	};
-	[AppChannels.setTrayClickAction]: {
-		args: [action: import('./app_types').TrayClickAction];
-		result: void;
-	};
-	[AppChannels.getTrayClickAction]: {
-		args: [];
-		result: import('./app_types').TrayClickAction;
 	};
 	[AppChannels.getLaunchState]: {
 		args: [];
@@ -1646,7 +1639,13 @@ export interface InvokeChannelMap
 		CloudInvokeChannelMap,
 		WorkspacesInvokeChannelMap {}
 
-export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap {}
+export interface AgentSendChannelMap {
+	[AgentChannels.pickPromptFile]: {
+		args: [filePath: string];
+	};
+}
+
+export interface SendChannelMap extends WindowSendChannelMap, TerminalSendChannelMap, AgentSendChannelMap {}
 
 export interface AppEventChannelMap {
 	[AppChannels.shortcut]: { data: import('./app_types').ShortcutId };
