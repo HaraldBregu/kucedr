@@ -44,7 +44,7 @@ The browser pane later carries [Tor tabs](TOR.md) and [private and VPN tabs](VPN
 
 ## User experience in detail
 
-Suggested order for what is left: 3.19. 3.1–3.9, 3.11–3.18 and 3.20–3.24 are built.
+Suggested order for what is left: 3.31, 3.32, 3.19. 3.1–3.9, 3.11–3.18 and 3.20–3.24 are built.
 
 The interface polish items added 2026-11-25 (3.13–3.18) are small and independent. Suggested
 order: 3.14 next (quick, visible everywhere), then 3.17 and 3.16 (what a new user meets
