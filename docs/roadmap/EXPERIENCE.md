@@ -1,6 +1,6 @@
 # 3. User experience
 
-Part of the [Roadmap](README.md). Status: proposal; 3.1–3.9, 3.11–3.18 and 3.20–3.24 are built, 3.10 in part, 3.25–3.30 built 2026-12-01, 3.19 planned (see each row).
+Part of the [Roadmap](README.md). Status: proposal; 3.1–3.9, 3.11–3.18 and 3.20–3.24 are built, 3.10 in part, 3.25–3.30 built 2026-12-01, 3.19, 3.31 and 3.32 planned (see each row).
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
