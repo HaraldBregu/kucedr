@@ -6,6 +6,8 @@ export interface WorkspaceRecord {
 	name: string;
 	folder: string;
 	image?: string;
+	// A sealed case keeps its own memory, knowledge and Library, apart from every other workspace.
+	sealed?: boolean;
 }
 
 export interface WorkspaceInfo {
@@ -16,6 +18,7 @@ export interface WorkspaceInfo {
 	missing: boolean;
 	/** The connection new browser tabs in this workspace take unless one is chosen. */
 	route: import('./browser').BrowserRoute;
+	sealed?: boolean;
 	running?: number;
 	waiting?: number;
 }
@@ -41,6 +44,7 @@ export interface WorkspacesApi {
 	pickImage(id: string): Promise<boolean>;
 	removeImage(id: string): Promise<void>;
 	setRoute(id: string, route: import('./browser').BrowserRoute): Promise<void>;
+	setSealed(id: string, sealed: boolean): Promise<void>;
 	contents(id: string): Promise<WorkspaceContents>;
 	reveal(id: string): Promise<void>;
 	remove(id: string, deleteChats: boolean): Promise<void>;

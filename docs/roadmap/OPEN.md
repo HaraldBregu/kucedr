@@ -24,7 +24,7 @@ Re-checked against the code 2026-11-28 (every open row): also already built were
 
 Built 2026-12-01: saved passwords in sign-in forms inside a frame (23.21), addresses and contact
 details (23.11), the rest of the password manager (23.14), bookmark folders (23.15), and on 2026-12-02 the primary password (23.13) and the agent signing in with a saved login
-(23.7), sign-ins import (23.5) and the old agent profile (23.8).
+(23.7), sign-ins import (23.5), the old agent profile (23.8) and the sealed case (10.10).
 
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
@@ -91,7 +91,6 @@ pane width remembered (3.32).
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 10.10 | [Sealed case](WORKSPACES.md) | All | M |
 | 10 | [Workspaces](WORKSPACES.md#left) | The "Left" list | — |
 | 11.4 | [Built-in Tor](TOR.md) | All | L |
 | 12.3 | [Browse through a VPN profile](VPN.md) | All | L |

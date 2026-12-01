@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Folders } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
@@ -143,6 +144,25 @@ const WorkspaceDetailsPage: React.FC = () => {
 					</SettingsRow>
 				</SettingsPanel>
 			</SettingsSection>
+
+			{!personal ? (
+				<SettingsSection title={t('settings.workspaces.case')}>
+					<SettingsPanel>
+						<SettingsRow
+							title={t('settings.workspaces.sealed')}
+							description={t('settings.workspaces.sealedDescription')}
+							actionClassName="w-auto justify-end"
+							actions={
+								<Switch
+									checked={workspace.sealed === true}
+									aria-label={t('settings.workspaces.sealed')}
+									onCheckedChange={(checked) => void attempt(window.workspaces.setSealed(workspace.id, checked))}
+								/>
+							}
+						/>
+					</SettingsPanel>
+				</SettingsSection>
+			) : null}
 
 			<SettingsSection title={t('settings.workspaces.browser')}>
 				<SettingsPanel>

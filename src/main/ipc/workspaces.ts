@@ -16,6 +16,7 @@ import { listWorkspaces } from '../workspaces/list';
 import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
+import { setSealed } from '../workspaces/seal';
 import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
 import { BROWSER_ROUTES } from '../../shared/browser';
@@ -166,6 +167,11 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const workspaceId = identifier.parse(id);
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
 			setWorkspaceRoute(workspaceId, z.enum(BROWSER_ROUTES).parse(route));
+			changed();
+		});
+		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
+			trusted.assert(event);
+			setSealed(identifier.parse(id), z.boolean().parse(sealed));
 			changed();
 		});
 	}

@@ -10,6 +10,7 @@ const record = z.object({
 	name: z.string().trim().min(1).max(64),
 	folder: z.string().refine((folder) => path.isAbsolute(folder)),
 	image: z.string().optional(),
+	sealed: z.boolean().optional(),
 });
 
 export function readWorkspaces(): WorkspaceRecord[] {

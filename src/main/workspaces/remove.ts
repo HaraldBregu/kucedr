@@ -28,6 +28,8 @@ export async function removeWorkspace(id: string): Promise<void> {
 	if (record.image && path.basename(record.image) === record.image)
 		rmSync(path.join(workspaceImages(), record.image), { force: true });
 	rmSync(workspace.browser, { recursive: true, force: true });
+	// A sealed case's memory, knowledge and Library leave with it.
+	if (record.sealed) rmSync(path.dirname(workspace.memory), { recursive: true, force: true });
 	rmSync(path.join(workspace.settings, `chat-${id}.json`), { force: true });
 	rmSync(path.join(workspace.settings, `permissions-${id}.json`), { force: true });
 	await session.fromPartition(workspace.partition).clearStorageData();

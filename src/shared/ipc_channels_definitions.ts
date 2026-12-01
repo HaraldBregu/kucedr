@@ -388,6 +388,7 @@ export const WorkspacesChannels = {
 	pickImage: 'workspaces:image:pick',
 	removeImage: 'workspaces:image:remove',
 	setRoute: 'workspaces:route:set',
+	setSealed: 'workspaces:sealed:set',
 	contents: 'workspaces:contents',
 	reveal: 'workspaces:reveal',
 	remove: 'workspaces:remove',
