@@ -462,6 +462,7 @@ export function AssistantMessage({
 							</Button>
 						)}
 					{insights}
+					{!isRunning && <Hidden text={messageText} />}
 					</MessageActions>
 				</>
 			)}
