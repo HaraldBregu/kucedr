@@ -22,8 +22,12 @@ export function chatLinks(messages: readonly HomeChatMessage[]): ChatLink[] {
 				const url = (match[2] ?? match[0]).replace(/[.,;:!?*_]+$/, '');
 				if (links.has(url)) continue;
 				const address = url.replace(/^https?:\/\//, '');
-				const site = address.split(/[/?#]/)[0].replace(/^www\./, '');
-				const title = match[1] ?? (decodeURI(address.slice(site.length).replace(/^www\./, '').split(/[?#]/)[0]).replace(/^\/|\/$/g, '') || site);
+				const host = address.split(/[/?#]/)[0];
+				const site = host.replace(/^www\./, '');
+				const path = address.slice(host.length).split(/[?#]/)[0].replace(/^\/|\/$/g, '');
+				let title = match[1] ?? path;
+				try { title = decodeURIComponent(title); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
+				title ||= site;
 				const description = plain(line);
 				links.set(url, { url, site, title, ...(description && description !== title ? { description } : {}) });
 			}
