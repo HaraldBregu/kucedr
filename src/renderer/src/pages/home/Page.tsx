@@ -1170,7 +1170,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{sidePanel ? (
-						<div className="absolute bottom-3 right-3 top-15 z-30 flex w-72 flex-col"><ChatDetails links={links} onOpen={openLink} /></div>
+						<div className="absolute bottom-4 right-4 top-16 z-30 flex w-72 flex-col"><ChatDetails links={links} onOpen={openLink} /></div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
