@@ -19,13 +19,16 @@ export interface LoginListing {
 	readonly username: string;
 	// Set when the login was saved for a related host of the same site, e.g. accounts.example.com.
 	readonly savedFor?: string;
+	// When it was last filled into a page.
+	readonly lastUsed?: number;
 }
 
 // The store keeps sites and usernames readable, so listing and matching never decrypt a
 // password. Each password is encrypted on its own (AES-256-GCM) with a random store key, and
 // only that key is sealed by the system keystore.
-interface Entry extends Omit<LoginListing, 'savedFor'> {
+interface Entry extends Omit<LoginListing, 'savedFor' | 'lastUsed'> {
 	readonly created: number;
+	readonly used?: number;
 	readonly secret: string;
 }
 
@@ -190,7 +193,7 @@ export function importLogins(text: string): number {
 
 export function listLogins(): LoginListing[] {
 	return (load().store?.logins ?? [])
-		.map(({ id, url, username }) => ({ id, url, username }))
+		.map(({ id, url, username, used }) => ({ id, url, username, ...(used ? { lastUsed: used } : {}) }))
 		.sort((a, b) => a.url.localeCompare(b.url));
 }
 
@@ -265,10 +268,66 @@ export function setNever(url: string, never: boolean): void {
 	save({ ...store, never: never ? [...rest, site] : rest });
 }
 
+// The last deleted login, kept in memory so the delete can be undone; its password stays encrypted.
+let deleted: { file: string; entry: Entry } | undefined;
+
 export function deleteLogin(id: string): void {
 	const { store, broken } = load();
 	if (broken || !store) throw new Error('Your saved passwords could not be read.');
+	const entry = store.logins.find((login) => login.id === id);
+	if (!entry) throw new Error('That saved password is no longer available.');
+	deleted = { file: file(), entry };
 	save({ ...store, logins: store.logins.filter((login) => login.id !== id) });
+}
+
+export function restoreLogin(): void {
+	const { store } = load();
+	const last = deleted;
+	deleted = undefined;
+	if (!store || !last || last.file !== file() || store.logins.some((login) => login.id === last.entry.id)) return;
+	save({ ...store, logins: [...store.logins, last.entry] });
+}
+
+// A login typed into Settings by hand. A saved login for the same username on the same site is
+// refused rather than replaced.
+export function addLogin(change: { url: string; username: string; password: string }): void {
+	const parsed = parse(/^[a-z][a-z0-9+.-]*:\/\//i.test(change.url) ? change.url : `https://${change.url}`);
+	if (!parsed || !/^https?:$/.test(parsed.protocol) || !parsed.host) throw new Error('Enter the site’s web address.');
+	if (!change.password) throw new Error('Enter the password.');
+	const existing = load().store?.logins.some(
+		(login) => host(login.url) === parsed.host.toLowerCase() && login.username === change.username
+	);
+	if (existing) throw new Error('A password for this username on this site is already saved.');
+	saveLogin(parsed.href, change.username, Buffer.from(change.password));
+}
+
+export function markUsed(id: string): void {
+	const { store, broken } = load();
+	if (broken || !store) return;
+	save({ ...store, logins: store.logins.map((login) => (login.id === id ? { ...login, used: Date.now() } : login)) });
+}
+
+// Every saved login in the CSV layout other browsers import (name, url, username, password).
+export function exportLogins(): string {
+	const { store, broken } = load();
+	if (broken) throw new Error('Your saved passwords could not be read.');
+	if (!store?.logins.length) throw new Error('There are no saved passwords to export.');
+	const key = unseal(store);
+	const cell = (value: string): string => (/[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+	const rows = store.logins.map((entry) => {
+		const password = decrypt(key, entry);
+		const row = [host(entry.url), entry.url, entry.username, password.toString('utf8')].map(cell).join(',');
+		password.fill(0);
+		return row;
+	});
+	return ['name,url,username,password', ...rows].join('\n') + '\n';
+}
+
+// Which system keystore seals the store key.
+export function keystoreName(): string {
+	if (process.platform === 'darwin') return 'macOS Keychain';
+	if (process.platform === 'win32') return 'Windows Data Protection';
+	return safeStorage.getSelectedStorageBackend();
 }
 
 export function matchLogins(url: string): LoginListing[] {

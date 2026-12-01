@@ -12,6 +12,9 @@ export interface LockState {
 	readonly idleMinutes: number;
 }
 
+// How the person at the computer proves it is them before a saved password is shown or copied.
+export type UserCheck = 'touchId' | 'hello' | 'passphrase' | 'none';
+
 export interface LockUpdate {
 	readonly enabled: boolean;
 	readonly passphrase?: string;

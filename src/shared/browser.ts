@@ -119,6 +119,11 @@ export interface BrowserPaneApi {
 	passwordsNeverRemove(site: string): Promise<void>;
 	passwordsMatch(targetId: string): Promise<BrowserLogin[]>;
 	passwordsFill(targetId: string, id: string): Promise<void>;
+	passwordsAdd(change: BrowserLoginChange): Promise<void>;
+	passwordsRestore(): Promise<void>;
+	passwordsReveal(id: string, passphrase?: string): Promise<string>;
+	passwordsCopy(id: string, passphrase?: string): Promise<void>;
+	passwordsExport(passphrase?: string): Promise<boolean>;
 	addressesList(): Promise<BrowserAddress[]>;
 	addressesSave(id: string | null, values: BrowserAddressValues): Promise<void>;
 	addressesDelete(id: string): Promise<boolean>;

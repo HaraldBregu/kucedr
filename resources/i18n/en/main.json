@@ -1563,7 +1563,22 @@
 				"passwordKeep": "Leave empty to keep the current password",
 				"never": "Never saved",
 				"neverDescription": "Sites where you chose not to save passwords. Remove one to be asked again.",
-				"neverRemove": "Ask again on {{site}}"
+				"neverRemove": "Ask again on {{site}}",
+				"add": "Add password",
+				"passwordNew": "Password",
+				"export": "Export",
+				"exported": "Passwords exported. Delete the file once it has been imported.",
+				"status": "Protected by the {{keystore}}. Showing, copying or exporting a password asks for Touch ID, Windows Hello or the app lock passphrase.",
+				"deleted": "Password deleted.",
+				"undo": "Undo",
+				"show": "Show password",
+				"hide": "Hide password",
+				"copy": "Copy password",
+				"copied": "Password copied. It is cleared from the clipboard in 30 seconds.",
+				"lastUsed": "last used {{date}}",
+				"checkTitle": "Confirm it is you",
+				"checkDescription": "Enter the app lock passphrase to continue.",
+				"passphrase": "Passphrase"
 			},
 			"addressesPage": {
 				"title": "Addresses",
@@ -3570,7 +3585,8 @@
 		"touchId": "Use Touch ID",
 		"hello": "Use Windows Hello",
 		"failed": "Could not unlock Kucedr.",
-		"touchIdReason": "unlock your chats"
+		"touchIdReason": "unlock your chats",
+		"passwordsReason": "use your saved passwords"
 	},
 	"slash": {
 		"skills": "Skills",

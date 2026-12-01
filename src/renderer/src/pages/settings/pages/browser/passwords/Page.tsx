@@ -54,8 +54,10 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 	const checked = (action: (passphrase?: string) => Promise<void>): void => {
 		setError('');
 		setNotice('');
-		if (status?.check === 'passphrase') setAsking(() => action);
-		else void action().catch(fail);
+		void window.browserPane.passwordsStatus().then((current) => {
+			if (current.check === 'passphrase' && !current.verified) setAsking(() => action);
+			else void action().catch(fail);
+		}, fail);
 	};
 	const remove = (id: string): void => {
 		setError('');

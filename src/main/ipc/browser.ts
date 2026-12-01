@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog } from 'electron';
+import { BrowserWindow, clipboard, dialog } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
@@ -18,12 +18,18 @@ import { bookmarksHtml } from '../browser/html';
 import { loadTranslations } from '../i18n';
 import { getAgentCursor, getLanguage, setAgentCursor } from '../settings_store';
 import { fillLogin } from '../browser/fill';
+import { userCheck, userVerified, verifyUser } from '../lock/verify';
 import { deleteAddress, listAddresses, saveAddress } from '../browser/addresses';
 import { ADDRESS_FIELDS } from '../../shared/browser_import';
 import {
+	addLogin,
 	clearLogins,
 	countLogins,
 	deleteLogin,
+	exportLogins,
+	keystoreName,
+	restoreLogin,
+	secretFor,
 	importLogins,
 	listLogins,
 	matchLogins,
@@ -188,6 +194,9 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.passwordsStatus, () => ({
 			available: passwordsAvailable(),
 			count: countLogins(),
+			keystore: keystoreName(),
+			check: userCheck(),
+			verified: userVerified(),
 		}));
 		trusted.commandWithEvent(BrowserChannels.passwordsImport, async ({ sender }) => {
 			const window = BrowserWindow.fromWebContents(sender);
@@ -218,16 +227,50 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.command(BrowserChannels.passwordsUpdate, (loginId, change) =>
 			updateLogin(z.string().max(64).parse(loginId), loginChangeSchema.parse(change))
 		);
-		trusted.commandWithEvent(BrowserChannels.passwordsDelete, async ({ sender }, loginId) => {
-			const login = listLogins().find((item) => item.id === z.string().max(64).parse(loginId));
+		// A single delete can be undone from Settings, so it does not ask first; clearing all still does.
+		trusted.command(BrowserChannels.passwordsDelete, (loginId) => {
+			deleteLogin(z.string().max(64).parse(loginId));
+			return true;
+		});
+		trusted.command(BrowserChannels.passwordsRestore, () => restoreLogin());
+		trusted.command(BrowserChannels.passwordsAdd, (change) => addLogin(loginChangeSchema.parse(change)));
+		const secret = async (loginId: unknown, passphrase: unknown): Promise<string> => {
+			await verifyUser(z.string().max(1024).optional().parse(passphrase));
+			const login = secretFor(z.string().max(64).parse(loginId));
 			if (!login) throw new Error('That saved password is no longer available.');
-			const confirmed = await confirmDeletion(
-				sender,
-				`Delete the saved password for ${login.username || 'this login'}?`,
-				`${login.url}\n\nThe password is removed from this computer. This cannot be undone.`
-			);
-			if (confirmed) deleteLogin(login.id);
-			return confirmed;
+			const text = login.password.toString('utf8');
+			login.password.fill(0);
+			return text;
+		};
+		trusted.command(BrowserChannels.passwordsReveal, (loginId, passphrase) => secret(loginId, passphrase));
+		// Copied in main, so the password never reaches the window; cleared after 30 seconds unless
+		// something else was copied since.
+		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
+			const text = await secret(loginId, passphrase);
+			await clipboard.writeText(text);
+			setTimeout(() => {
+				void clipboard.readText().then((current) => current === text && clipboard.clear());
+			}, 30_000).unref();
+		});
+		trusted.commandWithEvent(BrowserChannels.passwordsExport, async ({ sender }, passphrase) => {
+			await verifyUser(z.string().max(1024).optional().parse(passphrase));
+			const window = BrowserWindow.fromWebContents(sender);
+			const warning = {
+				type: 'warning' as const,
+				buttons: ['Cancel', 'Export'],
+				cancelId: 0,
+				defaultId: 0,
+				noLink: true,
+				message: `Export ${countLogins()} saved passwords?`,
+				detail: 'The file is not encrypted: anyone who can open it can read every password. Delete it once it has been imported.',
+			};
+			const answer = await (window ? dialog.showMessageBox(window, warning) : dialog.showMessageBox(warning));
+			if (answer.response !== 1) return false;
+			const options = { defaultPath: 'Kucedr Passwords.csv', filters: [{ name: 'CSV', extensions: ['csv'] }] };
+			const result = await (window ? dialog.showSaveDialog(window, options) : dialog.showSaveDialog(options));
+			if (result.canceled || !result.filePath) return false;
+			writeFileSync(result.filePath, exportLogins(), { mode: 0o600 });
+			return true;
 		});
 		trusted.query(BrowserChannels.addressesList, () => listAddresses());
 		trusted.command(BrowserChannels.addressesSave, (id, values) =>

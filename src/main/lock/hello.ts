@@ -90,12 +90,12 @@ function verificationScript(message: string): string {
 	return script(`RequestVerificationAsync('${safe}')`, 'UserConsentVerificationResult', VERIFICATION_KEY);
 }
 
-async function verifiedNow(): Promise<boolean> {
+export async function verifiedNow(reason?: string): Promise<boolean> {
 	const { lock } = loadTranslations(getLanguage(), 'main') as unknown as {
 		lock: { touchIdReason: string };
 	};
 	try {
-		return parseVerification(await runScript(verificationScript(lock.touchIdReason), 120_000)) === 0;
+		return parseVerification(await runScript(verificationScript(reason ?? lock.touchIdReason), 120_000)) === 0;
 	} catch {
 		return false;
 	}

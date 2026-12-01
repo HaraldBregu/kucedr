@@ -23,7 +23,7 @@ Re-checked against the code 2026-11-28 (every open row): also already built were
 13.9, 15.3, 16.7, 18.5, 19.3 and 19.4 were partly built, and their rows now say what is left.
 
 Built 2026-12-01: saved passwords in sign-in forms inside a frame (23.21), addresses and contact
-details (23.11).
+details (23.11), the rest of the password manager (23.14).
 
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
@@ -156,7 +156,6 @@ pane width remembered (3.32).
 | 23.7 | [Agent signs in with a saved login](BROWSER.md) | All; waits on an open decision | M |
 | 23.8 | [Carry over the old agent profile](BROWSER.md) | All; waits on an open decision | S |
 | 23.13 | [Secure password store](BROWSER.md) | The optional primary password | M |
-| 23.14 | [Password manager in Settings](BROWSER.md) | Add by hand, reveal, copy, export, "last used", undo | S–M |
 | 23.15 | [Bookmarks in Settings](BROWSER.md) | Folders, moving, multi-select, undo | M |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
 | 24.1–24.10 | [Computer use](COMPUTER.md) | All ten items | L |

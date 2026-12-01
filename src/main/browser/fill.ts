@@ -1,6 +1,6 @@
 import type { BrowserTab, FrameWorld } from '../agent/tools/web/browser/pane';
 import { evaluate } from '../agent/tools/web/browser/frames';
-import { canFill, secretFor } from './passwords';
+import { canFill, markUsed, secretFor } from './passwords';
 
 // Tags the password field and the username field before it, so each can be focused by
 // marker without a selector ever carrying the value. The form is the one holding the field the
@@ -76,7 +76,10 @@ export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld)
 		const found = (await run(tab, frame, LOCATE)) as boolean;
 		if (!found) throw new Error('No sign-in field is visible on this page.');
 		if (login.username) await type(tab, frame, 'username', login.username);
-		if (await type(tab, frame, 'password', login.password.toString('utf8'))) tab.filled = true;
+		if (await type(tab, frame, 'password', login.password.toString('utf8'))) {
+			tab.filled = true;
+			markUsed(id);
+		}
 	} finally {
 		login.password.fill(0);
 	}

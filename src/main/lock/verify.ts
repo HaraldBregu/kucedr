@@ -9,6 +9,9 @@ import { checkPassphrase, getLock } from './state';
 const GRACE_MS = 60_000;
 let verifiedUntil = 0;
 
+// True for a minute after a successful check.
+export const userVerified = (): boolean => Date.now() < verifiedUntil;
+
 export function userCheck(): UserCheck {
 	if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) return 'touchId';
 	if (process.platform === 'win32' && helloAvailable()) return 'hello';
@@ -22,10 +25,11 @@ export async function verifyUser(passphrase?: string): Promise<void> {
 	const check = userCheck();
 	if (check === 'none')
 		throw new Error('Turn on the app lock in Settings → Privacy to show, copy or export saved passwords.');
+	const { lock } = loadTranslations(getLanguage(), 'main') as unknown as { lock: { passwordsReason: string } };
 	if (check === 'passphrase') checkPassphrase(passphrase ?? '');
-	else if (check === 'hello' && !(await verifiedNow())) throw new Error('Windows Hello did not confirm it is you.');
+	else if (check === 'hello' && !(await verifiedNow(lock.passwordsReason)))
+		throw new Error('Windows Hello did not confirm it is you.');
 	else if (check === 'touchId') {
-		const { lock } = loadTranslations(getLanguage(), 'main') as unknown as { lock: { passwordsReason: string } };
 		await systemPreferences.promptTouchID(lock.passwordsReason).catch(() => {
 			throw new Error('Touch ID did not confirm it is you.');
 		});

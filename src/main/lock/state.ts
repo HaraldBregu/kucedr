@@ -92,6 +92,13 @@ export function setLock(update: LockUpdate): LockState {
 
 export function unlock(passphrase: string): LockState {
 	if (!locked) return getLock();
+	checkPassphrase(passphrase);
+	return unlocked();
+}
+
+// Throws unless this is the app lock's passphrase; repeated failures wait 30 seconds, as unlocking does.
+export function checkPassphrase(passphrase: string): void {
+	if (!config.enabled) throw new Error('Turn on the app lock first.');
 	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
 	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
 	const expected = Buffer.from(config.hash, 'base64');
@@ -103,7 +110,7 @@ export function unlock(passphrase: string): LockState {
 		blockedUntil = Date.now() + 30_000;
 		throw new Error('Too many attempts. Try again in 30 seconds.');
 	}
-	return unlocked();
+	failures = 0;
 }
 
 export function unlocked(): LockState {

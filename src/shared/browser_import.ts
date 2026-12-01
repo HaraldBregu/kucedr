@@ -43,6 +43,7 @@ export interface BrowserLogin {
 	readonly url: string;
 	readonly username: string;
 	readonly savedFor?: string;
+	readonly lastUsed?: number;
 }
 
 // An empty password keeps the one saved.
@@ -75,6 +76,11 @@ export interface BrowserAddress extends BrowserAddressValues {
 export interface BrowserPasswordStatus {
 	readonly available: boolean;
 	readonly count: number;
+	// The system keystore that seals the store key, e.g. macOS Keychain.
+	readonly keystore: string;
+	readonly check: import('./lock').UserCheck;
+	// A check passed less than a minute ago, so the next one is not asked.
+	readonly verified: boolean;
 }
 
 export interface BrowserLibraryCounts {

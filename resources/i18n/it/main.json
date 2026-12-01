@@ -1563,7 +1563,22 @@
 				"passwordKeep": "Lascia vuoto per mantenere la password attuale",
 				"never": "Mai salvate",
 				"neverDescription": "Siti in cui hai scelto di non salvare le password. Rimuovine uno per ricevere di nuovo la richiesta.",
-				"neverRemove": "Chiedi di nuovo su {{site}}"
+				"neverRemove": "Chiedi di nuovo su {{site}}",
+				"add": "Aggiungi password",
+				"passwordNew": "Password",
+				"export": "Esporta",
+				"exported": "Password esportate. Elimina il file dopo averlo importato.",
+				"status": "Protette da {{keystore}}. Per mostrare, copiare o esportare una password servono Touch ID, Windows Hello o la passphrase del blocco app.",
+				"deleted": "Password eliminata.",
+				"undo": "Annulla",
+				"show": "Mostra password",
+				"hide": "Nascondi password",
+				"copy": "Copia password",
+				"copied": "Password copiata. Verrà rimossa dagli appunti tra 30 secondi.",
+				"lastUsed": "ultimo uso {{date}}",
+				"checkTitle": "Conferma la tua identità",
+				"checkDescription": "Inserisci la passphrase del blocco app per continuare.",
+				"passphrase": "Passphrase"
 			},
 			"addressesPage": {
 				"title": "Indirizzi",
@@ -3570,7 +3585,8 @@
 		"touchId": "Usa Touch ID",
 		"hello": "Usa Windows Hello",
 		"failed": "Impossibile sbloccare Kucedr.",
-		"touchIdReason": "sbloccare le tue chat"
+		"touchIdReason": "sbloccare le tue chat",
+		"passwordsReason": "usare le password salvate"
 	},
 	"slash": {
 		"skills": "Skill",
