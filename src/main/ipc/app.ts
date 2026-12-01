@@ -102,6 +102,7 @@ import { restart } from '../privacy/restart';
 import { getVault, setVault } from '../vault/state';
 import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
+import { getPersonal, setPersonal } from '../mask/personal';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
