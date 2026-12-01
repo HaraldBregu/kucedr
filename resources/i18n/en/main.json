@@ -1472,6 +1472,12 @@
 				"loadFailed": "Could not load encryption.",
 				"saveFailed": "Could not change encryption."
 			},
+			"personal": {
+				"title": "Hide personal details from the model",
+				"description": "Emails, phone numbers with a country code, IBANs, card numbers and tax codes are replaced with placeholders such as [EMAIL_1] before a chat is sent, and put back on this device in the reply and in tool actions. Keys and passwords are always hidden. Names, addresses and text in images or audio are still sent.",
+				"loadFailed": "Could not load this setting.",
+				"saveFailed": "Could not change this setting."
+			},
 			"loadFailed": "Could not load Privacy Mode.",
 			"saveFailed": "Could not save Privacy Mode.",
 			"restartFailed": "Could not restart Kucedr."
