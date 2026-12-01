@@ -717,8 +717,9 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.remoteImage, wrapTrustedHandler(remoteImage, AppChannels.remoteImage));
 		ipcMain.handle(AppChannels.getSites, wrapTrustedHandler(getSites, AppChannels.getSites));
 		ipcMain.handle(AppChannels.setSites, wrapTrustedHandler(setSites, AppChannels.setSites));
-		ipcMain.handle(AppChannels.getPersonal, wrapTrustedHandler(getPersonal, AppChannels.getPersonal));
-		ipcMain.handle(AppChannels.setPersonal, wrapTrustedHandler(setPersonal, AppChannels.setPersonal));
+		ipcMain.handle(AppChannels.getMask, wrapTrustedHandler(getMask, AppChannels.getMask));
+		ipcMain.handle(AppChannels.setMask, wrapTrustedHandler(setMask, AppChannels.setMask));
+		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));
 		ipcMain.handle(
 			AppChannels.unlockWithTouchId,
