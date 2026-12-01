@@ -44,6 +44,16 @@ export interface BrowserTab {
 	// A sign-in waiting for the user's answer; the password stays in main memory only.
 	offer?: { url: string; username: string; password: Buffer; update: boolean };
 	pending?: { entries: { url: string; title: string }[]; index: number };
+	// Debugger sessions of frames from other sites, and the autofill world in each secure frame.
+	frameSessions?: Set<string>;
+	frameWorlds?: Map<string, FrameWorld>;
+}
+
+export interface FrameWorld {
+	readonly key: string;
+	readonly url: string;
+	readonly session?: string;
+	readonly context: number;
 }
 
 export const pane = { width: 1280, height: 800, order: 0, position: 0, next: 1 };
