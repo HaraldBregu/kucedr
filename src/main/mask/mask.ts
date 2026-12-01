@@ -8,10 +8,10 @@ import { getMask } from './settings';
 // appearance, so an append-only chat keeps the same placeholder for a value from turn to turn.
 // ponytail: the map lives for one request only; a compacted chat can renumber its placeholders.
 export function mask(request: LlmStreamRequest): { request: LlmStreamRequest; values: Map<string, string> } {
-	const personal = getPersonal();
+	const settings = getMask();
 	const found = new Map<string, string>();
 	map(request, (text) => {
-		for (const [kind, value] of find(text, personal)) if (!found.has(value)) found.set(value, kind);
+		for (const [kind, value] of find(text, settings)) if (!found.has(value)) found.set(value, kind);
 		return text;
 	});
 	const values = new Map<string, string>();
