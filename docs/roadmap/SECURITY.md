@@ -79,12 +79,11 @@ only #17, #22 and #24 were checked in code. Rows 21.10–21.12 are the open find
   the user's term list and the "hidden from the model" mark in chat (S). 4, voice, the Codex
   harness and embeddings (M). 5, names found by a local model, and whole chats routed to a local
   model (option D) (L).
-- **21.14: the Codex harness.** Masking its prompt alone breaks its actions and leaves its file
-  reads unmasked. Options: leave it unmasked and say so on the coding page and in Settings →
-  Privacy (recommended); warn before a Codex run whose prompt holds a hidden value and let the
-  user send it anyway or cancel; or refuse such runs. Real coverage needs Codex to route its model
-  calls through a local proxy that masks and restores, which depends on Codex allowing a custom
-  model endpoint.
+- **21.14: the Codex harness.** Decided 2026-12-01: left unmasked and said so, since masking its
+  prompt alone breaks its actions and leaves its file reads unmasked. The alternatives were a
+  warning before a run whose prompt holds a hidden value, or refusing such runs. Real coverage
+  needs Codex to route its model calls through a local proxy that masks and restores, which
+  depends on Codex allowing a custom model endpoint.
 - **21.14: what counts as sensitive.** The levels in [Privacy](PRIVACY.md), 1.14 decide what is
   hidden from the model: levels 3 and 4 always, level 2 by a switch. Recommended: secrets always (patterns and stored keys);
   personal details by pattern, on by a switch in Settings → Privacy; free-form detection of names
