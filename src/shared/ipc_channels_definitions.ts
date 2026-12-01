@@ -283,6 +283,8 @@ export const AppChannels = {
 	remoteImage: 'app:remote-image',
 	getSites: 'app:get-sites',
 	setSites: 'app:set-sites',
+	getPersonal: 'app:get-personal',
+	setPersonal: 'app:set-personal',
 	unlock: 'app:unlock',
 	unlockWithTouchId: 'app:unlock-touch-id',
 	unlockWithHello: 'app:unlock-hello',
