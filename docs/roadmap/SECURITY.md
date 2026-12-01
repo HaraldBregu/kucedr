@@ -78,7 +78,9 @@ only #17, #22 and #24 were checked in code. Rows 21.10–21.12 are the open find
   2, personal details by pattern, behind a switch in Settings → Privacy (level 2 of 1.14) (M). 3,
   the user's term list and the "hidden from the model" mark in chat (S). 4, voice, the Codex
   harness and embeddings (M). 5, names found by a local model, and whole chats routed to a local
-  model (option D) (L).
+  model (option D) (L). Phases 1 to 4 built 2026-12-01. Phase 5 decided the same day: no name
+  finder, since the user's terms cover names and addresses without a model dependency, and no
+  separate local route, since the model picker already puts a chat on a local model.
 - **21.14: the Codex harness.** Decided 2026-12-01: left unmasked and said so, since masking its
   prompt alone breaks its actions and leaves its file reads unmasked. The alternatives were a
   warning before a run whose prompt holds a hidden value, or refusing such runs. Real coverage
