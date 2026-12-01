@@ -60,6 +60,10 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 				const input = tool.input as { path?: unknown } | undefined;
 				const result = output(tool.output) as { path?: unknown } | undefined;
 				add(item(input?.path, workspace) ?? item(result?.path, workspace));
+				for (const value of [tool.input, tool.output ?? tool.outputText]) {
+					const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
+					for (const match of text.matchAll(LINK)) add(web(match, ''));
+				}
 			}
 		}
 		for (const line of message.content.split('\n')) {
