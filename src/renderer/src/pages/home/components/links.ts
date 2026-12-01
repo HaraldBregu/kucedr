@@ -26,7 +26,7 @@ export function chatLinks(messages: readonly HomeChatMessage[]): ChatLink[] {
 				const site = host.replace(/^www\./, '');
 				const path = address.slice(host.length).split(/[?#]/)[0].replace(/^\/|\/$/g, '');
 				let title = match[1] ?? path;
-				try { title = decodeURIComponent(title); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
+				if (!match[1]) try { title = decodeURIComponent(path); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
 				title ||= site;
 				const description = plain(line);
 				links.set(url, { url, site, title, ...(description && description !== title ? { description } : {}) });
