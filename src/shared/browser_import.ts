@@ -52,6 +52,26 @@ export interface BrowserLoginChange {
 	readonly password: string;
 }
 
+export const ADDRESS_FIELDS = [
+	'name',
+	'organization',
+	'email',
+	'tel',
+	'street',
+	'city',
+	'region',
+	'postal',
+	'country',
+] as const;
+
+export type BrowserAddressField = (typeof ADDRESS_FIELDS)[number];
+
+export type BrowserAddressValues = Partial<Record<BrowserAddressField, string>>;
+
+export interface BrowserAddress extends BrowserAddressValues {
+	readonly id: string;
+}
+
 export interface BrowserPasswordStatus {
 	readonly available: boolean;
 	readonly count: number;
