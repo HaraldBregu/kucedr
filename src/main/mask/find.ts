@@ -33,6 +33,14 @@ export function find(text: string, { personal, terms }: MaskSettings): Array<[ki
 	// "api_key = process.env.API_KEY") stay readable; a letters-only password is missed.
 	for (const match of text.matchAll(ASSIGNED)) if (/\d/.test(match[1])) values.push(['SECRET', match[1]]);
 	for (const match of text.matchAll(TOKENS)) values.push(['SECRET', match[0]]);
+	if (terms.length) {
+		const words = [...terms]
+			.sort((a, b) => b.length - a.length)
+			.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+			.join('|');
+		for (const match of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, 'giu')))
+			values.push(['TERM', match[0]]);
+	}
 	if (personal)
 		for (const [kind, pattern, valid] of PERSONAL)
 			for (const match of text.matchAll(pattern)) if (!valid || valid(match[0])) values.push([kind, match[0]]);
