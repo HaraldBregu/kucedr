@@ -10,7 +10,9 @@ const TOKENS = new RegExp(TOKEN.source, 'g');
 export function find(text: string): string[] {
 	const values = storedSecrets().filter((secret) => text.includes(secret));
 	for (const match of text.matchAll(PRIVATE_KEY)) values.push(match[0]);
-	for (const match of text.matchAll(ASSIGNED)) values.push(match[1]);
+	// ponytail: an assigned value needs a digit, so words and code ("password: required",
+	// "api_key = process.env.API_KEY") stay readable; a letters-only password is missed.
+	for (const match of text.matchAll(ASSIGNED)) if (/\d/.test(match[1])) values.push(match[1]);
 	for (const match of text.matchAll(TOKENS)) values.push(match[0]);
 	return values;
 }
