@@ -91,7 +91,8 @@ import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChatSearch } from './Search';
-import { chatLinks } from './components/links';
+import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/links';
+import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
 import { accepts } from './attachments/accepts';
@@ -576,7 +577,25 @@ function PageContent(): ReactElement {
 	const runStatus = agent.isLoading && lastMessage?.role === 'agent' ? lastMessage.state : 'idle';
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading;
-	const links = useMemo(() => chatLinks(visibleMessages), [visibleMessages]);
+	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
+	useEffect(() => {
+		if (agent.isLoading) return;
+		let active = true;
+		// ponytail: lists the whole workspace tree after every run; watch workspace changes instead if large trees get slow
+		void Promise.all([window.agent.getWorkspaceLocation(), window.agent.listWorkspaceFiles()]).then(([root, entries]) => {
+			const kinds = new Map<string, 'file' | 'directory'>();
+			const walk = (items: readonly WorkspaceTreeEntry[]): void => items.forEach((entry) => {
+				kinds.set(entry.path.replace(/\\/g, '/'), entry.type);
+				walk(entry.children ?? []);
+			});
+			walk(entries);
+			if (active) setWorkspaceIndex({ root, kinds });
+		}).catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [agent.isLoading, chatSessionId]);
+	const links = useMemo(() => chatLinks(visibleMessages, workspaceIndex), [visibleMessages, workspaceIndex]);
 	useEffect(() => {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
 	}, [chatSessionId]);
@@ -1002,10 +1021,16 @@ function PageContent(): ReactElement {
 		</div>
 	);
 
-	const openLink = (url: string): void => {
+	const openLink = (link: ChatLink): void => {
 		setSourcesPopover(false);
-		setBrowserHidden(false);
-		void window.browserPane.command({ command: 'new', chat: chatSessionId, url }).catch(() => undefined);
+		if (link.kind === 'web') {
+			setBrowserHidden(false);
+			void window.browserPane.command({ command: 'new', chat: chatSessionId, url: link.url }).catch(() => undefined);
+		} else if (link.kind === 'folder') {
+			void window.agent.revealWorkspaceEntry(link.path).catch(() => undefined);
+		} else {
+			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
+		}
 	};
 	const sourcesPopoverButton = sources && browserCovers ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
