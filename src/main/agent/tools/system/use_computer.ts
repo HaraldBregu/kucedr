@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { driverCall } from '../../../computer/driver';
 import { getComputerUse } from '../../../settings_store';
+import { allowApp } from '../../../computer/allowed';
 import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
 
@@ -18,8 +19,6 @@ const ACTIONS = [
 const LOOKING = new Set(['list_apps', 'list_windows']);
 const LEASE_MS = 2 * 60_000;
 
-// The apps each chat was allowed to use, by process id; asked once per app per chat.
-const allowed = new Map<string, Set<number>>();
 // Only one chat controls the computer at a time; its hold lapses two minutes after its last call.
 let holder: { chat: string; until: number } | undefined;
 
@@ -48,15 +47,6 @@ export const useComputerTool = tool({
 		amount: z.number().int().min(1).max(50).optional().describe('scroll: how many steps.'),
 		value: z.string().optional().describe('set_value: the value to set on the element.'),
 	}),
-	// Looking at what is open needs no approval; anything inside an app asks once per app per chat.
-	capability: (input) => {
-		if (LOOKING.has(String(input.action))) return { effects: ['read'] };
-		const pid = Number(input.pid);
-		return {
-			effects: input.action === 'window_state' ? ['sensor'] : ['execute'],
-			approval: !allowed.get(chatId())?.has(pid),
-		};
-	},
 	execute: async (input, signal) => {
 		if (!getComputerUse())
 			throw new Error('Computer use is off. The user can turn it on in Settings → Computer use.');
@@ -73,10 +63,7 @@ export const useComputerTool = tool({
 		else if (!LOOKING.has(action) && action !== 'set_value') args.delivery_mode = 'background';
 		const reply = await driverCall(tool, args, signal);
 		if (reply.isError) throw new Error(reply.text || `${action} failed.`);
-		if (!LOOKING.has(action) && typeof rest.pid === 'number') {
-			const apps = allowed.get(chat) ?? new Set<number>();
-			allowed.set(chat, apps.add(rest.pid));
-		}
+		if (!LOOKING.has(action) && typeof rest.pid === 'number') allowApp(chat, rest.pid);
 		return reply.text;
 	},
 });

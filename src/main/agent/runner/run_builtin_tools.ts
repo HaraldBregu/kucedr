@@ -34,6 +34,7 @@ import { updateTaskTool } from '../tools/tasks/update_task';
 import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
+import { useComputerTool } from '../tools/system/use_computer';
 
 export function builtinTools(
 	config: Config,
@@ -54,6 +55,7 @@ export function builtinTools(
 		...getSearchWebTools(),
 		fetchWebPageTool,
 		useWebBrowserTool,
+		useComputerTool,
 		...modelTools(),
 		createImageTool(),
 		createVideoTool(),

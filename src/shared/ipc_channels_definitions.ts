@@ -254,6 +254,9 @@ export const DriveChannels = {
 export const AppChannels = {
 	shortcut: 'app:shortcut',
 	getPrivacy: 'app:get-privacy',
+	computerStatus: 'app:computer-status',
+	computerSet: 'app:computer-set',
+	computerAskAccessibility: 'app:computer-ask-accessibility',
 	setPrivacy: 'app:set-privacy',
 	privacyChanged: 'app:privacy-changed',
 	restart: 'app:restart',

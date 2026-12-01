@@ -1,6 +1,7 @@
 # 24. Computer use
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: 24.1–24.6 and 24.9 built 2026-12-02 on macOS (see
+[Built](#built)); 24.7, 24.8 and 24.10 proposal.
 
 The agent works in apps on the user's computer, outside the browser pane. It reads what is on screen, clicks, types and reports back, and the user can watch it and stop it. This was checked against the checkout and the Cua repository on 2026-11-26.
 
@@ -23,6 +24,43 @@ The agent works in apps on the user's computer, outside the browser pane. It rea
 - Builds are unsigned (`electron-builder.json`, 6.1). macOS grants may not survive updates _(from docs)_.
 - Plugin stdio MCP servers (`mcp/<id>/mcp.json`) run as host processes and are refused in Privacy Mode (`src/main/mcp/mcp_client_build_transport.ts`). The command sandbox blocks AppleEvents and localhost (`src/main/agent/sandbox.ts`), so a driver started through `bash` would fail.
 - No model manifest declares computer use or image tool results (`src/shared/model_types.ts`).
+
+## Built
+
+Built 2026-12-02, with the open decisions taken as recommended below.
+
+- **24.1 Desktop driver.** `@trycua/cua-driver` pinned to 0.62.1 (the version read for this plan,
+  not the newest: releases come several times a day), run in process inside a utility process of
+  its own (`src/main/computer/worker.ts`, built as `out/main/computer.js`; `driver.ts` starts it on
+  first use and stops it on Stop or when computer use is turned off), so a native crash cannot take
+  down the app. Its telemetry and update checks are switched off through their environment
+  variables (`env.ts`). Its files are unpacked from the app archive (`electron-builder.json`) and
+  listed in the third-party notices, whose script now follows optional dependencies, the way
+  native per-platform packages arrive.
+- **24.2 Computer tool.** `use_computer` for any tool-calling model, from the accessibility tree:
+  list_apps, list_windows, window_state (the tree with element tokens, no screenshot), click,
+  type_text, press_key, hotkey, scroll and set_value (`src/main/agent/tools/system/use_computer.ts`).
+  Used on explicit request, loaded up front like the browser tool.
+- **24.3 Permissions setup.** Settings → Computer use: the switch (off by default), whether
+  Accessibility and Screen Recording are granted, a button that asks for Accessibility or opens the
+  right pane, and the note that a relaunch is needed and that grants may be asked again after an
+  update while builds are unsigned (`src/main/ipc/computer.ts`).
+- **24.4 Approval and Stop.** Listing apps and windows needs no approval; anything inside an app
+  asks once per app per chat on the usual card (`src/main/computer/allowed.ts`, the rule in
+  `capability.ts`, now evaluated in the run's scope so it knows the chat). The chat's Stop ends the
+  call at once by stopping the driver process. The tool's row in the chat ("Using computer…") is
+  the indicator; no separate system-wide indicator was added.
+- **24.5 One chat at a time.** The chat that used the computer holds it until two minutes after its
+  last call; another chat is told it is busy.
+- **24.6 Background control.** Input goes in the driver's background delivery mode; where the
+  system cannot do that, the driver's own message says so.
+- **24.9 Screen text marked untrusted**, like web pages (`untrusted.ts`).
+- **Voice and tasks.** Off in voice; tasks never had it, and a task cannot answer an approval.
+
+Checked in the built app with a mock model: with the switch off the tool refuses and points to
+Settings; on, list_apps ran through the driver process and returned the running apps, marked
+untrusted; window_state on an app raised the approval card, and Deny stopped it. Acting in a real
+app was not run in the check, and Windows and Linux were not run.
 
 ## Features
 

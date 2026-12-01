@@ -127,5 +127,6 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	if (t === 'subagent' || t === 'subagents') return 'Delegating task…';
 	if (t === 'search_web') return 'Searching on web…';
 	if (t === 'use_web_browser' || t === 'fetch_web_page') return 'Browsing web…';
+	if (t === 'use_computer') return 'Using computer…';
 	return 'Working…';
 }

@@ -36,6 +36,8 @@ export default defineConfig({
 			rollupOptions: {
 				input: {
 					index: resolve(__dirname, 'src/main/index.ts'),
+					// The desktop driver runs in a utility process of its own (src/main/computer/driver.ts).
+					computer: resolve(__dirname, 'src/main/computer/worker.ts'),
 				},
 				output: {
 					format: 'es',

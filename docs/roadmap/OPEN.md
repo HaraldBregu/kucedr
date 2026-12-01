@@ -154,5 +154,5 @@ pane width remembered (3.32).
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
-| 24.1–24.10 | [Computer use](COMPUTER.md) | All ten items | L |
+| 24.7, 24.8, 24.10 | [Computer use](COMPUTER.md) | Screenshots to the model, provider computer tools, separate computer (24.1–24.6 and 24.9 built 2026-12-02) | L |
 | 25.3–25.12 | [Cases and evidence](EVIDENCE.md) | All ten items; 25.1 and 25.2 are built | M–L |

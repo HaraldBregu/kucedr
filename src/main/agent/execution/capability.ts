@@ -1,6 +1,8 @@
 import type { AgentToolEffect } from '../../../shared/agent_types';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
+import { isAllowed } from '../../computer/allowed';
+import { executionScope } from './scope';
 
 export interface ToolCapability {
 	readonly effects: readonly AgentToolEffect[];
@@ -61,6 +63,14 @@ export function builtinCapability(
 		return {
 			effects: ['list', 'log', 'poll'].includes(String(input.action)) ? ['read'] : ['execute'],
 		};
+	// Looking at what is open needs no approval; anything inside an app asks once per app per chat.
+	if (id === 'use_computer') {
+		if (input.action === 'list_apps' || input.action === 'list_windows') return { effects: ['read'] };
+		return {
+			effects: input.action === 'window_state' ? ['sensor'] : ['execute'],
+			approval: !isAllowed(executionScope.getStore()?.sessionId ?? '', Number(input.pid)),
+		};
+	}
 	if (id === 'use_web_browser') {
 		if (input.action === 'screenshot' || input.action === 'archive') return { effects: ['read', 'write'] };
 		if (input.action === 'pdf') return { effects: ['external', 'write'] };

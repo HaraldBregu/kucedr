@@ -66,6 +66,7 @@ const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Pag
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
 const HealthPage = lazy(() => import('./pages/settings/pages/tasks/health/Page'));
+const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
 const ShortcutsPage = lazy(() => import('./pages/settings/pages/shortcuts/Page'));
@@ -637,6 +638,14 @@ const routes: RouteObject[] = [
 					{
 						path: 'voice/permissions',
 						element: <Navigate to="/settings/agent/permissions" replace />,
+					},
+					{
+						path: 'computer',
+						element: (
+							<SettingsRouteWrapper>
+								<ComputerSettingsPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'health',

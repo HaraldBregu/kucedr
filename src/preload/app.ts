@@ -9,6 +9,9 @@ import type { AppStoreValue } from '../shared/app_store_types';
 export const app: AppApi = {
 	onShortcut: (callback) => typedOn(AppChannels.shortcut, callback),
 	getPrivacy: () => typedInvokeUnwrap(AppChannels.getPrivacy),
+	computerStatus: () => typedInvokeUnwrap(AppChannels.computerStatus),
+	computerSet: (enabled) => typedInvokeUnwrap(AppChannels.computerSet, enabled),
+	computerAskAccessibility: () => typedInvokeUnwrap(AppChannels.computerAskAccessibility),
 	setPrivacy: (enabled) => typedInvokeUnwrap(AppChannels.setPrivacy, enabled),
 	onPrivacyChanged: (callback) => typedOn(AppChannels.privacyChanged, callback),
 	restart: () => typedInvokeUnwrap(AppChannels.restart),

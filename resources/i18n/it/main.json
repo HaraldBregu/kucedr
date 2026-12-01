@@ -259,6 +259,22 @@
 		"inaccessibleBanner": "La cartella del tuo workspace non e piu accessibile. Seleziona un nuovo workspace."
 	},
 	"settings": {
+		"computer": {
+			"title": "Uso del computer",
+			"description": "Consenti all'assistente di usare le app di questo computer, fuori dal pannello del browser.",
+			"enable": "Consenti l'uso del computer",
+			"enableDescription": "Disattivato di norma. Quando è attivo, l'assistente chiede prima di agire in ogni app, una volta per chat, e Interrompi lo ferma subito. Lavora da ciò che le app descrivono delle loro finestre, invia l'input in background dove il sistema lo consente e non è mai usato nella voce o nelle attività pianificate. Il testo letto dallo schermo va al tuo fornitore del modello.",
+			"permissions": "Permessi di sistema",
+			"permissionsDescription": "macOS consente a un'app di leggere e usare altre app solo con questi permessi.",
+			"accessibility": "Accessibilità",
+			"accessibilityMissing": "Serve per leggere le finestre e per fare clic e scrivere al loro interno.",
+			"screenRecording": "Registrazione schermo",
+			"screenRecordingMissing": "Serve per vedere il contenuto delle finestre che le app non descrivono.",
+			"granted": "Consentito.",
+			"allow": "Consenti…",
+			"openSettings": "Apri Impostazioni di Sistema",
+			"relaunch": "Dopo aver cambiato un permesso in Impostazioni di Sistema, chiudi e riapri Kucedr perché abbia effetto. Finché le build non sono firmate, macOS potrebbe chiederlo di nuovo dopo un aggiornamento."
+		},
 		"shortcuts": {
 			"title": "Scorciatoie da tastiera",
 			"description": "Consulta le scorciatoie disponibili in Kucedr, nell'editor dell'area di lavoro e nelle schede del browser.",

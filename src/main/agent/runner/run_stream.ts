@@ -364,6 +364,7 @@ async function* loop(
 				'fetch_web_page',
 				'query_knowledge',
 				'use_web_browser',
+				'use_computer',
 				'process',
 				'create_image',
 				'create_video',

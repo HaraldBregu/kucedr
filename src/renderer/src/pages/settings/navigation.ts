@@ -28,6 +28,7 @@ import {
 	UserRound,
 	type LucideIcon,
 	Globe,
+	Monitor,
 } from 'lucide-react';
 import { AGENTS, type AgentId } from '@/lib/compat';
 
@@ -434,6 +435,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.health',
 		descriptionKey: 'settings.overview.descriptions.health',
 		icon: HeartPulse,
+	},
+	{
+		path: '/settings/computer',
+		labelKey: 'settings.computer.title',
+		descriptionKey: 'settings.computer.description',
+		icon: Monitor,
 	},
 	{
 		path: '/settings/tasks',

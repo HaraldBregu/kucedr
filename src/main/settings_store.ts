@@ -49,6 +49,7 @@ export type AppSettingsState = {
 	notificationsEnabled: boolean;
 	agentCursor: boolean;
 	reopenTabs: boolean;
+	computerUse: boolean;
 	updateChannel: UpdateChannel;
 	chatTextSize: ChatTextSize;
 	zoomFactor: ZoomFactor;
@@ -75,6 +76,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	notificationsEnabled: true,
 	agentCursor: true,
 	reopenTabs: true,
+	computerUse: false,
 	updateChannel: 'stable',
 	chatTextSize: 'medium',
 	zoomFactor: 1,
@@ -218,6 +220,15 @@ export function getReopenTabs(): boolean {
 export function setReopenTabs(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid reopen tabs setting.');
 	store.set('reopenTabs', enabled);
+}
+
+export function getComputerUse(): boolean {
+	return store.get('computerUse');
+}
+
+export function setComputerUse(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid computer use setting.');
+	store.set('computerUse', enabled);
 }
 
 export function getUpdateChannel(): UpdateChannel {

@@ -52,6 +52,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 				'use_web_browser',
 				'Controls a browser to navigate and interact with websites.',
 			],
+			['Use computer', 'use_computer', 'Reads and uses apps on this computer, after approval per app.'],
 		],
 	},
 	{

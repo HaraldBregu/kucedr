@@ -39,7 +39,8 @@
 		"node_modules/@openai/codex*/**/*",
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
-		"node_modules/node-pty/**/*"
+		"node_modules/node-pty/**/*",
+		"node_modules/@trycua/**/*"
 	],
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,

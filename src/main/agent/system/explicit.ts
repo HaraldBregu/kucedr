@@ -6,6 +6,7 @@ export function requiresExplicitRequest(tool: Tool): boolean {
 		'load_skill',
 		'fetch_web_page',
 		'use_web_browser',
+		'use_computer',
 		'create_image',
 		'create_video',
 		'create_sound',

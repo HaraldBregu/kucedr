@@ -70,6 +70,7 @@ const RUNTIME_TOOL_KEYS = {
 	search_web: 'search_web',
 	fetch_web_page: 'fetch_web_page',
 	use_web_browser: 'use_web_browser',
+	use_computer: 'use_computer',
 	create_image: 'create_image',
 	create_video: 'create_video',
 	create_sound: 'create_sound',

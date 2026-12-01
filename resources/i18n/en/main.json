@@ -259,6 +259,22 @@
 		"inaccessibleBanner": "Your workspace folder is no longer accessible. Please select a new workspace."
 	},
 	"settings": {
+		"computer": {
+			"title": "Computer use",
+			"description": "Let the assistant use apps on this computer, outside the browser pane.",
+			"enable": "Allow computer use",
+			"enableDescription": "Off by default. When on, the assistant asks before it acts in each app, once per chat, and Stop ends it at once. It works from what apps report about their windows, sends input in the background where the system allows, and never uses it in voice or scheduled tasks. Text read from the screen goes to your model provider.",
+			"permissions": "System permissions",
+			"permissionsDescription": "macOS lets an app read and use other apps only with these permissions.",
+			"accessibility": "Accessibility",
+			"accessibilityMissing": "Needed to read windows and to click and type in them.",
+			"screenRecording": "Screen Recording",
+			"screenRecordingMissing": "Needed to see window contents that apps do not describe.",
+			"granted": "Allowed.",
+			"allow": "Allow…",
+			"openSettings": "Open System Settings",
+			"relaunch": "After changing a permission in System Settings, quit and reopen Kucedr for it to take effect. Until builds are signed, macOS may ask again after an update."
+		},
 		"shortcuts": {
 			"title": "Keyboard shortcuts",
 			"description": "Browse the shortcuts available in Kucedr, the workspace editor, and browser tabs.",

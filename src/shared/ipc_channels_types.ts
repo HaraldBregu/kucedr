@@ -698,6 +698,9 @@ export interface AppInvokeChannelMap {
 		result: boolean;
 	};
 	[AppChannels.getPrivacy]: { args: []; result: import('./privacy').PrivacyState };
+	[AppChannels.computerStatus]: { args: []; result: import('./computer').ComputerStatus };
+	[AppChannels.computerSet]: { args: [enabled: boolean]; result: import('./computer').ComputerStatus };
+	[AppChannels.computerAskAccessibility]: { args: []; result: import('./computer').ComputerStatus };
 	[AppChannels.setPrivacy]: { args: [enabled: boolean]; result: import('./privacy').PrivacyState };
 	[AppChannels.restart]: { args: []; result: void };
 	[AppChannels.getVault]: { args: []; result: import('./vault').VaultState };

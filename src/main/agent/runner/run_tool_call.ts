@@ -277,8 +277,10 @@ export async function* runToolCall(
 			}
 		}
 	} else {
-		const capability =
-			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability;
+		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.
+		const capability = executionScope.run(scope, () =>
+			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability
+		);
 		// Voice hears anyone in the room, so a page action it starts waits for a click.
 		const spokenPageAction =
 			security.toolProfile === 'voice' &&

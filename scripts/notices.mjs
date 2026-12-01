@@ -31,12 +31,13 @@ while (stack.length > 0) {
 			? manifest.license
 			: (manifest.license?.type ?? manifest.licenses?.map((item) => item.type).join(' OR ') ?? 'not stated');
 	const text = readdirSync(found)
-		.filter((file) => /^(licen[cs]e|copying|notice)/i.test(file))
+		.filter((file) => /(^|-)(licen[cs]e|copying|notice)/i.test(file))
 		.sort()
 		.map((file) => readFileSync(path.join(found, file), 'utf8').trim())
 		.join('\n\n');
 	packages.set(found, { id: `${manifest.name}@${manifest.version} (${license})`, text });
-	stack.push(...Object.keys(manifest.dependencies ?? {}).map((dep) => [found, dep]));
+	// Optional dependencies are how native per-platform packages arrive, and they ship too.
+	stack.push(...Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies }).map((dep) => [found, dep]));
 }
 
 const groups = new Map();
