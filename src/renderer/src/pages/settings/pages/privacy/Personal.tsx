@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { MaskSettings } from '@shared/mask';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { SettingsLoadingRows, SettingsNotice, SettingsPanel, SettingsRow } from '../../components';
+import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 
 export function Personal(): React.JSX.Element {
 	const { t } = useTranslation();
-	const [enabled, setEnabled] = useState<boolean | null>(null);
-	const [busy, setBusy] = useState(false);
+	const [settings, setSettings] = useState<MaskSettings | null>(null);
+	const [draft, setDraft] = useState('');
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let active = true;
-		void window.app.getPersonal().then(
-			(initial) => {
-				if (active) setEnabled(initial);
+		void window.app.getMask().then(
+			(result) => {
+				if (active) setSettings(result);
 			},
 			() => {
 				if (active) setError(t('settings.privacy.personal.loadFailed'));
@@ -24,41 +28,83 @@ export function Personal(): React.JSX.Element {
 		};
 	}, [t]);
 
-	const update = async (next: boolean): Promise<void> => {
-		setBusy(true);
+	const save = async (next: MaskSettings): Promise<boolean> => {
 		setError(null);
 		try {
-			setEnabled(await window.app.setPersonal(next));
+			setSettings(await window.app.setMask(next));
+			return true;
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : t('settings.privacy.personal.saveFailed'));
-		} finally {
-			setBusy(false);
+			return false;
 		}
 	};
 
+	const add = async (): Promise<void> => {
+		if (!settings || !draft.trim()) return;
+		if (await save({ ...settings, terms: [...settings.terms, draft] })) setDraft('');
+	};
+
 	return (
-		<>
-			{(enabled !== null || !error) && (
+		<SettingsSection
+			title={t('settings.privacy.personal.title')}
+			description={t('settings.privacy.personal.description')}
+		>
+			{settings && (
 				<SettingsPanel>
-					{enabled !== null ? (
+					<SettingsRow
+						title={t('settings.privacy.personal.details')}
+						description={t('settings.privacy.personal.detailsDescription')}
+						actions={
+							<Switch
+								aria-label={t('settings.privacy.personal.details')}
+								checked={settings.personal}
+								onCheckedChange={(personal) => void save({ ...settings, personal })}
+							/>
+						}
+					/>
+					{settings.terms.map((term) => (
 						<SettingsRow
-							title={t('settings.privacy.personal.title')}
-							description={t('settings.privacy.personal.description')}
+							key={term}
+							title={term}
 							actions={
-								<Switch
-									aria-label={t('settings.privacy.personal.title')}
-									checked={enabled}
-									disabled={busy}
-									onCheckedChange={(next) => void update(next)}
-								/>
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t('settings.privacy.personal.remove', { term })}
+									onClick={() => void save({ ...settings, terms: settings.terms.filter((item) => item !== term) })}
+								>
+									<X />
+								</Button>
 							}
 						/>
-					) : (
-						<SettingsLoadingRows rows={1} />
-					)}
+					))}
+					<SettingsRow
+						title={t('settings.privacy.personal.add')}
+						description={t('settings.privacy.personal.addDescription')}
+						actions={
+							<form
+								className="flex gap-2"
+								onSubmit={(event) => {
+									event.preventDefault();
+									void add();
+								}}
+							>
+								<Input
+									value={draft}
+									onChange={(event) => setDraft(event.target.value)}
+									placeholder={t('settings.privacy.personal.placeholder')}
+									aria-label={t('settings.privacy.personal.add')}
+									className="w-48"
+								/>
+								<Button type="submit" variant="outline" disabled={!draft.trim()}>
+									{t('settings.privacy.personal.addAction')}
+								</Button>
+							</form>
+						}
+					/>
 				</SettingsPanel>
 			)}
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-		</>
+		</SettingsSection>
 	);
 }
