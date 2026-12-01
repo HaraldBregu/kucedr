@@ -34,6 +34,11 @@ Built from the same list: ads, pop-ups and cookie banners (13.15), voice control
 | 5.4 | [Runs that pick up where they stopped](RELIABILITY.md) | All | M |
 | 10.13 | [Excel files in the workspace](WORKSPACES.md) | All | M |
 | 10.14 | [Word files in the workspace](WORKSPACES.md) | All | M |
+| 3.25 | [Better file attachments in the composer](EXPERIENCE.md) | Pasted files kept with the draft, file type labels, the file read in main (paste, drop from outside, send with files only and the error messages built 2026-12-01) | M |
+
+Built from the same list on 2026-12-01: a clean empty chat (3.26), the tray menu on left click (3.27),
+the command menu that remembers its search (3.28), the composer background (3.29), the chat side
+panel (3.30) and the last workspace reopened (10.15).
 
 ## 1. [Privacy](PRIVACY.md)
 
