@@ -763,6 +763,7 @@ function PageContent(): ReactElement {
 			return;
 		}
 		const submittedFiles = attachments.map((attachment) => attachment.file);
+		setAttachmentError(null);
 		saveDraftAttachments(chatSessionId, []);
 		clearAttachments();
 		await agent.handleSubmit(submittedFiles);
