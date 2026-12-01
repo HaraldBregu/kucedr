@@ -296,17 +296,6 @@ export function CommandMenu({
 		listRef.current?.scrollTo({ top: 0 });
 	}, [search]);
 
-	const handleOpenChange = useCallback(
-		(nextOpen: boolean) => {
-			setOpen(nextOpen);
-			if (!nextOpen) {
-				setSearch('');
-				setCategory('all');
-			}
-		},
-		[setOpen]
-	);
-
 	const navigateTo = useCallback(
 		(path: string, targetId?: string) => {
 			setOpen(false);
