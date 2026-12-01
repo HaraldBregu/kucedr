@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Group, Panel, Separator } from 'react-resizable-panels';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import type { LibraryFile } from '../../../../shared/library_types';
 import type { AgentPromptInputCapabilities } from '../../../../shared/agent_types';
 import { attachmentLimitError } from '../../../../shared/attachment_limit';
@@ -458,6 +458,11 @@ function PageContent(): ReactElement {
 	const browserAlive = browser.tabs.length > 0;
 	const browserOpen = browserAlive && !browserHidden;
 	const browserCovers = useIsMobile('(max-width: 999px)');
+	const browserLayout = useDefaultLayout({
+		id: 'home-browser',
+		onlySaveAfterUserInteractions: true,
+		panelIds: browserOpen && !browserCovers ? ['home-chat', 'home-browser'] : ['home-chat'],
+	});
 	useEffect(() => {
 		if (!browserAlive) setBrowserHidden(false);
 	}, [browserAlive]);
@@ -1052,7 +1057,7 @@ function PageContent(): ReactElement {
 
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
-			<Group orientation="horizontal">
+			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<Split
 				overlayNavigation={!openExtension}
@@ -1079,7 +1084,7 @@ function PageContent(): ReactElement {
 					<ModeBackground modes={agent.modes} modeIds={agent.modeIds} status={runStatus} />
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					{(!showEmptyConversation || (browserAlive && !browserOpen)) && (
-						<div className={cn('absolute right-2 top-12 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-82 sm:right-82')}>
+						<div className={cn('absolute right-2 top-20 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-79 sm:right-79')}>
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -1166,7 +1171,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{sidePanel ? (
-						<div className="absolute bottom-3 right-5 top-14 z-30 flex w-72 flex-col"><ChatDetails links={links} onOpen={openLink} /></div>
+						<div className="absolute bottom-3 right-5 top-18 z-30 flex w-72 flex-col"><ChatDetails links={links} onOpen={openLink} /></div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
