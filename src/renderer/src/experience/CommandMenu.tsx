@@ -432,7 +432,7 @@ export function CommandMenu({
 	return (
 		<CommandDialog
 			open={searchEnabled && open}
-			onOpenChange={handleOpenChange}
+			onOpenChange={setOpen}
 			label={t('command.label')}
 			filter={filterCommandItem}
 			loop
@@ -440,6 +440,7 @@ export function CommandMenu({
 			<CommandInput
 				value={search}
 				onValueChange={setSearch}
+				onFocus={(event) => event.currentTarget.select()}
 				placeholder={t('command.placeholder')}
 			/>
 			<Tabs
