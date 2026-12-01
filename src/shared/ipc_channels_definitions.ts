@@ -660,6 +660,9 @@ export const BrowserChannels = {
 	cursor: 'browser:cursor',
 	cursorSet: 'browser:cursor:set',
 	reopenTabs: 'browser:reopen-tabs',
+	agentProfile: 'browser:agent-profile',
+	agentProfileCarry: 'browser:agent-profile:carry',
+	agentProfileDelete: 'browser:agent-profile:delete',
 	reopenTabsSet: 'browser:reopen-tabs:set',
 } as const;
 

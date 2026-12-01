@@ -24,7 +24,7 @@ Re-checked against the code 2026-11-28 (every open row): also already built were
 
 Built 2026-12-01: saved passwords in sign-in forms inside a frame (23.21), addresses and contact
 details (23.11), the rest of the password manager (23.14), bookmark folders (23.15), and on 2026-12-02 the primary password (23.13) and the agent signing in with a saved login
-(23.7).
+(23.7), sign-ins import (23.5) and the old agent profile (23.8).
 
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
@@ -153,8 +153,6 @@ pane width remembered (3.32).
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 23.5 | [Import sign-ins](BROWSER.md) | All; waits on an open decision | M–L |
-| 23.8 | [Carry over the old agent profile](BROWSER.md) | All; waits on an open decision | S |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
 | 24.1–24.10 | [Computer use](COMPUTER.md) | All ten items | L |
 | 25.3–25.12 | [Cases and evidence](EVIDENCE.md) | All ten items; 25.1 and 25.2 are built | M–L |

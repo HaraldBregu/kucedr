@@ -62,7 +62,9 @@ import { connections } from '../browser/connections';
 import { acceptedProxy, HOST_PORT } from '../browser/proxy';
 import { findTor } from '../browser/tor';
 import { pickFiles } from '../browser/pick';
-import { browserSources, foundProfiles } from '../browser/sources';
+import { browserSources, foundApps, foundProfiles } from '../browser/sources';
+import { importSignIns } from '../browser/signins';
+import { carryOver, oldAgentProfile } from '../browser/carry';
 import { suggest } from '../browser/suggest';
 import { wake } from '../browser/wake';
 import type { AppRegistry } from '../apps/app_registry';
@@ -91,7 +93,12 @@ const viewSchema = z
 	.object({ targetId, x: edge, y: edge, width: edge.min(1), height: edge.min(1) })
 	.nullable();
 
-const kindsSchema = z.object({ bookmarks: z.boolean(), history: z.boolean(), settings: z.boolean() });
+const kindsSchema = z.object({
+	bookmarks: z.boolean(),
+	history: z.boolean(),
+	settings: z.boolean(),
+	signIns: z.boolean().optional(),
+});
 const importSchema = kindsSchema.extend({ sources: z.array(z.string().max(64)).max(200) });
 const pickSchema = kindsSchema.extend({ folder: z.boolean() });
 const urlSchema = z.string().max(4096);
@@ -137,13 +144,26 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.state, () => tabs());
 		trusted.command(BrowserChannels.command, (request) => command(commandSchema.parse(request)));
 		trusted.query(BrowserChannels.sources, () => browserSources());
-		trusted.command(BrowserChannels.importData, (request) => {
+		trusted.command(BrowserChannels.importData, async (request) => {
 			const chosen = importSchema.parse(request);
 			const files = chosen.sources.flatMap((id) => {
 				const directory = foundProfiles.get(id);
 				return directory ? profileFiles(directory, chosen) : [];
 			});
-			return importFiles(files, chosen);
+			const summary = importFiles(files, chosen);
+			if (!chosen.signIns) return summary;
+			let signIns = 0;
+			const errors = [...summary.errors];
+			for (const id of chosen.sources) {
+				const directory = foundProfiles.get(id);
+				if (!directory) continue;
+				try {
+					signIns += await importSignIns(directory, foundApps.get(id) ?? '');
+				} catch (error) {
+					errors.push(error instanceof Error ? error.message : String(error));
+				}
+			}
+			return { ...summary, signIns, errors };
 		});
 		trusted.commandWithEvent(BrowserChannels.importPicked, async ({ sender }, request) => {
 			const chosen = pickSchema.parse(request);
@@ -391,6 +411,20 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		trusted.query(BrowserChannels.cursor, () => getAgentCursor());
 		trusted.command(BrowserChannels.cursorSet, (enabled) => setAgentCursor(z.boolean().parse(enabled)));
 		trusted.query(BrowserChannels.reopenTabs, () => getReopenTabs());
+		trusted.query(BrowserChannels.agentProfile, () => oldAgentProfile() !== undefined);
+		trusted.command(BrowserChannels.agentProfileCarry, () => carryOver());
+		// Moved to the bin after the user agrees; it holds the earlier sign-ins, so never kept silently.
+		trusted.commandWithEvent(BrowserChannels.agentProfileDelete, async ({ sender }) => {
+			const directory = oldAgentProfile();
+			if (!directory) return true;
+			const confirmed = await confirmDeletion(
+				sender,
+				'Move the earlier agent browser profile to the bin?',
+				`${directory}\n\nIt holds the sign-ins and history of the browser the assistant used before the browser pane.`
+			);
+			if (confirmed) await shell.trashItem(directory);
+			return confirmed;
+		});
 		trusted.command(BrowserChannels.reopenTabsSet, (enabled) => setReopenTabs(z.boolean().parse(enabled)));
 		trusted.commandWithEvent(BrowserChannels.view, ({ sender }, request) => {
 			const next = viewSchema.parse(request);

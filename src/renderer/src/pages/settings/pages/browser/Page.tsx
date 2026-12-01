@@ -23,7 +23,7 @@ import {
 	SettingsRow,
 } from '../../components';
 
-const KINDS = ['bookmarks', 'history', 'settings'] as const;
+const KINDS = ['bookmarks', 'history', 'settings', 'signIns'] as const;
 const PICKS_FILES_AND_FOLDERS_TOGETHER = navigator.platform.startsWith('Mac');
 
 export default function BrowserSettingsPage(): React.JSX.Element {
@@ -32,7 +32,10 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 	const connectionsRow = useRef<HTMLSpanElement>(null);
 	const [sources, setSources] = useState<BrowserSource[] | null>(null);
 	const [skipped, setSkipped] = useState<string[]>([]);
-	const [kinds, setKinds] = useState({ bookmarks: true, history: true, settings: true });
+	// Sign-ins are asked for on purpose: they are the most sensitive part of another browser.
+	const [kinds, setKinds] = useState({ bookmarks: true, history: true, settings: true, signIns: false });
+	const [oldProfile, setOldProfile] = useState(false);
+	const [carried, setCarried] = useState<string | null>(null);
 	const [counts, setCounts] = useState<BrowserLibraryCounts | null>(null);
 	const [summary, setSummary] = useState<BrowserImportSummary | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -57,6 +60,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 		void window.browserPane.connections().then(setRoutes);
 		void window.browserPane.cursor().then(setCursor);
 		void window.browserPane.reopenTabs().then(setReopen);
+		void window.browserPane.agentProfile().then(setOldProfile);
 	}, []);
 	const connectionsLoaded = routes !== null;
 	useEffect(() => {
@@ -96,7 +100,8 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 			setBusy(false);
 		}
 	};
-	const pick = (folder: boolean): void => void run(() => window.browserPane.importPicked({ folder, ...kinds }));
+	const pick = (folder: boolean): void =>
+		void run(() => window.browserPane.importPicked({ folder, ...kinds, signIns: false }));
 	const clear = async (work: () => Promise<boolean>): Promise<void> => {
 		if (!(await work())) return;
 		setCounts(await window.browserPane.library());
@@ -130,7 +135,9 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							key={source.id}
 							title={name}
 							description={[
-								source.kinds.map((kind) => t(`settings.browser.${kind}`)).join(', '),
+								[...source.kinds, ...(source.signIns ? (['signIns'] as const) : [])]
+									.map((kind) => t(`settings.browser.${kind}`))
+									.join(', '),
 								t('settings.browser.used', { date: new Date(source.used).toLocaleDateString() }),
 								source.folder,
 							].join(' · ')}
@@ -150,6 +157,39 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 					);
 				})}
 			</SettingsPanel>
+			{oldProfile ? (
+				<SettingsPanel>
+					<SettingsRow
+						title={t('settings.browser.oldProfile')}
+						description={carried ?? t('settings.browser.oldProfileDescription')}
+						actionClassName="w-auto justify-end gap-2"
+						actions={
+							<>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={busy}
+									onClick={() =>
+										void window.browserPane.agentProfileCarry().then(
+											(result) => setCarried(t('settings.browser.oldProfileDone', result)),
+											(cause: unknown) => setCarried(cause instanceof Error ? cause.message : String(cause))
+										)
+									}
+								>
+									{t('settings.browser.oldProfileCarry')}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() => void window.browserPane.agentProfileDelete().then((deleted) => deleted && setOldProfile(false))}
+								>
+									{t('settings.browser.oldProfileDelete')}
+								</Button>
+							</>
+						}
+					/>
+				</SettingsPanel>
+			) : null}
 			<SettingsPanel>
 				<SettingsRow
 					title={t('settings.browser.fromFile')}
@@ -178,6 +218,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 					<SettingsRow
 						key={kind}
 						title={t(`settings.browser.${kind}`)}
+						description={kind === 'signIns' ? t('settings.browser.signInsDescription') : undefined}
 						actionClassName="w-auto justify-end"
 						actions={
 							<Checkbox
@@ -193,6 +234,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 				<SettingsNotice variant={summary.errors.length ? 'destructive' : 'default'}>
 					{[
 						t('settings.browser.done', { bookmarks: summary.bookmarks, history: summary.history }),
+						summary.signIns !== undefined ? t('settings.browser.signInsDone', { count: summary.signIns }) : '',
 						summary.search ? t('settings.browser.searchSet', { host: host(summary.search) }) : '',
 						...summary.errors,
 					]

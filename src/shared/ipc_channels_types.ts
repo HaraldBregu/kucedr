@@ -1570,6 +1570,9 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.cursor]: { args: []; result: boolean };
 	[BrowserChannels.cursorSet]: { args: [enabled: boolean]; result: void };
 	[BrowserChannels.reopenTabs]: { args: []; result: boolean };
+	[BrowserChannels.agentProfile]: { args: []; result: boolean };
+	[BrowserChannels.agentProfileCarry]: { args: []; result: { logins: number; signIns: number } };
+	[BrowserChannels.agentProfileDelete]: { args: []; result: boolean };
 	[BrowserChannels.reopenTabsSet]: { args: [enabled: boolean]; result: void };
 }
 

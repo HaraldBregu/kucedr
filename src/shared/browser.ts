@@ -149,5 +149,9 @@ export interface BrowserPaneApi {
 	cursor(): Promise<boolean>;
 	cursorSet(enabled: boolean): Promise<void>;
 	reopenTabs(): Promise<boolean>;
+	// The Chrome profile the agent browser used before the pane, if it is still on disk.
+	agentProfile(): Promise<boolean>;
+	agentProfileCarry(): Promise<{ logins: number; signIns: number }>;
+	agentProfileDelete(): Promise<boolean>;
 	reopenTabsSet(enabled: boolean): Promise<void>;
 }

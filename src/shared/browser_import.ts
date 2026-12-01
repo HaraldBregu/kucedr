@@ -5,6 +5,8 @@ export interface BrowserSource {
 	readonly folder: string;
 	readonly kinds: readonly ('bookmarks' | 'history')[];
 	readonly used: number;
+	// Its sign-ins can be brought over on this system.
+	readonly signIns?: boolean;
 }
 
 export interface BrowserPlace {
@@ -23,6 +25,8 @@ export interface BrowserImportKinds {
 	readonly bookmarks: boolean;
 	readonly history: boolean;
 	readonly settings: boolean;
+	// Sign-ins (cookies), from browsers found on this computer only.
+	readonly signIns?: boolean;
 }
 
 export interface BrowserImportRequest extends BrowserImportKinds {
@@ -37,6 +41,7 @@ export interface BrowserImportSummary {
 	readonly bookmarks: number;
 	readonly history: number;
 	readonly search?: string;
+	readonly signIns?: number;
 	readonly errors: readonly string[];
 }
 

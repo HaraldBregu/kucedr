@@ -73,5 +73,8 @@ export const browserPane: BrowserPaneApi = {
 	cursor: () => typedInvokeUnwrap(BrowserChannels.cursor),
 	cursorSet: (enabled) => typedInvokeUnwrap(BrowserChannels.cursorSet, enabled),
 	reopenTabs: () => typedInvokeUnwrap(BrowserChannels.reopenTabs),
+	agentProfile: () => typedInvokeUnwrap(BrowserChannels.agentProfile),
+	agentProfileCarry: () => typedInvokeUnwrap(BrowserChannels.agentProfileCarry),
+	agentProfileDelete: () => typedInvokeUnwrap(BrowserChannels.agentProfileDelete),
 	reopenTabsSet: (enabled) => typedInvokeUnwrap(BrowserChannels.reopenTabsSet, enabled),
 };

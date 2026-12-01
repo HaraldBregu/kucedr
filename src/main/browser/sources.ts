@@ -8,16 +8,20 @@ import { PROFILE_FILES } from './formats';
 import { label } from './label';
 import { readData } from './read';
 import { dataRoots } from './roots';
+import { signInStore } from './signins';
 
 export const SEARCH_DEPTH = 4;
 const DATA = { bookmarks: true, history: true, settings: false };
 const SMALL_FILE_BYTES = 1024 * 1024;
 
 export const foundProfiles = new Map<string, string>();
+// The application each found profile belongs to, which names its Keychain item for sign-ins.
+export const foundApps = new Map<string, string>();
 
 export async function browserSources(): Promise<BrowserSource[]> {
 	const sources: BrowserSource[] = [];
 	foundProfiles.clear();
+	foundApps.clear();
 	for (const root of dataRoots())
 		for (const directory of await discover(root, SEARCH_DEPTH)) {
 			const files = profileFiles(directory, DATA);
@@ -34,14 +38,17 @@ export async function browserSources(): Promise<BrowserSource[]> {
 			if (unused) continue;
 			const id = createHash('sha256').update(directory).digest('hex').slice(0, 16);
 			foundProfiles.set(id, directory);
+			const named = label(root, directory);
+			foundApps.set(id, named.app);
 			sources.push({
 				id,
-				...label(root, directory),
+				...named,
 				folder: path.relative(root, directory),
 				kinds: (['bookmarks', 'history'] as const).filter((kind) =>
 					files.some((file) => PROFILE_FILES[path.basename(file)].includes(kind))
 				),
 				used: Math.max(...files.map((file) => statSync(file).mtimeMs)),
+				...(signInStore(directory) ? { signIns: true } : {}),
 			});
 		}
 	return sources.sort((a, b) => b.used - a.used);

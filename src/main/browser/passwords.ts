@@ -182,11 +182,17 @@ function writable(): Store {
 }
 
 export function importLogins(text: string): number {
+	return addLogins(readLogins(text));
+}
+
+// Logins read from another browser; one already saved for the same username on the same site is kept.
+export function addLogins(entries: readonly { url: string; username: string; password: string }[]): number {
+	if (!entries.length) return 0;
 	const next = writable();
 	const key = unseal(next);
 	const logins = [...next.logins];
 	const seen = new Set(logins.map((login) => `${host(login.url)}\n${login.username}`));
-	for (const entry of readLogins(text)) {
+	for (const entry of entries) {
 		const dedupe = `${host(entry.url)}\n${entry.username}`;
 		if (seen.has(dedupe)) continue;
 		seen.add(dedupe);
