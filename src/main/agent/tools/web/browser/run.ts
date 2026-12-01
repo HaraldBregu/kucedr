@@ -1,5 +1,7 @@
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { wake } from '../../../../browser/wake';
+import { matchLogins } from '../../../../browser/passwords';
+import { fillOrUnlock } from '../../../../browser/unlock';
 import { refuse } from '../../../../shield/refuse';
 import { executionScope } from '../../../execution/scope';
 import { act, type BrowserAct } from './act';
@@ -32,7 +34,8 @@ export interface BrowserRun extends Omit<BrowserAct, 'kind'> {
 		| 'pdf'
 		| 'archive'
 		| 'console'
-		| 'act';
+		| 'act'
+		| 'sign_in';
 	kind?: BrowserAct['kind'];
 	targetId?: string;
 	url?: string;
@@ -44,6 +47,7 @@ export interface BrowserRun extends Omit<BrowserAct, 'kind'> {
 	directory?: string;
 	limit?: number;
 	maxChars?: number;
+	username?: string;
 }
 
 interface Capture {
@@ -247,6 +251,27 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
 			const result = await act(await current(), { ...params, kind: params.kind }, signal);
 			return JSON.stringify({ result });
+		}
+		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
+		// username only, never the password, and scripts are blocked on the page afterwards.
+		case 'sign_in': {
+			const tab = await current();
+			if (tab.route !== 'direct') throw new Error('Saved logins are used in normal tabs only, not in private, Tor or proxy tabs.');
+			const logins = matchLogins(tab.view.webContents.getURL());
+			if (!logins.length)
+				throw new Error('No saved login for this site. Ask the user to sign in in the pane, or to save the login first.');
+			const login = params.username ? logins.find((item) => item.username === params.username) : logins[0];
+			if (!login)
+				throw new Error(`No saved login with that username here. Saved: ${logins.map((item) => item.username || '(no username)').join(', ')}.`);
+			await fillOrUnlock(tab, login.id);
+			return JSON.stringify({
+				targetId: tab.id,
+				username: login.username,
+				filled: !tab.pendingFill,
+				note: tab.pendingFill
+					? 'The saved passwords are locked; the user was asked for the primary password, and the login is filled once they enter it.'
+					: 'Filled by Kucedr. Submit the form with act (click the sign-in button or press Enter).',
+			});
 		}
 	}
 }

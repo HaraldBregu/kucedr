@@ -36,6 +36,7 @@ const ACTIONS = [
 	'archive',
 	'console',
 	'act',
+	'sign_in',
 ] as const;
 
 const ACT_KINDS = [
@@ -326,7 +327,7 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		'Use the browser shown in a pane beside the chat for interactive web tasks: sign-ins, clicking, filling forms, scrolling, screenshots, PDFs, full page archives (MHTML), pages that need JavaScript. Every screenshot, pdf and archive returns its SHA-256 and a record file (address, title, UTC time, route) saved beside it; cite captures by path. Heavier than fetch_web_page. The user sees every page and can click and type in it too. "This page" means the tab on screen; without a targetId, actions go to the tab this reply last used, else the tab on screen, else this chat\'s last tab. Typical flow: snapshot (get element refs) → act (click/type/scroll on refs) → snapshot again. Refs change after navigation, and after the user has used the page. Logins survive restarts. Close only tabs you opened; the user closes the rest.',
+		'Use the browser shown in a pane beside the chat for interactive web tasks: sign-ins, clicking, filling forms, scrolling, screenshots, PDFs, full page archives (MHTML), pages that need JavaScript. Every screenshot, pdf and archive returns its SHA-256 and a record file (address, title, UTC time, route) saved beside it; cite captures by path. Heavier than fetch_web_page. The user sees every page and can click and type in it too. "This page" means the tab on screen; without a targetId, actions go to the tab this reply last used, else the tab on screen, else this chat\'s last tab. Typical flow: snapshot (get element refs) → act (click/type/scroll on refs) → snapshot again. Refs change after navigation, and after the user has used the page. Logins survive restarts. To sign in with a login the user saved, use action "sign_in" on the sign-in page: Kucedr fills it after the user approves, and you never see the password; then submit with act. Close only tabs you opened; the user closes the rest.',
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
 		targetId: z
@@ -373,6 +374,10 @@ export const useWebBrowserTool = tool({
 			.optional()
 			.describe('act wait: page load state to wait for.'),
 		timeoutMs: z.number().int().min(1).optional().describe('act: per-action timeout override.'),
+		username: z
+			.string()
+			.optional()
+			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
 	access: ({ action, directory }) =>
 		action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
@@ -384,6 +389,8 @@ export const useWebBrowserTool = tool({
 		const session = browserSession();
 		if (session.closed) throw new Error('Browser run has ended.');
 		switch (params.action) {
+			case 'sign_in':
+				throw new Error('Saved logins are filled in the browser pane only, not in background runs.');
 			case 'status':
 				return JSON.stringify({ running: session.context !== null, tabs: await tabList(signal) });
 			case 'start': {

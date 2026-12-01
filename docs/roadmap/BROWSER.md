@@ -102,8 +102,8 @@ it says otherwise. Windows and Linux paths are written but not exercised.
 
 - **23.4 direct read** of another browser's live password store: not planned (it is the technique
   password-stealing malware uses); the CSV export is the path.
-- **23.5 Sign-ins (cookies) import**, **23.7 the agent signing in with a saved login** and
-  **23.8 the old agent profile**: waiting on the open decisions below.
+- **23.5 Sign-ins (cookies) import** and **23.8 the old agent profile**: waiting on the open
+  decisions below.
 - **23.15:** moving bookmarks by dragging (the edit dialog and "Move to…" cover it, keyboard
   included), and editing the folder from the star in the address field.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
@@ -171,7 +171,7 @@ Private and Tor tabs are deliberately not restored (`browser/snapshot.ts`).
 | 23.4 | Import passwords | Passwords from the file every browser and password manager can export, then directly from the other browser where the system allows | 23.3 | S from a file; M–L direct |
 | 23.5 | Import sign-ins | Sites open already signed in, without typing passwords again | Cookies copied into the pane's session; see the table below for where this is possible | M–L |
 | 23.6 | Import settings | Default search engine, so words typed in the address field search; home page | Most browser settings have no counterpart in a minimal pane | S |
-| 23.7 | Agent signs in with a saved login | "Sign in to this site" works when a login is saved: Kucedr fills it after the user approves, and the model never receives the password | 23.3; the outline fix above | M |
+| 23.7 | Agent signs in with a saved login | "Sign in to this site" works when a login is saved: Kucedr fills it after the user approves, and the model never receives the password | 23.3; the outline fix above. Built 2026-12-02 as the browser tool's `sign_in` action (`browser/run.ts`): in a normal pane tab with a login saved for the page's site, it asks for approval on every call (the approval card has no per-site memory, so this is stricter than the per-site first time recommended below), then Kucedr fills the login as the toolbar key does; the result names the username only. Scripts the agent runs on the page are blocked afterwards, as after any fill. While a primary password locks the store, the user is asked for it in the pane and the login is filled once entered. Not in background runs, private, Tor or proxy tabs, or sign-in forms inside a frame. Checked in the built app with a mock model: the approval card, the fill, and no request to the model containing the password | M |
 | 23.8 | Carry over the old agent profile | Logins from the earlier Chrome profile come across, then the old folder is offered for deletion | It is a Chrome-format profile, so the same reader applies; whether its logins can be decrypted is _not verified_ | S |
 | 23.9 | Suggestions on the field | Clicking into a username or password field on a site with saved logins opens a list under the field; picking a name fills both fields. Arrow keys, Enter and Escape work as in other browsers | The sealed store and the fill code (`passwords.ts`, `fill.ts`); the toolbar key button stays for fields that are not recognised | M |
 | 23.10 | Offer to save and update | After the user signs in by hand, the toolbar asks "Save password for this site?" with Save and Never for this site; a changed password offers an update | 23.3; a script that sees the form being sent | S–M |
