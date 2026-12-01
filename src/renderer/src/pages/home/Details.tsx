@@ -1,44 +1,37 @@
-import { ArrowUpRight, Globe, X } from 'lucide-react';
+import { ChevronDown, Globe } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { HomeChatMessage } from './context/state';
-import { chatLinks } from './components/links';
+import { Card } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { openExternalUrl } from '@/lib/external-links';
-import { ChatSearch } from './Search';
-import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
+import type { ChatLink } from './components/links';
 
-export function ChatDetails({ onClose, scroll, messages, search }: {
-	readonly onClose: () => void;
-	readonly search: { query: string; position?: number };
-	readonly scroll: React.RefObject<StickToBottomContext | null>;
-	readonly messages: readonly HomeChatMessage[];
-}): React.JSX.Element {
-	const links = chatLinks(messages);
+export function ChatDetails({ links }: { readonly links: readonly ChatLink[] }): React.JSX.Element {
+	const { t } = useTranslation();
 	return (
-		<aside id="chat-information" aria-label="Chat information" className="flex h-full flex-col">
-			<Card size="sm" className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-border bg-card shadow-lg ring-0 data-[size=sm]:gap-0">
-				<CardHeader className="items-center pb-3">
-					<CardTitle>Links</CardTitle>
-					<CardAction className="row-span-1 self-center">
-						<Button type="button" variant="ghost" size="icon-sm" className="-my-1 -mr-1.5 rounded-full" aria-label="Close chat information" onClick={onClose}><X className="size-4" /></Button>
-					</CardAction>
-				</CardHeader>
-				<ChatSearch key={`${search.query}:${search.position}`} scroll={scroll} active refreshKey={messages} initialQuery={search.query} initialPosition={search.position} />
-				<CardContent className="no-scrollbar min-h-0 space-y-2 overflow-y-auto pb-3 pt-1">
-					{links.length ? links.map(({ url, label }) => (
-						<button key={url} type="button" title={url} className="block w-full rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => void openExternalUrl(url)}>
-							<Card size="sm" className="gap-1 px-3 transition-colors hover:bg-muted/50 data-[size=sm]:gap-1">
-								<span className="flex items-center gap-2 font-medium">
-									<Globe className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-									<span className="min-w-0 flex-1 truncate">{label ?? new URL(url).hostname}</span>
-									<ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-								</span>
-								<span className="truncate text-xs text-muted-foreground">{url.replace(/^https?:\/\//, '')}</span>
-							</Card>
-						</button>
-					)) : <p className="text-xs text-muted-foreground">No links in this chat yet.</p>}
-				</CardContent>
-			</Card>
-		</aside>
+		<Card id="chat-information" aria-label={t('chat.sources.title')} className="max-h-full min-h-0 gap-0 rounded-2xl border border-border py-0 shadow-sm ring-0">
+			<Collapsible defaultOpen className="flex min-h-0 flex-col">
+				<CollapsibleTrigger render={<Button variant="ghost" className="group h-12 w-full shrink-0 justify-between rounded-none px-4 text-sm font-normal text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent" />}>
+					{t('chat.sources.title')}
+					<ChevronDown className="size-4 transition-transform group-data-open:rotate-180" aria-hidden />
+				</CollapsibleTrigger>
+				<CollapsibleContent className="no-scrollbar min-h-0 overflow-y-auto">
+					<ul className="space-y-1 px-2 pb-2">
+						{links.map(({ url, site, title, description }) => (
+							<li key={url}>
+								<button type="button" title={url} className="flex w-full gap-3 rounded-xl px-2 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50" onClick={() => void openExternalUrl(url)}>
+									<span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"><Globe className="size-3.5" aria-hidden /></span>
+									<span className="min-w-0 flex-1">
+										<span className="block truncate text-xs text-muted-foreground">{site}</span>
+										<span className="line-clamp-2 text-sm text-foreground">{title}</span>
+										{description ? <span className="line-clamp-3 text-sm text-muted-foreground">{description}</span> : null}
+									</span>
+								</button>
+							</li>
+						))}
+					</ul>
+				</CollapsibleContent>
+			</Collapsible>
+		</Card>
 	);
 }
