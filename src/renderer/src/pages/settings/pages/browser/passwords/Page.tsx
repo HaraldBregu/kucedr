@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Pencil, Trash2, X } from 'lucide-react';
-import type { BrowserLogin } from '@shared/browser_import';
+import { Copy, Eye, EyeOff, KeyRound, Pencil, Trash2, X } from 'lucide-react';
+import type { BrowserLogin, BrowserPasswordStatus } from '@shared/browser_import';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
 	SettingsEmptyState,
+	SettingsNotice,
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
@@ -13,6 +14,8 @@ import {
 	SettingsSection,
 } from '../../../components';
 import { EditDialog } from '../EditDialog';
+
+const UNDO_MS = 6000;
 
 function site(url: string): string {
 	try {
@@ -23,20 +26,59 @@ function site(url: string): string {
 }
 
 export default function BrowserPasswordsPage(): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const [logins, setLogins] = useState<BrowserLogin[] | null>(null);
+	const [status, setStatus] = useState<BrowserPasswordStatus | null>(null);
 	const [query, setQuery] = useState('');
-	const [editing, setEditing] = useState<{ id: string; values: Record<string, string> } | null>(null);
+	const [editing, setEditing] = useState<{ id: string | null; values: Record<string, string> } | null>(null);
 	const [never, setNever] = useState<string[]>([]);
+	const [revealed, setRevealed] = useState<Record<string, string>>({});
+	// An action that needs the app lock's passphrase first; Touch ID and Windows Hello ask in main.
+	const [asking, setAsking] = useState<((passphrase?: string) => Promise<void>) | null>(null);
+	const [notice, setNotice] = useState('');
+	const [error, setError] = useState('');
+	const [undo, setUndo] = useState(false);
+	const undoTimer = useRef(0);
 	const reload = (): void => {
 		void window.browserPane.passwordsList().then(setLogins);
 		void window.browserPane.passwordsNever().then(setNever);
+		void window.browserPane.passwordsStatus().then(setStatus);
 	};
 	useEffect(reload, []);
+	useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 	const needle = query.trim().toLowerCase();
 	const shown = (logins ?? []).filter(
 		(login) => !needle || login.url.toLowerCase().includes(needle) || login.username.toLowerCase().includes(needle)
 	);
+	const fail = (reason: unknown): void => setError(reason instanceof Error ? reason.message : String(reason));
+	const checked = (action: (passphrase?: string) => Promise<void>): void => {
+		setError('');
+		setNotice('');
+		if (status?.check === 'passphrase') setAsking(() => action);
+		else void action().catch(fail);
+	};
+	const remove = (id: string): void => {
+		setError('');
+		void window.browserPane
+			.passwordsDelete(id)
+			.then(() => {
+				reload();
+				setUndo(true);
+				window.clearTimeout(undoTimer.current);
+				undoTimer.current = window.setTimeout(() => setUndo(false), UNDO_MS);
+			})
+			.catch(fail);
+	};
+	const describe = (login: BrowserLogin): string =>
+		[
+			login.username || t('settings.browser.passwordsPage.noUsername'),
+			revealed[login.id],
+			login.lastUsed
+				? t('settings.browser.passwordsPage.lastUsed', { date: new Date(login.lastUsed).toLocaleDateString(i18n.language) })
+				: undefined,
+		]
+			.filter(Boolean)
+			.join(' · ');
 
 	return (
 		<SettingsPageShell>
@@ -44,17 +86,62 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				title={t('settings.browser.passwordsPage.title')}
 				description={t('settings.browser.passwordsPage.description')}
 				action={
-					logins?.length ? (
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => void window.browserPane.passwordsClear().then((deleted) => deleted && reload())}
-						>
-							{t('settings.browser.passwordsClear')}
+					<div className="flex gap-2">
+						<Button type="button" variant="outline" onClick={() => setEditing({ id: null, values: { url: '', username: '', password: '' } })}>
+							{t('settings.browser.passwordsPage.add')}
 						</Button>
-					) : null
+						{logins?.length ? (
+							<>
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() =>
+										checked(async (passphrase) => {
+											if (await window.browserPane.passwordsExport(passphrase))
+												setNotice(t('settings.browser.passwordsPage.exported'));
+										})
+									}
+								>
+									{t('settings.browser.passwordsPage.export')}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() => void window.browserPane.passwordsClear().then((deleted) => deleted && reload())}
+								>
+									{t('settings.browser.passwordsClear')}
+								</Button>
+							</>
+						) : null}
+					</div>
 				}
 			/>
+			{status ? (
+				<p className="text-xs text-muted-foreground">
+					{t('settings.browser.passwordsPage.status', { keystore: status.keystore })}
+				</p>
+			) : null}
+			{undo ? (
+				<SettingsNotice>
+					<span className="flex flex-1 items-center justify-between gap-2">
+						{t('settings.browser.passwordsPage.deleted')}
+						<Button
+							type="button"
+							variant="link"
+							size="sm"
+							className="h-auto p-0"
+							onClick={() => {
+								setUndo(false);
+								void window.browserPane.passwordsRestore().then(reload).catch(fail);
+							}}
+						>
+							{t('settings.browser.passwordsPage.undo')}
+						</Button>
+					</span>
+				</SettingsNotice>
+			) : null}
+			{notice ? <SettingsNotice autoDismiss>{notice}</SettingsNotice> : null}
+			{error ? <SettingsNotice variant="destructive">{error}</SettingsNotice> : null}
 			{logins?.length ? (
 				<Input
 					type="search"
@@ -75,10 +162,42 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 					<SettingsRow
 						key={login.id}
 						title={site(login.url)}
-						description={login.username || t('settings.browser.passwordsPage.noUsername')}
+						description={describe(login)}
 						actionClassName="w-auto justify-end gap-1"
 						actions={
 							<>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t(revealed[login.id] ? 'settings.browser.passwordsPage.hide' : 'settings.browser.passwordsPage.show')}
+									title={t(revealed[login.id] ? 'settings.browser.passwordsPage.hide' : 'settings.browser.passwordsPage.show')}
+									onClick={() =>
+										revealed[login.id]
+											? setRevealed(({ [login.id]: _, ...rest }) => rest)
+											: checked(async (passphrase) => {
+													const password = await window.browserPane.passwordsReveal(login.id, passphrase);
+													setRevealed((current) => ({ ...current, [login.id]: password }));
+												})
+									}
+								>
+									{revealed[login.id] ? <EyeOff /> : <Eye />}
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t('settings.browser.passwordsPage.copy')}
+									title={t('settings.browser.passwordsPage.copy')}
+									onClick={() =>
+										checked(async (passphrase) => {
+											await window.browserPane.passwordsCopy(login.id, passphrase);
+											setNotice(t('settings.browser.passwordsPage.copied'));
+										})
+									}
+								>
+									<Copy />
+								</Button>
 								<Button
 									type="button"
 									variant="ghost"
@@ -97,7 +216,7 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 									size="icon-sm"
 									aria-label={t('common.delete')}
 									title={t('common.delete')}
-									onClick={() => void window.browserPane.passwordsDelete(login.id).then((deleted) => deleted && reload())}
+									onClick={() => remove(login.id)}
 								>
 									<Trash2 />
 								</Button>
@@ -135,28 +254,35 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				</SettingsSection>
 			) : null}
 			<EditDialog
-				title={t('settings.browser.passwordsPage.edit')}
-				description={t('settings.browser.passwordsPage.editDescription')}
+				title={t(editing?.id ? 'settings.browser.passwordsPage.edit' : 'settings.browser.passwordsPage.add')}
+				description={editing?.id ? t('settings.browser.passwordsPage.editDescription') : undefined}
 				fields={[
 					{ name: 'url', label: t('settings.browser.passwordsPage.site'), type: 'url' },
 					{ name: 'username', label: t('settings.browser.passwordsPage.username') },
 					{
 						name: 'password',
-						label: t('settings.browser.passwordsPage.password'),
+						label: t(editing?.id ? 'settings.browser.passwordsPage.password' : 'settings.browser.passwordsPage.passwordNew'),
 						type: 'password',
-						placeholder: t('settings.browser.passwordsPage.passwordKeep'),
+						placeholder: editing?.id ? t('settings.browser.passwordsPage.passwordKeep') : undefined,
 					},
 				]}
 				values={editing?.values ?? null}
 				onClose={() => setEditing(null)}
 				onSave={async (values) => {
 					if (!editing) return;
-					await window.browserPane.passwordsUpdate(editing.id, {
-						url: values.url ?? '',
-						username: values.username ?? '',
-						password: values.password ?? '',
-					});
+					const change = { url: values.url ?? '', username: values.username ?? '', password: values.password ?? '' };
+					await (editing.id ? window.browserPane.passwordsUpdate(editing.id, change) : window.browserPane.passwordsAdd(change));
 					reload();
+				}}
+			/>
+			<EditDialog
+				title={t('settings.browser.passwordsPage.checkTitle')}
+				description={t('settings.browser.passwordsPage.checkDescription')}
+				fields={[{ name: 'passphrase', label: t('settings.browser.passwordsPage.passphrase'), type: 'password' }]}
+				values={asking ? {} : null}
+				onClose={() => setAsking(null)}
+				onSave={async (values) => {
+					await asking?.(values.passphrase ?? '');
 				}}
 			/>
 		</SettingsPageShell>
