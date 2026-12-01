@@ -1,4 +1,4 @@
-import { typedInvokeUnwrap } from '../shared/ipc_types';
+import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
 import { PluginsChannels } from '../shared/ipc_channels_definitions';
 import type { PluginsApi } from './index.d';
 
@@ -15,6 +15,10 @@ export const plugins: PluginsApi = {
 	installCatalog: (id: string) => {
 		return typedInvokeUnwrap(PluginsChannels.installCatalog, id);
 	},
+	cancelInstall: (id: string) => {
+		return typedInvokeUnwrap(PluginsChannels.cancelInstall, id);
+	},
+	onInstallProgress: (callback) => typedOn(PluginsChannels.installProgress, callback),
 	remove: (id: string) => {
 		return typedInvokeUnwrap(PluginsChannels.remove, id);
 	},

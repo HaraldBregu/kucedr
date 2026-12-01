@@ -1,9 +1,6 @@
 {
-	"showChat": "Show Chat Agent",
-	"hideChat": "Hide Chat Agent",
-	"startPersona": "Start Voice Agent",
-	"hidePersona": "Hide Voice Agent",
-	"showPersona": "Show Voice Agent",
+	"chat": "Chat",
+	"voice": "Voice",
 	"apps": "Apps",
 	"tasks": "Tasks",
 	"noTasks": "No tasks",

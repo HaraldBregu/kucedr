@@ -7,6 +7,7 @@ import type { TrayClickAction } from '../shared/app_types';
 
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
+	onShowChat: () => void;
 	onStartPersona: () => void;
 	onHidePersona: () => void;
 	onShowPersona: () => void;
@@ -94,14 +95,12 @@ export class Tray {
 			case 'toggle-persona':
 				if (!this.callbacks.isPersonaActive()) {
 					this.callbacks.onStartPersona();
-				} else if (this.callbacks.isPersonaVisible()) {
-					this.callbacks.onHidePersona();
 				} else {
 					this.callbacks.onShowPersona();
 				}
 				return;
 			default:
-				this.callbacks.onToggleChat();
+				this.callbacks.onShowChat();
 		}
 	}
 
@@ -147,16 +146,15 @@ export class Tray {
 
 		this.contextMenu = Menu.buildFromTemplate([
 			{
-				label: isVisible ? m.hideChat || 'Hide Chat Agent' : m.showChat || 'Show Chat Agent',
+				label: m.chat || 'Chat',
+				type: 'checkbox',
+				checked: isVisible,
 				click: () => this.callbacks.onToggleChat(),
 			},
 			{
-				label: !personaActive
-					? m.startPersona || 'Start Voice Agent'
-					: personaVisible
-						? m.hidePersona || 'Hide Voice Agent'
-						: m.showPersona || 'Show Voice Agent',
-				enabled: true,
+				label: m.voice || 'Voice',
+				type: 'checkbox',
+				checked: personaActive && personaVisible,
 				click: () =>
 					!personaActive
 						? this.callbacks.onStartPersona()

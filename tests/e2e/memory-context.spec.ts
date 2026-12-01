@@ -45,7 +45,7 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
 			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
 			await window.agent.setModelId('memory-test');
-			sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			localStorage.setItem('kucedr-auth-local-only', 'true');
 			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, 'http://127.0.0.1:' + address.port + '/v1');
 		await page.reload();

@@ -27,7 +27,7 @@ import type { SearchEngineId, SearchSettings } from '@shared/search_types';
 import type { McpData } from '@shared/mcp_types';
 import { databaseCatalog } from './database';
 import { acceptsBaseUrl } from './url';
-import { mcps } from '@/lib/providers';
+import { mcps, modelsFor, providers } from '@/lib/providers';
 import {
 	actionableProviderCatalog,
 	actionableSearchCatalog,
@@ -641,7 +641,14 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		);
 	};
 
-	const modelCatalog = actionableProviderCatalog();
+	const chatProviderIds = new Set([
+		...modelsFor('llm').map((model) => model.provider.id),
+		...providers().filter((provider) => provider.modelsUrl).map((provider) => provider.id),
+	]);
+	const modelCatalog =
+		section === 'models'
+			? actionableProviderCatalog().filter((provider) => chatProviderIds.has(provider.id))
+			: actionableProviderCatalog();
 	const orderedModelProviders = connectedFirst(
 		[...modelCatalog].sort(
 			(first, second) =>

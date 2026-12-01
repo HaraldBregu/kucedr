@@ -560,6 +560,7 @@ export interface PluginsInvokeChannelMap {
 		args: [id: string];
 		result: import('./plugin_types').PluginInfo;
 	};
+	[PluginsChannels.cancelInstall]: { args: [id: string]; result: void };
 	[PluginsChannels.remove]: { args: [id: string]; result: void };
 	[PluginsChannels.setEnabled]: { args: [id: string, enabled: boolean]; result: void };
 	[PluginsChannels.getSettings]: { args: [id: string]; result: string[] };
@@ -1699,6 +1700,12 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.remove]: { args: [id: string, deleteChats: boolean]; result: void };
 }
 
+export interface PluginsEventChannelMap {
+	[PluginsChannels.installProgress]: {
+		data: import('./plugin_types').PluginInstallProgress;
+	};
+}
+
 export interface WorkspacesEventChannelMap {
 	[WorkspacesChannels.changed]: { data: void };
 }
@@ -1726,6 +1733,7 @@ export interface EventChannelMap
 		BrowserEventChannelMap,
 		AuthEventChannelMap,
 		CloudEventChannelMap,
+		PluginsEventChannelMap,
 		WorkspacesEventChannelMap {}
 
 export interface MemoryInvokeChannelMap {

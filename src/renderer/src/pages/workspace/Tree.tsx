@@ -30,6 +30,9 @@ interface WorkspaceTreeProps {
 	readonly expanded?: boolean;
 }
 
+const dragHoldMs = 400;
+let pressedAt = 0;
+
 export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, onCreateCancel, onFileSelect, onEntryContextMenu, renamingPath, renameBusy, onRename, onRenameCancel, onRenameStart, selectedPath, selection, onSelect, onMove, onImport, expanded = false }: WorkspaceTreeProps): React.JSX.Element {
 	const dragPaths = (entry: WorkspaceTreeEntry): string => (selection.has(entry.path) ? [...selection] : [entry.path]).join('\n');
 	const [openDirectories, setOpenDirectories] = useState(() => new Set(entries.filter((entry) => selectedPath && (selectedPath.startsWith(`${entry.path}/`) || selectedPath.startsWith(`${entry.path}\\`))).map((entry) => entry.path)));
@@ -63,8 +66,9 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 								return next;
 							});
 						}}>
-						<summary draggable data-path={entry.path} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
+						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
 							event.stopPropagation();
+							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
 							event.dataTransfer.setData('application/x-workspace-path', entry.path);
 						}} onDragOver={(event) => {
 							if (!event.dataTransfer.types.includes('application/x-workspace-path') && !event.dataTransfer.types.includes('Files')) return;
@@ -111,7 +115,11 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							data-path={entry.path}
 							data-selected={selection.has(entry.path) || undefined}
 							draggable
-							onDragStart={(event) => event.dataTransfer.setData('application/x-workspace-path', dragPaths(entry))}
+							onPointerDown={() => { pressedAt = performance.now(); }}
+							onDragStart={(event) => {
+								if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
+								event.dataTransfer.setData('application/x-workspace-path', dragPaths(entry));
+							}}
 							onClick={(event) => {
 								if (onSelect(entry, event)) onFileSelect(entry);
 							}}

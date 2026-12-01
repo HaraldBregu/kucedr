@@ -228,7 +228,7 @@ it('moves from landing to auth without a back action or bottom navigation', asyn
 	expect(screen.getByText('Version 1.1.0')).toBeInTheDocument();
 	expect(document.querySelector('footer')).not.toBeInTheDocument();
 	await user.click(await screen.findByRole('button', { name: 'Get started' }));
-	expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
 	expect(screen.queryByText('Version 1.1.0')).not.toBeInTheDocument();
 	expect(document.querySelector('footer')).not.toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
@@ -328,7 +328,7 @@ it('takes skipped sign-in to setup in place when configuration is incomplete', a
 	await user.click(await screen.findByRole('button', { name: 'Skip' }));
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
-	expect(localStorage.getItem('kucedr-auth-local-only')).toBeNull();
+	expect(localStorage.getItem('kucedr-auth-local-only')).toBe('true');
 });
 
 it('keeps a configured user in the app after signing out', async () => {
@@ -355,7 +355,7 @@ it('keeps a configured user in the app after signing out', async () => {
 	await user.click(screen.getByRole('button', { name: 'Sign out' }));
 	await waitFor(() => expect(window.agent.getProvider).toHaveBeenCalledTimes(2));
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/settings/account');
-	expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('heading', { name: 'Sign in to Kucedr' })).not.toBeInTheDocument();
 });
 
 it('moves a successful sign-in to setup in place', async () => {

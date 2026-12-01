@@ -1,4 +1,4 @@
-import type { BrowserWindow } from 'electron';
+import { BrowserWindow } from 'electron';
 import type { AppState } from './app_state';
 import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
@@ -121,6 +121,11 @@ export class Main {
 		}
 
 		return win;
+	}
+
+	getFocusedAppWindow(): BrowserWindow | null {
+		const win = BrowserWindow.getFocusedWindow();
+		return win && this.appWindows.has(win) ? win : null;
 	}
 
 	private getPreferredWindow(): BrowserWindow | null {

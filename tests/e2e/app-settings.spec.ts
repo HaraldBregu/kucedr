@@ -34,7 +34,7 @@ test('uploaded app settings persist in manifests and control new windows', async
 				baseUrl: 'https://api.openai.com/v1',
 			});
 			await window.agent.setModelId('gpt-5.6-luna');
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			window.localStorage.setItem('kucedr-auth-local-only', 'true');
 			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
 			await window.apps.import();
 		});
@@ -138,7 +138,7 @@ test('uploaded app settings persist in manifests and control new windows', async
 			resizable: true,
 		});
 		await page.evaluate(() => {
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			window.localStorage.setItem('kucedr-auth-local-only', 'true');
 			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		});
 		await page.reload();

@@ -10,7 +10,7 @@ test('reopening a selected model keeps the search field fully visible', async ({
 		await page.evaluate(async () => {
 			await window.agent.setProvider({ id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' });
 			await window.agent.setModelId('gpt-5.6-luna');
-			sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			localStorage.setItem('kucedr-auth-local-only', 'true');
 			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		});
 		await page.reload();

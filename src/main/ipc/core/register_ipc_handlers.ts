@@ -36,6 +36,7 @@ export function registerIpcHandlers(
 	options: {
 		openVoiceConversation?: (chatSessionId: string) => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
+		onWorkspacesChanged?: () => void;
 	} = {}
 ): void {
 	const {
@@ -86,6 +87,7 @@ export function registerIpcHandlers(
 				windows: windowContextManager,
 				apps: appRegistry,
 				openWindow: options.openWorkspaceWindow,
+				onChanged: options.onWorkspacesChanged,
 			},
 			eventBus
 		)

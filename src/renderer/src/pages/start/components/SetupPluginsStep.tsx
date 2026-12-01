@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Search, Tag, User } from 'lucide-react';
-import type { AvailablePlugin, PluginInfo } from '@shared/plugin_types';
+import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
+import { formatFileSize } from '@/pages/home/attachments/size';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +19,9 @@ export function SetupPluginsStep(): React.JSX.Element {
 	const [available, setAvailable] = useState<AvailablePlugin[] | null>(null);
 	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState<string | null>(null);
+	const [progress, setProgress] = useState<PluginInstallProgress | null>(null);
+	const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
+	const cancelling = useRef(false);
 	const [error, setError] = useState('');
 	const [query, setQuery] = useState('');
 	const matches = (text: string): boolean =>
@@ -36,11 +40,14 @@ export function SetupPluginsStep(): React.JSX.Element {
 				setAvailable(nextAvailable);
 			})
 			.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
+		return window.plugins.onInstallProgress(setProgress);
 	}, []);
 
 	const install = async (plugin: AvailablePlugin): Promise<void> => {
 		setInstalling(plugin.id);
-		setError('');
+		setProgress(null);
+		setFailed(null);
+		cancelling.current = false;
 		try {
 			await window.plugins.installCatalog(plugin.id);
 			const [nextInstalled, nextAvailable] = await Promise.all([
@@ -50,10 +57,22 @@ export function SetupPluginsStep(): React.JSX.Element {
 			setInstalled(nextInstalled);
 			setAvailable(nextAvailable);
 		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : String(caught));
+			if (!cancelling.current)
+				setFailed({ id: plugin.id, message: caught instanceof Error ? caught.message : String(caught) });
 		} finally {
 			setInstalling(null);
+			setProgress(null);
 		}
+	};
+	const cancel = (id: string): void => {
+		cancelling.current = true;
+		void window.plugins.cancelInstall(id);
+	};
+	const progressLabel = (id: string): string => {
+		if (progress?.id !== id) return 'Starting…';
+		return progress.total
+			? `${formatFileSize(progress.received)} of ${formatFileSize(progress.total)}`
+			: formatFileSize(progress.received);
 	};
 
 	return (
@@ -155,6 +174,11 @@ export function SetupPluginsStep(): React.JSX.Element {
 											<CardDescription className="mt-1 line-clamp-1">
 												{plugin.description}
 											</CardDescription>
+											{failed?.id === plugin.id && (
+												<p role="alert" className="mt-1 text-xs text-destructive">
+													Could not install: {failed.message}
+												</p>
+											)}
 											<div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
 												<span className="flex items-center gap-1">
 													<User className="size-3" aria-hidden="true" />
@@ -166,14 +190,27 @@ export function SetupPluginsStep(): React.JSX.Element {
 												</span>
 											</div>
 										</div>
-										<Button
-											type="button"
-											size="sm"
-											disabled={installing !== null}
-											onClick={() => setPending(plugin)}
-										>
-											{installing === plugin.id ? 'Installing…' : plugin.update ? 'Update' : 'Install'}
-										</Button>
+										{installing === plugin.id ? (
+											<div className="flex shrink-0 items-center gap-2">
+												<span role="status" className="text-xs tabular-nums text-muted-foreground">
+													{progressLabel(plugin.id)}
+												</span>
+												<Button type="button" size="sm" variant="outline" onClick={() => cancel(plugin.id)}>
+													Cancel
+												</Button>
+											</div>
+										) : (
+											<Button
+												type="button"
+												size="sm"
+												disabled={installing !== null}
+												onClick={() =>
+													failed?.id === plugin.id ? void install(plugin) : setPending(plugin)
+												}
+											>
+												{failed?.id === plugin.id ? 'Retry' : plugin.update ? 'Update' : 'Install'}
+											</Button>
+										)}
 									</CardHeader>
 								</Card>
 							))}

@@ -27,6 +27,14 @@ Re-checked against the code 2026-11-28 (every open row): also already built were
 Built from the same list: ads, pop-ups and cookie banners (13.15), voice control of the browser
 (19.5, not run live), drag and drop from outside (10.11) and Lock Now (1.13).
 
+## Added 2026-12-01
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 5.4 | [Runs that pick up where they stopped](RELIABILITY.md) | All | M |
+| 10.13 | [Excel files in the workspace](WORKSPACES.md) | All | M |
+| 10.14 | [Word files in the workspace](WORKSPACES.md) | All | M |
+
 ## 1. [Privacy](PRIVACY.md)
 
 | # | Item | Left | Size |

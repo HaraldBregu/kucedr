@@ -1,9 +1,6 @@
 {
-	"showChat": "Mostra Chat Agent",
-	"hideChat": "Nascondi Chat Agent",
-	"startPersona": "Avvia Voice Agent",
-	"hidePersona": "Nascondi Voice Agent",
-	"showPersona": "Mostra Voice Agent",
+	"chat": "Chat",
+	"voice": "Voce",
 	"apps": "App",
 	"tasks": "Attivita",
 	"noTasks": "Nessuna attivita",

@@ -174,7 +174,7 @@ export function ModelProviderSelect({
 								</span>
 							) : null;
 						})()}
-					<span className="min-w-0 truncate capitalize">{buttonLabel}</span>
+					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
 					{!nameOnly && (
 						<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					)}

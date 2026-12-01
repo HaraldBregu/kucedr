@@ -187,6 +187,8 @@ export const PluginsChannels = {
 	installUrl: 'plugins:install-url',
 	available: 'plugins:available',
 	installCatalog: 'plugins:install-catalog',
+	installProgress: 'plugins:install-progress',
+	cancelInstall: 'plugins:cancel-install',
 	remove: 'plugins:remove',
 	setEnabled: 'plugins:set-enabled',
 	getSettings: 'plugins:get-settings',

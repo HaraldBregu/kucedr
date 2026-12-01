@@ -46,11 +46,35 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			trusted.assert(event);
 			return plugins.availablePlugins();
 		});
+		const installs = new Map<string, AbortController>();
 		registerCommandWithEvent(PluginsChannels.installCatalog, async (event, id: string) => {
 			trusted.assert(event);
-			const installed = await plugins.installCatalogPlugin(id);
-			changed();
-			return installed;
+			const controller = new AbortController();
+			installs.get(id)?.abort();
+			installs.set(id, controller);
+			let sentAt = 0;
+			try {
+				const installed = await plugins.installCatalogPlugin(id, {
+					signal: controller.signal,
+					onProgress: (received, total) => {
+						if (Date.now() - sentAt < 100 && received !== total) return;
+						sentAt = Date.now();
+						if (!event.sender.isDestroyed())
+							event.sender.send(PluginsChannels.installProgress, { id, received, total });
+					},
+				});
+				changed();
+				return installed;
+			} catch (error) {
+				if (controller.signal.aborted) throw new Error('Download cancelled.', { cause: error });
+				throw error;
+			} finally {
+				if (installs.get(id) === controller) installs.delete(id);
+			}
+		});
+		registerCommandWithEvent(PluginsChannels.cancelInstall, (event, id: string) => {
+			trusted.assert(event);
+			installs.get(id)?.abort();
 		});
 		registerCommandWithEvent(PluginsChannels.remove, async (event, id: string) => {
 			trusted.assert(event);

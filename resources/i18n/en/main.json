@@ -3537,6 +3537,7 @@
 	},
 	"lock": {
 		"description": "Kucedr is locked.",
+		"hint": "Enter your passphrase to continue.",
 		"passphrase": "Passphrase",
 		"unlock": "Unlock",
 		"touchId": "Use Touch ID",

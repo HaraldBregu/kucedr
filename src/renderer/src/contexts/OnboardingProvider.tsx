@@ -22,8 +22,7 @@ export function OnboardingProvider({ children }: { readonly children: ReactNode 
 		configuration.identity === identity || (localOnly && configuration.status === 'complete')
 			? configuration.status
 			: 'idle';
-	const active =
-		started || state.status === 'signedIn' || (localOnly && configuration.status === 'complete');
+	const active = started || state.status === 'signedIn' || localOnly;
 
 	const refreshConfiguration = useCallback(async (): Promise<boolean> => {
 		if (!identity) {

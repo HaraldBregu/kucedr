@@ -138,7 +138,7 @@ it('keeps local-only continuation out of the account content', async () => {
 		</AuthProvider>
 	);
 
-	expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
+	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Skip for now' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeInTheDocument();
 });
@@ -247,7 +247,7 @@ it('shows callback failures and clears the error when Google sign-in retries', a
 			<AuthStep />
 		</AuthProvider>
 	);
-	await screen.findByRole('heading', { name: 'Welcome back' });
+	await screen.findByRole('heading', { name: 'Sign in to Kucedr' });
 	act(() =>
 		listener?.({
 			status: 'signedOut',

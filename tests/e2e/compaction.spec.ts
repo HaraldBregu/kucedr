@@ -71,7 +71,7 @@ test('automatic compaction preserves history and sends the summary to the model'
 			await window.agent.setModelId('fixture');
 			await window.agent.setCompactModel({ providerId: 'compact-fixture', modelId: 'fixture', options: {} });
 			localStorage.setItem('chat-session-id', id);
-			sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			localStorage.setItem('kucedr-auth-local-only', 'true');
 			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, sessionId);
 		await page.reload();

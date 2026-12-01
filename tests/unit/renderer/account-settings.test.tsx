@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import type { AuthApi, AuthState } from '../../../src/shared/auth_types';
 import { AuthProvider } from '../../../src/renderer/src/contexts/AuthContext';
+import { OnboardingProvider } from '../../../src/renderer/src/contexts/OnboardingProvider';
 import AccountPage from '../../../src/renderer/src/pages/settings/pages/account/Page';
 
 jest.mock('react-i18next', () => ({
@@ -98,7 +99,9 @@ it('shows account session data and switches to local use after sign-out', async 
 
 	const { container } = render(
 		<AuthProvider>
-			<AccountPage />
+			<OnboardingProvider>
+				<AccountPage />
+			</OnboardingProvider>
 		</AuthProvider>
 	);
 
@@ -140,7 +143,7 @@ it('shows account session data and switches to local use after sign-out', async 
 	expect(screen.queryByText('Session')).not.toBeInTheDocument();
 	expect(screen.queryByText('user@example.test')).not.toBeInTheDocument();
 	expect(screen.getByText('settings.activity.title')).toBeInTheDocument();
-	expect(window.sessionStorage.getItem('kucedr-auth-local-only')).toBe('true');
+	expect(window.localStorage.getItem('kucedr-auth-local-only')).toBe('true');
 	await user.click(screen.getByRole('button', { name: 'Login' }));
-	expect(window.sessionStorage.getItem('kucedr-auth-local-only')).toBeNull();
+	expect(window.localStorage.getItem('kucedr-auth-local-only')).toBeNull();
 });

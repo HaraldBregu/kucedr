@@ -31,7 +31,13 @@ import type {
 } from './mcp_types';
 import type { DriveCreateInput, DriveFile, DriveSyncResult, DriveUpdateInput } from './drive_types';
 import type { App } from './installed_app_types';
-import type { AvailablePlugin, PluginInfo, PluginScriptInfo, PluginTraffic } from './plugin_types';
+import type {
+	AvailablePlugin,
+	PluginInfo,
+	PluginInstallProgress,
+	PluginScriptInfo,
+	PluginTraffic,
+} from './plugin_types';
 import type {
 	TaskRuntime,
 	TaskSchedule,
@@ -401,6 +407,8 @@ export interface PluginsApi {
 	installUrl: (url: string) => Promise<PluginInfo>;
 	available: () => Promise<AvailablePlugin[]>;
 	installCatalog: (id: string) => Promise<PluginInfo>;
+	cancelInstall: (id: string) => Promise<void>;
+	onInstallProgress: (callback: (progress: PluginInstallProgress) => void) => () => void;
 	remove: (id: string) => Promise<void>;
 	setEnabled: (id: string, enabled: boolean) => Promise<void>;
 	getSettings: (id: string) => Promise<string[]>;

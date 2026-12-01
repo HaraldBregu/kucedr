@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
+import { useOnboarding } from '@/contexts/useOnboarding';
 import type { AccountProfile } from '@shared/auth_types';
 import { Activity, type ActivityRange } from './Activity';
 import { ActivityHeader } from './Header';
@@ -17,6 +18,7 @@ import {
 
 const AccountPage: React.FC = () => {
 	const { state, localOnly, requireSignIn } = useAuth();
+	const { start } = useOnboarding();
 	const [sessionBusy, setSessionBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [profile, setProfile] = useState<{ userId: string; details: AccountProfile }>();
@@ -53,7 +55,7 @@ const AccountPage: React.FC = () => {
 				description="Manage your sign-in status."
 				action={
 					!signedIn ? (
-						<Button type="button" size="xs" onClick={requireSignIn}>
+						<Button type="button" size="xs" onClick={() => { start(); requireSignIn(); }}>
 							Login
 						</Button>
 					) : undefined

@@ -38,14 +38,14 @@ on an outside decision.
 | --- | --- | --- |
 | 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data |
 | 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking |
-| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI) |
+| 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once |
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
-| 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home |
+| 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped |
 | 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK |
 | 7 | [Languages](LANGUAGES.md) | Complete Italian, more languages |
 | 8 | [Plugins](PLUGINS.md) | Catalogue, sign-in (OAuth) for plugins, paid plugins, app bridge |
 | 9 | [Payments and paid services](PAYMENTS.md) | Kucedr Storage, plans and checkout, entitlements, subscription management |
-| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats, memory and sign-ins, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside |
+| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats, memory and sign-ins, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace |
 | 11 | [Tor and .onion sites](TOR.md) | Tor tabs in the browser pane |
 | 12 | [Private and VPN browsing](VPN.md) | Private tabs, proxy and VPN routes for the browser pane |
 | 13 | [Network shield](SHIELD.md) | Tracker blocking, site rules, secret guard, local network protection, network view, untrusted content marking, download protection, ads, pop-ups and cookie banners removed |
@@ -91,9 +91,9 @@ on one page: [Open items](OPEN.md).
    (13.3) and local network protection (13.5) were built 2026-11-24; trackers (13.1), untrusted
    content marking (13.10), malware sites (13.12) and the pane's rules in background browsing
    2026-11-27.
-7. **The rest of the terminal back end**: flow control and kept history (14.1) and a clean
-   environment (14.4), before any terminal screen is built on it. Most of 14.1 was built
-   2026-11-25.
+7. **The rest of the terminal back end**: flow control and kept history (14.1), before any
+   terminal screen is built on it. Most of 14.1 was built 2026-11-25 and the clean environment
+   (14.4) 2026-11-28.
 
 **If the investigation desk is adopted** (Target, proposal 2026-11-27), this
 order changes. The trust gates come first and start now: signed builds (6.1), the vault on by

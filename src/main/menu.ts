@@ -15,6 +15,9 @@ import {
 interface MenuManagerCallbacks {
 	onLanguageChange: (lng: string) => void;
 	onNewWindow: () => void;
+	getWorkspaces?: () => readonly { id: string; name: string }[];
+	getWindowWorkspace?: () => string | undefined;
+	onWorkspaceSelect?: (id: string) => void;
 	getLockEnabled?: () => boolean;
 	onLockNow?: () => void;
 	onShowShortcutGuide?: () => void;
@@ -86,6 +89,7 @@ export class Menu {
 			if (offset === -1 && history?.canGoBack()) history.goBack();
 			if (offset === 1 && history?.canGoForward()) history.goForward();
 		};
+		const currentWorkspace = this.callbacks.getWindowWorkspace?.();
 		const zoom = (offset: -1 | 1): void => {
 			const index = ZOOM_FACTORS.indexOf(this.callbacks.getZoomFactor?.() ?? 1) + offset;
 			const factor = ZOOM_FACTORS[index];
@@ -131,6 +135,16 @@ export class Menu {
 						? { label: m.close, role: 'close' as const }
 						: { label: m.quit, role: 'quit' as const, accelerator: 'CmdOrCtrl+Q' },
 				],
+			},
+			{
+				label: m.workspace,
+				submenu: (this.callbacks.getWorkspaces?.() ?? []).map((workspace) => ({
+					label: workspace.name,
+					type: 'checkbox' as const,
+					checked: workspace.id === currentWorkspace,
+					enabled: currentWorkspace !== undefined,
+					click: (): void => this.callbacks.onWorkspaceSelect?.(workspace.id),
+				})),
 			},
 			{
 				label: m.edit,

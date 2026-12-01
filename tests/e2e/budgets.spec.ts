@@ -38,7 +38,7 @@ test('a token budget pauses before sending and lets the user stop or continue', 
 			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
 			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
 			await window.agent.setModelId('budget-test');
-			sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			localStorage.setItem('kucedr-auth-local-only', 'true');
 			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, `http://127.0.0.1:${address.port}/v1`);
 		await page.reload();

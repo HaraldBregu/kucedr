@@ -18,7 +18,7 @@ test.beforeAll(async () => {
 			baseUrl: 'https://api.openai.com/v1',
 		});
 		await window.agent.setModelId('gpt-5.6-luna');
-		window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
+		window.localStorage.setItem('kucedr-auth-local-only', 'true');
 		window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
 	});
 	await page.reload();

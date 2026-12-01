@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Fingerprint } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { LogoView } from '@/components/app/base/logo-view';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -32,33 +31,38 @@ export function Screen({
 	};
 
 	return (
-		<main className="flex h-screen items-center justify-center bg-background p-6 text-foreground">
-			<Card className="w-full max-w-sm">
-				<CardHeader>
-					<CardTitle>{t('appTitle')}</CardTitle>
-					<CardDescription>{t('lock.description')}</CardDescription>
-				</CardHeader>
-				<CardContent>
+		<main className="flex h-screen flex-col bg-background text-foreground">
+			<div className="h-12 shrink-0" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
+			<div className="flex flex-1 items-center justify-center p-6 pb-18">
+				<div className="flex w-full max-w-xs flex-col items-center gap-6 text-center">
+					<LogoView className="size-12 !bg-current dark:!bg-current" />
+					<div className="grid gap-1">
+						<h1 className="text-xl font-semibold">{t('lock.description')}</h1>
+						<p className="text-sm text-muted-foreground">{t('lock.hint')}</p>
+					</div>
 					<form
-						className="grid gap-4"
+						className="grid w-full gap-3"
 						onSubmit={(event) => {
 							event.preventDefault();
 							void run(() => window.app.unlock(passphrase));
 						}}
 					>
-						<Field>
-							<Label htmlFor="lock-passphrase">{t('lock.passphrase')}</Label>
-							<Input
-								id="lock-passphrase"
-								type="password"
-								autoFocus
-								autoComplete="current-password"
-								value={passphrase}
-								onChange={(event) => setPassphrase(event.target.value)}
-							/>
-						</Field>
+						<Label htmlFor="lock-passphrase" className="sr-only">
+							{t('lock.passphrase')}
+						</Label>
+						<Input
+							id="lock-passphrase"
+							type="password"
+							autoFocus
+							autoComplete="current-password"
+							placeholder={t('lock.passphrase')}
+							aria-invalid={error ? true : undefined}
+							aria-describedby={error ? 'lock-error' : undefined}
+							value={passphrase}
+							onChange={(event) => setPassphrase(event.target.value)}
+						/>
 						{error && (
-							<p role="alert" className="text-sm text-destructive">
+							<p id="lock-error" role="alert" className="text-sm text-destructive">
 								{error}
 							</p>
 						)}
@@ -68,7 +72,7 @@ export function Screen({
 						{touchId && (
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
 								disabled={busy}
 								onClick={() => void run(() => window.app.unlockWithTouchId())}
 							>
@@ -79,7 +83,7 @@ export function Screen({
 						{hello && (
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
 								disabled={busy}
 								onClick={() => void run(() => window.app.unlockWithHello())}
 							>
@@ -88,8 +92,8 @@ export function Screen({
 							</Button>
 						)}
 					</form>
-				</CardContent>
-			</Card>
+				</div>
+			</div>
 		</main>
 	);
 }

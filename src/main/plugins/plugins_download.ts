@@ -5,7 +5,16 @@ import { installPluginArchive } from './plugins_install_archive';
 
 const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
 
-export async function downloadPlugin(url: string, integrity?: string): Promise<PluginInfo> {
+export interface DownloadOptions {
+	readonly signal?: AbortSignal;
+	readonly onProgress?: (received: number, total?: number) => void;
+}
+
+export async function downloadPlugin(
+	url: string,
+	integrity?: string,
+	options: DownloadOptions = {}
+): Promise<PluginInfo> {
 	let target: URL;
 	try {
 		target = new URL(url.trim());
@@ -14,12 +23,13 @@ export async function downloadPlugin(url: string, integrity?: string): Promise<P
 	}
 	if (target.protocol !== 'https:') throw new Error('Plugins can only be downloaded over https.');
 
-	const response = await fetch(target);
+	const response = await fetch(target, { signal: options.signal });
 	if (new URL(response.url).protocol !== 'https:')
 		throw new Error('Plugins can only be downloaded over https.');
 	if (!response.ok || !response.body) throw new Error(`Download failed (HTTP ${response.status}).`);
 	const tooLarge = new Error('The plugin archive is larger than 200 MB.');
-	if (Number(response.headers.get('content-length')) > MAX_DOWNLOAD_BYTES) throw tooLarge;
+	const total = Number(response.headers.get('content-length')) || undefined;
+	if (total && total > MAX_DOWNLOAD_BYTES) throw tooLarge;
 
 	const chunks: Uint8Array<ArrayBuffer>[] = [];
 	const checksum = integrity ? createHash('sha512') : undefined;
@@ -33,6 +43,7 @@ export async function downloadPlugin(url: string, integrity?: string): Promise<P
 		}
 		checksum?.update(chunk.value);
 		chunks.push(chunk.value);
+		options.onProgress?.(size, total);
 	}
 	if (checksum && `sha512-${checksum.digest('base64')}` !== integrity) {
 		throw new Error('The downloaded plugin does not match the catalog checksum.');

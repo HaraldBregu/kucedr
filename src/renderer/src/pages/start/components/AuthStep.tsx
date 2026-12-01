@@ -31,14 +31,14 @@ export function AuthStep(): React.JSX.Element {
 			? 'Create your Kucedr account'
 			: mode === 'forgot'
 				? 'Reset your password'
-				: 'Welcome back';
+				: 'Sign in to Kucedr';
 	const description = recovery
 		? 'Your recovery link is valid. Set a new password to continue.'
 		: mode === 'signUp'
 			? 'Create an account to sync Kucedr securely across your devices.'
 			: mode === 'forgot'
 				? 'We will email you a secure recovery link.'
-				: 'Sign in to open your Kucedr workspace.';
+				: 'Optional. You can skip this and sign in later from Settings › Account.';
 
 	const switchMode = (next: Mode): void => {
 		setMode(next);

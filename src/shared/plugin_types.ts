@@ -114,6 +114,13 @@ export interface CatalogPlugin {
 	readonly contains: readonly PluginKind[];
 }
 
+export interface PluginInstallProgress {
+	readonly id: string;
+	readonly received: number;
+	/** Bytes in the archive, when the server says. */
+	readonly total?: number;
+}
+
 /** A catalog plugin that isn't installed, or whose catalog version is newer than the installed one. */
 export interface AvailablePlugin extends CatalogPlugin {
 	readonly update: boolean;

@@ -49,7 +49,7 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			});
 			await window.agent.setModelId('gpt-5.6-luna');
 			await window.app.setLanguage('en');
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			window.localStorage.setItem('kucedr-auth-local-only', 'true');
 			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		});
 		await page.reload();

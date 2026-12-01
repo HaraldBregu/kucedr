@@ -47,7 +47,10 @@ import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { memories } from './memory/all';
 import { openWorkspace } from './workspaces/open';
 import { openedWorkspaces } from './workspaces/opened';
+import { listWorkspaces } from './workspaces/list';
 import { resolveWorkspace } from './workspaces/resolve';
+import { senderWorkspace } from './workspaces/sender';
+import { switchWorkspace } from './workspaces/switch';
 import { withinWorkspace } from './workspaces/within';
 import { authLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
@@ -129,6 +132,7 @@ registerIpcHandlers(services, eventBus, {
 	openVoiceConversation: (chatSessionId) =>
 		isLocked() ? mainWindow.showOrCreate() : voiceWindow.open(chatSessionId),
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
+	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
 setupEventLogging(logger);
@@ -141,6 +145,7 @@ app.on('browser-window-created', (_event, win) => {
 
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
+	onShowChat: () => mainWindow.showOrCreate(),
 	onStartPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.start()),
 	onHidePersona: () => voiceWindow.hide(),
 	onShowPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.show()),
@@ -193,6 +198,16 @@ const menuManager = new Menu({
 		logger.info('Menu', 'Creating new launcher window');
 		mainWindow.createAdditionalWindow();
 	},
+	getWorkspaces: listWorkspaces,
+	getWindowWorkspace: () => {
+		const win = mainWindow.getFocusedAppWindow();
+		return win ? senderWorkspace(win.webContents)?.id : undefined;
+	},
+	onWorkspaceSelect: (id) => {
+		const win = mainWindow.getFocusedAppWindow();
+		if (win) switchWorkspace(win.webContents, id);
+		menuManager.create();
+	},
 	getLockEnabled: () => getLock().enabled,
 	onLockNow: lock,
 	onShowShortcutGuide: () => mainWindow.showRoute('settings/general/shortcuts'),
@@ -237,6 +252,7 @@ const menuManager = new Menu({
 	},
 });
 lockChanged.on('change', () => menuManager.create());
+app.on('browser-window-focus', () => menuManager.create());
 voiceBrowsing.on('use', () => {
 	if (!isLocked() && !mainWindow.isVisible()) mainWindow.showOrCreate();
 });

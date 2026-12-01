@@ -32,7 +32,7 @@ test('each reply retains its own run insights after reload', async () => {
 			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
 			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
 			await window.agent.setModelId('context-test');
-			window.sessionStorage.setItem('kucedr-auth-local-only', 'true');
+			window.localStorage.setItem('kucedr-auth-local-only', 'true');
 			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, `http://127.0.0.1:${address.port}/v1`);
 		await page.reload();

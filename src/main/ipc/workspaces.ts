@@ -6,11 +6,9 @@ import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
-import { paneShown } from '../agent/tools/web/browser/pane';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
-import { bindWorkspace } from '../workspaces/bind';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
 import { setWorkspaceImage } from '../workspaces/image';
@@ -19,6 +17,7 @@ import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setWorkspaceRoute } from '../workspaces/route';
+import { switchWorkspace } from '../workspaces/switch';
 import { BROWSER_ROUTES } from '../../shared/browser';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceSessions } from '../workspaces/sessions';
@@ -32,12 +31,13 @@ export interface WorkspacesIpcDeps {
 	windows: WindowContextManager;
 	apps: AppRegistry;
 	openWindow?: (workspaceId: string) => void;
+	onChanged?: () => void;
 }
 
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ agent, windows, apps, openWindow }: WorkspacesIpcDeps, _eventBus: EventBus): void {
+	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -68,10 +68,8 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		});
 		registerCommandWithEvent(WorkspacesChannels.select, (event, id) => {
 			trusted.assert(event);
-			bindWorkspace(event.sender, identifier.parse(id));
-			paneShown.get(event.sender)?.view.setVisible(false);
-			paneShown.delete(event.sender);
-			event.sender.send(WorkspacesChannels.changed);
+			switchWorkspace(event.sender, identifier.parse(id));
+			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.create, async (event) => {
 			const folder = await pick(trusted.assert(event), {
@@ -80,12 +78,14 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			if (!folder) return null;
 			const record = createWorkspace(folder);
 			changed();
+			onChanged?.();
 			return { id: record.id, name: record.name, folder: record.folder, missing: false };
 		});
 		registerCommandWithEvent(WorkspacesChannels.rename, (event, id, name) => {
 			trusted.assert(event);
 			renameWorkspace(identifier.parse(id), z.string().max(256).parse(name));
 			changed();
+			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.locate, async (event, id) => {
 			const workspaceId = identifier.parse(id);
@@ -154,6 +154,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			);
 			await removeWorkspace(workspaceId);
 			changed();
+			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.removeImage, (event, id) => {
 			trusted.assert(event);
