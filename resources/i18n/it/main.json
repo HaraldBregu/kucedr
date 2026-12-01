@@ -1472,6 +1472,12 @@
 				"loadFailed": "Impossibile caricare la crittografia.",
 				"saveFailed": "Impossibile modificare la crittografia."
 			},
+			"personal": {
+				"title": "Nascondi i dati personali al modello",
+				"description": "Email, numeri di telefono con prefisso internazionale, IBAN, numeri di carta e codici fiscali vengono sostituiti con segnaposto come [EMAIL_1] prima che la chat venga inviata, e rimessi al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Chiavi e password sono sempre nascoste. Nomi, indirizzi e testo in immagini o audio vengono comunque inviati.",
+				"loadFailed": "Impossibile caricare questa impostazione.",
+				"saveFailed": "Impossibile modificare questa impostazione."
+			},
 			"loadFailed": "Impossibile caricare la modalità privacy.",
 			"saveFailed": "Impossibile salvare la modalità privacy.",
 			"restartFailed": "Impossibile riavviare Kucedr."
