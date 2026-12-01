@@ -13,6 +13,7 @@ import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { Textarea } from '@/components/ui/textarea';
 import type { UserAttachment } from '../context/state';
 import { Attachments } from './Attachments';
+import { Hidden } from './Hidden';
 import { userMarkdownComponents } from './markdown';
 
 export function UserMessage({
