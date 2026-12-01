@@ -158,7 +158,7 @@ export class LlmModel implements LlmAdapter {
 
 		yield { type: 'model_call_start', model: request.model, effort: request.effort };
 
-		for await (const event of this.createProviderModel(request.provider).stream({
+		const masked = mask({
 			model: request.model,
 			effort: request.effort,
 			options: request.options,
