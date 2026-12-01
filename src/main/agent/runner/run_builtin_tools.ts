@@ -36,6 +36,7 @@ import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
 import { caseCapturesTool } from '../tools/knowledge/case_captures';
+import { scanLinkTool, screenEntityTool } from '../tools/knowledge/case_services';
 
 export function builtinTools(
 	config: Config,
@@ -58,6 +59,8 @@ export function builtinTools(
 		useWebBrowserTool,
 		useComputerTool,
 		caseCapturesTool,
+		screenEntityTool,
+		scanLinkTool,
 		...modelTools(),
 		createImageTool(),
 		createVideoTool(),

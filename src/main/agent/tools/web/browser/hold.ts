@@ -1,8 +1,9 @@
 import { app, type DownloadItem, type Event, type WebContents } from 'electron';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { BrowserRoute } from '../../../../../shared/browser';
+import { logCase } from '../../../../case/log';
 import { block } from './block';
 import { discardDownload } from './discard';
 import { finishDownload } from './finish';
@@ -39,6 +40,17 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 			paneEvents.emit('change');
 		} else if (current.state === 'saving') finishDownload(tab);
 		else tab.download = { ...current, received: true };
+		// The held file is hashed as it arrives, so it can be looked up before anyone opens it.
+		const hash = createHash('sha256');
+		createReadStream(current.path)
+			.on('data', (chunk) => hash.update(chunk))
+			.on('end', () => {
+				if (tab.download?.item !== item) return;
+				tab.download = { ...tab.download, sha256: hash.digest('hex') };
+				logCase('download', { file: current.file, site: current.site, sha256: tab.download.sha256 }, tab.workspace);
+				paneEvents.emit('change');
+			})
+			.on('error', () => undefined);
 	});
 	paneEvents.emit('change');
 }

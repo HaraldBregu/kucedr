@@ -366,6 +366,8 @@ async function* loop(
 				'use_web_browser',
 				'use_computer',
 				'case_captures',
+				'screen_entity',
+				'scan_link',
 				'process',
 				'create_image',
 				'create_video',

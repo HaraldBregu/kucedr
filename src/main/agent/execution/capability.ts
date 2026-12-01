@@ -55,6 +55,8 @@ export function builtinCapability(
 	if (PERSIST.has(id)) return { effects: ['write', 'persistence'] };
 	if (PROFILE.has(id)) return { effects: ['write', 'persistence'], approval: true };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
+	// Each sends case data to an outside service the case chose, so each call asks first.
+	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
 	if (id === 'subagent' || id === 'run_task_now') return { effects: ['execute'] };
 	if (RECORD.has(id)) return { effects: ['sensor', 'write'], approval: true };
 	if (CONTROL.has(id)) return { effects: ['sensor'] };

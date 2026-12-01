@@ -27,6 +27,8 @@ export interface BrowserDownload {
 	readonly file: string;
 	readonly site: string;
 	readonly state: 'asking' | 'saving' | 'done' | 'failed';
+	// The SHA-256 of the file, once it has arrived, so it can be checked before it is opened.
+	readonly sha256?: string;
 }
 
 // What a site may ask for in the pane; every other request is denied without asking.

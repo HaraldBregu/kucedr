@@ -34,6 +34,11 @@ export function BrowserDownloadBar({
 					</>
 				)}
 			</p>
+			{download.sha256 ? (
+				<code className="shrink-0 select-all text-muted-foreground" title={`SHA-256 ${download.sha256}`}>
+					{download.sha256.slice(0, 12)}…
+				</code>
+			) : null}
 			{download.state === 'asking' ? (
 				<Button type="button" size="sm" onClick={() => onAnswer('save')}>
 					Download

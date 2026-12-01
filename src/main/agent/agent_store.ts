@@ -72,6 +72,8 @@ const RUNTIME_TOOL_KEYS = {
 	use_web_browser: 'use_web_browser',
 	use_computer: 'use_computer',
 	case_captures: 'case_captures',
+	screen_entity: 'screen_entity',
+	scan_link: 'scan_link',
 	create_image: 'create_image',
 	create_video: 'create_video',
 	create_sound: 'create_sound',

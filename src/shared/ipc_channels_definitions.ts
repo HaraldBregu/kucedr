@@ -396,6 +396,8 @@ export const WorkspacesChannels = {
 	caseTimestampService: 'workspaces:case:timestamp-service',
 	caseTimestampServiceSet: 'workspaces:case:timestamp-service:set',
 	caseTimestamp: 'workspaces:case:timestamp',
+	caseServices: 'workspaces:case:services',
+	caseServiceSet: 'workspaces:case:service:set',
 	contents: 'workspaces:contents',
 	reveal: 'workspaces:reveal',
 	remove: 'workspaces:remove',

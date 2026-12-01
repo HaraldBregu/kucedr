@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
 import { DEFAULT_WORKSPACE, type WorkspaceContents } from '@shared/workspaces_types';
-import type { BundleCheck, CaseInfo } from '@shared/case';
+import type { BundleCheck, CaseInfo, CaseServices } from '@shared/case';
 import {
 	SettingsEmptyState,
 	SettingsNotice,
@@ -36,12 +36,15 @@ const WorkspaceDetailsPage: React.FC = () => {
 	const [caseInfo, setCaseInfo] = useState<CaseInfo>();
 	const [caseNotice, setCaseNotice] = useState<{ text: string; failed?: boolean }>();
 	const [stampService, setStampService] = useState('');
+	const [services, setServices] = useState<CaseServices>();
+	const [serviceDraft, setServiceDraft] = useState({ screening: 'opensanctions', scanning: 'urlscan', screeningKey: '', scanningKey: '' });
 
 	useEffect(() => setName(workspace?.name ?? ''), [workspace?.name]);
 	useEffect(() => {
 		if (workspace?.sealed) {
 			void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
 			void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
+			void window.workspaces.caseServices(workspaceId).then(setServices, () => undefined);
 		} else setCaseInfo(undefined);
 	}, [workspaceId, workspace?.sealed, workspaces]);
 	useEffect(() => {
@@ -247,6 +250,111 @@ const WorkspaceDetailsPage: React.FC = () => {
 											}
 										>
 											{t('settings.workspaces.timestampNow')}
+										</Button>
+									</>
+								}
+							/>
+						) : null}
+						{caseInfo ? (
+							<SettingsRow
+								title={t('settings.workspaces.screening')}
+								description={
+									services?.screening
+										? t('settings.workspaces.serviceOn', { service: services.screening })
+										: t('settings.workspaces.screeningDescription')
+								}
+								actionClassName="w-full justify-end gap-2 sm:w-auto"
+								actions={
+									<>
+										<Select
+											value={serviceDraft.screening}
+											onValueChange={(value) => value && setServiceDraft((draft) => ({ ...draft, screening: value }))}
+										>
+											<SelectTrigger size="sm" className="w-32 text-xs" aria-label={t('settings.workspaces.screening')}>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+													<SelectItem value="opensanctions">OpenSanctions</SelectItem>
+											</SelectContent>
+										</Select>
+										<Input
+											type="password"
+											className="h-8 w-40 text-xs"
+											aria-label={t('settings.workspaces.serviceKey')}
+											placeholder={t('settings.workspaces.serviceKey')}
+											value={serviceDraft.screeningKey}
+											onChange={(event) => setServiceDraft((draft) => ({ ...draft, screeningKey: event.target.value }))}
+										/>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												void attempt(
+													window.workspaces
+														.caseServiceSet(workspace.id, 'screening', serviceDraft.screening, serviceDraft.screeningKey)
+														.then(() => window.workspaces.caseServices(workspace.id))
+														.then((next) => {
+															setServices(next);
+															setServiceDraft((draft) => ({ ...draft, screeningKey: '' }));
+														})
+												)
+											}
+										>
+											{t(serviceDraft.screeningKey ? 'settings.workspaces.serviceSave' : 'settings.workspaces.serviceRemove')}
+										</Button>
+									</>
+								}
+							/>
+						) : null}
+						{caseInfo ? (
+							<SettingsRow
+								title={t('settings.workspaces.scanning')}
+								description={
+									services?.scanning
+										? t('settings.workspaces.serviceOn', { service: services.scanning })
+										: t('settings.workspaces.scanningDescription')
+								}
+								actionClassName="w-full justify-end gap-2 sm:w-auto"
+								actions={
+									<>
+										<Select
+											value={serviceDraft.scanning}
+											onValueChange={(value) => value && setServiceDraft((draft) => ({ ...draft, scanning: value }))}
+										>
+											<SelectTrigger size="sm" className="w-32 text-xs" aria-label={t('settings.workspaces.scanning')}>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+													<SelectItem value="urlscan">urlscan.io</SelectItem>
+													<SelectItem value="virustotal">VirusTotal</SelectItem>
+											</SelectContent>
+										</Select>
+										<Input
+											type="password"
+											className="h-8 w-40 text-xs"
+											aria-label={t('settings.workspaces.serviceKey')}
+											placeholder={t('settings.workspaces.serviceKey')}
+											value={serviceDraft.scanningKey}
+											onChange={(event) => setServiceDraft((draft) => ({ ...draft, scanningKey: event.target.value }))}
+										/>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												void attempt(
+													window.workspaces
+														.caseServiceSet(workspace.id, 'scanning', serviceDraft.scanning, serviceDraft.scanningKey)
+														.then(() => window.workspaces.caseServices(workspace.id))
+														.then((next) => {
+															setServices(next);
+															setServiceDraft((draft) => ({ ...draft, scanningKey: '' }));
+														})
+												)
+											}
+										>
+											{t(serviceDraft.scanningKey ? 'settings.workspaces.serviceSave' : 'settings.workspaces.serviceRemove')}
 										</Button>
 									</>
 								}

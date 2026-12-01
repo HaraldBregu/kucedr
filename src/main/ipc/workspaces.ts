@@ -22,6 +22,7 @@ import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
 import { checkBundle } from '../case/check';
 import { setTimestampService, timestampLog, timestampService } from '../case/timestamp';
+import { caseServices, setCaseService } from '../case/services';
 import path from 'node:path';
 import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
@@ -218,6 +219,19 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const result = await timestampLog(resolveWorkspace(identifier.parse(id)));
 			changed();
 			return result;
+		});
+		registerQueryWithEvent(WorkspacesChannels.caseServices, (event, id) => {
+			trusted.assert(event);
+			return caseServices(resolveWorkspace(identifier.parse(id)));
+		});
+		registerCommandWithEvent(WorkspacesChannels.caseServiceSet, (event, id, kind, service, key) => {
+			trusted.assert(event);
+			setCaseService(
+				resolveWorkspace(identifier.parse(id)),
+				z.enum(['screening', 'scanning']).parse(kind),
+				z.string().max(32).parse(service),
+				z.string().trim().max(512).parse(key)
+			);
 		});
 		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
 			trusted.assert(event);

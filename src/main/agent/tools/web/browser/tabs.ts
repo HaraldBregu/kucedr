@@ -23,7 +23,7 @@ export function tabs(): BrowserPaneState {
 			...(tab.trackers ? { trackers: tab.trackers } : {}),
 			...(tab.danger ? { danger: tab.danger } : {}),
 			...(tab.download
-				? { download: { file: tab.download.file, site: tab.download.site, state: tab.download.state } }
+				? { download: { file: tab.download.file, site: tab.download.site, state: tab.download.state, ...(tab.download.sha256 ? { sha256: tab.download.sha256 } : {}) } }
 				: {}),
 			...(tab.permission ? { permission: { site: tab.permission.site, kinds: [...tab.permission.kinds] } } : {}),
 			...(tab.icon ? { icon: tab.icon } : {}),

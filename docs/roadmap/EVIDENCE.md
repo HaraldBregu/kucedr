@@ -2,7 +2,7 @@
 
 Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.10 built
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.12 built
 2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
@@ -87,6 +87,21 @@ its own folder, so its captures already stay in the case.
   memo from the case's captures, every sentence cited, with a Gaps section for what is unverified
   and a Sources list with capture times and hashes.
 
+- **25.11 Screening connector.** A case can be set up with the firm's own OpenSanctions key; the
+  `screen_entity` tool sends a name (with country or birth date when known) to its match API,
+  keeps the answer as a source capture and logs the request (`src/main/case/services.ts`,
+  `src/main/agent/tools/knowledge/case_services.ts`). Built as a tool rather than an MCP connector,
+  since the request is one call. ComplyAdvantage is not included: its API is not public.
+- **25.12 Hostile-link mode.** A case can be set up with urlscan.io or VirusTotal and the firm's own
+  key; `scan_link` sends a link for a private scan (or looks up a file's SHA-256 on VirusTotal)
+  instead of opening it, keeps the answer as a capture and logs it. A download held in the pane
+  now shows its SHA-256 as soon as it has arrived, before anyone opens it, and in a case the hash
+  goes into the log (`hold.ts`). FRONTIER.md's demand gate could not be checked: the file is not
+  in the repository or the product docs.
+- **Both services.** Keys are sealed with the system keystore in the case's folder and never sent
+  to the window or the model; each call asks for approval and reaches only the service the case
+  chose; their output is marked untrusted.
+
 Checked in the built app with a mock model in a sealed case: the agent opened a local page, took
 a snapshot and a screenshot, and fetched a public page; the case listed a text, a screenshot and a
 source capture and a 7-entry log with an intact chain; the exported bundle passed the app's check
@@ -97,7 +112,11 @@ claims, 1 unverified" with the capture linked, and case-memo was listed among th
 25.9, a request built by the code was accepted by FreeTSA (status Granted), and in the app a local
 stand-in service received a request OpenSSL reads as SHA-256 with a certificate request, carrying
 the SHA-256 of the previous log entry's hash; the token went into the case and the bundle, and the
-bundle passed `kucedr verify`.
+bundle passed `kucedr verify`. For 25.11 and 25.12, with the two services answered by a stand-in
+inside the app: the keys were not readable on disk and only the service names reached the window;
+each call raised the approval card; OpenSanctions received the name with `ApiKey` authorization
+and urlscan.io a private scan with its `API-Key`; both answers became captures and the log stayed
+intact. A held download showed the SHA-256 of its bytes. The real services were not called.
 
 ## Rules the design keeps
 

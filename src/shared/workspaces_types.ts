@@ -54,6 +54,9 @@ export interface WorkspacesApi {
 	caseTimestampService(id: string): Promise<string>;
 	caseTimestampServiceSet(id: string, url: string): Promise<void>;
 	caseTimestamp(id: string): Promise<{ file: string; digest: string }>;
+	// The screening service and link scanner this case uses with the firm's own keys.
+	caseServices(id: string): Promise<import('./case').CaseServices>;
+	caseServiceSet(id: string, kind: 'screening' | 'scanning', service: string, key: string): Promise<void>;
 	contents(id: string): Promise<WorkspaceContents>;
 	reveal(id: string): Promise<void>;
 	remove(id: string, deleteChats: boolean): Promise<void>;
