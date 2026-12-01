@@ -10,6 +10,7 @@ export interface ToolCapability {
 }
 
 const READ = new Set([
+	'case_captures',
 	'read',
 	'get_health',
 	'get_identity',

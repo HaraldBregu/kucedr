@@ -35,6 +35,7 @@ import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
+import { caseCapturesTool } from '../tools/knowledge/case_captures';
 
 export function builtinTools(
 	config: Config,
@@ -56,6 +57,7 @@ export function builtinTools(
 		fetchWebPageTool,
 		useWebBrowserTool,
 		useComputerTool,
+		caseCapturesTool,
 		...modelTools(),
 		createImageTool(),
 		createVideoTool(),

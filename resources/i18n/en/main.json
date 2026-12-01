@@ -2921,6 +2921,10 @@
 		"charactersAndWords": "{{chars}} characters · {{words}} words"
 	},
 	"chat": {
+		"claims": {
+			"summary": "{{count}} claims, {{unverified}} unverified",
+			"unverified": "Unverified"
+		},
 		"titlePlaceholder": "Untitled Chat",
 		"placeholder": "Chat coming soon",
 		"empty": {

@@ -2,7 +2,7 @@
 
 Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3, 25.4, 25.5, 25.7 and 25.8 built
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.8 and 25.10 built
 2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
@@ -68,11 +68,24 @@ its own folder, so its captures already stay in the case.
   recompute every file against the manifest, each capture against its own record, and the log's
   chain (`check.ts`, `packages/cli/src/verify.ts`).
 
+- **25.6 Claims linked to captures.** In a case, the system prompt asks for fact-check work: every
+  sentence that states a fact ends with `[capture:ID]`, and a fact with no capture is said to be
+  unverified (`src/main/agent/system/case.ts`). A read-only `case_captures` tool lists the case's
+  captures and reads the text of text and source captures. Under each answer in a case, a
+  collapsible table lists the answer's claims with the captures behind them (a click opens the
+  capture) and marks a claim with none "Unverified" (`Claims.tsx`, `claim.ts`). Fact-check mode
+  itself is not switched on; the rules do its job in a case.
+- **25.10 Chronology and memo skill.** The bundled `case-memo` skill drafts a chronology table or a
+  memo from the case's captures, every sentence cited, with a Gaps section for what is unverified
+  and a Sources list with capture times and hashes.
+
 Checked in the built app with a mock model in a sealed case: the agent opened a local page, took
 a snapshot and a screenshot, and fetched a public page; the case listed a text, a screenshot and a
 source capture and a 7-entry log with an intact chain; the exported bundle passed the app's check
 and `kucedr verify`; after one byte was added to a capture both reported it, against the manifest
-and against the capture's own record.
+and against the capture's own record. In a second check, the case rules were in the request to the
+model, case_captures listed the capture, an answer citing it next to an uncited sentence showed "2
+claims, 1 unverified" with the capture linked, and case-memo was listed among the skills.
 
 ## Rules the design keeps
 

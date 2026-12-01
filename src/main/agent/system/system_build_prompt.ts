@@ -7,6 +7,7 @@ import { addScriptsPrompt } from './system_add_scripts_prompt';
 import { addSkillPrompt } from './system_add_skill_prompt';
 import { addToolsPrompt } from './system_add_tools_prompt';
 import { addWorkspacePrompt } from './system_add_workspace_prompt';
+import { addCasePrompt } from './case';
 
 export async function buildSystemPrompt(
 	config: Config,
@@ -23,6 +24,7 @@ export async function buildSystemPrompt(
 		if (contextMode === 'workspace') prompt = await addWorkspacePrompt(config, prompt);
 	}
 	if (runContext) prompt = await addFilesystemPrompt(config, prompt);
+	prompt = addCasePrompt(prompt);
 	prompt = addSkillPrompt(prompt, hasAvailableSkills);
 	if (eligibleTools.some((tool) => tool.id === 'run_script')) {
 		prompt = addScriptsPrompt(prompt, pluginScripts());

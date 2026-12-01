@@ -154,4 +154,4 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 23 | [Browser](BROWSER.md#not-implemented-yet) | The rest of the "Not implemented yet" list | — |
 | 24.7, 24.8, 24.10 | [Computer use](COMPUTER.md) | Screenshots to the model, provider computer tools, separate computer (24.1–24.6 and 24.9 built 2026-12-02) | L |
-| 25.6, 25.9–25.12 | [Cases and evidence](EVIDENCE.md) | Claims linked to captures, trusted timestamps, chronology and memo skill, screening connector, hostile-link mode (25.1–25.5, 25.7 and 25.8 built) | M–L |
+| 25.9, 25.11, 25.12 | [Cases and evidence](EVIDENCE.md) | Trusted timestamps, screening connector, hostile-link mode (25.1–25.8 and 25.10 built) | M |

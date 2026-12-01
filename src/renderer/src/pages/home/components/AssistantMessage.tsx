@@ -1,3 +1,4 @@
+import { Claims } from './Claims';
 import { type ReactElement, type ReactNode } from 'react';
 import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
@@ -408,6 +409,7 @@ export function AssistantMessage({
 								{normalizeImageLinks(markdownContent)}
 							</Markdown>
 						) : null}
+						{!isStreaming && markdownContent ? <Claims content={markdownContent} /> : null}
 					</div>
 					<MessageActions className="mt-1 gap-1">
 						<Button
