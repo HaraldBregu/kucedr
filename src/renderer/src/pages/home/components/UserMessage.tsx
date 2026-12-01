@@ -185,6 +185,7 @@ export function UserMessage({
 						>
 							<Pencil className="size-3.5" />
 						</Button>
+						<Hidden text={content} />
 					</MessageActions>
 				) : null}
 			</div>
