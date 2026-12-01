@@ -54,18 +54,35 @@ export function readData(file: string, want: Readonly<Record<Kind, boolean>>): P
 		});
 	if (statSync(file).size > TEXT_LIMIT_BYTES) return {};
 	const text = readFileSync(file, 'utf8').trimStart();
-	if (/^<!DOCTYPE NETSCAPE-Bookmark-file-1>/i.test(text))
-		return want.bookmarks
-			? {
-					bookmarks: [...text.matchAll(/<A\s[^>]*?HREF="([^"]*)"[^>]*>([\s\S]*?)<\/A>/gi)].map((match) => ({
-						url: match[1].replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]),
-						title: match[2]
-							.replace(/<[^>]*>/g, '')
-							.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
-							.trim(),
-					})),
-				}
-			: {};
+	if (/^<!DOCTYPE NETSCAPE-Bookmark-file-1>/i.test(text)) {
+		if (!want.bookmarks) return {};
+		const decode = (html: string): string =>
+			html
+				.replace(/<[^>]*>/g, '')
+				.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
+				.trim();
+		// A folder is an <H3> heading followed by the <DL> list that holds its bookmarks.
+		const bookmarks: Library['bookmarks'] = [];
+		const stack: string[] = [];
+		let heading = '';
+		for (const match of text.matchAll(/<H3[^>]*>([\s\S]*?)<\/H3>|<DL>|<\/DL>|<A\s[^>]*?HREF="([^"]*)"[^>]*>([\s\S]*?)<\/A>/gi)) {
+			const tag = match[0].slice(0, 4).toUpperCase();
+			if (match[1] !== undefined) heading = decode(match[1]).replace(/\//g, '-');
+			else if (tag === '<DL>') {
+				stack.push(heading);
+				heading = '';
+			} else if (tag === '</DL') stack.pop();
+			else {
+				const folder = stack.filter(Boolean).join('/');
+				bookmarks.push({
+					url: match[2].replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity]),
+					title: decode(match[3]),
+					...(folder ? { folder } : {}),
+				});
+			}
+		}
+		return { bookmarks };
+	}
 	if (!text.startsWith('{')) return {};
 	let json: Node;
 	try {
@@ -77,16 +94,21 @@ export function readData(file: string, want: Readonly<Record<Kind, boolean>>): P
 	const tree = json.roots ?? (Array.isArray(json.children) ? json : undefined);
 	if (want.bookmarks && tree) {
 		const bookmarks: Library['bookmarks'] = [];
-		const walk = (value: unknown): void => {
+		// A node with children and a name is a folder; its bookmarks keep the path to it.
+		const walk = (value: unknown, folder: string): void => {
 			if (!value || typeof value !== 'object') return;
-			if (Array.isArray(value)) return value.forEach(walk);
+			if (Array.isArray(value)) return value.forEach((item) => walk(item, folder));
 			const node = value as Node;
 			const url = node.url ?? node.uri;
-			if (typeof url === 'string')
-				bookmarks.push({ url, title: String(node.name ?? node.title ?? '') });
-			Object.values(node).forEach(walk);
+			if (typeof url === 'string') {
+				bookmarks.push({ url, title: String(node.name ?? node.title ?? ''), ...(folder ? { folder } : {}) });
+				return;
+			}
+			const name = String(node.name ?? node.title ?? '').replace(/\//g, '-').trim();
+			const inner = Array.isArray(node.children) && name ? (folder ? `${folder}/${name}` : name) : folder;
+			Object.values(node).forEach((item) => walk(item, inner));
 		};
-		walk(tree);
+		walk(tree, '');
 		result.bookmarks = bookmarks;
 	}
 	if (want.settings && json.default_search_provider_data && typeof json.default_search_provider_data === 'object') {

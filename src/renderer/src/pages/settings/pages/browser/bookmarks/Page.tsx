@@ -242,6 +242,7 @@ export default function BrowserBookmarksPage(): React.JSX.Element {
 					<Select
 						value=""
 						onValueChange={(folder) =>
+							folder !== null &&
 							void window.browserPane
 								.bookmarksMove([...selected], folder === TOP ? '' : folder)
 								.then(() => {

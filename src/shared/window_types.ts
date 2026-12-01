@@ -22,7 +22,8 @@ export type ContextMenuDescriptor =
 			label: string;
 			accelerator?: string;
 			enabled?: boolean;
-	  };
+	  }
+	| { type: 'submenu'; label: string; items: ContextMenuDescriptor[] };
 
 export const APP_NAVIGATION_BAR_BUTTON_ICONS = [
 	'panel-left',

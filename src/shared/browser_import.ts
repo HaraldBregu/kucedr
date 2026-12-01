@@ -10,6 +10,8 @@ export interface BrowserSource {
 export interface BrowserPlace {
 	readonly url: string;
 	readonly title: string;
+	// For a bookmark: its folder path, such as "Work/Projects"; none at the top level.
+	readonly folder?: string;
 }
 
 export interface BrowserVisit extends BrowserPlace {

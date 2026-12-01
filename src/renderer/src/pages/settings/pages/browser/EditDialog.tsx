@@ -10,6 +10,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SettingsField, SettingsNotice } from '../../components';
 
 export interface EditField {
@@ -17,6 +18,8 @@ export interface EditField {
 	readonly label: string;
 	readonly type?: 'text' | 'url' | 'password';
 	readonly placeholder?: string;
+	// A choice from a list instead of free text.
+	readonly options?: readonly { readonly value: string; readonly label: string }[];
 }
 
 export function EditDialog({
@@ -66,6 +69,23 @@ export function EditDialog({
 				>
 					{fields.map((field, index) => (
 						<SettingsField key={field.name} id={`edit-${field.name}`} label={field.label}>
+							{field.options ? (
+								<Select
+									value={draft[field.name] ?? field.options[0]?.value}
+									onValueChange={(value) => value !== null && setDraft((current) => ({ ...current, [field.name]: value }))}
+								>
+									<SelectTrigger id={`edit-${field.name}`} className="w-full">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										{field.options.map((option) => (
+											<SelectItem key={option.value} value={option.value}>
+												{option.label}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							) : (
 							<Input
 								id={`edit-${field.name}`}
 								autoFocus={index === 0}
@@ -75,6 +95,7 @@ export function EditDialog({
 								value={draft[field.name] ?? ''}
 								onChange={(event) => setDraft((current) => ({ ...current, [field.name]: event.target.value }))}
 							/>
+							)}
 						</SettingsField>
 					))}
 					{error ? <SettingsNotice variant="destructive">{error}</SettingsNotice> : null}

@@ -1517,7 +1517,13 @@ export interface BrowserInvokeChannelMap {
 		args: [url: string, place: import('./browser_import').BrowserPlace];
 		result: void;
 	};
-	[BrowserChannels.bookmarksDelete]: { args: [url: string]; result: void };
+	[BrowserChannels.bookmarksDelete]: { args: [urls: string[]]; result: void };
+	[BrowserChannels.bookmarksMove]: { args: [urls: string[], folder: string]; result: void };
+	[BrowserChannels.bookmarksRestore]: { args: []; result: void };
+	[BrowserChannels.bookmarkFolders]: { args: []; result: string[] };
+	[BrowserChannels.folderAdd]: { args: [parent: string, name: string]; result: string };
+	[BrowserChannels.folderRename]: { args: [path: string, name: string]; result: void };
+	[BrowserChannels.folderDelete]: { args: [path: string]; result: void };
 	[BrowserChannels.library]: { args: []; result: import('./browser_import').BrowserLibraryCounts };
 	[BrowserChannels.bookmarksClear]: { args: []; result: boolean };
 	[BrowserChannels.bookmarksExport]: { args: []; result: boolean };

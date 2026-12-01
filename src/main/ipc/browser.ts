@@ -15,6 +15,15 @@ import { history } from '../browser/history';
 import { library } from '../browser/library';
 import { confirmDeletion } from '../browser/confirm';
 import { bookmarksHtml } from '../browser/html';
+import {
+	addFolder,
+	bookmarkFolders,
+	deleteFolder,
+	moveBookmarks,
+	removeBookmarks,
+	renameFolder,
+	restoreBookmarks,
+} from '../browser/bookmarks';
 import { loadTranslations } from '../i18n';
 import { getAgentCursor, getLanguage, setAgentCursor } from '../settings_store';
 import { fillLogin } from '../browser/fill';
@@ -80,7 +89,13 @@ const kindsSchema = z.object({ bookmarks: z.boolean(), history: z.boolean(), set
 const importSchema = kindsSchema.extend({ sources: z.array(z.string().max(64)).max(200) });
 const pickSchema = kindsSchema.extend({ folder: z.boolean() });
 const urlSchema = z.string().max(4096);
-const placeSchema = z.object({ url: z.string().trim().max(4096), title: z.string().trim().max(1024) });
+const folderSchema = z.string().trim().max(2048);
+const placeSchema = z.object({
+	url: z.string().trim().max(4096),
+	title: z.string().trim().max(1024),
+	folder: folderSchema.optional().transform((folder) => folder || undefined),
+});
+const urlsSchema = z.array(z.string().max(4096)).max(10_000);
 const addressSchema = z.object(
 	Object.fromEntries(ADDRESS_FIELDS.map((field) => [field, z.string().max(500).optional()]))
 );
@@ -135,7 +150,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const next = placeSchema.parse(place);
 			if (!/^https?:\/\/[^/\s]+/i.test(next.url)) throw new Error('Only web pages can be bookmarked.');
 			const current = library();
-			if (current.bookmarks.some((item) => item.url === next.url)) return;
+			if (current.bookmarks.some((item) => item.url === next.url)) throw new Error('That address is already bookmarked.');
 			library({ ...current, bookmarks: [...current.bookmarks, next] });
 		});
 		trusted.command(BrowserChannels.bookmarksUpdate, (url, place) => {
@@ -147,11 +162,19 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				throw new Error('That address is already bookmarked.');
 			library({ ...current, bookmarks: current.bookmarks.map((item) => (item.url === target ? next : item)) });
 		});
-		trusted.command(BrowserChannels.bookmarksDelete, (url) => {
-			const target = urlSchema.parse(url);
-			const current = library();
-			library({ ...current, bookmarks: current.bookmarks.filter((item) => item.url !== target) });
-		});
+		trusted.command(BrowserChannels.bookmarksDelete, (urls) => removeBookmarks(urlsSchema.parse(urls)));
+		trusted.command(BrowserChannels.bookmarksMove, (urls, folder) =>
+			moveBookmarks(urlsSchema.parse(urls), folderSchema.parse(folder))
+		);
+		trusted.command(BrowserChannels.bookmarksRestore, () => restoreBookmarks());
+		trusted.query(BrowserChannels.bookmarkFolders, () => bookmarkFolders());
+		trusted.command(BrowserChannels.folderAdd, (parent, name) =>
+			addFolder(folderSchema.parse(parent), z.string().max(200).parse(name))
+		);
+		trusted.command(BrowserChannels.folderRename, (path, name) =>
+			renameFolder(folderSchema.parse(path), z.string().max(200).parse(name))
+		);
+		trusted.command(BrowserChannels.folderDelete, (path) => deleteFolder(folderSchema.parse(path)));
 		trusted.query(BrowserChannels.library, () => {
 			const { bookmarks, search } = library();
 			return { bookmarks: bookmarks.length, history: history().length, search };
@@ -188,7 +211,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const options = { defaultPath: 'bookmarks.html', filters: [{ name: 'HTML', extensions: ['html'] }] };
 			const result = await (window ? dialog.showSaveDialog(window, options) : dialog.showSaveDialog(options));
 			if (result.canceled || !result.filePath) return false;
-			writeFileSync(result.filePath, bookmarksHtml(library().bookmarks));
+			writeFileSync(result.filePath, bookmarksHtml(library().bookmarks, bookmarkFolders()));
 			return true;
 		});
 		trusted.query(BrowserChannels.passwordsStatus, () => ({

@@ -101,7 +101,13 @@ export interface BrowserPaneApi {
 	bookmarks(): Promise<BrowserPlace[]>;
 	bookmarksAdd(place: BrowserPlace): Promise<void>;
 	bookmarksUpdate(url: string, place: BrowserPlace): Promise<void>;
-	bookmarksDelete(url: string): Promise<void>;
+	bookmarksDelete(urls: string[]): Promise<void>;
+	bookmarksMove(urls: string[], folder: string): Promise<void>;
+	bookmarksRestore(): Promise<void>;
+	bookmarkFolders(): Promise<string[]>;
+	folderAdd(parent: string, name: string): Promise<string>;
+	folderRename(path: string, name: string): Promise<void>;
+	folderDelete(path: string): Promise<void>;
 	bookmarksClear(): Promise<boolean>;
 	bookmarksExport(): Promise<boolean>;
 	library(): Promise<BrowserLibraryCounts>;

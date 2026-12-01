@@ -29,7 +29,8 @@ const contextMenuRoles = new Set<ContextMenuRole>([
 	'delete',
 	'selectAll',
 ]);
-const maxContextMenuItems = 50;
+// Counted across submenus; enough for a bookmarks menu with its folders.
+const maxContextMenuItems = 1000;
 const maxContextMenuTextLength = 120;
 
 export interface WindowIpcDeps {
@@ -181,20 +182,37 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			wrapIpcHandler((event, items: ContextMenuDescriptor[]) => {
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) return null;
+				const count = (list: ContextMenuDescriptor[]): number =>
+					list.reduce(
+						(total, item) => total + 1 + (item?.type === 'submenu' && Array.isArray(item.items) ? count(item.items) : 0),
+						0
+					);
 				if (!Array.isArray(items) || items.length === 0) {
 					throw new Error('Context menu requires at least one item.');
 				}
-				if (items.length > maxContextMenuItems) {
+				if (count(items) > maxContextMenuItems) {
 					throw new Error(`Context menu supports at most ${maxContextMenuItems} items.`);
 				}
 
 				return new Promise<string | null>((resolve) => {
 					let selectedId: string | null = null;
-					const template: MenuItemConstructorOptions[] = items.map((item) => {
+					const build = (list: ContextMenuDescriptor[]): MenuItemConstructorOptions[] => list.map((item) => {
 						if (typeof item !== 'object' || item === null) {
 							throw new Error('Context menu items must be objects.');
 						}
 						if (item.type === 'separator') return { type: 'separator' };
+						if (item.type === 'submenu') {
+							if (
+								typeof item.label !== 'string' ||
+								!item.label.trim() ||
+								item.label.length > maxContextMenuTextLength ||
+								!Array.isArray(item.items) ||
+								item.items.length === 0
+							) {
+								throw new Error('Context submenus require a label and items.');
+							}
+							return { label: item.label, submenu: build(item.items) };
+						}
 						if (item.type === 'role') {
 							if (!contextMenuRoles.has(item.role)) {
 								throw new Error(`Unsupported context menu role: ${item.role}`);
@@ -253,6 +271,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 							},
 						};
 					});
+					const template = build(items);
 
 					const menu = ElectronMenu.buildFromTemplate(template);
 					menu.once('menu-will-close', () => {

@@ -16,6 +16,7 @@ import {
 import type { BrowserBlocked, BrowserPaneCommand, BrowserPaneTab } from '../../../../../shared/browser';
 import type { BrowserPlace } from '../../../../../shared/browser_import';
 import { loginLabel } from '../../../../../shared/login_label';
+import type { ContextMenuDescriptor } from '../../../../../shared/window_types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,8 @@ import { ROUTE_LOOKS } from './routes';
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties;
-const MENU_BOOKMARKS = 45;
+// Native menus hold up to 1000 items across submenus; the full list is in Settings.
+const MENU_BOOKMARKS = 900;
 const MENU_BLOCKED = 40;
 const BLOCKED_REASONS: Record<BrowserBlocked['reason'], string> = {
 	local: 'browserPane.blocked.local',
@@ -74,7 +76,7 @@ export function BrowserToolbar({
 				{ id: 'edit', label: 'Edit bookmarks…' },
 			]);
 			if (choice === 'edit') window.location.hash = '#/settings/browser/bookmarks';
-			if (choice === 'remove') await window.browserPane.bookmarksDelete(tab.url);
+			if (choice === 'remove') await window.browserPane.bookmarksDelete([tab.url]);
 		}
 		refreshSaved();
 	};
@@ -129,15 +131,36 @@ export function BrowserToolbar({
 			show: true,
 			run: () =>
 				void window.browserPane.bookmarks().then(async (bookmarks) => {
-					// Native menus take at most 50 items: the newest bookmarks, then the full list in Settings.
-					const recent = bookmarks.slice(-MENU_BOOKMARKS).reverse();
+					const shown = bookmarks.slice(0, MENU_BOOKMARKS);
+					// Each folder is a submenu above the bookmarks it holds directly.
+					const level = (path: string): ContextMenuDescriptor[] => {
+						const prefix = path ? `${path}/` : '';
+						const children = [
+							...new Set(
+								shown.flatMap((place) =>
+									place.folder?.startsWith(prefix) && place.folder !== path
+										? [place.folder.slice(prefix.length).split('/')[0]]
+										: []
+								)
+							),
+						];
+						return [
+							...children.map((name) => ({
+								type: 'submenu' as const,
+								label: name.slice(0, 70),
+								items: level(prefix + name),
+							})),
+							...shown.flatMap((place, index) =>
+								(place.folder ?? '') === path
+									? [{ id: String(index), label: (place.title.trim() || place.url).slice(0, 70) }]
+									: []
+							),
+						];
+					};
 					const choice = await window.win.showContextMenu(
 						bookmarks.length
 							? [
-									...recent.map((place, index) => ({
-										id: String(index),
-										label: (place.title.trim() || place.url).slice(0, 70),
-									})),
+									...level(''),
 									{ type: 'separator' as const },
 									{ id: 'all', label: `All bookmarks (${bookmarks.length})…` },
 								]
@@ -145,7 +168,7 @@ export function BrowserToolbar({
 					);
 					if (choice === 'import') window.location.hash = '#/settings/browser';
 					else if (choice === 'all') window.location.hash = '#/settings/browser/bookmarks';
-					else if (choice !== null) onCommand('navigate', recent[Number(choice)].url);
+					else if (choice !== null) onCommand('navigate', shown[Number(choice)].url);
 				}),
 		},
 		{

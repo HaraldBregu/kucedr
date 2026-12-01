@@ -108,8 +108,8 @@ it says otherwise. Windows and Linux paths are written but not exercised.
   sleep and screen lock).
 - **23.10:** sign-ins sent by a script-driven button that is not a submit button are not caught
   (Enter in the field still is).
-- **23.15:** folders (kept on import), a toolbar menu with every bookmark (folders would let it
-  show more than 45), adding folders, moving and multi-select, undo, duplicate merge.
+- **23.15:** moving bookmarks by dragging (the edit dialog and "Move to…" cover it, keyboard
+  included), and editing the folder from the star in the address field.
 - **⌘[ and ⌘] in the pane** (keyboard back and forward follow the mouse rule), see the open
   decisions.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
@@ -277,9 +277,9 @@ verified in the built app.
   (which asks first with a native warning from the main process, `src/main/browser/confirm.ts`).
   Show, copy and export ask for Touch ID, Windows Hello or the app lock passphrase first. The
   never-saved list is built, with remove. See the 23.14 row in [Features](#features).
-- **PARTLY BUILT (23.15) — Settings → Browser → Bookmarks.** A searchable flat list: rename,
-  change the address (a duplicate is refused) or delete. The star in the address field is built.
-  Folders are not built yet.
+- **BUILT (23.15) — Settings → Browser → Bookmarks.** A folder tree with search; add a bookmark
+  or folder, rename, change the address or folder, select several to move or delete, delete with
+  undo. The star in the address field is built. See [Bookmarks in Settings](#bookmarks-in-settings-2315).
 - **FIXED — an import can no longer wipe the store.** A store that exists but cannot be decrypted is
   reported as broken, and an import over it is refused rather than silently overwriting it
   (`load()` in `passwords.ts`).
@@ -364,12 +364,29 @@ verified in the built app.
 
 ### What exists today
 
-Updated 2026-11-28. Bookmarks are kept as a flat list of address and title in each workspace's
-`browser/library.json` (`src/main/browser/library.ts`, sealed by the vault), so the folders of an
-imported browser are lost. Settings → Browser → Bookmarks lists them with search, and renames,
-changes the address of or deletes one (a single delete has no undo). The star in the address field
-bookmarks the page on screen, and the toolbar menu shows the first 45 bookmarks. There is no way
-yet to add a folder or to move a bookmark.
+Updated 2026-12-01. Bookmarks stay one ordered list of address and title in each workspace's
+`browser/library.json` (`src/main/browser/library.ts`, sealed by the vault), each with an optional
+folder path such as `Work/Projects`; folders with nothing in them are kept in a list of their own
+(`src/main/browser/bookmarks.ts`). Everything that read the flat list (suggestions, the star,
+import) still does. Built 2026-12-01:
+
+- **Folders kept on import** from Chrome-family and Firefox JSON files and from exported bookmark
+  pages (`read.ts`); a second import still adds only addresses not saved yet. Firefox's
+  `places.sqlite` carries no folders in the layout read, so those land at the top level.
+- **Settings.** A folder tree with collapsible folders, search across all of them (the folder is
+  shown beside each result), add a bookmark or a folder (inside another), rename a folder (its
+  subfolders follow), change a bookmark's name, address or folder, select several to move or
+  delete, delete a bookmark or a whole folder with undo for 6 seconds. Adding an address that is
+  already saved is refused, so duplicates cannot arise and need no merge.
+- **Toolbar menu.** Folders are submenus; up to 900 bookmarks are shown, then "All bookmarks…".
+  The window's context menu gained submenus for this, counted to 1,000 items in all
+  (`src/main/ipc/window.ts`).
+- **Export** writes the folders as nested lists in the standard bookmarks file (`html.ts`).
+
+Checked in the built app: an exported page and a Chrome file with nested folders imported with
+their folders; a folder added, a bookmark moved into it with "Move to…", a folder renamed with its
+subfolder, a folder deleted and restored with Undo, and the export written with the nested
+folders. The toolbar menu's submenus were not opened in the test (a native menu).
 
 ### What the user gets
 

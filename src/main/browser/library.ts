@@ -11,7 +11,10 @@ import { writeFileAtomic } from './write';
 export const DEFAULT_SEARCH = 'https://duckduckgo.com/?q=%s';
 
 export interface Library {
-	bookmarks: { url: string; title: string }[];
+	// folder is a path such as "Work/Projects"; none means the top level.
+	bookmarks: { url: string; title: string; folder?: string }[];
+	// Folders with nothing in them yet; the others are known from their bookmarks.
+	folders?: string[];
 	search: string;
 }
 
@@ -22,7 +25,7 @@ export function library(next?: Library): Library {
 	const file = path.join(directory, 'library.json');
 	if (next) {
 		if (existsSync(file)) copyFileSync(file, `${file}.bak`);
-		writeFileAtomic(file, seal(JSON.stringify({ bookmarks: next.bookmarks, search: next.search })));
+		writeFileAtomic(file, seal(JSON.stringify({ bookmarks: next.bookmarks, folders: next.folders, search: next.search })));
 		cache.set(file, next);
 	}
 	let cached = cache.get(file);
