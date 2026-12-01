@@ -1,3 +1,5 @@
+import { saveCapture } from './browser/record';
+import { workspaceScope } from '../../../workspaces/scope';
 import { z } from 'zod';
 import { responseBytes } from '../../../bytes';
 import { publicRequest } from '../../../request';
@@ -97,6 +99,16 @@ export const fetchWebPageTool = tool({
 		}
 		const { bytes, truncated: bodyTruncated } = await responseBytes(res, MAX_RESPONSE_BYTES);
 		const body = decodeText(bytes, contentType);
+		// In a sealed case the page as fetched is kept as a capture, with its record and hash.
+		const workspace = workspaceScope.getStore();
+		if (workspace?.case)
+			await saveCapture(
+				'source',
+				Buffer.from(bytes).toString('base64'),
+				{ url: current.toString(), title: '', route: 'direct', workspace: workspace.id },
+				undefined,
+				signal
+			);
 
 		let text = body;
 		if (contentType.includes('text/html')) {

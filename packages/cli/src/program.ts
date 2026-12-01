@@ -34,6 +34,20 @@ export function createProgram(dependencies: CliDependencies): Command {
 		});
 
 	program
+		.command('verify')
+		.description('Check a Kucedr evidence bundle: every hash and the case log chain')
+		.argument('<bundle>', 'the exported evidence folder')
+		.action((bundle: string) => {
+			const result = dependencies.verify(bundle);
+			process.stdout.write(
+				result.ok
+					? `Intact: ${result.files} files and ${result.logEntries} log entries match their hashes.\n`
+					: `Does not match:\n${result.problems.map((problem) => `- ${problem}`).join('\n')}\n`
+			);
+			if (!result.ok) process.exitCode = 1;
+		});
+
+	program
 		.command('tui')
 		.description('Open the interactive Kucedr terminal interface')
 		.action(async () => {

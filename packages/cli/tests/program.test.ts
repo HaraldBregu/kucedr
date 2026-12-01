@@ -22,6 +22,7 @@ test('launches by default and accepts the slash install alias', async () => {
 			launches += 1;
 		},
 		tui: async () => undefined,
+		verify: () => ({ ok: true, files: 0, logEntries: 0, problems: [] }),
 	};
 
 	await createProgram(dependencies).parseAsync(['node', 'kucedr']);

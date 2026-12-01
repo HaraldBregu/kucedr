@@ -10,4 +10,6 @@ export interface Workspace {
 	readonly coder: string;
 	readonly settings: string;
 	readonly partition: string;
+	// A sealed case: its own memory, knowledge, Library and case log under `case`.
+	readonly case?: string;
 }

@@ -2,7 +2,8 @@
 
 Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)).
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3, 25.4, 25.5, 25.7 and 25.8 built
+2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
 check it. The buyers are investigation firms, due-diligence boutiques and AML consultants
@@ -41,6 +42,37 @@ check it. The buyers are investigation firms, due-diligence boutiques and AML co
 | 25.10 | Chronology and memo skill | A bundled skill that drafts a chronology or memo from the case's captures, every sentence linked to one | Bundled skills; 25.6 | S |
 | 25.11 | Screening connector | Connect the firm's own screening account (for example ComplyAdvantage or OpenSanctions) so hits arrive in the case as sources | MCP connectors through plugin manifests; nothing bundled, since OpenSanctions data is CC BY-NC | M |
 | 25.12 | Hostile-link mode | Send a link or file hash to the scanning service the user picked for the case (urlscan, VirusTotal), as a private scan; held downloads are hashed | Held downloads (13.11); connector manifests; FRONTIER.md's demand gate first | S–M |
+
+## Built 2026-12-02
+
+A case is a sealed workspace (10.10). Its Library, where captures are saved by default, lives in
+its own folder, so its captures already stay in the case.
+
+- **25.3 Captures in the case.** Settings → Workspaces → the case lists its captures from their
+  records (time, kind, route, address, the start of the SHA-256) and opens each in place; only a
+  file the case lists can be opened (`src/main/case/captures.ts`). They leave with the case: on
+  delete with its sealed folder, on export in the bundle.
+- **25.4 Case log.** `log.jsonl` in the case's folder, append-only, one JSON line per entry, each
+  with a sequence number, the previous entry's SHA-256 (`prev`) and its own (`hash`, over the
+  entry's JSON without it), sealed line by line when the vault is on (`src/main/case/log.ts`). It
+  records every capture and every tool call in the case with its input (cut at 2,000 characters),
+  its approval and whether it failed. Settings shows whether the chain is intact.
+- **25.5 Capture what the agent reads.** In a case, every page the agent snapshots in the pane is
+  saved as a text capture, and every page fetch_web_page reads is saved as received, each with its
+  record and log entry. Always on in cases, with no switch yet; off elsewhere.
+- **25.7 Evidence bundle.** Export evidence… writes a folder: `captures/` (files and records),
+  `evidence.csv`, `case-log.jsonl` and `case-log.txt`, `integrity.md` (the method, in the words of
+  the rules below) and `manifest.json` with the SHA-256 of every file (`bundle.ts`). The memo is
+  not part of it yet: chats still export one by one (3.10).
+- **25.8 Bundle check.** Check a bundle… in Settings and `kucedr verify <folder>` in the CLI
+  recompute every file against the manifest, each capture against its own record, and the log's
+  chain (`check.ts`, `packages/cli/src/verify.ts`).
+
+Checked in the built app with a mock model in a sealed case: the agent opened a local page, took
+a snapshot and a screenshot, and fetched a public page; the case listed a text, a screenshot and a
+source capture and a 7-entry log with an intact chain; the exported bundle passed the app's check
+and `kucedr verify`; after one byte was added to a capture both reported it, against the manifest
+and against the capture's own record.
 
 ## Rules the design keeps
 

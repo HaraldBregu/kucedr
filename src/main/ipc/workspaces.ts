@@ -17,6 +17,11 @@ import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
+import { listCaptures } from '../case/captures';
+import { checkChain, readCaseLog } from '../case/log';
+import { exportBundle } from '../case/bundle';
+import { checkBundle } from '../case/check';
+import path from 'node:path';
 import { setWorkspaceRoute } from '../workspaces/route';
 import { switchWorkspace } from '../workspaces/switch';
 import { BROWSER_ROUTES } from '../../shared/browser';
@@ -168,6 +173,35 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
 			setWorkspaceRoute(workspaceId, z.enum(BROWSER_ROUTES).parse(route));
 			changed();
+		});
+		registerQueryWithEvent(WorkspacesChannels.caseInfo, (event, id) => {
+			trusted.assert(event);
+			const workspace = resolveWorkspace(identifier.parse(id));
+			const log = readCaseLog(workspace);
+			return { captures: listCaptures(workspace), log: { entries: log.length, ...checkChain(log) } };
+		});
+		// Only a file the case lists as a capture is opened, never a path the window names.
+		registerCommandWithEvent(WorkspacesChannels.caseOpen, async (event, id, file) => {
+			trusted.assert(event);
+			const workspace = resolveWorkspace(identifier.parse(id));
+			const capture = listCaptures(workspace).find((entry) => entry.file === z.string().max(512).parse(file));
+			if (!capture) throw new Error('That capture is not in this case.');
+			const failed = await shell.openPath(path.join(workspace.library, capture.file));
+			if (failed) throw new Error(failed);
+		});
+		registerCommandWithEvent(WorkspacesChannels.caseExport, async (event, id) => {
+			const window = trusted.assert(event);
+			const workspaceId = identifier.parse(id);
+			const workspace = resolveWorkspace(workspaceId);
+			if (!workspace.case) throw new Error('Only a sealed case has evidence to export.');
+			const name = listWorkspaces().find((entry) => entry.id === workspaceId)?.name ?? 'Case';
+			const destination = await pick(window, { properties: ['openDirectory', 'createDirectory'], buttonLabel: 'Export here' });
+			return destination ? exportBundle(workspace, name, destination) : null;
+		});
+		registerCommandWithEvent(WorkspacesChannels.caseCheck, async (event) => {
+			const window = trusted.assert(event);
+			const directory = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Check' });
+			return directory ? checkBundle(directory) : null;
 		});
 		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
 			trusted.assert(event);

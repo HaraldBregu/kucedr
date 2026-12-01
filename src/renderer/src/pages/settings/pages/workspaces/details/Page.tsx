@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
 import { DEFAULT_WORKSPACE, type WorkspaceContents } from '@shared/workspaces_types';
+import type { BundleCheck, CaseInfo } from '@shared/case';
 import {
 	SettingsEmptyState,
 	SettingsNotice,
@@ -32,8 +33,14 @@ const WorkspaceDetailsPage: React.FC = () => {
 	const [name, setName] = useState('');
 	const [contents, setContents] = useState<WorkspaceContents>();
 	const [error, setError] = useState('');
+	const [caseInfo, setCaseInfo] = useState<CaseInfo>();
+	const [caseNotice, setCaseNotice] = useState<{ text: string; failed?: boolean }>();
 
 	useEffect(() => setName(workspace?.name ?? ''), [workspace?.name]);
+	useEffect(() => {
+		if (workspace?.sealed) void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
+		else setCaseInfo(undefined);
+	}, [workspaceId, workspace?.sealed, workspaces]);
 	useEffect(() => {
 		void window.workspaces.contents(workspaceId).then(setContents, () => setContents(undefined));
 	}, [workspaceId, workspaces]);
@@ -160,7 +167,81 @@ const WorkspaceDetailsPage: React.FC = () => {
 								/>
 							}
 						/>
+						{caseInfo ? (
+							<SettingsRow
+								title={t('settings.workspaces.caseLog')}
+								description={
+									caseInfo.log.ok
+										? t('settings.workspaces.caseLogOk', { count: caseInfo.log.entries })
+										: t('settings.workspaces.caseLogBroken', { entry: caseInfo.log.brokenAt })
+								}
+								actionClassName="w-auto justify-end gap-2"
+								actions={
+									<>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												void window.workspaces.caseExport(workspace.id).then(
+													(folder) => folder && setCaseNotice({ text: t('settings.workspaces.caseExported', { folder }) }),
+													(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
+												)
+											}
+										>
+											{t('settings.workspaces.caseExport')}
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() =>
+												void window.workspaces.caseCheck().then((result: BundleCheck | null) => {
+													if (!result) return;
+													setCaseNotice({
+														text: result.ok
+															? t('settings.workspaces.caseCheckOk', { files: result.files, entries: result.logEntries })
+															: [t('settings.workspaces.caseCheckFailed'), ...result.problems].join(' '),
+														failed: !result.ok,
+													});
+												})
+											}
+										>
+											{t('settings.workspaces.caseCheck')}
+										</Button>
+									</>
+								}
+							/>
+						) : null}
 					</SettingsPanel>
+					{caseNotice ? (
+						<SettingsNotice variant={caseNotice.failed ? 'destructive' : 'default'}>{caseNotice.text}</SettingsNotice>
+					) : null}
+					{caseInfo ? (
+						<SettingsPanel>
+							{caseInfo.captures.length === 0 ? (
+								<SettingsRow title={t('settings.workspaces.capturesEmpty')} />
+							) : (
+								caseInfo.captures.map((capture) => (
+									<SettingsRow
+										key={capture.file}
+										title={<span className="block truncate">{capture.title || capture.url}</span>}
+										description={
+											<span className="block truncate">
+												{[new Date(capture.time).toLocaleString(), capture.kind, capture.route, capture.url, `SHA-256 ${capture.sha256.slice(0, 16)}…`].join(' · ')}
+											</span>
+										}
+										actionClassName="w-auto justify-end"
+										actions={
+											<Button type="button" variant="ghost" size="sm" onClick={() => void attempt(window.workspaces.caseOpen(workspace.id, capture.file))}>
+												{t('settings.workspaces.captureOpen')}
+											</Button>
+										}
+									/>
+								))
+							)}
+						</SettingsPanel>
+					) : null}
 				</SettingsSection>
 			) : null}
 

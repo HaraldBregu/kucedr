@@ -23,6 +23,7 @@ import { captureFiles } from '../history/capture';
 import { recordFileOperation } from '../history/record';
 import type { FileHistory } from '../history/types';
 import { executionScope, type ExecutionScope } from '../execution/scope';
+import { logCase } from '../../case/log';
 import { authorizedPaths } from '../permissions/access';
 import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
@@ -497,6 +498,15 @@ export async function* runToolCall(
 	}
 
 	security.budget?.observeOutput(Buffer.byteLength(formatToolOutput(output), 'utf8'));
+	// In a sealed case every tool call and its approval goes into the case log; what the tool read
+	// went to the model provider with the next request.
+	logCase('tool', {
+		tool: toolCall.name,
+		input: JSON.stringify(canonicalInput ?? {}).slice(0, 2_000),
+		...(permissionOutcome ? { approval: permissionOutcome } : {}),
+		error: Boolean(isError),
+		chat: scope.sessionId,
+	});
 	yield {
 		type: 'tool_call_end',
 		toolCallId: toolCall.id,

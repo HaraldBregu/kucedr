@@ -7,8 +7,10 @@ import { connections } from '../../../../browser/connections';
 import { getPrivacyRoute, isPrivacyEnabled } from '../../../../privacy/state';
 import { saveMedia } from '../../../../shared/media';
 import { executionScope } from '../../../execution/scope';
+import { logCase } from '../../../../case/log';
 
-export type CaptureKind = 'screenshot' | 'screenshot-element' | 'screenshot-full' | 'pdf' | 'archive';
+// text: what the agent read from a page in the pane; source: the bytes a fetched page returned.
+export type CaptureKind = 'screenshot' | 'screenshot-element' | 'screenshot-full' | 'pdf' | 'archive' | 'text' | 'source';
 
 export interface CapturedPage {
 	url: string;
@@ -23,6 +25,8 @@ const EXTENSIONS: Record<CaptureKind, string> = {
 	'screenshot-full': 'png',
 	pdf: 'pdf',
 	archive: 'mhtml',
+	text: 'txt',
+	source: 'txt',
 };
 
 // Saves a capture and writes `<file>.json` beside it: what the page was, when, over which route,
@@ -72,5 +76,6 @@ export async function saveCapture(
 		)}\n`,
 		{ signal }
 	);
+	logCase('capture', { file: name, sha256, captureKind: kind, url: page.url, route: page.route, ...(chat ? { chat } : {}) });
 	return { path: file, sha256, record };
 }

@@ -45,6 +45,11 @@ export interface WorkspacesApi {
 	removeImage(id: string): Promise<void>;
 	setRoute(id: string, route: import('./browser').BrowserRoute): Promise<void>;
 	setSealed(id: string, sealed: boolean): Promise<void>;
+	// A sealed case's captures and log; open a capture, export the evidence bundle, check a bundle.
+	caseInfo(id: string): Promise<import('./case').CaseInfo>;
+	caseOpen(id: string, file: string): Promise<void>;
+	caseExport(id: string): Promise<string | null>;
+	caseCheck(): Promise<import('./case').BundleCheck | null>;
 	contents(id: string): Promise<WorkspaceContents>;
 	reveal(id: string): Promise<void>;
 	remove(id: string, deleteChats: boolean): Promise<void>;

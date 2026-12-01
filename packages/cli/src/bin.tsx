@@ -4,10 +4,12 @@ import { installPlugin } from './install.js';
 import { launchKucedr } from './launch.js';
 import { createProgram } from './program.js';
 import { renderTui } from './tui.js';
+import { verifyBundle } from './verify.js';
 
 const program = createProgram({
 	install: installPlugin,
 	launch: launchKucedr,
+	verify: verifyBundle,
 	tui: async () => {
 		await renderTui({ install: installPlugin, launch: launchKucedr });
 	},

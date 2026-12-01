@@ -196,6 +196,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				elementsTruncated?: string;
 			};
 			const maxText = params.maxChars ?? SNAPSHOT_MAX_TEXT;
+			// In a sealed case, what the agent read is kept as a capture too.
+			if (tab.workspace.case)
+				await save(tab, 'text', Buffer.from(`${snapshot.title}\n\n${snapshot.text}`).toString('base64'));
 			return JSON.stringify({
 				targetId: tab.id,
 				url: tab.view.webContents.getURL(),

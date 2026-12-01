@@ -18,5 +18,6 @@ export function buildWorkspace(id: string, root: string, files: string, sealed =
 		coder: path.join(root, 'coder'),
 		settings: path.join(root, 'settings'),
 		partition: id === DEFAULT_WORKSPACE ? 'persist:agent-browser' : `persist:agent-browser-${id}`,
+		...(sealed ? { case: own } : {}),
 	});
 }
