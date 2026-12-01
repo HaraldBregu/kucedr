@@ -94,6 +94,12 @@ export interface BrowserPaneApi {
 	onChanged(callback: (state: BrowserPaneState) => void): () => void;
 	// The autofill list's "Manage passwords" row was chosen in a tab this window shows.
 	onManagePasswords(callback: () => void): () => void;
+	// A login was picked, or a sign-in saved, while the saved passwords were locked.
+	onPasswordsLocked(callback: (targetId: string) => void): () => void;
+	// The primary password, or null to use Touch ID.
+	passwordsUnlock(password: string | null): Promise<void>;
+	passwordsLock(): Promise<void>;
+	passwordsPrimarySet(current: string, next: string | null, touch: boolean): Promise<void>;
 	sources(): Promise<BrowserSource[]>;
 	importData(request: BrowserImportRequest): Promise<BrowserImportSummary>;
 	importPicked(request: BrowserImportPick): Promise<BrowserImportSummary | null>;

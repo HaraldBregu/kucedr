@@ -13,7 +13,7 @@ export interface LockState {
 }
 
 // How the person at the computer proves it is them before a saved password is shown or copied.
-export type UserCheck = 'touchId' | 'hello' | 'passphrase' | 'none';
+export type UserCheck = 'touchId' | 'hello' | 'passphrase' | 'primary' | 'none';
 
 export interface LockUpdate {
 	readonly enabled: boolean;

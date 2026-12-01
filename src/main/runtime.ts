@@ -67,6 +67,7 @@ import { isVaultEnabled, registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
 import { openAppWindows } from './apps/app_render';
 import { watchIdle } from './lock/idle';
+import { watchPasswordLock } from './browser/primary';
 import { getLock, isLocked, lock, lockChanged } from './lock/state';
 import { paneShown } from './agent/tools/web/browser/pane';
 import { voiceBrowsing } from './agent/realtime_voice/browsing';
@@ -275,6 +276,7 @@ app.whenReady().then(async () => {
 				.catch((error) => logger.error('Memory', 'Wake refresh failed', error));
 	});
 	watchIdle();
+	watchPasswordLock();
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
 	recordAppLaunch();
 	if (app.isPackaged && !isPrivacyEnabled()) startUpdater(eventBus, logger);

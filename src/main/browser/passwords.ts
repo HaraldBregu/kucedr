@@ -1,6 +1,6 @@
 import { safeStorage } from 'electron';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import path from 'node:path';
 import { getDomain } from 'tldts';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
@@ -34,7 +34,11 @@ interface Entry extends Omit<LoginListing, 'savedFor' | 'lastUsed'> {
 
 interface Store {
 	readonly version: 2;
-	readonly key: string;
+	// The store key sealed by the system keystore; absent while a primary password is set.
+	readonly key?: string;
+	// With a primary password: the store key encrypted with a key stretched from it, and, when the
+	// user allows Touch ID, a copy sealed by the keystore that only a Touch ID check opens.
+	readonly primary?: { readonly salt: string; readonly wrapped: string; readonly touch?: string };
 	readonly logins: Entry[];
 	// Hosts where the user chose "Never for this site".
 	readonly never?: string[];
@@ -116,9 +120,12 @@ function load(): { store: Store | undefined; broken: boolean } {
 	return cached;
 }
 
+export const LOCKED = 'Saved passwords are locked. Enter your primary password to use them.';
+
 function unseal(store: Store): Buffer {
 	let storeKey = storeKeys.get(file());
 	if (storeKey) return storeKey;
+	if (store.primary || !store.key) throw new Error(LOCKED);
 	if (!isSafeStorageAvailable()) throw new Error('The system keystore is unavailable, so saved passwords cannot be opened.');
 	try {
 		storeKey = Buffer.from(safeStorage.decryptString(Buffer.from(store.key, 'base64')), 'base64');
@@ -234,6 +241,8 @@ export function offerFor(url: string, username: string, password: Buffer): 'save
 	if (broken || store?.never?.includes(host(url))) return undefined;
 	const same = store?.logins.find((login) => host(login.url) === host(url) && login.username === username);
 	if (!store || !same) return 'save';
+	// Locked behind the primary password: the saved one cannot be compared, so nothing is offered.
+	if (store.primary && !storeKeys.has(file())) return undefined;
 	const saved = decrypt(unseal(store), same);
 	const changed = !saved.equals(password);
 	saved.fill(0);
@@ -321,6 +330,95 @@ export function exportLogins(): string {
 		return row;
 	});
 	return ['name,url,username,password', ...rows].join('\n') + '\n';
+}
+
+// scrypt with N = 2^15: a fraction of a second here, costly for anyone guessing offline.
+function stretch(password: string, salt: Buffer): Buffer {
+	return scryptSync(password.normalize('NFKC'), salt, 32, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+}
+
+function wrap(kek: Buffer, storeKey: Buffer): string {
+	const iv = randomBytes(12);
+	const cipher = createCipheriv('aes-256-gcm', kek, iv);
+	const data = Buffer.concat([cipher.update(storeKey), cipher.final()]);
+	return Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64');
+}
+
+function unwrap(kek: Buffer, wrapped: string): Buffer {
+	const raw = Buffer.from(wrapped, 'base64');
+	const decipher = createDecipheriv('aes-256-gcm', kek, raw.subarray(0, 12)).setAuthTag(raw.subarray(12, 28));
+	return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]);
+}
+
+let failures = 0;
+let blockedUntil = 0;
+
+export function primaryState(): { set: boolean; locked: boolean; touch: boolean } {
+	const { store } = load();
+	return {
+		set: Boolean(store?.primary),
+		locked: Boolean(store?.primary) && !storeKeys.has(file()),
+		touch: Boolean(store?.primary?.touch),
+	};
+}
+
+// Opens the store with the primary password. Repeated failures wait 30 seconds.
+export function unlockPrimary(password: string): void {
+	const { store, broken } = load();
+	if (broken || !store?.primary) return;
+	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
+	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
+	try {
+		storeKeys.set(file(), unwrap(stretch(password, Buffer.from(store.primary.salt, 'base64')), store.primary.wrapped));
+		failures = 0;
+	} catch {
+		failures += 1;
+		if (failures >= 5) {
+			failures = 0;
+			blockedUntil = Date.now() + 30_000;
+		}
+		throw new Error('Wrong primary password.');
+	}
+}
+
+// After a Touch ID check by the caller: opens the store with the keystore-sealed copy.
+export function unlockWithTouch(): void {
+	const { store } = load();
+	if (!store?.primary?.touch) throw new Error('Touch ID is not set up for saved passwords.');
+	storeKeys.set(file(), Buffer.from(safeStorage.decryptString(Buffer.from(store.primary.touch, 'base64')), 'base64'));
+}
+
+export function lockPasswords(): void {
+	for (const [sealed, storeKey] of storeKeys) {
+		if (!cache.get(sealed)?.store?.primary) continue;
+		storeKey.fill(0);
+		storeKeys.delete(sealed);
+	}
+}
+
+// Sets, changes or removes the primary password. current is needed while one is set.
+export function setPrimary(current: string, next: string | null, touch: boolean): void {
+	const store = writable();
+	if (store.primary) unlockPrimary(current);
+	const storeKey = unseal(store);
+	if (next === null) {
+		const { primary: _, ...rest } = store;
+		save({ ...rest, key: safeStorage.encryptString(storeKey.toString('base64')).toString('base64') });
+		return;
+	}
+	if (next.length < 8) throw new Error('The primary password needs at least 8 characters.');
+	const salt = randomBytes(16);
+	const { key: _, ...rest } = store;
+	save({
+		...rest,
+		primary: {
+			salt: salt.toString('base64'),
+			wrapped: wrap(stretch(next, salt), storeKey),
+			...(touch && process.platform === 'darwin'
+				? { touch: safeStorage.encryptString(storeKey.toString('base64')).toString('base64') }
+				: {}),
+		},
+	});
 }
 
 // Which system keystore seals the store key.

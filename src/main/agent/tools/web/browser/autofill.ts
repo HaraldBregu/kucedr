@@ -1,5 +1,5 @@
 import { matchLogins } from '../../../../browser/passwords';
-import { fillLogin } from '../../../../browser/fill';
+import { fillOrUnlock } from '../../../../browser/unlock';
 import { fillAddress } from '../../../../browser/address';
 import { listAddresses } from '../../../../browser/addresses';
 import { ADDRESS_KIND } from '../../../../browser/kind';
@@ -413,7 +413,7 @@ async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promis
 		const shown = of(shownItems, tab).get(key);
 		const chosen = shown?.ids[state.pick];
 		if (chosen)
-			await (shown.kind === 'address' ? fillAddress(tab, chosen, frame) : fillLogin(tab, chosen, frame)).then(
+			await (shown.kind === 'address' ? fillAddress(tab, chosen, frame) : fillOrUnlock(tab, chosen, frame)).then(
 				() => undefined,
 				() => undefined
 			);

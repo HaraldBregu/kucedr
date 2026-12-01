@@ -104,8 +104,6 @@ it says otherwise. Windows and Linux paths are written but not exercised.
   password-stealing malware uses); the CSV export is the path.
 - **23.5 Sign-ins (cookies) import**, **23.7 the agent signing in with a saved login** and
   **23.8 the old agent profile**: waiting on the open decisions below.
-- **23.13:** the optional primary password (scrypt, unlock prompt, Touch ID, locking on idle,
-  sleep and screen lock).
 - **23.15:** moving bookmarks by dragging (the edit dialog and "Move to…" cover it, keyboard
   included), and editing the folder from the star in the address field.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
@@ -283,8 +281,19 @@ verified in the built app.
   (`Partitions/agent-browser`, its cookies and storage) joins the sandbox's protected list, and the
   S3 backup script skips `~/.kucedr/browser`. Packaged builds switch on Electron's cookie-encryption
   fuse (`electron-builder.json`); this takes effect only in a packaged app.
-- **Not built yet (23.13) — the primary password.** It needs an unlock prompt and locking on idle,
-  sleep and screen lock, and is set from the password manager, so it lands with 23.14.
+- **BUILT (23.13) — the primary password**, 2026-12-02. Optional, set, changed or removed in
+  Settings → Browser → Passwords with the warning that a forgotten one cannot be recovered. While
+  set, the store key is no longer sealed by the system keystore: it is encrypted with a key
+  stretched from the primary password (scrypt, N = 2^15), so another program run by the same user
+  cannot open the store through the keystore. On macOS the user may let Touch ID open it, which
+  keeps a keystore-sealed copy that only a Touch ID check uses. The store starts locked and locks
+  again on sleep, screen lock and 15 minutes idle (`src/main/browser/primary.ts`), or with Lock
+  now. While locked, the list under a field still shows usernames; picking one asks for the
+  primary password (or Touch ID) in the pane and then fills; an offer to save waits for it.
+  Showing, copying and exporting ask for the primary password itself. Five wrong tries wait 30
+  seconds. Checked in the built app: set (a mismatched repeat refused), the file holding only the
+  wrapped key, lock, a wrong and a right primary password, a pick while locked unlocked in the
+  pane and filled, removal restoring the keystore seal. Touch ID was not run.
 - **BUILT (23.14) — Settings → Browser → Passwords.** A searchable list of site, username and
   when each login was last used; add, edit, show, copy, export, delete with undo, and delete all
   (which asks first with a native warning from the main process, `src/main/browser/confirm.ts`).

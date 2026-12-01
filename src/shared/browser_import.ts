@@ -83,6 +83,9 @@ export interface BrowserPasswordStatus {
 	readonly check: import('./lock').UserCheck;
 	// A check passed less than a minute ago, so the next one is not asked.
 	readonly verified: boolean;
+	// The optional primary password: whether it is set, the store is locked, Touch ID may open it.
+	readonly primary: { readonly set: boolean; readonly locked: boolean; readonly touch: boolean };
+	readonly touchIdAvailable: boolean;
 }
 
 export interface BrowserLibraryCounts {

@@ -35,6 +35,9 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 	const [revealed, setRevealed] = useState<Record<string, string>>({});
 	// An action that needs the app lock's passphrase first; Touch ID and Windows Hello ask in main.
 	const [asking, setAsking] = useState<((passphrase?: string) => Promise<void>) | null>(null);
+	const [askingPrimary, setAskingPrimary] = useState(false);
+	// Setting up, changing or removing the primary password.
+	const [primaryEditing, setPrimaryEditing] = useState<'set' | 'change' | 'remove' | null>(null);
 	const [notice, setNotice] = useState('');
 	const [error, setError] = useState('');
 	const [undo, setUndo] = useState(false);
@@ -55,8 +58,10 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 		setError('');
 		setNotice('');
 		void window.browserPane.passwordsStatus().then((current) => {
-			if (current.check === 'passphrase' && !current.verified) setAsking(() => action);
-			else void action().catch(fail);
+			if ((current.check === 'passphrase' || current.check === 'primary') && !current.verified) {
+				setAskingPrimary(current.check === 'primary');
+				setAsking(() => action);
+			} else void action().catch(fail);
 		}, fail);
 	};
 	const remove = (id: string): void => {
@@ -122,6 +127,40 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				<p className="text-xs text-muted-foreground">
 					{t('settings.browser.passwordsPage.status', { keystore: status.keystore })}
 				</p>
+			) : null}
+			{status?.available ? (
+				<SettingsPanel>
+					<SettingsRow
+						title={t('settings.browser.passwordsPage.primary')}
+						description={
+							status.primary.set
+								? t(status.primary.locked ? 'settings.browser.passwordsPage.primaryLocked' : 'settings.browser.passwordsPage.primaryOpen')
+								: t('settings.browser.passwordsPage.primaryOff')
+						}
+						actionClassName="w-auto justify-end gap-2"
+						actions={
+							status.primary.set ? (
+								<>
+									{!status.primary.locked ? (
+										<Button type="button" variant="outline" size="sm" onClick={() => void window.browserPane.passwordsLock().then(reload, fail)}>
+											{t('settings.browser.passwordsPage.lockNow')}
+										</Button>
+									) : null}
+									<Button type="button" variant="outline" size="sm" onClick={() => setPrimaryEditing('change')}>
+										{t('settings.browser.passwordsPage.primaryChange')}
+									</Button>
+									<Button type="button" variant="outline" size="sm" onClick={() => setPrimaryEditing('remove')}>
+										{t('settings.browser.passwordsPage.primaryRemove')}
+									</Button>
+								</>
+							) : (
+								<Button type="button" variant="outline" size="sm" onClick={() => setPrimaryEditing('set')}>
+									{t('settings.browser.passwordsPage.primarySet')}
+								</Button>
+							)
+						}
+					/>
+				</SettingsPanel>
 			) : null}
 			{undo ? (
 				<SettingsNotice>
@@ -280,11 +319,57 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 			<EditDialog
 				title={t('settings.browser.passwordsPage.checkTitle')}
 				description={t('settings.browser.passwordsPage.checkDescription')}
-				fields={[{ name: 'passphrase', label: t('settings.browser.passwordsPage.passphrase'), type: 'password' }]}
+				fields={[
+					{
+						name: 'passphrase',
+						label: t(askingPrimary ? 'settings.browser.passwordsPage.primary' : 'settings.browser.passwordsPage.passphrase'),
+						type: 'password',
+					},
+				]}
 				values={asking ? {} : null}
 				onClose={() => setAsking(null)}
 				onSave={async (values) => {
 					await asking?.(values.passphrase ?? '');
+					reload();
+				}}
+			/>
+			<EditDialog
+				title={t(`settings.browser.passwordsPage.primary${primaryEditing === 'set' ? 'Set' : primaryEditing === 'remove' ? 'Remove' : 'Change'}`)}
+				description={primaryEditing === 'remove' ? undefined : t('settings.browser.passwordsPage.primaryWarning')}
+				fields={[
+					...(primaryEditing === 'set'
+						? []
+						: [{ name: 'current', label: t('settings.browser.passwordsPage.primaryCurrent'), type: 'password' as const }]),
+					...(primaryEditing === 'remove'
+						? []
+						: [
+								{ name: 'next', label: t('settings.browser.passwordsPage.primaryNew'), type: 'password' as const },
+								{ name: 'confirm', label: t('settings.browser.passwordsPage.primaryConfirm'), type: 'password' as const },
+								...(status?.touchIdAvailable
+									? [
+											{
+												name: 'touch',
+												label: t('settings.browser.passwordsPage.primaryTouch'),
+												options: [
+													{ value: 'yes', label: t('settings.browser.passwordsPage.primaryTouchYes') },
+													{ value: 'no', label: t('settings.browser.passwordsPage.primaryTouchNo') },
+												],
+											},
+										]
+									: []),
+							]),
+				]}
+				values={primaryEditing ? { touch: status?.primary.touch === false && status.primary.set ? 'no' : 'yes' } : null}
+				onClose={() => setPrimaryEditing(null)}
+				onSave={async (values) => {
+					if (primaryEditing !== 'remove' && values.next !== values.confirm)
+						throw new Error(t('settings.browser.passwordsPage.primaryMismatch'));
+					await window.browserPane.passwordsPrimarySet(
+						values.current ?? '',
+						primaryEditing === 'remove' ? null : (values.next ?? ''),
+						values.touch !== 'no' && Boolean(status?.touchIdAvailable)
+					);
+					reload();
 				}}
 			/>
 		</SettingsPageShell>

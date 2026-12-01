@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog, shell } from 'electron';
+import { BrowserWindow, clipboard, dialog, shell, systemPreferences } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
@@ -26,6 +26,7 @@ import {
 } from '../browser/bookmarks';
 import { loadTranslations } from '../i18n';
 import { getAgentCursor, getLanguage, getReopenTabs, setAgentCursor, setReopenTabs } from '../settings_store';
+import { fillOrUnlock } from '../browser/unlock';
 import { fillLogin } from '../browser/fill';
 import { userCheck, userVerified, verifyUser } from '../lock/verify';
 import { deleteAddress, listAddresses, saveAddress } from '../browser/addresses';
@@ -37,7 +38,12 @@ import {
 	deleteLogin,
 	exportLogins,
 	keystoreName,
+	lockPasswords,
+	primaryState,
 	restoreLogin,
+	setPrimary,
+	unlockPrimary,
+	unlockWithTouch,
 	secretFor,
 	importLogins,
 	listLogins,
@@ -220,7 +226,35 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			keystore: keystoreName(),
 			check: userCheck(),
 			verified: userVerified(),
+			primary: primaryState(),
+			touchIdAvailable: process.platform === 'darwin' && systemPreferences.canPromptTouchID(),
 		}));
+		// Opens the saved passwords with the primary password, or Touch ID when null, then fills a
+		// login picked while they were locked.
+		trusted.command(BrowserChannels.passwordsUnlock, async (password) => {
+			const typed = z.string().max(1024).nullable().parse(password);
+			if (typed === null) {
+				if (!primaryState().touch) throw new Error('Touch ID is not set up for saved passwords.');
+				await systemPreferences.promptTouchID('open your saved passwords').catch(() => {
+					throw new Error('Touch ID did not confirm it is you.');
+				});
+				unlockWithTouch();
+			} else unlockPrimary(typed);
+			for (const tab of paneTabs.values()) {
+				const pending = tab.pendingFill;
+				tab.pendingFill = undefined;
+				if (pending && !tab.view.webContents.isDestroyed())
+					await workspaceScope.run(tab.workspace, () => fillLogin(tab, pending.id, pending.frame)).catch(() => undefined);
+			}
+		});
+		trusted.command(BrowserChannels.passwordsLock, () => lockPasswords());
+		trusted.command(BrowserChannels.passwordsPrimarySet, (current, next, touch) =>
+			setPrimary(
+				z.string().max(1024).parse(current),
+				z.string().max(1024).nullable().parse(next),
+				z.boolean().parse(touch)
+			)
+		);
 		trusted.commandWithEvent(BrowserChannels.passwordsImport, async ({ sender }) => {
 			const window = BrowserWindow.fromWebContents(sender);
 			const options = {
@@ -334,7 +368,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const tab = findTab(targetId.parse(id));
 			if (!tab) throw new Error('This tab is closed.');
 			if (tab.route !== 'direct') throw new Error('Saved passwords are not used in this tab.');
-			await fillLogin(tab, z.string().max(64).parse(loginId));
+			await fillOrUnlock(tab, z.string().max(64).parse(loginId));
 		});
 		trusted.command(BrowserChannels.downloadAnswer, (id, answer) => {
 			const tab = findTab(targetId.parse(id));

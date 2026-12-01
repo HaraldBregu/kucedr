@@ -49,6 +49,8 @@ export interface BrowserTab {
 	// Debugger sessions of frames from other sites, and the autofill world in each secure frame.
 	frameSessions?: Set<string>;
 	frameWorlds?: Map<string, FrameWorld>;
+	// A login picked while the saved passwords were locked, filled once they are opened.
+	pendingFill?: { id: string; frame?: FrameWorld };
 }
 
 export interface FrameWorld {

@@ -1544,6 +1544,9 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.passwordsNeverRemove]: { args: [site: string]; result: void };
 	[BrowserChannels.passwordsMatch]: { args: [targetId: string]; result: import('./browser_import').BrowserLogin[] };
 	[BrowserChannels.passwordsFill]: { args: [targetId: string, id: string]; result: void };
+	[BrowserChannels.passwordsUnlock]: { args: [password: string | null]; result: void };
+	[BrowserChannels.passwordsLock]: { args: []; result: void };
+	[BrowserChannels.passwordsPrimarySet]: { args: [current: string, next: string | null, touch: boolean]; result: void };
 	[BrowserChannels.passwordsAdd]: { args: [change: import('./browser_import').BrowserLoginChange]; result: void };
 	[BrowserChannels.passwordsRestore]: { args: []; result: void };
 	[BrowserChannels.passwordsReveal]: { args: [id: string, passphrase?: string]; result: string };
@@ -1573,6 +1576,7 @@ export interface BrowserInvokeChannelMap {
 export interface BrowserEventChannelMap {
 	[BrowserChannels.changed]: { data: import('./browser').BrowserPaneState };
 	[BrowserChannels.managePasswords]: { data: null };
+	[BrowserChannels.passwordsLocked]: { data: string };
 }
 
 export interface AuthInvokeChannelMap {

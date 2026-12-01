@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BrowserPaneCommand, BrowserPaneTab, BrowserRoute } from '../../../../../shared/browser';
 import type { BrowserSource } from '../../../../../shared/browser_import';
 import { cn } from '@/lib/utils';
@@ -10,6 +11,7 @@ import { BrowserOffer } from './Offer';
 import { BrowserScreen } from './Screen';
 import { BrowserTabs } from './Tabs';
 import { BrowserToolbar } from './Toolbar';
+import { EditDialog } from '../../settings/pages/browser/EditDialog';
 
 const IS_MAC = navigator.platform.startsWith('Mac');
 const IMPORT_OFFER_KEY = 'kucedr-browser-import-offer-shown';
@@ -30,6 +32,20 @@ export function BrowserPane({
 	const active = tabs.reduce((latest, tab) => (tab.order > latest.order ? tab : latest));
 	const busy = acting.includes(active.chat);
 	const [error, setError] = useState<string | null>(null);
+	const { t } = useTranslation();
+	// The saved passwords are locked behind the primary password and a login was just picked.
+	const [unlocking, setUnlocking] = useState(false);
+	useEffect(
+		() =>
+			window.browserPane.onPasswordsLocked(() => {
+				void window.browserPane.passwordsStatus().then((status) => {
+					if (status.primary.touch && status.touchIdAvailable)
+						void window.browserPane.passwordsUnlock(null).catch(() => setUnlocking(true));
+					else setUnlocking(true);
+				});
+			}),
+		[]
+	);
 	const [suggesting, setSuggesting] = useState(false);
 	const [importSources, setImportSources] = useState<BrowserSource[] | null>(null);
 	useEffect(() => {
@@ -162,6 +178,16 @@ export function BrowserPane({
 					}
 				/>
 			</div>
+			<EditDialog
+				title={t('settings.browser.passwordsPage.unlockTitle')}
+				description={t('settings.browser.passwordsPage.unlockDescription')}
+				fields={[{ name: 'password', label: t('settings.browser.passwordsPage.primary'), type: 'password' }]}
+				values={unlocking ? {} : null}
+				onClose={() => setUnlocking(false)}
+				onSave={async (values) => {
+					await window.browserPane.passwordsUnlock(values.password ?? '');
+				}}
+			/>
 		</section>
 	);
 }
