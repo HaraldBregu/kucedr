@@ -119,6 +119,7 @@ export default function PrivacyPage(): React.JSX.Element {
 			)}
 			<Lock />
 			<Encryption />
+			<Personal />
 			<Destinations />
 			<Sites />
 			<Storage />
