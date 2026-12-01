@@ -1,7 +1,7 @@
 import type { LlmStreamRequest } from '../models/adapters/llm/llm_types';
 import { find } from './find';
 import { map } from './map';
-import { getPersonal } from './personal';
+import { getMask } from './settings';
 
 // Swaps every sensitive value in the request for a typed placeholder such as [SECRET_1] or
 // [EMAIL_2] and returns the placeholders with their values. Numbers follow the order of first
