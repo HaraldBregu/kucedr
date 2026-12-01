@@ -49,8 +49,5 @@ export function saveAddress(id: string | null, values: BrowserAddressValues): vo
 
 export function deleteAddress(id: string): void {
 	const { file, addresses } = load();
-	save(
-		file,
-		addresses.filter((address) => address.id !== id)
-	);
+	save(file, addresses.filter((address) => address.id !== id));
 }
