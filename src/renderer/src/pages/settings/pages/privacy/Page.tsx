@@ -17,6 +17,7 @@ import {
 } from '../../components';
 import { Encryption } from './Encryption';
 import { Lock } from './Lock';
+import { Personal } from './Personal';
 import { Storage } from './Storage';
 import { Destinations } from './Destinations';
 import { Sites } from './Sites';
