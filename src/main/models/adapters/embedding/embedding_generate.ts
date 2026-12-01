@@ -25,9 +25,8 @@ export async function generateEmbeddings(options: GenerateEmbeddingsOptions): Pr
 	});
 	const inputType = options.inputType ?? 'document';
 	const template = model.metadata?.inputTemplates?.[inputType];
-	const inputs = template
-		? options.texts.map((text) => template.split('{text}').join(text))
-		: options.texts;
+	const texts = options.texts.map(blank);
+	const inputs = template ? texts.map((text) => template.split('{text}').join(text)) : texts;
 	const embeddings: number[][] = [];
 	const batchSize = model.metadata?.inputs?.[protocol.inputField]?.maxItems ?? BATCH_SIZE;
 	let dimensions: number | undefined;
