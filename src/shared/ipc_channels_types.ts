@@ -721,6 +721,8 @@ export interface AppInvokeChannelMap {
 		args: [sites: import('./sites').CommandSites];
 		result: import('./sites').CommandSites;
 	};
+	[AppChannels.getPersonal]: { args: []; result: boolean };
+	[AppChannels.setPersonal]: { args: [enabled: boolean]; result: boolean };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];
 		result: import('./lock').LockState;
