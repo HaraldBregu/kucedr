@@ -1008,7 +1008,6 @@ function PageContent(): ReactElement {
 						detachedControls
 						footerContent={showEmptyConversation ? modelSelect : undefined}
 						className="w-full"
-						singleLine={!showEmptyConversation && voiceMode !== 'dictation'}
 						inputClassName={cn(
 							'rounded-xl px-2',
 							showEmptyConversation && 'min-h-[114px] pt-4'
