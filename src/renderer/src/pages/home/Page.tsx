@@ -737,6 +737,10 @@ function PageContent(): ReactElement {
 
 	const submitPrompt = async (): Promise<void> => {
 		if (agent.isLoading) {
+			if (hasPromptText && attachments.length > 0) {
+				setAttachmentError('Wait for the reply to finish to send files.');
+				return;
+			}
 			await agent.handleSubmit();
 			return;
 		}
