@@ -41,12 +41,13 @@ export function Hidden({ text }: { readonly text: string }): ReactElement | null
 					<ul>
 						{values.map(({ kind, value }) => (
 							<li key={value} className="break-words">
-							{kind === 'SECRET'
-								? t('chat.hidden.kinds.SECRET')
-								: `${t(`chat.hidden.kinds.${kind}`)}: ${value}`}
-						</li>
-					))}
-				</ul>
+								{kind === 'SECRET'
+									? t('chat.hidden.kinds.SECRET')
+									: `${t(`chat.hidden.kinds.${kind}`)}: ${value}`}
+							</li>
+						))}
+					</ul>
+				</div>
 			</TooltipContent>
 		</Tooltip>
 	);
