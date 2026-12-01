@@ -19,7 +19,7 @@ blocking (13.12 without phishing), the pane's shield in background browsing, `.o
 normal DNS, SOCKS4 refused, less fingerprintable Tor tabs, local models kept off Privacy Mode's
 proxy (1.10), restore holding code (21.3), the DNS-rebinding check (21.5) and sandbox egress step
 1 (21.10), most
-of the terminal back end (14.1), workspaces from a picked folder with one workspace per window (10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), and a green test baseline
+of the terminal back end (14.1), workspaces from a picked folder with one workspace per window (10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's terms and, by a switch, personal details hidden from the model (21.14 phases 1 to 4), and a green test baseline
 (22.1); each
 area file says what is left. Each feature
 gets its own detailed plan before any implementation starts.

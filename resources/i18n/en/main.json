@@ -58,6 +58,7 @@
 		"title": "Coder settings",
 		"description": "Defaults for new sessions in every workspace. Existing sessions keep their saved settings.",
 		"harness": "Default harness",
+		"harnessDescription": "The coding agent used for new sessions. It sends your prompts and the files it reads to its provider as they are: keys, personal details and your hidden terms are not hidden from it.",
 		"provider": "Provider",
 		"thinking": "Thinking level",
 		"tools": "Tool access",
@@ -1474,7 +1475,7 @@
 			},
 			"personal": {
 				"title": "Hidden from the model",
-				"description": "Keys and passwords are always replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Text in images, PDFs and audio is still sent.",
+				"description": "Keys and passwords are always replaced with placeholders such as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool actions. Text in images, PDFs and audio is still sent, and coding agents get your prompts and files as they are.",
 				"details": "Hide personal details",
 				"detailsDescription": "Also hide emails, phone numbers with a country code, IBANs, card numbers and tax codes.",
 				"add": "Hide a term",
@@ -2819,6 +2820,11 @@
 			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
 		},
 		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources" },
+		"hidden": {
+			"label": "Hidden from the model",
+			"description": "The model sees placeholders for these values when this chat is sent:",
+			"kinds": { "SECRET": "Key or password", "TERM": "Your term", "EMAIL": "Email", "PHONE": "Phone", "IBAN": "IBAN", "CARD": "Card number", "TAX_ID": "Tax code" }
+		},
 		"toolSelection": {
 			"selecting": "Selecting tools…",
 			"selected": "Selected: {{tools}}"

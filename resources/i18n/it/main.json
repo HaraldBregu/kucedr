@@ -58,6 +58,7 @@
 		"title": "Impostazioni Coder",
 		"description": "Impostazioni predefinite per le nuove sessioni in tutti gli spazi di lavoro. Le sessioni esistenti mantengono le proprie impostazioni salvate.",
 		"harness": "Harness predefinito",
+		"harnessDescription": "L'agente di programmazione usato per le nuove sessioni. Invia al suo fornitore i tuoi prompt e i file che legge così come sono: chiavi, dati personali e i termini che nascondi non gli vengono nascosti.",
 		"provider": "Provider",
 		"thinking": "Livello di ragionamento",
 		"tools": "Accesso agli strumenti",
@@ -1474,7 +1475,7 @@
 			},
 			"personal": {
 				"title": "Nascosto al modello",
-				"description": "Chiavi e password vengono sempre sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato.",
+				"description": "Chiavi e password vengono sempre sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di programmazione ricevono i tuoi prompt e file così come sono.",
 				"details": "Nascondi i dati personali",
 				"detailsDescription": "Nascondi anche email, numeri di telefono con prefisso internazionale, IBAN, numeri di carta e codici fiscali.",
 				"add": "Nascondi un termine",
@@ -2819,6 +2820,11 @@
 			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti" },
+		"hidden": {
+			"label": "Nascosto al modello",
+			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
+			"kinds": { "SECRET": "Chiave o password", "TERM": "Tuo termine", "EMAIL": "Email", "PHONE": "Telefono", "IBAN": "IBAN", "CARD": "Numero di carta", "TAX_ID": "Codice fiscale" }
+		},
 		"toolSelection": {
 			"selecting": "Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"

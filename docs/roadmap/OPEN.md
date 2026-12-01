@@ -12,7 +12,7 @@ decision.
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 20.10 | [Coding interface and module](CODING.md) | All | L |
-| 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | All | L |
+| 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | Phase 5, local-model name detection; coding agents stay unmasked by decision (phase 1, secrets always, phase 2, personal details behind a switch, phase 3, the user's terms and the "Hidden from the model" mark, and phase 4, voice and embeddings, built 2026-12-01) | L |
 | 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
 | 23.21 | [Saved passwords that work](BROWSER.md) | Sign-in forms inside a frame | S–M |
 
