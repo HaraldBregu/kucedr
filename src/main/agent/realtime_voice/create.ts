@@ -12,6 +12,7 @@ import {
 	realtimeVoiceProtocol,
 } from '../../models/adapters/realtime_voice';
 import { getModelId, getOptions, getProviderId } from '../../models/selection';
+import { voice } from '../../mask/voice';
 import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
 import { RealtimeVoiceManager } from './manager';
