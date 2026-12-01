@@ -871,17 +871,29 @@ function PageContent(): ReactElement {
 			ref={composerRef}
 			data-slot="home-composer-shell"
 			onDragOverCapture={(event) => {
-				if (attachmentDisabled || !event.dataTransfer.types.includes(LIBRARY_DRAG_TYPE)) return;
+				const types = event.dataTransfer.types;
+				if (attachmentDisabled || !(types.includes(LIBRARY_DRAG_TYPE) || types.includes('Files'))) return;
 				event.preventDefault();
 				event.stopPropagation();
 				event.dataTransfer.dropEffect = 'copy';
 			}}
+			onPasteCapture={(event) => {
+				// ponytail: rich-text pastes (Word, Excel) also carry an image; text/html keeps those as text
+				if (attachmentDisabled || event.clipboardData.files.length === 0 || event.clipboardData.types.includes('text/html')) return;
+				event.preventDefault();
+				addFiles(Array.from(event.clipboardData.files));
+			}}
 			onDropCapture={(event) => {
-				if (!event.dataTransfer.types.includes(LIBRARY_DRAG_TYPE)) return;
+				const types = event.dataTransfer.types;
+				if (!(types.includes(LIBRARY_DRAG_TYPE) || types.includes('Files'))) return;
 				event.preventDefault();
 				event.stopPropagation();
 				if (attachmentDisabled) return;
 				setAttachmentError(null);
+				if (!types.includes(LIBRARY_DRAG_TYPE)) {
+					addFiles(Array.from(event.dataTransfer.files));
+					return;
+				}
 				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError('Could not attach Library files. Please try again.'));
 			}}
 			className={cn(
