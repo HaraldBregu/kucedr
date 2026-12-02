@@ -195,7 +195,7 @@ pane width remembered (3.32).
 | 12.5 | [Proxy profiles with login](VPN.md) | All | S–M |
 | 12.6 | [HTTPS-only routed tabs](VPN.md) | All | S–M |
 | 13.2 | [Site rules](SHIELD.md) | All | M |
-| 13.3 | [Secret guard](SHIELD.md) | Refuse any value the masking module hid, not only stored keys (extended 2026-12-02) | S |
+| 13.3 | [Secret guard](SHIELD.md) | Refuse any secret the masking module hid, not only stored keys; personal details may leave, marked in the chat (extended 2026-12-02, narrowed to the mission's wording that afternoon) | S |
 | 13.4 | [Command and plugin limits](SHIELD.md) | Plugin scripts, local connector servers, the plugin `network:` permission (commands are built, 21.10) | M |
 | 13.6 | [Browsing hygiene](SHIELD.md) | HTTPS first (left out by decision: the http fallback broke pages on Electron 44) | S |
 | 13.8 | [Network view](SHIELD.md) | All | M |
