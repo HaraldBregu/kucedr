@@ -161,7 +161,10 @@ The user-experience area was chosen to be planned in detail first; see
 - The local-only switch (13.9) comes before Ollama cloud models are refused (15.7).
 - Asynchronous keystore calls (21.16) come before the move to Electron 46 (due 2027-01-05,
   tentative).
-- A run against a real Tor comes before separate circuits (11.5).
+- A run against a real Tor comes before separate circuits (11.5), and decides whether DNS hints
+  need the routed-tab resolver rule (13.20).
+- The Privacy centre's change (1.1) comes before the network view (13.8), which shows the same
+  destinations.
 - Signed builds (6.1) come before a reproducible Linux build (6.6) and a confidential provider
   route (21.18); the network view (13.8) and the clean-install check (22.5) come before an outside
   audit (6.7).
