@@ -207,6 +207,16 @@ From the product mission (2026-12-01), each with its recommendation; none is dec
   first licences sell, with the network claims and the vault in scope (6.7).
 - **Computer use and cases by default.** Added 2026-12-02: keep computer use off, and do not
   offer the evidence bundle check as proof, until their rows in [area 26](FIXES.md) are fixed.
+- **Evidence and cases.** Added the afternoon of 2026-12-02 from the mission: they wait while the
+  three points come first; what is built stays; if firms prepay, the investigation desk returns as
+  a fourth point.
+- **Protections on by default.** Carried from the mission's earlier revision: protections stay on
+  by default, and a case's own permission rules reduce the friction.
+- **The provider plugins out of the app.** Added the afternoon of 2026-12-02, when the uncommitted
+  working tree stopped bundling them. Recommended: keep a local-model path that needs no download,
+  move existing users' providers across before they are sent back to setup, and check catalogue
+  plugins against a signature the app holds, not only a hash the catalogue lists
+  ([area 26](FIXES.md)).
 
 ## Constraints every detailed plan respects
 
