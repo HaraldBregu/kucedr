@@ -197,6 +197,7 @@ export class Main {
 
 	openStart(): void {
 		if (this.start && !this.start.isDestroyed()) {
+			if (process.platform === 'darwin') app.focus({ steal: true });
 			this.start.show();
 			this.start.focus();
 			return;
