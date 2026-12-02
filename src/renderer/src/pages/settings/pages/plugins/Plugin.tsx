@@ -46,6 +46,8 @@ import {
 	SettingsSection,
 	SettingsValue,
 } from '../../components';
+import { SettingsFilter } from '../../components/filter';
+import { useSettingsFilter } from '../../hooks/filter';
 import Confirm from './Confirm';
 import Meta from './Meta';
 import PluginIcon from './PluginIcon';
@@ -145,7 +147,7 @@ export default function PluginPage(): React.JSX.Element {
 			await Promise.all(
 				[...ownedProviders.values()].map(async (provider) =>
 					(await window.provider.listModels(provider.id).catch(() => [])).map(
-						(model): CatalogModel => ({ ...model, type: 'llm', location: 'remote', provider })
+						(model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })
 					)
 				)
 			)
