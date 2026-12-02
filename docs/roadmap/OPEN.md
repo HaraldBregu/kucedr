@@ -84,8 +84,10 @@ outside audit (6.7), built-in Tor (11.4) and a verified confidential provider (2
 
 **Waits, by the mission:** new work on cases and evidence (25), computer use (24), the coding page
 (20), the terminal panel (14.2 onward), integrations (17), more browser import (23), the plugin
-catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3) and more languages
-(7.2). 25.3–25.12, 24.1–24.6, 24.9, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
+catalogue and paid plugins (8), Kucedr Storage (9.1), voice approvals (19.3), more languages
+(7.2), and the consumer features: the bundled games and personal apps, the personal skills, media
+generation as a headline feature and a hosted Kucedr Cloud (added the afternoon of 2026-12-02;
+nothing is removed from the code). 25.3–25.12, 24.1–24.6, 24.9, 10.10 and parts of 23 were built on 2026-12-02 ahead of this
 order; their audit fixes are in area 26.
 
 ## Added 2026-11-27 and 2026-11-28
