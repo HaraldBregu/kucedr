@@ -2,7 +2,8 @@
 
 Part of the [Roadmap](README.md). Status: 12.1, 12.2 and the route indicator of 12.4 built
 2026-11-24 ([Browser routes and shield](../BROWSER_ROUTES.md)); SOCKS4 refused 2026-11-27; the
-per-workspace default of 12.4 built 2026-11-28 (`src/main/workspaces/route.ts`); 12.3 proposal.
+per-workspace default of 12.4 built 2026-11-28 (`src/main/workspaces/route.ts`); 12.3 proposal;
+12.6 added 2026-12-02.
 
 The agent's browser can browse privately, leaving nothing behind, and through a VPN so sites do not
 see the user's network address.
