@@ -41,7 +41,7 @@ check it. The buyers are investigation firms, due-diligence boutiques and AML co
 | 25.9 | Trusted timestamps | An RFC 3161 token per capture or per log head from a timestamp service the user chooses, for example a qualified eIDAS one where Italian practice expects it | 25.1, 25.4; DER encoding of the request (dependency decision) | M |
 | 25.10 | Chronology and memo skill | A bundled skill that drafts a chronology or memo from the case's captures, every sentence linked to one | Bundled skills; 25.6 | S |
 | 25.11 | Screening connector | Connect the firm's own screening account (for example ComplyAdvantage or OpenSanctions) so hits arrive in the case as sources | MCP connectors through plugin manifests; nothing bundled, since OpenSanctions data is CC BY-NC | M |
-| 25.12 | Hostile-link mode | Send a link or file hash to the scanning service the user picked for the case (urlscan, VirusTotal), as a private scan; held downloads are hashed | Held downloads (13.11); connector manifests; FRONTIER.md's demand gate first | S–M |
+| 25.12 | Hostile-link mode | Send a link or file hash to the scanning service the user picked for the case (urlscan, VirusTotal): a private scan on urlscan.io; on VirusTotal a submitted link or queried hash joins its shared dataset, so the app must say so before it sends; held downloads are hashed | Held downloads (13.11); connector manifests; FRONTIER.md's demand gate first | S–M |
 
 ## Built 2026-12-02
 
