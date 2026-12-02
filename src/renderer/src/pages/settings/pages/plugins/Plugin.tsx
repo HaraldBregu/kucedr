@@ -638,7 +638,7 @@ export default function PluginPage(): React.JSX.Element {
 										</div>
 									</SettingsRow>
 								))}
-							</SettingsPanel>
+							</SettingsPanel>}
 						</SettingsSection>
 					))}
 			</div>
