@@ -5,6 +5,7 @@ import { createEmbedTypesAdapter } from './embed_types';
 import { createEmbeddingsAdapter } from './embeddings';
 import { createEmbeddingsInputTypeAdapter } from './embeddings_input_type';
 import { createEmbeddingsTaskAdapter } from './embeddings_task';
+import { createFeatureExtractionAdapter } from './feature_extraction';
 import type { EmbeddingAdapter, EmbeddingProviderSpec } from './embedding_types';
 
 export interface EmbeddingProtocol {
@@ -19,6 +20,7 @@ const PROTOCOLS: Record<string, EmbeddingProtocol> = {
 	'embed-types': { create: createEmbedTypesAdapter, inputField: 'texts' },
 	'embed-text': { create: createEmbedTextAdapter, inputField: 'texts' },
 	'batch-embed-contents': { create: createBatchEmbedContentsAdapter, inputField: 'requests' },
+	huggingface: { create: createFeatureExtractionAdapter, inputField: 'inputs' },
 };
 
 export function embeddingProtocol(model: CatalogModel): EmbeddingProtocol {

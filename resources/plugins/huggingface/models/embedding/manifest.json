@@ -1,0 +1,15 @@
+{
+	"id": "embedding",
+	"name": "Embeddings",
+	"type": "embedding-model",
+	"authentication": "api-key",
+	"url": "https://router.huggingface.co",
+	"location": "remote",
+	"discoveryOnly": true,
+	"discoveryUrl": "https://huggingface.co/api/models?pipeline_tag=feature-extraction&inference_provider=all&sort=trendingScore&limit=1000",
+	"metadata": {
+		"protocol": "huggingface",
+		"documentationUrl": "https://huggingface.co/tasks/feature-extraction",
+		"inputs": {}
+	}
+}

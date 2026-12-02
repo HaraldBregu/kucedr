@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, watch } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
 	normalizeProviderId,
-	type CatalogEntryModel,
 	type CatalogEntryWebSearch,
 	type CatalogService,
 	type CatalogStorage,
@@ -24,9 +23,13 @@ import { resolveMcpEndpoint } from './mcp/endpoint';
 import { pluginProviders } from './plugins/plugins_providers';
 import type { PluginSource } from '../shared/plugin_types';
 
+/** A discovery-only manifest entry: it serves any model its `discoveryUrl` lists. */
+export type DiscoveryModel = CatalogModel & { readonly discoveryUrl?: string };
+
 interface Catalog {
 	readonly providers: readonly PublicProvider[];
 	readonly models: readonly CatalogModel[];
+	readonly discoveries: readonly DiscoveryModel[];
 	readonly vectorDatabases: readonly CatalogService[];
 	readonly webSearches: readonly CatalogWebSearch[];
 	readonly mcps: readonly CatalogService[];
@@ -101,9 +104,25 @@ export function findModel(
 ): CatalogModel | undefined {
 	const normalized = normalizeProviderId(providerId);
 	const id = modelId.trim();
-	return loadModels().find(
+	const model = loadModels().find(
 		(model) => model.provider.id === normalized && model.type === type && model.id === id
 	);
+	if (model || !id || type === 'llm') return model;
+	const discovery = discoveryModel(normalized, type);
+	return discovery && { ...discovery, id, name: id, discovered: true };
+}
+
+/** A provider's discovery-only entry for a capability; any model id it lists runs through it. */
+export function discoveryModel(providerId: string, type: ModelCapability): DiscoveryModel | undefined {
+	const normalized = normalizeProviderId(providerId);
+	return loadCatalog().discoveries.find(
+		(model) => model.provider.id === normalized && model.type === type
+	);
+}
+
+export function discoveryModels(providerId: string): readonly DiscoveryModel[] {
+	const normalized = normalizeProviderId(providerId);
+	return loadCatalog().discoveries.filter((model) => model.provider.id === normalized);
 }
 
 /** One record per provider, derived from the models they serve. */
@@ -124,7 +143,10 @@ export function providerIdsFor(type: ModelCapability): string[] {
 
 export function supportsCapability(providerId: string, type: ModelCapability): boolean {
 	const normalized = normalizeProviderId(providerId);
-	return loadModels().some((model) => model.provider.id === normalized && model.type === type);
+	return (
+		loadModels().some((model) => model.provider.id === normalized && model.type === type) ||
+		discoveryModel(normalized, type) !== undefined
+	);
 }
 
 /** Provider marked `default` for a capability, else the first one declaring it. */
@@ -225,9 +247,12 @@ function toPublicProvider(
 			(service) => service.url?.startsWith('http')
 		)?.url ??
 		'';
-	const discoveryModel = entry.models?.find((model) => model.discoveryOnly && model.metadata?.discoveryInputs);
+	const chatDiscovery = entry.models?.filter(
+		(model) => model.discoveryOnly && model.type === 'large-language-model'
+	);
+	const discoveryModel = chatDiscovery?.find((model) => model.metadata?.discoveryInputs);
 	const discoveryInputs = discoveryModel?.metadata?.discoveryInputs;
-	const discoveryMetadata = entry.models?.find((model) => model.discoveryOnly)?.metadata;
+	const discoveryMetadata = chatDiscovery?.[0]?.metadata;
 	const iconDarkUrl = iconUrl(providerDir, entry.icon_dark_url);
 	const iconLightUrl = iconUrl(providerDir, entry.icon_light_url);
 	return {
@@ -258,6 +283,7 @@ export function providersDir(): string {
 function readCatalog(): Catalog {
 	const providers: PublicProvider[] = [];
 	const models: CatalogModel[] = [];
+	const discoveries: DiscoveryModel[] = [];
 	const vectorDatabases: CatalogService[] = [];
 	const webSearches: CatalogWebSearch[] = [];
 	const mcps: CatalogService[] = [];
@@ -329,12 +355,10 @@ function readCatalog(): Catalog {
 	for (const { entry, providerDir, plugin } of manifests.values()) {
 		const provider = toPublicProvider(entry, providerDir, plugin);
 		if (entry.models?.length || entry.modelsUrl) providers.push(provider);
-		const modelEntries = (entry.models ?? []).flatMap((model): CatalogEntryModel[] => {
-			if (model.discoveryOnly) return [];
+		for (const model of entry.models ?? []) {
 			const type = toModelCapability(model.type);
-			return type ? [{ ...model, type }] : [];
-		});
-		models.push(...modelEntries.map((model) => ({ ...model, provider })));
+			if (type) (model.discoveryOnly ? discoveries : models).push({ ...model, type, provider });
+		}
 		vectorDatabases.push(
 			...(entry.vector_databases ?? []).map((database) => ({
 				...database,
@@ -366,6 +390,7 @@ function readCatalog(): Catalog {
 	return {
 		providers: providers.sort(compareByName),
 		models: models.sort(compareByName),
+		discoveries,
 		vectorDatabases: vectorDatabases.sort(compareByName),
 		webSearches: webSearches.sort(compareByName),
 		mcps: mcps.sort(compareByName),

@@ -43,7 +43,7 @@ export async function loadModels(): Promise<void> {
 			)
 			.map(async (provider) =>
 				(await window.provider.listModels(provider.id).catch(() => [])).map(
-					(model): CatalogModel => ({ ...model, type: 'llm', location: 'remote', provider })
+					(model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })
 				)
 			)
 	);
@@ -129,10 +129,10 @@ export async function liveProviderModels(
 	const provider = providers().find((item) => item.id === providerId);
 	if (!provider?.modelsUrl) return fallback;
 	const models = await window.provider.listModels(providerId).catch(() => []);
-	catalog = mergeModels(catalog, models.map((model): CatalogModel => ({ ...model, type: 'llm', location: 'remote', provider })), (model) =>
+	catalog = mergeModels(catalog, models.map((model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })), (model) =>
 		JSON.stringify([model.provider.id, model.type, model.id])
 	);
-	return mergeModels(fallback, models);
+	return mergeModels(fallback, models.filter((model) => !model.type));
 }
 
 /** Provider marked `default` for a capability, else the first one declaring it. */

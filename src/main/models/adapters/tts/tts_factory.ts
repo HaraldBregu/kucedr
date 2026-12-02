@@ -1,5 +1,6 @@
 import { createBytesSpeechAdapter } from './tts_bytes';
 import { createContentSpeechAdapter } from './tts_content';
+import { createHuggingFaceSpeechAdapter } from './tts_huggingface';
 import { createJobsSpeechAdapter } from './tts_jobs';
 import { createPlainSpeechAdapter } from './tts_plain';
 import { createSpeakSpeechAdapter } from './tts_speak';
@@ -24,6 +25,7 @@ const TTS_PROTOCOLS: Readonly<Record<string, (spec: SpeechProviderSpec) => Speec
 	t2a: createT2aSpeechAdapter,
 	jobs: createJobsSpeechAdapter,
 	'speech-synthesizer': createSynthesizerSpeechAdapter,
+	huggingface: createHuggingFaceSpeechAdapter,
 };
 
 export function buildSpeechAdapter(provider: SpeechProviderSpec, modelName: string): SpeechAdapter {

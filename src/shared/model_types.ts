@@ -142,6 +142,8 @@ export interface ModelFamily {
 
 export interface ProviderModel {
 	readonly discovered?: boolean;
+	/** Discovered models: the capability they serve; chat when absent. */
+	readonly type?: ModelCapability;
 	readonly id: string;
 	readonly name: string;
 	/** Speech-to-text only: transcription APIs this model supports. */

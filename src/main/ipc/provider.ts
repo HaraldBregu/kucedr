@@ -10,7 +10,7 @@ import type { ProviderModel } from '../../shared/model_types';
 import { AppChannels, ProviderStoreChannels } from '../../shared/ipc_channels_definitions';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
-import { loadProviders, loadVectorDatabases } from '../models';
+import { discoveryModels, loadProviders, loadVectorDatabases } from '../models';
 import { loadStorages } from '../models';
 import { getEnabledPluginProviders, setPluginProviderEnabled } from '../providers/providers_store';
 import { deleteProvider, getProvider, listProviders, setProvider } from '../settings_store';
@@ -222,11 +222,34 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		if (!provider?.modelsUrl) throw new Error('This provider has no live model list.');
 		const { modelsUrl, modelUrl } = provider;
 		const { discoveryInputs } = provider;
-		const response = await fetch(modelsUrl, { signal: AbortSignal.timeout(10_000) });
-		if (!response.ok) throw new Error('Could not load models from the provider.');
-		const body = (await response.json()) as { data?: unknown };
-		if (!Array.isArray(body.data)) throw new Error('The provider returned an invalid model list.');
-		return body.data
+		const typed = await Promise.all(
+			discoveryModels(id)
+				.filter((entry) => entry.type !== 'llm' && entry.discoveryUrl)
+				.map(async (entry) =>
+					(await this.fetchModelList(entry.discoveryUrl!).catch(() => [])).flatMap((item): ProviderModel[] => {
+						const modelId = (item as { id?: unknown } | null)?.id;
+						if (typeof modelId !== 'string' || !modelId.trim() || modelId.length > 256) return [];
+						return [
+							{
+								id: modelId,
+								discovered: true,
+								type: entry.type,
+								name: modelId,
+								...(entry.apiTypes ? { apiTypes: entry.apiTypes } : {}),
+								...(entry.metadata
+									? {
+											metadata: {
+												...entry.metadata,
+												documentationUrl: modelUrl?.replace('{id}', modelId) ?? entry.metadata.documentationUrl,
+											},
+										}
+									: {}),
+							},
+						];
+					})
+				)
+		);
+		const chat = (await this.fetchModelList(modelsUrl))
 			.flatMap((entry): ProviderModel[] => {
 				const model = (entry ?? {}) as {
 					id?: unknown;
@@ -261,6 +284,16 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 				];
 			})
 			.sort((left, right) => left.name.localeCompare(right.name));
+		return [...chat, ...typed.flat()];
+	}
+
+	private async fetchModelList(url: string): Promise<unknown[]> {
+		const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+		if (!response.ok) throw new Error('Could not load models from the provider.');
+		const body = (await response.json()) as unknown;
+		const list = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data;
+		if (!Array.isArray(list)) throw new Error('The provider returned an invalid model list.');
+		return list;
 	}
 
 	private kind(value: unknown): SavedCredentialKind {

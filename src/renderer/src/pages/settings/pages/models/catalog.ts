@@ -11,7 +11,7 @@ export async function loadModelCatalog(): Promise<CatalogModel[]> {
 			.filter((provider) => provider.plugin && provider.modelsUrl)
 			.map(async (provider) =>
 				(await window.provider.listModels(provider.id).catch(() => [])).map(
-					(model): CatalogModel => ({ ...model, type: 'llm', location: 'remote', provider })
+					(model): CatalogModel => ({ ...model, type: model.type ?? 'llm', location: 'remote', provider })
 				)
 			)
 	);

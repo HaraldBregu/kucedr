@@ -2,7 +2,7 @@
 	"schemaVersion": 5,
 	"id": "huggingface",
 	"title": "Hugging Face",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"description": "Open models from many inference providers through the Hugging Face router.",
 	"categories": [
 		"LLM"

@@ -54,10 +54,9 @@ function resolveProviderId(providerId: string): string {
 }
 
 function resolveModelId(providerId: string, modelId: string | undefined): string {
-	const models = providerModels(providerId, 'text-to-speech');
-	if (!modelId) return models[0].id;
+	if (!modelId) return providerModels(providerId, 'text-to-speech')[0].id;
 	const normalized = modelId.trim();
-	if (!models.some((model) => model.id === normalized)) {
+	if (!findModel(providerId, 'text-to-speech', normalized)) {
 		throw new SpeechProviderUnsupportedError(
 			`Text-to-speech model is not supported: ${providerId}/${normalized}`
 		);
@@ -75,10 +74,7 @@ function configuredProviderId(): string | undefined {
 function configuredModelId(providerId: string): string | undefined {
 	if (configuredProviderId() !== providerId) return undefined;
 	const modelId = getModelId('voice');
-	return modelId &&
-		providerModels(providerId, 'text-to-speech').some((model) => model.id === modelId)
-		? modelId
-		: undefined;
+	return modelId && findModel(providerId, 'text-to-speech', modelId) ? modelId : undefined;
 }
 
 function resolveProvider(providerId: string, modelId: string): SpeechProviderSpec {

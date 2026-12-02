@@ -105,6 +105,8 @@ export type ProviderModelType =
 export interface ProviderManifestModel extends Omit<CatalogEntryModel, 'type'> {
 	readonly type: ProviderModelType;
 	readonly discoveryOnly?: boolean;
+	/** Discovery-only: endpoint listing this capability's models live, as `{ data: [...] }` or an array. */
+	readonly discoveryUrl?: string;
 	readonly icon_dark_url?: string;
 	readonly icon_light_url?: string;
 }

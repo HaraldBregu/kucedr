@@ -1,10 +1,11 @@
 import OpenAI from 'openai';
-import { loadModels } from '../../../models';
+import { discoveryModels, loadModels, loadProviders } from '../../../models';
 import { getProvider } from '../../../settings_store';
 import type { JSONSchema, Tool } from '../../types';
 import { mcpToolName } from '../mcp/name';
 import { mcpInputParser } from '../mcp/schema';
 import { jsonTool } from '../tool';
+import { huggingFaceTool } from './huggingface';
 
 export function modelTools(): Tool[] {
 	const tools: Tool[] = [];
@@ -45,6 +46,13 @@ export function modelTools(): Tool[] {
 				},
 			}));
 		}
+	}
+	for (const provider of loadProviders()) {
+		if (
+			getProvider(provider.id)?.apiKey.trim() &&
+			discoveryModels(provider.id).some((model) => model.metadata?.protocol === 'huggingface')
+		)
+			tools.push(huggingFaceTool(provider));
 	}
 	return tools;
 }

@@ -9,6 +9,7 @@ import { createTranscriptionsSttAdapter } from './stt_transcriptions';
 import { createGenerationSttAdapter } from './stt_generation';
 import { createDuplexSttAdapter } from './stt_duplex';
 import { createSessionSttAdapter } from './stt_session';
+import { createHuggingFaceSttAdapter } from './stt_huggingface';
 import { createPlainSttAdapter } from './stt_plain';
 import { SttProviderUnsupportedError } from './stt_errors';
 import type { SttAdapter, SttProviderSpec } from './stt_types';
@@ -28,6 +29,7 @@ const STT_PROTOCOLS: Readonly<Record<string, (spec: SttProviderSpec) => SttAdapt
 	'paas-transcriptions': createPaasSttAdapter,
 	'multimodal-generation': createGenerationSttAdapter,
 	'duplex-asr': createDuplexSttAdapter,
+	huggingface: createHuggingFaceSttAdapter,
 };
 
 export function buildSttAdapter(provider: SttProviderSpec, modelName: string): SttAdapter {
