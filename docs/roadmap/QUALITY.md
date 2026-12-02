@@ -1,6 +1,6 @@
 # 22. Quality: tests, CI and docs accuracy
 
-Part of the [Roadmap](README.md). Status: 22.1 done 2026-11-25; 22.2–22.4 open.
+Part of the [Roadmap](README.md). Status: 22.1 done 2026-11-25; 22.2–22.4 open; 22.5 added 2026-12-02.
 
 Not user-facing features, but what keeps the features above from regressing.
 
@@ -30,9 +30,13 @@ Not user-facing features, but what keeps the features above from regressing.
 ## What exists today
 
 - CI (`.github/workflows/pipeline.yml`) runs audit, typecheck, lint, unit tests and the build. The
-  full end-to-end suite (17 specs) runs on Ubuntu only; macOS and Windows run only
+  full end-to-end suite (15 specs) runs on Ubuntu only; macOS and Windows run only
   `plugin-links.spec.ts`. Packaging runs on all three for main and tags, and only checks that the
-  installers exist (checked 2026-11-28).
+  installers exist (checked 2026-11-28). Found 2026-12-02: the pipeline runs only for `main`, which
+  is about 10,000 commits behind `dev`, and its first step, `npm run quality:check`, stops at
+  `npm audit` of two folders that no longer exist (`resources/plugins/kucedr/mcp/gmail-smtp` and
+  `resources/plugins/kucedr/mcp/resend`, `package.json`), so the typecheck, lint, tests and
+  end-to-end step never run ([Fixes from the code audit](FIXES.md#reliability-and-correctness)).
 - `tests/integration` is empty.
 - A coverage threshold is set in `jest.config.cjs`, but CI never runs the coverage job.
 - Every test suite loads and passes locally (see 22.1 progress above). Whether CI is currently
@@ -40,6 +44,7 @@ Not user-facing features, but what keeps the features above from regressing.
 - There is no accessibility check ([Accessibility](ACCESSIBILITY.md), 4.5). The performance
   check ([Performance](PERFORMANCE.md), 2.7) runs by hand before a release, not in CI, and the
   terminal smoke test is not in CI ([Terminal](TERMINAL.md), 14.7).
+- No check shows what a fresh install sends over the network (22.5).
 
 ## Features
 
@@ -48,7 +53,8 @@ Not user-facing features, but what keeps the features above from regressing.
 | 22.1 | Green baseline | Every test suite loads and passes, or is removed with its dead code | The existing suites | M |
 | 22.2 | Coverage in CI | The coverage threshold is enforced on every change | `jest.config.cjs` | S |
 | 22.3 | Real-app checks | A small set of end-to-end runs through the built app: first run, a chat with tools, a long chat, settings | The existing end-to-end specs | M |
-| 22.4 | Docs match the app | The stale statements below are corrected, and each feature doc names its status | [Documentation index](../README.md). Stale statements corrected 2026-11-28 (listed below); each feature doc naming its status is left | S |
+| 22.4 | Docs match the app | The stale statements below are corrected, and each feature doc names its status | [Documentation index](../README.md). Stale statements corrected 2026-11-28 (listed below); each feature doc naming its status is left. The roadmap's own stale statements found 2026-12-02 were corrected the same day; the rest are listed below | S |
+| 22.5 | Clean-install network check | Each release ships with a published capture of what a fresh install sends: idle, through setup and through one chat with a local model, on macOS, Windows and Linux; a host not on the list fails the release | Added 2026-12-02 from the product mission's privacy point. Nothing does this today; every packaged build carries an update configuration, since electron-builder writes `app-update.yml` whenever a publish target is set. After [Reliability](RELIABILITY.md) 5.5, [Privacy](PRIVACY.md) 1.15 and the 3.30 change ([Experience](EXPERIENCE.md)), so that the capture is short. The website's "No account. No telemetry." and "connects only when you ask" wait for it | S–M |
 
 ## Documentation known to be out of date
 
@@ -65,7 +71,91 @@ Still open:
 - [FEATURES.md](../FEATURES.md): the provider count _(not found when checked; may already be gone)_.
 - Each feature doc naming its status (built, partial, planned).
 
+Found 2026-12-02 by a code audit of `dev` at `5ac9e275c5`, not corrected yet. Each line gives the
+place, what is wrong, and the corrected text.
+
+- [SECURITY.md](../../SECURITY.md):52 puts search keys in `providers/settings.json`. Write "Model and
+  database API keys: encrypted with `safeStorage` per key in `~/.kucedr/providers/settings.json`",
+  and add a row "Search keys and keys entered on a plugin page: encrypted with `safeStorage` per
+  field in `~/.kucedr/plugins/settings.json`; saving one requires secure storage".
+- [SECURITY.md](../../SECURITY.md):61 calls conversations and memory "not an encrypted vault". Write
+  "Workspace files, pasted attachments, the knowledge index, the Library and logs are plain local
+  data. Conversations, memory, health notes, profiles and browser history are sealed with AES-256-GCM
+  under a key kept in the system keystore while Settings → Privacy → Encrypt data on this device is
+  on, the default for new installs since 2026-11-27; installs that had chats before then stay plain
+  until it is turned on."
+- [SECURITY.md](../../SECURITY.md):71-72 and [FEATURES.md](../FEATURES.md):227 say Ask is denied in
+  runs with no window. Scheduled tasks turn a connector tool's Ask into allow
+  (`src/main/agent/agent_profiles.ts:296-299`, [Security](SECURITY.md), 21.13); say so, until the
+  code changes.
+- [README](../../README.md):62-66 and :104-105 list channel tokens and version-history sync as
+  working, and put search keys in provider settings. Write "MCP secrets and account sessions use
+  encrypted device storage when available, with memory-only fallback for those secrets", "Backup
+  uploads selected folder data to configured storage" and "Version history sync is designed but not
+  wired into the app yet".
+- [CLOUD.md](../CLOUD.md):38-39 says provider keys are "stored as entered"; :15-19 and
+  [SUPABASE.md](../SUPABASE.md):3-5 and :107-112 present cloud chat records and version sync as
+  live. Keys are encrypted with `safeStorage`; sync is designed, not wired in, and no window calls
+  the cloud records.
+- [FEATURES.md](../FEATURES.md):520-521 and :541 say provider keys are visible in Settings and
+  readable by the window; [CLOUD.md](../CLOUD.md):63-64 and [ARCHITECTURE.md](../ARCHITECTURE.md):79-80
+  put search keys in provider settings. Write "Model and database provider keys are encrypted with
+  secure device storage in the local provider settings file, and search keys and keys entered on a
+  plugin page in `plugins/settings.json`; Settings shows only whether a key is saved" and "Provider
+  secrets stay in the main process; the provider preload API returns only whether a key is saved".
+- [FEATURES.md](../FEATURES.md):146, :148, :161 and :231 give a 20-turn limit, one retry, a visible
+  Chrome profile for background browsing and `readOnlyHint` tools that never ask. Write "the run's
+  32 model calls are used up"; "a failed call is retried up to twice by the app before any output
+  shows, on top of each SDK client's own 2 retries"; "background runs use a headless Chrome with a
+  temporary profile"; "a server's `readOnlyHint` does not skip approval".
+- [FEATURES.md](../FEATURES.md):501, [Memory](MEMORY.md) 18.3 and the [README](README.md) say every
+  workspace has its own memory, knowledge and Library. Only a sealed case does
+  ([Workspaces](WORKSPACES.md), 10.10); memory, knowledge and the Library are shared otherwise.
+- [PROMPT_CACHE.md](../PROMPT_CACHE.md):195 says loaded skill text goes after the history. Write
+  "Mode state, finalization and synthesis notes are added as internal messages after the history.
+  Loaded skill instructions are not: they are rebuilt for every call and sent as one internal
+  message in front of the history, so loading a skill changes the cached prefix from the first
+  message on" ([Performance](PERFORMANCE.md), 2.16).
+- [PARALLEL_TOOLS.md](../PARALLEL_TOOLS.md):8-9 and :29 advise against parallel tools on a figure of
+  9% of tool turns with several calls. Add that round 5 of [AGENT_TURN.md](../AGENT_TURN.md) found
+  32 of 106 tool turns (30%) with two to six calls (2026-11-18), so the saving is a floor
+  ([Performance](PERFORMANCE.md), 2.15).
+- [BROWSER_ROUTES.md](../BROWSER_ROUTES.md):15 says all direct tabs share `persist:agent-browser`.
+  Write "`persist:agent-browser` for the default workspace, `persist:agent-browser-<id>` for each
+  other workspace, shared by that workspace's direct tabs". :34 lists search-engine keys among the
+  keys the guard checks; only search keys saved by older builds are.
+- [DEVELOPMENT.md](../DEVELOPMENT.md):289-290 says `publish` is null; `electron-builder.json` sets a
+  GitHub publish target, so every packaged build checks GitHub for updates.
+- [ARCHITECTURE.md](../ARCHITECTURE.md):12, :21 and :27 mention channel services that no longer
+  exist.
+- In-app texts (`resources/i18n/en/main.json` and `it/main.json`, same keys):
+  - :1487, the encryption switch, says attachments are encrypted and exports are readable. Write
+    "Chats, coding sessions, memory, health notes, your profile and browser history, bookmarks and
+    tabs are encrypted with a key kept in the system keychain. Pasted and dropped attachments, the
+    knowledge index, the Library and logs are not. Exports open most files, but each chat's run
+    record and the scheduled task prompts stay encrypted in them. If the keychain entry is lost,
+    this data cannot be recovered."
+  - :1494, "Hidden from the model", says keys and passwords are "always replaced". Write "Keys
+    saved in Settings → Providers, connector tokens, private keys, common key formats and passwords
+    written after a word such as password that contain a digit are replaced with placeholders such
+    as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool
+    actions. Other keys and passwords are sent as written. Text in images, PDFs and audio is still
+    sent, and coding agents get your prompts and files as they are."
+  - :1427 says commands "can never reach this computer, your local network or cloud metadata".
+    Write "Sandboxed commands the assistant runs cannot reach this computer, your local network or
+    cloud metadata. A command you approve to run outside the sandbox can."
+  - :2670, the full export, names sessions, memory and the knowledge index only. Write "Save
+    assistant sessions, persistent memory, the local knowledge index, app settings and saved
+    provider entries in one file. Provider keys stay encrypted and the encryption key is left out;
+    with encryption on, each chat's run record and the scheduled task prompts stay encrypted.
+    Remote knowledge data is not included."
+  - Further texts that promise more than the code does (a "private" VirusTotal scan, an "intact"
+    evidence bundle, the sealed-case promise) are rows in
+    [Fixes from the code audit](FIXES.md), since the code or the text has to change with them.
+
 ## Open decisions
 
 - **22.1 first.** New checks are worth little on top of suites that do not load.
 - Tests are added only when asked for; this area records where they are missing.
+- **22.5 before the website changes.** Recommended (mission): no claim about connections or
+  telemetry on the website before a signed release ships with its published clean-install check.
