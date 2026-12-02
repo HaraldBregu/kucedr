@@ -35,6 +35,25 @@ editing what the agent remembers.
 Plugin credentials saved as plaintext by older builds are hidden from Settings. Replacing one
 seals it with the OS keychain, and resetting it clears it from the plugin store.
 
+## Targets
+
+The product mission's privacy targets (2026-12-01), added here the afternoon of 2026-12-02. Each is
+one statement that a capture or a test can prove or disprove; "Kucedr's processes" means the app
+and the programs it starts. The status is that of `a7d2939847` and the working tree on 2026-12-02.
+
+| Target | Status | How to check | Done when | Items |
+| --- | --- | --- | --- | --- |
+| T1. A fresh install with default settings opens no connection off the machine until the user acts | Not met: the update check to GitHub with an install ID; `kucedr.github.io` as soon as setup opens; at HEAD the openrouter.ai and api.iteracompute.com model lists at launch. The uncommitted move of the provider plugins to the catalogue drops those lists, but setup then cannot finish without the catalogue and a download from `github.com` | A clean VM per OS, with a per-process capture through first launch, 30 minutes idle and setup with a local model | Zero remote connections on macOS, Windows and Linux, published with the release | 5.5, 1.15, 22.5 |
+| T2. No request carries an identifier that survives a restart, unless the user signed in | Not met: `x-user-staging-id` on every update check; the chat's id as the cache key to OpenAI, OpenRouter and xAI | Two clean launches through a logging proxy, comparing headers and bodies | No value repeats, apart from account tokens | 5.5, 2.18 |
+| T3. Every destination the app's own code can contact is listed in Settings → Privacy before its first use | Not met (1.1) | The list of connections against the page, plus a test that fails when a new outbound call has no entry | The two match | 1.1 |
+| T4. Every connection the app opens appears in the network view, with its feature and destination | No view | A capture and the view side by side on a scripted run | Every connection from the app's own clients is shown; programs Kucedr starts are named "not observed" until 13.4 | 13.8 |
+| T5. With a local model and Local only on, nothing leaves the machine | Not met: no Local only; the memory rewrite can use a hosted model; Ollama's cloud models look local | A capture during a scripted chat that uses tools and the browser | Loopback only, and remote features refuse with a message | 13.9, 2.19, 15.7 |
+| T6. In Privacy Mode, every connection from Kucedr's processes goes to the local proxy or is refused | Partly: checked 2026-11-27 against a logging SOCKS5 server, without a system capture; the computer-use driver is neither routed nor paused | A packet capture plus the proxy's log | Only loopback connections, and no DNS query from Kucedr | 1.10 |
+| T7. A page in a Tor or proxy tab causes no DNS query and no packet outside its route | Not checked: a fake proxy only; `dns-prefetch` untested in routed tabs | Gate 4: a real Tor and a real proxy, with a net log and a capture, on a page that uses `dns-prefetch`, WebRTC and redirects | No leak on macOS or Windows | 13.20 |
+| T8. Nothing the agent saw in a Tor or proxy tab is fetched over another route without a click | Not met: link previews, page fetch and search go direct; background runs ignore the workspace's route | A scripted run that reads a page in a Tor tab, with a capture | No direct request to a host seen only in that tab | 3.30, 13.19 |
+| T9. No page can read "Kucedr" or "Electron" from the browser | Not met: worker user agents and the agent cursor's element id | A probe page with a service worker, plus a DOM scan, on every route | Neither word in any user agent, header or element id | 13.16 |
+| T10. Programs Kucedr starts get the common telemetry opt-outs | Partly: only the computer-use driver | Their environment and arguments, and a capture of a Coder run | Opt-outs set, and no analytics or Sentry host in the capture | 13.18 |
+
 ## Privacy centre (1.1)
 
 Settings → Privacy shows configured recipients for chat, web search, knowledge embeddings and
