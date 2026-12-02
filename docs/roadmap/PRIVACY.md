@@ -3,24 +3,30 @@
 Part of the [Roadmap](README.md). Status: 1.1 built 2026-11-28 (recipient view lists plugin traffic and chat retention); 1.2 built 2026-11-23, the first
 release of 1.10 built 2026-11-24 (local models kept off the proxy and outbound paths audited
 2026-11-27), 1.4 implemented, 1.7 built 2026-11-26, the backup
-portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27.
+portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27. On 2026-12-02 1.15–1.17
+were added and 1.1, 1.3 and 1.5 got the work left in them, from the product mission (privacy and
+cryptography are two of its three points; see [Open items](OPEN.md#the-three-pillars-added-2026-12-02))
+and a code audit of `dev` at `5ac9e275c5`.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Built. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view lists media and voice model providers, remote tool server hosts, and per-plugin declared network hosts (`src/main/plugins/plugins_traffic.ts`, surfaced through `plugins:traffic`): every host an enabled, error-free plugin declares in its provider manifest (model urls, baseUrl, modelsUrl, mcp servers, vector databases, web searches, storage endpoint) and in remote app entries. Docs and dashboard addresses (`apiKeyUrl`, `modelUrl`, icons) are left out. The combined export adds the `settings/` and `providers/` trees (provider credentials stay sealed on disk and the stored vault key is excluded), 2026-11-28 (`src/main/data/data_archive.ts`, `data_controller.ts`). Built 2026-11-28 | M |
+| 1.1 | Privacy centre | One Settings page: what is stored and how much, what leaves the machine and to whom, delete all chats, export everything, retention periods for chats and logs | Built. Chat retention built 2026-11-28 (`src/main/retention`): Never, 7, 30, 90 or 365 days, checked at startup and every hour, pinned and running chats kept, active workspace only. The recipient view lists media and voice model providers, remote tool server hosts, and per-plugin declared network hosts (`src/main/plugins/plugins_traffic.ts`, surfaced through `plugins:traffic`): every host an enabled, error-free plugin declares in its provider manifest (model urls, baseUrl, modelsUrl, mcp servers, vector databases, web searches, storage endpoint). App entries are local `.html` files and declare no host; an app's own window has no content policy, so hosts it contacts are not listed. Docs and dashboard addresses (`apiKeyUrl`, `modelUrl`, icons) are left out. The combined export adds the `settings/` and `providers/` trees (provider credentials stay sealed on disk and the stored vault key is excluded), 2026-11-28 (`src/main/data/data_archive.ts`, `data_controller.ts`). Built 2026-11-28. Left, added 2026-12-02: the app's own connections (update checks, model lists, the plugin catalogue, the account service, link previews, page fetch), the memory, health-check and task models, and a case's timestamp, screening and scanning services are not on the list (`src/renderer/src/pages/settings/pages/privacy/Destinations.tsx:20-128`); 5.5, 1.15 and the 3.30 change come first, so that the list is short and true. The audit also found that the startup and hourly retention sweeps never run ([Fixes from the code audit](FIXES.md#privacy)) | M |
 | 1.2 | Sealed credentials | Every key (model, database, search) protected by the OS keychain and never sent to the app window; Settings shows only whether a key is saved, with replace and remove | Done 2026-11-23: model, database and search keys are sealed on disk (`src/main/providers/seal.ts`), like S3 and connector tokens (`src/main/shared/safe_storage.ts`, `src/main/mcp/mcp_record_seal.ts`). Settings never showed keys on screen, but the provider and search list queries returned the plain key to the renderer; they now return `saved` only (`src/main/providers/saved.ts`), and the custom model list reads the key in main. `plugins:get-settings` returns configured field names only. Plugin Settings can replace or reset one credential at a time, and integrations decrypt saved credentials in the main process | S |
-| 1.3 | Encrypted data at rest | A switch that encrypts chats, memory, attachments and health notes on disk with a key held in the OS keychain; export still produces readable files | Partially implemented: sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and health notes use the vault, on by default for new installs. Audited 2026-11-28; sealed since then: Coder session records and transcripts, the user, soul and identity profiles, browser history, bookmarks and tabs, the password store (`passwords.json`, sealed 2026-11-30 and upgraded when first read), and scheduled task prompts (`settings/tasks.json` via the store's serializer, `src/main/agent/agent_profile_tasks_storage.ts`, rewritten on every vault change through `registerVaultHook`). See [Plain files left](#plain-files-left-13) | L |
+| 1.3 | Encrypted data at rest | A switch that encrypts chats, memory, attachments and health notes on disk with a key held in the OS keychain; export still produces readable files | Partially implemented: sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and health notes use the vault, on by default for new installs. Audited 2026-11-28; sealed since then: Coder session records and transcripts, the user, soul and identity profiles, browser history, bookmarks and tabs, the password store (`passwords.json`, sealed 2026-11-30 and upgraded when first read), and scheduled task prompts (`settings/tasks.json` via the store's serializer, `src/main/agent/agent_profile_tasks_storage.ts`, rewritten on every vault change through `registerVaultHook`). Left, from the 2026-12-02 audit: the vault on for installs that already had chats, with a notice and a way back (`src/main/vault/fresh.ts:9-13` skips any install with a sessions folder); pasted attachments and `settings/picked-files.json` sealed, converted and removed with their chat; `browser/addresses.json` and a sealed case's memory and case log added to `convertVault`; health-check replies kept out of the logs; a notice when no keystore exists; exports that open each chat's run record and the task prompts; then the knowledge index under a database cipher (M). See [Plain files left](#plain-files-left-13) | L |
 | 1.4 | App lock | Touch ID, Windows Hello or a passphrase to open the app or after idle | Implemented: passphrase, optional Touch ID on macOS, Windows Hello on Windows (built 2026-11-28 via the WinRT UserConsentVerifier through PowerShell, `src/main/lock/hello.ts`; availability is checked at start and on the Settings page; the bridge was rewritten 2026-11-30 because the first version could never report a result, and it has not been run on Windows), idle and system-lock handling | S–M |
-| 1.5 | Encrypted backup | Backups encrypted with a passphrase before upload, so the bucket owner cannot read them | Built 2026-11-25 ([Backup encryption](../BACKUP.md#encryption)): an optional backup passphrase on the storage form; every file is AES-256-GCM encrypted with a scrypt key before upload, the object key is authenticated, and a wrong passphrase or changed object stops the restore. Checked 2026-11-28 against a local S3 server; the same day, line-sealed vault files (`run.jsonl`, Coder transcripts) were made portable too. Not hidden: file names and sizes; no version history | M |
+| 1.5 | Encrypted backup | Backups encrypted with a passphrase before upload, so the bucket owner cannot read them | Built 2026-11-25 ([Backup encryption](../BACKUP.md#encryption)): an optional backup passphrase on the storage form; every file is AES-256-GCM encrypted with a scrypt key before upload, the object key is authenticated, and a wrong passphrase or changed object stops the restore. Checked 2026-11-28 against a local S3 server; the same day, line-sealed vault files (`run.jsonl`, Coder transcripts) were made portable too. Not hidden: file names and sizes; no version history. Left, added 2026-12-02: a passphrase required for new backups, and the raw vault key sent only to the bundled backup script; today `src/main/backup/fork.ts:35-56` sends it to whichever storage script is selected, even with the vault off. Restore gaps found the same day are in [Fixes from the code audit](FIXES.md#cryptography) | M |
 | 1.6 | Private chat | A chat that is never written to disk and never feeds memory | Session persistence in `src/main/agent/session`; a memory toggle already exists | M |
 | 1.7 | Storage management | Built 2026-11-26. Settings → Privacy shows total and per-folder storage use, provides access to confirmed session, memory and knowledge cleanup, and reports automatic log retention. On macOS and Linux, the app data root is owner-only from startup. | `src/main/data/storage_usage.ts`, `src/main/shared/restrict_user_data.ts`, and existing data purge and log-retention flows | S |
 | 1.8 | Account and cloud data deletion | Delete the account and everything held on the server from inside the app | Sign-out only today; needs a server function | M |
 | 1.9 | Encrypted sync across devices | Chats and settings on a second device, readable only by the user | Sync code exists but is not wired in ([Cloud file synchronization design](../STORAGE_SYNC.md)); after 1.5 | L |
 | 1.10 | App-wide Privacy Mode | Route supported external connections through a local SOCKS5 proxy and pause unsupported network features. Settings → Privacy shows the active state. Local models on loopback stay direct. | [Browser proxy](VPN.md), with Electron session and Node transport policies. Outbound paths audited 2026-11-27; known gaps listed under [App-wide Privacy Mode](#app-wide-privacy-mode) | L |
-| 1.11 | Lost app lock passphrase | The lock dialog says how to get back in without Touch ID: quit, delete `settings/lock.json`, restart; chats are untouched because the lock encrypts nothing | `src/main/lock/state.ts` treats a missing file as lock off; dialog text in `settings.privacy.lock.dialogDescription` | S |
+| 1.11 | Lost app lock passphrase | The lock dialog says how to get back in without Touch ID: quit, delete `settings/lock.json`, restart; chats are untouched because the lock encrypts nothing | `src/main/lock/state.ts` treats a missing file as lock off; dialog text in `settings.privacy.lock.dialogDescription`. Not built (checked 2026-12-02): the lock screen says only "Enter your passphrase to continue." and the dialog that the passphrase is needed to open Kucedr | S |
 | 1.12 | Backup without passphrase warning | Built. Settings → Cloud and the storage configuration show a warning when data encryption is on and the provider has no saved backup passphrase. It explains how to make future backups of vault-encrypted files portable. | [Backup encryption](../BACKUP.md#encryption) | S |
 | 1.13 | Screen lock with a password | Built 2026-11-27. File → Lock Now (⌘⇧L, Ctrl+Shift+L elsewhere) locks the app on demand, alongside the existing Settings → Privacy button; the item is disabled while the app lock is off. Locking ends Voice, hides app windows and hides browser pages from main, and every app window shows the passphrase screen | App lock (1.4) in `src/main/lock`; menu item in `src/main/menu.ts`, shortcut in `SHORTCUTS` (`src/shared/app_types.ts`), lock handling in `src/main/runtime.ts` | S |
-| 1.14 | Protection levels for personal data | Personal data is sorted into levels, from the least to the most important, and each level gets stronger protection than the one below, on disk and on the way to the model. Proposed levels: **1 everyday** (preferences, chat titles, interface state): the vault as today; **2 personal** (chats, memory, attachments, contact details, browsing history): the vault, and hidden from the model when the user switches that on; **3 confidential** (health notes, financial and identity numbers, case files): its own key that opens only after the app lock, always hidden from the model, left out of unencrypted backup; **4 secrets** (passwords, keys, tokens, card numbers): encrypted one by one, opened only at the moment of use, never shown to the model or the app window. Settings → Privacy shows what sits at each level. Added 2026-11-28 | The vault (1.3), sealed credentials (1.2), the password store's per-entry encryption ([Browser](BROWSER.md), 23.13), app lock (1.4), encrypted backup (1.5); the model side is [Security](SECURITY.md), 21.14. Level 4 is mostly in place; levels 1 to 3 share one vault key today | L |
+| 1.14 | Protection levels for personal data | Personal data is sorted into levels, from the least to the most important, and each level gets stronger protection than the one below, on disk and on the way to the model. Proposed levels: **1 everyday** (preferences, chat titles, interface state): the vault as today; **2 personal** (chats, memory, attachments, contact details, browsing history): the vault, and hidden from the model when the user switches that on; **3 confidential** (health notes, financial and identity numbers, case files): its own key that opens only after the app lock, always hidden from the model, left out of unencrypted backup; **4 secrets** (passwords, keys, tokens, card numbers): encrypted one by one, opened only at the moment of use, never shown to the model or the app window. Settings → Privacy shows what sits at each level. Added 2026-11-28 | The vault (1.3), sealed credentials (1.2), the password store's per-entry encryption ([Browser](BROWSER.md), 23.13), app lock (1.4), encrypted backup (1.5); the model side is [Security](SECURITY.md), 21.14. Level 4 is in place for stored keys and saved passwords; card numbers are hidden from the model only while "Hide personal details" is on (off by default), and passwords typed in a chat only when they follow a word such as password and contain a digit. Levels 1 to 3 share one vault key today; level 3 (a key opened only by the lock passphrase, and `settings/lock.json` left out of exports) is in step 3 of the [order of work](OPEN.md#the-three-pillars-added-2026-12-02) | L |
+| 1.15 | Quiet start | A fresh install contacts nothing until the user acts: model lists only for providers the user set up, with a back-off after a failure; the plugin catalogue only after "Browse plugins"; MCP tool lists when a server is used; memory only after a chat turn; the account refreshed only for an account action | Added 2026-12-02. Today a clean install fetches the openrouter.ai and api.iteracompute.com model lists at launch, again at every launch while the fetch fails, and once per window on every change to the models (`src/renderer/src/Main.tsx:27-28`, `src/renderer/src/lib/providers.ts:35-49`); setup's last step opens on its Plugins tab, which fetches kucedr.github.io (`src/renderer/src/pages/start/components/SetupExtrasStep.tsx:11`, `SetupPluginsStep.tsx:36-37`), and so does the Settings breadcrumb; at launch every enabled MCP server with no saved tool list is contacted, and stdio programs are started (`src/main/bootstrap.ts:54`); memory runs at launch and on wake (`src/main/memory/service.ts:114-121`, `src/main/runtime.ts:272-277`); a signed-in account refreshes on a timer (`src/main/cloud/supabase/client.ts:8`). v1.2.0, signed out, contacts none of these hosts | S |
+| 1.16 | Providers asked to keep less | `store: false` on every OpenAI Responses request; OpenRouter's `data_collection: "deny"` or `zdr` as a choice in Settings → Privacy; each recipient's retention shown in the recipient view | Added 2026-12-02. Today no request sets `store`, so OpenAI keeps Responses for 30 days by default, and no `zdr` or `data_collection` exists in `src` or `resources/plugins` (`src/main/models/adapters/llm/llm_model.ts:289-302`, `responses.ts:27-42`). Requests already ask for `reasoning.encrypted_content` and never set `previous_response_id`; check that resent reasoning items still work with `store: false` | S |
+| 1.17 | Search services that keep less | Mojeek and SearXNG search plugins; "private" removed from the Brave plugin's text; each search service's retention shown with 1.16 | Added 2026-12-02. Today search goes to Brave or Tavily (`src/main/search/search_web.ts:21-45`). The Brave plugin says "private, independent web results" (`resources/plugins/brave/manifest.json:6`), while Brave's Search API keeps query logs for up to 90 days (policy of 2026-11-03), and every query names the key's account on every route | S–M |
 
 Related areas: the [Network shield](SHIELD.md) supplies the "what leaves the machine" view for
 1.1 and guards stored keys on the way out; [Memory and knowledge](MEMORY.md) covers seeing and
@@ -35,36 +41,56 @@ Settings → Privacy shows configured recipients for chat, web search, knowledge
 storage, plus configured cloud backup. It also reports total and per-area storage use, automatic
 log cleanup, and session, memory and knowledge controls. It can export sessions, persistent memory
 and the local knowledge index together as a readable JSON archive; remote knowledge data is
-excluded. Per-scope export and purge remain available. The combined export does not include
-provider settings or other app configuration. Since 2026-11-28 the recipients also include media
+excluded. Per-scope export and purge remain available. The combined export also includes the
+`settings/` and `providers/` trees (below). Since 2026-11-28 the recipients also include media
 and voice model providers and remote tool server hosts, chats can be deleted after a chosen
 period, and each installed plugin lists the network hosts it declares in its manifests
 (`plugins:traffic`, `src/main/plugins/plugins_traffic.ts`). A plugin that declares none is left out.
 Hosts come from the plugin's provider manifest (model `url`s, `baseUrl`, `modelsUrl`, `mcp_servers`,
-`vector_databases`, `web_search`, the storage endpoint) and from remote `apps` entries; the
-`apiKeyUrl`, `modelUrl` and icon addresses (documentation and artwork, not data egress) are not
-listed. Only plugins that are enabled and load without error are shown.
+`vector_databases`, `web_search`, the storage endpoint). App entries are local `.html` files, and an
+app's window has no content policy, so what an app contacts is not listed. The `apiKeyUrl`,
+`modelUrl` and icon addresses (documentation and artwork, not data egress) are not listed. Only
+plugins that are enabled and load without error are shown.
 
 The combined export now includes the `settings/` tree (app configuration, scheduled tasks,
 workspaces, permissions) and the `providers/` tree (provider credential state; keys are sealed on
 disk, never plaintext) under matching prefixes. The stored vault key (`settings/vault.json`) is
-left out, so an export never carries key material.
+left out, so an export never carries key material. It does carry `settings/lock.json` (the app
+lock's salt and hash) and the terms hidden from the model in clear, and each chat's run record and
+the task prompts stay sealed in it, because the export opens only whole-file seals (checked
+2026-12-02; see [Fixes from the code audit](FIXES.md#privacy)).
 
 ## Plain files left (1.3)
 
-Audited from the code 2026-11-28. Scheduled task prompts (`settings/tasks.json`) were sealed
-2026-11-28: the store writes plain JSON while the vault is off and a marker+base64 vault seal while
-it is on, so legacy files keep working and the file is rewritten on every vault change. With
-encryption on, these still hold personal data as plain files:
+Audited from the code 2026-11-28 and again 2026-12-02. Scheduled task prompts
+(`settings/tasks.json`) were sealed 2026-11-28: the store writes plain JSON while the vault is off
+and a marker+base64 vault seal while it is on, so legacy files keep working and the file is
+rewritten on every vault change. With encryption on, these still hold personal data as plain files:
 
+- Pasted and dropped attachments (`attachments/<uuid>/<name>`), written the moment they are added,
+  sent or not, and never removed, and the list of the last 1,000 paths the user picked or dropped
+  (`settings/picked-files.json`) (`src/main/attachments/save.ts:6-11`, `pick.ts:8-17`).
 - The knowledge index (`rag/vectors.sqlite`, `rag/index*.json`): extracted text and file paths. A
   SQLite file needs database-level encryption; sealing the text column would break full-text search.
-- The coding harness home (`coder/<runtime>/`): written by the outside coding program, not by Kucedr.
+  Text removed by a purge stays readable in the file until SQLite reuses the pages.
+- The coding harness home (`coder/<runtime>/`): written by the outside coding program, not by Kucedr,
+  including Codex's ChatGPT sign-in when no API key is used.
 - The media library (generated media, recordings, browser captures and their `.json` notes): the
   user opens these files directly.
 - Chromium partitions (cookies, cache, form data), the downloads waiting folder, mini-app stores,
   and `.damaged-*` copies of browser files set aside before 2026-11-28.
-- Logs: URLs and errors; no prompt text found.
+- `plugins/settings.json` apart from its sealed fields, and plugin script settings, which are also
+  sent to the window in full (`src/main/plugins/scripts/plugin_script_save_settings.ts:20`).
+- Legacy `USER.md`, `SOUL.md` and `IDENTITY.md`, still read when present (`src/main/user/get.ts:14-17`).
+- Logs: URLs, errors and the full reply of any health check that needs attention
+  (`src/main/health/run.ts:49`), kept 30 days.
+- The logs of the bundled hook scripts, once the user turns them on: every model turn and tool call
+  with real values, as plain JSON lines in the folder the user picks.
+
+Files the vault seals when they are written but that turning encryption on later does not convert:
+`browser/addresses.json`, and a sealed case's memory and case log under `sealed/<id>/`
+(`src/main/vault/convert.ts:63-74`). The case log is append-only, so its earlier entries stay plain
+for good.
 
 A sealed file that the keystore cannot open is no longer set aside as damaged by the browser
 history, bookmarks and tab readers (`VaultError` in `src/main/vault/error.ts`).
@@ -113,16 +139,27 @@ Outbound paths while Privacy Mode is on, audited from the code 2026-11-27:
   not inherit the main-process dispatcher and agents; the knowledge index and extract workers make
   no network calls today, so a worker that does would need its own transport first. Nothing stops
   traffic outside Kucedr's network clients without an OS-level egress filter.
+- Found 2026-12-02: the desktop driver for computer use ([Computer use](COMPUTER.md)) runs in a
+  utility process that does not inherit the transport and is not paused; only its opt-out
+  variables keep it offline. A model that Ollama runs in its cloud is reached through loopback, so
+  its prompt leaves from the user's own address ([Local models](LOCAL.md), 15.7).
 
 ## Open decisions
 
 - **1.3 changes how the data folder behaves.** Files stop being readable by other tools, including
-  the run-trace analysis used for agent speed and plain-file backup. Recommended as opt-in, off by
-  default.
+  the run-trace analysis used for agent speed and plain-file backup. Since 2026-11-27 the vault is
+  on by default for new installs; installs that already had chats keep it off until the user turns
+  it on. Recommended 2026-12-02 (mission): turn it on at the first start of the first release that
+  finishes 1.3, with a notice and a way back.
 - **1.3 and 1.4 protect fully only on signed builds** ([Distribution and trust](DISTRIBUTION.md),
   6.1). On unsigned builds another local process can ask the keychain for the same key
   ([Security audit](../SECURITY_AUDIT.md) #18).
 - **1.5 before any device sync.** 1.9 should reuse the same passphrase scheme.
+- **Provider retention (1.16).** Recommended: `store: false` on every OpenAI request, OpenRouter's
+  "deny" as a choice in Settings → Privacy, and Anthropic's 1-hour cache only as an opt-in
+  ([Performance](PERFORMANCE.md), 2.18).
+- **Sign-in.** Nothing on `dev` uses the account. Recommended: hide sign-in and stop the automatic
+  refresh until a paid service exists (1.15).
 
 ## Documentation to correct alongside
 
@@ -130,3 +167,6 @@ Outbound paths while Privacy Mode is on, audited from the code 2026-11-27:
   cloud chat records as live, but only tests call them.
 - [Settings](../ui/SETTINGS.md) says data Purge has no confirmation; `src/main/ipc/data.ts` shows a
   native one.
+- The statements found out of date on 2026-12-02 (the Settings encryption and "Hidden from the
+  model" texts, where keys are stored, what exports hold) are listed in
+  [Quality](QUALITY.md#documentation-known-to-be-out-of-date).
