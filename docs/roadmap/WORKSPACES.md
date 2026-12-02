@@ -1,7 +1,10 @@
 # 10. Workspaces and windows
 
-Part of the [Roadmap](README.md). Status: 10.1–10.4 and 10.6–10.9 built 2026-11-26; 10.5 and the
-items under [Left](#left) open. How it works and what was checked:
+Part of the [Roadmap](README.md). Status: 10.1–10.4 and 10.6–10.9 built 2026-11-26, 10.5 and 10.11
+on 2026-11-27, 10.12 and 10.15 on 2026-12-01, 10.10 on 2026-12-02; 10.13, 10.14 and the items under
+[Left](#left) open. The code audit of 2026-12-02 found that a sealed case's folders can still be read
+from other workspaces, and that deleting a sealed case removes its evidence while the dialog says it
+is kept ([Fixes from the code audit](FIXES.md)). How it works and what was checked:
 [Multiple workspaces](../WORKSPACES.md).
 
 Several named workspaces, for example one for work and one for personal use, each shown in its own
