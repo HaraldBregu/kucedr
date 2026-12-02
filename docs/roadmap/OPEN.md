@@ -47,7 +47,8 @@ private than v1.2.0.
 | 2.21 | [Honest output limits](PERFORMANCE.md) | Performance | S |
 
 **Step 2: the release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor
-and a real proxy, with a capture (Target gate 4); a recorded local-model run (gate 5); a release
+and a real proxy, with a net log and a capture, on a page that uses `dns-prefetch`, WebRTC and
+redirects, on macOS and Windows (Target gate 4, which decides 13.20); a recorded local-model run (gate 5); a release
 from `dev` that carries step 1, with its published clean-install check (22.5).
 
 **Step 3: after the release.**
