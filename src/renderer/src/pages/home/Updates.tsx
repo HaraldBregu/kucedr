@@ -13,12 +13,12 @@ export function UpdatesOffer(): ReactElement | null {
 
 	const answer = (yes: boolean): void => {
 		setOpen(false);
-		void window.app.getUpdateChannel().then((channel) => window.app.setUpdateChannel(yes ? channel === 'off' ? 'stable' : channel : 'off'));
+		void window.app.setUpdateChannel(yes ? 'stable' : 'off');
 	};
 
 	if (!open) return null;
 	return (
-		<Dialog open onOpenChange={(next) => !next && answer(false)}>
+		<Dialog open onOpenChange={setOpen}>
 			<DialogContent className="sm:max-w-md">
 				<DialogTitle>{t('home.updatesOffer.title')}</DialogTitle>
 				<DialogDescription>{t('home.updatesOffer.description')}</DialogDescription>
