@@ -59,7 +59,7 @@ where the owner keeps them.
 
   | | Approach | What the model sees | Trade-off |
   | --- | --- | --- | --- |
-  | A | Typed placeholders, encrypted map per chat (recommended) | `[EMAIL_1]` | The model knows the type, not the value; the map is kept on the machine |
+  | A | Typed placeholders (recommended; built with a map per request, none stored) | `[EMAIL_1]` | The model knows the type, not the value; the map stays in memory on the machine |
   | B | Keyed tokens (HMAC or deterministic encryption) | `[EMAIL_7f3a9c]` | No map to store, but the same token in every chat links chats together |
   | C | Realistic fake values | `mario.rossi@example.com` | Best for the model's reasoning; a fake value can be taken as real in a reply or a sent mail |
   | D | Sensitive chats on a local model | The real value, which never leaves the machine | Quality depends on the local model ([Local](LOCAL.md), 15.1) |
