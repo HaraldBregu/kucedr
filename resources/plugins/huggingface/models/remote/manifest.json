@@ -1,0 +1,51 @@
+{
+	"id": "remote",
+	"name": "Remote",
+	"type": "large-language-model",
+	"authentication": "api-key",
+	"url": "https://router.huggingface.co/v1",
+	"apiKeyUrl": "https://huggingface.co/settings/tokens",
+	"baseUrl": "https://router.huggingface.co/v1",
+	"modelsUrl": "https://router.huggingface.co/v1/models",
+	"modelUrl": "https://huggingface.co/{id}",
+	"location": "remote",
+	"discoveryOnly": true,
+	"metadata": {
+		"protocol": "chat-completions",
+		"families": [
+			{
+				"match": "deepseek",
+				"metadata": {
+					"dsml": true
+				}
+			}
+		],
+		"promptAttachments": [],
+		"inputs": {},
+		"discoveryInputs": {
+			"temperature": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 2
+			},
+			"top_p": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1
+			},
+			"frequency_penalty": {
+				"type": "number",
+				"minimum": -2,
+				"maximum": 2
+			},
+			"presence_penalty": {
+				"type": "number",
+				"minimum": -2,
+				"maximum": 2
+			},
+			"seed": {
+				"type": "integer"
+			}
+		}
+	}
+}
