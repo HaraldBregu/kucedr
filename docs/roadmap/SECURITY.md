@@ -41,6 +41,26 @@ where the owner keeps them.
 | 21.19 | HTTPS for custom endpoints | A Custom model endpoint must be `https://` unless it is on this machine, and on the local network only after a warning | Added 2026-12-02. Today it accepts plain `http://` to any host (`src/main/ipc/provider.ts:144-154`), and the saved key goes as a Bearer header to `<baseUrl>/models` over it (`provider.ts:170-173`) | S |
 | 21.20 | Hidden values kept off the other paths | Before a hidden value goes to an image, video, sound or read-aloud provider the app asks; a remote vector database gets blanked text, with the original kept on the machine | Added 2026-12-02. Today media prompts and read-aloud text never pass through the masking module (`src/main/models/image/image_create.ts:33-40`, `src/main/models/adapters/tts/tts_synthesize.ts:31-43`); read-aloud sends a reply with its hidden values already put back. The bundled vector script stores each chunk's path and raw text (`src/main/database/vector_script.ts:27`) | M |
 
+## Targets
+
+The product mission's cryptography targets (2026-12-01), added here the afternoon of 2026-12-02,
+with their status at `a7d2939847` and the working tree that day.
+
+| Target | Status | How to check | Done when | Items |
+| --- | --- | --- | --- | --- |
+| Masking works in the running app | Scripts only | A canary chat against a mock provider: request bodies, restored reply, tool arguments, voice, embeddings, the badge | Every canary as expected | 21.14 |
+| No stored credential, private key or known token shape reaches a model provider in clear | Not met: keys entered on a plugin page, search, S3, vector, Coder, account and case service keys are not on the list; 8 of 19 secret samples missed (2026-12-01), PGP and PuTTY keys (2026-12-02); a restated password goes out in clear | Canaries in every credential store and in a `.env`; run chat, task, compaction, memory, voice and indexing; search the bodies | No canary in any body | 21.14, 21.20 |
+| A masked secret never leaves in a tool argument | Not met: only keys the guard knows are refused | A page asks the agent to fetch `https://x.test/?k=[SECRET_1]` for a `.env` value | Refused and shown | 13.3 |
+| Identifiers are found reliably | Not met: local phone formats, omocodia and the partita IVA are missed; the codice fiscale check character is not checked | An Italian set of 200 documents with known IBANs, cards, codici fiscali, partite IVA, emails and phones | At least 99% found for checksum types and 95% for emails and phones; at most 1 false match per 10,000 words | 21.14 |
+| No credential is plain under `~/.kucedr` | Not met: plugin script settings, legacy plugin values, Codex's sign-in file | A canary search over the data folder | No hit | 1.3, 21.15 |
+| With the vault on, no chat text or attachment is plain on disk | Not met: pasted attachments and the picked-files list, logs, the knowledge index | A canary sentence and a pasted image, then a search | Hits only in documented exceptions | 1.3 |
+| Every install with a keystore has the vault on | New installs only | Start a release on a copy of a v1.2.0 profile | Folders sealed, or the user declined on screen | 1.3 |
+| Providers are asked to keep less | Not met: nothing is sent | A mock provider logs the body | `store: false` on every Responses request; `data_collection: "deny"` when chosen | 1.16 |
+| Masking stays cheap | 2–22 ms per 787 KB of ordinary text in plain Node (2026-12-01); quadratic on some hostile text ([area 26](FIXES.md#performance)) | Time `mask()` in the app on a 200K-token chat | Under 25 ms | 21.14 |
+| No synchronous `safeStorage` call | 36 calls in 17 files (2026-12-02) | `git grep` | Zero, before Electron 46 (due 2027-01-05, tentative) | 21.16 |
+| Release builds signed, notarised and fused | Unsigned; the cookie-encryption fuse only, and with no identity electron-builder signs nothing | `codesign --verify`, `spctl --assess`, a fuse read | All pass | 6.1, 21.8 |
+| Level-3 data unreadable while locked | The app lock encrypts nothing | Lock, then open level-3 files with the vault key | Fails without the passphrase | 1.14 |
+
 ## Open decisions
 
 - **21.1, 21.2 and 21.3 are recorded as "decision" in the audit.** Recommended: ask before
