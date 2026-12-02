@@ -1,6 +1,6 @@
 # 21. Security hardening
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: 21.2, 21.4–21.7, 21.9, 21.10 and 21.12–21.14 built; 21.3 in part; 21.1, 21.8 and 21.11 open; 21.15–21.20 added 2026-12-02.
 
 The items from the [Security audit](../SECURITY_AUDIT.md) and the permission reviews that are still
 open. The audit's own status table is out of date: [PERMISSIONS_PLAN.md](../PERMISSIONS_PLAN.md)
@@ -8,6 +8,13 @@ records several of its items as fixed since. The list below was read from those 
 only #17, #22 and #24 were checked in code. Rows 21.10–21.12 are the open findings of the
 [Chat agent permissions review](../PERMISSIONS_SECURITY.md), checked in code and in the built app on
 2026-11-22.
+
+Rows 21.15–21.20 come from the product mission's cryptography point (values hidden from the model,
+credentials sealed, data encrypted at rest), checked against `dev` at `5ac9e275c5` on 2026-12-02.
+The code audit of that day also found security defects that someone other than the user could use;
+their fixes are kept out of this public repo until they ship, and
+[Fixes from the code audit](FIXES.md#security-fixes-kept-out-of-the-public-repo) says how many and
+where the owner keeps them.
 
 ## Open items
 
