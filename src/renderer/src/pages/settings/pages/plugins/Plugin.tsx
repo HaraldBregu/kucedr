@@ -86,6 +86,10 @@ export default function PluginPage(): React.JSX.Element {
 	const [settingDraft, setSettingDraft] = useState('');
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
 	const [savedSettings, setSavedSettings] = useState<string[]>([]);
+	const modelFilter = useSettingsFilter(contents?.models ?? [], {
+		text: (model) => `${model.name} ${model.id}`,
+		category: (model) => model.type,
+	});
 
 	const load = useCallback(async (): Promise<void> => {
 		const [
