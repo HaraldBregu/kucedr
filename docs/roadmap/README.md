@@ -201,9 +201,10 @@ From the product mission (2026-12-01), each with its recommendation; none is dec
   1.3's finish, with a notice and a way back (1.3).
 - **Provider retention.** `store: false` on every OpenAI request; OpenRouter's "deny" as a choice
   in Settings → Privacy; Anthropic's 1-hour cache only as an opt-in (1.16, 2.18).
-- **Per-run limits.** Keep the limits as safety limits (32 model calls, 100 tool calls, 3 paid
-  media calls and 2 MB of tool output per run), say in the chat when a run hits one, and let a case
-  raise them.
+- **Per-run limits.** Keep the limits as safety limits (32 model calls, 100 tool calls, 3 paid tool
+  items, where a call for several media or model-operation items counts each, and 2 MB of tool
+  output per run), say in the chat when a run hits one, let a case raise them, and reword "no usage
+  caps". A run can make 34 model calls today, not 32 (corrected the afternoon of 2026-12-02).
 - **Sign-in.** Hide it, and stop the automatic refresh, until a paid service exists (1.15).
 - **Fingerprinting.** Out of scope for claims, with a plain statement that Kucedr's browser is
   easier to recognise than Tor Browser; remove the marks that name Kucedr (13.16).
