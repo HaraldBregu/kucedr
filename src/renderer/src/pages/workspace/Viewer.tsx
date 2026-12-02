@@ -59,7 +59,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 	const reducedMotion = useReducedMotion();
 	const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
 	const [content, setContent] = useState('');
-	const [loading, setLoading] = useState(() => file !== null && !['image', 'audio', 'video', 'pdf', 'unsupported'].includes(workspaceFileType(file.path).kind));
+	const [loading, setLoading] = useState(() => file !== null && !['image', 'audio', 'video', 'pdf', 'docx', 'unsupported'].includes(workspaceFileType(file.path).kind));
 	const [error, setError] = useState('');
 	const [saveError, setSaveError] = useState('');
 	const [markdownMode, setMarkdownMode] = useState<'preview' | 'source'>('preview');
