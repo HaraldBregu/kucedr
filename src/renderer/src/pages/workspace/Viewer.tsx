@@ -140,7 +140,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 		setContent('');
 		setError('');
 		setSaveError('');
-		if (!filePath || media || kind === 'unsupported') {
+		if (!filePath || media || kind === 'docx' || kind === 'unsupported') {
 			setLoading(false);
 			return () => { active = false; };
 		}
