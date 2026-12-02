@@ -1,5 +1,4 @@
 import {
-	ChartNoAxesColumnIncreasing,
 	Download,
 	HardDrive,
 	Layers,
