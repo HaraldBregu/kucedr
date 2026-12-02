@@ -393,33 +393,50 @@ export default function PluginPage(): React.JSX.Element {
 							{t('settings.integrations.plugin.core')}
 						</p>
 					)}
-					{!plugin.builtIn && (
-						<div className="mt-4 flex items-center gap-1.5">
-							<Button
-								type="button"
-								size="sm"
-								variant={plugin.enabled ? 'outline' : 'default'}
-								disabled={busy || Boolean(plugin.error)}
-								onClick={() =>
-									void run(() => window.plugins.setEnabled(plugin.id, !plugin.enabled))
-								}
-							>
-								{plugin.enabled
-									? t('settings.integrations.installed.disable')
-									: t('settings.integrations.installed.enableAction')}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								disabled={busy}
-								onClick={() => setConfirming(true)}
-							>
-								<Trash2 />
-								{t('settings.integrations.plugin.remove')}
-							</Button>
-						</div>
-					)}
+					<div className="mt-4 flex items-center gap-1.5">
+						{!plugin.builtIn && (
+							<>
+								<Button
+									type="button"
+									size="sm"
+									variant={plugin.enabled ? 'outline' : 'default'}
+									disabled={busy || Boolean(plugin.error)}
+									onClick={() =>
+										void run(() => window.plugins.setEnabled(plugin.id, !plugin.enabled))
+									}
+								>
+									{plugin.enabled
+										? t('settings.integrations.installed.disable')
+										: t('settings.integrations.installed.enableAction')}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									disabled={busy}
+									onClick={() => setConfirming(true)}
+								>
+									<Trash2 />
+									{t('settings.integrations.plugin.remove')}
+								</Button>
+							</>
+						)}
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							onClick={() =>
+								window.plugins
+									.open(plugin.id)
+									.catch((caught) =>
+										setError(caught instanceof Error ? caught.message : String(caught))
+									)
+							}
+						>
+							<FolderOpen />
+							{t('settings.integrations.plugin.openFolder')}
+						</Button>
+					</div>
 				</div>
 				{plugin.version && (
 					<Badge
