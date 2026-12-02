@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { renderAsync } from 'docx-preview';
 
-export function DocxViewer({ src, zoom }: { readonly src: string; readonly zoom?: number }): React.JSX.Element {
+export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoom?: number }): React.JSX.Element {
 	const ref = useRef<HTMLDivElement>(null);
 	const [error, setError] = useState('');
 
 	useEffect(() => {
 		let active = true;
 		setError('');
-		void fetch(src)
-			.then((response) => response.blob())
-			.then((blob) => (active && ref.current ? renderAsync(blob, ref.current, undefined, { useBase64URL: true }) : undefined))
+		void window.agent.readWorkspaceAsset(path)
+			.then(({ data }) => (active && ref.current ? renderAsync(data, ref.current, undefined, { useBase64URL: true }) : undefined))
 			.catch((cause: unknown) => {
 				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
 			});
 		return () => { active = false; };
-	}, [src]);
+	}, [path]);
 
 	return error
 		? <p className="p-4 text-sm text-destructive" role="alert">{error}</p>
