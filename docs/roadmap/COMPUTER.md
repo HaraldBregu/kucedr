@@ -7,7 +7,7 @@ The agent works in apps on the user's computer, outside the browser pane. It rea
 
 ## What exists today
 
-- Nothing controls the desktop. No code in `src` moves the mouse or types outside the browser pane. No dependency injects OS input or reads the accessibility tree (`package.json`).
+- Since 2026-12-02 the `use_computer` tool drives desktop apps through `@trycua/cua-driver` in a utility process (`src/main/computer/`), off by default and asked once per app per chat; see [Built](#built). Before that, nothing controlled the desktop. The code audit of the same day found fixes to make before it is offered to everyone; the security ones are kept out of the public repo ([Fixes from the code audit](FIXES.md#security-fixes-kept-out-of-the-public-repo)).
 - The browser pane (3.9, 3.12) is the closest thing. `use_web_browser` drives a `WebContentsView` through its debugger (`src/main/agent/tools/web/browser/act.ts`, `press.ts`). The model sees a text snapshot with element refs. Screenshots go to the Library and only their path is returned (`src/main/agent/tools/web/use_web_browser.ts`). The pane has Stop and tab ownership per chat. The shared desktop has neither.
 - The agent cursor rule (3.11) says the user's own mouse is never moved or blocked ([User experience](EXPERIENCE.md)). Input on the real desktop breaks that rule unless the driver works in the background.
 - No tool can show the model an image:
