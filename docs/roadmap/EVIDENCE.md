@@ -131,8 +131,8 @@ intact. A held download showed the SHA-256 of its bytes. The real services were 
 - **The record never leaves by itself.** Captures and the case log stay in the case. A scan,
   timestamp or screening request goes only to a service the user chose for that case, and the
   case log records it.
-- **What the model saw.** When a hosted model is used, the case log says that page text went to
-  that provider.
+- **What the model saw.** The bundle's integrity note says that, with a hosted model, page text the
+  assistant read went to that provider; the log does not yet name the provider or model.
 
 ## Depends on
 
