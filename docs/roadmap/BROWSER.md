@@ -231,8 +231,9 @@ than keeping a list of sites (as `csv.ts` does for column headers).
 - **Filling.** The main process reads the value from the sealed store and inserts it through the
   view's debugger, as `fill.ts` does for passwords today. Values never pass through the app's
   window.
-- **Storage.** One sealed file per kind beside `~/.kucedr/browser/passwords.seal`, with the same
-  system keystore. Addresses and form history are personal data, so they are sealed too.
+- **Storage.** `addresses.json` and `forms.json` in the workspace's browser folder, sealed with the
+  data-encryption key while encryption is on (Settings → Privacy) and plain while it is off
+  (corrected 2026-12-02; the earlier text named a `passwords.seal` file that does not exist).
 
 ### Rules
 
