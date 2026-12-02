@@ -131,8 +131,12 @@ place, what is wrong, and the corrected text.
   GitHub publish target, so every packaged build checks GitHub for updates.
 - [ARCHITECTURE.md](../ARCHITECTURE.md):12, :21 and :27 mention channel services that no longer
   exist.
-- In-app texts (`resources/i18n/en/main.json` and `it/main.json`, same keys):
-  - :1487, the encryption switch, says attachments are encrypted and exports are readable. Write
+- [COMPUTER.md](COMPUTER.md):23 said Accessibility trust is never checked, and the status lines of
+  [AUTOMATION.md](AUTOMATION.md) and [PLUGINS.md](PLUGINS.md) said "proposal" above built rows;
+  corrected on the afternoon of 2026-12-02.
+- In-app texts (`resources/i18n/en/main.json` and `it/main.json`, same keys; line numbers of
+  2026-12-02 afternoon):
+  - :1486, the encryption switch, says attachments are encrypted and exports are readable. Write
     "Chats, coding sessions, memory, health notes, your profile and browser history, bookmarks and
     tabs are encrypted with a key kept in the system keychain. Pasted and dropped attachments, the
     knowledge index, the Library and logs are not. Exports open most files, but each chat's run
