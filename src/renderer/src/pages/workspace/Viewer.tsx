@@ -84,7 +84,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
 		spaced(mediaUrl);
 	}
-	const searchable = kind !== null && !media && kind !== 'unsupported';
+	const searchable = kind !== null && !media && kind !== 'docx' && kind !== 'unsupported';
 	const visibleMarkdownMode = kind === 'markdown' && findOpen && content.includes('<!--') ? 'source' : markdownMode;
 	const textSearch = kind === 'markdown' && visibleMarkdownMode === 'preview';
 	const toolbarAvailable = textSearch && !content.includes('<!--');
