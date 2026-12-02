@@ -93,8 +93,11 @@ its own folder, so its captures already stay in the case.
   `src/main/agent/tools/knowledge/case_services.ts`). Built as a tool rather than an MCP connector,
   since the request is one call. ComplyAdvantage is not included: its API is not public.
 - **25.12 Hostile-link mode.** A case can be set up with urlscan.io or VirusTotal and the firm's own
-  key; `scan_link` sends a link for a private scan (or looks up a file's SHA-256 on VirusTotal)
-  instead of opening it, keeps the answer as a capture and logs it. A download held in the pane
+  key; `scan_link` sends a link for a scan (or looks up a file's SHA-256 on VirusTotal) instead of
+  opening it, keeps the answer as a capture and logs it. The scan is private on urlscan.io only:
+  VirusTotal adds every link submitted or hash queried through its standard API to its shared
+  dataset, and the link submission returns only an analysis id, so no verdict reaches the case
+  (found 2026-12-02; the tool and Settings texts still call it a private scan). A download held in the pane
   now shows its SHA-256 as soon as it has arrived, before anyone opens it, and in a case the hash
   goes into the log (`hold.ts`). FRONTIER.md's demand gate could not be checked: the file is not
   in the repository or the product docs.
