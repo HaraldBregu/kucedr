@@ -31,6 +31,7 @@ export async function installPlugin(source: string): Promise<PluginInfo> {
 			backup = undefined;
 			throw error;
 		}
+		if (!pluginsStore.get('disabled').includes(manifest.id)) setPluginEnabled(manifest.id, true);
 		refreshPlugins();
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error('The plugin could not be read after installation.');
