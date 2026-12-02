@@ -5,11 +5,11 @@ import { DRIVER_ENV } from './env';
 Object.assign(process.env, DRIVER_ENV);
 const driver = await import(
 	import.meta.resolve('@trycua/cua-driver').replace('/app.asar/', '/app.asar.unpacked/')
-).then(
-	({ CuaDriver }: typeof import('@trycua/cua-driver')) =>
-		CuaDriver.create({ embedded: true, claudeCodeCompatibility: false }),
-	(error: unknown) => (error instanceof Error ? error : new Error(String(error)))
-);
+)
+	.then(({ CuaDriver }: typeof import('@trycua/cua-driver')) =>
+		CuaDriver.create({ embedded: true, claudeCodeCompatibility: false })
+	)
+	.catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
 
 process.parentPort.on('message', ({ data }) => {
 	const { id, tool, args } = data as { id: number; tool: string; args: Record<string, unknown> };
