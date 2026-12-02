@@ -103,7 +103,9 @@ its own folder, so its captures already stay in the case.
   in the repository or the product docs.
 - **Both services.** Keys are sealed with the system keystore in the case's folder and never sent
   to the window or the model; each call asks for approval and reaches only the service the case
-  chose; their output is marked untrusted.
+  chose; their output is marked untrusted. Unlike the other key stores, this one does not check for
+  a usable keystore before sealing, and its keys are not on the list that masking and the secret
+  guard use (found 2026-12-02).
 
 Checked in the built app with a mock model in a sealed case: the agent opened a local page, took
 a snapshot and a screenshot, and fetched a public page; the case listed a text, a screenshot and a
