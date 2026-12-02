@@ -27,8 +27,9 @@ see the user's network address.
   normal network.
 - **Route indicator (12.4).** The tab strip shows a route icon and the toolbar a Private, Tor or
   Proxy badge with what the route covers.
-- Direct tabs keep the one permanent profile with the user's logins. If the user already runs a
-  VPN for the whole computer, the browser goes through it with no work from Kucedr.
+- Direct tabs keep their workspace's permanent profile with the user's logins: one for the default
+  workspace and one for each other workspace (`src/main/workspaces/build.ts`). If the user already
+  runs a VPN for the whole computer, the browser goes through it with no work from Kucedr.
 
 A VPN for the whole computer needs operating-system permission (on macOS a special entitlement from
 Apple and signed builds) and is a different product. What Kucedr can do itself is route its own
