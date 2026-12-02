@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { driverCall } from '../../../computer/driver';
 import { getComputerUse } from '../../../settings_store';
 import { allowApp } from '../../../computer/allowed';
+import { computerHolder, holdComputer, releaseComputer } from '../../../computer/lease';
 import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
 
@@ -17,12 +18,19 @@ const ACTIONS = [
 	'set_value',
 ] as const;
 const LOOKING = new Set(['list_apps', 'list_windows']);
-const LEASE_MS = 2 * 60_000;
-
-// Only one chat controls the computer at a time; its hold lapses two minutes after its last call.
-let holder: { chat: string; until: number } | undefined;
-
-const chatId = (): string => executionScope.getStore()?.sessionId ?? '';
+const TARGET = ['pid', 'window_id', 'element_token', 'x', 'y'];
+// The driver refuses any argument its tool does not take.
+const ARGUMENTS: Record<(typeof ACTIONS)[number], readonly string[]> = {
+	list_apps: [],
+	list_windows: ['app', 'pid'],
+	window_state: ['pid', 'window_id', 'query'],
+	click: TARGET,
+	type_text: [...TARGET, 'text'],
+	press_key: [...TARGET, 'key', 'modifiers'],
+	hotkey: [...TARGET, 'keys'],
+	scroll: [...TARGET, 'direction', 'amount'],
+	set_value: ['pid', 'window_id', 'element_token', 'value'],
+};
 
 export const useComputerTool = tool({
 	id: 'use_computer',
@@ -50,20 +58,29 @@ export const useComputerTool = tool({
 	execute: async (input, signal) => {
 		if (!getComputerUse())
 			throw new Error('Computer use is off. The user can turn it on in Settings → Computer use.');
-		const chat = chatId();
-		if (holder && holder.chat !== chat && Date.now() < holder.until)
+		const scope = executionScope.getStore();
+		const chat = scope?.sessionId ?? '';
+		const holder = computerHolder();
+		if (holder && holder.chat !== chat)
 			throw new Error('Another chat is using the computer right now. Try again when it has finished.');
-		holder = { chat, until: Date.now() + LEASE_MS };
 		const { action, ...rest } = input;
 		if (!LOOKING.has(action) && rest.pid === undefined) throw new Error(`${action} needs the app's pid.`);
-		const args: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== undefined));
+		holdComputer(chat, scope?.runId ?? '');
+		if (!LOOKING.has(action) && rest.pid !== undefined) allowApp(chat, rest.pid);
+		const args: Record<string, unknown> = Object.fromEntries(
+			Object.entries(rest).filter(([key, value]) => value !== undefined && ARGUMENTS[action].includes(key))
+		);
 		const tool =
 			action === 'window_state' ? 'get_window_state' : action === 'list_windows' ? 'list_windows' : action;
 		if (action === 'window_state') Object.assign(args, { include_accessibility_tree: true, include_screenshot: false });
 		else if (!LOOKING.has(action) && action !== 'set_value') args.delivery_mode = 'background';
-		const reply = await driverCall(tool, args, signal);
-		if (reply.isError) throw new Error(reply.text || `${action} failed.`);
-		if (!LOOKING.has(action) && typeof rest.pid === 'number') allowApp(chat, rest.pid);
-		return reply.text;
+		try {
+			const reply = await driverCall(tool, args, signal);
+			if (reply.isError) throw new Error(reply.text || `${action} failed.`);
+			return reply.text;
+		} catch (error) {
+			releaseComputer();
+			throw error;
+		}
 	},
 });
