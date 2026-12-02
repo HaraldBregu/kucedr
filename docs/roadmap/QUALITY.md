@@ -110,9 +110,10 @@ place, what is wrong, and the corrected text.
   32 model calls are used up"; "a failed call is retried up to twice by the app before any output
   shows, on top of each SDK client's own 2 retries"; "background runs use a headless Chrome with a
   temporary profile"; "a server's `readOnlyHint` does not skip approval".
-- [FEATURES.md](../FEATURES.md):501, [Memory](MEMORY.md) 18.3 and the [README](README.md) say every
-  workspace has its own memory, knowledge and Library. Only a sealed case does
-  ([Workspaces](WORKSPACES.md), 10.10); memory, knowledge and the Library are shared otherwise.
+- [FEATURES.md](../FEATURES.md):501 and [WORKSPACES.md](../WORKSPACES.md):10-16 and :27-65 say
+  every workspace has its own memory, knowledge and Library. Only a sealed case does
+  ([Workspaces](WORKSPACES.md), 10.10); they are shared otherwise. (Memory 18.3 and the roadmap
+  README were corrected on 2026-12-02.)
 - [PROMPT_CACHE.md](../PROMPT_CACHE.md):195 says loaded skill text goes after the history. Write
   "Mode state, finalization and synthesis notes are added as internal messages after the history.
   Loaded skill instructions are not: they are rebuilt for every call and sent as one internal
