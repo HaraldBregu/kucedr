@@ -32,7 +32,14 @@ outside this repo). Its items were added to their areas: 1.15–1.17, 2.9–2.22
 12.6, 13.16–13.19, 15.6, 15.7, 21.15–21.20, 22.5 and 23.22, with the work left in 1.1, 1.3, 1.5,
 2.7, 13.3 and 21.14. A code audit of `dev` at `5ac9e275c5` the same day read every subsystem with a
 second reader for each finding; its fixes are a new area, [Fixes from the code audit](FIXES.md)
-(26). [Open items](OPEN.md#the-three-pillars-added-2026-12-02) gives the order of work.
+(26). [Open items](OPEN.md#the-three-pillars-added-2026-12-02) gives the order of work. That
+afternoon every finding was re-checked against `a7d2939847` and the working tree, the changes
+made since were audited the same way, and the area file was written: 154 fixes, 69 security fixes
+kept out of this repo and 30 defects carried by other items. A check of the roadmap against the
+mission added targets for privacy and cryptography ([Privacy](PRIVACY.md#targets),
+[Security](SECURITY.md#targets)), the checks and "done when" rules of the performance targets,
+the benchmark's design (2.11) and a new 13.20, widened 1.1, 2.7, 6.1, 13.4, 13.8, 13.9, 13.18,
+21.8 and 21.14, and narrowed 13.3 to secrets, as the mission recommends.
 
 This folder lists the features proposed for Kucedr, one file per area. Each file says what the user
 gets, what already exists to build on, a rough size, and the decisions still open. Statements about
