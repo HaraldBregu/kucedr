@@ -33,7 +33,8 @@
 	},
 	"asar": true,
 	"electronFuses": {
-		"enableCookieEncryption": true
+		"enableCookieEncryption": true,
+		"resetAdHocDarwinSignature": true
 	},
 	"asarUnpack": [
 		"node_modules/@openai/codex*/**/*",
