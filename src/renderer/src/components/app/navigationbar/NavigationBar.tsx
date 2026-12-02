@@ -26,6 +26,7 @@ import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { LockButton } from './LockButton';
 import { AnonymousButton } from './AnonymousButton';
+import { PrivacyButton } from './PrivacyButton';
 
 // Synchronous platform check — no hooks, no async, no state.
 // macOS uses native traffic-light buttons; every other OS needs custom controls.
