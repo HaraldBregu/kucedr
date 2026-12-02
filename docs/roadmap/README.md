@@ -173,6 +173,9 @@ The user-experience area was chosen to be planned in detail first; see
 - **A crash-reporting or analytics service.** The app has none; the update check sends a random
   install ID until [Reliability](RELIABILITY.md) 5.5 removes it.
 - **Copy protection for paid plugins**, and a **VPN for the whole computer**.
+- **Speed bought with privacy.** Server-side conversation state, cache prewarming and performance
+  data sent to a server are rejected by the mission; measurements stay on the machine (2.11), and a
+  longer provider cache lifetime is only an opt-in (2.18).
 
 ## Open decisions for the three pillars
 
