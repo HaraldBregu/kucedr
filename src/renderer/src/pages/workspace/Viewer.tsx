@@ -244,6 +244,10 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 				<div className="flex min-h-0 flex-1 items-center justify-center p-4"><video controls src={mediaUrl?.toString()} className="max-h-full max-w-full" /></div>
 			) : kind === 'pdf' ? (
 				<iframe title={file.name} src={mediaUrl?.toString()} className="min-h-0 flex-1" />
+			) : kind === 'docx' ? (
+				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
+					<DocxViewer key={file.path} src={mediaUrl?.toString() ?? ''} zoom={zoom} />
+				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
 				<div className="min-h-0 flex-1 overflow-auto" style={{ zoom }}>
 					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[920px]'} px-5 pb-16 pt-24 text-15 leading-7 sm:px-8 lg:px-12`}>
