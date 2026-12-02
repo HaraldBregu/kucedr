@@ -65,8 +65,8 @@ where the owner keeps them.
   | E | Confidential-compute provider | The real value, encrypted while in use | Needs an attested provider; an outside decision |
   | F | Block and ask | Nothing | Safe, but the task stops |
 
-  A is the default. D is the per-chat "fully private" choice. F is for paths where a value cannot
-  be swapped back (embeddings).
+  A is the default. D keeps a chat's values on the machine, as far as the local model server itself
+  does. F is for paths where a value cannot be swapped back (embeddings).
 - **21.14: how A works.** The user writes "send the invoice to anna@acme.it"; the model gets
   "send the invoice to [EMAIL_1]" and calls `mail.send(to=[EMAIL_1])`; the tool runs with
   `anna@acme.it`; the chat shows the real address with a mark that it was hidden from the model.
