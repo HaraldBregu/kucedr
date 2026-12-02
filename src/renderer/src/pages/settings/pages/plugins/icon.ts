@@ -23,5 +23,5 @@ export function useIcon(src: string | undefined): string | undefined {
 	}, [src, remote]);
 
 	if (!remote) return src;
-	return icon?.src === src ? icon.data : undefined;
+	return icon && icon.src === src ? icon.data : undefined;
 }
