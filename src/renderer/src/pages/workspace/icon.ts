@@ -17,7 +17,7 @@ const groups: [LucideIcon, string[]][] = [
 
 const byExtension = new Map(groups.flatMap(([icon, extensions]) => extensions.map((extension) => [extension, icon] as const)));
 
-const byKind: Partial<Record<string, LucideIcon>> = { image: FileImage, audio: FileMusic, video: FileVideo, mermaid: FileChartPie, excalidraw: FilePenLine, tldraw: FilePenLine, pdf: FileText };
+const byKind: Partial<Record<string, LucideIcon>> = { image: FileImage, audio: FileMusic, video: FileVideo, mermaid: FileChartPie, excalidraw: FilePenLine, tldraw: FilePenLine, pdf: FileText, docx: FileText };
 
 export function fileIcon(filePath: string): LucideIcon {
 	const name = filePath.split(/[\\/]/).pop()?.toLowerCase() ?? '';
