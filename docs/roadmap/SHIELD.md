@@ -14,9 +14,11 @@ rest proposal.
 Built: every browser pane session checks each request in `onBeforeRequest`
 (`src/main/agent/tools/web/browser/guard.ts`, rules in `src/main/shield/`). Public pages cannot
 reach the local network, including through a public name that resolves to a private address
-(checked on direct and private tabs since 2026-11-27); stored keys and tokens never leave in an
-address or request body, also for `fetch_web_page`, `search_web` and background browsing; downloads
-wait in a holding folder for the user's answer. Blocked requests are listed per tab under the
+(checked on direct and private tabs since 2026-11-27); keys saved in Settings → Providers,
+connector tokens and search keys saved by older builds never leave in an address or request body,
+also for `fetch_web_page`, `search_web` and background browsing, while keys entered on a plugin page,
+today's search keys included, are not checked (`src/main/shield/secrets.ts`); downloads wait in a
+holding folder for the user's answer. Blocked requests are listed per tab under the
 toolbar's shield button. Background browsing calls the same `verdict` (`src/main/shield/verdict.ts`)
 for every request and for WebSockets opened by pages and frames, not yet for WebSockets opened in
 workers ([Browser routes and shield](../BROWSER_ROUTES.md#background-browsing-headless-chrome-in-background-runs)).
