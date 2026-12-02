@@ -69,7 +69,8 @@ rewritten on every vault change. With encryption on, these still hold personal d
 
 - Pasted and dropped attachments (`attachments/<uuid>/<name>`), written the moment they are added,
   sent or not, and never removed, and the list of the last 1,000 paths the user picked or dropped
-  (`settings/picked-files.json`) (`src/main/attachments/save.ts:6-11`, `pick.ts:8-17`).
+  anywhere in the app, not only on the composer (`settings/picked-files.json`)
+  (`src/main/attachments/save.ts:6-11`, `pick.ts:8-17`).
 - The knowledge index (`rag/vectors.sqlite`, `rag/index*.json`): extracted text and file paths. A
   SQLite file needs database-level encryption; sealing the text column would break full-text search.
   Text removed by a purge stays readable in the file until SQLite reuses the pages.
