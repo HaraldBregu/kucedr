@@ -131,7 +131,7 @@ Dependencies and size:
 - The binary must sit outside ASAR and be signed before notarization ([TypeScript README](https://github.com/trycua/cua/blob/main/libs/cua-driver/typescript/README.md)).
 
 Risks:
-- **Telemetry.** The driver sends content-free usage events to PostHog EU by default, with a persistent installation ID, and it keeps sending in CI. Kucedr sends no telemetry ([Not planned](README.md#not-planned)), so telemetry must be off.
+- **Telemetry.** The driver sends content-free usage events to PostHog EU by default, with a persistent installation ID, and it keeps sending in CI. Kucedr has no telemetry of its own ([Not planned](README.md#not-planned); the update check's install ID goes with [Reliability](RELIABILITY.md) 5.5), so the driver's must be off.
   - The embedded host clears the environment. It forwards `CUA_DRIVER_RS_TELEMETRY_ENABLED` and `CUA_TELEMETRY_ENABLED` but not `DO_NOT_TRACK`.
   - The in-process SDK has no telemetry code _(not verified in a running build)_ ([telemetry.rs](https://github.com/trycua/cua/blob/main/libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs)).
 - **Update check.** When `mcp`, `serve` or `doctor` start, they contact cua.ai and GitHub by default. `CUA_DRIVER_RS_UPDATE_CHECK=false` turns this off.
