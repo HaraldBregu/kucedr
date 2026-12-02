@@ -259,7 +259,13 @@ export default function PluginPage(): React.JSX.Element {
 		},
 	].filter((row) => row.value);
 
-	const sections: { key: string; title: string; rows: Row[]; action?: React.ReactNode }[] = [
+	const sections: {
+		key: string;
+		title: string;
+		rows: Row[];
+		action?: React.ReactNode;
+		search?: React.ReactNode;
+	}[] = [
 		{
 			key: 'models',
 			title: t('settings.integrations.plugin.models'),
