@@ -20,7 +20,7 @@ The agent works in apps on the user's computer, outside the browser pane. It rea
   - Tools used only on explicit request are listed in `src/main/agent/system/explicit.ts`.
   - `capability.approval: true` asks on every call and is denied in runs with no window (`src/main/agent/execution/capability.ts`).
   - Voice gets every builtin tool unless one is excluded (`src/shared/agent_tools.ts`).
-- Screen capture exists for the recorders through `desktopCapturer` (`src/main/agent/tools/system/capture.ts`), with a Screen Recording status check. There is a deep link to the Accessibility settings pane, but Accessibility trust is never checked (`src/main/ipc/app.ts`).
+- Screen capture exists for the recorders through `desktopCapturer` (`src/main/agent/tools/system/capture.ts`), with a Screen Recording status check. Since 2026-12-02 Settings also checks Accessibility trust and can ask for it (`src/main/ipc/computer.ts`, 24.3).
 - Builds are unsigned (`electron-builder.json`, 6.1). macOS grants may not survive updates _(from docs)_.
 - Plugin stdio MCP servers (`mcp/<id>/mcp.json`) run as host processes and are refused in Privacy Mode (`src/main/mcp/mcp_client_build_transport.ts`). The command sandbox blocks AppleEvents and localhost (`src/main/agent/sandbox.ts`), so a driver started through `bash` would fail.
 - No model manifest declares computer use or image tool results (`src/shared/model_types.ts`).
