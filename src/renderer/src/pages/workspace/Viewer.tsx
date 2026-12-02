@@ -78,7 +78,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 	const zoom = TEXT_SIZES.find(({ size }) => size === textSize)?.zoom;
 	const filePath = file?.path;
 	const kind = file ? workspaceFileType(file.path).kind : null;
-	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf' || kind === 'docx';
+	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
 	const mediaUrl = file && media ? new URL('local-resource://agent/') : null;
 	if (mediaUrl && file) {
 		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
