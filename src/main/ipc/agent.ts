@@ -69,15 +69,6 @@ import {
 	type PermissionsSchema,
 	type PermissionsView,
 } from '../agent/permissions';
-import {
-	getHealth,
-	getHealthSettings,
-	rescheduleHealth,
-	resetHealthSettings,
-	updateHealth,
-	updateHealthSettings,
-} from '../health';
-import type { HealthSettings } from '../health/types';
 import { resolveContextWindow } from '../models/context';
 import { getResolvedProvider } from '../settings_store';
 import {
@@ -265,7 +256,7 @@ function toPermissions(value: unknown): PermissionsSchema {
 }
 
 function toToolProfileId(value: unknown): AgentToolProfileId {
-	if (value === 'chat' || value === 'voice' || value === 'tasks' || value === 'health')
+	if (value === 'chat' || value === 'voice' || value === 'tasks')
 		return value;
 	throw new Error('Invalid tool profile.');
 }
@@ -320,10 +311,6 @@ function toPublicProvider(providerId: string): PublicProvider | undefined {
 			? { apiConfiguration: catalogProvider.apiConfiguration }
 			: {}),
 	};
-}
-
-function normalizeHealthSettingsPatch(value: Partial<HealthSettings>): Partial<HealthSettings> {
-	return { ...value };
 }
 
 function wrapAgentHandler<TArgs extends unknown[], TResult>(
@@ -400,12 +387,6 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			enabled: getNotificationsEnabled,
 			title: (signal) =>
 				withinWorkspace(signal.workspaceId, () => {
-					const lines = (
-						loadTranslations(getLanguage(), 'main') as unknown as {
-							notifications: { run: Record<string, string> };
-						}
-					).notifications.run;
-					if (signal.category === 'health') return lines.healthTitle;
 					if (isLocked()) return app.name;
 					const title =
 						signal.category === 'task'
@@ -761,6 +742,20 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					);
 				},
 				AgentChannels.editUserMessage
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.rateMessage,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, runId: unknown, rating: unknown): Promise<boolean> => {
+					const normalizedRunId = optionalTrimmedString(runId);
+					if (!normalizedRunId) throw new Error('Invalid run id.');
+					if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
+					return agent.rateMessage(requireUuidSessionId(sessionId), normalizedRunId, rating);
+				},
+				AgentChannels.rateMessage
 			)
 		);
 
@@ -1394,54 +1389,6 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					return realPath(target);
 				},
 				AgentChannels.policyNormalizeDirectory
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSettings,
-			wrapAgentHandler(mainAccess, () => getHealthSettings(), AgentChannels.healthSettings)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSaveSettings,
-			wrapAgentHandler(
-				mainAccess,
-				(request: Partial<HealthSettings>) => {
-					const next = updateHealthSettings(normalizeHealthSettingsPatch(request));
-					rescheduleHealth();
-					return next;
-				},
-				AgentChannels.healthSaveSettings
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthResetSettings,
-			wrapAgentHandler(
-				mainAccess,
-				() => {
-					const next = resetHealthSettings();
-					rescheduleHealth();
-					return next;
-				},
-				AgentChannels.healthResetSettings
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthData,
-			wrapAgentHandler(mainAccess, () => getHealth(agent.config), AgentChannels.healthData)
-		);
-
-		ipcMain.handle(
-			AgentChannels.healthSaveData,
-			wrapAgentHandler(
-				mainAccess,
-				(content: unknown) => {
-					if (typeof content !== 'string') throw new Error('Invalid health data content.');
-					return updateHealth(agent.config, content);
-				},
-				AgentChannels.healthSaveData
 			)
 		);
 
