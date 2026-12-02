@@ -84,6 +84,7 @@ export type WorkspaceFileKind =
 	| 'audio'
 	| 'video'
 	| 'pdf'
+	| 'docx'
 	| 'unsupported';
 
 export interface WorkspaceFileType {
