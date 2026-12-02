@@ -78,7 +78,9 @@ Tor tabs share one mechanism with private and VPN tabs; see
   approvals still apply.
 - **Interactive only.** Background and scheduled runs do not use Tor in the first version:
   `use_web_browser` there refuses any route but direct, and their address check in
-  `src/main/public.ts` rejects `.onion` before any lookup.
+  `src/main/public.ts` rejects `.onion` before any lookup. Found 2026-12-02: only a route the
+  agent names is refused; with no route given, a background run in a workspace whose default is
+  Tor browses over the direct connection without asking ([Network shield](SHIELD.md), 13.19).
 - **Slower pages.** Tor tabs get longer time limits than the tool's default.
 
 ## What the user must be told, in the app
