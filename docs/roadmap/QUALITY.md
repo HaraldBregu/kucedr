@@ -151,11 +151,17 @@ place, what is wrong, and the corrected text.
   - :1426 says commands "can never reach this computer, your local network or cloud metadata".
     Write "Sandboxed commands the assistant runs cannot reach this computer, your local network or
     cloud metadata. A command you approve to run outside the sandbox can."
-  - :2670, the full export, names sessions, memory and the knowledge index only. Write "Save
-    assistant sessions, persistent memory, the local knowledge index, app settings and saved
-    provider entries in one file. Provider keys stay encrypted and the encryption key is left out;
-    with encryption on, each chat's run record and the scheduled task prompts stay encrypted.
-    Remote knowledge data is not included."
+  - :2669, the full export, names sessions, memory and the knowledge index only. Write "Save
+    assistant sessions, persistent memory, the local knowledge index, app settings (including the
+    app lock passphrase hash and the terms you hide from the model) and saved provider entries in
+    one file. Provider keys stay encrypted and the encryption key is left out; with encryption on,
+    each chat's run record and the scheduled task prompts stay encrypted. Remote knowledge data is
+    not included."
+  - The sign-in step (`src/renderer/src/pages/start/components/AuthStep.tsx`:39 and :102, now
+    also opened from Settings → Account) promises cloud sync, which is not wired in
+    ([Privacy](PRIVACY.md), 1.9); remove it until 1.9 ships. `it/main.json`:2231 calls case
+    timestamps "qualificate", which the app does not check
+    ([Cases and evidence](EVIDENCE.md), 25.9); write "Marche temporali attendibili".
   - Further texts that promise more than the code does (a "private" VirusTotal scan, an "intact"
     evidence bundle, the sealed-case promise) are rows in
     [Fixes from the code audit](FIXES.md), since the code or the text has to change with them.
