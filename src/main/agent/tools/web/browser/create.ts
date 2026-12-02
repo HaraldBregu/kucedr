@@ -175,6 +175,7 @@ export function createTab(
 	contents.once('destroyed', () => {
 		drop(tab);
 		paneTabs.delete(tab.id);
+		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);
 		if (tab.download?.state === 'asking') answerDownload(tab, 'cancel');
 		answerPermission(tab, 'dismiss');
 		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))
