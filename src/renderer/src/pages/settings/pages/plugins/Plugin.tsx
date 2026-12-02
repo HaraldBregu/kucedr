@@ -300,7 +300,7 @@ export default function PluginPage(): React.JSX.Element {
 						)}
 					/>
 				) : undefined,
-			rows: (contents.models.length > 10 ? modelFilter.items : contents.models).map((model) => ({
+			rows: modelFilter.items.map((model) => ({
 				key: `${model.type}/${model.id}`,
 				title: model.name,
 				description: model.id,
