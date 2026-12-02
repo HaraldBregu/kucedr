@@ -53,8 +53,10 @@ for the rest of the computer.
 - **Page fetch and link previews** (`fetch_web_page`, `src/main/unfurl.ts`) go through
   `src/main/public.ts`: `.onion` and local names are refused before any lookup, then any name that
   resolves to a private address. `fetch_web_page` also refuses malware hosts and stored keys in the
-  address on every redirect hop; link previews check neither. `search_web` refuses a query that
-  carries a stored key.
+  address on every redirect hop; link previews check neither. Only a preview's page request goes
+  through `public.ts`: its `og:image` and icon are fetched by `remoteImage`, which judges the host
+  by name only, with no lookup and no `.onion` check (`src/main/remote_image.ts:7-16`).
+  `search_web` refuses a query that carries a stored key.
 - **Shell commands** reach public hosts only: the sandbox's proxy refuses local names, names that
   do not resolve and names that resolve to a private, loopback, link-local or metadata address
   (`src/main/agent/sandbox/egress.ts`, 21.10 step 1). The read-only sandbox has no network. The
