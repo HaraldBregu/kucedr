@@ -246,7 +246,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 				<iframe title={file.name} src={mediaUrl?.toString()} className="min-h-0 flex-1" />
 			) : kind === 'docx' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<DocxViewer key={file.path} src={mediaUrl?.toString() ?? ''} zoom={zoom} />
+					<DocxViewer key={file.path} path={file.path} zoom={zoom} />
 				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
 				<div className="min-h-0 flex-1 overflow-auto" style={{ zoom }}>
