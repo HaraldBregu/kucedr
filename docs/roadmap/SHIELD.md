@@ -85,9 +85,10 @@ for the rest of the computer.
 - **Routes:** private, proxy and Tor tabs (Settings → Browser → Connections) and app-wide Privacy
   Mode ([Privacy](PRIVACY.md), 1.10).
 - **Not present:** a network log or view (13.8), a dedicated local-only switch (13.9) and site
-  rules for the web tools (13.2). Privacy Mode with no valid proxy already blocks all traffic
-  except loopback, which covers "everything off with a local model", after a restart.
-  The app sends no telemetry.
+  rules for the web tools (13.2). Privacy Mode with no valid proxy blocks every connection after a
+  restart, loopback included, so a local model stops too; "everything off with a local model" waits
+  for 13.9. The app has no analytics or crash reporting, but the update check sends a random install
+  ID that survives restarts ([Reliability](RELIABILITY.md), 5.5).
 
 ## Outbound
 
