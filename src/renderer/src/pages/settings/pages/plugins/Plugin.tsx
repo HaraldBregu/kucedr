@@ -288,7 +288,19 @@ export default function PluginPage(): React.JSX.Element {
 						{t('settings.integrations.plugin.refreshModels')}
 					</Button>
 				) : undefined,
-			rows: contents.models.map((model) => ({
+			search:
+				contents.models.length > 10 ? (
+					<SettingsFilter
+						filter={modelFilter}
+						categoryLabels={Object.fromEntries(
+							modelFilter.categories.map((type) => [
+								type,
+								t(`settings.integrations.plugin.capabilities.${type}`),
+							])
+						)}
+					/>
+				) : undefined,
+			rows: (contents.models.length > 10 ? modelFilter.items : contents.models).map((model) => ({
 				key: `${model.type}/${model.id}`,
 				title: model.name,
 				description: model.id,
