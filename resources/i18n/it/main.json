@@ -2930,7 +2930,11 @@
 			"title": "Prestazioni",
 			"reply": "Risposta {{index}} · {{time}}",
 			"tokens_one": "{{count}} token in uscita",
-			"tokens_other": "{{count}} token in uscita"
+			"tokens_other": "{{count}} token in uscita",
+			"speed": "Velocità media",
+			"time": "Tempo medio di risposta",
+			"rate": "{{rate}} token/s",
+			"perReply": "Velocità per risposta (più alta è più veloce)"
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime" },
 		"hidden": {
@@ -3092,6 +3096,11 @@
 	},
 	"navigationBar": {
 		"applicationMenu": "Menu applicazione",
+		"privacy": {
+			"title": "Modalità privacy",
+			"on": "La modalità privacy è attiva: le connessioni supportate passano dal tuo proxy",
+			"off": "Modalità privacy: invia le connessioni supportate tramite il tuo proxy"
+		},
 		"anonymous": {
 			"title": "Modalità anonima",
 			"on": "La modalità anonima è attiva: le nuove chat e le schede del browser vengono cancellate al riavvio dell'app",

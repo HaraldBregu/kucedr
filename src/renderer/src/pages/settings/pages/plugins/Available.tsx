@@ -35,6 +35,7 @@ export default function Available({
 		setError('');
 		try {
 			const installed = await window.plugins.installCatalog(plugin.id);
+			if (!plugin.update) await window.plugins.setEnabled(plugin.id, true);
 			onInstalled(installed.name);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
