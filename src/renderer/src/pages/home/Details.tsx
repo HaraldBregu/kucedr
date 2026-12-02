@@ -37,7 +37,6 @@ export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen
 					</ul>
 				</CollapsibleContent>
 			</Collapsible> : null}
-			{replies.length > 0 ? <Performance replies={replies} /> : null}
 		</Card>
 	);
 }
