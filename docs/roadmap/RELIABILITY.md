@@ -1,6 +1,6 @@
 # 5. Reliability and updates
 
-Part of the [Roadmap](README.md). Status: 5.1–5.3 built.
+Part of the [Roadmap](README.md). Status: 5.1–5.3 built; 5.5 added 2026-12-02.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
