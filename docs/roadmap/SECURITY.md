@@ -51,10 +51,11 @@ where the owner keeps them.
   diff for prompt self-edits, and decide whether first-run setup should ask too.
 - **21.14: placeholders, not ciphertext.** A model cannot work on text it cannot read, so values
   encrypted in the prompt would be useless to it. Recommended: swap each value for a typed
-  placeholder (`[EMAIL_1]`, `[CARD_1]`) and keep the encrypted mapping per chat on the machine. Real
-  end-to-end encryption exists only with providers that run the model in a confidential enclave,
-  which is a separate, later choice; a local model ([Local](LOCAL.md)) needs neither. The options
-  weighed on 2026-12-01:
+  placeholder (`[EMAIL_1]`, `[CARD_1]`). Built 2026-12-01 without a stored map: each request
+  builds its own in memory (see "how A works" below). A provider that runs the model in a
+  confidential enclave keeps the value encrypted while in use, a separate, later choice (21.18);
+  the mission never calls a hosted model end-to-end encrypted, enclave included. A local model
+  ([Local](LOCAL.md)) needs neither. The options weighed on 2026-12-01:
 
   | | Approach | What the model sees | Trade-off |
   | --- | --- | --- | --- |
