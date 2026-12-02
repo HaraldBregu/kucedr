@@ -1,6 +1,6 @@
 # 16. Automation: scheduled tasks and health checks
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 open.
 
 ## What exists today
 
