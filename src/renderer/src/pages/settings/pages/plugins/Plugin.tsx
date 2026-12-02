@@ -5,6 +5,7 @@ import {
 	CircleCheck,
 	CircleOff,
 	Download,
+	FolderOpen,
 	Hash,
 	KeyRound,
 	MoreHorizontal,
