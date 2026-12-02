@@ -245,6 +245,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						} />
 						<TooltipContent side="bottom">{themeLabel}</TooltipContent>
 					</Tooltip>
+					<PrivacyButton />
 					<AnonymousButton />
 					{rightContent && (
 						<div className="flex h-full items-center">
