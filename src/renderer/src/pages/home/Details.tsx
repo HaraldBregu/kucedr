@@ -14,6 +14,7 @@ export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen
 	const previewable = links.some((link) => link.kind === 'web' && !link.tool);
 	return (
 		<Card id="chat-information" aria-label={t(links.length > 0 ? 'chat.sources.title' : 'chat.performance.title')} className="max-h-full min-h-0 gap-0 border border-border py-0 shadow-sm ring-0">
+			{replies.length > 0 ? <Performance replies={replies} /> : null}
 			{links.length > 0 ? <Collapsible defaultOpen className="flex min-h-0 flex-col">
 				<CollapsibleTrigger render={<Button variant="ghost" className="group h-12 w-full shrink-0 justify-between rounded-none px-4 text-sm font-normal text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent" />}>
 					{t('chat.sources.title')}
