@@ -11,46 +11,10 @@
 	--primary-foreground: #0b1411;
 }
 
-.landing-logo {
-	mask: url('@resources/icons/icon.png') center / contain no-repeat;
+.landing-art {
+	background: linear-gradient(160deg, #0b6e4f 0%, #0b1411 100%);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	.landing-brand {
-		@apply animate-in fade-in-0 animation-duration-500 ease-out fill-mode-backwards;
-	}
-
-	.landing-content {
-		animation: landing-expand 900ms cubic-bezier(0.4, 0, 0.2, 1) 650ms backwards;
-	}
-
-	.landing-content > div > * {
-		@apply animate-in fade-in-0 slide-in-from-bottom-2 animation-duration-500 ease-out fill-mode-backwards;
-		animation-delay: 1550ms;
-	}
-
-	.landing-content > div > :nth-child(2) {
-		animation-delay: 1700ms;
-	}
-
-	.landing:focus-within .landing-content {
-		grid-template-rows: 1fr !important;
-		overflow: visible !important;
-	}
-
-	.landing:focus-within .landing-content > div > * {
-		opacity: 1 !important;
-		transform: none !important;
-	}
-
-	@keyframes landing-expand {
-		from {
-			grid-template-rows: 0fr;
-			overflow: clip;
-		}
-		to {
-			grid-template-rows: 1fr;
-			overflow: clip;
-		}
-	}
+.landing-logo {
+	mask: url('@resources/icons/icon.png') center / contain no-repeat;
 }
