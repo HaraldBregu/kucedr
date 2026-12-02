@@ -176,7 +176,10 @@ function write(profileId: AgentToolProfileId, next: AgentProfileStore): void {
 	profileStore(profileId).store = { ...preserved, ...profile };
 }
 
-for (const profileId of AGENT_TOOL_PROFILE_IDS) write(profileId, read(profileId));
+// Runs once the app is ready: the tasks store is sealed, and the system keystore opens only then.
+export function normalizeAgentProfiles(): void {
+	for (const profileId of AGENT_TOOL_PROFILE_IDS) write(profileId, read(profileId));
+}
 
 export function getAgentProfileDocument(profileId: AgentToolProfileId): Record<string, unknown> {
 	return structuredClone(profileStore(profileId).store);

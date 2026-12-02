@@ -2197,7 +2197,9 @@
 			"caseExport": "Esporta prove…",
 			"caseExported": "Pacchetto di prove scritto in {{folder}}.",
 			"caseCheck": "Verifica un pacchetto…",
-			"caseCheckOk": "Il pacchetto è integro: {{files}} file e {{entries}} voci del registro corrispondono ai loro hash.",
+			"caseCheckOk": "Controllato: {{files}} file corrispondono a manifest.json, ogni acquisizione corrisponde all'hash registrato nel registro del caso e le {{entries}} voci del registro sono concatenate. {{stamped}}",
+			"caseCheckStamped": "Una marca temporale fidata fissa nel tempo le voci da 1 a {{entry}}.",
+			"caseCheckUnstamped": "Nessuna marca temporale fidata copre il registro, quindi nulla qui fissa quando è stato scritto.",
 			"caseCheckFailed": "Il pacchetto non corrisponde:",
 			"capturesEmpty": "Ancora nessuna acquisizione. Qui compaiono screenshot, PDF, archivi e le pagine che l'assistente legge in questo caso.",
 			"captureOpen": "Apri",
@@ -2209,7 +2211,7 @@
 			"screening": "Servizio di screening",
 			"screeningDescription": "Verifica nomi contro liste di sanzioni, PEP e controllo con la chiave OpenSanctions dello studio. Ogni verifica chiede prima; la risposta resta come acquisizione.",
 			"scanning": "Scanner di link",
-			"scanningDescription": "Invia un link sospetto a una scansione privata, o cerca l'hash di un file, con la chiave dello studio, invece di aprirlo. Ogni scansione chiede prima; la risposta resta come acquisizione.",
+			"scanningDescription": "Controlla un link sospetto, o l'hash di un file, con la chiave dello studio invece di aprirlo: urlscan.io esegue una scansione privata; VirusTotal cerca l'hash in ciò che già conosce e vede l'hash. Ogni controllo chiede prima; la risposta resta come acquisizione.",
 			"serviceOn": "Configurato con {{service}}. Inserisci una nuova chiave per sostituirla, o nessuna per rimuoverla.",
 			"serviceKey": "Chiave API",
 			"serviceSave": "Salva",
@@ -2230,6 +2232,7 @@
 			"deleteChatsToo_one": "Elimina anche questa chat in modo definitivo",
 			"deleteChatsToo_other": "Elimina anche queste {{count}} chat in modo definitivo",
 			"chatsMoved": "Verranno spostate in Personale.",
+			"chatsMovedCase": "Verranno spostate in Personale e usciranno dal caso.",
 			"chatsDeleted": "Verranno eliminate e non potranno essere recuperate.",
 			"archived": "archiviata",
 			"deleteRemoved": "Eliminato",
@@ -2238,7 +2241,9 @@
 			"deleteBrowser": "Schede, cronologia, password, segnalibri e accessi del browser",
 			"deleteSettings": "Nome, immagine, modello della chat e regole \"consenti sempre\" di questo spazio di lavoro",
 			"deleteKept": "Conservato",
-			"deleteKeptDescription": "La cartella e tutti i suoi file. Memoria, conoscenza e Libreria sono condivise e restano invariate."
+			"deleteKeptDescription": "La cartella e tutti i suoi file. Memoria, conoscenza e Libreria sono condivise e restano invariate.",
+			"deleteCase": "Le acquisizioni, il registro del caso, le marche temporali, la memoria, la conoscenza, la Libreria e le chiavi dei servizi del caso. Esporta prima le prove per conservarle.",
+			"deleteKeptCaseDescription": "La cartella e tutti i suoi file."
 		},
 		"scripts": {
 			"title": "Script installati",

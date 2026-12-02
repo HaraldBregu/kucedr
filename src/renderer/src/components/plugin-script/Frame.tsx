@@ -45,11 +45,14 @@ export function PluginScriptFrame({
 	useEffect(() => {
 		if (!theme) return;
 		let active = true;
-		window.scripts.render(script.name, JSON.parse(key), theme.isDark ? 'dark' : 'light').then(
-			(html) => active && setResult({ html: pluginScriptDocument(html, theme) }),
-			(error: unknown) =>
-				active && setResult({ error: error instanceof Error ? error.message : String(error) })
-		);
+		window.scripts
+			.render(script.name, JSON.parse(key), theme.isDark ? 'dark' : 'light')
+			.then((html) => window.scripts.frame(pluginScriptDocument(html, theme)))
+			.then(
+				(html) => active && setResult({ html }),
+				(error: unknown) =>
+					active && setResult({ error: error instanceof Error ? error.message : String(error) })
+			);
 		return () => {
 			active = false;
 		};
@@ -63,7 +66,7 @@ export function PluginScriptFrame({
 			ref={frame}
 			title={script.title}
 			sandbox="allow-scripts"
-			srcDoc={result.html}
+			src={result.html}
 			className="w-full border-0"
 			style={{ height }}
 		/>

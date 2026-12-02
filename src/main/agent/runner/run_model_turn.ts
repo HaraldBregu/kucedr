@@ -124,7 +124,7 @@ export async function* runModelTurn(
 		let stopReason: string | undefined;
 		let usage: ModelTurn['usage'];
 		const providerItems: MessageContentBlock[] = [];
-		const pending = new Map<string, { name: string; argsText: string }>();
+		const pending = new Map<string, { name: string; argsText: string; masked?: string }>();
 		const outputTokens = chatBudget
 			? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal)
 			: maxTokens;
@@ -191,6 +191,10 @@ export async function* runModelTurn(
 					const toolCall = pending.get(event.id);
 					if (toolCall) toolCall.argsText += event.jsonDelta;
 				}
+				if (event.type === 'model_tool_call_end' && event.masked !== undefined) {
+					const toolCall = pending.get(event.id);
+					if (toolCall) toolCall.masked = event.masked;
+				}
 				if (event.type === 'model_call_end') {
 					model = event.model;
 					stopReason = event.stopReason;
@@ -243,6 +247,7 @@ export async function* runModelTurn(
 					id,
 					name: toolCall.name,
 					args: parseToolArgs(toolCall.argsText),
+					...(toolCall.masked !== undefined ? { masked: parseToolArgs(toolCall.masked) } : {}),
 				})),
 			};
 			void runPluginHooks('POST_MODEL_TURN', {

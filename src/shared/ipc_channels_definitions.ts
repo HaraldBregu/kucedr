@@ -198,6 +198,7 @@ export const PluginsChannels = {
 export const ScriptsChannels = {
 	list: 'scripts:list',
 	render: 'scripts:render',
+	frame: 'scripts:frame',
 	getSettings: 'scripts:get-settings',
 	saveSettings: 'scripts:save-settings',
 } as const;

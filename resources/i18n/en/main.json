@@ -2197,7 +2197,9 @@
 			"caseExport": "Export evidence…",
 			"caseExported": "Evidence bundle written to {{folder}}.",
 			"caseCheck": "Check a bundle…",
-			"caseCheckOk": "The bundle is intact: {{files}} files and {{entries}} log entries match their hashes.",
+			"caseCheckOk": "Checked: {{files}} files match manifest.json, every capture matches the hash the case log recorded for it, and the log's {{entries}} entries chain together. {{stamped}}",
+			"caseCheckStamped": "A trusted timestamp fixes entries 1 to {{entry}} in time.",
+			"caseCheckUnstamped": "No trusted timestamp covers the log, so nothing here fixes when it was written.",
 			"caseCheckFailed": "The bundle does not match:",
 			"capturesEmpty": "No captures yet. Screenshots, PDFs, archives and the pages the assistant reads in this case appear here.",
 			"captureOpen": "Open",
@@ -2209,7 +2211,7 @@
 			"screening": "Screening service",
 			"screeningDescription": "Check names against sanctions, PEP and watch lists with the firm's own OpenSanctions key. Each check asks first; the answer is kept as a capture.",
 			"scanning": "Link scanner",
-			"scanningDescription": "Send a suspicious link for a private scan, or look up a file hash, with the firm's own key, instead of opening it. Each scan asks first; the answer is kept as a capture.",
+			"scanningDescription": "Check a suspicious link, or a file hash, with the firm's own key instead of opening it: urlscan.io runs a private scan; VirusTotal looks the hash up in what it already knows and sees the hash. Each check asks first; the answer is kept as a capture.",
 			"serviceOn": "Set up with {{service}}. Enter a new key to replace it, or none to remove it.",
 			"serviceKey": "API key",
 			"serviceSave": "Save",
@@ -2230,6 +2232,7 @@
 			"deleteChatsToo_one": "Also delete this chat permanently",
 			"deleteChatsToo_other": "Also delete these {{count}} chats permanently",
 			"chatsMoved": "They will be moved to Personal.",
+			"chatsMovedCase": "They will be moved to Personal and leave the case.",
 			"chatsDeleted": "They will be deleted and can't be recovered.",
 			"archived": "archived",
 			"deleteRemoved": "Deleted",
@@ -2238,7 +2241,9 @@
 			"deleteBrowser": "Browser tabs, history, passwords, bookmarks and sign-ins",
 			"deleteSettings": "This workspace's name, picture, chat model and \"always allow\" rules",
 			"deleteKept": "Kept",
-			"deleteKeptDescription": "The folder and every file in it. Memory, knowledge and the Library are shared and stay as they are."
+			"deleteKeptDescription": "The folder and every file in it. Memory, knowledge and the Library are shared and stay as they are.",
+			"deleteCase": "The case's captures, case log, timestamps, memory, knowledge, Library and service keys. Export the evidence first to keep them.",
+			"deleteKeptCaseDescription": "The folder and every file in it."
 		},
 		"scripts": {
 			"title": "Installed scripts",

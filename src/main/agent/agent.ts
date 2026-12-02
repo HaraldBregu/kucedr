@@ -137,7 +137,6 @@ export class Agent {
 	) {
 		const workspace = resolveWorkspace(DEFAULT_WORKSPACE);
 		workspacePath({ location: workspace.files, workspace });
-		initTask();
 	}
 
 	get config(): Config {
@@ -155,6 +154,7 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
+		initTask();
 		setTaskRunner(async (schedule, signal) => {
 			const runtime = getRuntime();
 			const sessionId = randomUUID();

@@ -24,6 +24,8 @@ export interface ToolCall {
 	id: string;
 	name: string;
 	args: Record<string, unknown>;
+	// The arguments as the model sent them: hidden values are still placeholders.
+	masked?: Record<string, unknown>;
 	result?: ToolResult;
 	durationMs?: number;
 }

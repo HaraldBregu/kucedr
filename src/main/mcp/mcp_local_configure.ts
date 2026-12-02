@@ -103,7 +103,14 @@ export function configureLocalMcpServer(
 
 	const configured = readLocalMcpServer(serverPath);
 	if (configured.data.type !== 'stdio') throw new Error('Expected a local MCP server.');
-	setLocalMcpEnvironment(server.id, localMcpIdentity(configured.data), input.env);
+	// Values left empty, or no env at all, keep what is stored while the program stays the same.
+	const same = localMcpIdentity(configured.data) === localMcpIdentity(serverData);
+	const stored = same ? serverData.env : undefined;
+	const env =
+		input.env === undefined
+			? stored
+			: Object.fromEntries(Object.entries(input.env).map(([key, value]) => [key, value || (stored?.[key] ?? '')]));
+	setLocalMcpEnvironment(server.id, localMcpIdentity(configured.data), env);
 	setMcpServerInstalled(server.id, configured.data.enabled !== false);
 	return readLocalMcpServer(serverPath);
 }

@@ -44,7 +44,14 @@ const WorkspaceDetailsPage: React.FC = () => {
 		if (workspace?.sealed) {
 			void window.workspaces.caseInfo(workspaceId).then(setCaseInfo, () => setCaseInfo(undefined));
 			void window.workspaces.caseTimestampService(workspaceId).then(setStampService, () => undefined);
-			void window.workspaces.caseServices(workspaceId).then(setServices, () => undefined);
+			void window.workspaces.caseServices(workspaceId).then((saved) => {
+				setServices(saved);
+				setServiceDraft((draft) => ({
+					...draft,
+					screening: saved.screening ?? draft.screening,
+					scanning: saved.scanning ?? draft.scanning,
+				}));
+			}, () => undefined);
 		} else setCaseInfo(undefined);
 	}, [workspaceId, workspace?.sealed, workspaces]);
 	useEffect(() => {
@@ -60,6 +67,11 @@ const WorkspaceDetailsPage: React.FC = () => {
 	}
 
 	const personal = workspace.id === DEFAULT_WORKSPACE;
+	const exportCase = (): void =>
+		void window.workspaces.caseExport(workspace.id).then(
+			(folder) => folder && setCaseNotice({ text: t('settings.workspaces.caseExported', { folder }) }),
+			(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
+		);
 	const title = personal ? t('spaces.personal') : workspace.name;
 	const routeLabel = (route: BrowserRoute): string =>
 		route === 'direct' ? t('settings.workspaces.routeDirect') : t(`browserPane.routes.${route}.label`);
@@ -188,12 +200,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 											type="button"
 											variant="outline"
 											size="sm"
-											onClick={() =>
-												void window.workspaces.caseExport(workspace.id).then(
-													(folder) => folder && setCaseNotice({ text: t('settings.workspaces.caseExported', { folder }) }),
-													(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
-												)
-											}
+											onClick={exportCase}
 										>
 											{t('settings.workspaces.caseExport')}
 										</Button>
@@ -206,11 +213,17 @@ const WorkspaceDetailsPage: React.FC = () => {
 													if (!result) return;
 													setCaseNotice({
 														text: result.ok
-															? t('settings.workspaces.caseCheckOk', { files: result.files, entries: result.logEntries })
+															? t('settings.workspaces.caseCheckOk', {
+																	files: result.files,
+																	entries: result.logEntries,
+																	stamped: result.stampedThrough
+																		? t('settings.workspaces.caseCheckStamped', { entry: result.stampedThrough })
+																		: t('settings.workspaces.caseCheckUnstamped'),
+																})
 															: [t('settings.workspaces.caseCheckFailed'), ...result.problems].join(' '),
 														failed: !result.ok,
 													});
-												})
+												}, (reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true }))
 											}
 										>
 											{t('settings.workspaces.caseCheck')}
@@ -432,7 +445,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 					<SettingsRow title={t('settings.workspaces.waiting')}>
 						<SettingsValue>{workspace.waiting ?? 0}</SettingsValue>
 					</SettingsRow>
-					<SettingsRow title={t('settings.workspaces.shared')} description={t('settings.workspaces.sharedDescription')} />
+					{!workspace.sealed && (
+						<SettingsRow title={t('settings.workspaces.shared')} description={t('settings.workspaces.sharedDescription')} />
+					)}
 					<SettingsRow title={t('settings.workspaces.id')}>
 						<SettingsValue mono>{workspace.id}</SettingsValue>
 					</SettingsRow>
@@ -469,7 +484,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 				</SettingsSection>
 			)}
 			{deleting && contents && (
-				<Delete name={title} contents={contents} onClose={() => setDeleting(false)} onConfirm={remove} />
+				<Delete name={title} contents={contents} sealed={workspace.sealed === true} onExport={exportCase} onClose={() => setDeleting(false)} onConfirm={remove} />
 			)}
 		</SettingsPageShell>
 	);

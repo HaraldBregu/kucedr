@@ -111,7 +111,11 @@ const McpPage = (): React.JSX.Element => {
 		}
 		setSavingId(server.id);
 		try {
-			await save(server.id, { ...server.data, enabled });
+			if (server.source === 'local' && server.data.type === 'stdio') {
+				setError('');
+				await window.mcp.configureLocal(server.id, { ...server.data, enabled });
+				await load();
+			} else await save(server.id, { ...server.data, enabled });
 		} catch {
 			// The card keeps its previous state when saving fails.
 		} finally {

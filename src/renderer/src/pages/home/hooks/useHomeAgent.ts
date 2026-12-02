@@ -410,11 +410,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		async (messageId: string, userOffsetFromEnd: number, content: string): Promise<boolean> => {
 			const agent = getAgentApi();
 			if (!agent) return false;
+			const shown = chatState.messages.filter((message) => message.role === 'user').length;
+			const stored = historyToChatMessages(
+				(await agent.getSessionSnapshot(sessionId)).messages
+			).filter((message) => message.role === 'user').length;
+			if (stored !== shown) return false;
 			const updated = await agent.editUserMessage(sessionId, userOffsetFromEnd, content);
 			if (!updated) return false;
 			return sendPrompt(content, [], { replaceMessageId: messageId });
 		},
-		[sendPrompt, sessionId]
+		[chatState.messages, sendPrompt, sessionId]
 	);
 
 	const regenerate = useCallback(

@@ -502,7 +502,7 @@ export async function* runToolCall(
 	// went to the model provider with the next request.
 	logCase('tool', {
 		tool: toolCall.name,
-		input: JSON.stringify(canonicalInput ?? {}).slice(0, 2_000),
+		input: JSON.stringify(redactApprovalInput(toolCall.masked ?? canonicalInput ?? {}, toolCall.name)).slice(0, 2_000),
 		...(permissionOutcome ? { approval: permissionOutcome } : {}),
 		error: Boolean(isError),
 		chat: scope.sessionId,

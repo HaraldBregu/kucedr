@@ -22,12 +22,14 @@ import type { AppRegistry } from './apps/app_registry';
 import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
 import { modeBackgroundResponse } from './agent/modes/background';
+import { frameResponse } from './frames/response';
 
 const LOCAL_RESOURCE_SCHEME = 'local-resource';
 const MEDIA_FILE =
 	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|flac|m4a|aac|opus|pdf)$/i;
 export const APP_RESOURCE_SCHEME = 'kucedr-app';
 const MODE_BACKGROUND_SCHEME = 'kucedr-mode';
+const SCRIPT_FRAME_SCHEME = 'kucedr-script';
 export const APP_SESSION_PARTITION = 'persist:kucedr-apps';
 
 export function registerLocalResourceProtocolScheme(): void {
@@ -55,6 +57,10 @@ export function registerLocalResourceProtocolScheme(): void {
 		{
 			scheme: MODE_BACKGROUND_SCHEME,
 			privileges: { standard: true, secure: true, corsEnabled: true, supportFetchAPI: true },
+		},
+		{
+			scheme: SCRIPT_FRAME_SCHEME,
+			privileges: { standard: true, secure: true },
 		},
 	]);
 }
@@ -149,6 +155,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 	});
 	appSession.protocol.handle(APP_RESOURCE_SCHEME, handleAppResource);
 	protocol.handle(MODE_BACKGROUND_SCHEME, modeBackgroundResponse);
+	protocol.handle(SCRIPT_FRAME_SCHEME, frameResponse);
 }
 
 export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {

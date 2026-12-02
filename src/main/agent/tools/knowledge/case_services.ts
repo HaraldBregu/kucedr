@@ -7,11 +7,11 @@ import { saveCapture } from '../web/browser/record';
 import { tool } from '../tool';
 
 // Sends one request to the case's chosen service and keeps the answer as a capture of the case.
-async function ask(service: string, url: string, init: RequestInit, label: string): Promise<{ data: unknown; capture: string }> {
+async function ask(service: string, url: string, init: RequestInit, label: string, missing = false): Promise<{ data: unknown; capture: string }> {
 	const workspace = currentWorkspace();
 	const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
 	const text = await response.text();
-	if (!response.ok) throw new Error(`${service} answered ${response.status}: ${text.slice(0, 300)}`);
+	if (!response.ok && !(missing && response.status === 404)) throw new Error(`${service} answered ${response.status}: ${text.slice(0, 300)}`);
 	const saved = await saveCapture('source', Buffer.from(text).toString('base64'), {
 		url,
 		title: label,
@@ -63,7 +63,7 @@ export const scanLinkTool = tool({
 	category: 'knowledge',
 	name: 'Scan a link',
 	description:
-		'In a sealed case with a link scanner set up (urlscan.io or VirusTotal, with the firm\'s own key): send a suspicious link for a private scan, or look up a file\'s SHA-256 (VirusTotal), instead of opening it. The answer is kept as a capture of the case.',
+		'In a sealed case with a link scanner set up (urlscan.io or VirusTotal, with the firm\'s own key), instead of opening a suspicious link: urlscan.io runs a private scan of it; VirusTotal looks up the SHA-256 of the link or of a file in what it already knows, and sees the hash it is asked about. The answer is kept as a capture of the case.',
 	inputSchema: z.object({
 		url: z.string().url().optional().describe('The link to scan.'),
 		sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional().describe('VirusTotal: a file hash to look up.'),
@@ -81,15 +81,16 @@ export const scanLinkTool = tool({
 			);
 			return JSON.stringify({ capture, ...(data as object), note: 'The scan runs on urlscan.io; its result page is ready in about a minute.' });
 		}
-		const { data, capture } = sha256
-			? await ask('virustotal', `https://www.virustotal.com/api/v3/files/${sha256}`, { headers: { 'x-apikey': key } }, `File lookup: ${sha256}`)
-			: await ask(
-					'virustotal',
-					'https://www.virustotal.com/api/v3/urls',
-					{ method: 'POST', headers: { 'x-apikey': key, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ url: url ?? '' }).toString() },
-					`Link scan: ${url}`
-				);
+		// A lookup only: a submission would join VirusTotal's shared dataset.
+		const hashed = sha256 ?? createHash('sha256').update(url ?? '').digest('hex');
+		const { data, capture } = await ask(
+			'virustotal',
+			`https://www.virustotal.com/api/v3/${sha256 ? 'files' : 'urls'}/${hashed}`,
+			{ headers: { 'x-apikey': key } },
+			sha256 ? `File lookup: ${sha256}` : `Link lookup: ${url}`,
+			true
+		);
 		const stats = (data as { data?: { attributes?: { last_analysis_stats?: unknown } } }).data?.attributes?.last_analysis_stats;
-		return JSON.stringify({ capture, ...(stats ? { stats } : { id: (data as { data?: { id?: string } }).data?.id }), hashed: sha256 ?? createHash('sha256').update(url ?? '').digest('hex') });
+		return JSON.stringify({ capture, ...(stats ? { stats } : { note: 'Not known to VirusTotal.' }), hashed });
 	},
 });

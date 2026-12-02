@@ -55,8 +55,6 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 			return controller.exportAll(path.resolve(result.filePath));
 		});
 		const sweep = (): void => void sweepChats(agent).catch(() => undefined);
-		sweep();
-		setInterval(sweep, 60 * 60 * 1000).unref();
 		trusted.query(DataChannels.getChatRetention, () => getChatRetention());
 		trusted.command(DataChannels.setChatRetention, (days) => {
 			const saved = setChatRetention(days);

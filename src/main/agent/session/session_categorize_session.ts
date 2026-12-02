@@ -13,6 +13,7 @@ export function categorizeSession(sessionId: string, root: string, category: str
 	} catch {
 		info = {};
 	}
-	const { category: _previous, ...rest } = info;
+	const { category: previous, ...rest } = info;
+	if ((previous ?? null) === category) return;
 	atomicWriteFile(filePath, `${JSON.stringify(category ? { ...rest, category } : rest, null, '\t')}\n`);
 }

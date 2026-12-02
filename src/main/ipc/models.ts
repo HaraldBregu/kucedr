@@ -183,11 +183,20 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 		trusted.query(SttChannels.getModelId, () => getModelId('transcribe'));
 		trusted.command(SttChannels.setModelId, (modelId) => setModelId('transcribe', modelId));
 		trusted.command(SttChannels.transcribe, (request) => sttTranscribe(request));
-		trusted.commandWithEvent(SttChannels.startRealtime, (event, request) =>
-			startRealtime(request, (sttEvent) => {
-				event.sender.send(SttChannels.realtimeEvent, sttEvent);
-			})
-		);
+		trusted.commandWithEvent(SttChannels.startRealtime, async (event, request) => {
+			const window = event.sender;
+			// A closed window ends its dictation, so no socket outlives it.
+			let id = '';
+			const stop = (): void => void cancelRealtime(id).catch(() => undefined);
+			const session = await startRealtime(request, (sttEvent) => {
+				if (sttEvent.type === 'closed') window.off('destroyed', stop);
+				if (!window.isDestroyed()) window.send(SttChannels.realtimeEvent, sttEvent);
+			});
+			id = session.id;
+			if (window.isDestroyed()) stop();
+			else window.once('destroyed', stop);
+			return session;
+		});
 		trusted.command(SttChannels.appendRealtimeAudio, (sessionId, audio) =>
 			appendRealtimeAudio(sessionId, audio)
 		);

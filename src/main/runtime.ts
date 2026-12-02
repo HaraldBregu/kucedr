@@ -48,6 +48,8 @@ import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { openWorkspace } from './workspaces/open';
+import { normalizeAgentProfiles } from './agent/agent_profiles';
+import { startRetention } from './retention/schedule';
 import { openedWorkspaces } from './workspaces/opened';
 import { listWorkspaces } from './workspaces/list';
 import { resolveWorkspace } from './workspaces/resolve';
@@ -277,6 +279,7 @@ voiceBrowsing.on('use', () => {
 registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
+	normalizeAgentProfiles();
 	enableVaultOnFreshInstall();
 	deleteAnonymousSessions(resolveWorkspace(DEFAULT_WORKSPACE).sessions);
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
@@ -346,6 +349,7 @@ app.whenReady().then(async () => {
 	});
 
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
+	startRetention(agentService, logger);
 	paneEvents.on('change', () => saveTabs());
 	app.once('before-quit', () => {
 		saveTabs(true);

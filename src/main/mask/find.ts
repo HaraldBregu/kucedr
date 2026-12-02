@@ -4,9 +4,9 @@ import { storedSecrets } from '../shield/secrets';
 import { iban } from './iban';
 import { luhn } from './luhn';
 
-const PRIVATE_KEY = /-----BEGIN ([A-Z ]*)PRIVATE KEY-----[\s\S]*?-----END \1PRIVATE KEY-----/g;
-const PGP_KEY = /-----BEGIN PGP PRIVATE KEY BLOCK-----[\s\S]*?-----END PGP PRIVATE KEY BLOCK-----/g;
-const PUTTY_KEY = /PuTTY-User-Key-File-\d+:[\s\S]*?Private-(?:MAC|Hash): *[0-9a-fA-F]+/g;
+const PRIVATE_KEY = /-----BEGIN ([A-Z ]*)PRIVATE KEY-----(?:(?!-----BEGIN )[\s\S])*?-----END \1PRIVATE KEY-----/g;
+const PGP_KEY = /-----BEGIN PGP PRIVATE KEY BLOCK-----(?:(?!-----BEGIN )[\s\S])*?-----END PGP PRIVATE KEY BLOCK-----/g;
+const PUTTY_KEY = /PuTTY-User-Key-File-\d+:(?:(?!PuTTY-User-Key-File-)[\s\S])*?Private-(?:MAC|Hash): *[0-9a-fA-F]+/g;
 const KEYS =
 	/\b(?:xai-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|(?:sk_(?:live|test)|rk_live)_[A-Za-z0-9]{16,}|xox[abprs]-[A-Za-z0-9-]{10,})(?![A-Za-z0-9_-])/g;
 const AWS_SECRET =
@@ -18,7 +18,7 @@ const TOKENS = new RegExp(TOKEN.source, 'g');
 // ponytail: phones need an international prefix and IP addresses are left out (they collide with
 // version numbers); local-format phones need a smarter pattern.
 const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) => boolean]> = [
-	['EMAIL', /[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
+	['EMAIL', /(?<![\w.%+-])[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
 	[
 		'PHONE',
 		/\+\d{1,3}(?:[ .-]?\(?\d{2,4}\)?){2,5}\b/g,

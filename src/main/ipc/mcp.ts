@@ -34,6 +34,7 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TrustedRenderer } from './core/trusted';
 import { parseMcpUrl } from '../mcp/url';
+import { envNames } from '../mcp/mcp_env_names';
 import { getMcpOAuthRedirectUrl } from '../mcp/redirect';
 import { registeredPort } from '../mcp/port';
 import { externalUrl } from '../external';
@@ -120,7 +121,8 @@ function normalizeMcpSettings(value: unknown): McpSettings {
 function listMcp(): McpSettings {
 	const servers = listConfiguredMcpServers();
 	const out: McpSettings = {};
-	for (const [id, entry] of Object.entries(servers)) out[id] = inferMcpType(entry);
+	for (const [id, entry] of Object.entries(servers))
+		out[id] = envNames({ id, source: 'configured', data: inferMcpType(entry) }).data;
 	return out;
 }
 
@@ -209,12 +211,13 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 				? await dialog.showOpenDialog(window, options)
 				: await dialog.showOpenDialog(options);
 			if (result.canceled) return undefined;
-			return importLocalMcpServers(result.filePaths);
+			const imported = importLocalMcpServers(result.filePaths);
+			return { ...imported, imported: imported.imported.map(envNames) };
 		});
 
 		registerCommandWithEvent(McpChannels.configureLocal, (event, id, input) => {
 			trusted.assert(event);
-			return configureLocalMcpServer(resolveMcpId(id), input);
+			return envNames(configureLocalMcpServer(resolveMcpId(id), input));
 		});
 
 		registerQueryWithEvent(McpChannels.getRoot, (event) => {

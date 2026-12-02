@@ -22,6 +22,8 @@ export interface BundleCheck {
 	readonly ok: boolean;
 	readonly files: number;
 	readonly logEntries: number;
+	// The last log entry a timestamp token signs; the chain fixes every entry before it too.
+	readonly stampedThrough: number | null;
 	readonly problems: readonly string[];
 }
 

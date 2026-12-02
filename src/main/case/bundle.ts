@@ -30,7 +30,9 @@ anything is admissible or that a capture is complete.
 - manifest.json lists the SHA-256 of every file here.
 
 To check it: in Kucedr, Settings → Workspaces → the case → Check a bundle; or from a terminal,
-\`kucedr verify <this folder>\`. Both recompute every hash and the log's chain. When a hosted
+\`kucedr verify <this folder>\`. Both recompute every file's hash, compare each capture with the
+hash the log recorded for it, check the log's chain and where it ends, and say which entries a
+timestamp token signs (a token for entry N fixes entries 1 to N in time). When a hosted
 model was used, page text the assistant read was sent to that provider; the log names each tool
 call.
 `;

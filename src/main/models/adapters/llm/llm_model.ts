@@ -180,6 +180,7 @@ export class LlmModel implements LlmAdapter {
 		});
 		const text = restore(masked.values);
 		const args = new Map<string, ReturnType<typeof restore>>();
+		const sent = new Map<string, string>();
 
 		for await (const event of this.createProviderModel(request.provider).stream(masked.request)) {
 			if (event.type === 'text_delta') {
@@ -196,13 +197,14 @@ export class LlmModel implements LlmAdapter {
 				yield { type: 'model_tool_call_start', id: event.id, name: event.name };
 			}
 			if (event.type === 'tool_call_args_delta') {
+				sent.set(event.id, (sent.get(event.id) ?? '') + event.jsonDelta);
 				const jsonDelta = args.get(event.id)?.push(event.jsonDelta) ?? event.jsonDelta;
 				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
 			}
 			if (event.type === 'tool_call_end') {
 				const jsonDelta = args.get(event.id)?.flush();
 				if (jsonDelta) yield { type: 'model_tool_call_args_delta', id: event.id, jsonDelta };
-				yield { type: 'model_tool_call_end', id: event.id };
+				yield { type: 'model_tool_call_end', id: event.id, masked: sent.get(event.id) ?? '' };
 			}
 			if (event.type === 'message_end') {
 				const delta = text.flush();

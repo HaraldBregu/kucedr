@@ -33,6 +33,14 @@ export function mergeMcpRecord(
 					client_secret: data.client_secret,
 				}
 			: data),
+		...(preserveStdioSecrets && {
+			env:
+				data.env === undefined
+					? existing.env
+					: Object.fromEntries(
+							Object.entries(data.env).map(([key, value]) => [key, value || (existing.env?.[key] ?? '')])
+						),
+		}),
 		...(preserveHttpSecrets && {
 			token: data.token ?? existing.token,
 			client_secret: data.client_secret ?? existing.client_secret,

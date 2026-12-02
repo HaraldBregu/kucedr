@@ -6,6 +6,7 @@ import * as plugins from '../plugins';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import { stageFrame } from '../frames/stage';
 
 export interface ScriptsIpcDependencies {
 	windows: WindowContextManager;
@@ -56,6 +57,10 @@ export class ScriptsIpc implements IpcModule<ScriptsIpcDependencies> {
 				return plugins.renderPluginScript(name, input, theme === 'dark' ? 'dark' : 'light');
 			}
 		);
+		registerQueryWithEvent(ScriptsChannels.frame, (event, html: string) => {
+			trusted.assert(event);
+			return stageFrame(html);
+		});
 		registerQueryWithEvent(ScriptsChannels.getSettings, (event, name: string) => {
 			trusted.assert(event);
 			return plugins.pluginScriptSettings(name);

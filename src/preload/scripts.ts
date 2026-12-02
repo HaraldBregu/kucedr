@@ -9,6 +9,9 @@ export const scripts: ScriptsApi = {
 	render: (name: string, input: unknown, theme: 'light' | 'dark') => {
 		return typedInvokeUnwrap(ScriptsChannels.render, name, input, theme);
 	},
+	frame: (html: string) => {
+		return typedInvokeUnwrap(ScriptsChannels.frame, html);
+	},
 	getSettings: (name: string) => {
 		return typedInvokeUnwrap(ScriptsChannels.getSettings, name);
 	},

@@ -301,6 +301,12 @@ export async function indexRag(
 			embeddingRecipient,
 			folders: [...sources],
 		});
+		if (mirror && active && active.generation !== generation)
+			await mirror
+				.discard(selectedIndexName, active.generation, AbortSignal.timeout(15_000))
+				.catch((error: unknown) =>
+					console.warn('RAG', `Could not delete the previous mirrored namespace ${active.generation}`, error)
+				);
 		return result(records.length + reusedChunks);
 	} catch (error) {
 		if (mirror && uploadStarted && !published) {

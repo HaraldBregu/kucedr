@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
@@ -16,6 +17,13 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	const workspace = currentWorkspace();
 	const others = readWorkspaces().filter((record) => record.id !== workspace.id);
 	const base = resolveWorkspace(DEFAULT_WORKSPACE);
+	const sealed = path.join(data, 'sealed');
+	let cases: string[] = [];
+	try {
+		cases = readdirSync(sealed).map((name) => path.join(sealed, name));
+	} catch {
+		// ponytail: no sealed case has been made yet.
+	}
 	const system =
 		process.platform === 'darwin'
 			? [
@@ -43,6 +51,10 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		...(workspace.id === DEFAULT_WORKSPACE ? [] : [base.files]),
 		...otherSessions(base.sessions, workspace.id),
 		...others.map((record) => record.folder),
+		...cases.filter((folder) => folder !== workspace.case),
+		base.memory,
+		base.rag,
+		...(workspace.case ? [base.library] : []),
 		...[
 			['providers'],
 			['mcp'],

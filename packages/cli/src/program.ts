@@ -41,7 +41,11 @@ export function createProgram(dependencies: CliDependencies): Command {
 			const result = dependencies.verify(bundle);
 			process.stdout.write(
 				result.ok
-					? `Intact: ${result.files} files and ${result.logEntries} log entries match their hashes.\n`
+					? `Checked: ${result.files} files match manifest.json, every capture matches the hash the case log recorded for it, and the log's ${result.logEntries} entries chain together. ${
+							result.stampedThrough
+								? `A trusted timestamp fixes entries 1 to ${result.stampedThrough} in time.`
+								: 'No trusted timestamp covers the log.'
+						}\n`
 					: `Does not match:\n${result.problems.map((problem) => `- ${problem}`).join('\n')}\n`
 			);
 			if (!result.ok) process.exitCode = 1;

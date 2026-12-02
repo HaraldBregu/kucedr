@@ -17,11 +17,13 @@ import type { WorkspaceContents } from '@shared/workspaces_types';
 interface DeleteProps {
 	readonly name: string;
 	readonly contents: WorkspaceContents;
+	readonly sealed: boolean;
+	readonly onExport: () => void;
 	readonly onClose: () => void;
 	readonly onConfirm: (deleteChats: boolean) => void;
 }
 
-export function Delete({ name, contents, onClose, onConfirm }: DeleteProps): ReactElement {
+export function Delete({ name, contents, sealed, onExport, onClose, onConfirm }: DeleteProps): ReactElement {
 	const { t } = useTranslation();
 	const [typed, setTyped] = useState('');
 	const [deleteChats, setDeleteChats] = useState(false);
@@ -65,7 +67,7 @@ export function Delete({ name, contents, onClose, onConfirm }: DeleteProps): Rea
 								<p className="text-xs text-muted-foreground">
 									{deleteChats
 										? t('settings.workspaces.chatsDeleted')
-										: t('settings.workspaces.chatsMoved')}
+										: t(sealed ? 'settings.workspaces.chatsMovedCase' : 'settings.workspaces.chatsMoved')}
 								</p>
 							</>
 						)}
@@ -78,11 +80,19 @@ export function Delete({ name, contents, onClose, onConfirm }: DeleteProps): Rea
 							)}
 							{browser && <li>{t('settings.workspaces.deleteBrowser')}</li>}
 							<li>{t('settings.workspaces.deleteSettings')}</li>
+							{sealed && <li>{t('settings.workspaces.deleteCase')}</li>}
 						</ul>
+						{sealed && (
+							<Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={onExport}>
+								{t('settings.workspaces.caseExport')}
+							</Button>
+						)}
 					</section>
 					<section className="grid gap-1">
 						<h3 className="font-medium">{t('settings.workspaces.deleteKept')}</h3>
-						<p className="text-xs text-muted-foreground">{t('settings.workspaces.deleteKeptDescription')}</p>
+						<p className="text-xs text-muted-foreground">
+							{t(sealed ? 'settings.workspaces.deleteKeptCaseDescription' : 'settings.workspaces.deleteKeptDescription')}
+						</p>
 					</section>
 				</div>
 				<form

@@ -45,7 +45,7 @@ export type LlmEvent =
 	  }
 	| { type: 'model_tool_call_start'; id: string; name: string }
 	| { type: 'model_tool_call_args_delta'; id: string; jsonDelta: string }
-	| { type: 'model_tool_call_end'; id: string }
+	| { type: 'model_tool_call_end'; id: string; masked?: string }
 	| {
 			type: 'model_call_end';
 			model: string;
