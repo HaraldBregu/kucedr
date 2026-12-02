@@ -70,8 +70,11 @@ for the rest of the computer.
   hidden text is dropped from snapshots and page fetches; snapshots list at most 200 elements
   (13.10).
 - **Remote images** in workspace documents, user messages and summary messages load only after a
-  click (13.7); assistant messages turn them into links. The app window's content policy still
-  allows any `https:` image; scripts and connections are limited to the app itself
+  click (13.7); assistant messages turn them into links. The app window's content policy allows no
+  remote image: a clicked image is fetched in main and shown as a `data:` URL
+  (`src/main/remote_image.ts`). The chat's Sources card ([Experience](EXPERIENCE.md), 3.30) is the
+  exception: it reads each linked page and loads its `og:image` and icon without a click, unless
+  Privacy Mode is on. Scripts and connections are limited to the app itself
   (`src/renderer/index.html`).
 - **Listeners:** the sign-in callback, only during a sign-in (port 3001 for preset and typed client
   IDs, a free port for servers that register themselves), and the command sandbox's proxy on
