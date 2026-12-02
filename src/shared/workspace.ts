@@ -102,6 +102,8 @@ export function workspaceFileType(filePath: string): WorkspaceFileType {
 	const extension = name.includes('.') ? (name.split('.').pop() ?? '') : '';
 	const mimeType = ASSET_MIME_TYPES[extension];
 	if (mimeType === 'application/pdf') return { kind: 'pdf', mimeType };
+	if (extension === 'docx')
+		return { kind: 'docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 	if (mimeType?.startsWith('image/')) return { kind: 'image', mimeType };
 	if (mimeType?.startsWith('audio/')) return { kind: 'audio', mimeType };
 	if (mimeType?.startsWith('video/')) return { kind: 'video', mimeType };
