@@ -84,8 +84,10 @@ where the owner keeps them.
     chunks, so a short buffer holds back a partial `[...`. Tools and the saved chat get the real
     value.
   - Paths that bypass it: voice masks the instructions, history and tool results and swaps the
-    transcript back; the Codex harness masks its input; remote embeddings skip chunks that hold a
-    secret, since a vector cannot be swapped back.
+    transcript back; the Codex harness stays unmasked (decided 2026-12-01, below); embeddings get
+    each value's kind alone (`mask/blank.ts`), since a vector cannot be swapped back. (Corrected
+    the afternoon of 2026-12-02: this plan said the Codex harness masks its input and remote
+    embeddings skip chunks that hold a secret.)
   - Not covered: images, audio, and PDFs the provider reads itself. The model cannot do arithmetic
     on a hidden amount or use a hidden email's domain. Free-form names are missed unless they are
     on the user's list.
