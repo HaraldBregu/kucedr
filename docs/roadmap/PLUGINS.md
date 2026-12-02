@@ -1,6 +1,7 @@
 # 8. Plugins: catalogue, sign-in and paid plugins
 
-Part of the [Roadmap](README.md). Status: proposal, long term.
+Part of the [Roadmap](README.md). Status: 8.9 built 2026-11-26; 8.2 mostly built; 8.1 and 8.8 in
+part; the rest proposal, long term.
 
 Plugins that can sign the user in to a service (OAuth) and plugins that can be paid for.
 
