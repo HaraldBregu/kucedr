@@ -382,7 +382,7 @@ export default function PluginPage(): React.JSX.Element {
 					script.type !== 'UI' ? `/settings/scripts/${encodeURIComponent(script.name)}` : undefined,
 			})),
 		},
-	].filter((section) => section.rows.length > 0 || section.action);
+	].filter((section) => section.rows.length > 0 || section.action || section.search);
 
 	return (
 		<SettingsPageShell>
