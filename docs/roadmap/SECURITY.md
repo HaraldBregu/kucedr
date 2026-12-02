@@ -77,7 +77,8 @@ where the owner keeps them.
   - Mask in `LlmModel.streamAgent`: the system prompt, messages, attachment text, tool results and
     past tool arguments. Encrypted reasoning items from the provider pass through unchanged.
   - Map: the same value always gets the same placeholder within a chat, so the model can follow
-    it across turns. The map is sealed with the vault next to the chat.
+    it across turns. As built on 2026-12-01 no map is stored: each request builds its own,
+    numbered by first appearance, and the saved chat keeps the real values.
   - Swap back on the text and tool-argument events. A placeholder can be split across two
     chunks, so a short buffer holds back a partial `[...`. Tools and the saved chat get the real
     value.
