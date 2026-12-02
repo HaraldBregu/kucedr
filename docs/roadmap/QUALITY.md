@@ -148,7 +148,7 @@ place, what is wrong, and the corrected text.
     as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool
     actions. Other keys and passwords are sent as written. Text in images, PDFs and audio is still
     sent, and coding agents get your prompts and files as they are."
-  - :1427 says commands "can never reach this computer, your local network or cloud metadata".
+  - :1426 says commands "can never reach this computer, your local network or cloud metadata".
     Write "Sandboxed commands the assistant runs cannot reach this computer, your local network or
     cloud metadata. A command you approve to run outside the sandbox can."
   - :2670, the full export, names sessions, memory and the knowledge index only. Write "Save
