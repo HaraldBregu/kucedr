@@ -18,5 +18,5 @@ export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoo
 
 	return error
 		? <p className="p-4 text-sm text-destructive" role="alert">{error}</p>
-		: <div ref={ref} className="min-h-0 flex-1 overflow-auto" style={{ zoom }} />;
+		: <div ref={ref} className="min-h-0 flex-1 overflow-auto [&>.docx-wrapper]:min-h-full [&>.docx-wrapper]:pt-20" style={{ zoom }} />;
 }
