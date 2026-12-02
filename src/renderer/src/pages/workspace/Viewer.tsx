@@ -26,6 +26,10 @@ const CodeMirrorEditor = lazy(async () => {
 	const module = await import('./Editor');
 	return { default: module.CodeMirrorEditor };
 });
+const DocxViewer = lazy(async () => {
+	const module = await import('./Docx');
+	return { default: module.DocxViewer };
+});
 const WorkspaceMarkdownEditor = lazy(async () => {
 	const module = await import('./MarkdownEditor');
 	return { default: module.WorkspaceMarkdownEditor };
