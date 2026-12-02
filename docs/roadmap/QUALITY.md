@@ -142,7 +142,7 @@ place, what is wrong, and the corrected text.
     knowledge index, the Library and logs are not. Exports open most files, but each chat's run
     record and the scheduled task prompts stay encrypted in them. If the keychain entry is lost,
     this data cannot be recovered."
-  - :1494, "Hidden from the model", says keys and passwords are "always replaced". Write "Keys
+  - :1493, "Hidden from the model", says keys and passwords are "always replaced". Write "Keys
     saved in Settings → Providers, connector tokens, private keys, common key formats and passwords
     written after a word such as password that contain a digit are replaced with placeholders such
     as [SECRET_1] before a chat is sent, and put back on this device in the reply and in tool
