@@ -33,7 +33,7 @@ private than v1.2.0.
 | 22.5 | [Clean-install network check](QUALITY.md) | Privacy | S–M |
 | 1.16 | [Providers asked to keep less](PRIVACY.md) | Cryptography | S |
 | 21.14 | [Masking coverage and a check in the running app](SECURITY.md) | Cryptography | S |
-| 13.3 | [Hidden values refused in tool calls that send data out](SHIELD.md) | Cryptography | S |
+| 13.3 | [Hidden secrets refused in tool calls that send data out](SHIELD.md) | Cryptography | S |
 | 1.3 | [The vault finished](PRIVACY.md): on for upgraded installs, attachments sealed, health replies out of the logs | Cryptography | S |
 | 21.15 | [Ask before reading credential files](SECURITY.md) | Cryptography | S |
 | 21.19 | [HTTPS for custom endpoints](SECURITY.md) | Cryptography | S |
