@@ -1,6 +1,6 @@
 # 18. Memory and knowledge
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: 18.1, 18.2, 18.4 and 18.6 built; 18.3 dropped (one memory for all workspaces, except a sealed case); 18.5 in part. The memory rewrite after each run is [Performance](PERFORMANCE.md) 2.19.
 
 ## What exists today
 
