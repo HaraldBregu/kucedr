@@ -199,7 +199,8 @@ pane width remembered (3.32).
 | 13.4 | [Command and plugin limits](SHIELD.md) | Plugin scripts, local connector servers, the plugin `network:` permission (commands are built, 21.10) | M |
 | 13.6 | [Browsing hygiene](SHIELD.md) | HTTPS first (left out by decision: the http fallback broke pages on Electron 44) | S |
 | 13.8 | [Network view](SHIELD.md) | All | M |
-| 13.9 | [Local-only switch](SHIELD.md) | A dedicated switch and a "model provider only" mode (Privacy Mode with no proxy blocks everything, local models included) | M |
+| 13.9 | [Local-only switch](SHIELD.md) | One network setting with Normal, Through my proxy and Local only (loopback only), and its capture on three platforms; until then Privacy Mode with no proxy blocks everything, local models included | M |
+| 13.20 | [DNS hints kept on the tab's route](SHIELD.md) | All; the fix only if gate 4 shows a leak (added the afternoon of 2026-12-02) | S, then M |
 | 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
 | 13.16 | [Pane hygiene](SHIELD.md) | All | S |
