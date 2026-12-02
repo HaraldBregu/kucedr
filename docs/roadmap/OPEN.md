@@ -157,7 +157,7 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | Import from other assistants, a share link (export as Markdown, HTML or PDF built 2026-11-30) | S–M |
 | 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
-| 3.30 | [Chat sources card](EXPERIENCE.md) | Previews only after a click, never for links from tool input or output, the malware, stored-key and hidden-value checks on every hop, and a source opened on the route it came from (added 2026-12-02 from the mission; today every link in an open chat, its image and its icon are fetched from the user's own address) | S |
+| 3.30 | [Chat sources card](EXPERIENCE.md) | Previews only after a click, never for links from tool input or output, the malware, stored-key and hidden-value checks on every hop, and a source opened on the route it came from (added 2026-12-02 from the mission; today every link in an open chat, its image and its icon are fetched from the user's own address); previews also wait until a reply has finished and a tool call has run, and never fetch directly a page the agent opened over Tor or a proxy. The uncommitted working tree of that afternoon hides the card until the user shows it once; after that every chat previews again with no click, so none of the four parts is built yet | S |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |
