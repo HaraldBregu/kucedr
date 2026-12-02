@@ -11,7 +11,7 @@ import { watchMouseButtons } from './buttons';
 import { drop, readCapture } from './capture';
 import { favicon } from './favicon';
 import { answerPermission } from './answer';
-import { acting, pane, paneEvents, paneTabs, type BrowserTab } from './pane';
+import { acting, pane, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
 import { prepare } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
