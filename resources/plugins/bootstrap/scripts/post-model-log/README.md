@@ -1,6 +1,6 @@
 # Post-model log
 
-A `POST_MODEL_TURN` hook script. Kucedr runs it right after every successful agent model turn (chat, tasks, health, subagents and context compaction; not voice), without waiting for it. It only writes a log: it never changes the reply, and a failure is ignored. A turn that fails after its retries is not logged.
+A `POST_MODEL_TURN` hook script. Kucedr runs it right after every successful agent model turn (chat, tasks, subagents and context compaction; not voice), without waiting for it. It only writes a log: it never changes the reply, and a failure is ignored. A turn that fails after its retries is not logged.
 
 Each turn is appended as one JSON line to `<directory>/post-model-turn-YYYY-MM-DD.jsonl`, with:
 

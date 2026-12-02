@@ -5,6 +5,8 @@ import { loadModels } from './lib/providers';
 import './i18n';
 import './index.css';
 
+document.documentElement.classList.toggle('native-window-corners', navigator.platform.startsWith('Mac'));
+
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {

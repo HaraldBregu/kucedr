@@ -33,10 +33,14 @@ export async function loadCatalog(): Promise<void> {
 }
 
 export async function loadModels(): Promise<void> {
-	await loadCatalog();
+	const [, credentials] = await Promise.all([loadCatalog(), window.provider.list('models')]);
+	const saved = new Set(credentials.filter((entry) => entry.saved).map((entry) => entry.id));
 	const liveModels = await Promise.all(
 		modelProviders
-			.filter((provider) => provider.modelsUrl)
+			.filter(
+				(provider) =>
+					provider.modelsUrl && (provider.authentication === 'none' || saved.has(provider.id))
+			)
 			.map(async (provider) =>
 				(await window.provider.listModels(provider.id).catch(() => [])).map(
 					(model): CatalogModel => ({ ...model, type: 'llm', location: 'remote', provider })

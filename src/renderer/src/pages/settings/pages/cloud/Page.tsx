@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useSpaces } from '@/spaces/context';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import {
@@ -54,6 +55,9 @@ const CloudPage: React.FC = () => {
 	const [operationStarting, setOperationStarting] = useState(false);
 	const [customSchedule, setCustomSchedule] = useState(false);
 	const [cronDraft, setCronDraft] = useState<string>();
+	const [maxFileDraft, setMaxFileDraft] = useState<string>();
+	const [patternsDraft, setPatternsDraft] = useState<string>();
+	const [invalidPattern, setInvalidPattern] = useState<string>();
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [loadVersion, setLoadVersion] = useState(0);
 	const applyOperationStatus = useCallback((status: StorageOperationStatus): void => {
@@ -132,6 +136,10 @@ const CloudPage: React.FC = () => {
 						: t('settings.storage.errors.pull')),
 			})
 		: undefined;
+	const skippedText =
+		operationStatus?.operation === 'backup' && operationStatus.skipped
+			? ` ${t('settings.storage.operation.backup.skipped', { count: operationStatus.skipped })}`
+			: '';
 	const operationNeedsAttention =
 		operationStatus?.state === 'failed' || operationStatus?.state === 'partial';
 
@@ -332,6 +340,79 @@ const CloudPage: React.FC = () => {
 									))}
 							</CardContent>
 						</Card>
+						<Card size="sm" className="gap-0! py-0!">
+							<CardContent className="p-0!">
+								<SettingsRow
+									title={t('settings.storage.sync.maxFileMb')}
+									description={t('settings.storage.sync.maxFileMbDescription')}
+									actions={
+										<Input
+											type="number"
+											min={0}
+											value={maxFileDraft ?? String(storage.maxFileMb ?? '')}
+											aria-label={t('settings.storage.sync.maxFileMb')}
+											className="w-28 max-w-full text-xs"
+											disabled={busy}
+											onChange={(event) => setMaxFileDraft(event.target.value)}
+											onBlur={() => {
+												if (maxFileDraft === undefined) return;
+												setMaxFileDraft(undefined);
+												void updateDraft({
+													...storage,
+													maxFileMb: Math.max(0, Number(maxFileDraft) || 0),
+												});
+											}}
+										/>
+									}
+								/>
+								<SettingsRow
+									title={t('settings.storage.sync.excludePatterns')}
+									description={t('settings.storage.sync.excludePatternsDescription')}
+									className="sm:grid-cols-1"
+									actionClassName="sm:w-full"
+									actions={
+										<Textarea
+											value={patternsDraft ?? (storage.excludePatterns ?? []).join('\n')}
+											aria-label={t('settings.storage.sync.excludePatterns')}
+											aria-invalid={invalidPattern !== undefined}
+											placeholder={'^node_modules/\n\\.(mp4|mov|zip)$'}
+											className="font-mono text-xs"
+											spellCheck={false}
+											disabled={busy}
+											onChange={(event) => setPatternsDraft(event.target.value)}
+											onBlur={() => {
+												if (patternsDraft === undefined) return;
+												const patterns = patternsDraft
+													.split('\n')
+													.map((pattern) => pattern.trim())
+													.filter(Boolean);
+												const invalid = patterns.find((pattern) => {
+													try {
+														new RegExp(pattern);
+														return false;
+													} catch {
+														return true;
+													}
+												});
+												setInvalidPattern(invalid);
+												if (invalid !== undefined) return;
+												setPatternsDraft(undefined);
+												void updateDraft({ ...storage, excludePatterns: patterns });
+											}}
+										/>
+									}
+								/>
+								{invalidPattern !== undefined && (
+									<SettingsRow
+										title={
+											<span className="text-destructive">
+												{t('settings.storage.sync.invalidPattern', { pattern: invalidPattern })}
+											</span>
+										}
+									/>
+								)}
+							</CardContent>
+						</Card>
 					</SettingsSection>
 
 					{vaultEnabled && selectedProvider && !selectedProvider.hasPassphrase && <Portability />}
@@ -473,6 +554,7 @@ const CloudPage: React.FC = () => {
 								}
 							>
 								{operationStatusText}
+								{skippedText}
 							</SettingsNotice>
 						</div>
 					)}

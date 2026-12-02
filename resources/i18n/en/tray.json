@@ -7,5 +7,8 @@
 	"microphone": "Microphone",
 	"microphoneDefault": "System default",
 	"noApps": "No apps",
+	"computerUse": "Computer use",
+	"computerUseActive": "Controlling the computer",
+	"stopComputerUse": "Stop computer use",
 	"quit": "Quit"
 }

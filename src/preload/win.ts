@@ -21,6 +21,12 @@ export const win: WindowApi = {
 		if (!normalizedChatSessionId) throw new Error('Invalid Voice session id.');
 		return typedInvokeUnwrap(WindowChannels.openVoiceConversation, normalizedChatSessionId);
 	},
+	openMain: (): void => {
+		typedSend(WindowChannels.openMain);
+	},
+	openStart: (): void => {
+		typedSend(WindowChannels.openStart);
+	},
 	popupMenu: (): void => {
 		typedSend(WindowChannels.popupMenu);
 	},

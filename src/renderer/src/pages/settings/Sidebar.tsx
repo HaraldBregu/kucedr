@@ -35,7 +35,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 		items: [
 			...SETTINGS_MODEL_SERVICE_ITEMS.filter((item) => item.id === AGENTS.assistant),
 			...SETTINGS_NAVIGATION.filter((item) =>
-				['/settings/editor', '/settings/voice', '/settings/tasks', '/settings/health', '/settings/computer'].includes(
+				['/settings/editor', '/settings/voice', '/settings/tasks', '/settings/computer'].includes(
 					item.path
 				)
 			),

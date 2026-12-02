@@ -1,6 +1,6 @@
 # Post-tool log
 
-A `POST_TOOL_USE` hook script. Kucedr runs it right after every executed agent tool call (chat, tasks, health, subagents and voice), without waiting for it. It only writes a log: it never changes the tool result, and a failure is ignored.
+A `POST_TOOL_USE` hook script. Kucedr runs it right after every executed agent tool call (chat, tasks, subagents and voice), without waiting for it. It only writes a log: it never changes the tool result, and a failure is ignored.
 
 Each call is appended as one JSON line to `<directory>/post-tool-use-YYYY-MM-DD.jsonl`, with:
 

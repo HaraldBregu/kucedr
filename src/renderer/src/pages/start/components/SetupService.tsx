@@ -34,7 +34,6 @@ const ICONS = {
 	image: ImageIcon,
 	video: Video,
 	audio: Music,
-	health: BrainCircuit,
 	tasks: BrainCircuit,
 };
 

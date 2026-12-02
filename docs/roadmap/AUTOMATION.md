@@ -1,6 +1,6 @@
 # 16. Automation: scheduled tasks and health checks
 
-Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 open.
+Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 dropped and 16.8 decided 2026-12-02.
 
 ## What exists today
 
@@ -22,8 +22,9 @@ Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 
 | 16.3 | Failures surfaced | A failed or stuck task is shown on the task and raises a notification. Built 2026-11-25: each run saves `lastRun` (time and error); a failed or timed-out run shows Failed in the list and the error on the task page, and the existing notifier says "Task failed". Checked in the app with a mock provider that refuses the request | Notifications ([User experience](EXPERIENCE.md), 3.1), `tasks_fire.ts` | S |
 | 16.4 | Catch-up | A task missed while the app was closed runs once at next start, if the user chose that. Built 2026-11-28: "Run missed runs at start" in the task form (off by default; tasks the agent creates have it off) saves `catchUp`. At start, a task with it on runs once when its schedule had a time after its last run (or its creation) and before the current minute, in local time, looking back at most 31 days (`tasks_missed.ts`, called from `tasks_start.ts`; the usual running limits apply). Checked in the app: of three seeded tasks last run two days ago, only the daily one with catch-up on ran at start; a yearly one with it on and a daily one with it off did not; the switch saves from the form. Ceilings: day rules like `5#2` never count as missed; a run cut off by quitting leaves no last run, so it is caught up again | The schedule record | S |
 | 16.5 | Limits | A minimum interval between runs and a cap on tasks running at once. Built 2026-11-25: a schedule may fire at most once every 5 minutes, refused when saved and skipped when scheduled (saved data included); at most 3 tasks run at once, Run now says so and a scheduled run is skipped. Checked in the app: `*/2` and `* * * * *` refused, a seeded every-minute task never fired, the fourth Run now refused | `tasks_limits.ts`, `tasks_interval.ts` | S |
-| 16.6 | Health results | Health findings appear in the app with what needs attention, and every health setting takes effect | The Health page | M |
+| 16.6 | Health results | Dropped 2026-12-02: the health check is removed (16.8) | The Health page | M |
 | 16.7 | Run while closed | Tasks run when the window is closed, from the menu bar or system tray | Partly there (found in the 2026-11-28 code check): the close button hides the main window instead of closing it (`create_window.ts`), the app does not quit when its windows close (`lifecycle.ts`), the tray is on by default, and task timers run in the main process, so tasks keep firing with the window hidden. Left: starting at login or in the background (no login item), task status and controls in the tray menu, what happens on close with the tray off, and a check in the running app | L |
+| 16.8 | Health check removed | The health check, its page, tools and settings are gone; scheduled tasks cover periodic checks | Built 2026-12-02. Removed `src/main/health`, its two tools, the Settings page, `HEALTH.md`, its IPC, the `health` tool profile and session category, its strings, tests and `docs/FEATURES.md` rows. Old `health` sessions read as tasks and stay out of search; `~/.kucedr/health` is left on disk. Other docs and `CHANGELOG.md` still mention it | M |
 
 ## Open decisions
 

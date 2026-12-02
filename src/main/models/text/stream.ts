@@ -1,8 +1,11 @@
 import { LlmModel } from '../adapters/llm';
 import type { TextRequest } from '../../../shared/text_types';
 import { getResolvedProvider } from '../../settings_store';
+import { modelOutputLimit } from '../../agent/runner/run_model_output_limit';
+import { liveModelLimits } from '../live';
+import { findModel } from '../../models';
 
-export async function streamText(request: TextRequest, signal: AbortSignal, onDelta: (delta: string) => void): Promise<void> {
+export async function streamText(request: TextRequest, signal: AbortSignal, onDelta: (delta: string) => void): Promise<{ stopReason?: string }> {
 	const prompt = request.prompt?.trim();
 	if (!prompt) throw new Error('Prompt is required.');
 	const providerId = request.providerId?.trim();
@@ -10,7 +13,11 @@ export async function streamText(request: TextRequest, signal: AbortSignal, onDe
 	if (!providerId || !modelId) throw new Error('Text model not configured.');
 	const provider = getResolvedProvider(providerId);
 	if (!provider) throw new Error(`Provider not configured: ${providerId}`);
-	for await (const event of new LlmModel().stream({ provider, model: modelId, effort: request.effort, messages: [{ role: 'user', content: prompt }], maxTokens: request.maxTokens ?? 4096, signal, streaming: true })) {
+	const maxTokens = request.maxTokens ?? modelOutputLimit(providerId, modelId, {}, findModel(providerId, 'llm', modelId) ? undefined : (await liveModelLimits(providerId, modelId))?.maxOutputTokens);
+	let stopReason: string | undefined;
+	for await (const event of new LlmModel().stream({ provider, model: modelId, effort: request.effort, messages: [{ role: 'user', content: prompt }], maxTokens, signal, streaming: true })) {
 		if (event.type === 'model_call_delta') onDelta(event.delta);
+		if (event.type === 'model_call_end') stopReason = event.stopReason;
 	}
+	return { stopReason };
 }

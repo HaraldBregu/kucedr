@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { handleExternalLinkClick } from '@/lib/external-links';
+import { cn } from '@/lib/utils';
 
 type Mode = 'signIn' | 'signUp' | 'forgot';
 
-export function AuthStep(): React.JSX.Element {
+export function AuthStep({ embedded = false }: { readonly embedded?: boolean }): React.JSX.Element {
 	const { state } = useAuth();
 	const [mode, setMode] = useState<Mode>('signIn');
 	const [email, setEmail] = useState('');
@@ -85,12 +86,14 @@ export function AuthStep(): React.JSX.Element {
 	};
 
 	const disabled = busy || googleBusy;
+	const frame = embedded ? '' : 'flex min-h-full items-center justify-center px-6 py-8';
+	const card = embedded ? 'bg-transparent! py-0 ring-0' : undefined;
 	const visibleError = error || state.error;
 
 	if (state.status === 'unconfigured') {
 		return (
-			<div className="flex min-h-full items-center justify-center px-6 py-8">
-				<Card className="w-full max-w-sm">
+			<div className={frame}>
+				<Card className={cn('w-full max-w-sm', card)}>
 					<CardHeader>
 						<h1 className="text-3xl font-medium leading-snug">
 							Kucedr account services are unavailable
@@ -107,8 +110,8 @@ export function AuthStep(): React.JSX.Element {
 
 	if (showConfirmation) {
 		return (
-			<div className="flex min-h-full items-center justify-center px-6 py-8">
-				<Card className="w-full max-w-sm">
+			<div className={frame}>
+				<Card className={cn('w-full max-w-sm', card)}>
 					<CardHeader className="items-center text-center">
 						<div className="mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
 							<Mail className="size-5" aria-hidden="true" />
@@ -158,9 +161,9 @@ export function AuthStep(): React.JSX.Element {
 	}
 
 	return (
-		<div className="flex min-h-full items-center justify-center px-4 py-8 sm:px-6">
+		<div className={embedded ? '' : 'flex min-h-full items-center justify-center px-4 py-8 sm:px-6'}>
 			<div className="flex w-full max-w-sm flex-col gap-6">
-				<Card>
+				<Card className={card}>
 					<CardHeader className="text-center">
 						<CardTitle className="text-3xl">
 							<h1 className="text-3xl font-medium leading-snug">{title}</h1>
@@ -197,11 +200,10 @@ export function AuthStep(): React.JSX.Element {
 												{googleBusy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
 												{mode === 'signUp' ? 'Sign up with Google' : 'Sign in with Google'}
 											</Button>
-											<div className="relative -my-1 h-5 text-center text-xs">
-												<span className="relative z-10 bg-card px-2 text-muted-foreground">
-													Or continue with
-												</span>
-												<span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
+											<div className="-my-1 flex h-5 items-center gap-2 text-xs text-muted-foreground">
+												<span className="h-px flex-1 bg-border" />
+												Or continue with
+												<span className="h-px flex-1 bg-border" />
 											</div>
 										</>
 									) : null}

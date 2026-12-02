@@ -76,7 +76,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						: (supportedVoices[0] ?? '');
 			const tools = protocol.tools
 				? filterProfileTools(
-						builtinTools(agent.config, agent.sandbox, { ask: false, restricted: true }),
+						builtinTools(agent.sandbox, { ask: false, restricted: true }),
 						'voice'
 					).filter((tool) =>
 						isAgentToolAllowedForProfile(

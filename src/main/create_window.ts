@@ -16,9 +16,12 @@ import { WindowChannels } from '../shared/ipc_channels_definitions';
 const MINIMUM_WINDOW_WIDTH = 650;
 const MINIMUM_WINDOW_HEIGHT = 600;
 const TRANSPARENT_WINDOW_BACKGROUND = '#00000000';
+const START_WINDOW_WIDTH = 880;
+const START_WINDOW_HEIGHT = 600;
 
 export class Main {
 	private window: BrowserWindow | null = null;
+	private start: BrowserWindow | null = null;
 	private readonly appWindows = new Set<BrowserWindow>();
 	private onWindowVisibilityChange?: () => void;
 
@@ -48,14 +51,29 @@ export class Main {
 				titleBarStyle: 'hidden' as const,
 				trafficLightPosition,
 			}),
-			transparent: true,
+			transparent: !isMac,
 			backgroundColor: TRANSPARENT_WINDOW_BACKGROUND,
 			...getPlatformTranslucencyOptions(),
 		};
 	}
 
-	private createStartupWindowOptions() {
-		return this.createWindowOptions();
+	private createStartWindowOptions() {
+		return {
+			...this.createWindowOptions(),
+			width: START_WINDOW_WIDTH,
+			height: START_WINDOW_HEIGHT,
+			minWidth: START_WINDOW_WIDTH,
+			minHeight: START_WINDOW_HEIGHT,
+			resizable: false,
+			maximizable: false,
+			fullscreenable: false,
+			center: true,
+		};
+	}
+
+	private lastWorkspace(): string | undefined {
+		const last = getLastWorkspace();
+		return readWorkspaces().some((entry) => entry.id === last) ? last : undefined;
 	}
 
 	private trackWindowVisibility(win: BrowserWindow): void {
@@ -90,7 +108,7 @@ export class Main {
 		} = {}
 	): BrowserWindow {
 		const { closeToTray = false, workspaceId, content, onReadyToShow } = options;
-		const win = this.windowFactory.create(this.createStartupWindowOptions(), content);
+		const win = this.windowFactory.create(this.createWindowOptions(), content);
 		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 		this.appWindows.add(win);
 
@@ -156,10 +174,53 @@ export class Main {
 		return windows;
 	}
 
+	// The start window stays hidden until its renderer knows whether onboarding is needed.
 	create(): BrowserWindow {
-		const last = getLastWorkspace();
-		const workspaceId = readWorkspaces().some((entry) => entry.id === last) ? last : undefined;
-		return this.createLauncherWindow({ closeToTray: true, workspaceId, content: { hash: 'start' } });
+		if (this.start && !this.start.isDestroyed()) {
+			if (this.start.isVisible()) this.start.focus();
+			return this.start;
+		}
+
+		const win = this.windowFactory.create(this.createStartWindowOptions(), { hash: 'start' });
+		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
+		this.windowContextManager.create(win);
+		const workspaceId = this.lastWorkspace();
+		if (workspaceId) bindWorkspace(win.webContents, workspaceId);
+		attachWindowHandlers(win);
+		reloadAfterCrash(win, () => this.appState.isQuitting);
+		win.on('closed', () => {
+			if (this.start === win) this.start = null;
+		});
+		this.start = win;
+		return win;
+	}
+
+	openStart(): void {
+		if (this.start && !this.start.isDestroyed()) {
+			this.start.show();
+			this.start.focus();
+			return;
+		}
+
+		this.create();
+		this.getOpenAppWindows().forEach((win) => win.destroy());
+	}
+
+	openMain(): void {
+		const start = this.start;
+		this.start = null;
+		const win = this.getPreferredWindow();
+		if (win) {
+			win.show();
+			win.focus();
+		} else {
+			this.createLauncherWindow({
+				closeToTray: true,
+				workspaceId: this.lastWorkspace(),
+				content: { hash: 'home' },
+			});
+		}
+		start?.close();
 	}
 
 	showOrCreate(): void {

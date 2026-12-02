@@ -35,7 +35,6 @@ export type ProviderModelGroup = {
 
 export type ModelServiceId =
 	| 'assistant'
-	| 'health'
 	| 'tasks'
 	| 'voice'
 	| 'transcription'
@@ -67,6 +66,6 @@ export type ModelServiceState = {
 
 export type ModelServiceStateMap = Record<ModelServiceId, ModelServiceState>;
 
-export type SetupStep = 'modelProvider' | 'chat' | 'extras';
+export type SetupStep = 'restore' | 'modelProvider' | 'chat' | 'extras';
 
 export type OnboardingStep = 'landing' | 'auth' | SetupStep;

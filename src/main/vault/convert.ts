@@ -64,7 +64,6 @@ export function convertVault(): void {
 		path.basename(file) === 'run.jsonl' ? 'lines' : 'file'
 	);
 	convert(path.join(data, 'memory'), false, (file) => (file.endsWith('.md') ? 'file' : undefined));
-	convert(path.join(data, 'health'), false, named('HEALTH.md'));
 	for (const folder of ['user', 'soul', 'identity']) convert(path.join(data, folder), false, named('settings.json'));
 	convert(path.join(data, 'settings'), false, named('mask.json'));
 	convert(path.join(data, 'browser'), true, named('history.json', 'tabs.json', 'library.json', 'library.json.bak', 'forms.json', 'passwords.json', 'passwords.json.bak'));

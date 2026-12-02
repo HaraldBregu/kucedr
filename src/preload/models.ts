@@ -141,7 +141,7 @@ export const models: ModelsApi = {
 	text: {
 		streamText: async (id, request, onDelta) => {
 			const unsubscribe = typedOn(TextChannels.delta, (event) => { if (event.id === id) onDelta(event.delta); });
-			try { await typedInvokeUnwrap(TextChannels.streamText, id, request); } finally { unsubscribe(); }
+			try { return await typedInvokeUnwrap(TextChannels.streamText, id, request); } finally { unsubscribe(); }
 		},
 		cancelStream: (id) => typedInvokeUnwrap(TextChannels.cancelStream, id),
 		generateText: (request) => {

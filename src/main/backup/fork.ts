@@ -53,6 +53,8 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 			roots,
 			protectedRoot: userDataLocation(),
 			vaultKey: key,
+			maxFileMb: settings.maxFileMb,
+			excludePatterns: settings.excludePatterns,
 		});
 	});
 	if (operation === 'restore' && isVaultEnabled()) {

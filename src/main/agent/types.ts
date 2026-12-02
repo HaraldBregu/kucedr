@@ -110,6 +110,7 @@ export interface Message {
 	followUp?: boolean;
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
+	rating?: 'good' | 'bad';
 }
 
 import type {

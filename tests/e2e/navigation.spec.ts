@@ -55,7 +55,6 @@ const routes = [
 	'/settings/tasks',
 	'/settings/agent',
 	'/settings/agent/chathistory',
-	'/settings/health',
 	'/settings/agent/permissions',
 ];
 

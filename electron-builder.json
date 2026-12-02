@@ -40,7 +40,8 @@
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
 		"node_modules/node-pty/**/*",
-		"node_modules/@trycua/**/*"
+		"node_modules/@trycua/**/*",
+		"node_modules/@ubjs/**/*"
 	],
 	"nodeGypRebuild": false,
 	"buildDependenciesFromSource": false,

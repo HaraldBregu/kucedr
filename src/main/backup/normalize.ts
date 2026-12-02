@@ -21,11 +21,33 @@ export function normalizeStorageSettings(value: unknown): StorageSyncSettings {
 		typeof input.providerId === 'string' ? input.providerId.trim() : input.providerId;
 	const providerId =
 		selected == null || selected === '' ? undefined : storageProviderIdentifier(selected);
+	const maxFileMb = input.maxFileMb ?? 0;
+	if (typeof maxFileMb !== 'number' || !Number.isFinite(maxFileMb) || maxFileMb < 0) {
+		throw new Error('Maximum file size must be a number of MB, 0 for no limit.');
+	}
+	const excludePatterns = Array.isArray(input.excludePatterns)
+		? input.excludePatterns
+				.filter((pattern): pattern is string => typeof pattern === 'string')
+				.map((pattern) => pattern.trim())
+				.filter(Boolean)
+		: [];
+	if (excludePatterns.length > 100 || excludePatterns.some((pattern) => pattern.length > 500)) {
+		throw new Error('Use at most 100 exclude patterns of up to 500 characters each.');
+	}
+	for (const pattern of excludePatterns) {
+		try {
+			new RegExp(pattern);
+		} catch {
+			throw new Error(`Invalid exclude pattern: ${pattern}`);
+		}
+	}
 	return {
 		...(serviceId ? { serviceId } : {}),
 		...(providerId ? { providerId } : {}),
 		paths: normalizeStoragePaths(input.paths),
 		...(input.includeWorkspaces === true ? { includeWorkspaces: true } : {}),
+		maxFileMb,
+		...(excludePatterns.length ? { excludePatterns } : {}),
 		syncEnabled: input.syncEnabled,
 		syncCronExpression,
 	};

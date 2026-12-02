@@ -1,6 +1,6 @@
 # Pre-tool log
 
-A `PRE_TOOL_USE` hook script. Kucedr runs it right before every agent tool call (chat, tasks, health, subagents and voice). It only writes a log: it never changes, blocks or slows down the tool beyond its own run time, and a failure is ignored.
+A `PRE_TOOL_USE` hook script. Kucedr runs it right before every agent tool call (chat, tasks, subagents and voice). It only writes a log: it never changes, blocks or slows down the tool beyond its own run time, and a failure is ignored.
 
 Each call is appended as one JSON line to `<directory>/pre-tool-use-YYYY-MM-DD.jsonl`, with:
 

@@ -57,6 +57,18 @@
 				"type": "string",
 				"title": "Protected root",
 				"description": "Kucedr data folder whose settings, providers and storage subfolders are never read or written."
+			},
+			"maxFileMb": {
+				"type": "number",
+				"title": "Maximum file size",
+				"description": "Optional. Files larger than this many MB are skipped and removed from the backup; 0 means no limit.",
+				"minimum": 0
+			},
+			"excludePatterns": {
+				"type": "array",
+				"title": "Exclude patterns",
+				"description": "Optional regular expressions matched against each file path relative to its folder. Matching files are skipped and removed from the backup.",
+				"items": { "type": "string" }
 			}
 		}
 	}

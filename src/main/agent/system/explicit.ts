@@ -17,7 +17,6 @@ export function requiresExplicitRequest(tool: Tool): boolean {
 		'update_identity',
 		'update_soul',
 		'update_user',
-		'update_health',
 		'remember',
 		'forget',
 		'create_task',

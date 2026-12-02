@@ -19,6 +19,7 @@ import { attachFrames } from './frames';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
+import { getAnonymousMode } from '../../../../settings_store';
 
 const CONSOLE_BUFFER_MAX = 100;
 let disposable = 0;
@@ -28,7 +29,9 @@ let disposable = 0;
 export function createTab(
 	chat?: string,
 	owner?: string,
-	route: BrowserRoute = workspaceRoute(currentWorkspace().id),
+	route: BrowserRoute = getAnonymousMode() && workspaceRoute(currentWorkspace().id) === 'direct'
+		? 'private'
+		: workspaceRoute(currentWorkspace().id),
 	partition = route === 'direct' ? currentWorkspace().partition : `${route}-${++disposable}`
 ): BrowserTab {
 	const workspace = currentWorkspace();
@@ -142,7 +145,7 @@ export function createTab(
 	] as const)
 		contents.on(name as 'did-stop-loading', changed);
 	// History keeps the user's own browsing in direct tabs only.
-	const user = (): boolean => route === 'direct' && !(tab.chat && acting.has(tab.chat));
+	const user = (): boolean => route === 'direct' && !getAnonymousMode() && !(tab.chat && acting.has(tab.chat));
 	const record = (url: string, title?: string): void =>
 		workspaceScope.run(workspace, () => visit(url, title));
 	contents.on('did-navigate', (_event, url) => {

@@ -326,7 +326,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 				output += delta;
 				expectedDoc = JSON.stringify(editor.state.doc.toJSON());
 			});
-		}).then(() => {
+		}).then((result) => {
 			if (requestId.current !== id) return;
 			if (output.trim()) {
 				if (JSON.stringify(editor.state.doc.toJSON()) !== expectedDoc) {
@@ -334,7 +334,8 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 					return;
 				}
 				editor.commands.insertContentAt({ from: value.from, to: end }, output, { contentType: 'markdown' });
-				setAi(null);
+				if (result?.stopReason === 'max_tokens') setAi((current) => current ? { ...current, loading: false, error: 'The reply reached the model output limit and was cut off.' } : null);
+				else setAi(null);
 			} else setAi((current) => current ? { ...current, loading: false, error: 'No text was generated. Please try again.' } : null);
 		}).catch((error: unknown) => {
 			if (requestId.current === id) setAi((current) => current ? { ...current, loading: false, error: error instanceof Error ? error.message : 'Unable to generate text.' } : null);

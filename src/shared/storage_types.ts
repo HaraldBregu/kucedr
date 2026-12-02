@@ -26,6 +26,8 @@ export interface StorageSyncSettings {
 	paths: string[];
 	/** Also back up the folder of every workspace other than Personal. */
 	includeWorkspaces?: boolean;
+	maxFileMb?: number;
+	excludePatterns?: string[];
 	syncEnabled: boolean;
 	syncCronExpression: string;
 }
@@ -56,6 +58,7 @@ export interface StoragePushFailure {
 
 export interface StoragePushResult {
 	uploaded: string[];
+	skipped?: string[];
 	failed: StoragePushFailure[];
 }
 

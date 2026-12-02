@@ -1,4 +1,11 @@
-import { close, connect, getMcpServers, getMcpToolCatalog, type McpClient } from '../../../mcp';
+import {
+	close,
+	connect,
+	getMcpServers,
+	getMcpToolCatalog,
+	startMcpCatalogBackfill,
+	type McpClient,
+} from '../../../mcp';
 import type { JSONSchema, McpDiscoveryDiagnostics, Tool } from '../../types';
 import type { DiscoveredMcpTool } from '../../runner/run_discovery';
 import { MCP_MAX_TOOLS } from './limits';
@@ -13,6 +20,7 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 	close: () => Promise<void>;
 }> {
 	signal?.throwIfAborted();
+	await startMcpCatalogBackfill();
 	const tools: Tool[] = [];
 	const entries: DiscoveredMcpTool[] = [];
 	const uncataloged: Array<{ serverId: string; serverName: string }> = [];

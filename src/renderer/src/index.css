@@ -134,7 +134,7 @@
 	--app-scrollbar-thumb-hover: color-mix(in srgb, var(--muted-foreground) 52%, transparent);
 	--background: oklch(1 0 0);
 	--foreground: oklch(0.145 0 0);
-	--card: oklch(1 0 0);
+	--card: oklch(0.985 0 0);
 	--card-foreground: oklch(0.145 0 0);
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.145 0 0);
@@ -205,7 +205,7 @@
 	--app-window-background-base: oklch(0 0 0);
 	--app-surface-background-base: #141414;
 	--app-popover-background-base: oklch(0.1800 0 0);
-	--app-sidebar-background-base: #141414;
+	--app-sidebar-background-base: #1c1c1c;
 	--app-window-background: color-mix(
 		in oklch,
 		var(--app-window-background-base) calc(var(--app-bg-opacity) * 100%),
@@ -231,7 +231,7 @@
 	--app-scrollbar-thumb-hover: color-mix(in oklch, var(--foreground) 38%, transparent);
 	--background: #141414;
 	--foreground: oklch(1 0 0);
-	--card: #141414;
+	--card: #1c1c1c;
 	--card-foreground: oklch(1 0 0);
 	--popover: oklch(0.1800 0 0);
 	--popover-foreground: oklch(1 0 0);
@@ -488,6 +488,10 @@ input:focus-visible {
 	backdrop-filter: blur(28px) saturate(140%);
 }
 
+.native-window-corners {
+	--app-window-radius: 0px;
+}
+
 .app-translucent-window.app-sidebar-window {
 	background-color: transparent;
 }
@@ -524,7 +528,7 @@ input:focus-visible {
 }
 
 [data-slot='card'] {
-	background-color: var(--app-surface-background);
+	background-color: var(--card);
 }
 
 [data-slot='dialog-content'],

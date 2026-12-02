@@ -22,6 +22,7 @@ import type {
 	ResponseStreamEvent,
 } from 'openai/resources/responses/responses';
 import { headers } from './headers';
+import { cacheKey } from './key';
 import { instructions } from './instructions';
 import type { LlmEvent, LlmRequest, LlmResponse } from './llm_types';
 import type {
@@ -239,7 +240,7 @@ export class LlmModel implements LlmAdapter {
 		if (Array.isArray(model?.unsupportedOptions))
 			for (const key of model.unsupportedOptions) if (typeof key === 'string') delete options[key];
 		if (cache?.sessionKey && req.sessionId && options[cache.sessionKey] === undefined)
-			options[cache.sessionKey] = req.sessionId;
+			options[cache.sessionKey] = cacheKey(id, req.sessionId);
 		req = { ...req, options };
 		if (model?.clampEffort) {
 			req = { ...req, effort: resolveModelEffort(req.effort, modelEfforts(model)) };
@@ -695,7 +696,7 @@ export class LlmModel implements LlmAdapter {
 			}
 			const stream = await client.chat.completions.create(
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
-				{ signal: req.signal, headers: headers(model?.cache, req.sessionId) }
+				{ signal: req.signal, headers: headers(model?.cache, req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)) }
 			);
 
 			for await (const chunk of stream) {

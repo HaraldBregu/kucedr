@@ -210,9 +210,10 @@ export interface AgentHistoryMessage {
 	usage?: AgentTokenUsage;
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
+	rating?: 'good' | 'bad';
 }
 
-export type AgentSessionCategory = 'main' | 'health' | 'task' | 'subagent' | 'voice';
+export type AgentSessionCategory = 'main' | 'task' | 'subagent' | 'voice';
 
 export interface AgentSessionSummary {
 	id: string;

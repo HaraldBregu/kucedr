@@ -21,6 +21,7 @@ export class Memory implements MemoryService {
 	private active?: Promise<MemoryStatus>;
 	private controller?: AbortController;
 	private changedSessions = new Set<string>();
+	private caughtUp = false;
 	private drain?: Promise<void>;
 	private queue: Promise<unknown> = Promise.resolve();
 	private revision = 0;
@@ -117,7 +118,7 @@ export class Memory implements MemoryService {
 		await this.initialize().catch((error: unknown) => {
 			this.error = error instanceof Error ? error.message : 'Memory initialization failed.';
 		});
-		await this.refresh('startup');
+		this.caughtUp = false;
 	}
 	async stop(): Promise<void> {
 		this.stopped = true;
@@ -298,7 +299,9 @@ export class Memory implements MemoryService {
 			if (!this.started || !this.state.config.enabled) return;
 			const [sessionId] = this.changedSessions;
 			this.changedSessions.delete(sessionId);
-			await this.run('capture', sessionId);
+			// The first turn after start also catches up on what earlier runs left pending.
+			await (this.caughtUp ? this.run('capture', sessionId) : this.run('startup'));
+			this.caughtUp = true;
 		}
 	}
 	private async initialize(): Promise<void> {

@@ -25,6 +25,7 @@ import { playSound } from '@/lib/sounds/play';
 import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { LockButton } from './LockButton';
+import { AnonymousButton } from './AnonymousButton';
 
 // Synchronous platform check — no hooks, no async, no state.
 // macOS uses native traffic-light buttons; every other OS needs custom controls.
@@ -243,6 +244,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 						} />
 						<TooltipContent side="bottom">{themeLabel}</TooltipContent>
 					</Tooltip>
+					<AnonymousButton />
 					{rightContent && (
 						<div className="flex h-full items-center">
 							{rightContent}

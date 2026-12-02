@@ -12,7 +12,6 @@ import {
 	FileCode,
 	Folder,
 	Folders,
-	HeartPulse,
 	Settings,
 	Library,
 	ListChecks,
@@ -274,12 +273,6 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.modelServices.toolsDescription',
 		keywords: 'task scheduled tools permissions allow deny ask',
 	},
-	{
-		path: '/settings/health/tools',
-		labelKey: 'settings.modelServices.tools',
-		descriptionKey: 'settings.modelServices.toolsDescription',
-		keywords: 'health tools permissions allow deny ask',
-	},
 	// Services
 	{
 		path: '/settings/services',
@@ -312,14 +305,7 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		labelKey: 'settings.tabs.permissions',
 		descriptionKey: 'settings.overview.descriptions.permissions',
 		keywords:
-			'permissions permission directory recursive tool write edit exec allow deny ask voice task scheduled health locations protected',
-	},
-	// Health
-	{
-		path: '/settings/health',
-		labelKey: 'settings.health.settingsTitle',
-		descriptionKey: 'settings.health.settingsDescription',
-		keywords: 'periodic health check interval provider model',
+			'permissions permission directory recursive tool write edit exec allow deny ask voice task scheduled locations protected',
 	},
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,
@@ -429,12 +415,6 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.voice',
 		descriptionKey: 'settings.modelServices.realtimeConversationDescription',
 		icon: AudioLines,
-	},
-	{
-		path: '/settings/health',
-		labelKey: 'settings.tabs.health',
-		descriptionKey: 'settings.overview.descriptions.health',
-		icon: HeartPulse,
 	},
 	{
 		path: '/settings/computer',

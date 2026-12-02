@@ -32,8 +32,9 @@ export function Destinations(): React.JSX.Element {
 			Promise.all(MEDIA.map((slot) => window.models[slot].getProviderId())),
 			window.mcp.list(),
 			window.plugins.traffic(),
+			window.app.getUpdateChannel(),
 		]).then(
-			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic]) => {
+			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates]) => {
 				if (!active) return;
 				const next: Destination[] = [];
 				if (chat) {
@@ -107,6 +108,13 @@ export function Destinations(): React.JSX.Element {
 							description: t('settings.privacy.destinations.backupDescription'),
 						});
 					}
+				}
+				if (updates !== 'off') {
+					next.push({
+						title: t('settings.privacy.destinations.updates'),
+						name: 'GitHub',
+						description: t('settings.privacy.destinations.updatesDescription'),
+					});
 				}
 				for (const plugin of traffic) {
 					next.push({

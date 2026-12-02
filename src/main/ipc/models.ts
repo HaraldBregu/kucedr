@@ -100,7 +100,7 @@ export class ModelsIpc implements IpcModule<ModelsIpcDependencies> {
 			const controller = new AbortController();
 			textStreams.set(key, controller);
 			try {
-				await streamText(request, controller.signal, (delta) => { if (!event.sender.isDestroyed() && !controller.signal.aborted) event.sender.send(TextChannels.delta, { id, delta }); });
+				return await streamText(request, controller.signal, (delta) => { if (!event.sender.isDestroyed() && !controller.signal.aborted) event.sender.send(TextChannels.delta, { id, delta }); });
 			} finally { textStreams.delete(key); }
 		});
 		trusted.commandWithEvent(TextChannels.cancelStream, (event, id) => { textStreams.get(`${event.sender.id}:${id}`)?.abort(); });

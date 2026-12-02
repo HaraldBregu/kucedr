@@ -135,7 +135,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 				title={t('settings.modelServices.tools')}
 				description={t('settings.modelServices.toolsDescription')}
 			/>
-			{profile !== 'health' && profile !== 'tasks' && (
+			{profile !== 'tasks' && (
 				<SettingsSection
 					title={t('settings.modelServices.agentTools.groups.media')}
 					className="order-2"
@@ -219,7 +219,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 				.filter(
 					(group) =>
 						group.titleKey !== 'media' &&
-						(group.tools.length > 0 || (profile !== 'health' && group.titleKey === 'web'))
+						(group.tools.length > 0 || group.titleKey === 'web')
 				)
 				.map((group) => {
 					const Icon = group.icon;

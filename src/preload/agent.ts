@@ -16,7 +16,6 @@ import type {
 	ModelReasoningEffort,
 } from '../shared/agent_types';
 import { normalizeAgentInputFiles } from '../shared/agent_files';
-import type { HealthSettings } from '../main/health/types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from '../shared/rag_types';
 import type { RagStatus } from '../shared/rag_status';
@@ -234,6 +233,14 @@ export const agent: AgentApi = {
 			normalizedContent
 		);
 	},
+	rateMessage: (sessionId: string, runId: string, rating: 'good' | 'bad' | null): Promise<boolean> => {
+		const normalizedSessionId = optionalTrimmedString(sessionId);
+		const normalizedRunId = optionalTrimmedString(runId);
+		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
+		if (!normalizedRunId) throw new Error('Invalid run id.');
+		if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
+		return typedInvokeUnwrap(AgentChannels.rateMessage, normalizedSessionId, normalizedRunId, rating);
+	},
 	clearMessages: (sessionId: string): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
@@ -417,21 +424,6 @@ export const agent: AgentApi = {
 	},
 	policyNormalizeDirectory: (value: string): Promise<string> => {
 		return typedInvokeUnwrap(AgentChannels.policyNormalizeDirectory, value);
-	},
-	healthGetSettings: (): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthSettings);
-	},
-	healthSaveSettings: (settings: Partial<HealthSettings>): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthSaveSettings, settings);
-	},
-	healthResetSettings: (): Promise<HealthSettings> => {
-		return typedInvokeUnwrap(AgentChannels.healthResetSettings);
-	},
-	healthGetData: (): Promise<string> => {
-		return typedInvokeUnwrap(AgentChannels.healthData);
-	},
-	healthSaveData: (content: string): Promise<string> => {
-		return typedInvokeUnwrap(AgentChannels.healthSaveData, content);
 	},
 	ragIndex: (): Promise<RagIndexResult> => {
 		return typedInvokeUnwrap(AgentChannels.ragIndex);

@@ -37,6 +37,8 @@ export interface WindowIpcDeps {
 	logger: LoggerService;
 	appRegistry: AppRegistry;
 	openVoiceConversation?: (chatSessionId: string) => void;
+	openMain?: () => void;
+	openStart?: () => void;
 }
 
 /**
@@ -60,7 +62,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openVoiceConversation }: WindowIpcDeps,
+		{ logger, appRegistry, openVoiceConversation, openMain, openStart }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
 		// --- Send handlers (fire-and-forget) ---
@@ -86,6 +88,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			const win = BrowserWindow.fromWebContents(event.sender);
 			if (win) win.close();
 		});
+
+		ipcMain.on(WindowChannels.openMain, () => openMain?.());
+
+		ipcMain.on(WindowChannels.openStart, () => openStart?.());
 
 		ipcMain.handle(
 			WindowChannels.openVoiceConversation,

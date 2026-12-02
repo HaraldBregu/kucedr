@@ -27,9 +27,9 @@ export function Plugin({
 }: PluginProps): React.JSX.Element {
 	const meta = [author, version && `v${version}`].filter(Boolean).join(' · ');
 	return (
-		<Card size="sm" className="transition-colors hover:ring-foreground/20">
+		<Card size="sm" className="border border-border shadow-xs ring-0 transition-colors hover:border-foreground/20">
 			<CardHeader className="flex items-start gap-3">
-				<div className="flex size-11 shrink-0 items-center justify-center rounded-xl border bg-muted/40 p-1.5">
+				<div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border bg-muted/40 p-1.5">
 					<PluginIcon plugin={plugin} className="size-full" />
 				</div>
 				<div className="min-w-0 flex-1">

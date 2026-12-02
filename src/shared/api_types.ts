@@ -45,7 +45,6 @@ import type {
 	TaskScheduledTask,
 	TaskScheduleUpdateRequest,
 } from '../main/tasks/tasks_types';
-import type { HealthSettings } from '../main/health/types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from './rag_types';
 import type { RagStatus } from './rag_status';
@@ -158,6 +157,8 @@ export interface WindowApi {
 	maximize: () => void;
 	close: () => void;
 	openVoiceConversation: (chatSessionId: string) => Promise<void>;
+	openMain: () => void;
+	openStart: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;
@@ -225,6 +226,7 @@ export interface AgentApi {
 		userOffsetFromEnd: number,
 		content?: string
 	) => Promise<boolean>;
+	rateMessage: (sessionId: string, runId: string, rating: 'good' | 'bad' | null) => Promise<boolean>;
 	clearMessages: (sessionId: string) => Promise<void>;
 	deleteSession: (sessionId: string) => Promise<void>;
 	getWorkspaceLocation: () => Promise<string>;
@@ -283,11 +285,6 @@ export interface AgentApi {
 	policyReset: () => Promise<PermissionsView>;
 	policyPickDirectory: () => Promise<string | undefined>;
 	policyNormalizeDirectory: (value: string) => Promise<string>;
-	healthGetSettings: () => Promise<HealthSettings>;
-	healthSaveSettings: (settings: Partial<HealthSettings>) => Promise<HealthSettings>;
-	healthResetSettings: () => Promise<HealthSettings>;
-	healthGetData: () => Promise<string>;
-	healthSaveData: (content: string) => Promise<string>;
 	ragIndex: () => Promise<RagIndexResult>;
 	ragGetStatus: () => Promise<RagStatus>;
 	ragCancelIndex: () => Promise<void>;
@@ -411,6 +408,7 @@ export interface PluginsApi {
 	cancelInstall: (id: string) => Promise<void>;
 	onInstallProgress: (callback: (progress: PluginInstallProgress) => void) => () => void;
 	remove: (id: string) => Promise<void>;
+	open: (id: string) => Promise<void>;
 	setEnabled: (id: string, enabled: boolean) => Promise<void>;
 	getSettings: (id: string) => Promise<string[]>;
 	saveSettings: (id: string, key: string, value: string | null) => Promise<void>;
@@ -581,7 +579,7 @@ export interface ModelsApi {
 	};
 	text: {
 		generateText: (request: TextRequest) => Promise<string>;
-		streamText: (id: string, request: TextRequest, onDelta: (delta: string) => void) => Promise<void>;
+		streamText: (id: string, request: TextRequest, onDelta: (delta: string) => void) => Promise<{ stopReason?: string }>;
 		cancelStream: (id: string) => Promise<void>;
 		getProviderId: () => Promise<string | undefined>;
 		setProviderId: (providerId: string) => Promise<void>;
@@ -677,6 +675,7 @@ export interface AppApi extends AppStorageApi {
 	onUpdateAvailable: (callback: (version: string | null) => void) => () => void;
 	setUpdateChannel: (channel: import('./app_types').UpdateChannel) => Promise<void>;
 	getUpdateChannel: () => Promise<import('./app_types').UpdateChannel>;
+	getUpdatesAsked: () => Promise<boolean>;
 	setKeepAwake: (enabled: boolean) => Promise<void>;
 	getKeepAwake: () => Promise<boolean>;
 	onKeepAwakeChanged: (callback: (enabled: boolean) => void) => () => void;
@@ -699,6 +698,9 @@ export interface AppApi extends AppStorageApi {
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	setNotificationsEnabled: (enabled: boolean) => Promise<void>;
 	getNotificationsEnabled: () => Promise<boolean>;
+	setAnonymousMode: (enabled: boolean) => Promise<void>;
+	getAnonymousMode: () => Promise<boolean>;
+	onAnonymousModeChanged: (callback: (enabled: boolean) => void) => () => void;
 	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;
 	getChatTextSize: () => Promise<import('./app_types').ChatTextSize>;
 	onChatTextSizeChanged: (

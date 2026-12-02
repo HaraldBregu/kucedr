@@ -1,10 +1,14 @@
 import path from 'node:path';
 import { app, utilityProcess, type UtilityProcess } from 'electron';
 import { DRIVER_ENV } from './env';
+import { releaseComputer } from './lease';
 
 let child: UtilityProcess | undefined;
 let next = 0;
-const waiting = new Map<number, { resolve: (reply: DriverReply) => void; reject: (error: Error) => void }>();
+const waiting = new Map<
+	number,
+	{ owner: UtilityProcess; resolve: (reply: DriverReply) => void; reject: (error: Error) => void }
+>();
 
 export interface DriverReply {
 	readonly text: string;
@@ -22,8 +26,11 @@ function start(): UtilityProcess {
 	});
 	started.on('exit', () => {
 		if (child === started) child = undefined;
-		for (const { reject } of waiting.values()) reject(new Error('The desktop driver stopped.'));
-		waiting.clear();
+		for (const [id, { owner, reject }] of waiting) {
+			if (owner !== started) continue;
+			waiting.delete(id);
+			reject(new Error('The desktop driver stopped.'));
+		}
 	});
 	return started;
 }
@@ -38,6 +45,7 @@ export function driverCall(tool: string, args: Record<string, unknown>, signal?:
 	return new Promise<DriverReply>((resolve, reject) => {
 		const abort = (): void => {
 			waiting.delete(id);
+			if (child === running) child = undefined;
 			running.kill();
 			reject(signal?.reason instanceof Error ? signal.reason : new Error('Stopped.'));
 		};
@@ -46,7 +54,7 @@ export function driverCall(tool: string, args: Record<string, unknown>, signal?:
 			signal?.removeEventListener('abort', abort);
 			settle(value);
 		};
-		waiting.set(id, { resolve: done(resolve), reject: done(reject) });
+		waiting.set(id, { owner: running, resolve: done(resolve), reject: done(reject) });
 		running.postMessage({ id, tool, args });
 	});
 }
@@ -54,4 +62,5 @@ export function driverCall(tool: string, args: Record<string, unknown>, signal?:
 export function stopDriver(): void {
 	child?.kill();
 	child = undefined;
+	releaseComputer();
 }

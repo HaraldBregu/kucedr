@@ -1,15 +1,18 @@
+import type { CuaDriverLike } from '@trycua/cua-driver';
 import { DRIVER_ENV } from './env';
 
 // Runs in a utility process, so a crash in the native driver never takes down the app. Each
 // message is one driver tool call; the reply carries its text and whether it failed.
 Object.assign(process.env, DRIVER_ENV);
-const driver = await import(
-	import.meta.resolve('@trycua/cua-driver').replace('/app.asar/', '/app.asar.unpacked/')
-)
-	.then(({ CuaDriver }: typeof import('@trycua/cua-driver')) =>
-		CuaDriver.create({ embedded: true, claudeCodeCompatibility: false })
-	)
-	.catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
+let driver: CuaDriverLike | Error;
+try {
+	const sdk: typeof import('@trycua/cua-driver') = await import(
+		import.meta.resolve('@trycua/cua-driver').replace('/app.asar/', '/app.asar.unpacked/')
+	);
+	driver = sdk.CuaDriver.create({ embedded: true, claudeCodeCompatibility: false });
+} catch (error) {
+	driver = error instanceof Error ? error : new Error(String(error));
+}
 
 process.parentPort.on('message', ({ data }) => {
 	const { id, tool, args } = data as { id: number; tool: string; args: Record<string, unknown> };

@@ -8,6 +8,7 @@ export { downloadPlugin } from './plugins_download';
 export { availablePlugins } from './plugins_available';
 export { installCatalogPlugin } from './plugins_install_catalog';
 export { removePlugin } from './plugins_remove';
+export { openPlugin } from './plugins_open';
 export { setPluginEnabled } from './plugins_set_enabled';
 export { refreshPlugins } from './plugins_scan';
 export { watchPlugins } from './plugins_watch';

@@ -247,7 +247,7 @@ async function* loop(
 					})),
 					completeBootstrapTool,
 				]
-			: builtinTools(config, options.sandbox!, {
+			: builtinTools(options.sandbox!, {
 					ask,
 					readOnlyShell: extension?.readOnlyShell === true,
 					restricted,

@@ -58,7 +58,7 @@ Add only the limits the mode needs. Any `tools`, `permissions` or `shell` limit 
 | A reply the app shows specially, with a follow-up button | `output` and `action` |
 | Work autonomously through a checklist | `"ask": false`, `"state": { "evidence": true, "continue": true }` |
 
-Built-in tool ids you can list: `bash`, `process`, `read`, `write`, `edit`, `patch`, `undo`, `redo`, `ask`, `subagent`, `search_web`, `fetch_web_page`, `use_web_browser`, `query_knowledge`, `create_task`, `list_tasks`, `update_task`, `delete_task`, `run_task_now`, `create_image`, `create_sound`, `create_video`, `load_script`, `run_script`, `get_user`, `update_user`, `get_health`, `update_health`.
+Built-in tool ids you can list: `bash`, `process`, `read`, `write`, `edit`, `patch`, `undo`, `redo`, `ask`, `subagent`, `search_web`, `fetch_web_page`, `use_web_browser`, `query_knowledge`, `create_task`, `list_tasks`, `update_task`, `delete_task`, `run_task_now`, `create_image`, `create_sound`, `create_video`, `load_script`, `run_script`, `get_user`, `update_user`.
 
 When several modes are active together, the limits combine to the strictest: tool lists intersect, the tightest shell setting wins, `deny-asks` wins, and `ask` is removed if any mode removes it. At most one active mode may define `output`.
 

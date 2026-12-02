@@ -7,5 +7,8 @@
 	"microphone": "Microfono",
 	"microphoneDefault": "Predefinito di sistema",
 	"noApps": "Nessuna app",
+	"computerUse": "Uso del computer",
+	"computerUseActive": "Controllo del computer in corso",
+	"stopComputerUse": "Interrompi uso del computer",
 	"quit": "Esci"
 }

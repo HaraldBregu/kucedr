@@ -14,7 +14,6 @@ import {
 	PageLoadingSkeleton,
 } from './components/app/base/PageLoadingSkeleton';
 import { NavigationBar } from './components/app/navigationbar/NavigationBar';
-import { Button } from './components/ui/button';
 import { Layout as SettingsLayout } from './pages/settings';
 import { SettingsPageSkeleton } from './pages/settings/components';
 import { SETTINGS_MODEL_SERVICE_ITEMS } from './pages/settings/navigation';
@@ -32,8 +31,6 @@ import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
-import { useOnboarding } from './contexts/useOnboarding';
-import { useAuth } from './contexts/AuthContext';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
 const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
@@ -65,7 +62,6 @@ const McpPage = lazy(() => import('./pages/settings/pages/mcp/Page'));
 const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Page'));
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
-const HealthPage = lazy(() => import('./pages/settings/pages/tasks/health/Page'));
 const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
@@ -169,8 +165,6 @@ function RootRouteComponent(): React.JSX.Element {
 	const [chatSessionTitleSessionId, setChatSessionTitleSessionId] = useState<string>();
 	const [commandMenuOpen, setCommandMenuOpen] = useState(false);
 
-	const { phase } = useOnboarding();
-	const { state: authState, skipSignIn } = useAuth();
 	const isHome = location.pathname === '/home';
 	const isWorkspace = location.pathname === '/workspace';
 	const isSettings = location.pathname.startsWith('/settings');
@@ -224,17 +218,8 @@ function RootRouteComponent(): React.JSX.Element {
 							hasSidebar && navigator.platform.startsWith('Mac') && 'app-sidebar-window'
 						)}
 					>
-						{!hasSidebar && (
-							<NavigationBar
-								rightContent={
-									phase === 'auth' && authState.status !== 'recovery' ? (
-										<Button type="button" variant="ghost" size="sm" onClick={skipSignIn}>
-											Skip
-										</Button>
-									) : undefined
-								}
-								showWorkspace={false}
-							/>
+						{!hasSidebar && location.pathname !== '/start' && (
+							<NavigationBar showWorkspace={false} />
 						)}
 						<div className="min-h-0 flex-1 overflow-hidden">
 							{hasSidebar ? (
@@ -274,11 +259,11 @@ const routes: RouteObject[] = [
 		children: [
 			{
 				path: 'auth',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				index: true,
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'start',
@@ -286,11 +271,11 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'setup',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'config',
-				element: <Navigate to="/start" replace />,
+				element: <Navigate to="/home" replace />,
 			},
 			{
 				path: 'home',
@@ -648,27 +633,6 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
-						path: 'health',
-						children: [
-							{
-								index: true,
-								element: (
-									<SettingsRouteWrapper>
-										<HealthPage />
-									</SettingsRouteWrapper>
-								),
-							},
-							{
-								path: 'tools',
-								element: (
-									<SettingsRouteWrapper>
-										<ToolsPage profile="health" />
-									</SettingsRouteWrapper>
-								),
-							},
-						],
-					},
-					{
 						path: 'tasks',
 						children: [
 							{
@@ -779,14 +743,6 @@ const routes: RouteObject[] = [
 							{
 								path: 'knowledge-base',
 								element: <Navigate to="/settings/knowledge" replace />,
-							},
-							{
-								path: 'health',
-								element: <Navigate to="/settings/health" replace />,
-							},
-							{
-								path: 'health/tools',
-								element: <Navigate to="/settings/health/tools" replace />,
 							},
 							{
 								path: 'permissions',

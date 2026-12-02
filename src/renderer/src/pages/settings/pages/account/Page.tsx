@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { useOnboarding } from '@/contexts/useOnboarding';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { AuthStep } from '@/pages/start/components/AuthStep';
 import type { AccountProfile } from '@shared/auth_types';
 import { Activity, type ActivityRange } from './Activity';
 import { ActivityHeader } from './Header';
@@ -17,8 +18,8 @@ import {
 } from '../../components';
 
 const AccountPage: React.FC = () => {
-	const { state, localOnly, requireSignIn } = useAuth();
-	const { start } = useOnboarding();
+	const { state, localOnly } = useAuth();
+	const [signInOpen, setSignInOpen] = useState(false);
 	const [sessionBusy, setSessionBusy] = useState(false);
 	const [error, setError] = useState('');
 	const [profile, setProfile] = useState<{ userId: string; details: AccountProfile }>();
@@ -55,12 +56,17 @@ const AccountPage: React.FC = () => {
 				description="Manage your sign-in status."
 				action={
 					!signedIn ? (
-						<Button type="button" size="xs" onClick={() => { start(); requireSignIn(); }}>
+						<Button type="button" size="xs" onClick={() => setSignInOpen(true)}>
 							Login
 						</Button>
 					) : undefined
 				}
 			/>
+			<Dialog open={signInOpen && !signedIn} onOpenChange={setSignInOpen}>
+				<DialogContent>
+					<AuthStep embedded />
+				</DialogContent>
+			</Dialog>
 			<section className="my-2 flex flex-col gap-4">
 				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
 				<Activity range={activityRange} />

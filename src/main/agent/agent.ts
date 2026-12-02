@@ -18,11 +18,13 @@ import {
 	resolveStoredSessionId,
 	tryAppendRun,
 	updateUserMessageBySessionId,
+	rateMessageBySessionId,
 	type SessionResult,
 	type SessionCategory,
 } from './session';
 import { SessionCoordinator } from './session/coordinator';
 import { sessionWorkspace } from './session/session_session_workspace';
+import { isAnonymous } from './session/session_is_anonymous';
 import { releaseSession } from './session/release';
 import type { RunExtender } from './extension';
 import { stream } from './runner/run_stream';
@@ -34,7 +36,6 @@ import {
 	setTaskRunner,
 	startTask,
 } from '../tasks';
-import { startHealth, stopHealth } from '../health';
 import { rejectPendingToolPermissions } from './permissions';
 import { interruptPendingUserInput } from './user_input/user_input_pending';
 import { parseSkillCommand } from './skills';
@@ -82,10 +83,10 @@ import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
 import { withinWorkspace } from '../workspaces/within';
 import type { Workspace } from '../workspaces/types';
+import { computerHolder, releaseComputer } from '../computer/lease';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
-	health: 'low',
 	task: 'low',
 	subagent: 'low',
 	voice: 'normal',
@@ -94,13 +95,11 @@ const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 const AGENT_CATEGORIES: Record<string, SessionCategory> = {
 	main: 'main',
 	tasks: 'task',
-	health: 'health',
 };
 
 const AGENT_TOOL_PROFILES: Record<string, AgentToolProfileId> = {
 	main: 'chat',
 	tasks: 'tasks',
-	health: 'health',
 };
 
 const SCHEDULED_TASK_TOOLS_DENY = ['create_task', 'update_task', 'delete_task', 'run_task_now'];
@@ -193,12 +192,10 @@ export class Agent {
 		void startTask().catch((error) => {
 			logger.error('Task', 'Failed to start persistent tasks scheduler', error);
 		});
-		startHealth(this, logger);
 	}
 
 	destroy(): void {
 		this.cancelAll();
-		stopHealth();
 		setTaskRunner(undefined);
 		destroyTask();
 		registry.terminate();
@@ -329,9 +326,7 @@ export class Agent {
 							? 'interactive'
 							: request.category === 'task'
 								? 'task'
-								: request.category === 'health'
-									? 'health'
-									: 'child',
+								: 'child',
 					sessionId: request.sessionId,
 					runId: request.id,
 				},
@@ -446,7 +441,7 @@ export class Agent {
 			throw cause;
 		} finally {
 			clearTimeout(timeoutTimer);
-			if (session.id && request.category === 'main')
+			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
 				await this.memory?.capture(session.id, session.messages).catch(() => undefined);
 			releaseSession(session);
 		}
@@ -532,7 +527,7 @@ export class Agent {
 
 	listSessions(category: SessionCategory | 'all' = 'main'): AgentSessionSummary[] {
 		if (category === 'all') {
-			return (['main', 'health', 'task', 'subagent', 'voice'] as const)
+			return (['main', 'task', 'subagent', 'voice'] as const)
 				.flatMap((sessionCategory) => this.listSessions(sessionCategory))
 				.sort((left, right) => right.createdAtMs - left.createdAtMs);
 		}
@@ -636,12 +631,34 @@ export class Agent {
 					content,
 					this.sessions
 				);
-				if (updated)
+				if (updated && !isAnonymous(config.workspace.sessions, resolvedSessionId))
 					await memory
 						?.capture(resolvedSessionId, loadMessages(config, resolvedSessionId))
 						.catch(() => undefined);
 				return updated;
 			},
+			{ priority: 'high' }
+		);
+	}
+
+	rateMessage(sessionId: string, runId: string, rating: 'good' | 'bad' | null): Promise<boolean> {
+		const config = this.config;
+		const resolvedSessionId = resolveStoredSessionId(
+			sessionId,
+			config.workspace.sessions,
+			'main',
+			config.workspace.id
+		);
+		return this.scheduler.run(
+			resolvedSessionId,
+			async () =>
+				rateMessageBySessionId(
+					resolvedSessionId,
+					config.workspace.sessions,
+					runId,
+					rating,
+					this.sessions
+				),
 			{ priority: 'high' }
 		);
 	}
@@ -698,6 +715,7 @@ export class Agent {
 		if (!cancelled) return false;
 		rejectPendingToolPermissions(runId);
 		interruptPendingUserInput(runId);
+		if (computerHolder()?.runId === runId) releaseComputer();
 		return true;
 	}
 

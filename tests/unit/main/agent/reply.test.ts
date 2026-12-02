@@ -13,7 +13,6 @@ jest.mock('../../../../src/main/workspaces/current', () => ({
 	currentWorkspace: () => workspace,
 }));
 jest.mock('../../../../src/main/tasks', () => ({ initTask: jest.fn() }));
-jest.mock('../../../../src/main/health', () => ({}));
 jest.mock('../../../../src/main/agent/permissions', () => ({}));
 jest.mock('../../../../src/main/agent/skills', () =>
 	jest.requireActual('../../../../src/main/agent/skills/skills_parse_command')

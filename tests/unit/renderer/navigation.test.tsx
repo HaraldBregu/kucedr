@@ -247,9 +247,6 @@ it('renders settings navigation beside the workspace and marks the current secti
 		within(assistantGroup as HTMLElement).getByRole('link', { name: 'settings.tabs.taskScheduler' })
 	).toHaveAttribute('href', '/settings/tasks');
 	expect(
-		within(assistantGroup as HTMLElement).getByRole('link', { name: 'settings.tabs.health' })
-	).toHaveAttribute('href', '/settings/health');
-	expect(
 		within(navigation).queryByRole('link', { name: 'settings.tabs.permissions' })
 	).not.toBeInTheDocument();
 	expect(

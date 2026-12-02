@@ -480,6 +480,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 				tools: [...last.tools, ...tools],
 				modeIds: message.modeIds ?? last.modeIds,
 				skillIds: message.skillIds ?? last.skillIds,
+				rating: message.rating ?? last.rating,
 				completedAtMs: message.createdAtMs ?? last.completedAtMs,
 				contextUsage: message.usage?.context,
 				inputTokens: (last.inputTokens ?? 0) + (message.usage?.inputTokens ?? 0),
@@ -508,6 +509,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			inputTokens: message.usage?.inputTokens,
 			outputTokens: message.usage?.outputTokens,
 			cachedTokens: message.usage?.cachedTokens,
+			rating: message.rating,
 		});
 	});
 	return out.map((message) => {

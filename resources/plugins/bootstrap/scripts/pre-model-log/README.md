@@ -1,6 +1,6 @@
 # Pre-model log
 
-A `PRE_MODEL_TURN` hook script. Kucedr runs it right before every agent model turn (chat, tasks, health, subagents and context compaction; not voice). It only writes a log: it never changes the request, and a failure is ignored.
+A `PRE_MODEL_TURN` hook script. Kucedr runs it right before every agent model turn (chat, tasks, subagents and context compaction; not voice). It only writes a log: it never changes the request, and a failure is ignored.
 
 Each turn is appended as one JSON line to `<directory>/pre-model-turn-YYYY-MM-DD.jsonl`, with:
 

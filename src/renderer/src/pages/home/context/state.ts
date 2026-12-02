@@ -67,6 +67,7 @@ export interface AgentMessage {
 	readonly inputTokens?: number;
 	readonly outputTokens?: number;
 	readonly cachedTokens?: number;
+	readonly rating?: 'good' | 'bad';
 	readonly settledOutputTokens?: number;
 	readonly streamedChars?: number;
 	readonly toolSelection?: {

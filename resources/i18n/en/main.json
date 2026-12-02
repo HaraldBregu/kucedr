@@ -44,15 +44,15 @@
 		"deleteDescription": "This permanently deletes the file and any unsaved changes."
 	},
 	"start": {
-		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Optional setup" },
+		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins", "restore": "Restore" },
 		"steps": {
 			"modelProvider": { "title": "Connect a model", "description": "Choose a provider for your chat model. You can add more providers later in Settings." },
 			"chat": { "title": "Set up your chat", "description": "Choose your chat model and tools. You can change these choices anytime in Settings." },
-			"extras": { "title": "Make Kucedr yours", "description": "Set up plugins and voice now, or skip and explore them later in Settings." },
-			"voice": { "title": "Voice assistant", "description": "Choose how your assistant speaks, listens, and handles live conversations. You can update these choices anytime in Settings." }
+			"extras": { "title": "Add plugins", "description": "Install plugins to give Kucedr new tools, or skip and explore them later in Settings." },
+			"restore": { "title": "Restore from backup", "description": "Already backed up Kucedr to an S3 bucket? Connect it and restore your files, or skip to start fresh. Settings, provider keys and storage credentials are never part of a backup, so you set them up again in the next steps.", "folders": "Choose the local folders to restore into. Each folder must have the same name as the folder you backed up.", "empty": "Add the folders to restore." }
 		},
-		"extras": { "plugins": "Plugins", "voice": "Voice" },
-		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…", "skipExtras": "Skip for now"
+		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…",
+		"skip": "Skip"
 	},
 	"codeSettings": {
 		"title": "Coder settings",
@@ -387,7 +387,6 @@
 				"models": "Models available from your plugins",
 				"cron": "Schedule, review, and manage recurring tasks for Kucedr.",
 				"heartbeat": "Periodic agent checks",
-				"health": "Periodic health checks",
 				"permissions": "Tool permissions and path rules",
 				"apps": "Installed apps",
 				"scripts": "Scripts provided by plugins",
@@ -465,7 +464,6 @@
 			"taskScheduler": "Tasks",
 			"voice": "Voice",
 			"heartbeat": "Heartbeat",
-			"health": "Health",
 			"permissions": "Permissions",
 			"developer": "Developer",
 			"skills": "Skills",
@@ -534,6 +532,7 @@
 				"disabled": "Disabled",
 				"core": "Kucedr's core plugin is always on.",
 				"remove": "Uninstall",
+				"openFolder": "Open folder",
 				"disabledNotice": "This plugin is disabled, so its contents aren't loaded. Enable it to see them.",
 				"models": "Models",
 				"themes": "Themes",
@@ -652,7 +651,7 @@
 			"soundFeedback": "Sound feedback",
 			"soundFeedbackDescription": "Play subtle sounds for messages, assistant activity and navigation.",
 			"runNotifications": "Notifications",
-			"runNotificationsDescription": "Notify when a reply is ready, a chat needs you, or a task or health check finishes.",
+			"runNotificationsDescription": "Notify when a reply is ready, a chat needs you, or a task finishes.",
 			"information": "Information",
 			"actions": "Application Behavior",
 			"data": "Data",
@@ -1040,40 +1039,6 @@
 			"tools": "{{count}} tools",
 			"tool": "1 tool"
 		},
-		"health": {
-			"settingsTitle": "Settings",
-			"settingsDescription": "Configure the periodic health check.",
-			"checklistTitle": "Checklist",
-			"checklistDescription": "Instructions the agent follows on each health check (HEALTH.md). Keep it empty or comment-only to skip runs.",
-			"fields": {
-				"cronScheduling": "Cron scheduling",
-				"provider": "Provider",
-				"providerPlaceholder": "Select provider",
-				"model": "Model",
-				"modelPlaceholder": "Select model",
-				"every": "Interval",
-				"everyMinute": "Every minute",
-				"everyOff": "Off",
-				"target": "Target",
-				"targetNone": "None",
-				"targetLast": "Last session",
-				"directPolicy": "Direct policy",
-				"directAllow": "Allow",
-				"directBlock": "Block",
-				"lightContext": "Light context",
-				"isolatedSession": "Isolated session",
-				"skipWhenBusy": "Skip when busy",
-				"includeReasoning": "Include reasoning",
-				"activeHoursStart": "Active from",
-				"activeHoursEnd": "Active until",
-				"pickDate": "Pick a date"
-			},
-			"saving": "Saving…",
-			"saved": "Saved",
-			"errors": {
-				"saveFailed": "Failed to save health settings."
-			}
-		},
 		"cron": {
 			"description": "View, run, pause, and delete scheduled agent tasks.",
 			"columns": {
@@ -1330,7 +1295,7 @@
 			}
 		},
 		"permissions": {
-			"locationsNotice": "These locations apply to every agent: chat, voice, tasks and health. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
+			"locationsNotice": "These locations apply to every agent: chat, voice and tasks. Workspace access is allowed by default. Blocked locations override grants, including inside the workspace. Sandboxed commands also respect blocked read and write locations. Tasks and other runs without a window can only use trusted locations.",
 			"droppedNotice": "{{count}} saved rules could not be converted to exact folders: {{rules}}. Save or reset this page to dismiss this notice.",
 			"exactPath": "This path only",
 			"protectedTitle": "Protected locations",
@@ -1412,6 +1377,8 @@
 				"knowledgeDescription": "Indexed content and search requests go to this configured vector database.",
 				"backup": "Cloud backups",
 				"backupDescription": "Selected folders are sent to this storage provider when a backup runs.",
+				"updates": "Update checks",
+				"updatesDescription": "The app asks GitHub for new releases at launch and every 4 hours, with no install ID.",
 				"media": "Media and voice",
 				"mediaDescription": "Text for images, sound, video and speech, recordings to transcribe and live voice conversations go to these model providers.",
 				"tools": "Remote tool servers",
@@ -1484,7 +1451,7 @@
 			"providerData": "Providers still receive the prompts, files and audio you send to them.",
 			"encryption": {
 				"title": "Encrypt data on this device",
-				"description": "Chats, coding sessions, memory, attachments, health notes, your profile and browser history, bookmarks and tabs are encrypted with a key kept in the system keychain. Exports still give readable files. If the keychain entry is lost, this data cannot be recovered.",
+				"description": "Chats, coding sessions, memory, attachments, your profile and browser history, bookmarks and tabs are encrypted with a key kept in the system keychain. Exports still give readable files. If the keychain entry is lost, this data cannot be recovered.",
 				"unavailable": "The system keychain is unavailable on this device, so encryption cannot be changed.",
 				"loadFailed": "Could not load encryption.",
 				"saveFailed": "Could not change encryption."
@@ -1859,7 +1826,12 @@
 				"folder": "Selected folder",
 				"removeFolder": "Remove folder",
 				"includeWorkspaces": "Include workspaces",
-				"includeWorkspacesDescription": "Also back up the folder of every workspace, including ones you add later."
+				"includeWorkspacesDescription": "Also back up the folder of every workspace, including ones you add later.",
+				"maxFileMb": "Maximum file size (MB)",
+				"maxFileMbDescription": "Larger files are skipped and removed from the backup. Leave empty or set 0 for no limit.",
+				"excludePatterns": "Exclude patterns",
+				"excludePatternsDescription": "One regular expression per line, matched against each file path inside its folder, such as ^node_modules/ or \\.mp4$. Matching files are skipped and removed from the backup.",
+				"invalidPattern": "Invalid regular expression: {{pattern}}. The previous patterns are still active."
 			},
 			"syncSaved": "Storage settings saved.",
 			"autoSync": {
@@ -1908,7 +1880,8 @@
 					"scheduledRunning": "Scheduled backup is running in the background…",
 					"succeeded": "Backed up {{count}} file(s).",
 					"partial": "Backed up {{count}} file(s); {{failed}} failed.",
-					"failed": "Backup failed. {{error}}"
+					"failed": "Backup failed. {{error}}",
+					"skipped": "{{count}} file(s) skipped by your size limit or exclude patterns."
 				},
 				"restore": {
 					"running": "Restore is running in the background…",
@@ -2145,7 +2118,6 @@
 					"recording": "Recording",
 					"knowledge": "Knowledge",
 					"tasks": "Tasks",
-					"health": "Health",
 					"apps": "Apps",
 					"skills": "Skills",
 					"system": "System"
@@ -2324,7 +2296,7 @@
 			"loadError": "Unable to load apps.",
 			"open": "Open",
 			"editTitle": "Edit workspace",
-		"openWindow": "Open in window",
+			"openWindow": "Open in window",
 			"openError": "Unable to open the app.",
 			"details": "Details",
 			"detailId": "ID",
@@ -2925,7 +2897,13 @@
 		"settingsDescription": "Configure preferences",
 		"reduxDescription": "Inspect application state",
 		"logs": "Logs",
-		"logsDescription": "Browse application logs"
+		"logsDescription": "Browse application logs",
+		"updatesOffer": {
+			"title": "Check for updates?",
+			"description": "Kucedr can check GitHub for new releases at launch and every 4 hours. The check sends no install ID, and goes through Privacy Mode's proxy when it is on. You can change this in Settings → General → Updates.",
+			"yes": "Check for updates",
+			"no": "Not now"
+		}
 	},
 	"post": {
 		"titlePlaceholder": "New post",
@@ -2943,7 +2921,13 @@
 		"empty": {
 			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
 		},
-		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources" },
+		"performance": {
+			"title": "Performance",
+			"reply": "Reply {{index}} · {{time}}",
+			"tokens_one": "{{count}} output token",
+			"tokens_other": "{{count}} output tokens"
+		},
+		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
@@ -2974,6 +2958,10 @@
 			"error": "Could not load run insights.",
 			"empty": "No run data was recorded for this reply.",
 			"loading": "Loading run insights…"
+		},
+		"rating": {
+			"good": "Good response",
+			"bad": "Bad response"
 		},
 		"regenerate": {
 			"label": "Regenerate",
@@ -3099,6 +3087,11 @@
 	},
 	"navigationBar": {
 		"applicationMenu": "Application menu",
+		"anonymous": {
+			"title": "Anonymous mode",
+			"on": "Anonymous mode is on: new chats and browser tabs are erased when the app restarts",
+			"off": "Anonymous mode: erase new chats and browser tabs when the app restarts"
+		},
 		"chat": "Chat",
 		"home": "Home",
 		"code": "Code",
@@ -3283,10 +3276,7 @@
 			"approval": "Needs your approval",
 			"question": "Has a question",
 			"taskFinished": "Task finished",
-			"taskFailed": "Task failed",
-			"healthTitle": "Health check",
-			"healthAttention": "Needs your attention",
-			"healthFailed": "Health check failed"
+			"taskFailed": "Task failed"
 		}
 	},
 	"creativityPresets": {
@@ -3532,15 +3522,7 @@
 		"aiSupportedFilters": "✨ Supports: black & white, blur, brightness, vibrant, sepia, invert, sharpen",
 		"aiProcessing": "Processing...",
 		"aiApply": "Apply",
-		"aiExamples": [
-			"Make it black and white",
-			"Add a blur effect",
-			"Increase brightness",
-			"Make colors more vibrant",
-			"Apply sepia tone",
-			"Invert colors",
-			"Sharpen the image"
-		]
+		"aiExamples": ["Make it black and white", "Add a blur effect", "Increase brightness", "Make colors more vibrant", "Apply sepia tone", "Invert colors", "Sharpen the image"]
 	},
 	"debug": {
 		"title": "Debug",

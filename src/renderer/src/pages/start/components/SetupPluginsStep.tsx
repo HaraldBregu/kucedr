@@ -1,16 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Search, Tag, User } from 'lucide-react';
+import { Download, Search } from 'lucide-react';
 import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
 import { formatFileSize } from '@/pages/home/attachments/size';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import Install from '../../settings/pages/plugins/Install';
-import PluginIcon from '../../settings/pages/plugins/PluginIcon';
 import { SetupStepHeader } from './SetupStepHeader';
+import { Plugin } from './Plugin';
 
 export function SetupPluginsStep(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -34,14 +33,21 @@ export function SetupPluginsStep(): React.JSX.Element {
 	);
 
 	useEffect(() => {
-		void Promise.all([window.plugins.list(), window.plugins.available()])
-			.then(([nextInstalled, nextAvailable]) => {
-				setInstalled(nextInstalled);
-				setAvailable(nextAvailable);
-			})
+		void window.plugins
+			.list()
+			.then(setInstalled)
 			.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
 		return window.plugins.onInstallProgress(setProgress);
 	}, []);
+
+	const browsing = tab === 'download';
+	useEffect(() => {
+		if (!browsing) return;
+		void window.plugins
+			.available()
+			.then(setAvailable)
+			.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
+	}, [browsing]);
 
 	const install = async (plugin: AvailablePlugin): Promise<void> => {
 		setInstalling(plugin.id);
@@ -50,6 +56,7 @@ export function SetupPluginsStep(): React.JSX.Element {
 		cancelling.current = false;
 		try {
 			await window.plugins.installCatalog(plugin.id);
+			await window.plugins.setEnabled(plugin.id, true);
 			const [nextInstalled, nextAvailable] = await Promise.all([
 				window.plugins.list(),
 				window.plugins.available(),
@@ -63,6 +70,13 @@ export function SetupPluginsStep(): React.JSX.Element {
 			setInstalling(null);
 			setProgress(null);
 		}
+	};
+	const toggle = (plugin: PluginInfo): void => {
+		void window.plugins
+			.setEnabled(plugin.id, !plugin.enabled)
+			.then(() => window.plugins.list())
+			.then(setInstalled)
+			.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
 	};
 	const cancel = (id: string): void => {
 		cancelling.current = true;
@@ -112,7 +126,7 @@ export function SetupPluginsStep(): React.JSX.Element {
 						onChange={(event) => setQuery(event.target.value)}
 					/>
 				</div>
-				<TabsContent value="installed" className="mt-2 min-h-0 overflow-y-auto pb-8">
+				<TabsContent value="installed" className="no-scrollbar mt-2 min-h-0 overflow-y-auto pb-8">
 					{filteredInstalled === undefined ? (
 						<p className="text-sm text-muted-foreground">Loading plugins…</p>
 					) : filteredInstalled.length === 0 ? (
@@ -122,41 +136,31 @@ export function SetupPluginsStep(): React.JSX.Element {
 					) : (
 						<div className="grid gap-3">
 							{filteredInstalled.map((plugin) => (
-								<Card key={plugin.id} size="sm">
-									<CardHeader className="flex items-center gap-3">
-										<PluginIcon plugin={plugin} className="size-10" />
-										<div className="min-w-0 flex-1">
-											<div className="flex flex-wrap items-center gap-2">
-												<CardTitle className="truncate">{plugin.name}</CardTitle>
-												<Badge variant="secondary">
-													{plugin.builtIn ? 'Built-in' : 'Downloaded'}
-												</Badge>
-											</div>
-											<CardDescription className="mt-1 line-clamp-1">
-												{plugin.error ?? plugin.description}
-											</CardDescription>
-											<div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-												{plugin.author && (
-													<span className="flex items-center gap-1">
-														<User className="size-3" aria-hidden="true" />
-														{plugin.author}
-													</span>
-												)}
-												{plugin.version && (
-													<span className="flex items-center gap-1">
-														<Tag className="size-3" aria-hidden="true" />
-														{plugin.version}
-													</span>
-												)}
-											</div>
-										</div>
-									</CardHeader>
-								</Card>
+								<Plugin
+									key={plugin.id}
+									plugin={plugin}
+									title={plugin.name}
+									description={plugin.description}
+									author={plugin.author}
+									version={plugin.version}
+									badge={plugin.builtIn ? 'Built-in' : 'Downloaded'}
+									error={plugin.error}
+									action={
+										plugin.builtIn ? undefined : (
+											<Switch
+												checked={plugin.enabled}
+												disabled={Boolean(plugin.error)}
+												aria-label={`${plugin.enabled ? 'Disable' : 'Enable'} ${plugin.name}`}
+												onCheckedChange={() => toggle(plugin)}
+											/>
+										)
+									}
+								/>
 							))}
 						</div>
 					)}
 				</TabsContent>
-				<TabsContent value="download" className="mt-2 min-h-0 overflow-y-auto pb-8">
+				<TabsContent value="download" className="no-scrollbar mt-2 min-h-0 overflow-y-auto pb-8">
 					{filteredAvailable === undefined ? (
 						<p className="text-sm text-muted-foreground">Loading plugins…</p>
 					) : filteredAvailable.length === 0 ? (
@@ -166,39 +170,24 @@ export function SetupPluginsStep(): React.JSX.Element {
 					) : (
 						<div className="grid gap-3">
 							{filteredAvailable.map((plugin) => (
-								<Card key={plugin.id} size="sm">
-									<CardHeader className="flex items-center gap-3">
-										<PluginIcon plugin={plugin} className="size-10" />
-										<div className="min-w-0 flex-1">
-											<CardTitle className="truncate leading-5">{plugin.title}</CardTitle>
-											<CardDescription className="mt-1 line-clamp-1">
-												{plugin.description}
-											</CardDescription>
-											{failed?.id === plugin.id && (
-												<p role="alert" className="mt-1 text-xs text-destructive">
-													Could not install: {failed.message}
-												</p>
-											)}
-											<div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
-												<span className="flex items-center gap-1">
-													<User className="size-3" aria-hidden="true" />
-													{plugin.author}
-												</span>
-												<span className="flex items-center gap-1">
-													<Tag className="size-3" aria-hidden="true" />
-													{plugin.version}
-												</span>
-											</div>
-										</div>
-										{installing === plugin.id ? (
-											<div className="flex shrink-0 items-center gap-2">
+								<Plugin
+									key={plugin.id}
+									plugin={plugin}
+									title={plugin.title}
+									description={plugin.description}
+									author={plugin.author}
+									version={plugin.version}
+									error={failed?.id === plugin.id ? `Could not install: ${failed.message}` : undefined}
+									action={
+										installing === plugin.id ? (
+											<>
 												<span role="status" className="text-xs tabular-nums text-muted-foreground">
 													{progressLabel(plugin.id)}
 												</span>
 												<Button type="button" size="sm" variant="outline" onClick={() => cancel(plugin.id)}>
 													Cancel
 												</Button>
-											</div>
+											</>
 										) : (
 											<Button
 												type="button"
@@ -210,9 +199,9 @@ export function SetupPluginsStep(): React.JSX.Element {
 											>
 												{failed?.id === plugin.id ? 'Retry' : plugin.update ? 'Update' : 'Install'}
 											</Button>
-										)}
-									</CardHeader>
-								</Card>
+										)
+									}
+								/>
 							))}
 						</div>
 					)}

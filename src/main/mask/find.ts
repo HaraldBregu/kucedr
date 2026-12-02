@@ -5,6 +5,13 @@ import { iban } from './iban';
 import { luhn } from './luhn';
 
 const PRIVATE_KEY = /-----BEGIN ([A-Z ]*)PRIVATE KEY-----[\s\S]*?-----END \1PRIVATE KEY-----/g;
+const PGP_KEY = /-----BEGIN PGP PRIVATE KEY BLOCK-----[\s\S]*?-----END PGP PRIVATE KEY BLOCK-----/g;
+const PUTTY_KEY = /PuTTY-User-Key-File-\d+:[\s\S]*?Private-(?:MAC|Hash): *[0-9a-fA-F]+/g;
+const KEYS =
+	/\b(?:xai-[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|(?:sk_(?:live|test)|rk_live)_[A-Za-z0-9]{16,}|xox[abprs]-[A-Za-z0-9-]{10,})(?![A-Za-z0-9_-])/g;
+const AWS_SECRET =
+	/(?:\bAKIA[0-9A-Z]{16}\b[^A-Za-z0-9/+]{1,20}|(?:aws_?)?secret_?access_?key["']?\s*[:=]\s*["']?)([A-Za-z0-9/+]{40})(?![A-Za-z0-9/+=])/gi;
+const URL_PASSWORD = /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/?#@]*:([^\s/?#@]+)@/gi;
 const ASSIGNED = new RegExp(ASSIGNED_SECRET.source, 'gi');
 const TOKENS = new RegExp(TOKEN.source, 'g');
 
@@ -30,6 +37,14 @@ export function find(text: string, { personal, terms }: MaskSettings): Array<[ki
 		.filter((secret) => text.includes(secret))
 		.map((secret) => ['SECRET', secret]);
 	for (const match of text.matchAll(PRIVATE_KEY)) values.push(['SECRET', match[0]]);
+	for (const match of text.matchAll(PGP_KEY)) values.push(['SECRET', match[0]]);
+	for (const match of text.matchAll(PUTTY_KEY)) values.push(['SECRET', match[0]]);
+	for (const match of text.matchAll(KEYS)) values.push(['SECRET', match[0]]);
+	// ponytail: a bare 40-character secret counts only beside an access key id or under its own
+	// label, and needs both cases, so hashes and other ids stay readable.
+	for (const match of text.matchAll(AWS_SECRET))
+		if (/[a-z]/.test(match[1]) && /[A-Z]/.test(match[1])) values.push(['SECRET', match[1]]);
+	for (const match of text.matchAll(URL_PASSWORD)) if (!/^[$<{]/.test(match[1])) values.push(['SECRET', match[1]]);
 	// ponytail: an assigned value needs a digit, so words and code ("password: required",
 	// "api_key = process.env.API_KEY") stay readable; a letters-only password is missed.
 	for (const match of text.matchAll(ASSIGNED)) if (/\d/.test(match[1])) values.push(['SECRET', match[1]]);

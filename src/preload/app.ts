@@ -98,6 +98,7 @@ export const app: AppApi = {
 	},
 	setUpdateChannel: (channel) => typedInvokeUnwrap(AppChannels.setUpdateChannel, channel),
 	getUpdateChannel: () => typedInvokeUnwrap(AppChannels.getUpdateChannel),
+	getUpdatesAsked: () => typedInvokeUnwrap(AppChannels.getUpdatesAsked),
 	setKeepAwake: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setKeepAwake, enabled);
 	},
@@ -136,6 +137,9 @@ export const app: AppApi = {
 	getNotificationsEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getNotificationsEnabled);
 	},
+	setAnonymousMode: (enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, enabled),
+	getAnonymousMode: () => typedInvokeUnwrap(AppChannels.getAnonymousMode),
+	onAnonymousModeChanged: (callback) => typedOn(AppChannels.anonymousModeChanged, callback),
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),
 	getChatTextSize: () => typedInvokeUnwrap(AppChannels.getChatTextSize),
 	onChatTextSizeChanged: (callback) => typedOn(AppChannels.chatTextSizeChanged, callback),

@@ -63,7 +63,6 @@ jest.mock('../../../src/renderer/src/pages/settings/pages/assistant/voice', () =
 const EMPTY_SERVICE = { providerId: '', modelId: '', modelGroups: [] };
 const SERVICE_STATES: ModelServiceStateMap = {
 	assistant: EMPTY_SERVICE,
-	health: EMPTY_SERVICE,
 	tasks: EMPTY_SERVICE,
 	voice: EMPTY_SERVICE,
 	transcription: EMPTY_SERVICE,
@@ -96,7 +95,7 @@ it('shows only chat and tool configuration on Chat assistant', () => {
 	}
 	expect(within(tools).queryByRole('combobox', { name: 'Search Engine' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('region', { name: 'Search providers' })).not.toBeInTheDocument();
-	for (const id of ['voice', 'transcription', 'realtime', 'health', 'tasks']) {
+	for (const id of ['voice', 'transcription', 'realtime', 'tasks']) {
 		expect(screen.queryByTestId(`setup-${id}`)).not.toBeInTheDocument();
 	}
 });

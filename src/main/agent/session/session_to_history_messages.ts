@@ -27,6 +27,7 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 				...(message.usage ? { usage: message.usage } : {}),
 				...(message.modeIds ? { modeIds: message.modeIds } : {}),
 				...(message.skillIds ? { skillIds: message.skillIds } : {}),
+				...(message.rating ? { rating: message.rating } : {}),
 			},
 		];
 		for (const toolCall of message.toolCalls ?? []) {

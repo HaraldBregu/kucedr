@@ -455,8 +455,6 @@ it('lists every built-in agent tool on the Tools page', async () => {
 		'Read file',
 		'Screen recorder',
 		'Query knowledge',
-		'Get health',
-		'Update health',
 		'Run task now',
 		'Load skill',
 		'Request user input',
@@ -496,25 +494,9 @@ it('lists every built-in agent tool on the Tools page', async () => {
 	);
 });
 
-it('limits Health tools to file and command capabilities', async () => {
-	render(
-		<MemoryRouter>
-			<ToolsPage profile="health" />
-		</MemoryRouter>
-	);
-
-	expect(await screen.findByText('Read file')).toBeInTheDocument();
-	expect(screen.getByText('Execute command')).toBeInTheDocument();
-	expect(screen.queryByText('Search web')).not.toBeInTheDocument();
-	expect(screen.queryByText('Query knowledge')).not.toBeInTheDocument();
-	expect(screen.queryByText('Text to image')).not.toBeInTheDocument();
-	expect(window.mcp.registry).not.toHaveBeenCalled();
-});
-
 it.each([
 	['voice', false, true],
 	['tasks', false, false],
-	['health', false, false],
 ] as const)(
 	'applies system tool eligibility to the %s tools page',
 	async (profile, showsAsk, showsBootstrap) => {

@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import pkg from './package.json';
 import { execFileSync } from 'child_process';
+import { existsSync } from 'fs';
 
 const cloudEnv = { ...loadEnv('production', __dirname, 'SUPABASE_'), ...process.env };
 
@@ -23,8 +24,10 @@ export default defineConfig({
 				name: 'bootstrap-scripts',
 				buildStart() {
 					for (const script of ['chart', 'backup-s3', 'dither', 'draw', 'organui', 'vector-db']) {
+						const cwd = resolve(__dirname, 'resources/plugins/bootstrap/scripts', script);
+						if (!existsSync(cwd)) continue;
 						execFileSync('npm', ['run', 'build'], {
-							cwd: resolve(__dirname, 'resources/plugins/bootstrap/scripts', script),
+							cwd,
 							stdio: 'inherit',
 							shell: process.platform === 'win32',
 						});

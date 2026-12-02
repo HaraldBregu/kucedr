@@ -81,6 +81,10 @@ export class PluginsIpc implements IpcModule<PluginsIpcDependencies> {
 			await plugins.removePlugin(id);
 			changed();
 		});
+		registerCommandWithEvent(PluginsChannels.open, (event, id: string) => {
+			trusted.assert(event);
+			return plugins.openPlugin(id);
+		});
 		registerCommandWithEvent(PluginsChannels.setEnabled, (event, id: string, enabled: boolean) => {
 			trusted.assert(event);
 			plugins.setPluginEnabled(id, enabled);

@@ -7,6 +7,7 @@ export { addRunContext } from './session_add_run_context';
 export { addInternalMessage } from './session_add_internal_message';
 export { insertUserMessage } from './session_insert_user_message';
 export { updateUserMessageBySessionId } from './session_update_user_message_by_session_id';
+export { rateMessageBySessionId } from './session_rate_message_by_session_id';
 export { appendRun } from './session_append_run';
 export { tryAppendRun } from './session_try_append_run';
 export { clearMessages } from './session_clear_messages';

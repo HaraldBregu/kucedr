@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { seal } from '../../vault/seal';
+import { getAnonymousMode } from '../../settings_store';
 import type { SessionState } from './session_types';
 import { infoFile } from './session_info_file';
 import { messagesBackupFilePath } from './session_messages_backup_file_path';
@@ -13,7 +14,16 @@ export function ensureSession(state: SessionState): void {
 	mkdirSync(sessionDir(state), { recursive: true });
 	const infoPath = infoFile(state.sessionsPath, state.id);
 	if (!existsSync(infoPath))
-		writeFileSync(infoPath, seal(`${JSON.stringify({ type: state.category, workspace: state.workspace })}\n`));
+		writeFileSync(
+			infoPath,
+			seal(
+				`${JSON.stringify({
+					type: state.category,
+					workspace: state.workspace,
+					...(state.category === 'main' && getAnonymousMode() ? { anonymous: true } : {}),
+				})}\n`
+			)
+		);
 	if (!existsSync(messagesFilePath(state)))
 		writeMessagesFile(messagesFilePath(state), messagesBackupFilePath(state), '[]\n');
 	if (!existsSync(runFilePath(state))) writeFileSync(runFilePath(state), '', 'utf8');

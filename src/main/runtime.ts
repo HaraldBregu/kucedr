@@ -1,4 +1,4 @@
-import { app, BrowserWindow, crashReporter, nativeTheme, powerMonitor, shell } from 'electron';
+import { app, BrowserWindow, crashReporter, nativeTheme, shell } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -21,7 +21,11 @@ import {
 	getMicrophoneInputId,
 	setMicrophoneInputId,
 	recordAppLaunch,
+	getComputerUse,
+	setComputerUse,
 } from './settings_store';
+import { stopDriver } from './computer/driver';
+import { computerHolder } from './computer/lease';
 import type { AppLanguage } from '../shared/app_types';
 import { Menu } from './menu';
 import { setKeepAwake } from './keep_awake';
@@ -43,7 +47,6 @@ import { startStorageSync, stopStorageSync } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
-import { memories } from './memory/all';
 import { openWorkspace } from './workspaces/open';
 import { openedWorkspaces } from './workspaces/opened';
 import { listWorkspaces } from './workspaces/list';
@@ -65,6 +68,7 @@ import { checkHelloAvailability } from './lock/hello';
 import { enableVaultOnFreshInstall } from './vault/fresh';
 import { isVaultEnabled, registerVaultHook } from './vault/state';
 import { saveTabs } from './browser/snapshot';
+import { deleteAnonymousSessions } from './agent/session/session_delete_anonymous_sessions';
 import { openAppWindows } from './apps/app_render';
 import { watchIdle } from './lock/idle';
 import { watchPasswordLock } from './browser/primary';
@@ -131,6 +135,8 @@ logger.info('Main', 'Enabling IPC modules...');
 registerIpcHandlers(services, eventBus, {
 	openVoiceConversation: (chatSessionId) =>
 		isLocked() ? mainWindow.showOrCreate() : voiceWindow.open(chatSessionId),
+	openMain: () => mainWindow.openMain(),
+	openStart: () => mainWindow.openStart(),
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
 	onWorkspacesChanged: () => menuManager.create(),
 });
@@ -177,6 +183,17 @@ const trayManager = new Tray({
 	onMicrophoneInputChange: (inputId) => {
 		setMicrophoneInputId(inputId);
 		trayManager.updateContextMenu();
+	},
+	isComputerUseEnabled: () => getComputerUse(),
+	onComputerUseChange: (enabled) => {
+		setComputerUse(enabled);
+		if (!getComputerUse()) stopDriver();
+	},
+	isComputerHeld: () => computerHolder() !== undefined,
+	onStopComputerUse: () => {
+		const holder = computerHolder();
+		stopDriver();
+		if (holder) agentService.cancel(holder.runId);
 	},
 });
 
@@ -261,6 +278,7 @@ registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
 	enableVaultOnFreshInstall();
+	deleteAnonymousSessions(resolveWorkspace(DEFAULT_WORKSPACE).sessions);
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
 	if (process.platform === 'win32')
 		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));
@@ -269,17 +287,11 @@ app.whenReady().then(async () => {
 		agentService.start(logger);
 		startRagSchedule(logger);
 	}
-	powerMonitor.on('resume', () => {
-		for (const memory of memories.values())
-			void memory
-				.refresh('wake')
-				.catch((error) => logger.error('Memory', 'Wake refresh failed', error));
-	});
 	watchIdle();
 	watchPasswordLock();
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
 	recordAppLaunch();
-	if (app.isPackaged && !isPrivacyEnabled()) startUpdater(eventBus, logger);
+	if (app.isPackaged) startUpdater(eventBus, logger);
 	startStorageSync(logger, services.storageOperations);
 	services.cloudService.initialize();
 	const authInitialization = services.authService.initialize();

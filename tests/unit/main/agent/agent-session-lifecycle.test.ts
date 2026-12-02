@@ -42,10 +42,6 @@ jest.mock('../../../../src/main/tasks', () => ({
 	setTaskRunner: jest.fn(),
 	startTask: jest.fn(),
 }));
-jest.mock('../../../../src/main/health', () => ({
-	startHealth: jest.fn(),
-	stopHealth: jest.fn(),
-}));
 jest.mock('../../../../src/main/agent/permissions', () => ({
 	rejectPendingToolPermissions: jest.fn(),
 }));
@@ -147,7 +143,7 @@ it('captures completed main chat runs', async () => {
 	expect(capture).toHaveBeenCalledWith(SESSION_ID, expect.any(Array));
 });
 
-it.each(['tasks', 'health'])('does not expose %s runs to personal memory', async (agentId) => {
+it.each(['tasks'])('does not expose %s runs to personal memory', async (agentId) => {
 	const capture = jest.fn(async () => undefined);
 	const memory = { capture } as unknown as MemoryService;
 	const agent = new Agent(
@@ -194,20 +190,20 @@ it.each([
 	async (method, mutate, mutationEvent) => {
 		const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
 		const old = controlRun('old');
-		const oldResponse = agent.send('old', 'health', {
+		const oldResponse = agent.send('old', 'tasks', {
 			type: 'background',
 			runId: 'old',
-			sessionId: 'health',
+			sessionId: 'background',
 		});
 		await old.started;
 
-		const maintenance = agent[method]('health');
+		const maintenance = agent[method]('background');
 		expect(old.signal?.aborted).toBe(true);
 		const replacement = controlRun('replacement');
-		const replacementResponse = agent.send('replacement', 'health', {
+		const replacementResponse = agent.send('replacement', 'tasks', {
 			type: 'background',
 			runId: 'replacement',
-			sessionId: 'health',
+			sessionId: 'background',
 		});
 		expect(mutate).not.toHaveBeenCalled();
 		expect(order).not.toContain('start:replacement');
@@ -227,8 +223,8 @@ it.each([
 
 		await expect(maintenance).resolves.toBeUndefined();
 		await expect(replacementResponse).resolves.toBe('replacement reply');
-		expect(resolveSessionId).toHaveBeenCalledWith('health', expect.any(String), 'health');
-		expect(resolveStoredSessionId).toHaveBeenCalledWith('health', expect.any(String));
+		expect(resolveSessionId).toHaveBeenCalledWith('background', expect.any(String), 'task');
+		expect(resolveStoredSessionId).toHaveBeenCalledWith('background', expect.any(String));
 		expect(mutate).toHaveBeenCalledWith(
 			expect.any(Object),
 			expect.any(Object),

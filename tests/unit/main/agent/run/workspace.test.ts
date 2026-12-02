@@ -32,7 +32,7 @@ const outsideRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-'));
 const scope = { ownerId: 'workspace-test', source: 'interactive', sessionId: 'workspace-test', runId: 'workspace-test' } as const;
 const bashAccess = execTool({} as ExecSandbox).access;
 
-async function execute(tool: Tool, args: Record<string, unknown>, history?: FileHistory, source?: 'task' | 'health' | 'child'): Promise<RuntimeEvent[]> {
+async function execute(tool: Tool, args: Record<string, unknown>, history?: FileHistory, source?: 'task' | 'child'): Promise<RuntimeEvent[]> {
 	const events: RuntimeEvent[] = [];
 	const security = source ? { runId: scope.runId, scope: { ...scope, source } } : { runId: scope.runId, windowId: 1, scope };
 	for await (const event of runToolCall(tool, { id: crypto.randomUUID(), name: tool.id, args }, undefined, undefined, security, undefined, history)) {
@@ -52,7 +52,7 @@ afterAll(() => {
 	fs.rmSync(outsideRoot, { recursive: true, force: true });
 });
 
-it.each([undefined, 'task', 'health', 'child'] as const)('creates, reads, overwrites, edits, moves, deletes, undoes and redoes workspace files without approval (source: %s)', async (source) => {
+it.each([undefined, 'task', 'child'] as const)('creates, reads, overwrites, edits, moves, deletes, undoes and redoes workspace files without approval (source: %s)', async (source) => {
 	const history: FileHistory = { operations: [] };
 	const operations: [Tool, Record<string, unknown>][] = [
 		[writeTool, { path: 'tools/example.txt', content: 'first' }],
@@ -72,14 +72,14 @@ it.each([undefined, 'task', 'health', 'child'] as const)('creates, reads, overwr
 	expect(history.operations).toHaveLength(5);
 });
 
-it.each(['task', 'health', 'child'] as const)('allows workspace commands without a window for %s', async (source) => {
+it.each(['task', 'child'] as const)('allows workspace commands without a window for %s', async (source) => {
 	const run = jest.fn().mockResolvedValue('done');
 	const tool = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	expect((await execute(tool, { command: 'node tools/example.js' }, undefined, source)).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
 	expect(run).toHaveBeenCalled();
 });
 
-it.each(['task', 'health', 'child'] as const)('blocks unapproved outside access without a window for %s', async (source) => {
+it.each(['task', 'child'] as const)('blocks unapproved outside access without a window for %s', async (source) => {
 	const run = jest.fn();
 	const bash = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
 	const operations: [Tool, Record<string, unknown>][] = [
@@ -108,7 +108,7 @@ it('allows overwriting workspace names beginning with two dots', async () => {
 	expect(fs.readFileSync(path.join(workspace, '..cache/file.txt'), 'utf8')).toBe('new');
 });
 
-it.each(([undefined, 'task', 'health', 'child'] as const).flatMap((source) => ['kill', 'clear', 'remove'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
+it.each(([undefined, 'task', 'child'] as const).flatMap((source) => ['kill', 'clear', 'remove'].map((action) => [action, source] as const)))('allows %s for an owned workspace sandbox process (source: %s)', async (action, source) => {
 	const session = { id: action, scope: source ? { ...scope, source } : scope, workdir: workspace, roots: [workspace], executionMode: 'sandbox' } as ProcessSession;
 	registry.register(session);
 	try {

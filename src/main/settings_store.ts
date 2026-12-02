@@ -50,7 +50,9 @@ export type AppSettingsState = {
 	agentCursor: boolean;
 	reopenTabs: boolean;
 	computerUse: boolean;
+	anonymousMode: boolean;
 	updateChannel: UpdateChannel;
+	updatesAsked: boolean;
 	chatTextSize: ChatTextSize;
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
@@ -77,7 +79,9 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
+	anonymousMode: false,
 	updateChannel: 'stable',
+	updatesAsked: false,
 	chatTextSize: 'medium',
 	zoomFactor: 1,
 	workspaceWideContent: false,
@@ -231,6 +235,15 @@ export function setComputerUse(enabled: boolean): void {
 	store.set('computerUse', enabled);
 }
 
+export function getAnonymousMode(): boolean {
+	return store.get('anonymousMode');
+}
+
+export function setAnonymousMode(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
+	store.set('anonymousMode', enabled);
+}
+
 export function getUpdateChannel(): UpdateChannel {
 	const channel = store.get('updateChannel');
 	return UPDATE_CHANNELS.includes(channel) ? channel : 'stable';
@@ -239,6 +252,11 @@ export function getUpdateChannel(): UpdateChannel {
 export function setUpdateChannel(channel: UpdateChannel): void {
 	if (!UPDATE_CHANNELS.includes(channel)) throw new Error('Invalid update channel.');
 	store.set('updateChannel', channel);
+	store.set('updatesAsked', true);
+}
+
+export function getUpdatesAsked(): boolean {
+	return store.get('updatesAsked') === true;
 }
 
 export function getChatTextSize(): ChatTextSize {

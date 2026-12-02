@@ -22,6 +22,9 @@ export const plugins: PluginsApi = {
 	remove: (id: string) => {
 		return typedInvokeUnwrap(PluginsChannels.remove, id);
 	},
+	open: (id: string) => {
+		return typedInvokeUnwrap(PluginsChannels.open, id);
+	},
 	setEnabled: (id: string, enabled: boolean) => {
 		return typedInvokeUnwrap(PluginsChannels.setEnabled, id, enabled);
 	},

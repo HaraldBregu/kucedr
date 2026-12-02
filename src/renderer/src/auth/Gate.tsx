@@ -18,11 +18,7 @@ export function StartupGate({ children }: { readonly children: ReactNode }): Rea
 		if (target === 'start') window.win.openStart();
 	}, [target, startWindow]);
 
-	if (target === null && !privacyOpen) {
-		return <div className="h-screen bg-background" aria-label="Loading application" />;
-	}
-
-	if ((target === 'main' && startWindow) || (target === 'start' && !startWindow)) {
+	if (!privacyOpen && target !== (startWindow ? 'start' : 'main')) {
 		return <div className="h-screen bg-background" aria-label="Loading application" />;
 	}
 

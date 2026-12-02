@@ -17,15 +17,15 @@ let broken = false;
 // terms are personal data themselves. Read on first use, after the vault key is reachable.
 export function getMask(): MaskSettings {
 	if (settings) return settings;
-	settings = { personal: false, terms: [] };
+	settings = { personal: true, terms: [] };
 	try {
 		const saved = JSON.parse(readSealed(file)) as Partial<MaskSettings>;
 		settings = {
-			personal: saved.personal === true,
+			personal: saved.personal !== false,
 			terms: Array.isArray(saved.terms) ? saved.terms.filter((term) => typeof term === 'string') : [],
 		};
 	} catch (error) {
-		// A missing file hides only keys and passwords, as before the setting existed.
+		// A missing file hides personal details too: on unless the user turned it off.
 		broken = (error as NodeJS.ErrnoException).code !== 'ENOENT';
 	}
 	return settings;

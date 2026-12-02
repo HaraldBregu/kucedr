@@ -125,7 +125,6 @@ it('includes every canonical static settings subpage', () => {
 		'/settings/voice/tools',
 		'/settings/tasks/history',
 		'/settings/tasks/tools',
-		'/settings/health/tools',
 		'/settings/agent/tools',
 		'/settings/agent/mcp-tools',
 		'/settings/agent/chathistory',

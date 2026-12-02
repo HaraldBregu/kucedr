@@ -14,8 +14,8 @@ export function SetupStepProgress({ currentStep }: SetupStepProgressProps): Reac
 	const currentStepName = ONBOARDING_STEP_TITLES[currentStep];
 
 	return (
-		<div className="grid gap-1.5">
-			<div className="flex items-center gap-1.5" aria-hidden="true">
+		<div>
+			<div className="flex items-center justify-center gap-1.5" aria-hidden="true">
 				{ONBOARDING_STEPS.map((onboardingStep, index) => (
 					<span
 						key={onboardingStep}
@@ -31,7 +31,7 @@ export function SetupStepProgress({ currentStep }: SetupStepProgressProps): Reac
 				))}
 			</div>
 			<p
-				className="truncate text-xs text-muted-foreground"
+				className="sr-only"
 				role="status"
 				aria-live="polite"
 			>

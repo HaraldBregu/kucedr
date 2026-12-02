@@ -2,6 +2,7 @@ import React from 'react';
 import { Plug } from 'lucide-react';
 import type { PluginInfo } from '@shared/plugin_types';
 import { cn } from '@/lib/utils';
+import { useIcon } from './icon';
 
 export default function PluginIcon({
 	plugin,
@@ -10,7 +11,9 @@ export default function PluginIcon({
 	readonly plugin: Pick<PluginInfo, 'icon' | 'iconDark'>;
 	readonly className: string;
 }): React.JSX.Element {
-	if (!plugin.icon) {
+	const icon = useIcon(plugin.icon);
+	const iconDark = useIcon(plugin.iconDark);
+	if (!icon) {
 		return (
 			<div
 				className={cn(
@@ -25,13 +28,13 @@ export default function PluginIcon({
 	return (
 		<>
 			<img
-				src={plugin.icon}
+				src={icon}
 				alt=""
-				className={cn('shrink-0 object-contain', plugin.iconDark && 'dark:hidden', className)}
+				className={cn('shrink-0 object-contain', iconDark && 'dark:hidden', className)}
 			/>
-			{plugin.iconDark && (
+			{iconDark && (
 				<img
-					src={plugin.iconDark}
+					src={iconDark}
 					alt=""
 					className={cn('hidden shrink-0 object-contain dark:block', className)}
 				/>

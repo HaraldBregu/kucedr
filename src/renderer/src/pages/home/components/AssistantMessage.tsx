@@ -1,9 +1,9 @@
 import { Claims } from './Claims';
-import { type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
-import { Copy, RefreshCw, Reply, Volume2 } from 'lucide-react';
+import { Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { LoadingState } from '@/components/loading-state';
@@ -302,6 +302,15 @@ export function AssistantMessage({
 	const readAloudTitle =
 		speakErrorMessage ?? (isSpeaking ? 'Reading message aloud' : 'Read message aloud');
 
+	const [rating, setRating] = useState(message.rating);
+	const rate = (value: 'good' | 'bad'): void => {
+		if (!sessionId || !message.runId) return;
+		const previous = rating;
+		const next = rating === value ? undefined : value;
+		setRating(next);
+		void window.agent.rateMessage(sessionId, message.runId, next ?? null).catch(() => setRating(previous));
+	};
+
 	const reply = message.runId ?? message.completedAtMs;
 	const insights = sessionId && reply !== undefined && !isStreaming && message.state !== 'idle'
 		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} />
@@ -463,6 +472,34 @@ export function AssistantMessage({
 							>
 								<RefreshCw className="size-3.5" />
 							</Button>
+						)}
+						{sessionId && message.runId && !isStreaming && message.state !== 'error' && (
+							<>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									className={cn('text-muted-foreground hover:text-foreground', rating === 'good' && 'text-foreground')}
+									aria-label={t('chat.rating.good')}
+									aria-pressed={rating === 'good'}
+									title={t('chat.rating.good')}
+									onClick={() => rate('good')}
+								>
+									<ThumbsUp className="size-3.5" />
+								</Button>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									className={cn('text-muted-foreground hover:text-foreground', rating === 'bad' && 'text-foreground')}
+									aria-label={t('chat.rating.bad')}
+									aria-pressed={rating === 'bad'}
+									title={t('chat.rating.bad')}
+									onClick={() => rate('bad')}
+								>
+									<ThumbsDown className="size-3.5" />
+								</Button>
+							</>
 						)}
 					{insights}
 					{!isRunning && <Hidden text={messageText} />}

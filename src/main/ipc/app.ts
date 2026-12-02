@@ -52,7 +52,10 @@ import {
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
 	setNotificationsEnabled as setStoredNotificationsEnabled,
+	getAnonymousMode as getStoredAnonymousMode,
+	setAnonymousMode as setStoredAnonymousMode,
 	getUpdateChannel as getStoredUpdateChannel,
+	getUpdatesAsked,
 	setUpdateChannel as setStoredUpdateChannel,
 	getChatTextSize as getStoredChatTextSize,
 	setChatTextSize as setStoredChatTextSize,
@@ -164,7 +167,7 @@ const lightThemeColors: AppThemeColors = {
 	'app-scrollbar-thumb-hover': 'color-mix(in srgb, var(--muted-foreground) 52%, transparent)',
 	background: 'oklch(1 0 0)',
 	foreground: 'oklch(0.145 0 0)',
-	card: 'oklch(1 0 0)',
+	card: 'oklch(0.985 0 0)',
 	'card-foreground': 'oklch(0.145 0 0)',
 	popover: 'oklch(1 0 0)',
 	'popover-foreground': 'oklch(0.145 0 0)',
@@ -231,7 +234,7 @@ const darkThemeColors: AppThemeColors = {
 	'app-window-background-base': 'oklch(0 0 0)',
 	'app-surface-background-base': '#141414',
 	'app-popover-background-base': 'oklch(0.1800 0 0)',
-	'app-sidebar-background-base': '#141414',
+	'app-sidebar-background-base': '#1c1c1c',
 	'app-window-background':
 		'color-mix(in oklch, var(--app-window-background-base) calc(var(--app-bg-opacity) * 100%), transparent)',
 	'app-surface-background':
@@ -281,9 +284,9 @@ const darkThemeColors: AppThemeColors = {
 	'link-on-primary': 'oklch(0.45 0.18 254)',
 	command: 'oklch(0.68 0.15 300)',
 	background: '#141414',
-	card: '#141414',
+	card: '#1c1c1c',
 	popover: 'oklch(0.1800 0 0)',
-	sidebar: '#141414',
+	sidebar: '#1c1c1c',
 };
 
 const lightContrastColors: AppThemeColors = {
@@ -773,6 +776,21 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
+			AppChannels.setAnonymousMode,
+			wrapTrustedHandler((enabled: boolean) => {
+				setStoredAnonymousMode(enabled);
+				eventBus.broadcast(AppChannels.anonymousModeChanged, enabled);
+			}, AppChannels.setAnonymousMode)
+		);
+
+		ipcMain.handle(
+			AppChannels.getAnonymousMode,
+			wrapSimpleHandler(() => {
+				return getStoredAnonymousMode();
+			}, AppChannels.getAnonymousMode)
+		);
+
+		ipcMain.handle(
 			AppChannels.setUpdateChannel,
 			wrapTrustedHandler((channel: UpdateChannel) => {
 				setStoredUpdateChannel(channel);
@@ -786,6 +804,8 @@ export class AppIpc implements IpcModule {
 				return getStoredUpdateChannel();
 			}, AppChannels.getUpdateChannel)
 		);
+
+		ipcMain.handle(AppChannels.getUpdatesAsked, wrapSimpleHandler(getUpdatesAsked, AppChannels.getUpdatesAsked));
 
 		ipcMain.handle(
 			AppChannels.setChatTextSize,

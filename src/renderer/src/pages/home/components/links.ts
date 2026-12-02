@@ -1,12 +1,12 @@
 import type { HomeChatMessage } from '../context/state';
 
 export type ChatLink =
-	| { kind: 'web'; key: string; url: string; site: string; title: string; description?: string }
+	| { kind: 'web'; key: string; url: string; site: string; title: string; description?: string; tool?: true }
 	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string };
 
 export type WorkspaceIndex = { root: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
 
-const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()[\]"'`]+/g;
+const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)\\]+)\)|https?:\/\/[^\s<>()[\]"'`\\]+/g;
 const MENTION = /`([^`\n]+)`|\]\(([^)\s]+)\)/g;
 
 function plain(text: string): string {
@@ -19,7 +19,19 @@ function plain(text: string): string {
 		.trim();
 }
 
-function web(match: RegExpMatchArray, line: string): ChatLink {
+function same(url: string): string {
+	try {
+		const parsed = new URL(url);
+		const params = [...parsed.searchParams].filter(([name]) => !name.startsWith('utm_'));
+		params.sort(([a], [b]) => a.localeCompare(b));
+		const search = new URLSearchParams(params).toString();
+		return `${parsed.hostname.replace(/^www\./, '')}${parsed.pathname.replace(/\/+$/, '')}${search ? `?${search}` : ''}`;
+	} catch {
+		return url;
+	}
+}
+
+function web(match: RegExpMatchArray, line: string, tool = false): ChatLink {
 	const url = (match[2] ?? match[0]).replace(/[.,;:!?*_]+$/, '');
 	const address = url.replace(/^https?:\/\//, '');
 	const host = address.split(/[/?#]/)[0];
@@ -29,7 +41,7 @@ function web(match: RegExpMatchArray, line: string): ChatLink {
 	if (!match[1]) try { title = decodeURIComponent(path); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
 	title ||= site;
 	const description = plain(line);
-	return { kind: 'web', key: url, url, site, title, ...(description && description !== title ? { description } : {}) };
+	return { kind: 'web', key: same(url), url, site, title, ...(description && description !== title ? { description } : {}), ...(tool ? { tool } : {}) };
 }
 
 function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink | undefined {
@@ -62,7 +74,7 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 				add(item(input?.path, workspace) ?? item(result?.path, workspace));
 				for (const value of [tool.input, tool.output ?? tool.outputText]) {
 					const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
-					for (const match of text.matchAll(LINK)) add(web(match, ''));
+					for (const match of text.matchAll(LINK)) add(web(match, '', true));
 				}
 			}
 		}

@@ -9,11 +9,8 @@ export function sessionType(sessionsPath: string, sessionId: string): SessionCat
 			type?: unknown;
 		};
 		const type = info?.type;
-		return type === 'main' ||
-			type === 'task' ||
-			type === 'health' ||
-			type === 'subagent' ||
-			type === 'voice'
+		if (type === 'health') return 'task';
+		return type === 'main' || type === 'task' || type === 'subagent' || type === 'voice'
 			? type
 			: DEFAULT_CATEGORY;
 	} catch {

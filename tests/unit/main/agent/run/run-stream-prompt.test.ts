@@ -809,7 +809,7 @@ describe('run stream system prompt', () => {
 		}
 	);
 
-	it.each(['task', 'health', 'subagent'] as const)(
+	it.each(['task', 'subagent'] as const)(
 		'keeps personal memory out of %s runs even in workspace mode',
 		async (category) => {
 			const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-isolated-memory-'));

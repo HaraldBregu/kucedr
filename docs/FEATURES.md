@@ -32,9 +32,9 @@ Kucedr provides:
 - Persistent, streaming conversations with multiple local chat sessions.
 - An agent loop that can use files, patches, commands, long-running processes, the web, a browser, skills, MCP tools, media generation, automation tools, and one-level subagents, with relevant memory supplied automatically to chat and voice.
 - Image and PDF attachments for multimodal requests, and live or recorded speech-to-text input with text-to-speech playback.
-- Independent provider and model selection for chat, transcription, speech, image, video, audio, scheduled work, and health checks.
+- Independent provider and model selection for chat, transcription, speech, image, video, audio, and scheduled work.
 - Local skills, remote HTTP MCP servers, local stdio MCP servers, and standalone app windows.
-- Persistent schedules, periodic `HEALTH.md` checks, and provider-backed cloud backup for local folders.
+- Persistent schedules and provider-backed cloud backup for local folders.
 - A built-in Workspace for browsing agent files and editing Markdown, plus a Library for imported local files.
 - Local configuration, conversation history, memory, generated-media storage, and operational logs.
 - Windows, macOS, and Linux packaging; partial English and Italian localization; light, dark, and system themes.
@@ -58,8 +58,8 @@ and Account.
 The Model stage requires at least one saved model-provider API key. Search is optional. The final
 Models stage offers Assistant,
 Voice, Transcription, Image, Audio, Video, realtime conversation, and search configuration, but
-only the Assistant selection is required to finish. Task and health model selection remain on their
-own Settings pages.
+only the Assistant selection is required to finish. Task model selection remains on its
+own Settings page.
 
 See [Start Page Flow](ui/START.md) for routing, authentication branches, navigation behavior,
 validation, persistence, and completion rules. The same provider keys and service selections can
@@ -127,14 +127,14 @@ picker.
 - Switching sessions restores its stored transcript; the Home view loads at most the last 50 stored messages before expanding tool results.
 - Stored transcripts remain complete. Model calls always retain the current run and add older complete turns within a 50-message, 120,000-serialized-character history budget.
 - Settings includes a Chat History screen with session title, creation date, and confirmation-backed deletion.
-- Session storage is separated into `main`, `task`, and `health` categories.
+- Session storage is separated into `main` and `task` categories.
 - Each stored session can contain `messages.json`, append-only `run.jsonl`, and the latest system prompt in `SYSTEM.md`.
 
 There is a clear-messages API in the runtime, but the current Chat History screen exposes per-session deletion rather than a separate clear button.
 
 ## 2. Agent runtime and automation
 
-This group covers what makes Kucedr an agent rather than a chat window: the tool-calling loop, its permission model, and the automation surfaces (skills, MCP, schedules, health checks) built on top of it.
+This group covers what makes Kucedr an agent rather than a chat window: the tool-calling loop, its permission model, and the automation surfaces (skills, MCP, schedules) built on top of it.
 
 ### Agent runtime
 
@@ -163,7 +163,6 @@ The Home prompt classifier computes `none`, `medium`, or `high` reasoning effort
 | Skills     | Load an enabled skill's `SKILL.md` instructions and return its directory path to the current run.                                                                                                                   |
 | MCP        | Load enabled server tools dynamically as `mcp__<server>__<tool>`.                                                                                                                                                   |
 | Schedules  | Create, update, pause, resume, delete, inspect, list, or trigger persistent schedule records. See [Scheduled tasks](#scheduled-tasks) for the execution limit.                                                      |
-| Health     | Replace the `HEALTH.md` checklist or update health-run settings.                                                                                                                                                    |
 | Bootstrap  | Complete the one-time conversational bootstrap after profile files have been written.                                                                                                                               |
 | Subagents  | Run one independent subagent with a fresh conversation and the same tool set except further subagent spawning.                                                                                                      |
 
@@ -317,24 +316,6 @@ Scheduled tasks saved from the task form run as background agents with only the 
 
 Scheduled prompts and **Run now** invoke the agent directly as background runs.
 
-### Periodic health checks
-
-`HEALTH.md` defines a checklist that Kucedr can run in the background.
-
-Available behavior:
-
-- Intervals of Off, 1 minute, 30 minutes, or 1 hour.
-- Skip while the main or health agent is busy.
-- Optional daily time windows or inclusive start/end date ranges.
-- An isolated `health` session when enabled.
-- Heading-only or empty checklists are skipped.
-- A response of exactly `HEALTH_OK` is treated as healthy; other responses are logged as needing attention.
-- The Health screen can read, edit, and save the checklist and configuration. An unmounted runtime API can reset the health configuration, but the screen has no reset action and there is no checklist-reset API.
-
-The Health settings screen exposes provider, model, interval, target, direct policy, start/end dates, and the checklist editor. The agent tool can additionally update light-context, isolated-session, skip-when-busy, active-hours, and include-reasoning fields.
-
-**Partial:** the runtime applies interval, busy checks, active hours/dates, isolated-session behavior, and configured provider/model overrides. It uses minimal context. Stored target, direct policy, light context, and include-reasoning fields are not consumed by `runHealthCheck`.
-
 ### Personalization, workspace, and memory
 
 Kucedr maintains an agent workspace in local application data with these Markdown files:
@@ -346,11 +327,10 @@ Kucedr maintains an agent workspace in local application data with these Markdow
 | `IDENTITY.md`  | Assistant identity and presentation.                            |
 | `SOUL.md`      | Personality and behavioral guidance.                            |
 | `USER.md`      | User profile and preferences.                                   |
-| `HEALTH.md`    | Checklist used by periodic health runs.                         |
 
 Missing identity, soul, or user profiles are not created by a read or startup check. While `BOOTSTRAP.md` exists, it is included in the user-controlled workspace context. Completing bootstrap removes that file after the identity, user, and soul files have been updated. Once all three profiles have content, Kucedr generates `AGENTS.md` from them; update the source profiles through their tools rather than editing the generated file. The live workspace inventory is added to the prompt separately.
 
-The standalone memory module stores `settings.json`, consolidated `MEMORY.md`, and cumulative Markdown transcripts for main chat and realtime voice sessions under `~/.kucedr/memory`. Each `<session-id>.md` file includes its update date and readable `User:` and `Assistant:` sections. The module watches changed snapshots and asynchronously extracts durable memories, applies explicit user corrections and forget requests, and conservatively removes obsolete or redundant records. Generation uses the selected LLM adapter with dedicated prompts and no tools, validates the complete replacement document, and writes it atomically; failed or truncated output leaves the prior document and pending checkpoints intact. Main chat in minimal or workspace mode and realtime voice receive bounded relevant memory automatically as untrusted reference context. Channels, tasks, health runs, and subagents receive no personal memory. Memory Settings configures enablement, model, model options, and memory type, and lists every record with its section, source chat, and date for editing or deletion. In main chats the `remember` and `forget` tools apply an explicit request at once and return the saved or deleted facts.
+The standalone memory module stores `settings.json`, consolidated `MEMORY.md`, and cumulative Markdown transcripts for main chat and realtime voice sessions under `~/.kucedr/memory`. Each `<session-id>.md` file includes its update date and readable `User:` and `Assistant:` sections. The module watches changed snapshots and asynchronously extracts durable memories, applies explicit user corrections and forget requests, and conservatively removes obsolete or redundant records. Generation uses the selected LLM adapter with dedicated prompts and no tools, validates the complete replacement document, and writes it atomically; failed or truncated output leaves the prior document and pending checkpoints intact. Main chat in minimal or workspace mode and realtime voice receive bounded relevant memory automatically as untrusted reference context. Channels, tasks, and subagents receive no personal memory. Memory Settings configures enablement, model, model options, and memory type, and lists every record with its section, source chat, and date for editing or deletion. In main chats the `remember` and `forget` tools apply an explicit request at once and return the saved or deleted facts.
 
 ## 3. Providers and model catalogs
 
@@ -510,7 +490,7 @@ Kucedr stores configuration and working data below Electron's application-data d
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | App         | Tray, keep-awake, language, and theme settings.                                                                                             |
 | Providers   | Provider name, API key, and base URL.                                                                                                       |
-| Agent       | Active model, policy, MCP definitions and OAuth state, skills, schedules, health settings, workspace Markdown, sessions, and media library. |
+| Agent       | Active model, policy, MCP definitions and OAuth state, skills, schedules, workspace Markdown, sessions, and media library. |
 | Services    | Independent text, transcription, voice, image, video, and audio selections.                                                                 |
 | Media       | Generated images, video, audio, recordings, browser screenshots, and browser PDFs in `~/.kucedr/library` by default.                         |
 | Browser     | Persistent agent-browser profile.                                                                                                           |

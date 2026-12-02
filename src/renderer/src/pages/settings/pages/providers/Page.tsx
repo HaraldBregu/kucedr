@@ -695,7 +695,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				<SettingsSection title={t('settings.overview.groups.mlModels')}>
 					<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
 						{orderedModelProviders.map((provider) => renderProviderCard(provider, 'models'))}
-						{renderCustomProviderCard()}
+						{!embedded && renderCustomProviderCard()}
 					</div>
 				</SettingsSection>
 			)}

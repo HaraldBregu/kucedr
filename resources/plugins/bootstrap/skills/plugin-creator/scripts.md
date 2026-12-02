@@ -154,7 +154,7 @@ Tool events:
 }
 ```
 
-`POST_TOOL_USE` adds `output` (the text the model sees), `isError` and `durationMs`. `agent` is `chat`, `tasks`, `health` or `voice`. For an MCP tool, `source` is `{ "kind": "mcp", "serverId", "toolName" }`.
+`POST_TOOL_USE` adds `output` (the text the model sees), `isError` and `durationMs`. `agent` is `chat`, `tasks` or `voice`. For an MCP tool, `source` is `{ "kind": "mcp", "serverId", "toolName" }`.
 
 Model-turn events carry `agent`, `agentId`, `runId`, `sessionId`, `model`, `estimatedInputTokens`, `messageCount` and `toolCount`. `POST_MODEL_TURN` adds `stopReason`, `usage`, `retryCount`, `durationMs`, `firstTokenLatencyMs`, `content` and `toolCalls`. Voice sessions send no model-turn events.
 

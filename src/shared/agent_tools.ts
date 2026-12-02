@@ -1,4 +1,4 @@
-export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks', 'health'] as const;
+export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks'] as const;
 
 export type AgentToolProfileId = (typeof AGENT_TOOL_PROFILE_IDS)[number];
 
@@ -34,17 +34,6 @@ export const REQUIRED_SYSTEM_TOOL_IDS = new Set([
 export function isAgentToolConfigurable(tool: AgentToolReference): boolean {
 	return tool.kind !== 'builtin' || !REQUIRED_SYSTEM_TOOL_IDS.has(tool.id);
 }
-
-const HEALTH_BUILTIN_TOOL_IDS = new Set([
-	'read',
-	'write',
-	'edit',
-	'patch',
-	'undo',
-	'redo',
-	'bash',
-	'process',
-]);
 
 const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'read',
@@ -92,9 +81,8 @@ export function isAgentToolAllowedForProfile(
 	profileId: AgentToolProfileId,
 	tool: AgentToolReference
 ): boolean {
-	if (tool.kind !== 'builtin') return profileId !== 'health';
+	if (tool.kind !== 'builtin') return true;
 	if (profileId === 'tasks') return TASKS_BUILTIN_TOOL_IDS.has(tool.id);
-	if (profileId === 'health') return HEALTH_BUILTIN_TOOL_IDS.has(tool.id);
 	if (profileId === 'voice' && (MODEL_BACKED_TOOL_IDS.has(tool.id) || tool.id.startsWith('mdl__')))
 		return false;
 	if (tool.id === 'ask' || tool.id === 'request_mcp_authorization') return profileId === 'chat';

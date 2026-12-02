@@ -44,15 +44,15 @@
 		"deleteDescription": "Il file e le modifiche non salvate verranno eliminati definitivamente."
 	},
 	"start": {
-		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Configurazione facoltativa" },
+		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin", "restore": "Ripristino" },
 		"steps": {
 			"modelProvider": { "title": "Connetti un modello", "description": "Scegli un provider per il modello di chat. Potrai aggiungerne altri in Impostazioni." },
 			"chat": { "title": "Configura la chat", "description": "Scegli il modello e gli strumenti per la chat. Potrai modificarli in qualsiasi momento nelle Impostazioni." },
-			"extras": { "title": "Personalizza Kucedr", "description": "Configura plugin e voce ora, oppure esplorali più tardi nelle Impostazioni." },
-			"voice": { "title": "Assistente vocale", "description": "Scegli come l'assistente parla, ascolta e gestisce le conversazioni dal vivo. Potrai modificare queste opzioni in qualsiasi momento nelle Impostazioni." }
+			"extras": { "title": "Aggiungi plugin", "description": "Installa plugin per dare a Kucedr nuovi strumenti, oppure esplorali più tardi nelle Impostazioni." },
+			"restore": { "title": "Ripristina da backup", "description": "Hai già un backup di Kucedr in un bucket S3? Collegalo e ripristina i tuoi file, oppure salta per iniziare da zero. Impostazioni, chiavi dei provider e credenziali di archiviazione non fanno mai parte del backup, quindi le configurerai di nuovo nei passaggi successivi.", "folders": "Scegli le cartelle locali in cui ripristinare. Ogni cartella deve avere lo stesso nome della cartella di cui hai eseguito il backup.", "empty": "Aggiungi le cartelle da ripristinare." }
 		},
-		"extras": { "plugins": "Plugin", "voice": "Voce" },
-		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…", "skipExtras": "Salta per ora"
+		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…",
+		"skip": "Salta"
 	},
 	"codeSettings": {
 		"title": "Impostazioni Coder",
@@ -387,7 +387,6 @@
 				"models": "Modelli disponibili dai tuoi plugin",
 				"cron": "Programma, controlla e gestisci le attività ricorrenti.",
 				"heartbeat": "Controlli periodici agente",
-				"health": "Controlli salute periodici",
 				"permissions": "Permessi strumenti e regole di percorso",
 				"apps": "App installate",
 				"scripts": "Script forniti dai plugin",
@@ -465,7 +464,6 @@
 			"taskScheduler": "Attività",
 			"voice": "Voce",
 			"heartbeat": "Heartbeat",
-			"health": "Health",
 			"permissions": "Permessi",
 			"developer": "Sviluppatore",
 			"skills": "Abilità",
@@ -534,6 +532,7 @@
 				"disabled": "Disattivato",
 				"core": "Il plugin principale di Kucedr è sempre attivo.",
 				"remove": "Disinstalla",
+				"openFolder": "Apri cartella",
 				"disabledNotice": "Questo plugin è disattivato, quindi i suoi contenuti non sono caricati. Attivalo per vederli.",
 				"models": "Modelli",
 				"themes": "Temi",
@@ -652,7 +651,7 @@
 			"soundFeedback": "Feedback sonoro",
 			"soundFeedbackDescription": "Riproduci suoni discreti per messaggi, attività dell’assistente e navigazione.",
 			"runNotifications": "Notifiche",
-			"runNotificationsDescription": "Avvisa quando una risposta è pronta, una chat ha bisogno di te o un'attività o un controllo di salute termina.",
+			"runNotificationsDescription": "Avvisa quando una risposta è pronta, una chat ha bisogno di te o un'attività termina.",
 			"information": "Informazioni",
 			"actions": "Comportamento dell'applicazione",
 			"data": "Dati",
@@ -1040,40 +1039,6 @@
 			"tools": "{{count}} strumenti",
 			"tool": "1 strumento"
 		},
-		"health": {
-			"settingsTitle": "Impostazioni",
-			"settingsDescription": "Configura il controllo di salute periodico.",
-			"checklistTitle": "Checklist",
-			"checklistDescription": "Istruzioni che l'agente segue a ogni controllo di salute (HEALTH.md). Lascialo vuoto o con soli commenti per saltare le esecuzioni.",
-			"fields": {
-				"cronScheduling": "Pianificazione cron",
-				"provider": "Provider",
-				"providerPlaceholder": "Seleziona provider",
-				"model": "Modello",
-				"modelPlaceholder": "Seleziona modello",
-				"every": "Intervallo",
-				"everyMinute": "Ogni minuto",
-				"everyOff": "Disattivato",
-				"target": "Destinazione",
-				"targetNone": "Nessuna",
-				"targetLast": "Ultima sessione",
-				"directPolicy": "Politica diretta",
-				"directAllow": "Consenti",
-				"directBlock": "Blocca",
-				"lightContext": "Contesto leggero",
-				"isolatedSession": "Sessione isolata",
-				"skipWhenBusy": "Salta se occupato",
-				"includeReasoning": "Includi ragionamento",
-				"activeHoursStart": "Attivo dalle",
-				"activeHoursEnd": "Attivo fino alle",
-				"pickDate": "Scegli una data"
-			},
-			"saving": "Salvataggio…",
-			"saved": "Salvato",
-			"errors": {
-				"saveFailed": "Impossibile salvare le impostazioni di salute."
-			}
-		},
 		"cron": {
 			"description": "Visualizza, esegui, metti in pausa ed elimina le attivita agente pianificate.",
 			"columns": {
@@ -1330,7 +1295,7 @@
 			}
 		},
 		"permissions": {
-			"locationsNotice": "Queste posizioni valgono per tutti gli agenti: chat, voce, attività e salute. L'accesso all'area di lavoro è consentito per impostazione predefinita. Le posizioni bloccate hanno la precedenza, anche al suo interno. I comandi in sandbox rispettano anche i blocchi di lettura e scrittura. Le attività e le altre esecuzioni senza finestra possono usare solo posizioni attendibili.",
+			"locationsNotice": "Queste posizioni valgono per tutti gli agenti: chat, voce e attività. L'accesso all'area di lavoro è consentito per impostazione predefinita. Le posizioni bloccate hanno la precedenza, anche al suo interno. I comandi in sandbox rispettano anche i blocchi di lettura e scrittura. Le attività e le altre esecuzioni senza finestra possono usare solo posizioni attendibili.",
 			"droppedNotice": "{{count}} regole salvate non sono state convertite in cartelle esatte: {{rules}}. Salva o ripristina questa pagina per chiudere l'avviso.",
 			"exactPath": "Solo questo percorso",
 			"protectedTitle": "Posizioni protette",
@@ -1412,6 +1377,8 @@
 				"knowledgeDescription": "I contenuti indicizzati e le richieste di ricerca vengono inviati a questo database vettoriale configurato.",
 				"backup": "Backup cloud",
 				"backupDescription": "Le cartelle selezionate vengono inviate a questo provider quando viene eseguito un backup.",
+				"updates": "Controllo aggiornamenti",
+				"updatesDescription": "L'app chiede a GitHub se ci sono nuove versioni all'avvio e ogni 4 ore, senza alcun identificativo di installazione.",
 				"media": "Media e voce",
 				"mediaDescription": "Il testo per immagini, suoni, video e sintesi vocale, le registrazioni da trascrivere e le conversazioni vocali dal vivo vanno a questi provider di modelli.",
 				"tools": "Server di strumenti remoti",
@@ -1484,7 +1451,7 @@
 			"providerData": "I fornitori ricevono comunque i prompt, i file e l'audio che invii loro.",
 			"encryption": {
 				"title": "Crittografa i dati su questo dispositivo",
-				"description": "Chat, sessioni di programmazione, memoria, allegati, note sulla salute, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
+				"description": "Chat, sessioni di programmazione, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
 				"unavailable": "Il portachiavi di sistema non è disponibile su questo dispositivo, quindi non è possibile modificare la crittografia.",
 				"loadFailed": "Impossibile caricare la crittografia.",
 				"saveFailed": "Impossibile modificare la crittografia."
@@ -1859,7 +1826,12 @@
 				"folder": "Cartella selezionata",
 				"removeFolder": "Rimuovi cartella",
 				"includeWorkspaces": "Includi gli spazi di lavoro",
-				"includeWorkspacesDescription": "Esegui anche il backup della cartella di ogni spazio di lavoro, compresi quelli aggiunti in seguito."
+				"includeWorkspacesDescription": "Esegui anche il backup della cartella di ogni spazio di lavoro, compresi quelli aggiunti in seguito.",
+				"maxFileMb": "Dimensione massima dei file (MB)",
+				"maxFileMbDescription": "I file più grandi vengono saltati e rimossi dal backup. Lascia vuoto o imposta 0 per nessun limite.",
+				"excludePatterns": "Pattern di esclusione",
+				"excludePatternsDescription": "Un'espressione regolare per riga, confrontata con il percorso di ogni file all'interno della sua cartella, ad esempio ^node_modules/ o \\.mp4$. I file corrispondenti vengono saltati e rimossi dal backup.",
+				"invalidPattern": "Espressione regolare non valida: {{pattern}}. I pattern precedenti restano attivi."
 			},
 			"syncSaved": "Impostazioni storage salvate.",
 			"autoSync": {
@@ -1908,7 +1880,8 @@
 					"scheduledRunning": "Backup pianificato in esecuzione in background…",
 					"succeeded": "Backup di {{count}} file completato.",
 					"partial": "Backup di {{count}} file; {{failed}} non riusciti.",
-					"failed": "Backup non riuscito. {{error}}"
+					"failed": "Backup non riuscito. {{error}}",
+					"skipped": "{{count}} file saltati per il limite di dimensione o i pattern di esclusione."
 				},
 				"restore": {
 					"running": "Ripristino in esecuzione in background…",
@@ -2145,7 +2118,6 @@
 					"recording": "Registrazione",
 					"knowledge": "Conoscenza",
 					"tasks": "Attivita",
-					"health": "Salute",
 					"apps": "App",
 					"skills": "Competenze",
 					"system": "Sistema"
@@ -2324,7 +2296,7 @@
 			"loadError": "Impossibile caricare le app.",
 			"open": "Apri",
 			"editTitle": "Modifica spazio di lavoro",
-		"openWindow": "Apri in una finestra",
+			"openWindow": "Apri in una finestra",
 			"openError": "Impossibile aprire l'app.",
 			"details": "Dettagli",
 			"detailId": "ID",
@@ -2925,7 +2897,13 @@
 		"settingsDescription": "Configura le preferenze",
 		"reduxDescription": "Ispeziona lo stato dell'applicazione",
 		"logs": "Log",
-		"logsDescription": "Sfoglia i log dell'applicazione"
+		"logsDescription": "Sfoglia i log dell'applicazione",
+		"updatesOffer": {
+			"title": "Controllare gli aggiornamenti?",
+			"description": "Kucedr può controllare su GitHub se ci sono nuove versioni all'avvio e ogni 4 ore. Il controllo non invia alcun identificativo di installazione e passa dal proxy della Modalità privacy quando è attiva. Puoi cambiarlo in Impostazioni → Generali → Aggiornamenti.",
+			"yes": "Controlla gli aggiornamenti",
+			"no": "Non ora"
+		}
 	},
 	"post": {
 		"titlePlaceholder": "Nuovo post",
@@ -2943,7 +2921,13 @@
 		"empty": {
 			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
 		},
-		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti" },
+		"performance": {
+			"title": "Prestazioni",
+			"reply": "Risposta {{index}} · {{time}}",
+			"tokens_one": "{{count}} token in uscita",
+			"tokens_other": "{{count}} token in uscita"
+		},
+		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
@@ -2974,6 +2958,10 @@
 			"error": "Impossibile caricare i dettagli.",
 			"empty": "Nessun dato di esecuzione registrato per questa risposta.",
 			"loading": "Caricamento dei dettagli…"
+		},
+		"rating": {
+			"good": "Risposta utile",
+			"bad": "Risposta non utile"
 		},
 		"regenerate": {
 			"label": "Rigenera",
@@ -3099,6 +3087,11 @@
 	},
 	"navigationBar": {
 		"applicationMenu": "Menu applicazione",
+		"anonymous": {
+			"title": "Modalità anonima",
+			"on": "La modalità anonima è attiva: le nuove chat e le schede del browser vengono cancellate al riavvio dell'app",
+			"off": "Modalità anonima: cancella le nuove chat e le schede del browser al riavvio dell'app"
+		},
 		"chat": "Chat",
 		"home": "Home",
 		"code": "Codice",
@@ -3283,10 +3276,7 @@
 			"approval": "Richiede la tua approvazione",
 			"question": "Ha una domanda",
 			"taskFinished": "Attività completata",
-			"taskFailed": "Attività non riuscita",
-			"healthTitle": "Controllo di salute",
-			"healthAttention": "Richiede la tua attenzione",
-			"healthFailed": "Controllo di salute non riuscito"
+			"taskFailed": "Attività non riuscita"
 		}
 	},
 	"creativityPresets": {
@@ -3532,15 +3522,7 @@
 		"aiSupportedFilters": "✨ Supporta: bianco e nero, sfocatura, luminosità, vivido, seppia, inverti, nitidezza",
 		"aiProcessing": "Elaborazione...",
 		"aiApply": "Applica",
-		"aiExamples": [
-			"Rendila in bianco e nero",
-			"Aggiungi effetto sfocatura",
-			"Aumenta la luminosità",
-			"Rendi i colori più vivaci",
-			"Applica tono seppia",
-			"Inverti i colori",
-			"Aumenta la nitidezza"
-		]
+		"aiExamples": ["Rendila in bianco e nero", "Aggiungi effetto sfocatura", "Aumenta la luminosità", "Rendi i colori più vivaci", "Applica tono seppia", "Inverti i colori", "Aumenta la nitidezza"]
 	},
 	"debug": {
 		"title": "Debug",

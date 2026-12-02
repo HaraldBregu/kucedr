@@ -36,6 +36,8 @@ export function registerIpcHandlers(
 	eventBus: EventBus,
 	options: {
 		openVoiceConversation?: (chatSessionId: string) => void;
+		openMain?: () => void;
+		openStart?: () => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
 		onWorkspacesChanged?: () => void;
 	} = {}
@@ -203,7 +205,13 @@ export function registerIpcHandlers(
 	);
 	safeRegister('window', () =>
 		new WindowIpc().register(
-			{ logger, appRegistry, openVoiceConversation: options.openVoiceConversation },
+			{
+				logger,
+				appRegistry,
+				openVoiceConversation: options.openVoiceConversation,
+				openMain: options.openMain,
+				openStart: options.openStart,
+			},
 			eventBus
 		)
 	);

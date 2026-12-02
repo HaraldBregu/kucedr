@@ -1,4 +1,4 @@
-import type { Config, Tool } from '../types';
+import type { Tool } from '../types';
 import type { ExecSandbox } from '../sandbox';
 import { completeBootstrapTool } from '../tools/assistant/complete_bootstrap';
 import { applyPatchTool } from '../tools/core/patch';
@@ -15,11 +15,9 @@ import { updateSoulTool } from '../tools/soul/update';
 import { getUserTool } from '../tools/user/get';
 import { updateUserTool } from '../tools/user/update';
 import { updateIdentityTool } from '../tools/identity/update';
-import { getHealthTool } from '../tools/health/get';
 import { runScript } from '../tools/plugin/run';
 import { loadScript } from '../tools/plugin/load';
 import { pluginScripts } from '../../plugins';
-import { updateHealthTool } from '../tools/health/update';
 import { modelTools } from '../tools/model/tools';
 import { createImageTool } from '../tools/media/create_image';
 import { createSoundTool } from '../tools/media/create_sound';
@@ -39,7 +37,6 @@ import { caseCapturesTool } from '../tools/knowledge/case_captures';
 import { scanLinkTool, screenEntityTool } from '../tools/knowledge/case_services';
 
 export function builtinTools(
-	config: Config,
 	sandbox: ExecSandbox,
 	limits: { ask?: boolean; readOnlyShell?: boolean; restricted?: boolean } = {}
 ): Tool[] {
@@ -83,8 +80,6 @@ export function builtinTools(
 		getUserTool,
 		updateUserTool,
 		updateIdentityTool,
-		getHealthTool(config),
-		updateHealthTool(config),
 		createTaskTool,
 		updateTaskTool,
 		deleteTaskTool,

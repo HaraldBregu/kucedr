@@ -251,6 +251,10 @@ export interface AgentInvokeChannelMap {
 		args: [sessionId: string, userOffsetFromEnd: number, content?: string];
 		result: boolean;
 	};
+	[AgentChannels.rateMessage]: {
+		args: [sessionId: string, runId: string, rating: 'good' | 'bad' | null];
+		result: boolean;
+	};
 	[AgentChannels.clearMessages]: { args: [sessionId: string]; result: void };
 	[AgentChannels.deleteSession]: { args: [sessionId: string]; result: void };
 	[AgentChannels.getWorkspaceLocation]: { args: []; result: string };
@@ -402,20 +406,6 @@ export interface AgentInvokeChannelMap {
 	};
 	[AgentChannels.policyPickDirectory]: { args: []; result: string | undefined };
 	[AgentChannels.policyNormalizeDirectory]: { args: [value: string]; result: string };
-	[AgentChannels.healthSettings]: {
-		args: [];
-		result: import('../main/health/types').HealthSettings;
-	};
-	[AgentChannels.healthSaveSettings]: {
-		args: [request: Partial<import('../main/health/types').HealthSettings>];
-		result: import('../main/health/types').HealthSettings;
-	};
-	[AgentChannels.healthResetSettings]: {
-		args: [];
-		result: import('../main/health/types').HealthSettings;
-	};
-	[AgentChannels.healthData]: { args: []; result: string };
-	[AgentChannels.healthSaveData]: { args: [content: string]; result: string };
 	[AgentChannels.ragIndex]: {
 		args: [];
 		result: import('../main/agent/knowledge/rag/types').RagIndexResult;
@@ -563,6 +553,7 @@ export interface PluginsInvokeChannelMap {
 	};
 	[PluginsChannels.cancelInstall]: { args: [id: string]; result: void };
 	[PluginsChannels.remove]: { args: [id: string]; result: void };
+	[PluginsChannels.open]: { args: [id: string]; result: void };
 	[PluginsChannels.setEnabled]: { args: [id: string, enabled: boolean]; result: void };
 	[PluginsChannels.getSettings]: { args: [id: string]; result: string[] };
 	[PluginsChannels.saveSettings]: {
@@ -757,6 +748,14 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
+	[AppChannels.setAnonymousMode]: {
+		args: [enabled: boolean];
+		result: void;
+	};
+	[AppChannels.getAnonymousMode]: {
+		args: [];
+		result: boolean;
+	};
 	[AppChannels.setUpdateChannel]: {
 		args: [channel: import('./app_types').UpdateChannel];
 		result: void;
@@ -764,6 +763,10 @@ export interface AppInvokeChannelMap {
 	[AppChannels.getUpdateChannel]: {
 		args: [];
 		result: import('./app_types').UpdateChannel;
+	};
+	[AppChannels.getUpdatesAsked]: {
+		args: [];
+		result: boolean;
 	};
 	[AppChannels.setChatTextSize]: {
 		args: [size: import('./app_types').ChatTextSize];
@@ -1245,7 +1248,7 @@ export interface VideoInvokeChannelMap {
 }
 
 export interface TextInvokeChannelMap {
-	[TextChannels.streamText]: { args: [id: string, request: TextRequest]; result: void };
+	[TextChannels.streamText]: { args: [id: string, request: TextRequest]; result: { stopReason?: string } };
 	[TextChannels.cancelStream]: { args: [id: string]; result: void };
 	[TextChannels.generateText]: {
 		args: [request: TextRequest];
@@ -1451,6 +1454,8 @@ export interface WindowSendChannelMap {
 	[WindowChannels.maximize]: { args: [] };
 	[WindowChannels.close]: { args: [] };
 	[WindowChannels.popupMenu]: { args: [] };
+	[WindowChannels.openMain]: { args: [] };
+	[WindowChannels.openStart]: { args: [] };
 	[WindowChannels.navigationBarOptionsSet]: {
 		args: [options: import('./window_types').AppNavigationBarOptions | null];
 	};
@@ -1689,6 +1694,7 @@ export interface AppEventChannelMap {
 	[AppChannels.updateAvailable]: { data: string | null };
 	[AppChannels.privacyChanged]: { data: import('./privacy').PrivacyState };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
+	[AppChannels.anonymousModeChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };

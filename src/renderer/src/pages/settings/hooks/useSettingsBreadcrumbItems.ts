@@ -40,17 +40,21 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 	const installedPluginMatch = useMatch('/settings/plugins/:pluginId');
 	const marketplacePluginMatch = useMatch('/settings/plugins/marketplace/:pluginId');
 	const pluginId = installedPluginMatch?.params.pluginId ?? marketplacePluginMatch?.params.pluginId ?? '';
+	const inMarketplace = Boolean(marketplacePluginMatch);
 	const [pluginLabel, setPluginLabel] = useState<{ id: string; label: string } | null>(null);
 
 	useEffect(() => {
 		if (!pluginId) return;
 
 		let active = true;
-		void Promise.all([window.plugins.list(), window.plugins.available()])
-			.then(([installed, available]) => {
-				const label =
-					installed.find((item) => item.id === pluginId)?.name ??
-					available.find((item) => item.id === pluginId)?.title;
+		void (
+			inMarketplace
+				? window.plugins
+						.available()
+						.then((available) => available.find((item) => item.id === pluginId)?.title)
+				: window.plugins.list().then((installed) => installed.find((item) => item.id === pluginId)?.name)
+		)
+			.then((label) => {
 				if (active && label) setPluginLabel({ id: pluginId, label });
 			})
 			.catch(() => undefined);
@@ -58,7 +62,7 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 		return () => {
 			active = false;
 		};
-	}, [pluginId]);
+	}, [pluginId, inMarketplace]);
 
 	useEffect(() => {
 		if (!appId) return;
@@ -135,12 +139,6 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 	if (location.pathname === '/settings/tasks/tools') {
 		return [
 			{ label: t('settings.tabs.taskScheduler'), path: '/settings/tasks' },
-			{ label: t('settings.modelServices.tools') },
-		];
-	}
-	if (location.pathname === '/settings/health/tools') {
-		return [
-			{ label: t('settings.tabs.health'), path: '/settings/health' },
 			{ label: t('settings.modelServices.tools') },
 		];
 	}

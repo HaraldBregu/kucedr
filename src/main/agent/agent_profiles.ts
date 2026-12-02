@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import Store from 'electron-store';
 import type { AgentMediaModelSettings } from '../../shared/agent_types';
 import {
@@ -12,7 +11,6 @@ import {
 	type AgentToolReference,
 } from '../../shared/agent_tools';
 import { userDataLocation } from '../shared/user_data_location';
-import { healthRoot } from '../health/root';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
 import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
 
@@ -41,30 +39,21 @@ const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
 	camera_recorder: { permission: 'ask' },
 	microphone_recorder: { permission: 'ask' },
 	screen_recorder: { permission: 'ask' },
-	update_health: { permission: 'ask' },
 };
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
-const healthDirectory = healthRoot();
-const legacyHealthSettingsPath = path.join(settingsDirectory, 'health.json');
-const healthSettingsPath = path.join(healthDirectory, 'settings.json');
-if (!existsSync(healthSettingsPath) && existsSync(legacyHealthSettingsPath)) {
-	mkdirSync(healthDirectory, { recursive: true });
-	renameSync(legacyHealthSettingsPath, healthSettingsPath);
-}
-const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks', 'health']);
+const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
 const profileStoreName = (profileId: AgentToolProfileId): string =>
 	SHARED_PROFILE_IDS.has(profileId) ? profileId : `${profileId}-agent`;
 const PROFILE_MODEL_KEYS: Record<AgentToolProfileId, readonly AgentProfileModelKey[]> = {
 	chat: ['textToText', 'textToSpeech', 'speechToText', 'image', 'audio', 'video'],
 	voice: ['realtimeVoice'],
 	tasks: ['textToText', 'image', 'audio', 'video'],
-	health: ['textToText'],
 };
 const storedModelKey = (
 	profileId: AgentToolProfileId,
 	modelKey: AgentProfileModelKey
 ): StoredModelKey =>
-	(profileId === 'tasks' || profileId === 'health') && modelKey === 'textToText'
+	profileId === 'tasks' && modelKey === 'textToText'
 		? 'llm'
 		: profileId === 'chat' && modelKey === 'textToText'
 			? 'llm'
@@ -80,8 +69,8 @@ const stores = Object.fromEntries(
 	AGENT_TOOL_PROFILE_IDS.map((profileId) => [
 		profileId,
 		new Store<Partial<AgentProfileStore>>({
-			name: profileId === 'health' ? 'settings' : profileStoreName(profileId),
-			cwd: profileId === 'health' ? healthDirectory : settingsDirectory,
+			name: profileStoreName(profileId),
+			cwd: settingsDirectory,
 			accessPropertiesByDotNotation: false,
 			// Task prompts are personal data; the store is sealed while the vault is on.
 			...(profileId === 'tasks'

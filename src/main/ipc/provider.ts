@@ -30,8 +30,11 @@ export interface ProviderStoreIpcDeps {
 
 type SavedCredentialKind = Exclude<ProviderCredentialKind, 'search_engines'>;
 
+const MODEL_LIST_BACKOFF_MS = 60 * 60 * 1000;
+
 export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 	readonly name = 'provider-store';
+	private readonly failed = new Map<string, number>();
 
 	register({ windows, apps }: ProviderStoreIpcDeps, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
@@ -202,7 +205,13 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 				.catch(() => undefined);
 			if (Array.isArray(cached)) return cached as ProviderModel[];
 		}
-		const models = await this.fetchModels(id);
+		// ponytail: in-memory back-off, so it resets at each launch.
+		if (refresh !== true && Date.now() - (this.failed.get(id) ?? 0) < MODEL_LIST_BACKOFF_MS) return [];
+		const models = await this.fetchModels(id).catch((error: unknown) => {
+			this.failed.set(id, Date.now());
+			throw error;
+		});
+		this.failed.delete(id);
 		await fs.mkdir(path.dirname(file), { recursive: true });
 		await atomicWrite(file, JSON.stringify(models));
 		return models;

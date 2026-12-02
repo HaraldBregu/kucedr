@@ -8,13 +8,16 @@ import { remove } from './remove.mjs';
 import { upload } from './upload.mjs';
 import { walk } from './walk.mjs';
 
-export async function push(client, { provider, roots, protectedRoot, vaultKey }) {
+export async function push(client, { provider, roots, protectedRoot, vaultKey, maxFileMb, excludePatterns }) {
+	const excludes = (excludePatterns ?? []).map((pattern) => new RegExp(pattern));
+	const maxBytes = maxFileMb > 0 ? maxFileMb * 1024 * 1024 : Infinity;
 	const salt = randomBytes(16);
 	const encryption = provider.passphrase
 		? { key: await derive(provider.passphrase, salt), salt, vaultKey }
 		: undefined;
 	const uploaded = [];
 	const deleted = [];
+	const skipped = [];
 	const failed = [];
 	for (const { path: root, prefix } of roots) {
 		try {
@@ -25,9 +28,17 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey })
 			let complete = true;
 			for (const source of sources) {
 				try {
-					const key = stat.isDirectory()
-						? `${prefix}${path.relative(root, source).split(path.sep).join('/')}`
+					const relative = stat.isDirectory()
+						? path.relative(root, source).split(path.sep).join('/')
 						: path.basename(root);
+					if (
+						excludes.some((exclude) => exclude.test(relative)) ||
+						(await fs.stat(source)).size > maxBytes
+					) {
+						skipped.push(source);
+						continue;
+					}
+					const key = stat.isDirectory() ? `${prefix}${relative}` : relative;
 					await upload(client, provider.bucket, source, key, encryption);
 					keys.add(key);
 					uploaded.push(source);
@@ -46,5 +57,5 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey })
 			failed.push({ path: root, error: describe(error) });
 		}
 	}
-	return { uploaded, deleted, failed };
+	return { uploaded, deleted, skipped, failed };
 }

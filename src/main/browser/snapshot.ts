@@ -2,6 +2,7 @@ import path from 'node:path';
 import { paneTabs } from '../agent/tools/web/browser/pane';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
+import { getAnonymousMode } from '../settings_store';
 
 const ENTRY_LIMIT = 50;
 const TAB_LIMIT = 100;
@@ -12,7 +13,7 @@ let timer: NodeJS.Timeout | undefined;
 let closed = false;
 
 export function saveTabs(final = false): void {
-	if (closed) return;
+	if (closed || getAnonymousMode()) return;
 	const write = (): void => {
 		timer = undefined;
 		const saved = new Map<
