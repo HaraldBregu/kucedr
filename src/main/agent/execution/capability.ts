@@ -12,7 +12,6 @@ export interface ToolCapability {
 const READ = new Set([
 	'case_captures',
 	'read',
-	'get_health',
 	'get_identity',
 	'get_soul',
 	'get_user',
@@ -32,7 +31,6 @@ const PERSIST = new Set([
 	'create_task',
 	'update_task',
 	'delete_task',
-	'update_health',
 	'remember',
 	'forget',
 ]);
@@ -71,7 +69,8 @@ export function builtinCapability(
 		if (input.action === 'list_apps' || input.action === 'list_windows') return { effects: ['read'] };
 		return {
 			effects: input.action === 'window_state' ? ['sensor'] : ['execute'],
-			approval: !isAllowed(executionScope.getStore()?.sessionId ?? '', Number(input.pid)),
+			approval:
+				typeof input.pid === 'number' && !isAllowed(executionScope.getStore()?.sessionId ?? '', input.pid),
 		};
 	}
 	if (id === 'use_web_browser') {
