@@ -123,24 +123,6 @@ export function AppSidebarFooter(): React.JSX.Element {
 						<TooltipContent>{t('settings.title')}</TooltipContent>
 						</Tooltip>
 						<SidebarVoiceButton />
-						<Tooltip>
-						<TooltipTrigger render={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon"
-							className={`absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary`}
-							aria-label={t('settings.usage.title')}
-							onClick={() => {
-								playSound('navigate');
-								navigate('/settings/usage');
-							}}
-						>
-							<ChartNoAxesColumnIncreasing className="size-4" strokeWidth={1.8} />
-						</Button>
-						} />
-						<TooltipContent>{t('settings.usage.title')}</TooltipContent>
-						</Tooltip>
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
 							side="top"
