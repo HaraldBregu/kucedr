@@ -203,8 +203,8 @@ From the product mission (2026-12-01), each with its recommendation; none is dec
   easier to recognise than Tor Browser; remove the marks that name Kucedr (13.16).
 - **Confidential provider.** After signed builds, as a documented proxy route; built in only if
   paying professionals ask (21.18).
-- **Outside audit.** After the network view (13.8) and the clean-install check (22.5), with the
-  network claims and the vault in scope (6.7).
+- **Outside audit.** After the network view (13.8) and the clean-install check (22.5), when the
+  first licences sell, with the network claims and the vault in scope (6.7).
 - **Computer use and cases by default.** Added 2026-12-02: keep computer use off, and do not
   offer the evidence bundle check as proof, until their rows in [area 26](FIXES.md) are fixed.
 
