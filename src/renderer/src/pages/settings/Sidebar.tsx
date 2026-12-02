@@ -46,15 +46,15 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'extensions',
 		titleKey: 'settings.overview.groups.extensions',
-		items: [
-			'/settings/apps',
-			'/settings/models',
-			'/settings/skills',
-			'/settings/mcp',
-			'/settings/services',
-			'/settings/scripts',
-			'/settings/modes',
-		].flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)),
+		items: ['/settings/apps', '/settings/models', '/settings/skills', '/settings/mcp'].flatMap(
+			(path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)
+		),
+	},
+	{
+		id: 'automation',
+		items: ['/settings/services', '/settings/scripts', '/settings/modes'].flatMap((path) =>
+			SETTINGS_NAVIGATION.filter((item) => item.path === path)
+		),
 	},
 ] as const;
 
