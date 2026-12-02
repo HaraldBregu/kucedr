@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: proposal, written 2026-11-19. Built since: the long-chat streaming measurement (2.5), storage management (1.7), sealed credentials on disk (1.2), the first
+Status: proposal, written 2026-11-19. Built since: the long-chat streaming measurement (2.5, reopened 2026-12-02), storage management (1.7), sealed credentials on disk (1.2), the first
 release of app-wide Privacy Mode (1.10), the backup portability warning (1.12), the first four agent efficiency
    features ([2.1–2.8](PERFORMANCE.md)), a chat list that updates on change (2.6), the performance
 check (2.7), completion
@@ -20,9 +20,19 @@ normal DNS, SOCKS4 refused, less fingerprintable Tor tabs, local models kept off
 proxy (1.10), restore holding code (21.3), the DNS-rebinding check (21.5) and sandbox egress step
 1 (21.10), most
 of the terminal back end (14.1), workspaces from a picked folder with one workspace per window (10.1–10.4, 10.6–10.9), the shortcut guide (3.5), themed renderer confirmations (3.13), consistent Settings empty and loading states (3.14), smoother first-run setup (3.17), a useful empty chat (3.16), visual consistency updates (3.15), desktop plugin archive limits (21.4), secrets, the user's terms and, by a switch, personal details hidden from the model (21.14), and a green test baseline
-(22.1); each
+(22.1); on 2026-12-02 the password manager and primary password (23.13, 23.14), sign-in import
+and the agent signing in (23.5, 23.7, 23.8), computer use (24.1–24.6, 24.9), the sealed case
+(10.10) and cases and evidence (25.3–25.12); each
 area file says what is left. Each feature
 gets its own detailed plan before any implementation starts.
+
+On 2026-12-02 the roadmap took in the product mission's three points, agent performance, privacy
+and cryptography, which come before everything else (the mission is in the product docs, kept
+outside this repo). Its items were added to their areas: 1.15–1.17, 2.9–2.22, 5.5, 6.6, 6.7, 11.5,
+12.6, 13.16–13.19, 15.6, 15.7, 21.15–21.20, 22.5 and 23.22, with the work left in 1.1, 1.3, 1.5,
+2.7, 13.3 and 21.14. A code audit of `dev` at `5ac9e275c5` the same day read every subsystem with a
+second reader for each finding; its fixes are a new area, [Fixes from the code audit](FIXES.md)
+(26). [Open items](OPEN.md#the-three-pillars-added-2026-12-02) gives the order of work.
 
 This folder lists the features proposed for Kucedr, one file per area. Each file says what the user
 gets, what already exists to build on, a rough size, and the decisions still open. Statements about
@@ -36,72 +46,76 @@ on an outside decision.
 
 | # | Area | Features |
 | --- | --- | --- |
-| 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data |
-| 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking |
+| 1 | [Privacy](PRIVACY.md) | Privacy centre, sealed credentials, encrypted data, app lock, encrypted backup, private chat, storage management, account deletion, encrypted sync, app-wide Privacy Mode, screen lock with a password, protection levels for personal data, quiet start, providers asked to keep less, search services that keep less |
+| 2 | [Performance and agent efficiency](PERFORMANCE.md) | Automatic compaction, run insights, run budgets, lighter first message, smooth streaming, instant start, performance check, spend tracking, every model call traced, long chats that stream smoothly, research benchmark, one effort per chat, failures shown within 30 s, compaction at any window size, read-only tools run together, cache-stable tools and skills, chat list without full loads, cache settings that keep less, memory rewrite off the chat path, a smaller fixed prompt, honest output limits, fewer waits before the first call |
 | 3 | [User experience](EXPERIENCE.md) | Notifications, search across chats, regenerate, "/" menu, shortcut guide, failure states, undo, attachment checks, browser pane, chat export and import, agent cursor in the browser pane, browser control from the chat, interface polish (in-app confirmations, empty and loading states, visual consistency, a useful empty chat, smoother setup, find any setting, Library page UI), tray click and menu names, a better lock screen, a better start page, sign-in asked once, better file attachments, a clean empty chat, tray menu on left click, command menu that remembers its search, composer background, chat sources card, window size remembered, browser pane width remembered |
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
-| 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped |
-| 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK |
+| 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped, updates without an identifier |
+| 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK, reproducible Linux build, outside audit |
 | 7 | [Languages](LANGUAGES.md) | Complete Italian, more languages |
 | 8 | [Plugins](PLUGINS.md) | Catalogue, sign-in (OAuth) for plugins, paid plugins, app bridge |
 | 9 | [Payments and paid services](PAYMENTS.md) | Kucedr Storage, plans and checkout, entitlements, subscription management |
-| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats, memory and sign-ins, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace, last workspace reopened |
-| 11 | [Tor and .onion sites](TOR.md) | Tor tabs in the browser pane |
-| 12 | [Private and VPN browsing](VPN.md) | Private tabs, proxy and VPN routes for the browser pane |
-| 13 | [Network shield](SHIELD.md) | Tracker blocking, site rules, secret guard, local network protection, network view, untrusted content marking, download protection, ads, pop-ups and cookie banners removed |
+| 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats and sign-ins, sealed cases with their own memory, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace, last workspace reopened |
+| 11 | [Tor and .onion sites](TOR.md) | Tor tabs in the browser pane, separate circuits per tab |
+| 12 | [Private and VPN browsing](VPN.md) | Private tabs, proxy and VPN routes for the browser pane, HTTPS-only routed tabs |
+| 13 | [Network shield](SHIELD.md) | Tracker blocking, site rules, secret guard, local network protection, network view, untrusted content marking, download protection, ads, pop-ups and cookie banners removed, pane hygiene, background Chrome sandboxed, telemetry opt-outs for programs Kucedr starts, the agent following the tab's route |
 | 14 | [Terminal](TERMINAL.md) | Back-end fixes, terminal panel, tabs, clean environment, terminal and chat together |
-| 15 | [Local models and offline use](LOCAL.md) | Setup with a local model, model downloads, local knowledge, offline behaviour |
+| 15 | [Local models and offline use](LOCAL.md) | Setup with a local model, model downloads, local knowledge, offline behaviour, local models with a usable context, Ollama cloud models marked as remote |
 | 16 | [Automation](AUTOMATION.md) | Create and edit tasks, run history, failures surfaced, catch-up, health results |
 | 17 | [Integrations](INTEGRATIONS.md) | One-click Google and Microsoft sign-in, complete mail tools, connector management |
 | 18 | [Memory and knowledge](MEMORY.md) | See and edit memory, remember and forget in chat, knowledge sources at a glance, fast knowledge retrieval |
 | 19 | [Voice](VOICE.md) | Mute and status, transcripts where available, approvals by voice, voice control of the browser |
 | 20 | [Coding page](CODING.md) | Ship or remove the coding page, same permission rules, terminal inside coding, more coding harnesses (Claude, Codex, OpenCode, Cursor, Antigravity, Grok Build, Devin CLI, Pi, Oh My Pi, Factory Droid), coding agent as a chat tool with live progress, approvals and steering, the coding interface and module |
-| 21 | [Security hardening](SECURITY.md) | The security audit items still open, sensitive data sealed before it reaches the model |
-| 22 | [Quality](QUALITY.md) | Green tests, coverage in CI, real-app checks, docs that match the app |
-| 23 | [Browser import](BROWSER.md) | Bookmarks, history, passwords, sign-ins and settings from Chrome, Firefox and other browsers; saved passwords, addresses and form history suggested under the field; secure password store and password manager; bookmarks managed in Settings; mouse back and forward for the pane; tabs restored after a crash, browsing history, bookmarks that cannot be lost, drag tabs to reorder, saved passwords that work |
+| 21 | [Security hardening](SECURITY.md) | The security audit items still open, sensitive data sealed before it reaches the model, ask before reading credential files, asynchronous keystore calls, attachment metadata stripped, a verified confidential provider, HTTPS for custom endpoints, hidden values kept off the other paths |
+| 22 | [Quality](QUALITY.md) | Green tests, coverage in CI, real-app checks, docs that match the app, clean-install network check |
+| 23 | [Browser import](BROWSER.md) | Bookmarks, history, passwords, sign-ins and settings from Chrome, Firefox and other browsers; saved passwords, addresses and form history suggested under the field; secure password store and password manager; bookmarks managed in Settings; mouse back and forward for the pane; tabs restored after a crash, browsing history, bookmarks that cannot be lost, drag tabs to reorder, saved passwords that work, clear cookies and site data |
 | 24 | [Computer use](COMPUTER.md) | Desktop driver, computer tool, permissions setup, approval and Stop, one chat at a time, background control, screenshots to the model, provider computer tools, screen text marked untrusted, separate computer |
 | 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps, chronology and memo skill, screening connector, hostile-link mode |
+| 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 
 Features are numbered by area, for example 3.9 is the browser pane. What is not built yet is listed
 on one page: [Open items](OPEN.md).
 
 ## Recommended order
 
-1. **Small items left from the 2026-11-25 list:** Built since: long-chat streaming measurement (2.5), storage management (1.7), redaction length in
-   approval cards (21.12), legal pages and notices (6.4), offline
-   and failure states (3.6, 15.4), voice status (19.1, 19.2), and parts of the shield (13.6, 13.7,
-   13.13, 13.14).
-2. **Privacy: finish the Privacy centre and vault coverage** (1.1, 1.3). The centre lists configured
-   chat, search, embedding, vector database and cloud backup recipients, plus media and voice
-   providers, remote tool server hosts, each plugin's declared network hosts, and chat retention
-   periods; the combined export includes app settings and provider state and never the vault key
-   (1.1 built 2026-11-28, see [Privacy](PRIVACY.md)). Vault coverage of the
-   plain files listed under 1.3 remains; scheduled task prompts are sealed since 2026-11-28.
-   Vault encryption covers sessions (`run.jsonl` sealed line by line since 2026-11-27), memory and
-   health notes. App lock (1.4, Touch ID and Windows Hello) and sealed credentials (1.2) are implemented.
-3. **Agent efficiency.** Automatic compaction, Run insights, run budgets, lighter first messages,
-   long-chat streaming measurement, the smaller renderer entry chunk, the performance check and
-   spend tracking (2.1–2.8) are built.
-4. **Accessibility checks** (4.5), once its two development dependencies are approved and
-   `eslint-plugin-jsx-a11y` supports ESLint 10. Screen-reader chat, full keyboard use, high
-   contrast and named controls (4.1–4.4) were built 2026-11-24.
-5. **Model downloads** (15.2). Setup with a local model (15.1) and offline behaviour (15.4) were
-   built 2026-11-25.
-6. **The next network shield pieces**: the network view (13.8). The secret guard
-   (13.3) and local network protection (13.5) were built 2026-11-24; trackers (13.1), untrusted
-   content marking (13.10), malware sites (13.12) and the pane's rules in background browsing
-   2026-11-27.
-7. **The rest of the terminal back end**: flow control and kept history (14.1), before any
-   terminal screen is built on it. Most of 14.1 was built 2026-11-25 and the clean environment
-   (14.4) 2026-11-28.
+Since 2026-12-02 the order follows the product mission's three points, in four steps
+([Open items](OPEN.md#the-three-pillars-added-2026-12-02) lists every item):
 
-**If the investigation desk is adopted** (Target, proposal 2026-11-27), this
-order changes. The trust gates come first and start now: signed builds (6.1), the vault on by
-default and covering `run.jsonl` (1.3), local knowledge (15.3), a real Tor and proxy check, a
-recorded local-model run, and the security item 21.10 step 2 (13.10, 21.3, 21.5 and 21.10 step 1
-were built 2026-11-27). Cases and evidence
-(25), the sealed case (10.10), the per-case route (12.4) and proxy profiles (12.5) follow only if
-the buyer test passes. Computer use (24), the coding page (20), the terminal panel (14.2 onward),
+1. **Before any release from `dev`.** Small items that need no outside decision, and the critical
+   and high rows of [area 26](FIXES.md). First come the places where `dev` is less private than
+   v1.2.0: updates without an identifier (5.5), link previews only after a click (the 3.30
+   change), a quiet start (1.15) and a cache key derived on the machine (2.18). Then the rest of
+   the privacy step (1.1, 13.16–13.18, 22.5), the cryptography step (1.16, 21.14, 13.3, 1.3,
+   21.15, 21.19) and the performance step (2.9, 2.7, the first part of 2.10, 2.12, 2.13, the first
+   part of 15.6, 2.17, 2.21).
+2. **The release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor and a
+   real proxy with a capture (Target gate 4); a recorded local-model run (gate 5); a release that
+   carries step 1, with its published clean-install check (22.5). Claims about encryption, keys,
+   routes and connections wait for it.
+3. **After the release.** The M items: the benchmark (2.11) and the performance work it checks
+   (2.14–2.16, 2.19, 2.20, 2.22); Local only (13.9), the network view (13.8), the agent following
+   the tab's route (13.19), separate Tor circuits (11.5), HTTPS-only routed tabs (12.6), search
+   services that keep less (1.17), Ollama cloud models marked (15.7), clear site data (23.22) and
+   local knowledge (15.3); asynchronous keystore calls (21.16), hidden values off the other paths
+   (21.20), attachment metadata (21.17), the lock-gated key (1.14 level 3), the knowledge index
+   cipher (1.3) and a required backup passphrase (1.5).
+4. **Large or paid.** Command and plugin limits (13.4), a reproducible Linux build (6.6), an outside
+   audit (6.7), built-in Tor (11.4) and a verified confidential provider (21.18).
+
+Built from the 2026-11-25 list: long-chat streaming measurement (2.5, reopened), storage management
+(1.7), redaction length in approval cards (21.12), legal pages and notices (6.4), offline and
+failure states (3.6, 15.4), voice status (19.1, 19.2), and parts of the shield (13.6, 13.7, 13.13,
+13.14). Still open from it: accessibility checks (4.5), once its two development dependencies are
+approved and `eslint-plugin-jsx-a11y` supports ESLint 10; model downloads (15.2); the rest of the
+terminal back end (14.1).
+
+**The investigation desk** (Target, proposal 2026-11-27). Its trust gates are inside the steps
+above: signed builds (6.1), the vault on and complete (1.3), local knowledge (15.3), a real Tor and
+proxy check, and a recorded local-model run. Cases and evidence (25.3–25.12), the sealed case
+(10.10), computer use (24.1–24.6, 24.9) and more browser import were built on 2026-12-02, ahead of
+this order; the mission puts new work on them after the three points, and their audit fixes are in
+area 26. The per-case route (12.4 follow-up) and proxy profiles (12.5) wait for paying firms.
+Computer use beyond what is built (24), the coding page (20), the terminal panel (14.2 onward),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
 The Settings search item (3.18) and the previously listed user-experience improvements are built;
@@ -122,7 +136,9 @@ The user-experience area was chosen to be planned in detail first; see
 - Workspaces and windows (10) were built as one sequence on 2026-11-26: a window is where a
   workspace is shown.
   They come before memory (18) and integrations (17) gain per-workspace accounts. How much a
-  workspace separates was decided 2026-11-26: everything that holds content.
+  workspace separates was decided 2026-11-26 and changed 2026-11-27: chats, browser data, tasks
+  and file rules; memory, knowledge and the Library are shared unless the workspace is a sealed
+  case (10.10).
 - Legal pages (6.4) come before one-click Google and Microsoft sign-in (17.1) and before the first
   sale (9).
 - A green test baseline (22.1) comes before new automatic checks (2.7, 4.5, 14.7).
@@ -137,12 +153,60 @@ The user-experience area was chosen to be planned in detail first; see
 - The capture record (25.1) comes before the case log, claims table and bundle (25.4–25.8). The
   sealed case (10.10) and delete (10.5) come before captures live in the case (25.3).
 - Checkout and entitlements (9.2, 9.3) come before the desk licence (9.6).
+- Updates without an identifier (5.5), a quiet start (1.15) and the 3.30 change come before the
+  clean-install check (22.5), and that check comes before any website claim about connections or
+  telemetry.
+- Every model call traced (2.9) comes before the benchmark (2.11), which sets the default effort
+  (2.12) and checks the smaller prompt (2.20).
+- The local-only switch (13.9) comes before Ollama cloud models are refused (15.7).
+- Asynchronous keystore calls (21.16) come before the move to Electron 46 (due 2027-01-05,
+  tentative).
+- A run against a real Tor comes before separate circuits (11.5).
+- Signed builds (6.1) come before a reproducible Linux build (6.6) and a confidential provider
+  route (21.18); the network view (13.8) and the clean-install check (22.5) come before an outside
+  audit (6.7).
+- The critical and high rows of [area 26](FIXES.md) come before any release from `dev`.
 
 ## Not planned
 
 - **A mobile or web companion.** Only encrypted sync (1.9) touches other devices.
-- **A crash-reporting or analytics service.** The app sends no telemetry today.
+- **A crash-reporting or analytics service.** The app has none; the update check sends a random
+  install ID until [Reliability](RELIABILITY.md) 5.5 removes it.
 - **Copy protection for paid plugins**, and a **VPN for the whole computer**.
+
+## Open decisions for the three pillars
+
+From the product mission (2026-12-01), each with its recommendation; none is decided.
+
+- **Update checks.** Ask once at setup, with "yes" as the default; never send an ID; route checks
+  through Privacy Mode instead of stopping them (5.5).
+- **Link previews.** Off by default, with a "Load previews" button in each chat; never for links
+  from tool input or output (the 3.30 change).
+- **Per-chat cache key.** Keep one, so providers can reuse their cache, but derive it on the
+  machine and list it in Settings → Privacy (2.18).
+- **One network setting.** Normal, Through my proxy (Privacy Mode) and Local only, as one choice in
+  Settings → Privacy (13.9).
+- **Default effort.** One effort per chat, medium unless the user picks another, until the
+  benchmark shows a level that keeps the pass rate (2.12).
+- **Personal details always hidden.** IBANs and card numbers always; the codice fiscale always
+  once its check character is verified; emails and phone numbers behind the switch; a switch per
+  case (21.14).
+- **Upgraded installs.** Turn the vault on at the first start of the first release that carries
+  1.3's finish, with a notice and a way back (1.3).
+- **Provider retention.** `store: false` on every OpenAI request; OpenRouter's "deny" as a choice
+  in Settings → Privacy; Anthropic's 1-hour cache only as an opt-in (1.16, 2.18).
+- **Per-run limits.** Keep the limits as safety limits (32 model calls, 100 tool calls, 3 paid
+  media calls and 2 MB of tool output per run), say in the chat when a run hits one, and let a case
+  raise them.
+- **Sign-in.** Hide it, and stop the automatic refresh, until a paid service exists (1.15).
+- **Fingerprinting.** Out of scope for claims, with a plain statement that Kucedr's browser is
+  easier to recognise than Tor Browser; remove the marks that name Kucedr (13.16).
+- **Confidential provider.** After signed builds, as a documented proxy route; built in only if
+  paying professionals ask (21.18).
+- **Outside audit.** After the network view (13.8) and the clean-install check (22.5), with the
+  network claims and the vault in scope (6.7).
+- **Computer use and cases by default.** Added 2026-12-02: keep computer use off, and do not
+  offer the evidence bundle check as proof, until their rows in [area 26](FIXES.md) are fixed.
 
 ## Constraints every detailed plan respects
 
@@ -150,3 +214,7 @@ The user-experience area was chosen to be planned in detail first; see
 - Saved data is upgraded by the app when it reads it, never by scripts editing `~/.kucedr`.
 - New dependencies, tests and server migrations are called out as decisions, not assumed.
 - Voice uses realtime models only ([Voice](VOICE.md)).
+- A release from `dev` must not be less private than v1.2.0, and the website says only what a
+  signed release carries and a check shows (the mission's rule, 2026-12-01).
+- Fixes for security defects that someone other than the user could use are described in this
+  public repo only once they ship ([area 26](FIXES.md#security-fixes-kept-out-of-the-public-repo)).
