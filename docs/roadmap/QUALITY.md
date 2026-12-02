@@ -92,7 +92,9 @@ place, what is wrong, and the corrected text.
   working, and put search keys in provider settings. Write "MCP secrets and account sessions use
   encrypted device storage when available, with memory-only fallback for those secrets", "Backup
   uploads selected folder data to configured storage" and "Version history sync is designed but not
-  wired into the app yet".
+  wired into the app yet"; at :62-63 write "Model and database API keys are encrypted with secure
+  device storage in local provider settings; search keys and keys entered on a plugin page in
+  `plugins/settings.json`".
 - [CLOUD.md](../CLOUD.md):38-39 says provider keys are "stored as entered"; :15-19 and
   [SUPABASE.md](../SUPABASE.md):3-5 and :107-112 present cloud chat records and version sync as
   live. Keys are encrypted with `safeStorage`; sync is designed, not wired in, and no window calls
