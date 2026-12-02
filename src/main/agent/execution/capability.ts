@@ -64,13 +64,12 @@ export function builtinCapability(
 		return {
 			effects: ['list', 'log', 'poll'].includes(String(input.action)) ? ['read'] : ['execute'],
 		};
-	// Looking at what is open needs no approval; anything inside an app asks once per app per chat.
+	// Listing apps needs no approval; seeing the screen or taking the mouse and keyboard asks once per chat.
 	if (id === 'use_computer') {
-		if (input.action === 'list_apps' || input.action === 'list_windows') return { effects: ['read'] };
+		if (input.action === 'list_apps') return { effects: ['read'] };
 		return {
-			effects: input.action === 'window_state' ? ['sensor'] : ['execute'],
-			approval:
-				typeof input.pid === 'number' && !isAllowed(executionScope.getStore()?.sessionId ?? '', input.pid),
+			effects: input.action === 'screenshot' || input.action === 'wait' ? ['sensor'] : ['sensor', 'execute'],
+			approval: !isAllowed(executionScope.getStore()?.sessionId ?? ''),
 		};
 	}
 	if (id === 'use_web_browser') {

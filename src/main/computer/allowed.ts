@@ -1,8 +1,8 @@
-// The apps each chat was allowed to use, by process id: approval is asked once per app per chat.
-export const allowedApps = new Map<string, Set<number>>();
+// The chats allowed to use the computer: approval is asked once per chat.
+export const allowedChats = new Set<string>();
 
-export const isAllowed = (chat: string, pid: number): boolean => allowedApps.get(chat)?.has(pid) === true;
+export const isAllowed = (chat: string): boolean => allowedChats.has(chat);
 
-export function allowApp(chat: string, pid: number): void {
-	allowedApps.set(chat, (allowedApps.get(chat) ?? new Set<number>()).add(pid));
+export function allowChat(chat: string): void {
+	allowedChats.add(chat);
 }

@@ -14,6 +14,7 @@ import { redactApprovalInput } from '../permissions/redact_approval_input';
 import { formatToolOutput } from './run_common';
 import { limitToolOutput } from './run_limit_output';
 import { untrusted } from './untrusted';
+import { ImageOutput } from '../tools/image_output';
 import type { KeyedMutex } from '../mutex';
 import type { AgentUserInputQuestion } from '../../../shared/agent_types';
 import { waitForUserInput } from '../user_input/user_input_pending';
@@ -97,6 +98,7 @@ export async function* runToolCall(
 	};
 
 	let output: unknown;
+	let images: ImageOutput['images'] = [];
 	let isError: boolean | undefined;
 	let authorizationRequired: ReturnType<typeof mcpAuthorizationRequired>;
 	let permissionOutcome: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject' | undefined;
@@ -450,6 +452,7 @@ export async function* runToolCall(
 						})
 						.finally(release);
 					output = await Promise.race([execution, aborted]);
+					if (output instanceof ImageOutput) ({ images, text: output } = output);
 					output = limitToolOutput(output, tool.maxOutputBytes);
 					authorizationRequired = mcpAuthorizationRequired(tool, output);
 					if (authorizationRequired) {
@@ -476,8 +479,11 @@ export async function* runToolCall(
 		}
 	}
 
+	const text = untrusted(tool, formatToolOutput(output));
 	toolCall.result = {
-		content: untrusted(tool, formatToolOutput(output)),
+		content: images.length
+			? [{ type: 'text', text }, ...images.map((image) => ({ type: 'image', ...image }))]
+			: text,
 		isError,
 		...(authorizationRequired ? { authorizationRequired } : {}),
 	};

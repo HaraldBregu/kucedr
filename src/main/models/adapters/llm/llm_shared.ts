@@ -14,6 +14,7 @@ import type { ModelMetadata } from '../../../../shared/model_types';
 import type {
 	LlmContentBlock,
 	LlmStreamRequest,
+	LlmToolResultBlock,
 	LlmTranscriptEntry,
 	LlmUserContentBlock,
 } from './llm_types';
@@ -53,7 +54,15 @@ export function llmToTranscriptEntry(message: Message): LlmTranscriptEntry[] {
 			entries.push({
 				role: 'tool',
 				toolUseId: toolCall.id,
-				content: [{ type: 'text', text: toTextContent(result.content) }],
+				content: [
+					{ type: 'text', text: toTextContent(result.content) },
+					...(typeof result.content === 'string' ? [] : result.content).flatMap(
+						(block): LlmToolResultBlock[] =>
+							block.type === 'image' && typeof block.base64 === 'string'
+								? [{ type: 'image', mimeType: String(block.mimeType), base64: block.base64 }]
+								: []
+					),
+				],
 				isError: result.isError,
 				status: result.isError ? 'error' : 'ok',
 			});
@@ -171,7 +180,7 @@ export function llmParseToolArgs(argsText: string): Record<string, unknown> {
 }
 
 function toolResultText(entry: Extract<LlmTranscriptEntry, { role: 'tool' }>): string {
-	return entry.content.map((c) => (c.type === 'text' ? c.text : '[binary content]')).join('\n');
+	return entry.content.flatMap((c) => (c.type === 'text' ? [c.text] : [])).join('\n');
 }
 
 function isResponsesReasoningBlock(
@@ -241,10 +250,21 @@ export function llmBuildResponseInput(transcript: LlmTranscriptEntry[]): Respons
 			continue;
 		}
 
+		const images = entry.content.flatMap((block) =>
+			block.type === 'image' && block.base64
+				? [{
+						type: 'input_image' as const,
+						detail: 'auto' as const,
+						image_url: toDataUrl(requireSupportedImageMimeType(block.mimeType, 'tool image'), block.base64),
+					}]
+				: []
+		);
 		input.push({
 			type: 'function_call_output',
 			call_id: entry.toolUseId,
-			output: toolResultText(entry),
+			output: images.length
+				? [{ type: 'input_text', text: toolResultText(entry) }, ...images]
+				: toolResultText(entry),
 		});
 	}
 
@@ -375,7 +395,15 @@ export function llmBuildChatMessages(
 	const msgs: OpenAI.ChatCompletionMessageParam[] = [];
 	if (system) msgs.push({ role: 'system', content: breakpoint(system, options.cacheSystem) });
 
+	// Chat tool messages take only text, so a tool's images follow its replies in one user message.
+	let images: OpenAI.ChatCompletionContentPartImage[] = [];
+	const flushImages = (): void => {
+		if (images.length === 0) return;
+		msgs.push({ role: 'user', content: [{ type: 'text', text: 'Images returned by the tool calls above.' }, ...images] });
+		images = [];
+	};
 	for (const entry of transcript) {
+		if (entry.role !== 'tool') flushImages();
 		if (entry.role === 'user') {
 			msgs.push({
 				role: 'user',
@@ -415,12 +443,17 @@ export function llmBuildChatMessages(
 			continue;
 		}
 		if (entry.role === 'tool') {
-			const text = entry.content
-				.map((c) => (c.type === 'text' ? c.text : '[binary content]'))
-				.join('\n');
-			msgs.push({ role: 'tool', tool_call_id: entry.toolUseId, content: text });
+			msgs.push({ role: 'tool', tool_call_id: entry.toolUseId, content: toolResultText(entry) });
+			for (const block of entry.content) {
+				if (block.type === 'image' && block.base64)
+					images.push({
+						type: 'image_url',
+						image_url: { url: toDataUrl(requireSupportedImageMimeType(block.mimeType, 'tool image'), block.base64) },
+					});
+			}
 		}
 	}
+	flushImages();
 
 	return msgs;
 }

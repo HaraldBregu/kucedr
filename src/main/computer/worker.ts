@@ -19,7 +19,13 @@ process.parentPort.on('message', ({ data }) => {
 	if (driver instanceof Error)
 		return process.parentPort.postMessage({ id, text: `The desktop driver did not start: ${driver.message}`, isError: true });
 	driver.callTool(tool, JSON.stringify(args)).then(
-		(result) => process.parentPort.postMessage({ id, text: result.text, isError: result.isError }),
+		(result) =>
+			process.parentPort.postMessage({
+				id,
+				text: result.text,
+				isError: result.isError,
+				images: result.images.map((image) => ({ mimeType: image.mimeType, base64: image.dataBase64 })),
+			}),
 		(error: unknown) => process.parentPort.postMessage({ id, text: error instanceof Error ? error.message : String(error), isError: true })
 	);
 });

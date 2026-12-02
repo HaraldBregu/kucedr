@@ -106,7 +106,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 		message.toolCalls = message.toolCalls?.map((call) => {
 			const argsBytes = Buffer.byteLength(JSON.stringify(call.args), 'utf8');
 			const resultBytes = call.result
-				? Buffer.byteLength(JSON.stringify(call.result.content), 'utf8')
+				? contextBytes(call.result.content)
 				: 0;
 			return {
 				...call,

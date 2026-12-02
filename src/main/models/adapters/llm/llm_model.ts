@@ -6,6 +6,7 @@ import { breakpoint } from './breakpoint';
 import { content } from './content';
 import { findModel, loadProviders } from '../../../models';
 import { normalizeProviderId } from '../../../../shared/provider_types';
+import { keepRecentImages } from './recent';
 import { mask } from '../../../mask/mask';
 import { restore } from '../../../mask/restore';
 import { metadata } from './metadata';
@@ -167,7 +168,7 @@ export class LlmModel implements LlmAdapter {
 			options: request.options,
 			...(request.sessionId ? { sessionId: request.sessionId } : {}),
 			system,
-			messages: messages.flatMap(llmToTranscriptEntry),
+			messages: keepRecentImages(messages.flatMap(llmToTranscriptEntry)),
 			tools: (request.tools ?? []).map((tool) => ({
 				name: tool.id,
 				description: tool.description ?? '',

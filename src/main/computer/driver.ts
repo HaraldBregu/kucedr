@@ -10,9 +10,13 @@ const waiting = new Map<
 	{ owner: UtilityProcess; resolve: (reply: DriverReply) => void; reject: (error: Error) => void }
 >();
 
+// One driver session for the app, so coordinates read off a screenshot map back to the screen.
+export const DRIVER_SESSION = 'kucedr';
+
 export interface DriverReply {
 	readonly text: string;
 	readonly isError: boolean;
+	readonly images?: readonly { readonly mimeType: string; readonly base64: string }[];
 }
 
 function start(): UtilityProcess {
