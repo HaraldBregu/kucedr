@@ -45,23 +45,24 @@ the argument and health checks that resend every earlier check, are in
 ## Targets
 
 Each target is checked by the research benchmark (2.11) or the performance check (2.7). Baselines
-are from the dates given; none is measured per task yet.
+are from the dates given; none is measured per task yet. The checks and the "done when" rules are
+the mission's (added the afternoon of 2026-12-02).
 
-| Target | Baseline | Items |
-| --- | --- | --- |
-| Every model call the app makes is in `run.jsonl` with its purpose, and the count matches the provider's usage page | Memory, compaction and subagent calls missing (by reading, 2026-12-02) | 2.9 |
-| Turns spent without need (a lone `tool_search`, a retry, a nudge, a failed compaction) are at most 10% of a task's model calls | `tool_search`-only turns 3% (2026-11-10); the rest not counted | 2.9, 2.16 |
-| The app takes under 50 ms (p95) from Send until the request leaves | 21 ms on average at run start (2026-11-10) | 2.22 |
-| On follow-ups, the median time to first token falls by 30%, with no fall in the pass rate | 1.09–3.93 s by model over all calls (2026-11-18) | 2.12 |
-| A stalled provider is reported within 30 s, after at most 3 attempts | Up to 9 attempts and 10 minutes (by reading) | 2.13 |
-| At least 70% of a follow-up's first call comes from the cache on Anthropic, OpenAI, DeepSeek and xAI | 79–86% on three routes; no clean figure for Anthropic or OpenAI direct (2026-11-15) | 2.16, 2.18 |
-| A new chat's first call carries at most 9K input tokens | Median 10.6K (2026-11-18); 12.5–14.5K estimated (2026-12-02) | 2.20 |
-| No call carries more than 200K input tokens, and no compaction fails | Compaction starts near 800K on 1M-window models (by reading) | 2.14 |
-| A 600-chunk reply streamed into a 100-turn chat with tool results holds 60 fps, with no frame over 50 ms | Not measured (2.5 reopened) | 2.7, 2.10 |
-| A chat-list refresh takes under 10 ms of main-process time with 200 chats | 87–137 ms on synthetic chats (2026-12-01) | 2.17 |
-| A benchmark task finishes on a local model with no prompt cut short | Every call cut to 4,098 tokens (2026-11-27) | 15.6 |
-| The benchmark gives the cost per task for every hosted route | Reported by OpenRouter only | 2.8, 2.11 |
-| Start-up stays at or under 650 ms to first render | 649 ms (2026-11-26) | 2.6, 2.7 |
+| Target | Baseline | How to check | Done when | Items |
+| --- | --- | --- | --- | --- |
+| Every model call the app makes is in `run.jsonl` with its purpose, and the count matches the provider's usage page | Memory, compaction and subagent calls missing (by reading, 2026-12-02) | Benchmark task 4 on one provider, against the provider's usage page | The counts match | 2.9 |
+| Turns spent without need (a lone `tool_search`, a retry, a nudge, a failed compaction) are at most 10% of a task's model calls | `tool_search`-only turns 3% (2026-11-10); the rest not counted | Each call classified by that definition | Two benchmark rounds in a row | 2.9, 2.16 |
+| The app takes under 50 ms (p95) from Send until the request leaves | 21 ms on average at run start, 18 ms between turns (2026-11-10) | `run_started` to `model_call_start` in the trace | One benchmark round | 2.22 |
+| On follow-ups, the median time to first token falls by 30%, with no fall in the pass rate | 1.09–3.93 s by model over all calls (2026-11-18) | Task 5, before and after 2.12 | Three repeats on two providers | 2.12 |
+| A stalled provider is reported within 30 s, after at most 3 attempts | Up to 9 attempts and 10 minutes (by reading) | A local mock server that stops answering | The error shows within 30 s | 2.13 |
+| On the first call of a follow-up sent within 5 minutes, at least 70% of input comes from the cache on Anthropic, OpenAI, DeepSeek and xAI | 79–86% on three routes; no clean figure for Anthropic or OpenAI direct (2026-11-15) | Task 5 | Each provider, three repeats | 2.16, 2.18 |
+| A new chat's first call carries at most 9K input tokens | Median 10.6K (2026-11-18); 12.5–14.5K estimated (2026-12-02) | The first `model_call_end` of each new chat | Benchmark median | 2.20 |
+| No call carries more than 200K input tokens, and no compaction fails | Compaction starts near 800K on 1M-window models (by reading) | A seeded long chat in the benchmark | Compaction succeeds below the cap | 2.14 |
+| A 600-chunk reply streamed into a 100-turn chat with tool results holds 60 fps, with no frame over 50 ms | Not measured (2.5 reopened) | `npm run perf` with a seeded realistic chat | It passes in the release preflight | 2.7, 2.10 |
+| A chat-list refresh takes under 10 ms of main-process time with 200 chats | 87–137 ms on synthetic chats (2026-12-01) | A list benchmark in the performance check | Under 10 ms | 2.7, 2.17 |
+| A benchmark task finishes on a local model with no prompt cut short | Every call cut to 4,098 tokens (2026-11-27) | Benchmark, local row: the reported input exceeds the fixed prompt | Run recorded (gate 5) | 15.6 |
+| The benchmark gives the cost per task for every hosted route | Reported by OpenRouter only | The provider's figure, or tokens × list price with the date | In the benchmark report | 2.8, 2.11 |
+| Start-up stays at or under 650 ms to first render | 649 ms (2026-11-26); since 2026-12-02 each launch loads a hidden start window before the main one, and `npm run perf` measures the hidden one ([area 26](FIXES.md#performance)) | `npm run perf`, on the window the user sees | Every release | 2.6, 2.7 |
 
 ## Performance check (2.7)
 
