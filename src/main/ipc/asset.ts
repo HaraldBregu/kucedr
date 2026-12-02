@@ -8,7 +8,7 @@ export async function readWorkspaceAsset(root: string, filePath: string): Promis
 	const stats = await fs.stat(resolvedPath);
 	if (!stats.isFile()) throw new Error('Workspace path is not a file.');
 	const fileType = workspaceFileType(resolvedPath);
-	if (!fileType.mimeType || !['image', 'audio', 'video', 'pdf'].includes(fileType.kind)) {
+	if (!fileType.mimeType || !['image', 'audio', 'video', 'pdf', 'docx'].includes(fileType.kind)) {
 		throw new Error('Workspace file is not a supported asset.');
 	}
 	return {
