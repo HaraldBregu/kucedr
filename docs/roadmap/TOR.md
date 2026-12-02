@@ -60,6 +60,7 @@ agent's own browser through the Tor network, which is what reaches `.onion` site
 | 11.2 | Tor connection | Kucedr finds Tor already running on the machine (Tor Browser or the Tor service) and shows its status in Settings; an address field for a custom setup | Nothing to bundle | S |
 | 11.3 | Open any site through Tor | A per-tab choice to load an ordinary site through Tor, for the user or when the user asks the agent to | 11.1 | S |
 | 11.4 | Built-in Tor | Tor ships inside Kucedr and starts on demand, so nothing has to be installed | Adds a program to ship, sign and keep updated on three platforms | L |
+| 11.5 | Separate Tor circuits | Each Tor tab gets its own circuit, so sites in different tabs cannot link visits by the exit address; Tor tabs also work in Privacy Mode when its proxy is Tor | Added 2026-12-02. Today Tor tabs use `socks5://` to the user's Tor with no SOCKS username (`src/main/browser/tor.ts:27-32`, `src/main/agent/tools/web/browser/prepare.ts:19-25`), so Tor's isolation by SOCKS credentials (`IsolateSOCKSAuth`, on by default) cannot separate them, and Privacy Mode refuses Tor tabs (`prepare.ts:14`). A local SOCKS5 relay can give each tab its own credentials in Tor's `<torS0X>` format. After a run against a real Tor (Target gate 4), which has never been done | M |
 
 Tor tabs share one mechanism with private and VPN tabs; see
 [Private and VPN browsing](VPN.md).
