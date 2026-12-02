@@ -623,7 +623,8 @@ export default function PluginPage(): React.JSX.Element {
 							}
 							action={section.action}
 						>
-							<SettingsPanel>
+							{section.search}
+							{section.rows.length > 0 && <SettingsPanel>
 								{section.rows.map((row) => (
 									<SettingsRow
 										key={row.key}
