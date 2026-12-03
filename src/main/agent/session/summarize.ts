@@ -3,6 +3,7 @@ import { metric } from './metric';
 
 interface TraceEvent {
 	type: string;
+	purpose?: unknown;
 	model?: unknown;
 	toolName?: unknown;
 	toolCallId?: unknown;
