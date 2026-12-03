@@ -72,7 +72,7 @@ export function storedSecrets(): string[] {
 		add(provider.apiKey);
 	for (const server of getMcpServersState())
 		for (const key of MCP_TOKENS) add((server as unknown as Record<string, unknown>)[key]);
-	for (const storage of providersStore.get('storage')) {
+	for (const storage of providersStore.get('storage') ?? []) {
 		add(open(storage.encryptedSecretAccessKey));
 		add(open(storage.encryptedPassphrase));
 	}
