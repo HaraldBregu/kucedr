@@ -55,13 +55,30 @@ export function setVault(next: boolean, upgraded = false): VaultState {
 	}
 	if (next) vaultKey();
 	const changed = next !== enabled;
-	writeFileAtomic(file, JSON.stringify({ enabled: next, key, ...(upgraded ? { notice: true } : {}) }));
+	save(next, upgraded, changed || pending);
 	enabled = next;
 	notice = upgraded;
-	if (!changed) return getVault();
+	pending = changed || pending;
+	if (changed) convert();
+	return getVault();
+}
+
+export function resumeVault(): void {
+	if (pending) convert();
+}
+
+function save(on: boolean, told: boolean, converting: boolean): void {
+	writeFileAtomic(
+		file,
+		JSON.stringify({ enabled: on, key, ...(told ? { notice: true } : {}), ...(converting ? { pending: true } : {}) })
+	);
+}
+
+function convert(): void {
 	convertVault();
 	// The tasks store is sealed through electron-store, not as a plain file, so it is
 	// rewritten under the vault's new state by whichever store registered a hook.
 	for (const hook of vaultHooks) hook();
-	return getVault();
+	save(enabled, notice, false);
+	pending = false;
 }
