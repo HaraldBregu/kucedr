@@ -146,8 +146,7 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 2.5 | Smooth streaming | A long chat was most likely never measured (reopened 2026-12-02; measured by the amended 2.7, fixed by 2.10) | M |
 | 2.7 | Performance check | A seeded 100-turn chat with tool results, the time to open it and the memory used (amended 2026-12-02) | S |
-| 2.9–2.22 | Every model call traced, long chats that stream smoothly, research benchmark, one effort per chat, failures shown within 30 s, compaction at any window size, read-only tools run together, cache-stable tools and skills, chat list without full loads, cache settings that keep less, memory rewrite off the chat path, a smaller fixed prompt, honest output limits, fewer waits before the first call | All (added 2026-12-02); order in [the three pillars](#the-three-pillars-added-2026-12-02) | S to M each |
-| 5.5 | Updates without an identifier | All | S |
+| 2.9–2.22 | Every model call traced, long chats that stream smoothly, research benchmark, one effort per chat, failures shown within 30 s, compaction at any window size, read-only tools run together, cache-stable tools and skills, chat list without full loads, memory rewrite off the chat path, a smaller fixed prompt, honest output limits, fewer waits before the first call (cache settings that keep less, 2.18, built 2026-12-02) | All (added 2026-12-02); order in [the three pillars](#the-three-pillars-added-2026-12-02) | S to M each |
 
 ## 3 to 7. Experience, accessibility, distribution, languages
 
