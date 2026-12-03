@@ -2988,6 +2988,11 @@
 			"description": "These values are hidden from the model and were put back into tool calls that send data out:"
 		},
 		"retrying": "Retrying ({{attempt}} of {{attempts}})…",
+		"cut": {
+			"notice": "This reply was cut off at the output limit.",
+			"continue": "Continue",
+			"prompt": "Continue from where you stopped."
+		},
 		"toolSelection": {
 			"selecting": "Selecting tools…",
 			"selected": "Selected: {{tools}}"
