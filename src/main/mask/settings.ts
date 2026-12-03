@@ -18,7 +18,7 @@ let broken = false;
 // terms are personal data themselves. Read on first use, after the vault key is reachable.
 export function getMask(): MaskSettings {
 	if (settings) return settings;
-	settings = { personal: true, terms: [] };
+	settings = { personal: true, terms: [os.homedir()] };
 	try {
 		const saved = JSON.parse(readSealed(file)) as Partial<MaskSettings>;
 		settings = {
