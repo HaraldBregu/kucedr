@@ -687,6 +687,8 @@ export interface AppApi extends AppStorageApi {
 	setSites: (sites: import('./sites').CommandSites) => Promise<import('./sites').CommandSites>;
 	getMask: () => Promise<import('./mask').MaskSettings>;
 	setMask: (settings: import('./mask').MaskSettings) => Promise<import('./mask').MaskSettings>;
+	getKeepLess: () => Promise<boolean>;
+	setKeepLess: (enabled: boolean) => Promise<boolean>;
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
