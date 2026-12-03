@@ -211,6 +211,7 @@ export interface ProviderManifest {
 	readonly modelUrl?: string;
 	/** Human-readable steps for obtaining credentials. */
 	readonly instructions?: string;
+	readonly retention?: string;
 	readonly images_url?: string;
 	readonly icon_dark_url?: string;
 	readonly icon_light_url?: string;
