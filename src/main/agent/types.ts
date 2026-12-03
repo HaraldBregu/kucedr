@@ -59,6 +59,7 @@ export interface Tool {
 		  ) => import('./execution/capability').ToolCapability | undefined);
 	readonly access?: (input: Record<string, unknown>) => import('./permissions').ToolAccess;
 	readonly policy?: AgentToolReference;
+	readonly deferred?: boolean;
 	parseInput(input: unknown): Record<string, unknown>;
 	run(input: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> | unknown;
 }
