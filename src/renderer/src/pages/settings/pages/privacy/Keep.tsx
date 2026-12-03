@@ -10,14 +10,16 @@ export function Keep(): React.JSX.Element {
 
 	useEffect(() => {
 		let active = true;
-		void window.app.getKeepLess().then(
-			(result) => {
-				if (active) setEnabled(result);
-			},
-			() => {
-				if (active) setError(t('settings.privacy.keep.loadFailed'));
-			}
-		);
+		void keepLessAvailable()
+			.then((available) => (available ? window.app.getKeepLess() : null))
+			.then(
+				(result) => {
+					if (active) setEnabled(result);
+				},
+				() => {
+					if (active) setError(t('settings.privacy.keep.loadFailed'));
+				}
+			);
 		return () => {
 			active = false;
 		};
