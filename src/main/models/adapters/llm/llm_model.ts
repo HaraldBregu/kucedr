@@ -302,6 +302,7 @@ export class LlmModel implements LlmAdapter {
 			tools: tools.length > 0 ? tools : undefined,
 			max_output_tokens: req.maxTokens,
 			include: ['reasoning.encrypted_content'],
+			store: false,
 			stream: true,
 		};
 
