@@ -2943,6 +2943,12 @@
 			"description": "Kucedr può controllare su GitHub se ci sono nuove versioni all'avvio e ogni 4 ore. Il controllo non invia alcun identificativo di installazione e passa dal proxy della Modalità privacy quando è attiva. Puoi cambiarlo in Impostazioni → Generali → Aggiornamenti.",
 			"yes": "Controlla gli aggiornamenti",
 			"no": "Non ora"
+		},
+		"encrypted": {
+			"title": "I tuoi dati ora sono crittografati su questo dispositivo",
+			"description": "Questo aggiornamento ha attivato la crittografia per chat, memoria, allegati, il tuo profilo e i dati del browser, con una chiave conservata nel portachiavi di sistema. Gli altri programmi non possono più leggere questi file nella cartella dei dati; le esportazioni restano file leggibili. Puoi cambiarlo in Impostazioni → Privacy.",
+			"keep": "Mantieni la crittografia",
+			"off": "Disattiva"
 		}
 	},
 	"post": {
