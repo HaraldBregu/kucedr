@@ -166,6 +166,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	modes = NO_MODES,
 	canAct = false,
 	onAction,
+	onContinue,
 }: {
 	readonly sessionId?: string;
 	readonly message: AgentMessage;
