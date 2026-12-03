@@ -14,6 +14,11 @@ export function deleteSessionBySessionId(
 	coordinator?: SessionCoordinator
 ): void {
 	if (isUuid(sessionId)) coordinator?.invalidate(messagesFile(root, sessionId));
+	try {
+		releaseAttachments(loadMessagesBySessionId(sessionId, root, false));
+	} catch {
+		void 0;
+	}
 	if (isUuid(sessionId)) {
 		const folderPath = sessionPath(root, sessionFolderName(sessionId));
 		if (existsSync(folderPath)) rmSync(folderPath, { recursive: true, force: true });
