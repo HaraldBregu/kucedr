@@ -1,6 +1,6 @@
 # 26. Fixes from the code audit
 
-Part of the [Roadmap](README.md). Status: 154 rows, all open; written 2026-12-02.
+Part of the [Roadmap](README.md). Status: 154 rows, written 2026-12-02; the fixed and closed rows are listed in [Open items](OPEN.md#26-fixes-from-the-code-audit).
 
 A code audit read `dev` at `5ac9e275c5` (2026-12-02 00:54) in 22 scopes covering the main process,
 the preload scripts, the window, the shared code, the bundled plugins, the SDK and CLI, the build
