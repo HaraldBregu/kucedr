@@ -71,8 +71,8 @@ export function storedSecrets(): string[] {
 		add(open(storage.encryptedSecretAccessKey));
 		add(open(storage.encryptedPassphrase));
 	}
-	for (const secrets of [...Object.values(pluginsStore.get('secrets')), read(vector).keys, read(coder)])
-		for (const value of Object.values(secrets ?? {})) add(open(value));
+	const sealed: unknown[] = [...Object.values(pluginsStore.get('secrets') ?? {}), read(vector).keys, read(coder)];
+	for (const secrets of sealed) for (const value of Object.values(secrets ?? {})) add(open(value));
 	for (const value of Object.values(read(account).values ?? {})) {
 		try {
 			const session = JSON.parse(String(open(value))) as Record<string, unknown>;
@@ -81,10 +81,7 @@ export function storedSecrets(): string[] {
 			continue;
 		}
 	}
-	const cases = readWorkspaces()
-		.filter((workspace) => workspace.sealed)
-		.map((record) => buildWorkspace(record.id, data, record.folder, true));
-	for (const workspace of cases)
+	for (const workspace of workspaces)
 		for (const kind of ['screening', 'scanning'] as const) {
 			try {
 				add(caseServiceKey(workspace, kind).key);
@@ -92,7 +89,6 @@ export function storedSecrets(): string[] {
 				continue;
 			}
 		}
-	const files = cases.map((workspace) => path.join(workspace.case ?? '', 'services.json'));
-	cache = { stamp: stamp([...FILES, ...files]), cases: files, values: [...values] };
+	cache = { stamp: next, cases, values: [...values] };
 	return cache.values;
 }
