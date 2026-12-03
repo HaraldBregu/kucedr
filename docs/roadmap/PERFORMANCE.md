@@ -50,7 +50,7 @@ the mission's (added the afternoon of 2026-12-02).
 
 | Target | Baseline | How to check | Done when | Items |
 | --- | --- | --- | --- | --- |
-| Every model call the app makes is in `run.jsonl` with its purpose, and the count matches the provider's usage page | Memory, compaction and subagent calls missing (by reading, 2026-12-02) | Benchmark task 4 on one provider, against the provider's usage page | The counts match | 2.9 |
+| Every model call the app makes is in `run.jsonl` with its purpose, and the count matches the provider's usage page | Memory, compaction and subagent calls missing (by reading, 2026-12-02); written since 2026-12-03 (2.9, not run in the app). Calls with no chat (the workspace text action, voice, media tools) still missing | Benchmark task 4 on one provider, against the provider's usage page | The counts match | 2.9 |
 | Turns spent without need (a lone `tool_search`, a retry, a nudge, a failed compaction) are at most 10% of a task's model calls | `tool_search`-only turns 3% (2026-11-10); the rest not counted | Each call classified by that definition | Two benchmark rounds in a row | 2.9, 2.16 |
 | The app takes under 50 ms (p95) from Send until the request leaves | 21 ms on average at run start, 18 ms between turns (2026-11-10) | `run_started` to `model_call_start` in the trace | One benchmark round | 2.22 |
 | On follow-ups, the median time to first token falls by 30%, with no fall in the pass rate | 1.09–3.93 s by model over all calls (2026-11-18) | Task 5, before and after 2.12 | Three repeats on two providers | 2.12 |
