@@ -29,7 +29,7 @@ export const isVaultEnabled = (): boolean => enabled;
 export const sealedVaultKey = (): string | undefined => key;
 
 export function getVault(): VaultState {
-	return { enabled, available: isSafeStorageAvailable() };
+	return { enabled, available: isSafeStorageAvailable(), notice };
 }
 
 /** Run when the vault is turned on or off, after the on-disk conversion. Kept out of `vault/` to
