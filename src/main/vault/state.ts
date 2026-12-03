@@ -15,11 +15,18 @@ let enabled = false;
 let key: string | undefined;
 let broken = false;
 let notice = false;
+let pending = false;
 try {
-	const saved = JSON.parse(readFileSync(file, 'utf8')) as { enabled?: unknown; key?: unknown; notice?: unknown };
+	const saved = JSON.parse(readFileSync(file, 'utf8')) as {
+		enabled?: unknown;
+		key?: unknown;
+		notice?: unknown;
+		pending?: unknown;
+	};
 	enabled = saved.enabled !== false;
 	key = typeof saved.key === 'string' ? saved.key : undefined;
 	notice = saved.notice === true;
+	pending = saved.pending === true;
 } catch (error) {
 	broken = (error as NodeJS.ErrnoException).code !== 'ENOENT';
 	enabled = broken;
