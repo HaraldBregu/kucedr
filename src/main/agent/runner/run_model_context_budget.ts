@@ -1,6 +1,7 @@
 import type { Message, Tool } from '../types';
 import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
+import { discoveredToolIds } from './run_discovered';
 import { expandRunContext } from '../session/session_expand_run_context';
 import { turnStart } from './run_turn_start';
 
