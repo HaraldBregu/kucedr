@@ -28,6 +28,7 @@ export interface ToolCall {
 	masked?: Record<string, unknown>;
 	result?: ToolResult;
 	durationMs?: number;
+	sent?: string[];
 }
 
 export interface JSONSchema {
