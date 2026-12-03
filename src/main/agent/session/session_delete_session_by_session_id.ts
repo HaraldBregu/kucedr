@@ -15,6 +15,7 @@ export function deleteSessionBySessionId(
 	if (isUuid(sessionId)) {
 		const folderPath = sessionPath(root, sessionFolderName(sessionId));
 		if (existsSync(folderPath)) rmSync(folderPath, { recursive: true, force: true });
+		rmSync(path.join(attachmentsFolder(), sessionId), { recursive: true, force: true });
 	}
 	const legacyPath = legacyFilePath(root, sessionId);
 	if (existsSync(legacyPath)) rmSync(legacyPath, { force: true });
