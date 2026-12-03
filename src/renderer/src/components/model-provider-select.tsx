@@ -91,6 +91,7 @@ interface ModelProviderSelectProps {
 	readonly labels?: ModelProviderSelectLabels;
 	readonly effortLevels?: readonly ModelReasoningEffort[];
 	readonly effort?: ModelReasoningEffort;
+	readonly defaultEffort?: ModelReasoningEffort;
 	readonly onEffortChange?: (effort?: ModelReasoningEffort) => void;
 }
 
