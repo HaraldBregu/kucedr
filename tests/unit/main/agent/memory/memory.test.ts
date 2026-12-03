@@ -341,7 +341,8 @@ it('accepts a complete update that forgets a matching fact without storing the r
 	const h = setup();
 	h.setMarkdown('# Memory\n## Preferences\n- Prefers concise answers.\n## Profile\n- Lives in Rome.\n');
 	h.sessions[0].messages[0].text = 'Forget that I prefer concise answers.';
-	h.infer.mockResolvedValueOnce('# Memory\n## Profile\n- Lives in Rome.\n');
+	const concise = (await h.memory.list()).find((entry) => entry.fact === 'Prefers concise answers.')!;
+	h.infer.mockResolvedValueOnce(`{"add":[],"remove":["${concise.id}"]}`);
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Lives in Rome');
 	expect(h.markdown()).not.toContain('Prefers concise');
