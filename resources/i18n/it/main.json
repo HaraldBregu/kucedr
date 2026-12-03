@@ -1496,6 +1496,14 @@
 				"loadFailed": "Impossibile caricare questa impostazione.",
 				"saveFailed": "Impossibile modificare questa impostazione."
 			},
+			"keep": {
+				"title": "Conservato dai provider",
+				"description": "Ogni provider di modelli decide cosa conservare dopo aver risposto. Alcuni permettono a una richiesta di chiedere di conservare meno.",
+				"ask": "Chiedi ai provider di conservare meno",
+				"askDescription": "Dove un provider lo consente, le richieste chiedono servizi che non conservano i tuoi dati e non li usano per l'addestramento. I modelli senza un servizio di questo tipo smettono di rispondere.",
+				"loadFailed": "Impossibile caricare questa impostazione.",
+				"saveFailed": "Impossibile modificare questa impostazione."
+			},
 			"loadFailed": "Impossibile caricare la modalità privacy.",
 			"saveFailed": "Impossibile salvare la modalità privacy.",
 			"restartFailed": "Impossibile riavviare Kucedr."
