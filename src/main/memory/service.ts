@@ -380,18 +380,38 @@ export class Memory implements MemoryService {
 		await this.initialize();
 		signal.throwIfAborted();
 		const config = this.getConfig();
-		if (!config.providerId || !config.modelId) return;
-		this.dependencies.validate(config);
+		const explicit = Boolean(config.providerId && config.modelId);
+		if (explicit) this.dependencies.validate(config);
 		if (trigger === 'manual' && wasInitialized && !(await this.dependencies.exists())) {
 			await this.lock(async () => this.persist({ ...this.state, checkpoints: {} }));
 		}
-		const queues = (await this.dependencies.sources(sessionId)).map((source) => {
-			const processed = new Set(this.state.checkpoints[source.id]);
-			return {
-				source,
-				pending: source.messages.filter((message) => !processed.has(message.fingerprint)),
-			};
-		});
+		const sources = await this.dependencies.sources(sessionId);
+		const withheld = sources.filter((source) => this.withheld(source.route));
+		if (withheld.length)
+			await this.lock(async () =>
+				this.persist({
+					...this.state,
+					checkpoints: {
+						...this.state.checkpoints,
+						...Object.fromEntries(
+							withheld.map((source) => [
+								source.id,
+								source.messages.map((message) => message.fingerprint),
+							])
+						),
+					},
+				})
+			);
+		const queues = sources
+			.filter((source) => !withheld.includes(source) && (explicit || source.route))
+			.map((source) => {
+				const processed = new Set(this.state.checkpoints[source.id]);
+				return {
+					source,
+					config: explicit ? config : { ...config, ...source.route, modelOptions: {} },
+					pending: source.messages.filter((message) => !processed.has(message.fingerprint)),
+				};
+			});
 		this.pending = queues.reduce((total, { pending }) => total + pending.length, 0);
 		let batches = 0;
 		for (const { source, pending: unprocessed } of queues) {
