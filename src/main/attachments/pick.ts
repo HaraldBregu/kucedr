@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { seal } from '../vault/seal';
 import { pickedFiles } from './picked';
 import { pickedStore } from './store';
 
