@@ -90,10 +90,6 @@ const execInputSchema = z.object({
 		.describe(
 			'Run outside the filesystem sandbox after approval. This does not grant administrator or root privileges.'
 		),
-	host: z
-		.enum(['auto', 'sandbox'])
-		.optional()
-		.describe('Exec host/target (auto|sandbox).'),
 });
 
 async function runExec(
