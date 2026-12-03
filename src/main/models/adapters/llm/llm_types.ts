@@ -168,6 +168,7 @@ export interface LlmToolSpec {
 	description: string;
 	schema: LlmJsonSchema;
 	inputExamples?: readonly Record<string, unknown>[];
+	deferred?: boolean;
 }
 
 export interface LlmStreamRequest {
