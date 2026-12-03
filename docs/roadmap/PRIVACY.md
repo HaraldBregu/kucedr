@@ -74,6 +74,15 @@ app's window has no content policy, so what an app contacts is not listed. The `
 `modelUrl` and icon addresses (documentation and artwork, not data egress) are not listed. Only
 plugins that are enabled and load without error are shown.
 
+Since 2026-12-03 (not run in the app) the same list carries Kucedr's own connections: update
+checks, the memory and scheduled-task models, model lists, the plugin catalogue and its archives,
+the account service, link previews and click-to-load images, pages the assistant fetches, browsing
+and DuckDuckGo, Codex, Google Drive, map tiles, and each sealed case's screening, scanning and
+timestamp hosts. A row whose connection depends on a setting appears only while that setting allows
+it; the others are always shown. The page reads what it needs through window APIs that already
+existed, so main and preload did not change. `tests/unit/main/privacy/connections.test.ts` keeps a
+table from source paths to rows and fails when a file that makes an outbound call has no row.
+
 The combined export now includes the `settings/` tree (app configuration, scheduled tasks,
 workspaces, permissions) and the `providers/` tree (provider credential state; keys are sealed on
 disk, never plaintext) under matching prefixes. The stored vault key (`settings/vault.json`) is
