@@ -156,6 +156,7 @@ jobs:
             dist/*.tar.gz
             dist/latest*.yml
             dist/*.blockmap
+            dist/network-*.json
           if-no-files-found: error
 
   release:
