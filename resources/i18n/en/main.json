@@ -1435,7 +1435,7 @@
 				"hello": "Unlock with Windows Hello",
 				"helloDescription": "Use your PIN, fingerprint or face instead of the passphrase.",
 				"idle": "Lock after",
-				"idleDescription": "Lock when the computer has been idle for this long. Kucedr also locks when the screen locks or the computer sleeps.",
+				"idleDescription": "Lock when Kucedr has not been used for this long. Kucedr also locks when the screen locks or the computer sleeps.",
 				"never": "Never",
 				"minutes_one": "{{count}} minute",
 				"minutes_other": "{{count}} minutes",
@@ -2987,6 +2987,7 @@
 			"label": "Sent in a tool call",
 			"description": "These values are hidden from the model and were put back into tool calls that send data out:"
 		},
+		"retrying": "Retrying ({{attempt}} of {{attempts}})…",
 		"toolSelection": {
 			"selecting": "Selecting tools…",
 			"selected": "Selected: {{tools}}"
@@ -3723,7 +3724,9 @@
 		"hello": "Use Windows Hello",
 		"failed": "Could not unlock Kucedr.",
 		"touchIdReason": "unlock your chats",
-		"passwordsReason": "use your saved passwords"
+		"passwordsReason": "use your saved passwords",
+		"forgot": "Forgot passphrase?",
+		"resetReason": "reset the Kucedr app lock"
 	},
 	"slash": {
 		"skills": "Skills",
