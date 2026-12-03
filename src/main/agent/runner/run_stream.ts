@@ -554,7 +554,8 @@ async function* loop(
 				knowledge ? knowledgeCard() : ''
 			)
 		);
-		let attemptCompaction = session.category === 'main' && input.task === 'chat' && !restricted;
+		const compactable = session.category === 'main' && input.task === 'chat' && !restricted;
+		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
 			const history = projectHistory(session.messages).filter(
 				(message) =>
