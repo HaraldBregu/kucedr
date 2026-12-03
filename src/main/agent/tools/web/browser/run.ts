@@ -154,7 +154,11 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'focus': {
 			const tab = await current();
-			return JSON.stringify({ targetId: tab.id, url: tab.view.webContents.getURL() });
+			return JSON.stringify({
+				targetId: tab.id,
+				url: tab.view.webContents.getURL(),
+				...(tab.route === 'direct' ? {} : { route: tab.route }),
+			});
 		}
 		case 'close': {
 			const tab = params.targetId
