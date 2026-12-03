@@ -176,6 +176,7 @@ export function Model({
 				nameOnly={compact}
 				effortLevels={effortLevels}
 				effort={selectedEffort}
+				defaultEffort={defaultEffort}
 				onEffortChange={(nextEffort) => {
 					try {
 						saveEffort(providerId, modelId, nextEffort);
