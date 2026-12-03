@@ -114,6 +114,7 @@ export function applyAgentResponseEventToTools(
 				durationMs: event.durationMs,
 				errorText,
 				status: event.status,
+				sent: event.sent,
 			});
 		}
 		default:
