@@ -116,7 +116,7 @@ try {
 		await new Promise((resolve) => setTimeout(resolve, 10_000));
 
 		controlAt = Date.now();
-		await app.evaluate(({ net }, url) => net.fetch(url).then((response) => response.status), `http://127.0.0.1:${PORT}/v1/models`);
+		await app.evaluate(({ net }, url) => net.fetch(url).then((response) => response.status), CONTROL);
 	} finally {
 		await app.close();
 	}
