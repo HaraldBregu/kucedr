@@ -317,6 +317,7 @@ export function llmBuildMessages(
 				} else if (b.type === 'provider_item' && b.provider === 'anthropic') {
 					blocks.push(b.item as Anthropic.Messages.ContentBlockParam);
 				} else if (b.type === 'tool_use') {
+					toolNames.set(b.toolUseId, b.toolName);
 					blocks.push({
 						type: 'tool_use',
 						id: b.toolUseId,
