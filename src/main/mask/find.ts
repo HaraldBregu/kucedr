@@ -37,10 +37,10 @@ const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) =>
 	['TAX_ID', /\b(?:P\.? ?IVA|Partita IVA|VAT)\b[^\d\n]{0,20}?(\d{11})\b/gi, vat],
 	[
 		'PHONE',
-		/(?<![\w.,+/-]|\d[ .-])(?:3[1-9]\d|0[1-9]\d{0,2})[ ./-]?\d{3,8}(?:[ .-]\d{2,4}){0,2}(?![\w-]|[.,]\d)/g,
+		/(?<![\w-]|\d\.|\b\d{1,2}\/|\+\d{0,3}[ .-]?)(?:0039[ .-]?)?(?:3[1-9]\d|0[1-9]\d{0,2}|\(0[1-9]\d{0,2}\))[ ./-]?\d{3,8}(?:[ .-]\d{2,4}){0,2}(?![\w-]|\.\d)/g,
 		(value) => {
-			const digits = value.replace(/\D/g, '').length;
-			return value.startsWith('3') ? digits === 10 : digits >= 8 && digits <= 11;
+			const digits = value.replace(/\D/g, '').replace(/^0039/, '');
+			return digits.startsWith('3') ? digits.length === 10 : digits.length >= 8 && digits.length <= 11;
 		},
 	],
 ];
