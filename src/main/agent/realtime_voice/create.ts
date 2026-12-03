@@ -15,6 +15,7 @@ import { getModelId, getOptions, getProviderId } from '../../models/selection';
 import { voice } from '../../mask/voice';
 import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
+import { chatRoute } from '../chat_route';
 import { RealtimeVoiceManager } from './manager';
 
 export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): RealtimeVoiceManager {
