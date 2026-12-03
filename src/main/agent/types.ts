@@ -114,6 +114,7 @@ export interface Message {
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';
+	truncated?: boolean;
 }
 
 import type {
