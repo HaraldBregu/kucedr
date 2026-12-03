@@ -588,6 +588,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (!cancelled && sessionId !== DEFAULT_CHAT_SESSION_ID) setHistoryError(true);
 			})
 			.finally(() => {
+				if (applyLive === collect) offResponse();
+				pending.length = 0;
 				if (!cancelled) setHistoryLoading(false);
 			});
 
