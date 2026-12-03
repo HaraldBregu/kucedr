@@ -48,7 +48,7 @@ export function snapshotSource(sessionId: string, markdown: string): SourceSessi
 		legacy
 			? stripped !== `# Session ${sessionId}\n\n<!-- kucedr-memory-session:v1 -->`
 			: !new RegExp(
-					`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$`
+					`^# Session ${sessionId}\\n\\n\\*\\*Date:\\*\\* \\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z(?:\\n\\*\\*Model:\\*\\* \\S+ [^\\n]+)?$`
 				).test(stripped)
 	)
 		throw new Error('A memory session file could not be read; memory processing will retry.');
