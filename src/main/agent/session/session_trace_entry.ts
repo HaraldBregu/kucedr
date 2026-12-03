@@ -129,6 +129,8 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				: undefined;
 		return {
 			type: event.type,
+			...(typeof event.purpose === 'string' ? { purpose: event.purpose } : {}),
+			...(typeof event.providerId === 'string' ? { providerId: event.providerId } : {}),
 			...(typeof event.model === 'string' ? { model: event.model } : {}),
 			...(typeof event.effort === 'string' ? { effort: event.effort } : {}),
 			...(typeof event.stopReason === 'string' ? { stopReason: event.stopReason } : {}),
