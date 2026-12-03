@@ -2,7 +2,7 @@ import { resolveContextWindow } from '../../models/context';
 import { getResolvedProvider } from '../../settings_store';
 import { getCompactModel, getModelId, getModelOptions, getProviderId } from '../agent_store';
 import { runModelTurn } from '../runner/run_model_turn';
-import type { Message, RuntimeInput } from '../types';
+import type { Message, RuntimeEvent, RuntimeInput } from '../types';
 import type { KeyedLimiter } from '../limiter';
 import { transcriptLine } from './transcript';
 import { splitChunks } from './chunks';
