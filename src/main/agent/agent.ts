@@ -646,7 +646,7 @@ export class Agent {
 				);
 				if (updated && !isAnonymous(config.workspace.sessions, resolvedSessionId))
 					await memory
-						?.capture(resolvedSessionId, loadMessages(config, resolvedSessionId))
+						?.capture(resolvedSessionId, loadMessages(config, resolvedSessionId), chatRoute())
 						.catch(() => undefined);
 				return updated;
 			},
