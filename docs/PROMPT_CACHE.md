@@ -205,6 +205,8 @@ Only after steps 1–3, and only if traces show chats reaching the limit.
 - The Tools section has no Loaded or Not-loaded markers and lists the eligible tools in a fixed order.
 - Synthesis turns keep the tools. A tool call there is skipped with one re-prompt, and that retry turn sends no tools, as before, so it cannot loop or fail on tool calls.
 - A skill's `allowed-tools` is enforced in the runner (`skillBlocked` with `selectSkillTools`) instead of removing tools from the request.
+- `subagent` is loaded from the start in main chats since 2026-12-03 (2.16), so the first delegation needs no `tool_search` turn.
+- Deferred tools (2.16, 2026-12-03, not run against the API): on a model whose manifest has `cache.deferTools: true` and the `messages` protocol, each call sends every eligible tool, with `defer_loading: true` on those outside the run's starting set (`runner/run_request_tools.ts`). A tool loaded by `tool_search` stays deferred, and its `tool_search` result carries a `tool_reference` block for it (`models/adapters/llm/references.ts`), so the tools array is the same before and after a load and in the next run. An active tool whose `tool_search` result was compacted away is sent normally. A `tool_search` for the exact id of a loaded tool returns it again. Deferred schemas are left out of the token estimate. No manifest sets the flag yet, and OpenAI, DeepSeek and xAI have no route.
 
 **Step 4, manifest cache data** (`src/shared/model_types.ts`)
 - **New metadata fields:** `cache` (`readTokens`, `writeTokens`, `requestDefaults`, `sessionKey`, `breakpoints`), plus the flags `clampEffort`, `dsml`, `reasoningContent` and `families`.
