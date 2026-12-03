@@ -504,6 +504,7 @@ export function AssistantMessage({
 						)}
 					{insights}
 					{!isRunning && <Hidden text={messageText} />}
+					{!isRunning && <Sent tools={message.tools} />}
 					</MessageActions>
 				</>
 			)}
