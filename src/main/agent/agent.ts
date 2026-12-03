@@ -126,6 +126,7 @@ export class Agent {
 	private readonly subagentLimiter = new KeyedLimiter(3);
 	// ponytail: kept in memory per chat, so undo history is lost on restart; persist it if that matters
 	private readonly histories = new Map<string, import('./history/types').FileHistory>();
+	private readonly compactionFailed = new Set<string>();
 	private isStarted = false;
 	onRun?: (signal: RunSignal) => void;
 	onActivity?: () => void;
