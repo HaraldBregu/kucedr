@@ -831,7 +831,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						throw new Error('This file was not picked for the prompt.');
 					const stats = await fs.stat(filePath);
 					if (!stats.isFile()) throw new Error('Prompt attachment must be a file.');
-					return new Uint8Array(await fs.readFile(filePath));
+					const data = await fs.readFile(filePath);
+					return new Uint8Array(staged(filePath) ? unseal(data) : data);
 				},
 				AgentChannels.readPromptFile
 			)
@@ -841,12 +842,25 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.savePromptFile,
 			wrapAgentHandler(
 				mainAccess,
-				(name: unknown, data: unknown): Promise<string> => {
-					if (typeof name !== 'string' || !(data instanceof Uint8Array))
+				(name: unknown, data: unknown, sessionId: unknown): Promise<string> => {
+					if (typeof name !== 'string' || !(data instanceof Uint8Array) || typeof sessionId !== 'string')
 						throw new Error('Invalid prompt file.');
-					return saveAttachment(name, data);
+					return saveAttachment(name, data, sessionId);
 				},
 				AgentChannels.savePromptFile
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.dropPromptFile,
+			wrapAgentHandler(
+				mainAccess,
+				(filePath: unknown): Promise<void> => {
+					if (typeof filePath !== 'string' || !path.isAbsolute(filePath))
+						throw new Error('Invalid prompt file path.');
+					return dropAttachment(filePath);
+				},
+				AgentChannels.dropPromptFile
 			)
 		);
 
