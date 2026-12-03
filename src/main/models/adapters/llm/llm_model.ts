@@ -51,6 +51,8 @@ import {
 	llmToTranscriptEntry,
 } from './llm_shared';
 
+const FIRST_TOKEN_TIMEOUT_MS = 20_000;
+
 type LlmModelFactory = (provider: LlmProviderSpec) => LlmAdapter;
 
 interface LlmClientFactoryInput {
