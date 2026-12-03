@@ -22,13 +22,18 @@ export const applyPatchTool = tool({
 	inputSchema: z.object({
 		input: z.string().min(1).describe('Patch content using the *** Begin Patch/End Patch format.'),
 	}),
-	access: ({ input }) => ({
-		write: parsePatch(input).flatMap((hunk) =>
-			[hunk.path, ...(hunk.kind === 'update' && hunk.movePath ? [hunk.movePath] : [])].map(
-				(target) => resolveUserPath(target, currentWorkspace().files)
-			)
-		),
-	}),
+	access: ({ input }) => {
+		const hunks = parsePatch(input);
+		const resolve = (target: string): string => resolveUserPath(target, currentWorkspace().files);
+		return {
+			read: hunks.flatMap((hunk) =>
+				hunk.kind === 'update' && hunk.movePath ? [resolve(hunk.path)] : []
+			),
+			write: hunks.flatMap((hunk) =>
+				[hunk.path, ...(hunk.kind === 'update' && hunk.movePath ? [hunk.movePath] : [])].map(resolve)
+			),
+		};
+	},
 	execute: async ({ input }, signal) => {
 		const hunks = parsePatch(input);
 		const added: string[] = [];
