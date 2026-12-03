@@ -5,7 +5,7 @@ import type { MemoryDependencies, MemoryState, SourceSession } from '../../../..
 function setup(initialized = true) {
  let state: MemoryState = {
   config: { enabled: true, providerId: 'provider', modelId: 'model', modelOptions: {}, memoryType: 'both' },
-  initialized, modelInitialized: true, checkpoints: {}, suppressed: [], lastSuccess: null,
+  initialized, checkpoints: {}, suppressed: [], lastSuccess: null,
  };
  let markdown = '# Memory\n\nManual notes remain here.\n';
  const sessions: SourceSession[] = [{ id: 'chat', messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
