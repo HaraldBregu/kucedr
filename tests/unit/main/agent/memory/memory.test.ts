@@ -212,6 +212,7 @@ it('automatically generates memory from only the changed session snapshot', asyn
 	await h.memory.start();
 	h.sessions.push({
 		id: 'other',
+		route: h.sessions[0].route,
 		messages: [{ fingerprint: 'other-old', role: 'user', text: 'I use Python.' }],
 	});
 	await h.memory.refresh();
