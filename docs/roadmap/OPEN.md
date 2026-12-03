@@ -42,7 +42,7 @@ and a cache key derived on the machine (2.18).
 | 2.12 | [One effort per chat](PERFORMANCE.md): the model button and the effort slider in the built app, and the time to first token on follow-ups before and after, which needs 2.11 (built 2026-12-03, not run in the app) | Performance | S |
 | 2.13 | [Failures show within 30 s](PERFORMANCE.md): its check in the built app, with a provider that has a key pointed at a mock server that stops answering, and the "Retrying" note in a real chat (built 2026-12-03, checked by script, not run in the app) | Performance | S |
 | 15.6 | [Local models with a usable context](LOCAL.md), first part: its check against a real Ollama in the built app, with a model loaded at 4K and at 32K and with a model that is not loaded yet (built 2026-12-03, the lookup checked by script against a mock server, not run in the app) | Performance | S |
-| 2.17 | [Chat list and opening without full loads](PERFORMANCE.md) | Performance | S |
+| 2.17 | [Chat list and opening without full loads](PERFORMANCE.md): the sidebar in the built app (a new chat, a rename made in Settings, a deletion, a chat with large attachments opened), the list benchmark of 2.7, and the watcher on Windows and Linux (built 2026-12-03, checked by script, not run in the app) | Performance | S |
 | 2.21 | [Honest output limits](PERFORMANCE.md) | Performance | S |
 
 **Step 2: the release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor
