@@ -59,6 +59,7 @@ export interface AgentMessage {
 	readonly state: AgentRunState;
 	readonly tools: readonly AgentToolPart[];
 	readonly budgetWarning?: { readonly unit: 'turns' | 'tokens'; readonly used: number; readonly limit: number };
+	readonly retry?: { readonly attempt: number; readonly attempts: number };
 	readonly pendingPermission?: PendingToolPermission;
 	readonly pendingUserInput?: PendingUserInput;
 	readonly errorText?: string;
