@@ -391,21 +391,7 @@ export class Memory implements MemoryService {
 		}
 		const sources = await this.dependencies.sources(sessionId);
 		const withheld = sources.filter((source) => this.withheld(source.route));
-		if (withheld.length)
-			await this.lock(async () =>
-				this.persist({
-					...this.state,
-					checkpoints: {
-						...this.state.checkpoints,
-						...Object.fromEntries(
-							withheld.map((source) => [
-								source.id,
-								source.messages.map((message) => message.fingerprint),
-							])
-						),
-					},
-				})
-			);
+		if (withheld.length) await this.lock(async () => this.withhold(withheld));
 		const queues = sources
 			.filter((source) => !withheld.includes(source) && (explicit || source.route))
 			.map((source) => {
