@@ -137,6 +137,84 @@ export function Destinations(): React.JSX.Element {
 						description: t('settings.privacy.destinations.updatesDescription'),
 					});
 				}
+				if (memory.enabled && memory.providerId) {
+					next.push({
+						title: t('settings.privacy.destinations.memory'),
+						name: modelProviders.find((provider) => provider.id === memory.providerId)?.name ?? memory.providerId,
+						description: t('settings.privacy.destinations.memoryDescription'),
+					});
+				}
+				if (taskModel) {
+					next.push({
+						title: t('settings.privacy.destinations.tasks'),
+						name: modelProviders.find((provider) => provider.id === taskModel.providerId)?.name ?? taskModel.providerId,
+						description: t('settings.privacy.destinations.tasksDescription'),
+					});
+				}
+				next.push({
+					title: t('settings.privacy.destinations.modelLists'),
+					name: t('settings.privacy.destinations.modelListsName'),
+					description: t('settings.privacy.destinations.modelListsDescription'),
+				});
+				next.push({
+					title: t('settings.privacy.destinations.catalogue'),
+					name: 'kucedr.github.io, github.com',
+					description: t('settings.privacy.destinations.catalogueDescription'),
+				});
+				if (account.status !== 'unconfigured') {
+					next.push({
+						title: t('settings.privacy.destinations.account'),
+						name: 'Supabase',
+						description: t('settings.privacy.destinations.accountDescription'),
+					});
+				}
+				next.push({
+					title: t('settings.privacy.destinations.previews'),
+					name: t('settings.privacy.destinations.siteName'),
+					description: t('settings.privacy.destinations.previewsDescription'),
+				});
+				next.push({
+					title: t('settings.privacy.destinations.pages'),
+					name: t('settings.privacy.destinations.siteName'),
+					description: t('settings.privacy.destinations.pagesDescription'),
+				});
+				next.push({
+					title: t('settings.privacy.destinations.browsing'),
+					name: t('settings.privacy.destinations.browsingName'),
+					description: t('settings.privacy.destinations.browsingDescription'),
+				});
+				if (harnesses.some((harness) => harness.id === 'codex')) {
+					next.push({
+						title: t('settings.privacy.destinations.coding'),
+						name: 'chatgpt.com, auth.openai.com',
+						description: t('settings.privacy.destinations.codingDescription'),
+					});
+				}
+				if (drive) {
+					next.push({
+						title: t('settings.privacy.destinations.drive'),
+						name: 'www.googleapis.com, oauth2.googleapis.com',
+						description: t('settings.privacy.destinations.driveDescription'),
+					});
+				}
+				next.push({
+					title: t('settings.privacy.destinations.maps'),
+					name: 'tile.openstreetmap.org',
+					description: t('settings.privacy.destinations.mapsDescription'),
+				});
+				for (const entry of cases) {
+					const caseHosts: string[] = [entry.services?.screening, entry.services?.scanning].flatMap((service) =>
+						service ? [CASE_HOSTS[service]] : []
+					);
+					if (entry.stamp) caseHosts.push(URL.canParse(entry.stamp) ? new URL(entry.stamp).host : entry.stamp);
+					if (caseHosts.length) {
+						next.push({
+							title: t('settings.privacy.destinations.caseServices', { name: entry.name }),
+							name: caseHosts.join(', '),
+							description: t('settings.privacy.destinations.caseServicesDescription'),
+						});
+					}
+				}
 				for (const plugin of traffic) {
 					next.push({
 						title: plugin.pluginName,
