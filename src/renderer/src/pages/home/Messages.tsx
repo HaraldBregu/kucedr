@@ -6,7 +6,7 @@ import { useConfirmation } from '@/components/ui/confirmation';
 import type { HomeChatMessage } from './context/state';
 import { AssistantMessage } from './components/AssistantMessage';
 import { markdownComponents } from './components/markdown';
-import { UserMessage } from './components/UserMessage';
+import { Turn } from './components/Turn';
 
 export const Messages = memo(function Messages({
 	sessionId,
