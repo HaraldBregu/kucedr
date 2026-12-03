@@ -179,6 +179,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	readonly modes?: readonly AgentModeInfo[];
 	readonly canAct?: boolean;
 	readonly onAction?: (prompt: string) => void;
+	readonly onContinue?: (prompt: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { speak, isSpeaking, errorMessage: speakErrorMessage, clearError } = useReadMessageAloud();
