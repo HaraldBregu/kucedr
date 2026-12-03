@@ -12,6 +12,7 @@
 	"icon": "ollama-light.svg",
 	"iconDark": "ollama-dark.svg",
 	"authentication": "none",
+	"retention": "Requests go to the Ollama server on this machine. For its cloud models, Ollama says prompt and response data is never logged or trained on.",
 	"settings": {
 		"inputSchema": {
 			"type": "object",
