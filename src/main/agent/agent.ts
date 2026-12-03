@@ -836,17 +836,16 @@ function runtimeEventToAgentEvents(
 		];
 	}
 	if (event.type === 'model_tool_call_args_delta') {
-		const pending = streamingToolArgs.get(event.id);
-		if (!pending) return [];
-		pending.argsText += event.jsonDelta;
+		const name = streamingToolArgs.get(event.id);
+		if (name === undefined) return [];
 		return [
 			{
 				type: 'tool_call_args_delta',
 				iteration: 0,
 				toolCallId: event.id,
-				toolName: pending.name,
+				toolName: name,
 				jsonDelta: event.jsonDelta,
-				argsText: pending.argsText,
+				argsText: '',
 				agentId,
 				runId,
 			},
