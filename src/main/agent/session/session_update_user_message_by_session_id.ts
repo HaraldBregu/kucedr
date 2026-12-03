@@ -40,6 +40,7 @@ export function updateUserMessageBySessionId(
 				followUp: undefined,
 			});
 			writeMessagesFile(filePath, backupPath, `${JSON.stringify(messages, null, '\t')}\n`);
+			storeTitle(root, sessionId, messages);
 			return true;
 		}
 	}
