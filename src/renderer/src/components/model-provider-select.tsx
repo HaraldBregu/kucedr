@@ -302,7 +302,7 @@ export function ModelProviderSelect({
 				{compactPopover && onEffortChange && (
 					<div className="shrink-0 border-t px-3 py-3">
 						<div className="mb-2 text-center text-xs font-medium capitalize text-foreground">
-							{effortLevels.length ? (effort ?? 'Automatic') : 'Effort unavailable for this model'}
+							{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
 						</div>
 						<div className="relative flex h-8 items-center rounded-full bg-muted px-3">
 							<div
