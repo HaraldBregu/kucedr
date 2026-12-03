@@ -1,16 +1,91 @@
-// Performance check (roadmap 2.7): bundle size, start time and streaming smoothness of a built app.
+// Performance check (roadmap 2.7): bundle size, start time, and the time to open a seeded long chat,
+// streaming smoothness in it and memory use, of a built app.
 // Usage: npm run build && npm run perf [-- <app folder>]
 import { _electron as electron } from '@playwright/test';
 import { createServer } from 'node:http';
-import { mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 const appDir = path.resolve(process.argv[2] ?? '.');
 const RUNS = 3;
 const CHUNKS = 600;
-const HISTORY_TURNS = 20;
+const TURNS = 100;
+const SESSION = '11111111-1111-4111-8111-111111111111';
+const TITLE = 'Performance long chat';
 const END = 'Performance check complete.';
+
+const history = Array.from({ length: TURNS }, (_, index) => {
+	const turn = index + 1;
+	const runId = `seed-${turn}`;
+	const createdAtMs = Date.UTC(2026, 0, 1) + turn * 60_000;
+	const results = Array.from({ length: 5 }, (_, source) => ({
+		title: `Topic ${turn}, source ${source + 1}`,
+		url: `https://example.com/topic-${turn}/source-${source + 1}`,
+		description: `Source ${source + 1} describes one part of topic ${turn}. `.repeat(4).trim(),
+	}));
+	const page = JSON.stringify({
+		url: results[0].url,
+		finalUrl: results[0].url,
+		status: 200,
+		contentType: 'text/html',
+		truncated: false,
+		text: Array.from(
+			{ length: 8 },
+			(_, section) =>
+				`Section ${section + 1} of the page on topic ${turn}. ` +
+				'It covers the background, the method and the result in plain sentences. '.repeat(3).trim()
+		).join('\n\n'),
+	});
+	return [
+		{ role: 'user', content: `Question ${turn}: what do the sources say about topic ${turn}?`, createdAtMs },
+		{
+			role: 'assistant',
+			runId,
+			content: [{ type: 'text', text: '' }],
+			createdAtMs,
+			toolCalls: [
+				{
+					id: `search-${turn}`,
+					name: 'search_web',
+					args: { query: `topic ${turn}` },
+					result: {
+						content: `<untrusted_content source="search_web">\n${JSON.stringify({ query: `topic ${turn}`, results })}\n</untrusted_content>`,
+						isError: false,
+					},
+					durationMs: 400,
+				},
+				{
+					id: `fetch-${turn}`,
+					name: 'fetch_web_page',
+					args: { url: results[0].url },
+					result: {
+						content: `<untrusted_content source="fetch_web_page">\n${page}\n</untrusted_content>`,
+						isError: false,
+					},
+					durationMs: 900,
+				},
+			],
+		},
+		{
+			role: 'assistant',
+			runId,
+			content: [
+				{
+					type: 'text',
+					text: [
+						`## Topic ${turn}`,
+						`The sources agree on the main points of topic ${turn}, and they differ only in the details they give. `.repeat(4).trim(),
+						results.slice(0, 3).map((result) => `- [${result.title}](${result.url})`).join('\n'),
+						...(turn % 5 === 0 ? [`\`\`\`js\nconst topic = ${turn};\nconsole.log(topic);\n\`\`\``] : []),
+						`End of seeded reply ${turn}.`,
+					].join('\n\n'),
+				},
+			],
+			createdAtMs,
+		},
+	];
+}).flat();
 
 const bundle = {};
 for (const part of ['main', 'preload', 'renderer']) {
