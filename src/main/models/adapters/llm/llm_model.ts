@@ -588,7 +588,10 @@ export class LlmModel implements LlmAdapter {
 					system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
 					max_tokens: req.maxTokens,
 					tools: tools.length > 0 ? tools : undefined,
-					messages: llmBuildMessages(req.messages),
+					messages: llmBuildMessages(
+						req.messages,
+						new Set(req.tools.filter((t) => t.deferred).map((t) => t.name))
+					),
 				},
 				options
 			);
