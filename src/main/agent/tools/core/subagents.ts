@@ -85,6 +85,7 @@ export async function runChild(
 	});
 	try {
 		for await (const event of events) {
+			if (event.type === 'model_call_start' || event.type === 'model_call_end') trace?.(event);
 			if (event.type === 'assistant_message') text = event.content;
 			if (event.type === 'run_error') error = event.message;
 			if (event.type === 'run_finished') result = event.result;
