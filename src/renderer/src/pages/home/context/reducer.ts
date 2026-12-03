@@ -340,6 +340,7 @@ function applyResponseEvent(
 				runId: messageRunId,
 				state: 'answering',
 				toolSelection: undefined,
+				retry: undefined,
 				content: message.content + event.delta,
 				streamedChars: (message.streamedChars ?? 0) + event.delta.length,
 				startedAtMs: message.startedAtMs ?? receivedAtMs,
