@@ -722,6 +722,8 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.setSites, wrapTrustedHandler(setSites, AppChannels.setSites));
 		ipcMain.handle(AppChannels.getMask, wrapTrustedHandler(getMask, AppChannels.getMask));
 		ipcMain.handle(AppChannels.setMask, wrapTrustedHandler(setMask, AppChannels.setMask));
+		ipcMain.handle(AppChannels.getKeepLess, wrapTrustedHandler(getKeepLess, AppChannels.getKeepLess));
+		ipcMain.handle(AppChannels.setKeepLess, wrapTrustedHandler(setKeepLess, AppChannels.setKeepLess));
 		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));
 		ipcMain.handle(
