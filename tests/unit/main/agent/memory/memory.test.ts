@@ -392,7 +392,7 @@ it('preserves memory and pending checkpoints when generation is cancelled', asyn
 
 it('rejects private output and assistant-only sources', async () => {
  const h = setup();
- h.infer.mockResolvedValueOnce('# Memory\n- Medical record: private.\n');
+ h.infer.mockResolvedValueOnce('{"add":[{"section":"Facts","text":"Medical record: private."}],"remove":[]}');
  await h.memory.refresh();
  expect(h.infer).toHaveBeenCalledTimes(1);
  expect(h.markdown()).not.toContain('Medical record');
