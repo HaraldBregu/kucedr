@@ -5,6 +5,11 @@ import { buttonVariants } from '@/components/ui/button';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 
 const MEDIA = ['text', 'image', 'sound', 'video', 'transcribe', 'voice', 'realtimeVoice'] as const;
+const CASE_HOSTS = {
+	opensanctions: 'api.opensanctions.org',
+	urlscan: 'urlscan.io',
+	virustotal: 'www.virustotal.com',
+} as const;
 
 interface Destination {
 	title: string;
