@@ -441,7 +441,7 @@ it('summarizes a new assistant reply using preceding user context without re-ext
  const h = setup();
  await h.memory.refresh();
  h.sessions[0].messages.push({ fingerprint: 'answer', role: 'assistant', text: 'We agreed to keep future answers concise and focused.' });
- h.infer.mockResolvedValueOnce('# Memory\n- Discussed keeping answers concise and focused.\n');
+ h.infer.mockResolvedValueOnce('{"add":[{"section":"Summaries","text":"Discussed keeping answers concise and focused."}],"remove":[]}');
  await h.memory.refresh();
  expect(h.infer).toHaveBeenCalledTimes(2);
  const prompt = h.infer.mock.calls[1][2] as string;
