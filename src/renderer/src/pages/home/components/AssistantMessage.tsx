@@ -469,7 +469,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 								aria-label={t('chat.regenerate.label')}
 								title={t('chat.regenerate.label')}
 								disabled={!canRegenerate}
-								onClick={onRegenerate}
+								onClick={() => onRegenerate(message.id)}
 							>
 								<RefreshCw className="size-3.5" />
 							</Button>
@@ -531,7 +531,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 					size="sm"
 					className="mt-1 self-start"
 					disabled={!canRegenerate}
-					onClick={onRegenerate}
+					onClick={() => onRegenerate(message.id)}
 				>
 					<RefreshCw />
 					{t('chat.regenerate.retry')}
