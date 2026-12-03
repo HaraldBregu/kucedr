@@ -9,7 +9,8 @@ export function addAssistantMessage(
 	toolCalls: ToolCall[],
 	providerItems: MessageContentBlock[] = [],
 	usage?: SessionUsage,
-	runId?: string
+	runId?: string,
+	truncated = false
 ): void {
 	if (state.lease && !state.lease.active) return;
 	if (!hasAssistantPayload(content, toolCalls)) return;
