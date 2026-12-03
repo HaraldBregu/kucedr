@@ -21,7 +21,7 @@ import Store from 'electron-store';
 import { createMemory } from '../../../../../src/main/memory';
 import { getChatbotModel } from '../../../../../src/main/agent/agent_store';
 import { LlmModel } from '../../../../../src/main/models/adapters/llm';
-import { getProvider } from '../../../../../src/main/settings_store';
+import { getResolvedProvider } from '../../../../../src/main/settings_store';
 import { scanSources } from '../../../../../src/main/memory/sources';
 import type { MemoryState } from '../../../../../src/main/memory/types';
 import { atomicWrite } from '../../../../../src/main/shared/atomic_write';
