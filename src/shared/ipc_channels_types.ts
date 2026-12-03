@@ -724,6 +724,8 @@ export interface AppInvokeChannelMap {
 		args: [settings: import('./mask').MaskSettings];
 		result: import('./mask').MaskSettings;
 	};
+	[AppChannels.getKeepLess]: { args: []; result: boolean };
+	[AppChannels.setKeepLess]: { args: [enabled: boolean]; result: boolean };
 	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];
