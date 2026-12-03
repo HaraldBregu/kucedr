@@ -19,7 +19,7 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 		}];
 	}), [messages]);
 	const first = turns[0]?.id;
-	const count = turns.length;
+	const ids = turns.map((turn) => turn.id).join();
 	useEffect(() => {
 		const viewport = scrollRef.current;
 		if (!viewport) return;
