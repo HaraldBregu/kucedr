@@ -81,14 +81,32 @@ export class Memory implements MemoryService {
 		if (!this.state.config.includeInPrompt) return '';
 		return recall(await this.read(), query);
 	}
-	async capture(sessionId: string, messages: readonly MemoryMessage[]): Promise<void> {
+	async capture(
+		sessionId: string,
+		messages: readonly MemoryMessage[],
+		route?: MemoryRoute
+	): Promise<void> {
 		const id = sessionId.toLowerCase();
-		const markdown = snapshotMarkdown(id, messages);
-		await this.lock(() => this.dependencies.writeSession(id, markdown));
-		this.enqueueSession(id);
+		const markdown = snapshotMarkdown(id, messages, new Date(), route);
+		const withheld = await this.lock(async () => {
+			await this.dependencies.writeSession(id, markdown);
+			if (!this.withheld(route)) return false;
+			const [source] = await this.dependencies.sources(id);
+			this.persist({
+				...this.state,
+				checkpoints: {
+					...this.state.checkpoints,
+					[id]: source?.messages.map((message) => message.fingerprint) ?? [],
+				},
+			});
+			return true;
+		});
+		if (!withheld) this.schedule(id);
 	}
 	async remove(sessionId: string): Promise<void> {
 		const id = sessionId.toLowerCase();
+		clearTimeout(this.timers.get(id));
+		this.timers.delete(id);
 		await this.lock(async () => {
 			await this.dependencies.removeSession(id);
 			const { [id]: _removed, ...checkpoints } = this.state.checkpoints;
