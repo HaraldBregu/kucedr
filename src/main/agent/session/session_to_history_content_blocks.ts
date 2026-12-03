@@ -21,7 +21,9 @@ export function toHistoryContentBlocks(message: Message): AgentHistoryContentBlo
 								? block.bytes
 								: typeof block.base64 === 'string'
 									? Buffer.from(block.base64, 'base64').length
-									: 0;
+									: isRecord(block.attachment) && typeof block.attachment.bytes === 'number'
+										? block.attachment.bytes
+										: 0;
 						return {
 							type: 'attachment',
 							kind:
