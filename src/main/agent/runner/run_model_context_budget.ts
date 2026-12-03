@@ -45,34 +45,36 @@ function contextBytes(value: unknown): number {
 export function fitModelContext(input: ModelContextBudgetInput): ModelContextBudgetResult {
 	let maxInputTokens = Math.max(256, Math.floor(input.maxInputTokens));
 	const maxTurnInputTokens = Math.max(maxInputTokens, Math.floor(input.maxTurnInputTokens ?? 0));
-	const toolView = input.tools.map((tool) => ({
-		name: tool.id,
-		description: tool.description,
-		schema: tool.schema,
-	}));
+	const toolView = input.tools
+		.filter((tool) => !tool.deferred)
+		.map((tool) => ({
+			name: tool.id,
+			description: tool.description,
+			schema: tool.schema,
+		}));
 	const combinedSystemPrompt = [input.systemPrompt, input.protectedSystemPrompt]
 		.filter(Boolean)
 		.join('\n\n');
 	const contextMessages = input.contextMessages ?? [];
-	const requiredContextMessages = input.requiredContextMessages ?? [];
 	const fullTokens =
 		Math.ceil(
 			contextBytes({
 				systemPrompt: combinedSystemPrompt,
-				messages: [...requiredContextMessages, ...contextMessages, ...input.messages],
+				messages: [...contextMessages, ...input.messages],
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
 	if (fullTokens <= maxInputTokens) {
 		return {
 			systemPrompt: combinedSystemPrompt || undefined,
-			messages: [...requiredContextMessages, ...contextMessages, ...input.messages],
+			messages: [...contextMessages, ...input.messages],
 			tools: input.tools,
 			estimatedTokens: fullTokens,
 		};
 	}
 
-	const messages = structuredClone(input.messages);
+	const requiredContextMessages = input.messages.filter(isSkillMessage);
+	const messages = structuredClone(input.messages.filter((message) => !isSkillMessage(message)));
 	const summary = messages[0]?.role === 'summary' ? messages.shift() : undefined;
 	let latestUserIndex = -1;
 	for (let index = messages.length - 1; index >= 0; index -= 1) {
