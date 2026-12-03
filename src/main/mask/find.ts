@@ -18,6 +18,7 @@ const REMEMBERED = 500;
 const MIN_REMEMBERED = 8;
 
 const seen = new Set<string>();
+let again: RegExp | undefined;
 
 // ponytail: IP addresses are left out (they collide with version numbers). A local phone is an
 // Italian number: 10 digits starting with 3, or 8 to 11 starting with 0, so a date written
