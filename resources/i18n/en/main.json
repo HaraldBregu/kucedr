@@ -2977,6 +2977,10 @@
 			"description": "The model sees placeholders for these values when this chat is sent:",
 			"kinds": { "SECRET": "Key or password", "TERM": "Your term", "EMAIL": "Email", "PHONE": "Phone", "IBAN": "IBAN", "CARD": "Card number", "TAX_ID": "Tax code" }
 		},
+		"sent": {
+			"label": "Sent in a tool call",
+			"description": "These values are hidden from the model and were put back into tool calls that send data out:"
+		},
 		"toolSelection": {
 			"selecting": "Selecting tools…",
 			"selected": "Selected: {{tools}}"
