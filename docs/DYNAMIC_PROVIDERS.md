@@ -41,7 +41,7 @@ Every field is optional unless stated, and all live in `src/shared/model_types.t
 | `metadata.protocol` | Wire protocol id; selects the adapter. Discovery-only manifests carry it for live-listed models. |
 | `metadata.socketUrl` | WebSocket endpoint for socket protocols; `{key}` is filled from request options, then input defaults. |
 | `metadata.requestDefaults` | Request values merged under the user's options; any modality. |
-| `metadata.keepLess` | LLM: request values deep-merged over the user's options when "Ask providers to keep less" is on in Settings → Privacy (e.g. `{ "provider": { "data_collection": "deny" } }`). |
+| `metadata.keepLess` | LLM: request values deep-merged over the user's options when "Ask providers to keep less" is on in Settings → Privacy (e.g. `{ "provider": { "data_collection": "deny" } }`). The switch is shown only while an installed chat model or a provider's discovery entry declares it. |
 | `metadata.baseUrlRule` | `{ pattern, example? }`: the stored provider base URL this model accepts (regex source, case-insensitive). |
 | `metadata.effort` | `{ path, map?, set?, setWhenPresent?, unset?, strict? }`: where and how a reasoning effort is written into the request. With no block, no effort is sent. `strict` means the renderer sends only efforts the model declares and never one derived from the prompt. |
 | `metadata.clampEffort` | Clamp the effort to the model's declared levels. |
