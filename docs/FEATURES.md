@@ -147,7 +147,7 @@ Kucedr uses an iterative tool-calling loop:
 
 Each model turn currently allows up to 8,192 output tokens and is retried once after a provider failure.
 
-The Home prompt classifier computes `none`, `medium`, or `high` reasoning effort from prompt language, length, and code context, and also derives `lightContext`. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
+Home sends each prompt at the reasoning effort the user saved for the model in the composer's model menu, or at `medium` when none is saved; the prompt's text does not change it. The main-process IPC normalizer carries effort, context mode, and tool allow/deny lists into the run. The model adapter receives effort, context mode changes the supplied context, and tool lists filter available tools.
 
 ### Built-in tools
 
