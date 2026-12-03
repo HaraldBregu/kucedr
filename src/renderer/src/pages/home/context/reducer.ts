@@ -134,6 +134,13 @@ function applyResponseEvent(
 		}));
 	}
 
+	if (event.type === 'model_retry') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
+			...message,
+			retry: { attempt: event.attempt, attempts: event.attempts },
+		}));
+	}
+
 	if (event.type === 'history_compacted') {
 		let userIndex = 0;
 		return {
