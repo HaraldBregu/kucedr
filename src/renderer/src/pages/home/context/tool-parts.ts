@@ -10,6 +10,7 @@ export type AgentToolPart = ToolPart & {
 	status?: AgentToolCallStatus;
 	outputTokens?: number;
 	startedAtMs?: number;
+	sent?: readonly string[];
 };
 
 type AgentToolPartPatch = Omit<Partial<AgentToolPart>, 'toolCallId'>;
