@@ -16,19 +16,20 @@ export async function* messages(
 		input_schema: tool.schema as Anthropic.Messages.Tool.InputSchema,
 		...(tool.inputExamples?.length ? { input_examples: [...tool.inputExamples] } : {}),
 	}));
-	const response = await client.messages.create(
-		{
-			cache_control: { type: 'ephemeral' },
-			...req.options,
-			model: req.model,
-			system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
-			max_tokens: req.maxTokens,
-			tools: tools.length > 0 ? tools : undefined,
-			messages: llmBuildMessages(req.messages),
-			stream: false,
-		},
-		{ signal: req.signal }
-	);
+	const response = await client.messages
+		.stream(
+			{
+				cache_control: { type: 'ephemeral' },
+				...req.options,
+				model: req.model,
+				system: breakpoint(req.system, cache?.breakpoints?.includes('system')),
+				max_tokens: req.maxTokens,
+				tools: tools.length > 0 ? tools : undefined,
+				messages: llmBuildMessages(req.messages),
+			},
+			{ signal: req.signal }
+		)
+		.finalMessage();
 
 	yield { type: 'message_start' };
 	for (const block of response.content) {
