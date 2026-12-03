@@ -190,7 +190,8 @@ Outbound paths while Privacy Mode is on, audited from the code 2026-11-27:
 - **1.5 before any device sync.** 1.9 should reuse the same passphrase scheme.
 - **Provider retention (1.16).** Recommended: `store: false` on every OpenAI request, OpenRouter's
   "deny" as a choice in Settings → Privacy, and Anthropic's 1-hour cache only as an opt-in
-  ([Performance](PERFORMANCE.md), 2.18).
+  ([Performance](PERFORMANCE.md), 2.18). The first two were built this way on 2026-12-03, as one
+  switch that is off by default; "deny" is sent once the OpenRouter manifests declare it.
 - **Sign-in.** Nothing on `dev` uses the account. Recommended: hide sign-in and stop the automatic
   refresh until a paid service exists (1.15).
 
