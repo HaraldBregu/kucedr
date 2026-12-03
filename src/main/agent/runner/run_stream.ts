@@ -352,6 +352,7 @@ async function* loop(
 				...(promptCapabilities ? { promptCapabilities } : {}),
 				...(input.scope ? { scope: input.scope } : {}),
 				toolProfile,
+				trace: recordCall,
 			};
 			if (!bootstrap) tools.push(subagentTool(config, childTools, childRuntime));
 			tools.push(...extensionTools);
