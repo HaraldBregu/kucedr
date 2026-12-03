@@ -10,8 +10,9 @@ with the bundled EasyPrivacy list, the malware part of 13.12 with a bundled URLh
 built; on 2026-11-28 the third-party cookie part of 13.6; on 2026-12-02 13.16–13.19 added and 13.3
 extended, from the product mission's privacy point and a code audit of `dev` at `5ac9e275c5`; on
 2026-12-03 13.16 built (not run in the app, its check still owed), the two launch flags of
-13.17 (not run in the app, the binary left) and 13.18 (not run in the app, its capture still
-owed); the rest proposal.
+13.17 (not run in the app, the binary left), 13.18 (not run in the app, its capture still
+owed) and the hidden-secret part of 13.3 (not run in the app, its check still owed); the rest
+proposal.
 
 Built: every browser pane session checks each request in `onBeforeRequest`
 (`src/main/agent/tools/web/browser/guard.ts`, rules in `src/main/shield/`). Public pages cannot
