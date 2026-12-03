@@ -188,14 +188,19 @@ try {
 			const sent = performance.now();
 			await editor.fill('Write a long answer.');
 			await editor.press('Enter');
-			await page.getByText(END, { exact: true }).last().waitFor({ timeout: 60_000 });
+			await chat.getByText(END, { exact: true }).last().waitFor({ timeout: 60_000 });
 			const durationMs = performance.now() - sent;
-			const { longTasks, frames } = await page.evaluate(() => {
+			const { longTasks, frames } = await chat.evaluate(() => {
 				window.__perf.on = false;
 				return window.__perf;
 			});
+			const pid = await (await app.browserWindow(chat)).evaluate((win) => win.webContents.getOSProcessId());
+			const metrics = await app.evaluate((main) => main.app.getAppMetrics());
 			streaming = {
-				scenario: `${HISTORY_TURNS}-turn history`,
+				scenario: `${TURNS}-turn chat with tool results`,
+				openMs: Math.round(openMs),
+				mainMemoryMB: Math.round(metrics.find((entry) => entry.type === 'Browser').memory.workingSetSize / 1024),
+				windowMemoryMB: Math.round(metrics.find((entry) => entry.pid === pid).memory.workingSetSize / 1024),
 				chunks: CHUNKS,
 				durationMs: Math.round(durationMs),
 				fps: Math.round((frames.length / durationMs) * 1000),
