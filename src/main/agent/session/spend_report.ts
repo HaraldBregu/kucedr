@@ -64,10 +64,9 @@ export async function readSpendReport(
 				const event = row.event;
 				if (!event || typeof event.type !== 'string') continue;
 				if (event.type === 'run_started') {
-					const date = typeof row.timestamp === 'string' ? new Date(row.timestamp) : undefined;
 					run = {
 						providerId: typeof event.providerId === 'string' ? event.providerId : 'unknown',
-						month: date && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 7) : 'unknown',
+						month: monthOf(row.timestamp),
 						costUsd: 0,
 						inputTokens: 0,
 						outputTokens: 0,
@@ -76,39 +75,32 @@ export async function readSpendReport(
 					};
 					continue;
 				}
-				if (!run) continue;
 				if (event.type === 'model_call_end' && event.usage && typeof event.usage === 'object') {
+					const extra = event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory';
+					const call: Run | undefined = extra
+						? {
+								providerId: typeof event.providerId === 'string' ? event.providerId : (run?.providerId ?? 'unknown'),
+								month: monthOf(row.timestamp),
+								costUsd: 0,
+								inputTokens: 0,
+								outputTokens: 0,
+								runCount: 0,
+								hasReportedCost: false,
+							}
+						: run;
+					if (!call) continue;
 					const usage = event.usage as Record<string, unknown>;
 					if (typeof usage.costUsd === 'number' && Number.isFinite(usage.costUsd) && usage.costUsd >= 0) {
-						run.costUsd += usage.costUsd;
-						run.hasReportedCost = true;
+						call.costUsd += usage.costUsd;
+						call.hasReportedCost = true;
 					}
-					if (typeof usage.inputTokens === 'number' && Number.isFinite(usage.inputTokens)) run.inputTokens += usage.inputTokens;
-					if (typeof usage.outputTokens === 'number' && Number.isFinite(usage.outputTokens)) run.outputTokens += usage.outputTokens;
+					if (typeof usage.inputTokens === 'number' && Number.isFinite(usage.inputTokens)) call.inputTokens += usage.inputTokens;
+					if (typeof usage.outputTokens === 'number' && Number.isFinite(usage.outputTokens)) call.outputTokens += usage.outputTokens;
+					if (extra) commit(call, session.id, false);
 					continue;
 				}
-				if (event.type !== 'run_finished' && event.type !== 'run_error') continue;
-				if (run.hasReportedCost) {
-					run.runCount = 1;
-					totalCostUsd += run.costUsd;
-					reportedRunCount += 1;
-					const month = byMonth.get(run.month) ?? { costUsd: 0, runCount: 0 };
-					month.costUsd += run.costUsd;
-					month.runCount += 1;
-					byMonth.set(run.month, month);
-				}
-				const provider = byProvider.get(run.providerId) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
-				provider.costUsd += run.costUsd;
-				provider.inputTokens += run.inputTokens;
-				provider.outputTokens += run.outputTokens;
-				provider.runCount += run.runCount;
-				byProvider.set(run.providerId, provider);
-				const chat = bySession.get(session.id) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
-				chat.costUsd += run.costUsd;
-				chat.inputTokens += run.inputTokens;
-				chat.outputTokens += run.outputTokens;
-				chat.runCount += run.runCount;
-				bySession.set(session.id, chat);
+				if (!run || (event.type !== 'run_finished' && event.type !== 'run_error')) continue;
+				commit(run, session.id, true);
 				run = undefined;
 			}
 		} finally {
