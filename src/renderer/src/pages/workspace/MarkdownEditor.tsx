@@ -24,6 +24,8 @@ import { WorkspaceImagePreview } from './Preview';
 import { WorkspaceOutline } from './Outline';
 import { WorkspaceRemoteImage } from './Remote';
 import { WorkspaceToolbar } from './Toolbar';
+import { WorkspaceTableWidths } from './Widths';
+import { scoped } from '@/spaces/scoped';
 import { WorkspaceUrlDialog } from './UrlDialog';
 import { pluginScriptRef } from '../../../../shared/plugin_script_ref';
 import { SHORTCUTS, type ShortcutId } from '@shared/app_types';
