@@ -1160,6 +1160,7 @@ function PageContent(): ReactElement {
 										onRegenerate={agent.regenerate}
 										modes={agent.modes}
 										onAction={agent.runModeAction}
+										onContinue={agent.continueReply}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
