@@ -1,4 +1,5 @@
 import { commandEnvironment } from '../../../../../src/main/agent/execution/environment';
+import { TELEMETRY_OPT_OUTS } from '../../../../../src/main/agent/execution/optouts';
 
 it('does not inherit application credentials into shell commands', () => {
 	expect(commandEnvironment({}, { PATH: '/bin', LANG: 'en_US.UTF-8', API_KEY: 'private', NODE_OPTIONS: '--require=payload' })).toEqual({ PATH: '/bin', LANG: 'en_US.UTF-8' });
