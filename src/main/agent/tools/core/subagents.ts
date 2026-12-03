@@ -77,6 +77,7 @@ export async function runChild(
 	let text = '';
 	let result: SessionResult | undefined;
 	let error: string | undefined;
+	const kinds = new Set<string>();
 	const { type: _type, trace, ...streamOptions } = runtime;
 	const events = stream(config, session, input, signal, {
 		tools,
