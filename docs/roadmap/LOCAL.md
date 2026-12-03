@@ -1,6 +1,6 @@
 # 15. Local models and offline use
 
-Part of the [Roadmap](README.md). Status: 15.1 and 15.4 built 2026-11-25; 15.6 and 15.7 added 2026-12-02; the rest proposal.
+Part of the [Roadmap](README.md). Status: 15.1 and 15.4 built 2026-11-25; the first part of 15.6 built 2026-12-03 (not run in the app); 15.7 added 2026-12-02; the rest proposal.
 
 Using Kucedr with models that run on the user's own machine, with nothing sent to a cloud provider.
 
