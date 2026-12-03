@@ -107,6 +107,7 @@ export interface ModelMetadata {
 	readonly keepLess?: Readonly<Record<string, unknown>>;
 	/** Stored provider base URLs this model accepts. */
 	readonly baseUrlRule?: { readonly pattern: string; readonly example?: string };
+	readonly loadedContext?: { readonly runningPath: string; readonly parametersPath: string };
 	readonly effort?: ModelEffort;
 	readonly cache?: ModelCache;
 	readonly clampEffort?: boolean;
