@@ -35,6 +35,7 @@ export async function compactConversation(
 		sessionPath(root, folder, 'messages.json.bak'),
 		`${JSON.stringify(next, null, '\t')}\n`
 	);
+	storeTitle(root, resolvedSessionId, next);
 	return {
 		status: 'compacted',
 		retainedMessages: retained.length + 1,
