@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { dialog } from 'electron';
 import type {
 	ProviderCredentialKind,
 	ProviderCredentialSaveInput,
