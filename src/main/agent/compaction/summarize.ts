@@ -17,8 +17,8 @@ export async function summarize(
 	trace: (event: RuntimeEvent) => void,
 	signal?: AbortSignal
 ): Promise<string> {
-	let summary = '';
-	let inputTokens = 0;
+	const seeded = messages[0]?.role === 'summary';
+	let summary = seeded ? textContent(messages[0].content).trim() : '';
 	const profile = getCompactModel() ?? {
 		providerId: getProviderId() ?? '',
 		modelId: getModelId() ?? '',
