@@ -14,6 +14,35 @@ export async function readSpendReport(
 	const bySession = new Map<string, Totals>();
 	let totalCostUsd = 0;
 	let reportedRunCount = 0;
+	const monthOf = (timestamp: unknown): string => {
+		const date = typeof timestamp === 'string' ? new Date(timestamp) : undefined;
+		return date && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 7) : 'unknown';
+	};
+	const commit = (entry: Run, sessionId: string, counted: boolean): void => {
+		if (entry.hasReportedCost) {
+			totalCostUsd += entry.costUsd;
+			const month = byMonth.get(entry.month) ?? { costUsd: 0, runCount: 0 };
+			month.costUsd += entry.costUsd;
+			if (counted) {
+				entry.runCount = 1;
+				reportedRunCount += 1;
+				month.runCount += 1;
+			}
+			byMonth.set(entry.month, month);
+		}
+		const provider = byProvider.get(entry.providerId) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
+		provider.costUsd += entry.costUsd;
+		provider.inputTokens += entry.inputTokens;
+		provider.outputTokens += entry.outputTokens;
+		provider.runCount += entry.runCount;
+		byProvider.set(entry.providerId, provider);
+		const chat = bySession.get(sessionId) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
+		chat.costUsd += entry.costUsd;
+		chat.inputTokens += entry.inputTokens;
+		chat.outputTokens += entry.outputTokens;
+		chat.runCount += entry.runCount;
+		bySession.set(sessionId, chat);
+	};
 
 	for (const session of sessions) {
 		const file = sessionPath(root, session.id, 'run.jsonl');
