@@ -4,51 +4,39 @@ import { readSealed } from '../../vault/read';
 import type { SessionCategory } from './session_types';
 import { DEFAULT_CATEGORY } from './session_types';
 import { infoFile } from './session_info_file';
-import { isArchived } from './session_is_archived';
+import { infoType } from './session_info_type';
+import { isRecord } from './session_is_record';
 import { isUuid } from './session_is_uuid';
 import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { sessionPath } from './session_session_path';
-import { sessionType } from './session_session_type';
-import { sessionWorkspace } from './session_session_workspace';
+import { messagesTitle } from './session_title';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 
-function sessionTitle(sessionId: string, root: string): string {
+const titles = new Map<string, { at: number; title: string }>();
+
+function sessionInfo(sessionId: string, root: string): Record<string, unknown> {
 	try {
-		const info = JSON.parse(readSealed(infoFile(root, sessionId))) as {
-			title?: unknown;
-		};
-		if (typeof info.title === 'string' && info.title.trim()) return info.title.trim();
+		const info = JSON.parse(readSealed(infoFile(root, sessionId))) as unknown;
+		return isRecord(info) ? info : {};
 	} catch {
-		void 0;
+		return {};
 	}
-	const text =
-		loadMessagesBySessionId(sessionId, root)
-			.filter((message) => message.role === 'user')
-			.map((message) =>
-				typeof message.content === 'string'
-					? message.content
-					: message.content
-							.map((block) =>
-								block.type === 'text' && typeof block.text === 'string' && block.internal !== true
-									? block.text
-									: ''
-							)
-							.filter(Boolean)
-							.join(' ')
-			)
-			.find((candidate) => candidate.trim()) ?? '';
-	return text.trim().replace(/\s+/g, ' ').slice(0, 60);
 }
 
-function sessionPinned(sessionId: string, root: string): boolean {
-	try {
-		const info = JSON.parse(readSealed(infoFile(root, sessionId))) as {
-			pinned?: unknown;
-		};
-		return info.pinned === true;
-	} catch {
-		return false;
-	}
+function sessionTitle(
+	sessionId: string,
+	root: string,
+	info: Record<string, unknown>,
+	messagesPath: string,
+	messagesAt: number
+): string {
+	if (typeof info.title === 'string' && info.title.trim()) return info.title.trim();
+	if (typeof info.autoTitle === 'string') return info.autoTitle;
+	const cached = titles.get(messagesPath);
+	if (cached?.at === messagesAt) return cached.title;
+	const title = messagesTitle(loadMessagesBySessionId(sessionId, root, false));
+	titles.set(messagesPath, { at: messagesAt, title });
+	return title;
 }
 
 export function listSessions(
@@ -59,31 +47,32 @@ export function listSessions(
 	if (!existsSync(root)) return [];
 	try {
 		return readdirSync(root, { withFileTypes: true })
-			.filter(
-				(entry) =>
-					entry.isDirectory() &&
-					isUuid(entry.name) &&
-					sessionType(root, entry.name) === category &&
-					sessionWorkspace(root, entry.name) === workspace
-			)
-			.map((entry) => {
+			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
+			.flatMap((entry) => {
+				const info = sessionInfo(entry.name, root);
+				if (
+					infoType(info) !== category ||
+					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace
+				)
+					return [];
 				const stats = statSync(sessionPath(root, entry.name));
 				const messagesPath = sessionPath(root, entry.name, 'messages.json');
-				const runPath = sessionPath(root, entry.name, 'run.jsonl');
-				return {
-					id: entry.name,
-					createdAtMs: stats.birthtimeMs || stats.ctimeMs || stats.mtimeMs,
-					updatedAtMs: Math.max(
-						stats.mtimeMs,
-						existsSync(messagesPath) ? statSync(messagesPath).mtimeMs : 0,
-						existsSync(runPath) ? statSync(runPath).mtimeMs : 0
-					),
-					lastMessageAtMs: existsSync(messagesPath) ? statSync(messagesPath).mtimeMs : undefined,
-					title: sessionTitle(entry.name, root),
-					pinned: sessionPinned(entry.name, root),
-					archived: isArchived(root, entry.name),
-					category,
-				};
+				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
+				const runAt = statSync(sessionPath(root, entry.name, 'run.jsonl'), {
+					throwIfNoEntry: false,
+				})?.mtimeMs;
+				return [
+					{
+						id: entry.name,
+						createdAtMs: stats.birthtimeMs || stats.ctimeMs || stats.mtimeMs,
+						updatedAtMs: Math.max(stats.mtimeMs, messagesAt ?? 0, runAt ?? 0),
+						lastMessageAtMs: messagesAt,
+						title: sessionTitle(entry.name, root, info, messagesPath, messagesAt ?? 0),
+						pinned: info.pinned === true,
+						archived: info.archived === true,
+						category,
+					},
+				];
 			})
 			.sort((a, b) => b.createdAtMs - a.createdAtMs || b.id.localeCompare(a.id));
 	} catch {
