@@ -516,7 +516,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		activeRunIdRef.current = undefined;
 		localInteractionRef.current = false;
 		const pending: AgentResponseEvent[] = [];
-		let applyLive = (event: AgentResponseEvent): void => void pending.push(event);
+		const collect = (event: AgentResponseEvent): void => void pending.push(event);
+		let applyLive: (event: AgentResponseEvent) => void = collect;
 		const offResponse = agent.onResponse((event) => applyLive(event));
 		window.queueMicrotask(() => {
 			if (cancelled) return;
