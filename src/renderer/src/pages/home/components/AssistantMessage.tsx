@@ -215,7 +215,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 		.filter(({ kind }) => kind !== 'image')
 		.flatMap(({ kind, paths }) => paths.map((path) => ({ kind, path })))
 		.filter(({ path }) => !contentEmbedsImage(message.content, path));
-	const messageMarkdownComponents = {
+	const messageMarkdownComponents = useMemo(() => ({
 		...markdownComponents,
 		img: ({ src, alt }: { src?: string; alt?: string }) => {
 			const localPath = resolveLocalImagePath(src, mediaPaths);
