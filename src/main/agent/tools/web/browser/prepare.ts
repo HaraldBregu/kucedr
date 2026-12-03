@@ -1,4 +1,4 @@
-import { app, session } from 'electron';
+import { session } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { connections } from '../../../../browser/connections';
 import { findTor } from '../../../../browser/tor';
