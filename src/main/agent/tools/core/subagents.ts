@@ -97,6 +97,7 @@ export async function runChild(
 		error = cause instanceof Error ? cause.message : String(cause);
 	}
 	text = (result?.text || text).slice(0, CHILD_SUMMARY_MAX_CHARS);
+	const marks = kinds.size ? { sent: [...kinds] } : {};
 	const outcome = result
 		? {
 				sessionId: result.sessionId,
@@ -113,6 +114,7 @@ export async function runChild(
 			stopReason: result.stopReason,
 			usage: result.usage,
 			result: outcome,
+			...marks,
 		};
 	}
 	if (signal.aborted || result?.stopReason === 'cancelled' || result?.stopReason === 'timeout') {
@@ -122,6 +124,7 @@ export async function runChild(
 			stopReason: result?.stopReason,
 			usage: result?.usage,
 			result: outcome,
+			...marks,
 		};
 	}
 	if (error)
@@ -132,6 +135,7 @@ export async function runChild(
 			usage: result?.usage,
 			error,
 			result: outcome,
+			...marks,
 		};
 	if (result?.stopReason === 'budget_exhausted') {
 		return {
@@ -140,6 +144,7 @@ export async function runChild(
 			stopReason: result.stopReason,
 			usage: result.usage,
 			result: outcome,
+			...marks,
 		};
 	}
 	return {
@@ -148,6 +153,7 @@ export async function runChild(
 		stopReason: result?.stopReason,
 		usage: result?.usage,
 		result: outcome,
+		...marks,
 	};
 }
 
