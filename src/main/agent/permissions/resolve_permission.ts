@@ -99,9 +99,11 @@ export function resolvePermission({
 				? 'host_execution'
 				: grants.length > 0
 					? 'outside_trusted_location'
-					: hosts.length > 0
-						? 'network_access'
-						: 'sensitive_operation',
+					: credentials.length > 0
+						? 'credential_file'
+						: hosts.length > 0
+							? 'network_access'
+							: 'sensitive_operation',
 		persistable:
 			!sensitive && !pathTargets.some((target) => isBroadTarget(target) || GLOB.test(target)),
 	};
