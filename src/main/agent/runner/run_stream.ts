@@ -385,6 +385,7 @@ async function* loop(
 				'screen_entity',
 				'scan_link',
 				'process',
+				'subagent',
 				'create_image',
 				'create_video',
 				'create_sound',
