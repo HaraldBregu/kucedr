@@ -517,6 +517,11 @@ export const AssistantMessage = memo(function AssistantMessage({
 					})}
 				</p>
 			)}
+			{isStreaming && message.retry && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{t('chat.retrying', { attempt: message.retry.attempt, attempts: message.retry.attempts })}
+				</p>
+			)}
 			{showActivity && !hasTools && (
 				<div className="flex w-full flex-col">
 					<span className={statusClassName}>
