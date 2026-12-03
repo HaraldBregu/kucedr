@@ -17,6 +17,7 @@ export function persist(state: SessionState): void {
 		messagesBackupFilePath(state),
 		`${JSON.stringify(externalizeAttachments(messages, state), null, '\t')}\n`
 	);
+	storeTitle(state.sessionsPath, state.id, messages);
 	if (state.lease && state.pendingMessages) {
 		state.lease.messages.push(...state.pendingMessages);
 		state.messages = state.lease.messages;
