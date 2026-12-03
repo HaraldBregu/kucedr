@@ -44,38 +44,6 @@ function messageId(prefix: string): string {
 	return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function resolvePromptReasoningEffort(prompt: string): {
-	effort: ModelReasoningEffort;
-	lightContext: boolean;
-} {
-	const hasCodeContext =
-		prompt.includes('```') ||
-		/\b(src\/|tests?\/|package\.json|tsconfig|console|trace|diff)\b/i.test(prompt);
-	if (LOW_REASONING_PATTERN.test(prompt)) {
-		return { effort: 'none', lightContext: true };
-	}
-	if (HIGH_REASONING_PATTERN.test(prompt) || hasCodeContext || prompt.length > 500) {
-		return { effort: 'high', lightContext: false };
-	}
-	if (MEDIUM_REASONING_PATTERN.test(prompt) || prompt.length > 220) {
-		return { effort: 'medium', lightContext: false };
-	}
-	return { effort: 'none', lightContext: true };
-}
-
-const EFFORT_ORDER: readonly ModelReasoningEffort[] = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-
-function ratchetRuntime(
-	saved: ReturnType<typeof resolvePromptReasoningEffort> | undefined,
-	next: ReturnType<typeof resolvePromptReasoningEffort>
-): ReturnType<typeof resolvePromptReasoningEffort> {
-	if (!saved) return next;
-	return {
-		effort: EFFORT_ORDER.indexOf(saved.effort) > EFFORT_ORDER.indexOf(next.effort) ? saved.effort : next.effort,
-		lightContext: saved.lightContext && next.lightContext,
-	};
-}
-
 export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) => void }) {
 	const { chatState, dispatchChat } = useHomeAgentContext();
 	const { sessionId, setSessionId } = useChatSession();
