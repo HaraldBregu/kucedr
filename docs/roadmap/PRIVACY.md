@@ -120,10 +120,16 @@ rewritten on every vault change. With encryption on, these still hold personal d
 - The logs of the bundled hook scripts, once the user turns them on: every model turn and tool call
   with real values, as plain JSON lines in the folder the user picks.
 
+Sealed since 2026-12-03 (not run in the app): pasted attachments, now under
+`attachments/<chat id>/<uuid>/<name>` and removed with the chat or when taken off an unsent draft,
+and the list of the last 1,000 paths attached on the composer (`settings/picked-files.json`); drops
+on the workspace tree, the Library and the editor are no longer added to that list. Copies staged
+before that date sit in `attachments/<uuid>/`, are sealed by the conversion and are not removed.
+
 Files the vault seals when they are written but that turning encryption on later does not convert:
-`browser/addresses.json`, and a sealed case's memory and case log under `sealed/<id>/`
-(`src/main/vault/convert.ts:63-74`). The case log is append-only, so its earlier entries stay plain
-for good.
+a sealed case's memory and case log under `sealed/<id>/` (`src/main/vault/convert.ts`). The case
+log is append-only, so its earlier entries stay plain for good. `browser/addresses.json` is
+converted since 2026-12-03.
 
 A sealed file that the keystore cannot open is no longer set aside as damaged by the browser
 history, bookmarks and tab readers (`VaultError` in `src/main/vault/error.ts`).
