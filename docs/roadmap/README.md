@@ -125,6 +125,12 @@ area 26. The per-case route (12.4 follow-up) and proxy profiles (12.5) wait for 
 Computer use beyond what is built (24), the coding page (20), the terminal panel (14.2 onward),
 integrations (17), the rest of browser import (23) and the plugin catalogue (8) wait.
 
+**What can be sold** (Offers, proposal 2026-12-03). [Order of work for the offers](OFFERS.md)
+keeps steps 1 and 2, runs two buyer tests that need no new code, and orders what follows by their
+results: the memo that travels (the parts left of 25.1 and 25.7, the case rows of area 26, the
+published CLI and seven proposed items, 25.13–25.18 and 22.6), then routes for the desk or the
+studio's machine, then selling (9.2–9.4, 9.6). Nothing in it is decided.
+
 The Settings search item (3.18) and the previously listed user-experience improvements are built;
 the Library page UI (3.19) remains planned. See [User experience in detail](EXPERIENCE.md#user-experience-in-detail)
 for implementation scope.
