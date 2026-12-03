@@ -50,7 +50,10 @@ export function ToolPermissionCard({
 	const hostExecution = permission.reason === 'host_execution';
 	const destructiveOperation = permission.reason === 'destructive_operation';
 	const networkAccess = permission.reason === 'network_access';
-	const reasonKey = hostExecution
+	const credentialFile = permission.reason === 'credential_file';
+	const reasonKey = credentialFile
+		? 'toolPermission.credentialReason'
+		: hostExecution
 		? 'toolPermission.hostReason'
 		: destructiveOperation
 			? 'toolPermission.destructiveReason'
