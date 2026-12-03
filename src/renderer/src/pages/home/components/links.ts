@@ -9,7 +9,11 @@ export type ChatLink =
 
 export type WorkspaceIndex = { root: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
 
-const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)\\]+)\)|https?:\/\/[^\s<>()[\]"'`\\]+/g;
+type Tabs = Map<unknown, Route | undefined>;
+
+const none: Tabs = new Map();
+const cache = new WeakMap<HomeChatMessage, { workspace: WorkspaceIndex | undefined; before: Tabs; tabs: Tabs; links: ChatLink[] }>();
+const LINK =/\[([^\]]+)\]\((https?:\/\/[^\s)\\]+)\)|https?:\/\/[^\s<>()[\]"'`\\]+/g;
 const MENTION = /`([^`\n]+)`|\]\(([^)\s]+)\)/g;
 
 function plain(text: string): string {
