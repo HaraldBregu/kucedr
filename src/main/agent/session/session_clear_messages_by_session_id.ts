@@ -7,6 +7,7 @@ import { messagesFile } from './session_messages_file';
 import { sessionFolderName } from './session_session_folder_name';
 import { sessionPath } from './session_session_path';
 import type { SessionCoordinator } from './coordinator';
+import { storeTitle } from './session_store_title';
 import { writeMessagesFile } from './session_write_messages';
 
 export function clearMessagesBySessionId(
