@@ -38,6 +38,7 @@ import type {
 import { LlmContextOverflowError, LlmProviderAuthError } from './llm_types';
 import { chat as completeChat } from './chat';
 import { dsml } from './dsml';
+import { first } from './first';
 import { messages as completeMessages } from './messages';
 import { responses as completeResponses } from './responses';
 import {
@@ -52,6 +53,7 @@ import {
 } from './llm_shared';
 
 const FIRST_TOKEN_TIMEOUT_MS = 20_000;
+const UPLOAD_BYTES_PER_MS = 100;
 
 type LlmModelFactory = (provider: LlmProviderSpec) => LlmAdapter;
 
@@ -354,8 +356,10 @@ export class LlmModel implements LlmAdapter {
 		};
 
 		try {
-			const stream = await client.responses.create(params, this.callOptions(provider, req));
-			for await (const event of stream) {
+			const options = this.callOptions(provider, req);
+			const until = options.timeout && Date.now() + options.timeout;
+			const stream = await client.responses.create(params, options);
+			for await (const event of first(stream, until)) {
 				for (const providerEvent of this.adaptResponseEvent(
 					event,
 					usage,
@@ -573,6 +577,7 @@ export class LlmModel implements LlmAdapter {
 		>();
 
 		try {
+			const options = this.callOptions(provider, req);
 			const stream = client.messages.stream(
 				{
 					cache_control: { type: 'ephemeral' },
@@ -583,10 +588,11 @@ export class LlmModel implements LlmAdapter {
 					tools: tools.length > 0 ? tools : undefined,
 					messages: llmBuildMessages(req.messages),
 				},
-				this.callOptions(provider, req)
+				options
 			);
+			const until = options.timeout && Date.now() + options.timeout;
 
-			for await (const rawEvent of stream) {
+			for await (const rawEvent of first(stream, until)) {
 				if (!rawEvent || typeof rawEvent !== 'object') continue;
 				const event = rawEvent as Anthropic.Messages.RawMessageStreamEvent;
 				if (event.type === 'content_block_start') {
@@ -812,7 +818,13 @@ export class LlmModel implements LlmAdapter {
 	): { signal?: AbortSignal; timeout?: number } {
 		return {
 			signal: req.signal,
-			...(provider.authentication === 'none' ? {} : { timeout: FIRST_TOKEN_TIMEOUT_MS }),
+			...(provider.authentication === 'none'
+				? {}
+				: {
+						timeout:
+							FIRST_TOKEN_TIMEOUT_MS +
+							Math.ceil(JSON.stringify(req.messages).length / UPLOAD_BYTES_PER_MS),
+					}),
 		};
 	}
 
