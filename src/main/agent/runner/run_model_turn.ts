@@ -297,6 +297,7 @@ export async function* runModelTurn(
 			lease?.release();
 		}
 		if (chatBudget) yield* chatBudget.warnings();
+		yield { type: 'model_retry', attempt: attempt + 2, attempts: maxRetries + 1 };
 		if (retryDelay !== undefined) await wait(retryDelay, undefined, { signal });
 	}
 
