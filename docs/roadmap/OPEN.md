@@ -269,33 +269,20 @@ pane width remembered (3.32).
 
 ## 26. [Fixes from the code audit](FIXES.md)
 
-Written the afternoon of 2026-12-02: 154 rows, all open (1 critical, 18 high, 71 medium and 64
-low), besides 69 security fixes kept out of this public repo and 30 defects that the rows of other
-items carry. Critical and high rows come before any release from `dev`:
+Written the afternoon of 2026-12-02: 154 rows (1 critical, 18 high, 71 medium and 64 low), besides
+69 security fixes kept out of this public repo and 30 defects that the rows of other items carry.
+The critical row and sixteen high rows were fixed the evening of 2026-12-02 (`7f9c5f2b2d` and
+`be65d7e649`, not run in the app): 26.2, 26.36–26.40, 26.64–26.67, 26.80–26.86. 26.1 was closed on
+2026-12-03 with no code change: the health check it describes was removed (16.8, `fd76f2f57e`).
+The high row left comes before any release from `dev`:
 
 | # | Fix | Pillar | Severity | Size |
 | --- | --- | --- | --- | --- |
-| 26.1 | Every health check resends all earlier checks, growing until it fills the model's context window | Performance | High | S |
-| 26.2 | Two masking patterns take quadratic time, so one long page or file can freeze every turn | Performance | High | S |
-| 26.36 | Every mirrored index run uploads a full new namespace and never deletes the previous one | Privacy | High | S |
-| 26.37 | Other workspaces read a sealed case's folders, and a case reads shared memory, without asking | Privacy | High | S |
-| 26.38 | VirusTotal link scans are public submissions that return no verdict, though Settings calls them private | Privacy | High | S |
-| 26.39 | The sidebar rewrites every chat's `info.json` on mount, so retention never finds an old chat | Privacy | High | S |
-| 26.40 | The startup and hourly retention sweeps run without a workspace, fail silently and delete nothing | Privacy | High | S |
-| 26.64 | The case log stores tool inputs with secrets restored, and the evidence bundle exports them plain | Cryptography | High | S |
-| 26.65 | MCP env values are sent to the Settings window, and editing a server can erase them | Cryptography | High | S |
-| 26.66 | Case service pickers ignore the saved service, so a new VirusTotal key can go to urlscan.io | Cryptography | High | S |
-| 26.67 | A data-folder backup uploads the Codex sign-in and old browser profile, in clear without a passphrase | Cryptography | High | S |
-| 26.80 | Editing a message in a chat with attachments rewrites an earlier message and deletes later turns | Correctness | Critical | S |
-| 26.81 | Apple Silicon builds die at launch because a fuse flip invalidates the signature and nothing re-signs | Reliability | High | S |
-| 26.82 | Chart, map and other script frames stay blank in packaged builds, blocked by the window policy | Correctness | High | S |
-| 26.83 | The bundle check reports intact although captures, files or the log tail were changed | Correctness | High | S |
-| 26.84 | Deleting a sealed case erases its captures, log and memory while the dialog says they stay | Reliability | High | S |
-| 26.85 | The tasks store is rewritten at import before the keystore works, blocking start or erasing schedules | Reliability | High | S |
-| 26.86 | Dictation events sent to a closed window throw, and the safety net then quits the app | Reliability | High | S |
 | 26.87 | After an update without the bundled providers, existing users are sent back to setup, and their voice, search, knowledge and Coder models stop working | Reliability | High | S–M |
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
 catalogue), where they are cheapest to fix before the changes are committed: 26.87 in particular
-decides whether the move can ship at all.
+decides whether the move can ship at all. `b6d4823d6f` answers it with a dialog offering to
+install the formerly bundled provider plugins; the owner's rule is the catalogue only, with no such
+dialog, so 26.87 stays open.
