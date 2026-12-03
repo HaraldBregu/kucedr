@@ -775,12 +775,10 @@ input:focus-visible {
 }
 
 [data-slot='workspace-content'] {
-	--background: #faf8f3;
 	--foreground: #2b2a27;
 }
 
 .dark [data-slot='workspace-content'] {
-	--background: #000000;
 	--foreground: #bdb9b0;
 }
 
