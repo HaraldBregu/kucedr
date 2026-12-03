@@ -111,7 +111,7 @@ it('persists independent configuration and invokes the configured provider direc
 			tools: [],
 			signal: expect.any(AbortSignal),
 			messages: [
-				{ role: 'system', content: expect.stringContaining('complete MEMORY.md') },
+				{ role: 'system', content: expect.stringContaining('Return only the changes') },
 				{ role: 'user', content: expect.stringContaining('Generate the complete updated MEMORY.md') },
 			],
 		})
