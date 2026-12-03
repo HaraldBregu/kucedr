@@ -67,7 +67,11 @@ export async function summarize(
 			providerLimiter
 		);
 		let result = await iterator.next();
-		while (!result.done) result = await iterator.next();
+		while (!result.done) {
+			if (result.value.type === 'model_call_start' || result.value.type === 'model_call_end')
+				trace(result.value);
+			result = await iterator.next();
+		}
 		summary = result.value.content.trim();
 		if (!summary || result.value.toolCalls.length > 0)
 			throw new Error('Conversation compaction did not return a usable summary.');
