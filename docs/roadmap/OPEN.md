@@ -274,15 +274,15 @@ Written the afternoon of 2026-12-02: 154 rows (1 critical, 18 high, 71 medium an
 The critical row and sixteen high rows were fixed the evening of 2026-12-02 (`7f9c5f2b2d` and
 `be65d7e649`, not run in the app): 26.2, 26.36–26.40, 26.64–26.67, 26.80–26.86. 26.1 was closed on
 2026-12-03 with no code change: the health check it describes was removed (16.8, `fd76f2f57e`).
-The high row left comes before any release from `dev`:
-
-| # | Fix | Pillar | Severity | Size |
-| --- | --- | --- | --- | --- |
-| 26.87 | After an update without the bundled providers, existing users are sent back to setup, and their voice, search, knowledge and Coder models stop working | Reliability | High | S–M |
+26.87 was closed on 2026-12-03 by the owner's decision (`2831b44554` and `1eb55f1011`, not run in
+the app). The dialog of `b6d4823d6f` that offered to install the formerly bundled provider plugins
+was removed: the rule is the catalogue only, with no dialog, detection or migration. Built in its
+place: the setup check reads the saved provider and model, so an existing user opens Home and not
+Get started, and a chat whose provider is not installed fails in the chat with an error that names
+it. Voice, transcription, knowledge, web search and Coder selections that point at a provider no
+longer installed do not work until the user installs that plugin from the catalogue by hand; the
+saved keys and selections are kept and apply again then. No critical or high row is open.
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
-catalogue), where they are cheapest to fix before the changes are committed: 26.87 in particular
-decides whether the move can ship at all. `b6d4823d6f` answers it with a dialog offering to
-install the formerly bundled provider plugins; the owner's rule is the catalogue only, with no such
-dialog, so 26.87 stays open.
+catalogue), where they are cheapest to fix before the changes are committed.
