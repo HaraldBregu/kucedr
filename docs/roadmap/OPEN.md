@@ -40,7 +40,7 @@ and a cache key derived on the machine (2.18).
 | 2.7 | [A long-chat performance check](PERFORMANCE.md): a first `npm run perf` on a built app to record the baseline (the seeded 100-turn chat, its open time and the memory figures were built 2026-12-03, not run in the app) | Performance | S |
 | 2.10 | [Long chats stream smoothly](PERFORMANCE.md), first part: a stream into a long chat in the built app, with the frame figures from 2.7's `npm run perf` (built 2026-12-03, not run in the app) | Performance | S |
 | 2.12 | [One effort per chat](PERFORMANCE.md): the model button and the effort slider in the built app, and the time to first token on follow-ups before and after, which needs 2.11 (built 2026-12-03, not run in the app) | Performance | S |
-| 2.13 | [Failures show within 30 s](PERFORMANCE.md) | Performance | S |
+| 2.13 | [Failures show within 30 s](PERFORMANCE.md): its check in the built app, with a provider that has a key pointed at a mock server that stops answering, and the "Retrying" note in a real chat (built 2026-12-03, checked by script, not run in the app) | Performance | S |
 | 15.6 | [Local models with a usable context](LOCAL.md), first part | Performance | S |
 | 2.17 | [Chat list and opening without full loads](PERFORMANCE.md) | Performance | S |
 | 2.21 | [Honest output limits](PERFORMANCE.md) | Performance | S |
