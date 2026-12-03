@@ -263,7 +263,7 @@ pane width remembered (3.32).
 | 22.2 | [Coverage in CI](QUALITY.md) | All | S |
 | 22.3 | [Real-app checks](QUALITY.md) | All | M |
 | 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status (stale statements fixed 2026-11-28), and the statements found 2026-12-02 | S |
-| 22.5 | [Clean-install network check](QUALITY.md) | All | S–M |
+| 22.5 | [Clean-install network check](QUALITY.md) | The first run on a packaged build on macOS, Windows and Linux, by hand or once the pipeline gets past `npm audit` (26.88); a release that carries the three reports; a decision on whether a recording inside the app is enough for Privacy T1 or a packet capture is still needed. The script (`scripts/network.mjs`) and the pipeline step were built 2026-12-03, not run on a packaged build | S–M |
 
 ## 23 to 25. Browser, computer use, evidence
 
