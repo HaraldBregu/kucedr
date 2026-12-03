@@ -155,7 +155,7 @@ const report = {
 	idleMinutes,
 	method:
 		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. Programs the app starts are not observed.",
-	flags,
+	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
 		`setup: Get started, skip sign-in, skip restore, continue past plugins, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
