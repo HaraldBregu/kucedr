@@ -522,7 +522,11 @@ export class Agent {
 			return Promise.reject(new Error('Only main chat sessions can be compacted.'));
 		return this.scheduler.run(
 			resolvedSessionId,
-			() => compactConversation(config, resolvedSessionId, this.providerLimiter),
+			async () => {
+				const result = await compactConversation(config, resolvedSessionId, this.providerLimiter);
+				if (result.status === 'compacted') this.compactionFailed.delete(resolvedSessionId);
+				return result;
+			},
 			{ priority: 'high' }
 		);
 	}
