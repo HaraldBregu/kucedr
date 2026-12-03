@@ -74,7 +74,7 @@ export async function* runModelTurn(
 	let context;
 	if (compactHistory && contextWindow) {
 		context = fitModelContext({ ...contextInput, maxInputTokens: Infinity });
-		if (context.estimatedTokens >= maxInputTokens * 0.8) {
+		if (context.estimatedTokens >= Math.min(inputLimit * 0.8, maxInputTokens)) {
 			const fitted =
 				context.estimatedTokens > maxInputTokens ? fitModelContext(contextInput) : undefined;
 			const compacted = await compactHistory();
