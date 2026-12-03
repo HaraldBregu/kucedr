@@ -28,6 +28,7 @@ export function addAssistantMessage(
 		...(usage ? { usage } : {}),
 		...(state.modeIds ? { modeIds: state.modeIds } : {}),
 		...(state.runContext.skillsTracked ? { skillIds } : {}),
+		...(truncated ? { truncated: true } : {}),
 	});
 	persist(state);
 }
