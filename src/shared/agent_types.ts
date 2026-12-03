@@ -237,6 +237,7 @@ export interface AgentRunInsights {
 	costUsd?: number;
 	steps: {
 		kind: 'model' | 'tool';
+		purpose?: 'compaction' | 'subagent' | 'memory';
 		name: string;
 		offsetMs?: number;
 		durationMs?: number;
