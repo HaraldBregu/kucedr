@@ -247,21 +247,15 @@ it('automatically generates memory from only the changed session snapshot', asyn
 	await h.memory.stop();
 });
 
-it('initializes the memory model from chat only once', async () => {
+it('does not copy a chat model into the memory configuration', async () => {
  const h = setup(false);
  const initial = h.state();
- initial.modelInitialized = false;
  initial.config.providerId = '';
  initial.config.modelId = '';
  const memory = new Memory(h.dependencies);
  await memory.start();
- expect(memory.getConfig()).toMatchObject({ providerId: 'chat-provider', modelId: 'chat-model' });
+ expect(memory.getConfig()).toMatchObject({ providerId: '', modelId: '' });
  await memory.stop();
- (h.dependencies.selection as jest.Mock).mockReturnValue({ providerId: 'different', modelId: 'different', modelOptions: {} });
- const restarted = new Memory(h.dependencies);
- await restarted.start();
- expect(restarted.getConfig().modelId).toBe('chat-model');
- await restarted.stop();
 });
 
 it('cancels outstanding inference on shutdown', async () => {
