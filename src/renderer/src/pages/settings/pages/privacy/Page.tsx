@@ -19,6 +19,7 @@ import { Encryption } from './Encryption';
 import { Lock } from './Lock';
 import { Personal } from './Personal';
 import { Storage } from './Storage';
+import { Keep } from './Keep';
 import { Destinations } from './Destinations';
 import { Sites } from './Sites';
 
