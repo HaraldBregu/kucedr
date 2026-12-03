@@ -165,6 +165,8 @@ export async function* runModelTurn(
 					yield {
 						...event,
 						prefix: prefixHashes(context.systemPrompt, context.tools, context.messages),
+						purpose: input.task,
+						providerId: provider.id,
 					};
 					continue;
 				}
