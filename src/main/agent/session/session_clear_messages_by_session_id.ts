@@ -23,6 +23,7 @@ export function clearMessagesBySessionId(
 		const backupPath = messagesBackupFile(root, sessionId);
 		writeMessagesFile(filePath, backupPath, '[]\n');
 		writeFileSync(backupPath, seal('[]\n'));
+		storeTitle(root, sessionId, []);
 		const attachmentsPath = sessionPath(root, sessionFolderName(sessionId), 'attachments');
 		if (existsSync(attachmentsPath)) rmSync(attachmentsPath, { recursive: true, force: true });
 		rmSync(sessionPath(root, sessionFolderName(sessionId), 'modes'), {
