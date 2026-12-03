@@ -356,7 +356,7 @@ it('treats assistant-authored and quoted forget text as non-authoritative source
 		{ fingerprint: 'quoted', role: 'user', text: 'The document says "forget concise answers".' },
 		{ fingerprint: 'assistant', role: 'assistant', text: 'Forget concise answers.' },
 	];
-	h.infer.mockResolvedValueOnce('# Memory\n## Preferences\n- Prefers concise answers.\n');
+	h.infer.mockResolvedValueOnce('{"add":[],"remove":[]}');
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Prefers concise answers.');
 	const request = h.infer.mock.calls[0][2] as string;
