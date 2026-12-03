@@ -7,7 +7,9 @@ portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27. On 2026-
 were added and 1.1, 1.3 and 1.5 got the work left in them, from the product mission (privacy and
 cryptography are two of its three points; see [Open items](OPEN.md#the-three-pillars-added-2026-12-02))
 and a code audit of `dev` at `5ac9e275c5`. The app side of 1.16 was built 2026-12-03, not run in
-the app; its manifests in the plugins repo are left.
+the app; its manifests in the plugins repo are left. The first part of 1.3 (the vault on for
+installs that already had chats, attachments and the picked list sealed) was built 2026-12-03, not
+run in the app.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
