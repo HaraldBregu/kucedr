@@ -7,12 +7,14 @@ import type { LlmEvent } from '../../../../src/main/models/adapters/llm/llm_type
 
 it('preserves signed Anthropic thinking when returning tool results', async () => {
 	const thinking = { type: 'thinking', thinking: '', signature: 'signed' };
-	const create = jest.fn().mockResolvedValue({
-		content: [thinking, { type: 'tool_use', id: 'tool', name: 'lookup', input: {} }],
-		stop_reason: 'tool_use',
-		usage: { input_tokens: 1, output_tokens: 1 },
+	const create = jest.fn().mockReturnValue({
+		finalMessage: async () => ({
+			content: [thinking, { type: 'tool_use', id: 'tool', name: 'lookup', input: {} }],
+			stop_reason: 'tool_use',
+			usage: { input_tokens: 1, output_tokens: 1 },
+		}),
 	});
-	const model = new LlmModel({ messagesClientFactory: () => ({ messages: { create } }) as never });
+	const model = new LlmModel({ messagesClientFactory: () => ({ messages: { stream: create } }) as never });
 	const events: LlmEvent[] = [];
 	for await (const event of model.stream({
 		provider: { id: 'anthropic', apiKey: 'key' },
