@@ -528,6 +528,7 @@ export async function* runToolCall(
 		output,
 		isError,
 		durationMs: toolCall.durationMs,
+		...(toolCall.sent ? { sent: toolCall.sent } : {}),
 		...(permissionOutcome ? { permissionOutcome } : {}),
 	};
 	if (abortError) throw abortError.reason;
