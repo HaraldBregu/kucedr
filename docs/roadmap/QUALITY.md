@@ -1,6 +1,6 @@
 # 22. Quality: tests, CI and docs accuracy
 
-Part of the [Roadmap](README.md). Status: 22.1 done 2026-11-25; 22.2–22.4 open; 22.5 added 2026-12-02.
+Part of the [Roadmap](README.md). Status: 22.1 done 2026-11-25; 22.2–22.4 open; 22.5 added 2026-12-02, its script and pipeline step built 2026-12-03, not run on a packaged build.
 
 Not user-facing features, but what keeps the features above from regressing.
 
