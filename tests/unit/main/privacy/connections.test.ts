@@ -2,11 +2,40 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(__dirname, '../../../..');
-const OUTBOUND =
-	/(?<![.\w])fetch\(|browsing\.fetch\(|publicRequest\(|privacyWebSocket\(|new WebSocket\(|autoUpdater\.(?:checkForUpdates|downloadUpdate)\(|^import (?!type\b)[^;]*from '(?:openai(?:\/[^']*)?|@anthropic-ai\/sdk|@huggingface\/inference|@supabase\/supabase-js|playwright-core|@modelcontextprotocol\/sdk\/client\/streamableHttp\.js)'/m;
+const MODULES = [
+	'(?:node:)?https?',
+	'(?:node:)?http2',
+	'undici',
+	'ws',
+	'grammy',
+	"openai(?:/[^']*)?",
+	'@anthropic-ai/sdk',
+	'@huggingface/inference',
+	'@supabase/supabase-js',
+	'playwright-core',
+	String.raw`@modelcontextprotocol/sdk/client/(?:streamableHttp|sse|websocket|auth)\.js`,
+].join('|');
+const OUTBOUND = new RegExp(
+	[
+		String.raw`(?<!\w)fetch\((?!pathToFileURL\()`,
+		String.raw`publicRequest\(`,
+		String.raw`privacyWebSocket\(`,
+		String.raw`\bnet\.request\(`,
+		String.raw`new (?:WebSocket|EventSource|XMLHttpRequest)\(`,
+		String.raw`sendBeacon\(`,
+		String.raw`loadURL\(\s*['"\x60]https?:`,
+		String.raw`autoUpdater\.(?:checkForUpdates|downloadUpdate)\(`,
+		String.raw`^import (?!type\b)[^;]*from '(?:${MODULES})'`,
+		String.raw`\b(?:import|require)\('(?:${MODULES})'\)`,
+	].join('|'),
+	'm'
+);
+const TRANSPORT = 'src/main/privacy/transport.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
+	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
 	'src/main/models/live.ts': 'modelLists',
+	'src/main/models/loaded.ts': 'modelLists',
 	'src/main/ipc/provider.ts': 'modelLists',
 	'src/main/agent/tools/model/': 'extensions',
 	'src/main/agent/tools/knowledge/case_services.ts': 'caseServices',
@@ -23,6 +52,8 @@ const LISTED: Record<string, string> = {
 	'src/main/updater.ts': 'updates',
 	'src/main/ipc/app.ts': 'updates',
 	'src/main/mcp/': 'tools',
+	'src/main/ipc/mcp.ts': 'tools',
+	'src/main/agent/tools/mcp/': 'tools',
 	'src/main/plugins/plugins_catalog.ts': 'catalogue',
 	'src/main/plugins/plugins_download.ts': 'catalogue',
 	'src/main/privacy/websocket.ts': 'media',
@@ -32,10 +63,10 @@ const LISTED: Record<string, string> = {
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
 
 test('every file that makes an outbound call maps to a row of the Privacy destinations list', () => {
-	const files = ['src/main', 'src/preload'].flatMap((directory) =>
+	const files = ['src/main', 'src/preload', 'src/shared', 'src/renderer'].flatMap((directory) =>
 		readdirSync(path.join(ROOT, directory), { recursive: true, encoding: 'utf8' })
 			.map((file) => `${directory}/${file.split(path.sep).join('/')}`)
-			.filter((file) => file.endsWith('.ts') && OUTBOUND.test(read(file)))
+			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && OUTBOUND.test(read(file)))
 	);
 	expect(files.length).toBeGreaterThan(0);
 	expect(files.filter((file) => !Object.keys(LISTED).some((prefix) => file.startsWith(prefix)))).toEqual([]);
