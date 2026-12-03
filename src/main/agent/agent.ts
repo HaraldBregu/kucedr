@@ -821,7 +821,7 @@ function runtimeEventToAgentEvents(
 		return [{ type: 'model_selected', model: event.model, effort: event.effort, agentId, runId }];
 	}
 	if (event.type === 'model_tool_call_start') {
-		streamingToolArgs.set(event.id, { name: event.name, argsText: '' });
+		streamingToolArgs.set(event.id, event.name);
 		return [
 			{
 				type: 'tool_call_start',
