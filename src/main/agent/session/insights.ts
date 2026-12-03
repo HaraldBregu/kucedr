@@ -32,24 +32,28 @@ export async function readRunInsights(
 			const time = Date.parse(row?.timestamp);
 			if (typeof event?.type !== 'string' || !Number.isFinite(time)) continue;
 			if (event.type === 'run_started') {
+				if (match && typeof selector === 'string') break;
+				tail = undefined;
 				const selected = typeof selector === 'string' ? event.runId === selector : time <= selector;
 				events = selected ? [{ time, event }] : undefined;
 				continue;
 			}
-			if (!events) continue;
+			if (!events) {
+				if (event.type === 'model_call_end' && typeof event.purpose === 'string') tail?.push({ time, event });
+				continue;
+			}
 			if (['model_call_start', 'model_call_end', 'tool_call_start', 'tool_call_end'].includes(event.type)) {
 				events.push({ time, event });
 			} else if (event.type === 'run_finished') {
-				const terminal = event.result ?? event;
-				if (typeof selector === 'string') return summarizeRun(events, terminal);
-				if (selector <= time) {
+				if (typeof selector === 'string' || selector <= time) {
 					if (match) return null;
-					match = summarizeRun(events, terminal);
+					match = { events, terminal: event.result ?? event };
+					tail = events;
 				}
 				events = undefined;
 			}
 		}
-		return match;
+		return match ? summarizeRun(match.events, match.terminal) : null;
 	} finally {
 		lines.close();
 		await handle.close();
