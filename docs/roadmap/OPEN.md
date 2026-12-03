@@ -281,7 +281,8 @@ place: the setup check reads the saved provider and model, so an existing user o
 Get started, and a chat whose provider is not installed fails in the chat with an error that names
 it. Voice, transcription, knowledge, web search and Coder selections that point at a provider no
 longer installed do not work until the user installs that plugin from the catalogue by hand; the
-saved keys and selections are kept and apply again then. No critical or high row is open.
+saved keys and selections are kept and apply again then. No critical or high row is open. The low
+row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app).
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
