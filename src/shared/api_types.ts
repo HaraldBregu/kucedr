@@ -652,7 +652,7 @@ export interface AppApi extends AppStorageApi {
 	mcps: () => Promise<CatalogService[]>;
 	/** Fires when ~/.kucedr/providers changes on disk; returns an unsubscribe function. */
 	onModelsChanged: (callback: () => void) => () => void;
-	getPathForFile: (file: File) => string;
+	getPathForFile: (file: File, picked?: boolean) => string;
 	openAppDataFolder: () => Promise<void>;
 	openDataFolder: () => Promise<void>;
 	getActivity: () => Promise<import('./app_types').ActivityDay[]>;
