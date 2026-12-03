@@ -32,7 +32,8 @@ export interface MemoryDependencies {
 		config: MemoryConfig,
 		systemPrompt: string,
 		request: string,
-		signal: AbortSignal
+		signal: AbortSignal,
+		sessionId?: string
 	): Promise<string>;
 	selection(): Pick<MemoryConfig, 'providerId' | 'modelId' | 'modelOptions'>;
 	validate(config: MemoryConfig): void;
