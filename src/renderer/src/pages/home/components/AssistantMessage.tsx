@@ -539,4 +539,4 @@ export const AssistantMessage = memo(function AssistantMessage({
 			)}
 		</Message>
 	);
-}
+});
