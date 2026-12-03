@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 
-export function Keep(): React.JSX.Element {
+export function Keep(): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [enabled, setEnabled] = useState<boolean | null>(null);
 	const [error, setError] = useState<string | null>(null);
