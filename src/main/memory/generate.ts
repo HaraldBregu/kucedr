@@ -25,7 +25,8 @@ export async function generateMemory(
 	messages: SourceMessage[],
 	existing: string,
 	signal: AbortSignal,
-	context: SourceMessage[] = []
+	context: SourceMessage[] = [],
+	sessionId?: string
 ): Promise<string | undefined> {
 	const sources = [...context, ...messages].filter((message) => !privateContent(message.text));
 	if (!sources.some((message) => message.role === 'user')) return undefined;
