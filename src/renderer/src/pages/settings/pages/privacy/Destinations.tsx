@@ -159,6 +159,7 @@ export function Destinations(): React.JSX.Element {
 						title: t('settings.privacy.destinations.tasks'),
 						name: modelProviders.find((provider) => provider.id === taskModel.providerId)?.name ?? taskModel.providerId,
 						description: t('settings.privacy.destinations.tasksDescription'),
+						retention: retention(taskModel.providerId),
 					});
 				}
 				next.push({
