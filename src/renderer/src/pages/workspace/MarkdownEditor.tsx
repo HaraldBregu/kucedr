@@ -75,6 +75,7 @@ export function WorkspaceMarkdownEditor({
 			StarterKit.configure({ codeBlock: false, link: { openOnClick: false } }),
 			CodeBlock.extend({ addNodeView: () => ReactNodeViewRenderer(WorkspaceCodeBlock) }),
 			TableKit.configure({ table: { resizable: true } }),
+			WorkspaceTableWidths.configure({ key: scoped(`workspace-table-widths:${path}`) }),
 			TaskList,
 			TaskItem.configure({ nested: true }),
 			Image.extend({
