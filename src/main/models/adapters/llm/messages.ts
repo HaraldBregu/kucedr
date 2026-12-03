@@ -15,6 +15,7 @@ export async function* messages(
 		description: tool.description,
 		input_schema: tool.schema as Anthropic.Messages.Tool.InputSchema,
 		...(tool.inputExamples?.length ? { input_examples: [...tool.inputExamples] } : {}),
+		...(tool.deferred ? { defer_loading: true } : {}),
 	}));
 	const response = await client.messages
 		.stream(
