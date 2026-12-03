@@ -2988,6 +2988,11 @@
 			"description": "Questi valori sono nascosti al modello e sono stati rimessi nelle chiamate a strumenti che inviano dati all'esterno:"
 		},
 		"retrying": "Nuovo tentativo ({{attempt}} di {{attempts}})…",
+		"cut": {
+			"notice": "Questa risposta è stata interrotta al limite di output.",
+			"continue": "Continua",
+			"prompt": "Continua da dove ti sei fermato."
+		},
 		"toolSelection": {
 			"selecting": "Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"
