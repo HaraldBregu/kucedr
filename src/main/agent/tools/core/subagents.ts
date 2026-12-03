@@ -36,6 +36,7 @@ export interface ChildOutcome {
 		toolCalls: number;
 		toolNames: string[];
 	};
+	sent?: string[];
 }
 
 const CHILD_SUMMARY_MAX_CHARS = 12_000;
