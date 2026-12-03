@@ -1,6 +1,6 @@
 # 21. Security hardening
 
-Part of the [Roadmap](README.md). Status: 21.2, 21.4–21.7, 21.9, 21.10 and 21.12–21.14 built; 21.3 in part; 21.1, 21.8 and 21.11 open; 21.15 built 2026-12-03, not run in the app; 21.16–21.20 added 2026-12-02.
+Part of the [Roadmap](README.md). Status: 21.2, 21.4–21.7, 21.9, 21.10 and 21.12–21.14 built; 21.3 in part; 21.1, 21.8 and 21.11 open; 21.15 and 21.19 built 2026-12-03, not run in the app; 21.16–21.18 and 21.20 added 2026-12-02.
 
 The items from the [Security audit](../SECURITY_AUDIT.md) and the permission reviews that are still
 open. The audit's own status table is out of date: [PERMISSIONS_PLAN.md](../PERMISSIONS_PLAN.md)
