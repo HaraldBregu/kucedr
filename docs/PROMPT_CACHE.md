@@ -218,7 +218,7 @@ Only after steps 1–3, and only if traces show chats reaching the limit.
 - **Edge cases:** a model id outside the catalog on openai, anthropic, xai or deepseek no longer gets effort clamping or DSML. A user-defined provider serving DeepSeek needs its own `dsml` family.
 
 **Step 5, renderer**
-- Effort and context mode are kept per chat in `localStorage` (`chat-runtime:<sessionId>`). They only move up, so effort is the highest seen and context switches to workspace once any prompt needs it. A user-saved effort still wins.
+- Effort and context mode are kept per chat in `localStorage` (`chat-runtime:<sessionId>`). They only move up, so effort is the highest seen and context switches to workspace once any prompt needs it. A user-saved effort still wins. Removed 2026-12-03 (roadmap 2.12): effort is the user's saved choice or `medium`, nothing is stored per chat, and main chats always use workspace context.
 - The context meter's tooltip shows "Cached N% of input last turn, M% this chat". It is hidden when the provider reports nothing, and the last-turn value clears when the latest turn reported nothing.
 
 **Checked**
