@@ -415,7 +415,8 @@ export type AgentRunStreamEvent =
 				| 'host_execution'
 				| 'destructive_operation'
 				| 'sensitive_operation'
-				| 'network_access';
+				| 'network_access'
+				| 'credential_file';
 			persistable: boolean;
 			allowOnce: boolean;
 			expiresAt: string;
