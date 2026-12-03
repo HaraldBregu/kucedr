@@ -20,8 +20,8 @@ carries and a check shows.
 critical and high rows of [area 26](FIXES.md). The four places where `dev` was less private than
 v1.2.0 were closed the evening of 2026-12-02 (`fd76f2f57e`, not run in the app): updates without an
 identifier (5.5), link previews only after a click with checks on every redirect (3.30; opening a
-source on the route it came from is not named in the commit), a quiet start (1.15) and a cache key
-derived on the machine (2.18).
+source on the route it came from was built 2026-12-03, not run in the app), a quiet start (1.15)
+and a cache key derived on the machine (2.18).
 
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
