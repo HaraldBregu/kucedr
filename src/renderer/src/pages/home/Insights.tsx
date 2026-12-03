@@ -64,7 +64,7 @@ export function Insights({ sessionId, reply }: {
 									{step.kind === 'model' ? <Cpu aria-hidden className="size-3.5 shrink-0 self-center" />
 										: <Wrench aria-hidden className="size-3.5 shrink-0 self-center" />}
 									<span className="min-w-0 flex-1 break-words">
-										<span className="text-muted-foreground">{t(`chat.insights.${step.kind}`)} </span>{step.name}
+										<span className="text-muted-foreground">{t(`chat.insights.${step.purpose ?? step.kind}`)}</span>{step.name}
 									</span>
 									<span className="text-right text-xs text-muted-foreground tabular-nums">
 										{step.offsetMs !== undefined && <span className="block">+{formatDuration(step.offsetMs)}</span>}
