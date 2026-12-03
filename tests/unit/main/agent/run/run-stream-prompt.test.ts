@@ -538,7 +538,6 @@ describe('run stream system prompt', () => {
 			) => void;
 			onContextAccepted(systemPrompt);
 			const messages = runModelTurnMock.mock.calls[0][4] as Message[];
-			const contextMessages = runModelTurnMock.mock.calls[0][15] as Message[];
 			const runContext = (messages[0].content as Array<{ text: string }>)[0].text;
 			expect(systemPrompt).toContain('- **Name:** Alice');
 			expect(runContext).toContain('## Memory\nUse memory as durable background context');
