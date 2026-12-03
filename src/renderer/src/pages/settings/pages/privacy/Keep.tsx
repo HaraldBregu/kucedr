@@ -34,6 +34,8 @@ export function Keep(): React.JSX.Element {
 		}
 	};
 
+	if (enabled === null && !error) return null;
+
 	return (
 		<SettingsSection title={t('settings.privacy.keep.title')} description={t('settings.privacy.keep.description')}>
 			{enabled !== null && (
