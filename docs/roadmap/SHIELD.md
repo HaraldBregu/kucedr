@@ -65,11 +65,14 @@ for the rest of the computer.
 - **Shell commands** reach public hosts only: the sandbox's proxy refuses local names, names that
   do not resolve and names that resolve to a private, loopback, link-local or metadata address
   (`src/main/agent/sandbox/egress.ts`, 21.10 step 1). The read-only sandbox has no network. The
-  malware, tracker and secret checks do not apply there. Plugin scripts and local connector servers
-  are not filtered (13.4).
+  malware, tracker and stored-key checks do not apply there; a command whose text carries a secret
+  the masking module hid is refused before it runs (13.3, built 2026-12-03, not run in the app).
+  Plugin scripts and local connector servers are not filtered (13.4).
 - **Secret guard on agent input:** `use_web_browser` refuses a type, fill, select, wait or evaluate
   action whose text carries a stored key or token (`browser/secret.ts`), in the pane and in
-  background browsing.
+  background browsing. Since 2026-12-03 every tool call that sends data out is refused when its
+  arguments carry a secret the masking module hid (`run_tool_call.ts`, `shield/outbound.ts`; not
+  run in the app); a hidden personal detail or term still leaves and is marked in the chat.
 - **Web and connector content is marked.** Results of the web tools and MCP tools reach the model
   inside an `<untrusted_content source="…">` envelope, with a system-prompt rule that it is data;
   hidden text is dropped from snapshots and page fetches; snapshots list at most 200 elements
