@@ -27,6 +27,7 @@ import type { AgentModeInfo } from '@shared/agent_types';
 
 const NO_MODES: readonly AgentModeInfo[] = [];
 import { Hidden } from './Hidden';
+import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
 import { generatedMedia } from './media';
 import { useTranslation } from 'react-i18next';
