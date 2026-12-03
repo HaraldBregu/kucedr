@@ -137,6 +137,7 @@ try {
 		records.push({ time: offset + Number(event.time), source: 'chromium', host });
 	}
 } finally {
+	clearInterval(watch);
 	server.close();
 	await rm(dataDir, { recursive: true, force: true });
 }
