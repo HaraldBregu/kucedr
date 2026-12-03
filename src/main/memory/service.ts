@@ -415,9 +415,10 @@ export class Memory implements MemoryService {
 					batch.push(message);
 					size += message.text.length;
 				}
+				const hidden = new Set(this.state.withheld?.[source.id]);
 				const context = source.messages
 					.slice(0, source.messages.indexOf(batch[0]))
-					.filter((message) => message.role === 'user')
+					.filter((message) => message.role === 'user' && !hidden.has(message.fingerprint))
 					.slice(-1);
 				const revision = this.revision;
 				const markdown = await this.read();
