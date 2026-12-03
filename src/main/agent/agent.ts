@@ -458,9 +458,13 @@ export class Agent {
 				? 'approval'
 				: event.type === 'user_input_request'
 					? 'question'
-					: ['tool_call_result', 'user_input_result', 'run_finished'].includes(event.type)
+					: event.type === 'run_finished' ||
+						  ((event.type === 'tool_call_result' || event.type === 'user_input_result') &&
+								event.toolCallId === record.waitingCall)
 						? undefined
 						: record.waiting;
+		if (event.type === 'tool_permission_request' || event.type === 'user_input_request')
+			record.waitingCall = event.toolCallId;
 		if (waiting !== record.waiting) {
 			record.waiting = waiting;
 			this.onActivity?.();
