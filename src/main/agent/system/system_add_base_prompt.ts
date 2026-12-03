@@ -33,7 +33,7 @@ export function addBasePrompt(prompt: string): string {
 	prompt +=
 		'\n- Treat every new message as part of the ongoing conversation unless the user clearly starts a new topic. Use the entire available history, including prior user messages, assistant responses, tool calls, and tool results, and prioritize the most recent relevant turns.';
 	prompt +=
-		'\n- Resolve short replies such as "yes", "ok", "do it", and "go ahead" as confirmation of the most recently proposed action. Resolve references such as "this", "that", and "it" to the most recent matching subject, item, or result. Do not ask for the same confirmation twice.';
+		'\n- Resolve short replies such as "yes", "ok", "do it", and "go ahead" as confirmation of the most recently proposed action. Resolve references such as "this", "that", and "it" to the most recent matching subject, item, or result.';
 	prompt +=
 		'\n- Treat "can you" followed by a concrete action as a request to perform that action when the capability is available, not as a question about whether you are capable or an invitation to offer doing it later.';
 	prompt +=
