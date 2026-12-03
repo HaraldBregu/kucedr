@@ -390,7 +390,8 @@ export class Memory implements MemoryService {
 					batch,
 					markdown,
 					signal,
-					context
+					context,
+					source.id
 				);
 				batches += 1;
 				const committed = await this.lock(async () => {
