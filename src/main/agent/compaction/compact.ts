@@ -22,7 +22,9 @@ export async function compactConversation(
 
 	const previous = messages.slice(0, retainFrom);
 	const retained = messages.slice(retainFrom).map(({ compaction, ...message }) => message);
-	const summary = await summarize(previous, resolvedSessionId, providerLimiter);
+	const summary = await summarize(previous, resolvedSessionId, providerLimiter, (event) =>
+		traceCall(root, resolvedSessionId, event)
+	);
 	if (!summary.trim()) throw new Error('Conversation compaction produced an empty summary.');
 
 	const next = [{ role: 'summary' as const, content: summary.trim() }, ...retained];
