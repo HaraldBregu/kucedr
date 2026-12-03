@@ -9,9 +9,11 @@ import { Label } from '@/components/ui/label';
 export function Screen({
 	touchId,
 	hello,
+	reset,
 }: {
 	readonly touchId: boolean;
 	readonly hello: boolean;
+	readonly reset: boolean;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [passphrase, setPassphrase] = useState('');
@@ -53,7 +55,6 @@ export function Screen({
 						<Input
 							id="lock-passphrase"
 							type="password"
-							autoFocus
 							autoComplete="current-password"
 							placeholder={t('lock.passphrase')}
 							aria-invalid={error ? true : undefined}
@@ -89,6 +90,16 @@ export function Screen({
 							>
 								<Fingerprint />
 								{t('lock.hello')}
+							</Button>
+						)}
+						{reset && (
+							<Button
+								type="button"
+								variant="link"
+								disabled={busy}
+								onClick={() => void run(() => window.app.resetLock())}
+							>
+								{t('lock.forgot')}
 							</Button>
 						)}
 					</form>
