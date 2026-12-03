@@ -475,6 +475,16 @@ npm run build
 npm run perf
 ```
 
+Also run the clean-install network check (roadmap 22.5) on the packaged build. It needs a full
+`dist` build, the one that carries `app-update.yml`, and port 11434 free: quit Ollama first,
+because the check runs its own local model server there. On Windows the executable is
+`dist/win-unpacked/Kucedr.exe`, on Linux `dist/linux-unpacked/kucedr-desktop`:
+
+```sh
+npm run dist:mac
+node scripts/network.mjs dist/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
+```
+
 When dependencies changed since the last release, also regenerate the third-party notices that
 ship with the app and are linked from Settings → General, and commit the result:
 
