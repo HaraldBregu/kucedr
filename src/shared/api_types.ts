@@ -234,7 +234,8 @@ export interface AgentApi {
 	onWorkspaceChanged: (callback: (event: WorkspaceChangeEvent) => void) => () => void;
 	readWorkspaceFile: (filePath: string) => Promise<string>;
 	readPromptFile: (filePath: string) => Promise<Uint8Array>;
-	savePromptFile: (name: string, data: Uint8Array) => Promise<string>;
+	savePromptFile: (name: string, data: Uint8Array, sessionId: string) => Promise<string>;
+	dropPromptFile: (filePath: string) => Promise<void>;
 	readWorkspaceAsset: (filePath: string) => Promise<WorkspaceAsset>;
 	writeWorkspaceFile: (filePath: string, content: string) => Promise<void>;
 	writeWorkspaceMarkdown: (filePath: string, content: string) => Promise<void>;
