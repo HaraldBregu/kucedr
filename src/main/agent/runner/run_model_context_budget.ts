@@ -149,7 +149,11 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 			'the workspace context, current user turn, and available tool schemas',
 		].join(', ');
 		throw new Error(
-			`${parts.charAt(0).toUpperCase()}${parts.slice(1)} exceed the model context budget.`
+			`${parts.charAt(0).toUpperCase()}${parts.slice(1)} ${
+				input.contextWindow
+					? `need about ${mandatoryTokens} tokens, but this model's context of ${input.contextWindow} tokens leaves ${maxInputTokens} for input. Load the model with a larger context if it runs on this machine, or choose a model with a larger one.`
+					: 'exceed the model context budget.'
+			}`
 		);
 	}
 
