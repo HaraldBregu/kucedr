@@ -8,6 +8,12 @@ import { restrictUserData } from './shared/restrict_user_data';
 
 restrictUserData();
 setStartupProxy();
+app.userAgentFallback = app.userAgentFallback
+	.split(' ')
+	.filter((part) => !/^electron\//i.test(part) && !part.startsWith(`${app.getName()}/`))
+	.join(' ')
+	.replace(/Chrome\/(\d+)[\d.]*/, 'Chrome/$1.0.0.0');
+app.on('session-created', (created) => created.setSpellCheckerLanguages([]));
 
 if (process.defaultApp && process.argv[1]) {
 	app.setAsDefaultProtocolClient('kucedr', process.execPath, [path.resolve(process.argv[1])]);
