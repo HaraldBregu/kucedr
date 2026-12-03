@@ -12,7 +12,7 @@ const WORLD = 4119;
 // holds a value is left as it is, except the one the user is in.
 const LOCATE = `(() => {
 	const kind = ${ADDRESS_KIND};
-	for (const el of document.querySelectorAll('[data-kucedr-address]')) el.removeAttribute('data-kucedr-address');
+	for (const el of document.querySelectorAll('[data-agent-address]')) el.removeAttribute('data-agent-address');
 	const visible = (el) => {
 		const rect = el.getBoundingClientRect();
 		const style = getComputedStyle(el);
@@ -23,7 +23,7 @@ const LOCATE = `(() => {
 	for (const el of ((focused && focused.form) || document).querySelectorAll('input, select, textarea')) {
 		const k = visible(el) && !el.disabled && !el.readOnly ? kind(el) : '';
 		if (!k || (el !== focused && el.value && !(el instanceof HTMLSelectElement))) continue;
-		el.setAttribute('data-kucedr-address', String(found.length));
+		el.setAttribute('data-agent-address', String(found.length));
 		found.push({ kind: k, select: el instanceof HTMLSelectElement, focused: el === focused });
 	}
 	return JSON.stringify(found);
@@ -46,7 +46,7 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 	for (const [index, field] of fields.entries()) {
 		const text = value(address, field.kind);
 		if (!text) continue;
-		const target = `document.querySelector('[data-kucedr-address="${index}"]')`;
+		const target = `document.querySelector('[data-agent-address="${index}"]')`;
 		if (field.select) {
 			// The option whose value or label is the saved text, as the page would set it itself.
 			await run(`(() => {
@@ -65,7 +65,7 @@ export async function fillAddress(tab: BrowserTab, id: string, frame?: FrameWorl
 	}
 	const start = fields.findIndex((field) => field.focused);
 	await run(`(() => {
-		${start >= 0 ? `document.querySelector('[data-kucedr-address="${start}"]')?.focus();` : ''}
-		for (const el of document.querySelectorAll('[data-kucedr-address]')) el.removeAttribute('data-kucedr-address');
+		${start >= 0 ? `document.querySelector('[data-agent-address="${start}"]')?.focus();` : ''}
+		for (const el of document.querySelectorAll('[data-agent-address]')) el.removeAttribute('data-agent-address');
 	})()`);
 }
