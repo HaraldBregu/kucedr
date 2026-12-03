@@ -203,7 +203,7 @@ export async function* runModelTurn(
 				if (event.type === 'model_call_end') {
 					model = event.model;
 					stopReason = event.stopReason;
-					const loadedWindow = contextWindow ?? (await resolveContextWindow(provider, modelId));
+					const loadedWindow = (await resolveContextWindow(provider, modelId)) ?? contextWindow;
 					usage = {
 						...event.usage,
 						context: {
