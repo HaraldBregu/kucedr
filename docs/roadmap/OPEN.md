@@ -56,7 +56,7 @@ from `dev` that carries step 1, with its published clean-install check (22.5).
 | --- | --- | --- | --- |
 | 2.11 | [Research benchmark](PERFORMANCE.md) | Performance | M |
 | 2.14 | [Compaction at any window size](PERFORMANCE.md): the seeded long chat of 2.11 that checks the 200K cap and a compaction below it (built 2026-12-03, checked by script, not run in the app) | Performance | S |
-| 2.15 | [Read-only tools run together](PERFORMANCE.md) | Performance | S–M |
+| 2.15 | [Read-only tools run together](PERFORMANCE.md): a multi-search turn in the app, and a request rate per search engine in the plugins repo (built 2026-12-03, checked by script, not run in the app) | Performance | S |
 | 2.16 | [Cache-stable tools and skills](PERFORMANCE.md) | Performance | M |
 | 2.19 | [Memory rewrite off the chat path](PERFORMANCE.md) | Performance | M |
 | 2.20 | [A smaller fixed prompt](PERFORMANCE.md) | Performance | M |
