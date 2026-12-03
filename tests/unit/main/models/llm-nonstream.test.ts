@@ -109,17 +109,19 @@ describe('LlmModel non-streaming transport', () => {
 		);
 	});
 
-	it('uses Anthropic messages.create and adapts complete tool blocks', async () => {
-		const create = jest.fn().mockResolvedValue({
-			content: [
-				{ type: 'text', text: 'checking' },
-				{ type: 'tool_use', id: 'tool-1', name: 'lookup', input: { id: 1 } },
-			],
-			stop_reason: 'tool_use',
-			usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 3 },
+	it('uses Anthropic messages.stream and adapts complete tool blocks', async () => {
+		const create = jest.fn().mockReturnValue({
+			finalMessage: async () => ({
+				content: [
+					{ type: 'text', text: 'checking' },
+					{ type: 'tool_use', id: 'tool-1', name: 'lookup', input: { id: 1 } },
+				],
+				stop_reason: 'tool_use',
+				usage: { input_tokens: 4, cache_creation_input_tokens: 6, cache_read_input_tokens: 10, output_tokens: 3 },
+			}),
 		});
 		const model = new LlmModel({
-			messagesClientFactory: () => ({ messages: { create } }) as never,
+			messagesClientFactory: () => ({ messages: { stream: create } }) as never,
 		});
 		const events: LlmEvent[] = [];
 		for await (const event of model.stream(
