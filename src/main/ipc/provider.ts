@@ -170,10 +170,14 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		try {
 			const url = new URL(baseUrl);
 			if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error();
-			return baseUrl;
 		} catch {
 			throw new Error('The provider base URL is invalid.');
 		}
+		if (endpoint(baseUrl) === 'refuse')
+			throw new Error(
+				'A custom endpoint must use https://, unless it is on this machine or the local network. Enter a machine on your network by its IP address or .local name.'
+			);
+		return baseUrl;
 	}
 
 	private async listCustomModels(value: unknown): Promise<string[]> {
