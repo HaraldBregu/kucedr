@@ -13,6 +13,7 @@ import type { ExecSandbox } from '../../sandbox';
 import type { ExecutionMode } from '../../../../shared/sandbox';
 import { approvedExecRoots } from '../../permissions/approved_exec_roots';
 import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
+import { namedCredentials } from '../../permissions/named';
 import path from 'node:path';
 import { readOnlyShellError } from './readonly';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
