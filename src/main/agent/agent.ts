@@ -709,6 +709,7 @@ export class Agent {
 				await Promise.allSettled(completions);
 				deleteStoredSession(createSessionState(), config, resolvedSessionId, this.sessions);
 				this.histories.delete(resolvedSessionId);
+				this.compactionFailed.delete(resolvedSessionId);
 				await memory?.remove(resolvedSessionId).catch(() => undefined);
 			},
 			{ priority: 'high' }
