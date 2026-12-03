@@ -69,6 +69,7 @@ export async function* runModelTurn(
 		messages,
 		tools,
 		maxInputTokens,
+		maxTurnInputTokens: inputLimit,
 		contextWindow,
 	};
 	let context;
