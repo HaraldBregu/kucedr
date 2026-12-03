@@ -1,17 +1,92 @@
+import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import type { MaskSettings } from '@shared/mask';
+import type { CommandSites } from '@shared/sites';
+import type { VaultState } from '@shared/vault';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const title = t('navigationBar.privacy.title');
+	const [open, setOpen] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [vault, setVault] = useState<VaultState | null>(null);
+	const [mask, setMask] = useState<MaskSettings | null>(null);
+	const [keepLess, setKeepLess] = useState<boolean | null>(null);
+	const [sites, setSites] = useState<CommandSites | null>(null);
+
+	useEffect(() => {
+		if (!open) return;
+		setError(null);
+		void window.app.getVault().then(setVault, () => undefined);
+		void window.app.getMask().then(setMask, () => undefined);
+		void window.app.getKeepLess().then(setKeepLess, () => undefined);
+		void window.app.getSites().then(setSites, () => undefined);
+	}, [open]);
+
+	const run = async (action: () => Promise<unknown>): Promise<void> => {
+		setBusy(true);
+		setError(null);
+		try {
+			await action();
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : t('navigationBar.privacy.saveFailed'));
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const rows = [
+		{
+			id: 'privacy-mode',
+			label: title,
+			description: t('navigationBar.privacy.unavailable'),
+			checked: false,
+			disabled: true,
+		},
+		{
+			id: 'privacy-encryption',
+			label: t('settings.privacy.encryption.title'),
+			description: vault && !vault.available ? t('settings.privacy.encryption.unavailable') : undefined,
+			checked: vault?.enabled ?? false,
+			disabled: !vault?.available,
+			onChange: (enabled: boolean) => run(() => window.app.setVault(enabled).then(setVault)),
+		},
+		{
+			id: 'privacy-personal',
+			label: t('settings.privacy.personal.details'),
+			checked: mask?.personal ?? false,
+			disabled: !mask,
+			onChange: (personal: boolean) =>
+				mask && run(() => window.app.setMask({ ...mask, personal }).then(setMask)),
+		},
+		{
+			id: 'privacy-keep',
+			label: t('settings.privacy.keep.ask'),
+			checked: keepLess ?? false,
+			disabled: keepLess === null,
+			onChange: (next: boolean) => run(() => window.app.setKeepLess(next).then(setKeepLess)),
+		},
+		{
+			id: 'privacy-sites',
+			label: t('settings.privacy.sites.strict'),
+			checked: sites?.strict ?? false,
+			disabled: !sites,
+			onChange: (strict: boolean) =>
+				sites && run(() => window.app.setSites({ ...sites, strict }).then(setSites)),
+		},
+	];
 
 	return (
-		<Popover>
+		<Popover open={open} onOpenChange={setOpen}>
 			<Tooltip>
 				<TooltipTrigger
 					render={
@@ -24,12 +99,30 @@ export function PrivacyButton(): React.JSX.Element {
 				/>
 				<TooltipContent side="bottom">{title}</TooltipContent>
 			</Tooltip>
-			<PopoverContent align="end" className="flex flex-col gap-1">
-				<div className="flex items-center justify-between gap-4">
-					<Label htmlFor="navigation-privacy-mode">{title}</Label>
-					<Switch id="navigation-privacy-mode" checked={false} disabled />
-				</div>
-				<p className="text-sm text-muted-foreground">{t('navigationBar.privacy.unavailable')}</p>
+			<PopoverContent align="end" className="flex w-80 flex-col gap-3">
+				{rows.map((row) => (
+					<div key={row.id} className="flex items-center justify-between gap-4">
+						<div className="flex flex-col gap-0.5">
+							<Label htmlFor={row.id}>{row.label}</Label>
+							{row.description && <p className="text-xs text-muted-foreground">{row.description}</p>}
+						</div>
+						<Switch
+							id={row.id}
+							checked={row.checked}
+							disabled={busy || row.disabled}
+							onCheckedChange={(checked) => void row.onChange?.(checked)}
+						/>
+					</div>
+				))}
+				{error && <p className="text-xs text-destructive">{error}</p>}
+				<Separator />
+				<Link
+					to="/settings/privacy"
+					onClick={() => setOpen(false)}
+					className={buttonVariants({ variant: 'outline', size: 'sm' })}
+				>
+					{t('navigationBar.privacy.more')}
+				</Link>
 			</PopoverContent>
 		</Popover>
 	);
