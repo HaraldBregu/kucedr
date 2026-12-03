@@ -104,8 +104,10 @@ try {
 		const reply = page.locator('[data-chat-response]').last();
 		await reply.getByText(END).waitFor({ timeout: 60_000 });
 		const shown = await reply.innerText();
-		checks.messageSentMasked = sent('password=[SECRET_');
-		for (const [name, canary] of Object.entries(canaries)) checks[`${name}NotSent`] = !sent(canary);
+		const first = bodies.join('\n');
+		checks.messageSentMasked = first.includes('password=[SECRET_');
+		for (const [name, canary] of Object.entries(canaries))
+			checks[`${name}NotSent`] = !first.includes(JSON.stringify(canary).slice(1, -1));
 		checks.userTurnShowsValue = await page.locator('[data-chat-turn]').getByText(PASSWORD).first().isVisible();
 		checks.replyRestored = shown.includes(`password=${PASSWORD}`) && !/\[[A-Z_]+_\d+\]/.test(shown);
 		checks.badgeShown = await page
