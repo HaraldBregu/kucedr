@@ -251,7 +251,7 @@ pane width remembered (3.32).
 | 21.3 | [Restore can plant code](SECURITY.md) | Cloud version sync, coder harness homes | M |
 | 21.8 | [Build hardening](SECURITY.md) | All; with 6.1 | L |
 | 21.11 | [Assistant edits its own prompt](SECURITY.md) | A decision; a diff in the approval card | S |
-| 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | A check in the running app, and the coverage listed in the row (added 2026-12-02) | S |
+| 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | The check in the running app: `npm run mask` on a built app (written 2026-12-03, not run), canaries in tool arguments, voice and embeddings, the 200-document identifier set, the timing of `mask()` in the app. The coverage listed in the row was built 2026-12-03, not run in the app | S |
 | 21.15–21.20 | [Credential files, asynchronous keystore calls, attachment metadata, a confidential provider, HTTPS for custom endpoints, hidden values off the other paths](SECURITY.md) | All (added 2026-12-02) | S to M each |
 | 22.2 | [Coverage in CI](QUALITY.md) | All | S |
 | 22.3 | [Real-app checks](QUALITY.md) | All | M |
