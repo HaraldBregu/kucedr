@@ -71,7 +71,16 @@ export function find(text: string, { personal, terms }: MaskSettings): Array<[ki
 	// ponytail: an assigned value needs a digit, so words and code ("password: required",
 	// "api_key = process.env.API_KEY") stay readable; a letters-only password is missed.
 	for (const match of text.matchAll(ASSIGNED)) if (/\d/.test(match[1])) remember(match[1]);
-	for (const value of seen) if (text.includes(value)) values.push(['SECRET', value]);
+	if (seen.size) {
+		again ??= new RegExp(
+			[...seen]
+				.sort((a, b) => b.length - a.length)
+				.map((value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+				.join('|'),
+			'g'
+		);
+		for (const match of text.matchAll(again)) values.push(['SECRET', match[0]]);
+	}
 	for (const match of text.matchAll(TOKENS)) values.push(['SECRET', match[0]]);
 	if (terms.length) {
 		const words = [...terms]
