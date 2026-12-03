@@ -19,7 +19,11 @@
 			}
 		],
 		"promptAttachments": [],
-		"inputs": {}
+		"inputs": {},
+		"loadedContext": {
+			"runningPath": "/api/ps",
+			"parametersPath": "/api/show"
+		}
 	},
 	"location": "local"
 }
