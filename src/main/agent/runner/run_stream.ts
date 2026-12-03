@@ -19,7 +19,6 @@ import {
 } from '../session';
 import { rememberSkill } from '../context';
 import {
-	buildLoadedSkillPrompt,
 	buildRunContext,
 	buildSystemPrompt,
 	buildWorkspaceContext,
