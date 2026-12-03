@@ -180,6 +180,7 @@ export class LlmModel implements LlmAdapter {
 				description: tool.description ?? '',
 				schema: tool.schema ?? { type: 'object', properties: {}, additionalProperties: true },
 				...(tool.inputExamples?.length ? { inputExamples: tool.inputExamples } : {}),
+				...(tool.deferred ? { deferred: true } : {}),
 			})),
 			maxTokens: request.maxTokens,
 			signal: request.signal,
