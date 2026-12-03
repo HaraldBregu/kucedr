@@ -280,7 +280,11 @@ registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
 	normalizeAgentProfiles();
-	enableVaultOnFreshInstall();
+	try {
+		enableVaultOnFreshInstall();
+	} catch (error) {
+		logger.error('Vault', 'Encryption could not be turned on', error);
+	}
 	deleteAnonymousSessions(resolveWorkspace(DEFAULT_WORKSPACE).sessions);
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
 	if (process.platform === 'win32')
