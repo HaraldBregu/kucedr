@@ -224,7 +224,14 @@ async function* loop(
 			? createSkillRegistrySnapshot()
 			: { skills: [], invalid: [], diagnostics: [] };
 
-	if (!provider || !modelId) throw new Error('Agent requires a configured provider and model.');
+	if (!provider || !modelId) {
+		const providerId = input.providerId ?? selectedModel.providerId;
+		throw new Error(
+			providerId && modelId
+				? `The model provider "${providerId}" is not installed or has no API key. Choose another model.`
+				: 'Agent requires a configured provider and model.'
+		);
+	}
 	const promptCapabilities =
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
