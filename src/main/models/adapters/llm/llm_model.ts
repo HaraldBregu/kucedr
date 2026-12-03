@@ -802,15 +802,30 @@ export class LlmModel implements LlmAdapter {
 			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
 		const factory =
 			this.messagesClientFactory ??
-			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL }));
+			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
 		return factory({ apiKey: provider.apiKey, baseURL: url(provider, modelId) });
+	}
+
+	private callOptions(
+		provider: LlmProviderSpec,
+		req: LlmStreamRequest
+	): { signal?: AbortSignal; timeout?: number } {
+		return {
+			signal: req.signal,
+			...(provider.authentication === 'none' ? {} : { timeout: FIRST_TOKEN_TIMEOUT_MS }),
+		};
 	}
 
 	private throwProviderError(err: unknown): never {
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
 		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg);
-		if (status !== 429 && status < 500 && /context|too long|max.*tokens|exceed/i.test(msg)) {
+		if (
+			status !== 429 &&
+			status < 500 &&
+			!/rate.?limit/i.test(msg) &&
+			/context|too long|max.*tokens|exceed/i.test(msg)
+		) {
 			throw new LlmContextOverflowError(msg);
 		}
 		throw err;
