@@ -128,6 +128,9 @@ export async function* runToolCall(
 	} else if (parseError) {
 		output = `Error: invalid input for '${toolCall.name}': ${parseError instanceof Error ? parseError.message : String(parseError)}`;
 		isError = true;
+	} else if (carried.includes('SECRET')) {
+		output = `Error: Blocked: the arguments carry a key or password that is hidden from the model, and '${toolCall.name}' can send it off this machine. Nothing was run.`;
+		isError = true;
 	} else if ((gateError = extension?.gate(tool, canonicalInput, currentWorkspace().files))) {
 		output = `Error: ${gateError}`;
 		isError = true;
