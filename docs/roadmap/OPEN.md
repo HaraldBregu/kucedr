@@ -29,7 +29,7 @@ and a cache key derived on the machine (2.18).
 | 13.16 | [Pane hygiene](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md): a background run in the built app that uses the browser (the sandbox and Autofill flags were built 2026-12-03, not run in the app) | Privacy | S |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
-| 22.5 | [Clean-install network check](QUALITY.md) | Privacy | S–M |
+| 22.5 | [Clean-install network check](QUALITY.md): its first run on a packaged build on macOS, Windows and Linux, and a release that carries the three reports (the script and the pipeline step were built 2026-12-03, not run on a packaged build) | Privacy | S–M |
 | 1.16 | [Providers asked to keep less](PRIVACY.md): the `keepLess` and `retention` manifests in the plugins repo, and one tool turn on an OpenAI reasoning model with a real key (the app side was built 2026-12-03, not run in the app) | Cryptography | S |
 | 21.14 | [Masking checked in the running app](SECURITY.md): `npm run mask` on a built app, canaries in tool arguments, voice and embeddings, the 200-document identifier set and the timing in the app (the coverage and the script were built 2026-12-03, not run in the app) | Cryptography | S |
 | 13.3 | [Hidden secrets refused in tool calls that send data out](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Cryptography | S |
