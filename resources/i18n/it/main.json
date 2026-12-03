@@ -2024,7 +2024,7 @@
 		},
 		"runBudget": {
 			"title": "Limiti di esecuzione",
-			"description": "I limiti si applicano alle chiamate principali al modello in ogni nuova esecuzione in chat. La compattazione e i sottoagenti sono esclusi. Lascia vuoto un campo per disattivare il relativo limite.",
+			"description": "I limiti si applicano alle chiamate al modello in ogni nuova esecuzione in chat, comprese quelle di compattazione e dei sottoagenti. L'esecuzione si mette in pausa prima della successiva chiamata principale. Gli aggiornamenti della memoria avvengono dopo la risposta e non sono limitati. Lascia vuoto un campo per disattivare il relativo limite.",
 			"turns": "Turni del modello per esecuzione",
 			"tokens": "Token per esecuzione",
 			"unlimited": "Illimitato",
