@@ -216,6 +216,8 @@ describe('runModelTurn', () => {
 		);
 
 		await expect(events.next()).resolves.toMatchObject({ value: { type: 'context_usage' } });
+		await expect(events.next()).resolves.toMatchObject({ value: { type: 'model_retry', attempt: 2 } });
+		await expect(events.next()).resolves.toMatchObject({ value: { type: 'model_retry', attempt: 3 } });
 		await expect(events.next()).rejects.toBe(error);
 		expect(stream).toHaveBeenCalledTimes(3);
 	});
