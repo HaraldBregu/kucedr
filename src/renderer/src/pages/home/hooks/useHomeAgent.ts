@@ -354,6 +354,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[sendPrompt]
 	);
 
+	const continueReply = useCallback(
+		(prompt: string): void => {
+			void sendPrompt(prompt, [], { preserveInput: true });
+		},
+		[sendPrompt]
+	);
+
 	const editUserMessage = useCallback(
 		async (messageId: string, userOffsetFromEnd: number, content: string): Promise<boolean> => {
 			const agent = getAgentApi();
