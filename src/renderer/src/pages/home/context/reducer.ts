@@ -321,12 +321,13 @@ function applyResponseEvent(
 	}
 
 	if (event.type === 'run_finished') {
-		if (!event.usage) return ensured.state;
+		if (!event.usage && event.stopReason !== 'max_tokens') return ensured.state;
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message,
 			inputTokens: event.usage?.inputTokens ?? message.inputTokens,
 			outputTokens: event.usage?.outputTokens ?? message.outputTokens,
 			cachedTokens: event.usage?.cachedTokens ?? message.cachedTokens,
+			...(event.stopReason === 'max_tokens' ? { truncated: true } : {}),
 		}));
 	}
 
