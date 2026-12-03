@@ -18,7 +18,7 @@ export const WorkspaceTableWidths = Extension.create<{ key: string }>({
 		tr.doc.descendants((node, pos) => {
 			if (node.type.name === 'table') table++;
 			if (node.type.name !== 'tableRow') return true;
-			node.forEach((cell, offset, index) => {
+			node.forEach((_, offset, index) => {
 				const width = saved[table]?.[index];
 				if (width) tr.setNodeAttribute(pos + 1 + offset, 'colwidth', [width]);
 			});
