@@ -264,7 +264,8 @@ export interface AgentInvokeChannelMap {
 	};
 	[AgentChannels.readWorkspaceFile]: { args: [filePath: string]; result: string };
 	[AgentChannels.readPromptFile]: { args: [filePath: string]; result: Uint8Array };
-	[AgentChannels.savePromptFile]: { args: [name: string, data: Uint8Array]; result: string };
+	[AgentChannels.savePromptFile]: { args: [name: string, data: Uint8Array, sessionId: string]; result: string };
+	[AgentChannels.dropPromptFile]: { args: [filePath: string]; result: void };
 	[AgentChannels.readWorkspaceAsset]: {
 		args: [filePath: string];
 		result: import('./workspace').WorkspaceAsset;
