@@ -16,6 +16,7 @@ import { sessionMemoryPath } from './session_path';
 import { writeMemoryFile } from './file';
 import { unseal } from '../vault/unseal';
 import { traceCall } from '../agent/session/trace';
+import { localProvider } from './local';
 
 export { memoryPath } from './path';
 
