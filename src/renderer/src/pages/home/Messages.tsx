@@ -73,25 +73,13 @@ export const Messages = memo(function Messages({
 				const groupedAssistantClassName = showAssistantHeader ? undefined : '-mt-5';
 
 				if (message.role === 'user') {
-					const userOffsetFromEnd = messages
-						.slice(index + 1)
-						.filter((nextMessage) => nextMessage.role === 'user').length;
 					return (
-						<div key={message.id} data-chat-turn={message.id}>
-							{message.compaction && (
-								<details className="mb-4 border-y border-border py-2 text-sm text-muted-foreground">
-									<summary className="cursor-pointer">{t('settings.chatHistory.automaticallySummarized')}</summary>
-									<p className="mt-2 whitespace-pre-wrap break-words">{message.compaction.summary}</p>
-								</details>
-							)}
-							<UserMessage
-								content={message.content}
-								attachments={message.attachments}
-								followUp={message.followUp}
-								canEdit={!isLoading && !voiceMode}
-								onEdit={(content) => onEdit(message.id, userOffsetFromEnd, content)}
-							/>
-						</div>
+						<Turn
+							key={message.id}
+							message={message}
+							canEdit={!isLoading && !voiceMode}
+							onEdit={edit}
+						/>
 					);
 				}
 
