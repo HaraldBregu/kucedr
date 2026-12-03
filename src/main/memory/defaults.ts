@@ -11,7 +11,6 @@ export function defaultState(): MemoryState {
 			memoryType: 'both',
 		},
 		initialized: false,
-		modelInitialized: false,
 		checkpoints: {},
 		suppressed: [],
 		lastSuccess: null,
