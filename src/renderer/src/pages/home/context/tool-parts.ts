@@ -83,7 +83,9 @@ export function applyAgentResponseEventToTools(
 				serviceId: event.serviceId,
 				state: 'input-streaming',
 				iteration: event.iteration,
-				inputText: event.argsText,
+				inputText:
+					(tools.find((tool) => tool.toolCallId === event.toolCallId)?.inputText ?? '') +
+					event.jsonDelta,
 			});
 		case 'tool_call_input':
 			if (event.toolName === 'tool_search') return undefined;
