@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { MaskSettings } from '../../shared/mask';
 import { writeFileAtomic } from '../browser/write';
