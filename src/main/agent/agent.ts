@@ -290,6 +290,7 @@ export class Agent {
 		let response = '';
 		let result: SessionResult | undefined;
 		let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+		let route: MemoryRoute | undefined;
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const providerId = options.providerId;
