@@ -124,7 +124,8 @@ place, what is wrong, and the corrected text.
 - [PARALLEL_TOOLS.md](../PARALLEL_TOOLS.md):8-9 and :29 advise against parallel tools on a figure of
   9% of tool turns with several calls. Add that round 5 of [AGENT_TURN.md](../AGENT_TURN.md) found
   32 of 106 tool turns (30%) with two to six calls (2026-11-18), so the saving is a floor
-  ([Performance](PERFORMANCE.md), 2.15).
+  ([Performance](PERFORMANCE.md), 2.15). Corrected 2026-12-03 with a status note at the top of
+  that file, when 2.15 was built.
 - [BROWSER_ROUTES.md](../BROWSER_ROUTES.md):15 says all direct tabs share `persist:agent-browser`.
   Write "`persist:agent-browser` for the default workspace, `persist:agent-browser-<id>` for each
   other workspace, shared by that workspace's direct tabs". :34 lists search-engine keys among the
