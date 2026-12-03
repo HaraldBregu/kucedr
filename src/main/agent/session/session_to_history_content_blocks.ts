@@ -1,5 +1,6 @@
 import type { AgentHistoryContentBlock } from '../../../shared/agent_types';
 import type { Message } from '../types';
+import { isRecord } from './session_is_record';
 
 export function toHistoryContentBlocks(message: Message): AgentHistoryContentBlock[] {
 	const blocks = Array.isArray(message.content)
