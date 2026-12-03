@@ -116,6 +116,12 @@ place, what is wrong, and the corrected text.
   every workspace has its own memory, knowledge and Library. Only a sealed case does
   ([Workspaces](WORKSPACES.md), 10.10); they are shared otherwise. (Memory 18.3 and the roadmap
   README were corrected on 2026-12-02.)
+- [PROMPT_CACHE.md](../PROMPT_CACHE.md):195 says loaded skill text goes after the history. Write
+  "Mode state, finalization and synthesis notes are added as internal messages after the history.
+  Loaded skill instructions are not: they are rebuilt for every call and sent as one internal
+  message in front of the history, so loading a skill changes the cached prefix from the first
+  message on" ([Performance](PERFORMANCE.md), 2.16). Corrected 2026-12-03, when 2.16 moved the
+  skill text into the history: PROMPT_CACHE.md now describes where it goes.
 - [PARALLEL_TOOLS.md](../PARALLEL_TOOLS.md):8-9 and :29 advise against parallel tools on a figure of
   9% of tool turns with several calls. Add that round 5 of [AGENT_TURN.md](../AGENT_TURN.md) found
   32 of 106 tool turns (30%) with two to six calls (2026-11-18), so the saving is a floor
