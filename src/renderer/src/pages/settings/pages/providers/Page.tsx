@@ -298,7 +298,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		setSavingProviderId('custom');
 		setError(null);
 		try {
-			await window.provider.set({ id: 'custom', kind: 'models', apiKey, baseUrl });
+			const saved = await window.provider.set({ id: 'custom', kind: 'models', apiKey, baseUrl });
+			if (!saved) return;
 			setCustomProvider({
 				apiKey: '',
 				baseUrl,
