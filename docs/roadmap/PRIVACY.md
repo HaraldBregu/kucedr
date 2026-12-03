@@ -101,10 +101,8 @@ Audited from the code 2026-11-28 and again 2026-12-02. Scheduled task prompts
 and a marker+base64 vault seal while it is on, so legacy files keep working and the file is
 rewritten on every vault change. With encryption on, these still hold personal data as plain files:
 
-- Pasted and dropped attachments (`attachments/<uuid>/<name>`), written the moment they are added,
-  sent or not, and never removed, and the list of the last 1,000 paths the user picked or dropped
-  anywhere in the app, not only on the composer (`settings/picked-files.json`)
-  (`src/main/attachments/save.ts:6-11`, `pick.ts:8-17`).
+- The health notes of an install that used the removed health check (`health/HEALTH.md`), which
+  nothing reads or converts any more (16.8).
 - The knowledge index (`rag/vectors.sqlite`, `rag/index*.json`): extracted text and file paths. A
   SQLite file needs database-level encryption; sealing the text column would break full-text search.
   Text removed by a purge stays readable in the file until SQLite reuses the pages.
