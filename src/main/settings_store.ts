@@ -51,6 +51,7 @@ export type AppSettingsState = {
 	reopenTabs: boolean;
 	computerUse: boolean;
 	anonymousMode: boolean;
+	keepLess: boolean;
 	updateChannel: UpdateChannel;
 	updatesAsked: boolean;
 	chatTextSize: ChatTextSize;
