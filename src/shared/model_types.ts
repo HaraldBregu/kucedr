@@ -104,6 +104,8 @@ export interface ModelMetadata {
 	/** Request values merged under the user's options. */
 	readonly requestDefaults?: Readonly<Record<string, unknown>>;
 	readonly unsupportedOptions?: readonly string[];
+	/** Deep-merged into the request when the user asks providers to keep less. */
+	readonly keepLess?: Readonly<Record<string, unknown>>;
 	/** Stored provider base URLs this model accepts. */
 	readonly baseUrlRule?: { readonly pattern: string; readonly example?: string };
 	readonly effort?: ModelEffort;
