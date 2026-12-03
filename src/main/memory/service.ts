@@ -104,7 +104,8 @@ export class Memory implements MemoryService {
 		await this.lock(async () => {
 			await this.dependencies.removeSession(id);
 			const { [id]: _removed, ...checkpoints } = this.state.checkpoints;
-			this.persist({ ...this.state, checkpoints });
+			const { [id]: _hidden, ...withheld } = this.state.withheld ?? {};
+			this.persist({ ...this.state, checkpoints, withheld });
 		});
 	}
 
