@@ -89,9 +89,11 @@ it('persists independent configuration and invokes the configured provider direc
 		modelId: 'deepseek-flash',
 		modelOptions: { temperature: 0 },
 	});
+	const route = { providerId: 'deepseek', modelId: 'deepseek-flash' };
 	(scanSources as jest.Mock).mockResolvedValue([
 		{
 			id: 'session',
+			route,
 			messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer TypeScript.' }],
 		},
 	]);
