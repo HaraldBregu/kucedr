@@ -59,11 +59,14 @@ export function Destinations(): React.JSX.Element {
 			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, harnesses, drive, cases]) => {
 				if (!active) return;
 				const next: Destination[] = [];
+				const retention = (id: string): string | undefined =>
+					modelProviders.find((provider) => provider.id === id)?.retention;
 				if (chat) {
 					next.push({
 						title: t('settings.privacy.destinations.chat'),
 						name: chat.name,
 						description: t('settings.privacy.destinations.chatDescription'),
+						retention: retention(chat.id),
 					});
 				}
 				if (search.engineId) {
