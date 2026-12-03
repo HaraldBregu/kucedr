@@ -64,10 +64,10 @@ describe('tool search', () => {
 	it('retains selected tools and excludes them from repeated searches', async () => {
 		const invoices = fakeTool('invoices', 'Find invoices');
 		const search = createToolSearch({ eligible: [invoices], required: [] });
-		expect(await search.tool.run({ query: 'invoices' })).toMatchObject({
+		expect(await search.tool.run({ query: 'find invoices' })).toMatchObject({
 			selectedToolIds: ['invoices'],
 		});
-		expect(await search.tool.run({ query: 'invoices' })).toMatchObject({
+		expect(await search.tool.run({ query: 'find invoices' })).toMatchObject({
 			selectedToolIds: [],
 		});
 		expect(search.active().filter((tool) => tool.id === 'invoices')).toHaveLength(1);
