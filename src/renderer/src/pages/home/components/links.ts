@@ -34,7 +34,11 @@ function same(url: string): string {
 	}
 }
 
-function web(match: RegExpMatchArray, line: string, tool = false): ChatLink {
+function named(value: unknown): Route | undefined {
+	return value === 'private' || value === 'tor' || value === 'proxy' ? value : undefined;
+}
+
+function web(match: RegExpMatchArray, line: string, tool = false, route?: Route): ChatLink {
 	const url = (match[2] ?? match[0]).replace(/[.,;:!?*_]+$/, '');
 	const address = url.replace(/^https?:\/\//, '');
 	const host = address.split(/[/?#]/)[0];
