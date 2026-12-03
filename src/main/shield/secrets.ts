@@ -38,6 +38,11 @@ export function storedSecrets(): string[] {
 	const stamp = (files: string[]): string =>
 		files.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join(':');
 	if (cache?.stamp === stamp([...FILES, ...cache.cases])) return cache.values;
+	const workspaces = readWorkspaces()
+		.filter((workspace) => workspace.sealed)
+		.map((workspace) => buildWorkspace(workspace.id, data, workspace.folder, true));
+	const cases = workspaces.map((workspace) => path.join(workspace.case ?? '', 'services.json'));
+	const next = stamp([...FILES, ...cases]);
 	const values = new Set<string>();
 	const add = (value: unknown): void => {
 		if (typeof value === 'string') {
