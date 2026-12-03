@@ -50,7 +50,9 @@ for the rest of the computer.
 - **Background browsing** asks the same `verdict`, then `publicUrl`, for every request and every
   WebSocket a page or frame opens, strips tracking parameters and uses the direct tabs' WebRTC
   policy; headless Chrome's resolver rules map `.onion` and the listed malware names to
-  `~NOTFOUND` (`use_web_browser.ts`). WebSockets opened in workers are not checked.
+  `~NOTFOUND` (`use_web_browser.ts`). WebSockets opened in workers are not checked. Since
+  2026-12-03 that Chrome starts with its sandbox and with Autofill server queries off (13.17, not
+  run in the app).
 - **Page fetch and link previews** (`fetch_web_page`, `src/main/unfurl.ts`) go through
   `src/main/public.ts`: `.onion` and local names are refused before any lookup, then any name that
   resolves to a private address. `fetch_web_page` also refuses malware hosts and stored keys in the
