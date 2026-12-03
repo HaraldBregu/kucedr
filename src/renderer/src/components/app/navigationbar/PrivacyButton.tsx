@@ -52,13 +52,6 @@ export function PrivacyButton(): React.JSX.Element {
 
 	const rows = [
 		{
-			id: 'privacy-mode',
-			label: title,
-			description: t('navigationBar.privacy.unavailable'),
-			checked: false,
-			disabled: true,
-		},
-		{
 			id: 'privacy-lock',
 			label: t('settings.privacy.lock.title'),
 			checked: lock.state?.enabled ?? false,
