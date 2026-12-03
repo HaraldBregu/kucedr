@@ -144,7 +144,7 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
-	if (mandatoryTokens > maxInputTokens) {
+	if (mandatoryTokens > maxTurnInputTokens) {
 		const parts = [
 			...(protectedSystemPrompt ? ['The mode instructions'] : []),
 			...(requiredContextMessages.length > 0 ? ['the loaded skill instructions'] : []),
