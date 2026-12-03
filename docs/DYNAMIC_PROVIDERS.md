@@ -29,6 +29,7 @@ Every field is optional unless stated, and all live in `src/shared/model_types.t
 | `website` | Plugin website; the only source (no code fallback table). |
 | `order` | Display rank in provider lists; lower first, providers without it follow by name. Replaces featured-provider lists. |
 | `iconFullBleed` | Icon artwork fills the avatar without inner padding. |
+| `retention` | What the provider says it keeps, and for how long, as one or two sentences. Shown beside the provider in Settings → Privacy → Configured data destinations. Released apps before this field reject a manifest that carries it, so a plugin adding it sets `minAppVersion`. |
 | `settings.inputSchema.properties.baseUrl` | A user-editable API base URL (`title`, `description`, `format: "uri"`, `pattern`, `examples`, `errorMessage`). Replaces per-provider URL fields in settings. |
 
 ### Model manifest (`models/<model>/manifest.json`)
