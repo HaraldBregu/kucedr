@@ -92,7 +92,7 @@ export function PrivacyButton(): React.JSX.Element {
 			id: 'privacy-keep',
 			label: t('settings.privacy.keep.ask'),
 			checked: keepLess ?? false,
-			disabled: keepLess === null,
+			hidden: keepLess === null,
 			onChange: (next: boolean) => run(() => window.app.setKeepLess(next).then(setKeepLess)),
 		},
 		{
