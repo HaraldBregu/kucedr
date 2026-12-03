@@ -252,7 +252,8 @@ pane width remembered (3.32).
 | 21.8 | [Build hardening](SECURITY.md) | All; with 6.1 | L |
 | 21.11 | [Assistant edits its own prompt](SECURITY.md) | A decision; a diff in the approval card | S |
 | 21.14 | [Sensitive data sealed before it reaches the model](SECURITY.md) | The check in the running app: `npm run mask` on a built app (written 2026-12-03, not run), canaries in tool arguments, voice and embeddings, the 200-document identifier set, the timing of `mask()` in the app. The coverage listed in the row was built 2026-12-03, not run in the app | S |
-| 21.15–21.20 | [Credential files, asynchronous keystore calls, attachment metadata, a confidential provider, HTTPS for custom endpoints, hidden values off the other paths](SECURITY.md) | All (added 2026-12-02) | S to M each |
+| 21.15 | [Ask before reading credential files](SECURITY.md) | The check in the built app: the card on a workspace `.env`, a scheduled task refused, `cat ~/.npmrc` in a command. A decision on `.env`, `*.pem` and `*.key` files read by name inside a sandboxed command, which still need no approval. Built 2026-12-03, not run in the app | S |
+| 21.16–21.20 | [Asynchronous keystore calls, attachment metadata, a confidential provider, HTTPS for custom endpoints, hidden values off the other paths](SECURITY.md) | All (added 2026-12-02) | S to M each |
 | 22.2 | [Coverage in CI](QUALITY.md) | All | S |
 | 22.3 | [Real-app checks](QUALITY.md) | All | M |
 | 22.4 | [Docs match the app](QUALITY.md) | Each feature doc naming its status (stale statements fixed 2026-11-28), and the statements found 2026-12-02 | S |
