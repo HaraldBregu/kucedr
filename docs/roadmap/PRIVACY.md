@@ -187,9 +187,10 @@ Outbound paths while Privacy Mode is on, audited from the code 2026-11-27:
 
 - **1.3 changes how the data folder behaves.** Files stop being readable by other tools, including
   the run-trace analysis used for agent speed and plain-file backup. Since 2026-11-27 the vault is
-  on by default for new installs; installs that already had chats keep it off until the user turns
-  it on. Recommended 2026-12-02 (mission): turn it on at the first start of the first release that
-  finishes 1.3, with a notice and a way back.
+  on by default for new installs. Recommended 2026-12-02 (mission): turn it on at the first start
+  of the first release that finishes 1.3, with a notice and a way back. Built that way 2026-12-03,
+  not run in the app: an install that already had chats and never chose gets it on at the next
+  start, with a notice on Home that can turn it off.
 - **1.3 and 1.4 protect fully only on signed builds** ([Distribution and trust](DISTRIBUTION.md),
   6.1). On unsigned builds another local process can ask the keychain for the same key
   ([Security audit](../SECURITY_AUDIT.md) #18).
