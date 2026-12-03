@@ -185,6 +185,8 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		const stored = record.id === undefined ? undefined : getProvider(this.id(record.id), 'models');
 		if (record.id !== undefined && !stored) throw new Error('Unknown provider.');
 		const baseUrl = this.baseUrl(stored ? stored.baseUrl : record.baseUrl);
+		if (!stored && endpoint(baseUrl) === 'warn')
+			throw new Error('Save the custom endpoint before listing its models.');
 		const url = new URL('models', `${baseUrl}/`);
 		const apiKey = stored
 			? stored.apiKey
