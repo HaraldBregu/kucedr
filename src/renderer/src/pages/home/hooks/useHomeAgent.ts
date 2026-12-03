@@ -29,12 +29,6 @@ type WindowWithOptionalAgent = Window & {
 };
 
 const HOME_AGENT_ID = 'main';
-const HIGH_REASONING_PATTERN =
-	/\b(architecture|analy[sz]e|debug|diagnose|investigate|refactor|review|root cause|security|performance|race condition|trade-?off|think hard|deep dive|step by step|plan|design|why|failing|broken|error|exception|stack trace)\b/i;
-const MEDIUM_REASONING_PATTERN =
-	/\b(compare|explain|summari[sz]e|estimate|strategy|approach|implement|change|improve|optimi[sz]e|test|typescript|react|electron|ipc)\b/i;
-const LOW_REASONING_PATTERN =
-	/\b(quick|brief|short|simple|just answer|no reasoning|without reasoning|don't think|do not think|no thinking|fast answer)\b/i;
 
 function getAgentApi(): Window['agent'] | undefined {
 	return (window as WindowWithOptionalAgent).agent;
