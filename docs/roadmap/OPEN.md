@@ -203,7 +203,7 @@ pane width remembered (3.32).
 | 13.20 | [DNS hints kept on the tab's route](SHIELD.md) | All; the fix only if gate 4 shows a leak (added the afternoon of 2026-12-02) | S, then M |
 | 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
-| 13.16 | [Pane hygiene](SHIELD.md) | All | S |
+| 13.16 | [Pane hygiene](SHIELD.md) | The check in the built app on every route (a probe page with a service worker, plus a DOM scan), and a capture on Windows and Linux showing no spellcheck dictionary request; the code was built 2026-12-03, not run in the app | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | All | S; M for the binary |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | All | S |
 | 13.19 | [The agent follows the tab's route](SHIELD.md) | All | M |
