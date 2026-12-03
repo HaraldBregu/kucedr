@@ -37,6 +37,7 @@ export async function* responses(
 			tools: tools.length > 0 ? tools : undefined,
 			max_output_tokens: req.maxTokens,
 			include: ['reasoning.encrypted_content'],
+			store: false,
 			stream: false,
 		},
 		{ signal: req.signal }
