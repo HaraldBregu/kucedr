@@ -39,7 +39,7 @@ export interface MemoryDependencies {
 		signal: AbortSignal,
 		sessionId?: string
 	): Promise<string>;
-	selection(): Pick<MemoryConfig, 'providerId' | 'modelId' | 'modelOptions'>;
+	local(providerId: string): boolean;
 	validate(config: MemoryConfig): void;
 }
 export interface StoredEntry {
