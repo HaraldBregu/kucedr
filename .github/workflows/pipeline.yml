@@ -83,12 +83,16 @@ jobs:
           - os: macos-latest
             platform: mac
             dist: npm run dist:mac
+            app: dist/mac-arm64/Kucedr.app/Contents/MacOS/Kucedr
           - os: ubuntu-latest
             platform: linux
             dist: npm run dist:linux
+            app: dist/linux-unpacked/kucedr-desktop
+            display: xvfb-run -a
           - os: windows-latest
             platform: windows
             dist: npm run dist:win
+            app: dist/win-unpacked/Kucedr.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
