@@ -12,6 +12,12 @@ export interface AgentRunBudgetWarning {
 	limit: number;
 }
 
+export interface AgentModelRetry {
+	type: 'model_retry';
+	attempt: number;
+	attempts: number;
+}
+
 export type AgentRunState =
 	| 'idle'
 	| 'thinking'
