@@ -519,6 +519,22 @@ export const AssistantMessage = memo(function AssistantMessage({
 					})}
 				</p>
 			)}
+			{message.truncated && !isRunning && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{t('chat.cut.notice')}
+				</p>
+			)}
+			{message.truncated && canAct && onContinue && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					className="mt-1 self-start"
+					onClick={() => onContinue(t('chat.cut.prompt'))}
+				>
+					{t('chat.cut.continue')}
+				</Button>
+			)}
 			{isStreaming && message.retry && (
 				<p role="status" className="text-sm text-muted-foreground">
 					{t('chat.retrying', { attempt: message.retry.attempt, attempts: message.retry.attempts })}
