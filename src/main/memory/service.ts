@@ -431,9 +431,9 @@ export class Memory implements MemoryService {
 					.slice(-1);
 				const revision = this.revision;
 				const markdown = await this.read();
-				const next = await generateMemory(
+				const changes = await generateMemory(
 					this.dependencies,
-					config,
+					model,
 					batch,
 					markdown,
 					signal,
