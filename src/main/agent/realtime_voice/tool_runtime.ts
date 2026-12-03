@@ -210,6 +210,7 @@ export class RealtimeVoiceToolRuntime {
 				if (runtimeEvent.type === 'tool_permission_request')
 					this.emit(runtimeEvent, response.runId);
 				if (runtimeEvent.type === 'tool_call_end') {
+					if (runtimeEvent.sent) persistedToolCall.sent = runtimeEvent.sent;
 					await this.finish(
 						persistedToolCall,
 						runtimeEvent.input,
