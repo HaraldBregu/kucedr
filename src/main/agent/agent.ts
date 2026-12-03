@@ -403,6 +403,7 @@ export class Agent {
 				memory: this.memory,
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
+				compactionFailed: this.compactionFailed,
 			});
 
 			const streamingToolArgs = new Map<string, string>();
