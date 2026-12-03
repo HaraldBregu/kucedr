@@ -13,7 +13,7 @@ import type { Config, Message, ToolCall } from '../types';
 import type { RealtimeVoiceHistoryMessage } from '../../models/adapters/realtime_voice';
 import { realtimeVoiceHistory } from './history';
 import { loadMessagesBySessionId } from '../session/session_load_messages_by_session_id';
-import type { MemoryService } from '../../../shared/memory_types';
+import type { MemoryRoute, MemoryService } from '../../../shared/memory_types';
 
 export interface RealtimeVoiceConversation {
 	readonly persistenceSessionId?: string;
