@@ -1435,7 +1435,7 @@
 				"hello": "Sblocca con Windows Hello",
 				"helloDescription": "Usa PIN, impronta digitale o volto al posto della passphrase.",
 				"idle": "Blocca dopo",
-				"idleDescription": "Blocca quando il computer resta inattivo per questo tempo. Kucedr si blocca anche quando si blocca lo schermo o il computer va in stop.",
+				"idleDescription": "Blocca quando Kucedr non viene usato per questo tempo. Kucedr si blocca anche quando si blocca lo schermo o il computer va in stop.",
 				"never": "Mai",
 				"minutes_one": "{{count}} minuto",
 				"minutes_other": "{{count}} minuti",
@@ -2987,8 +2987,9 @@
 			"label": "Inviato in una chiamata a strumento",
 			"description": "Questi valori sono nascosti al modello e sono stati rimessi nelle chiamate a strumenti che inviano dati all'esterno:"
 		},
+		"retrying": "Nuovo tentativo ({{attempt}} di {{attempts}})…",
 		"toolSelection": {
-			"selecting": "Selezione degli strumenti…",
+			"selecting":"Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"
 		},
 		"followUp": {
@@ -3723,7 +3724,9 @@
 		"hello": "Usa Windows Hello",
 		"failed": "Impossibile sbloccare Kucedr.",
 		"touchIdReason": "sbloccare le tue chat",
-		"passwordsReason": "usare le password salvate"
+		"passwordsReason": "usare le password salvate",
+		"forgot": "Passphrase dimenticata?",
+		"resetReason": "reimpostare il blocco app di Kucedr"
 	},
 	"slash": {
 		"skills": "Skill",
