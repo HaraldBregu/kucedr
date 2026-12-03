@@ -3,8 +3,6 @@ const AFTER = /(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]{20,})+/y;
 const BEFORE =
 	/(?<=((?:(?<!\\)[A-Za-z0-9+/=]{20,}(?:\s|\\[nr])+)+(?:(?<!\\)[A-Za-z0-9+/=]{1,19}(?:\s|\\[nr])+)?))/y;
 
-// The private key blocks in the text, PGP included: a whole block from BEGIN to END, and for a
-// block cut at either end, the marker with the key lines next to it.
 export function keys(text: string): string[] {
 	const found: string[] = [];
 	let open: RegExpExecArray | undefined;
