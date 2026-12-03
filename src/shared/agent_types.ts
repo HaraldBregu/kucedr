@@ -218,6 +218,7 @@ export interface AgentHistoryMessage {
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';
+	truncated?: boolean;
 }
 
 export type AgentSessionCategory = 'main' | 'task' | 'subagent' | 'voice';
