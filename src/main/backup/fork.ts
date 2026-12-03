@@ -40,7 +40,11 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 	const child = utilityProcess.fork(
 		path.join(script.directory, ...script.metadata.entry.split('/')),
 		[],
-		{ cwd: script.directory, serviceName: `${script.title} (${script.plugin.name})` }
+		{
+			cwd: script.directory,
+			serviceName: `${script.title} (${script.plugin.name})`,
+			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+		}
 	);
 	const reply = await new Promise<{ result?: T; error?: string }>((resolve, reject) => {
 		child.once('message', (message: { result?: T; error?: string }) => {
