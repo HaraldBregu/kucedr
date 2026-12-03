@@ -51,9 +51,10 @@ it('persists independent configuration and invokes the configured provider direc
 		modelId: 'initial-model',
 		options: {},
 	});
-	(getProvider as jest.Mock).mockReturnValue({
+	(getResolvedProvider as jest.Mock).mockReturnValue({
+		id: 'deepseek',
 		apiKey: 'provider-secret',
-		baseUrl: 'https://provider.invalid',
+		baseURL: 'https://provider.invalid',
 	});
 	const workspace = buildWorkspace('default', '/home/test/.kucedr', '/home/test/.kucedr/workspace');
 	const first = createMemory(workspace);
