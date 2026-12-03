@@ -155,7 +155,7 @@ function statusLabelContent(
 	return label;
 }
 
-export function AssistantMessage({
+export const AssistantMessage = memo(function AssistantMessage({
 	sessionId,
 	message,
 	isStreaming = false,
