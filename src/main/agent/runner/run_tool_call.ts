@@ -459,6 +459,10 @@ export async function* runToolCall(
 						})
 						.finally(release);
 					output = await Promise.race([execution, aborted]);
+					if (toolCall.name === 'subagent') {
+						const below = [output].flat().flatMap((child) => (child as ChildOutcome).sent ?? []);
+						if (below.length) toolCall.sent = [...new Set(below)];
+					}
 					if (output instanceof ImageOutput) ({ images, text: output } = output);
 					output = limitToolOutput(output, tool.maxOutputBytes);
 					authorizationRequired = mcpAuthorizationRequired(tool, output);
