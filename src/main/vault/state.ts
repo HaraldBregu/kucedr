@@ -39,7 +39,7 @@ export function registerVaultHook(hook: () => void): void {
 	vaultHooks.push(hook);
 }
 
-export function setVault(next: boolean): VaultState {
+export function setVault(next: boolean, upgraded = false): VaultState {
 	if (typeof next !== 'boolean') throw new Error('Invalid encryption setting.');
 	if (broken) throw new Error('Encryption settings could not be read, so nothing was changed.');
 	if (next && !key) {
