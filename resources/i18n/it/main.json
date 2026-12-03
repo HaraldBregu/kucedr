@@ -2977,6 +2977,10 @@
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
 			"kinds": { "SECRET": "Chiave o password", "TERM": "Tuo termine", "EMAIL": "Email", "PHONE": "Telefono", "IBAN": "IBAN", "CARD": "Numero di carta", "TAX_ID": "Codice fiscale" }
 		},
+		"sent": {
+			"label": "Inviato in una chiamata a strumento",
+			"description": "Questi valori sono nascosti al modello e sono stati rimessi nelle chiamate a strumenti che inviano dati all'esterno:"
+		},
 		"toolSelection": {
 			"selecting": "Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"
