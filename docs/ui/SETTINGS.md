@@ -129,7 +129,7 @@ Assistant is the central model and behavior page. It should provide collapsible 
 Only search engines with stored credentials should be selectable. The same page should link to
 Chat history, Health, Permissions, Knowledge, and Data management.
 
-Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Background work, delegated agents and automatic history compaction use separate model calls.
+Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget.
 
 ### Voice
 
