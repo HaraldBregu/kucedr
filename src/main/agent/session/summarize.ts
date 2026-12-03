@@ -23,11 +23,25 @@ export function summarizeRun(events: TimedRunEvent[], terminal: TraceEvent): Age
 	const result: AgentRunInsights = { steps: [] };
 	const tools = new Map<string, AgentRunInsights['steps'][number]>();
 	const calls: TraceEvent[] = [];
+	const extra: TraceEvent[] = [];
 	let modelStep: AgentRunInsights['steps'][number] | undefined;
 
 	for (const { time, event } of events) {
 		const offsetMs = Math.max(0, time - origin);
 		if (event.type === 'model_call_start' || event.type === 'model_call_end') {
+			if (event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory') {
+				if (event.type === 'model_call_start') continue;
+				const duration = metric(event.durationMs);
+				extra.push(event);
+				result.steps.push({
+					kind: 'model',
+					purpose: event.purpose,
+					name: typeof event.model === 'string' ? event.model : '',
+					offsetMs: Math.max(0, offsetMs - (duration ?? 0)),
+					...(duration === undefined ? {} : { durationMs: duration }),
+				});
+				continue;
+			}
 			const hasStart = modelStep !== undefined;
 			if (event.type === 'model_call_start' || !modelStep) {
 				const model = event.model ?? events[0].event.model;
