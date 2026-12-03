@@ -3143,8 +3143,9 @@
 		"applicationMenu": "Menu applicazione",
 		"privacy": {
 			"title": "Modalità privacy",
-			"on": "La modalità privacy è attiva: le connessioni supportate passano dal tuo proxy",
-			"off": "Modalità privacy: invia le connessioni supportate tramite il tuo proxy"
+			"unavailable": "Non ancora disponibile.",
+			"more": "Tutte le impostazioni privacy",
+			"saveFailed": "Impossibile salvare l'impostazione."
 		},
 		"anonymous": {
 			"title": "Modalità anonima",
@@ -3677,6 +3678,8 @@
 		"networkAccess": "Accesso alla rete",
 		"networkReason": "Questo comando vuole raggiungere siti che non sono nel tuo elenco consentito. Consenti sempre li aggiunge all'elenco in Impostazioni > Privacy.",
 		"sites": "Siti",
+		"credentialFile": "File di credenziali",
+		"credentialReason": "Questo file può contenere password o chiavi. Se lo consenti, il suo contenuto viene inviato al modello, tranne i valori che Kucedr riconosce come segreti.",
 		"sensitiveReason": "Approva questa azione specifica prima che l'assistente acceda a un servizio, registri contenuti multimediali, spenda denaro o salvi modifiche permanenti.",
 		"deny": "Nega",
 		"trustLocation": "Rendi attendibile questa posizione",
