@@ -69,7 +69,7 @@ try {
 	const app = await electron
 		.launch({
 			executablePath: path.resolve(executable),
-			args: [`--user-data-dir=${dataDir}`, ...flags],
+			args: [`--user-data-dir=${dataDir}`, `--log-net-log=${netLog}`, ...flags],
 			env: { ...process.env, NODE_DEBUG: 'net', KUCEDR_E2E_DATA_ROOT: dataDir },
 		})
 		.finally(() => {
