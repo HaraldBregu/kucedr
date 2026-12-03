@@ -135,5 +135,6 @@ export function agentToolPartFromHistoryBlock(
 		input: block.toolArgs ?? {},
 		durationMs: block.durationMs,
 		outputTokens,
+		sent: block.sent,
 	};
 }
