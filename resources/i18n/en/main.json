@@ -2024,7 +2024,7 @@
 		},
 		"runBudget": {
 			"title": "Run budgets",
-			"description": "Limits apply to the main model calls in each new chat run. Compaction and subagent calls are excluded. Leave a field empty to disable its limit.",
+			"description": "Limits apply to the model calls in each new chat run, including compaction and subagent calls. The run pauses before its next main call. Memory updates run after the reply and are not limited. Leave a field empty to disable its limit.",
 			"turns": "Model turns per run",
 			"tokens": "Tokens per run",
 			"unlimited": "Unlimited",
