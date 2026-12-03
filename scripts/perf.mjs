@@ -105,7 +105,6 @@ for (const part of ['main', 'preload', 'renderer']) {
 	}
 }
 
-let streamedRequests = 0;
 const server = createServer((request, response) => {
 	if (request.url.endsWith('/models')) {
 		response.setHeader('content-type', 'application/json');
