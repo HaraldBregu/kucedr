@@ -12,7 +12,9 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
   plugin, Ollama included, and setup's model step no longer shows or accepts a custom endpoint. A
   build from it cannot finish setup with a local model without first downloading the Ollama plugin
   from the catalogue on GitHub, and the manifest work of 15.6 and 15.7 then lands in the plugins
-  repo ([Fixes from the code audit](FIXES.md#reliability-and-correctness)).
+  repo ([Fixes from the code audit](FIXES.md#reliability-and-correctness)). On 2026-12-03 the
+  Ollama plugin is in `resources/plugins` again, and the manifest field of 15.6 was added there;
+  the catalogue copy in the plugins repo does not have it yet.
 - Downloading models from inside the app is designed in [Plugin system](../PLUGIN_SYSTEM.md) and
   not built.
 - Knowledge search needs an embedding model. The pipeline accepts a local, keyless one, but none is
