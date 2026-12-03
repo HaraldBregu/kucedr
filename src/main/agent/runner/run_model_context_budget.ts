@@ -14,6 +14,7 @@ export interface ModelContextBudgetInput {
 	messages: Message[];
 	tools: Tool[];
 	maxInputTokens: number;
+	contextWindow?: number;
 }
 
 export interface ModelContextBudgetResult {
