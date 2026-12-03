@@ -468,7 +468,7 @@ export interface ProviderApi {
 		id: string,
 		kind: Exclude<ProviderCredentialKind, 'search_engines'>
 	) => Promise<SavedProvider | undefined>;
-	set: (input: ProviderCredentialSaveInput) => Promise<SavedProvider>;
+	set: (input: ProviderCredentialSaveInput) => Promise<SavedProvider | undefined>;
 	remove: (id: string, kind: Exclude<ProviderCredentialKind, 'search_engines'>) => Promise<void>;
 	list: (kind?: Exclude<ProviderCredentialKind, 'search_engines'>) => Promise<SavedProvider[]>;
 	listCustomModels: (input: CustomModelsInput) => Promise<string[]>;
