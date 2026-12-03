@@ -4,7 +4,7 @@ import { linkPreview, type LinkPreview } from './preview';
 
 export function Source({ link, load, onOpen }: { readonly link: Extract<ChatLink, { kind: 'web' }>; readonly load: boolean; readonly onOpen: () => void }): React.JSX.Element {
 	const [data, setPreview] = useState<LinkPreview>();
-	const preview = load && !link.tool;
+	const preview = load && !link.tool && link.route !== 'tor' && link.route !== 'proxy';
 	useEffect(() => {
 		if (!preview) return;
 		let active = true;
