@@ -565,12 +565,14 @@ async function* loop(
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
 		};
 		const compactHistory = async () => {
+			if (!attemptCompaction) return undefined;
 			attemptCompaction = false;
 			try {
 				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
 				return checkpoint && { ...checkpoint, messages: modelHistory() };
 			} catch {
 				signal.throwIfAborted();
+				options.compactionFailed?.add(session.id);
 				return undefined;
 			}
 		};
