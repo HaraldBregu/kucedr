@@ -137,7 +137,7 @@ pane width remembered (3.32).
 | 1.9 | Encrypted sync across devices | All | L |
 | 1.10 | App-wide Privacy Mode | The known gaps listed in the area file (loopback spellings fixed 2026-11-28; the computer-use driver and Ollama cloud models found 2026-12-02) | L |
 | 1.11 | Lost app lock passphrase | All: the lock screen and dialog do not say how to get back in (checked 2026-12-02) | S |
-| 1.16 | Providers asked to keep less | In the plugins repo: `metadata.keepLess` on the two OpenRouter model manifests, without which the Settings → Privacy switch changes no request, and a `retention` text per provider, checked against its published policy. One tool turn on an OpenAI reasoning model with a real key, to confirm `store: false` accepts resent reasoning items. The switch and the recipient view opened in the app (the app side was built 2026-12-03, not run in the app) | S |
+| 1.16 | Providers asked to keep less | In the plugins repo: `metadata.keepLess` on the two OpenRouter model manifests, without which the Settings → Privacy switch stays hidden and no request carries "deny", and a `retention` text per catalogue provider, checked against its published policy (the bundled Ollama and Hugging Face manifests have theirs). One tool turn on an OpenAI reasoning model with a real key, to confirm `store: false` accepts resent reasoning items. The switch and the recipient view opened in the app (the app side was built 2026-12-03, not run in the app) | S |
 | 1.17 | Search services that keep less | All | S–M |
 
 ## 2. [Performance](PERFORMANCE.md) and 5. [Reliability](RELIABILITY.md)
