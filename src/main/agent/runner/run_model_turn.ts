@@ -285,7 +285,8 @@ export async function* runModelTurn(
 				attempt >= maxRetries
 			)
 				throw error;
-			retryDelay = retryAfterMs(error) ?? Math.min(250 * 2 ** attempt, 2_000);
+			retryDelay =
+				retryAfterMs(error) ?? Math.min(250 * 2 ** attempt, 2_000) * (0.75 + Math.random() / 2);
 		} finally {
 			settleUsage?.(
 				usage
