@@ -521,6 +521,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			outputTokens: message.usage?.outputTokens,
 			cachedTokens: message.usage?.cachedTokens,
 			rating: message.rating,
+			truncated: message.truncated,
 		});
 	});
 	return out.map((message) => {
