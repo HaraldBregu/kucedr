@@ -66,6 +66,7 @@ import {
 	type AgentRunRecord,
 } from './state';
 import { getModelId, getProviderId } from './agent_store';
+import { chatRoute } from './chat_route';
 import { getAgentProfileModel } from './agent_profiles';
 import { preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
 import { workspacePath } from './system';
