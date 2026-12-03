@@ -270,6 +270,7 @@ function toPublicProvider(
 		...(entry.iconFullBleed ? { iconFullBleed: true } : {}),
 		...(entry.order !== undefined ? { order: entry.order } : {}),
 		...(entry.website ? { website: entry.website } : {}),
+		...(entry.retention ? { retention: entry.retention } : {}),
 		...(entry.baseUrlSetting ? { baseUrlSetting: entry.baseUrlSetting } : {}),
 		...(plugin ? { plugin } : {}),
 		...(entry.settings ? { settings: entry.settings } : {}),
