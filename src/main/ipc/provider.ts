@@ -72,10 +72,28 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 			return setPluginProviderEnabled(kind as PluginProviderKind, id, enabled);
 		});
 		registerCommandWithEvent(ProviderStoreChannels.set, (event, value) => {
-			trusted.assert(event);
+			const window = trusted.assert(event);
 			const input = this.credential(value);
-			const provider = this.catalogProvider(input.kind, input.id, input.apiKey, input.baseUrl);
-			return savedProvider(setProvider(provider, input.kind));
+			const save = () =>
+				savedProvider(
+					setProvider(
+						this.catalogProvider(input.kind, input.id, input.apiKey, input.baseUrl),
+						input.kind
+					)
+				);
+			if (!input.baseUrl || endpoint(input.baseUrl) !== 'warn') return save();
+			return dialog
+				.showMessageBox(window, {
+					type: 'warning',
+					buttons: ['Cancel', 'Use anyway'],
+					cancelId: 0,
+					defaultId: 0,
+					noLink: true,
+					message: `Connect to ${new URL(input.baseUrl).host} without encryption?`,
+					detail:
+						'This endpoint uses http://, so your API key, your messages and the replies travel unencrypted and anyone on the same network can read them. Use it only on a network you trust.',
+				})
+				.then((answer) => (answer.response === 1 ? save() : undefined));
 		});
 		registerCommandWithEvent(ProviderStoreChannels.remove, (event, id, kind) => {
 			trusted.assert(event);
