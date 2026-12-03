@@ -2,6 +2,7 @@ import type {
 	MemoryConfig,
 	MemoryEntry,
 	MemoryMessage,
+	MemoryRoute,
 	MemoryService,
 	MemoryStatus,
 } from '../../shared/memory_types';
@@ -13,13 +14,17 @@ import { snapshotMarkdown } from './snapshot';
 import { generateMemory } from './generate';
 import { stampMemories } from './stamp';
 import { appendMemory } from './append';
+import { applyChanges } from './apply';
 import { privateContent } from './private';
 import { baseline } from './baseline';
+
+const IDLE_MS = 120_000;
 
 export class Memory implements MemoryService {
 	private state: MemoryState;
 	private active?: Promise<MemoryStatus>;
 	private controller?: AbortController;
+	private timers = new Map<string, NodeJS.Timeout>();
 	private changedSessions = new Set<string>();
 	private caughtUp = false;
 	private drain?: Promise<void>;
