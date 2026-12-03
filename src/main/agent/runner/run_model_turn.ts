@@ -233,6 +233,8 @@ export async function* runModelTurn(
 						durationMs: Date.now() - attemptStartedAt,
 						...(firstTokenAt ? { firstTokenLatencyMs: firstTokenAt - attemptStartedAt } : {}),
 						retryCount: attempt,
+						purpose: input.task,
+						providerId: provider.id,
 					};
 					continue;
 				}
