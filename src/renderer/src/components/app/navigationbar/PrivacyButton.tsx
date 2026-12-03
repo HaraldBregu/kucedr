@@ -1,33 +1,36 @@
 import { ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Toggle } from '@/components/ui/toggle';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { usePrivacy } from '@/hooks/privacy';
 
-export function PrivacyButton(): React.JSX.Element | null {
+export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
-	const { state, setState } = usePrivacy();
-	if (!state) return null;
-	const label = state.enabled ? t('navigationBar.privacy.on') : t('navigationBar.privacy.off');
+	const title = t('navigationBar.privacy.title');
 
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<Toggle
-						pressed={state.enabled}
-						onPressedChange={(pressed) => {
-							setState({ ...state, enabled: pressed });
-							void window.app.setPrivacy(pressed).then(setState, () => setState(state));
-						}}
-						className="size-8 min-w-8 rounded-full px-0"
-						aria-label={t('navigationBar.privacy.title')}
-					>
-						<ShieldCheck strokeWidth={1.8} />
-					</Toggle>
-				}
-			/>
-			<TooltipContent side="bottom">{label}</TooltipContent>
-		</Tooltip>
+		<Popover>
+			<Tooltip>
+				<TooltipTrigger
+					render={
+						<PopoverTrigger asChild>
+							<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={title}>
+								<ShieldCheck strokeWidth={1.8} />
+							</Button>
+						</PopoverTrigger>
+					}
+				/>
+				<TooltipContent side="bottom">{title}</TooltipContent>
+			</Tooltip>
+			<PopoverContent align="end" className="flex flex-col gap-1">
+				<div className="flex items-center justify-between gap-4">
+					<Label htmlFor="navigation-privacy-mode">{title}</Label>
+					<Switch id="navigation-privacy-mode" checked={false} disabled />
+				</div>
+				<p className="text-sm text-muted-foreground">{t('navigationBar.privacy.unavailable')}</p>
+			</PopoverContent>
+		</Popover>
 	);
 }
