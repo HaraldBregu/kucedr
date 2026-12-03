@@ -579,7 +579,12 @@ async function* loop(
 			attemptCompaction = false;
 			try {
 				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
-				return checkpoint && { ...checkpoint, messages: modelHistory() };
+				return (
+					checkpoint && {
+						...checkpoint,
+						messages: withSkillContext(modelHistory(), session.runContext.loadedSkills),
+					}
+				);
 			} catch {
 				signal.throwIfAborted();
 				options.compactionFailed?.add(session.id);
