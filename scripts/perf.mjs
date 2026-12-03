@@ -153,27 +153,29 @@ try {
 			await page.waitForSelector('#root > *');
 			renderMs.push(performance.now() - started);
 			if (run < RUNS - 1) continue;
+			const folder = path.join(dataDir, 'sessions', SESSION);
+			await mkdir(folder, { recursive: true });
+			await writeFile(path.join(folder, 'info.json'), JSON.stringify({ type: 'main', workspace: 'default', title: TITLE }));
+			await writeFile(path.join(folder, 'messages.json'), JSON.stringify(history));
 			await page.evaluate(async (url) => {
 				await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'perf-test', baseUrl: url });
 				await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl: url });
 				await window.agent.setModelId('perf-test');
-				sessionStorage.setItem('kucedr-auth-local-only', 'true');
+				await window.app.setUpdateChannel('off');
+				localStorage.setItem('kucedr-auth-local-only', 'true');
 				sessionStorage.setItem('kucedr-onboarding-started', 'true');
 			}, baseUrl);
-			await page.reload();
-			await page.evaluate(async (historyTurns) => {
-				const sessionId = 'long-chat-performance';
-				for (let index = 0; index < historyTurns; index += 1) {
-					await window.agent.send(
-						`Earlier conversation turn ${index + 1}. Please answer briefly.`,
-						{ sessionId }
-					);
-				}
-				await window.agent.viewSession(sessionId);
-			}, HISTORY_TURNS);
-			const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
+			const [chat] = await Promise.all([app.waitForEvent('window'), page.reload({ waitUntil: 'commit' })]);
+			const item = chat.locator('[data-slot="home-sidebar"]').getByRole('button', { name: TITLE, exact: true });
+			await item.waitFor();
+			const clicked = performance.now();
+			await item.click();
+			await chat.getByText(`End of seeded reply ${TURNS}.`, { exact: true }).last().waitFor({ timeout: 60_000 });
+			await chat.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+			const openMs = performance.now() - clicked;
+			const editor = chat.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 			await editor.waitFor();
-			await page.evaluate(() => {
+			await chat.evaluate(() => {
 				const perf = { longTasks: [], frames: [], on: true, last: performance.now() };
 				window.__perf = perf;
 				new PerformanceObserver((list) => list.getEntries().forEach((entry) => perf.longTasks.push(entry.duration))).observe({ type: 'longtask' });
