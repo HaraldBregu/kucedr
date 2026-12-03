@@ -50,10 +50,17 @@ const netLog = path.join(dataDir, 'netlog.json');
 const flags = ['--use-mock-keychain', '--password-store=basic'];
 const records = [];
 let nodeControl = false;
+let chromiumControl = false;
+let asleep = false;
 let info;
 let setupAt;
 let chatAt;
 let controlAt;
+let tick = Date.now();
+const watch = setInterval(() => {
+	if (Date.now() - tick > 10_000) asleep = true;
+	tick = Date.now();
+}, 1000);
 try {
 	const spawn = childProcess.spawn;
 	childProcess.spawn = (...args) => {
