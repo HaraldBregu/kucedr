@@ -244,7 +244,7 @@ const darkThemeColors: AppThemeColors = {
 	'app-sidebar-background':
 		'color-mix(in oklch, var(--app-sidebar-background-base) calc(var(--app-sidebar-opacity) * 100%), transparent)',
 	'app-window-border': 'var(--border)',
-	'app-scrollbar-track': 'oklch(1 0 0 / 6%)',
+	'app-scrollbar-track': 'transparent',
 	'app-scrollbar-thumb': 'color-mix(in oklch, var(--foreground) 24%, transparent)',
 	'app-scrollbar-thumb-hover': 'color-mix(in oklch, var(--foreground) 38%, transparent)',
 	foreground: 'oklch(1 0 0)',
