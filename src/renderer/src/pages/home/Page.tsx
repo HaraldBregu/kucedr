@@ -689,6 +689,7 @@ function PageContent(): ReactElement {
 				if (attachment.url) {
 					URL.revokeObjectURL(attachment.url);
 				}
+				if (attachment.path) void window.agent.dropPromptFile(attachment.path).catch(() => undefined);
 				return false;
 			})
 		);
