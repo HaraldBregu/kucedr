@@ -6,7 +6,7 @@ import type {
 	MemoryService,
 	MemoryStatus,
 } from '../../shared/memory_types';
-import type { MemoryDependencies, MemoryState, SourceMessage } from './types';
+import type { MemoryDependencies, MemoryState, SourceMessage, SourceSession } from './types';
 import { parseMemories } from './parse';
 import { recall } from './recall';
 import { fingerprint } from './fingerprint';
