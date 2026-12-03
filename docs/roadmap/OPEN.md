@@ -286,7 +286,7 @@ The critical row and sixteen high rows were fixed the evening of 2026-12-02 (`7f
 was removed: the rule is the catalogue only, with no dialog, detection or migration. Built in its
 place: the setup check reads the saved provider and model, so an existing user opens Home and not
 Get started, and a chat whose provider is not installed fails in the chat with an error that names
-it. Voice, transcription, knowledge, web search and Coder selections that point at a provider no
+it, also when its key is still saved, so nothing is sent to the stored address. Voice, transcription, knowledge, web search and Coder selections that point at a provider no
 longer installed do not work until the user installs that plugin from the catalogue by hand; the
 saved keys and selections are kept and apply again then. No critical or high row is open. The low
 row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app).
