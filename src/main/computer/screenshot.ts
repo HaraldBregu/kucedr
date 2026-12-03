@@ -16,5 +16,8 @@ export async function screenshot(
 	const image = reply.images?.[0];
 	if (reply.isError || !image) throw new Error(reply.text || 'The screen could not be captured.');
 	const jpeg = nativeImage.createFromBuffer(Buffer.from(image.base64, 'base64')).toJPEG(80);
-	return { text: reply.text, base64: jpeg.toString('base64'), mimeType: 'image/jpeg' };
+	// The driver reports the sizes as "desktop screenshot 1365x768 px (screen 1920x1080 pts @ 2x)".
+	const size = /(\d+)x\d+ px \(screen (\d+)x\d+ pts/.exec(reply.text);
+	const scale = size ? Number(size[2]) / Number(size[1]) : 1;
+	return { text: reply.text, base64: jpeg.toString('base64'), mimeType: 'image/jpeg', scale };
 }
