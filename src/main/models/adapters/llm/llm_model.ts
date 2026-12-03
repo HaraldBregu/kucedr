@@ -709,7 +709,7 @@ export class LlmModel implements LlmAdapter {
 			}
 			const stream = await client.chat.completions.create(
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
-				{ signal: req.signal, headers: headers(model?.cache, req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)) }
+				{ ...this.callOptions(provider, req), headers: headers(model?.cache, req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)) }
 			);
 
 			for await (const chunk of stream) {
