@@ -40,7 +40,7 @@ export interface MemoryService {
 	update(id: string, fact: string): Promise<void>;
 	forget(match: string): Promise<{ removed: number; facts: string[] }>;
 	clear(): Promise<void>;
-	capture(sessionId: string, messages: readonly MemoryMessage[]): Promise<void>;
+	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute): Promise<void>;
 	remove(sessionId: string): Promise<void>;
 	start(): Promise<void>;
 	stop(): Promise<void>;
