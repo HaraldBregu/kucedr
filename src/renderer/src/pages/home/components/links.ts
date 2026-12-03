@@ -100,9 +100,12 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 								tabs.set(tab.targetId, named(tab.route));
 								if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(links, web(match, '', true, named(tab.route)));
 							}
-						if ((input?.action === 'open' || input?.action === 'navigate') && result?.targetId !== undefined)
-							tabs.set(result.targetId, named(result.route));
-						route = tabs.get(result?.targetId ?? input?.targetId) ?? named(input?.route);
+						else {
+							const seen = named(result?.route);
+							if (result?.targetId !== undefined && (seen || input?.action === 'open' || input?.action === 'navigate'))
+								tabs.set(result.targetId, seen);
+							route = seen ?? tabs.get(result?.targetId ?? input?.targetId) ?? named(input?.route);
+						}
 					}
 					for (const value of [tool.input, tool.output ?? tool.outputText]) {
 						const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
