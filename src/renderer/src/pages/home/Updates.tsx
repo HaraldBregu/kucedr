@@ -8,7 +8,9 @@ export function UpdatesOffer(): ReactElement | null {
 	const [open, setOpen] = useState(false);
 
 	useEffect(() => {
-		void window.app.getUpdatesAsked().then((asked) => setOpen(!asked));
+		void Promise.all([window.app.getUpdatesAsked(), window.app.getVault()]).then(([asked, vault]) =>
+			setOpen(!asked && !vault.notice)
+		);
 	}, []);
 
 	const answer = (yes: boolean): void => {
