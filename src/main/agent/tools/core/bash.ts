@@ -63,7 +63,7 @@ const execInputSchema = z.object({
 		.max(20)
 		.optional()
 		.describe(
-			'Site names the command needs to reach, such as example.com (subdomains included). Sites the user has not allowed are approved before the command runs; others are refused.'
+			'Sites the command reaches, such as example.com (subdomains included). Sites not yet allowed need approval first.'
 		),
 	env: z.record(z.string(), z.string()).optional(),
 	yieldMs: z
