@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
+import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
 import type { PluginScript } from '../plugins/scripts/plugin_script_list';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 
