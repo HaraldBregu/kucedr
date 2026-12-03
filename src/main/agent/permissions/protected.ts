@@ -1,5 +1,5 @@
 import { app } from 'electron';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
