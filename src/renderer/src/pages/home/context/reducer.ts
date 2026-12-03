@@ -491,6 +491,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 				modeIds: message.modeIds ?? last.modeIds,
 				skillIds: message.skillIds ?? last.skillIds,
 				rating: message.rating ?? last.rating,
+				truncated: message.truncated,
 				completedAtMs: message.createdAtMs ?? last.completedAtMs,
 				contextUsage: message.usage?.context,
 				inputTokens: (last.inputTokens ?? 0) + (message.usage?.inputTokens ?? 0),
