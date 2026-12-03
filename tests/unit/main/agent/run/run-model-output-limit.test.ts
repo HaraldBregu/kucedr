@@ -22,12 +22,12 @@ it('uses the provider-documented default instead of the maximum output capabilit
 	expect(modelOutputLimit('deepseek', 'deepseek-flash', {})).toBe(32_768);
 });
 
-it('does not treat a catalog maximum as the default request size', () => {
+it('uses a catalog maximum as the default request size', () => {
 	findModel.mockReturnValue({
 		metadata: { inputs: { max_tokens: { type: 'integer', maximum: 384_000 } } },
 	});
 
-	expect(modelOutputLimit('provider', 'model', {})).toBe(DEFAULT_MODEL_OUTPUT_TOKENS);
+	expect(modelOutputLimit('provider', 'model', {})).toBe(384_000);
 });
 
 it('uses the configured completion token budget and bounds it by the documented maximum', () => {
