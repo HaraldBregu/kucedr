@@ -37,7 +37,7 @@ let cache: { stamp: string; cases: string[]; values: string[] } | undefined;
 export function storedSecrets(): string[] {
 	const stamp = (files: string[]): string =>
 		files.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join(':');
-	if (cache?.stamp === stamp([...FILES, ...cache.cases])) return cache.values;
+	if (cache && cache.stamp === stamp([...FILES, ...cache.cases])) return cache.values;
 	const workspaces = readWorkspaces()
 		.filter((workspace) => workspace.sealed)
 		.map((workspace) => buildWorkspace(workspace.id, data, workspace.folder, true));
