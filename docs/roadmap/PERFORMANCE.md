@@ -97,7 +97,8 @@ Latest run, 2026-11-26, after lazy-loading Shiki and adding the long-chat scenar
 
 Streaming is smooth in a new chat. The 20-turn run most likely streamed into an empty chat as
 well, since the seeded turns go to another session and the composer sends to the chat on screen,
-so smoothness in a long chat is not measured yet (2.7, amended 2026-12-02). The sidebar's 1.5 s
+so that run did not measure smoothness in a long chat (2.7, amended 2026-12-02; measured
+2026-12-03, below). The sidebar's 1.5 s
 re-read is gone (2.6), and the largest renderer entry chunk is 350 KB smaller than the 2026-11-25
 fresh-run measurement. The total renderer bundle remains similar because code loaded on demand
 still contributes to the emitted-file total.
