@@ -122,3 +122,30 @@ The streaming measures (`fps`, `framesOver50Ms`, `longestFrameMs`, `longTasks`) 
 reply streamed into that chat. The seeded files are written unencrypted, which the app reads as
 they are, so `openMs` leaves out the decryption of the chat. Launch times are still taken on the
 hidden start window.
+
+Baseline for the long chat, 2026-12-03, on the development Mac, from a production build of `dev`
+at `f49d9002e8`, which has the first part of 2.10. The build was made in a copy of the tree and
+given to the script as its app folder, because a development session was using `out/`; that
+session's app was running during the runs. Five runs, with the lowest and highest value of each
+measure:
+
+| Measure | Value |
+| --- | --- |
+| Main bundle | 1,824 KB |
+| Preload bundle | 118 KB |
+| Renderer bundle; largest entry chunk | 20,016 KB; 3,773 KB |
+| Launch to first window, the hidden start window (median of 3) | 530–537 ms |
+| Launch to first render, the hidden start window (median of 3) | 643–650 ms |
+| Time to open the 100-turn chat (`openMs`) | 273–302 ms |
+| Main process memory (`mainMemoryMB`) | 388–402 MB |
+| Chat window memory (`windowMemoryMB`) | 567–586 MB |
+| 600-chunk reply streamed into the 100-turn chat | 4.03–4.06 s at 59–60 fps; 0 long tasks; in four runs no frame over 50 ms and a longest frame of 19–33 ms; in the first run one frame of 115 ms |
+
+The script needed no fix. One of the five runs used a copy of the script that also printed what
+the mock provider received and what the window showed: the request for the streamed reply carried
+344 messages (about 350 KB), and the window held all 100 seeded replies and the streamed one, so
+the reply does stream into the long chat. The request is smaller than the seeded file; the cause
+was not looked into. The 115 ms frame came in the first run after the build, with no long task
+reported; its cause is not known, so the target of no frame over 50 ms held in four runs of five.
+The check was not run on a build without the first part of 2.10, so these numbers do not show
+what that part changed.
