@@ -25,7 +25,7 @@ derived on the machine (2.18).
 
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
-| 1.1 | [Kucedr's own connections in the Privacy centre](PRIVACY.md) | Privacy | S |
+| 1.1 | [The compaction and voice models in the Privacy centre](PRIVACY.md) | Privacy | S |
 | 13.16 | [Pane hygiene](SHIELD.md) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | Privacy | S |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | Privacy | S |
