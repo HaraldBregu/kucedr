@@ -46,6 +46,12 @@ export class AppServerRpc {
 				`sqlite_home=${JSON.stringify(directory)}`,
 				'-c',
 				`log_dir=${JSON.stringify(directory)}`,
+				'-c',
+				'analytics.enabled=false',
+				'-c',
+				'feedback.enabled=false',
+				'-c',
+				'check_for_update_on_startup=false',
 			],
 			{
 				cwd: directory,
