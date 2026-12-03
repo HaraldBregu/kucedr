@@ -59,7 +59,8 @@ export async function* runModelTurn(
 	const maxTokens = contextWindow
 		? Math.min(outputLimit, Math.max(1, contextWindow - MODEL_CONTEXT_SAFETY_TOKENS - 2_048))
 		: outputLimit;
-	const maxInputTokens = modelInputLimit(provider.id, modelId, maxTokens, contextWindow);
+	const inputLimit = modelInputLimit(provider.id, modelId, maxTokens, contextWindow);
+	const maxInputTokens = compactHistory ? Math.min(inputLimit, 200_000) : inputLimit;
 	const contextInput = {
 		systemPrompt,
 		protectedSystemPrompt,
