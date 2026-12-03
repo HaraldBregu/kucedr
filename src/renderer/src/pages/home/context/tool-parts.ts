@@ -30,6 +30,7 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		status: patch.status,
 		outputTokens: patch.outputTokens,
 		startedAtMs: patch.startedAtMs,
+		sent: patch.sent,
 	};
 }
 
