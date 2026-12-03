@@ -106,9 +106,10 @@ Since 2026-12-03 the script measures a long chat, and it has not been run yet, s
 numbers for it here. On its last launch it writes a chat of 100 turns into the test data folder:
 each turn is a question, a `search_web` and a `fetch_web_page` call with their results, and a
 Markdown reply with a heading, a paragraph and a list of links, with a code block in every fifth
-reply (about 0.5 MB of `messages.json`). It then saves the mock provider, waits for the main window
-that replaces the start window, clicks the chat in the sidebar and streams the 600-chunk reply
-into it. Three measures are new:
+reply (about 0.5 MB of `messages.json`). It then saves the mock provider, turns update checks off
+so the updates question does not cover the chat, waits for the main window that replaces the start
+window, clicks the chat in the sidebar and streams the 600-chunk reply into it. Three measures are
+new:
 
 | Measure | What it is |
 | --- | --- |
