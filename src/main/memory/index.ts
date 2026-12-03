@@ -16,6 +16,7 @@ import type { MemoryState } from './types';
 import { sessionMemoryPath } from './session_path';
 import { writeMemoryFile } from './file';
 import { unseal } from '../vault/unseal';
+import { traceCall } from '../agent/session/trace';
 
 export { memoryPath } from './path';
 
