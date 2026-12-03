@@ -185,6 +185,13 @@ async function* loop(
 		input.type === 'default' && input.approvalWindowId !== undefined
 		? new ChatRunBudget(getRunBudget(), runId, input.approvalWindowId)
 		: undefined;
+	const recordCall = (event: RuntimeEvent): void => {
+		tryAppendRun(session, event);
+		if (event.type === 'model_call_end')
+			chatBudget?.record(
+				event.usage?.context ? event.usage.context.inputTokens + event.usage.context.outputTokens : 0
+			);
+	};
 	const toolProfile = input.toolProfile ?? 'chat';
 	const extension = input.extension;
 	const restricted = extension?.restricted === true;
