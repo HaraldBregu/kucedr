@@ -354,7 +354,7 @@ export class LlmModel implements LlmAdapter {
 		};
 
 		try {
-			const stream = await client.responses.create(params, { signal: req.signal });
+			const stream = await client.responses.create(params, this.callOptions(provider, req));
 			for await (const event of stream) {
 				for (const providerEvent of this.adaptResponseEvent(
 					event,
