@@ -410,7 +410,7 @@ export function execTool(
 		description:
 			'Run a shell command in a filesystem sandbox to search (grep, find), list, move or delete files, build, test, or run programs. Do not use it to read or change file contents: use read, edit, write, or patch instead of cat, sed, awk, or scripts. Chain related commands in one call instead of many small calls. ' +
 			'Writes are confined to the workspace and trusted locations. Declare outside directories that need write access in additionalRoots to request and optionally remember permission. ' +
-			'Runtime cache access may require approval for its containing cache directory. For an intentional host operation, retry with elevated: true to request approval. Set background or yieldMs for long-running commands, timeout to stop slow commands, and pty for TTY-only CLIs.',
+			'Runtime cache access may require approval for its containing cache directory. For an intentional host operation, retry with elevated: true to request approval. Saved sign-ins and their settings (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az) are hidden from the sandbox: when a command needs a private registry or a saved sign-in, retry with elevated: true.Set background or yieldMs for long-running commands, timeout to stop slow commands, and pty for TTY-only CLIs.',
 		readOnly,
 		inputSchema: execInputSchema,
 		access: (input) => {
