@@ -26,6 +26,8 @@ const ACTIONS = [
 ] as const;
 // Time for the screen to settle before the screenshot that follows an action.
 const SETTLE_MS = 500;
+// Screen points per pixel of the latest screenshot, to place the pointer the user watches.
+let scale = 1;
 
 type Input = {
 	action: (typeof ACTIONS)[number];
