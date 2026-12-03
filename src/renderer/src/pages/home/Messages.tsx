@@ -113,18 +113,7 @@ export const Messages = memo(function Messages({
 						className={groupedAssistantClassName}
 						onReply={onReply}
 						canRegenerate={!isLoading && !voiceMode}
-						onRegenerate={
-							messages.slice(0, index).some((earlier) => earlier.role === 'user')
-								? async () => {
-										if (
-											messages.slice(index + 1).some((later) => later.role === 'user') &&
-											!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
-										)
-											return;
-										await onRegenerate(message.id);
-									}
-								: undefined
-						}
+						onRegenerate={firstUser >= 0 && firstUser < index ? regenerate : undefined}
 						modes={modes}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onAction={onAction}
