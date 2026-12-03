@@ -26,7 +26,8 @@ export function getMask(): MaskSettings {
 			terms: Array.isArray(saved.terms) ? saved.terms.filter((term) => typeof term === 'string') : [],
 		};
 	} catch (error) {
-		// A missing file hides personal details too: on unless the user turned it off.
+		// A missing file hides personal details too, and the home folder, whose path holds the
+		// account name: on unless the user turned it off.
 		broken = (error as NodeJS.ErrnoException).code !== 'ENOENT';
 	}
 	return settings;
