@@ -375,6 +375,7 @@ export type AgentRunStreamEvent =
 			effort?: ModelReasoningEffort;
 	  }
 	| AgentRunBudgetWarning
+	| AgentModelRetry
 	| { type: 'context_usage'; context: AgentContextUsage }
 	| { type: 'model_usage'; usage?: AgentTokenUsage }
 	| { type: 'capability_resolution_start' }
