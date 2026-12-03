@@ -6,7 +6,8 @@ release of 1.10 built 2026-11-24 (local models kept off the proxy and outbound p
 portability warning (1.12) built, and Lock Now (1.13) built 2026-11-27. On 2026-12-02 1.15–1.17
 were added and 1.1, 1.3 and 1.5 got the work left in them, from the product mission (privacy and
 cryptography are two of its three points; see [Open items](OPEN.md#the-three-pillars-added-2026-12-02))
-and a code audit of `dev` at `5ac9e275c5`.
+and a code audit of `dev` at `5ac9e275c5`. The app side of 1.16 was built 2026-12-03, not run in
+the app; its manifests in the plugins repo are left.
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
