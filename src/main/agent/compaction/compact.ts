@@ -1,6 +1,7 @@
 import { turnStart } from '../runner/run_turn_start';
 import { loadMessages, resolveStoredSessionId, sessionFolderName } from '../session';
 import { sessionPath } from '../session/session_session_path';
+import { storeTitle } from '../session/session_store_title';
 import { traceCall } from '../session/trace';
 import { writeMessagesFile } from '../session/session_write_messages';
 import type { Config } from '../types';
