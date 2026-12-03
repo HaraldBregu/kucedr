@@ -237,7 +237,7 @@ it('automatically generates memory from only the changed session snapshot', asyn
 		return h.extracted;
 	});
 	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
-	await h.memory.capture('chat', []);
+	await h.memory.capture('chat', [], h.sessions[0].route);
 	jest.advanceTimersByTime(120_000);
 	jest.useRealTimers();
 	await started;
