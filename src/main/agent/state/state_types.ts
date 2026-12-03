@@ -31,6 +31,7 @@ export interface AgentRunRecord<TOptions = unknown> {
 	readonly followUps: AgentFollowUp[];
 	lifecycle: AgentRunLifecycle;
 	waiting?: 'approval' | 'question';
+	waitingCall?: string;
 	completion?: Promise<AgentRunOutcome>;
 }
 
