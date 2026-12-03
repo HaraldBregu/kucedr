@@ -24,7 +24,12 @@ export function prefixHashes(
 ): LlmPrefixHashes {
 	return {
 		tools: hash(
-			tools.map((tool) => ({ id: tool.id, description: tool.description, schema: tool.schema }))
+			tools.map((tool) => ({
+				id: tool.id,
+				description: tool.description,
+				schema: tool.schema,
+				...(tool.deferred ? { deferred: true } : {}),
+			}))
 		),
 		system: hash(systemPrompt ?? ''),
 		messages: messages.map(hash),
