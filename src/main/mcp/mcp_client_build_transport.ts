@@ -5,6 +5,7 @@ import {
 } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpData } from '../../shared/mcp_types';
+import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 import { findMcpService } from './manifest';
 import { mcpOAuthOptions } from './oauth_options';
