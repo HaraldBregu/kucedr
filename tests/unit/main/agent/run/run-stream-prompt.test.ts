@@ -31,7 +31,7 @@ const createSkillRegistrySnapshotMock = jest.fn((_options?: unknown) => ({
 }));
 const inspectSkillMock = jest.fn();
 const requiredContext = (call: unknown[]): string =>
-	JSON.stringify((call[15] as unknown[] | undefined) ?? []);
+	JSON.stringify((call[4] as unknown[] | undefined) ?? []);
 
 jest.mock('../../../../../src/main/settings_store', () => ({
 	getModelId: jest.fn(() => 'test-model'),
