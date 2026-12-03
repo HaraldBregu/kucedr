@@ -447,6 +447,7 @@ export type AgentRunStreamEvent =
 			outputText: string;
 			status: AgentToolResultStatus;
 			durationMs: number;
+			sent?: string[];
 			errorText?: string;
 	  } & AgentToolCapabilitySummary)
 	| {
