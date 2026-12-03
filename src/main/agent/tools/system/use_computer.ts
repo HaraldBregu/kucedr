@@ -131,10 +131,14 @@ export const useComputerTool = tool({
 		holdComputer(chat, scope?.runId ?? '');
 		allowChat(chat);
 		try {
+			const at = input.x !== undefined && input.y !== undefined ? { x: input.x * scale, y: input.y * scale } : undefined;
+			if (at) await pointer(at.x, at.y);
 			const result = await act(input, signal);
+			if (at && input.action.endsWith('click')) await pointer(at.x, at.y, true);
 			if (input.action === 'list_apps') return result;
 			if (input.action !== 'screenshot' && input.action !== 'wait') await sleep(SETTLE_MS, undefined, { signal });
 			const screen = await screenshot(signal);
+			scale = screen.scale;
 			return new ImageOutput([result, screen.text].filter(Boolean).join('\n'), [screen]);
 		} catch (error) {
 			releaseComputer();
