@@ -158,9 +158,10 @@ const remote = [...new Set(connections.map((entry) => entry.host))].filter(
 const controls = {
 	packaged: info.packaged,
 	node: nodeControl,
-	chromium: connections.some((entry) => entry.phase === 'control' && entry.source === 'chromium' && entry.host === '127.0.0.1'),
+	chromium: chromiumControl,
+	awake: !asleep,
 };
-const passed = remote.length === 0 && controls.packaged && controls.node && controls.chromium;
+const passed = remote.length === 0 && controls.packaged && controls.node && controls.chromium && controls.awake;
 const report = {
 	version: info.version,
 	platform: process.platform,
