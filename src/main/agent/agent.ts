@@ -404,7 +404,7 @@ export class Agent {
 				subagentLimiter: this.subagentLimiter,
 			});
 
-			const streamingToolArgs = new Map<string, { name: string; argsText: string }>();
+			const streamingToolArgs = new Map<string, string>();
 			for await (const event of events) {
 				if (event.type === 'user_input_request' || event.type === 'tool_permission_request')
 					clearTimeout(timeoutTimer);
