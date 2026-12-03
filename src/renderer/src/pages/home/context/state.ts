@@ -36,7 +36,8 @@ export interface PendingToolPermission {
 		| 'host_execution'
 		| 'destructive_operation'
 		| 'sensitive_operation'
-		| 'network_access';
+		| 'network_access'
+		| 'credential_file';
 	readonly persistable: boolean;
 	readonly allowOnce: boolean;
 	readonly expiresAt: string;
