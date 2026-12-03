@@ -1496,6 +1496,14 @@
 				"loadFailed": "Could not load this setting.",
 				"saveFailed": "Could not change this setting."
 			},
+			"keep": {
+				"title": "Kept by providers",
+				"description": "Each model provider decides what it keeps after answering. Some let a request ask for less.",
+				"ask": "Ask providers to keep less",
+				"askDescription": "Where a provider offers it, requests ask for services that do not store your data or train on it. Models with no such service stop answering.",
+				"loadFailed": "Could not load this setting.",
+				"saveFailed": "Could not change this setting."
+			},
 			"loadFailed": "Could not load Privacy Mode.",
 			"saveFailed": "Could not save Privacy Mode.",
 			"restartFailed": "Could not restart Kucedr."
