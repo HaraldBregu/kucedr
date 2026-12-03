@@ -636,13 +636,22 @@ async function* loop(
 			);
 			systemPrompt += `\n\n${workspaceContext}`;
 			if (extension?.prompt) systemPrompt += `\n\n${extension.prompt}`;
+			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
 				provider,
 				modelId,
 				systemPrompt,
-				modelHistory(),
-				turnTools,
+				history,
+				deferTools && search && turnTools.length > 0
+					? requestTools(
+							search.eligible(),
+							baseToolIds,
+							new Set(turnTools.map((tool) => tool.id)),
+							new Set(discoveredToolIds(history)),
+							search.tool
+						)
+					: turnTools,
 				signal,
 				modelOptions,
 				undefined,
