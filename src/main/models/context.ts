@@ -11,5 +11,8 @@ export async function resolveContextWindow(
 	if (!provider) return undefined;
 	const known = modelContextWindow(findModel(provider.id, 'llm', modelId)?.metadata);
 	if (known) return known;
-	return (await liveModelLimits(provider.id, modelId))?.contextWindow;
+	const live = (await liveModelLimits(provider.id, modelId))?.contextWindow;
+	if (live) return live;
+	const paths = discoveryModel(provider.id, 'llm')?.metadata?.loadedContext;
+	return paths ? loadedContextWindow(provider.baseURL, paths, modelId) : undefined;
 }
