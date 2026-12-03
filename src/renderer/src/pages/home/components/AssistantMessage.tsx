@@ -1,5 +1,5 @@
 import { Claims } from './Claims';
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
