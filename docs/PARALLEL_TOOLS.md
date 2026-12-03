@@ -1,6 +1,8 @@
 # Parallel Tool Calls: Analysis
 
 > **Status:** analysis, 2026-11-14. The question was whether the agent should run tool calls in parallel, with the goal of a faster response. This answers it with measured data rather than assumptions. No code was changed.
+>
+> **Update, 2026-12-03:** round 5 of [AGENT_TURN.md](AGENT_TURN.md) found 32 of 106 tool turns (30%) with two to six calls (2026-11-18), against 9% below, so the saving in §2a is a floor. Roadmap item 2.15 built the cheapest safe version of §2a: consecutive read-only calls run at the same time, except `ask`, `subagent`, `load_skill` and `tool_search`, and approval prompts in one run come one at a time ([Performance](roadmap/PERFORMANCE.md), 2.15; not run in the app).
 
 ## Answer
 
