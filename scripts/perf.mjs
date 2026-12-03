@@ -118,12 +118,6 @@ const server = createServer((request, response) => {
 			return response.end(JSON.stringify({ choices: [{ index: 0, message: { role: 'assistant', content: 'Perf' }, finish_reason: 'stop' }] }));
 		}
 		response.setHeader('content-type', 'text/event-stream');
-		streamedRequests += 1;
-		if (streamedRequests <= HISTORY_TURNS) {
-			response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: 'Earlier answer.' }, finish_reason: null }] })}\n\n`);
-			response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`);
-			return response.end('data: [DONE]\n\n');
-		}
 		const deltas = [
 			...Array.from({ length: CHUNKS }, (_, index) => ({
 				content: index === 200 ? '\n\n```js\n' : index === 260 ? '\n```\n\n' : index % 60 === 59 ? `word${index}\n\n` : `word${index} `,
