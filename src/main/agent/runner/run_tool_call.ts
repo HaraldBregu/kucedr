@@ -15,6 +15,7 @@ import { formatToolOutput } from './run_common';
 import { limitToolOutput } from './run_limit_output';
 import { untrusted } from './untrusted';
 import { ImageOutput } from '../tools/image_output';
+import type { ChildOutcome } from '../tools/core/subagents';
 import type { KeyedMutex } from '../mutex';
 import type { AgentUserInputQuestion } from '../../../shared/agent_types';
 import { waitForUserInput } from '../user_input/user_input_pending';
