@@ -42,7 +42,6 @@ export async function* runModelTurn(
 	providerLimiter?: KeyedLimiter,
 	onContextAccepted?: (systemPrompt: string | undefined) => void,
 	budget?: ExecutionBudget,
-	requiredContextMessages: Message[] = [],
 	compactHistory?: () => Promise<{ summary: string; userIndex: number; messages: Message[] } | undefined>,
 	chatBudget?: ChatRunBudget
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
