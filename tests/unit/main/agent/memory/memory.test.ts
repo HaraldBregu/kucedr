@@ -8,7 +8,8 @@ function setup(initialized = true) {
   initialized, checkpoints: {}, suppressed: [], lastSuccess: null,
  };
  let markdown = '# Memory\n\nManual notes remain here.\n';
- const sessions: SourceSession[] = [{ id: 'chat', messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
+ const route = { providerId: 'provider', modelId: 'model' };
+ const sessions: SourceSession[] = [{ id: 'chat', route, messages: [{ fingerprint: 'first', role: 'user', text: 'I prefer concise answers.' }] }];
 	const infer = jest.fn(async () => '{"add":[],"remove":[]}');
  const write = jest.fn(async (next: string) => { markdown = next; });
 	const writeSession = jest.fn(async () => undefined);
