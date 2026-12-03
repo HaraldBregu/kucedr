@@ -19,6 +19,7 @@ export interface MemoryState {
 	config: MemoryConfig;
 	initialized: boolean;
 	checkpoints: Record<string, string[]>;
+	withheld?: Record<string, string[]>;
 	suppressed: string[];
 	lastSuccess: string | null;
 	mutation?: { digest: string; checkpoints: Record<string, string[]>; suppressed: string[] };
