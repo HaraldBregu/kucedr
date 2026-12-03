@@ -15,7 +15,6 @@ const SCRIPT = `((mode, x, y, ref) => {
 	}
 	if (!state || !state.host.isConnected) {
 		const host = document.createElement('div');
-		host.id = id;
 		host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
 		const root = host.attachShadow({ mode: 'closed' });
 		root.innerHTML = '<style>' +
