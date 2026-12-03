@@ -15,6 +15,7 @@ interface Destination {
 	title: string;
 	name: string;
 	description: string;
+	retention?: string;
 }
 
 export function Destinations(): React.JSX.Element {
