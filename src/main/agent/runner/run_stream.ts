@@ -664,7 +664,6 @@ async function* loop(
 					if (input.deferPersist) persist(session);
 				},
 				budget,
-				skillContext,
 				compactable ? compactHistory : undefined,
 				chatBudget
 			);
