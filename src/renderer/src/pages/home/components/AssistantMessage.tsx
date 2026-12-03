@@ -197,8 +197,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const hasTools = message.tools.length > 0;
 	const cardTools = message.tools.filter(isCardTool);
 	const activityTools = message.tools.filter((tool) => !isCardTool(tool));
-	const generated = generatedMedia(message.tools);
-	const mediaPaths = generated.flatMap(({ paths }) => paths);
+	const generated = useMemo(() => generatedMedia(message.tools), [message.tools]);
+	const mediaPaths = useMemo(() => generated.flatMap(({ paths }) => paths), [generated]);
 	const generatedImagePaths = generated
 		.filter(({ kind }) => kind === 'image')
 		.flatMap(({ paths }) => paths);
