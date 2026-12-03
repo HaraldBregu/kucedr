@@ -23,9 +23,10 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
 - Home says when the machine is offline (15.4).
 - A real Ollama run (2026-11-27, `qwen3:latest`, a browser and capture task) failed: every model
   call used 4,098 input tokens, Ollama's default context, so the prompt was cut and the model never
-  saw the URL. The `/v1` endpoint cannot set the context size and the app does not warn. Parked;
-  re-run with a 32K context before claiming a local run works (gate 5 of
-  Target).
+  saw the URL. The `/v1` endpoint cannot set the context size, and at that time the app did not
+  warn. Since 2026-12-03 the app reads the loaded context and stops with a message that gives the
+  numbers (15.6, first part; not run against a real Ollama). Parked; re-run with a 32K context
+  before claiming a local run works (gate 5 of Target).
 
 ## Features
 
