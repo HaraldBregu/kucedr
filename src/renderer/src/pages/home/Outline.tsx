@@ -18,6 +18,8 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			response: messages.slice(index + 1, next < 0 ? undefined : next).filter((entry) => entry.role === 'agent').map((entry) => entry.content).join('\n').trim(),
 		}];
 	}), [messages]);
+	const first = turns[0]?.id;
+	const count = turns.length;
 	useEffect(() => {
 		const viewport = scrollRef.current;
 		if (!viewport) return;
