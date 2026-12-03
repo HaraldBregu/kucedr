@@ -299,6 +299,7 @@ export type RuntimeEvent =
 			output: unknown;
 			isError?: boolean;
 			durationMs: number;
+			sent?: string[];
 			permissionOutcome?: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject';
 	  }
 	| { type: 'run_finished'; result: RuntimeOutput };
