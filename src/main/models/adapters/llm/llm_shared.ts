@@ -336,22 +336,27 @@ export function llmBuildMessages(
 				{
 					type: 'tool_result',
 					tool_use_id: entry.toolUseId,
-					content: entry.content.map((c) =>
-						c.type === 'text'
-							? { type: 'text' as const, text: c.text }
-							: {
-									type: 'image' as const,
-									source: {
-										type: 'base64' as const,
-										media_type: (c.mimeType ?? 'image/png') as
-											| 'image/png'
-											| 'image/jpeg'
-											| 'image/gif'
-											| 'image/webp',
-										data: c.base64 ?? '',
-									},
-								}
-					),
+					content: [
+						...entry.content.map((c) =>
+							c.type === 'text'
+								? { type: 'text' as const, text: c.text }
+								: {
+										type: 'image' as const,
+										source: {
+											type: 'base64' as const,
+											media_type: (c.mimeType ?? 'image/png') as
+												| 'image/png'
+												| 'image/jpeg'
+												| 'image/gif'
+												| 'image/webp',
+											data: c.base64 ?? '',
+										},
+									}
+						),
+						...(toolNames.get(entry.toolUseId) === TOOL_SEARCH_ID
+							? references(entry.content, deferred)
+							: []),
+					],
 					is_error: isError ? true : undefined,
 				},
 			];
