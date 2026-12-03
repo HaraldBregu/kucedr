@@ -364,6 +364,7 @@ function applyResponseEvent(
 			runId: messageRunId,
 			state: 'using_tools',
 			tools,
+			retry: undefined,
 			contextUsage: event.type === 'tool_call_result' && message.contextUsage ? {
 				...message.contextUsage,
 				inputTokens: message.contextUsage.inputTokens + Math.min(2_048, Math.ceil(new TextEncoder().encode(event.outputText).length / 3)),
