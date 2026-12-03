@@ -9,6 +9,6 @@ import { setVault } from './state';
 // ready.
 export function enableVaultOnFreshInstall(): void {
 	const data = userDataLocation();
-	if (existsSync(path.join(data, 'settings', 'vault.json'))) return;
+	if (existsSync(path.join(data, 'settings', 'vault.json'))) return resumeVault();
 	if (isSafeStorageAvailable()) setVault(true, existsSync(path.join(data, 'sessions')));
 }
