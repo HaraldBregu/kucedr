@@ -164,29 +164,39 @@ describe('fitModelContext', () => {
 		expect(result.estimatedTokens).toBeLessThanOrEqual(850);
 	});
 
-	it('keeps required workspace context when older conversation is trimmed', () => {
+	it('keeps loaded skill text when older conversation is trimmed', () => {
 		const result = fitModelContext({
 			systemPrompt: 'System rules.',
-			requiredContextMessages: [{ role: 'user', content: '### AGENTS.md\nAgent rules' }],
 			messages: [
 				{ role: 'user', content: 'old request '.repeat(300) },
 				{ role: 'assistant', content: 'old answer' },
+				{
+					role: 'user',
+					content: [{ type: 'text', internal: true, kind: 'skill', text: '# Skills\nSkill rules' }],
+				},
 				{ role: 'user', content: 'current request' },
 			],
 			tools: [],
 			maxInputTokens: 500,
 		});
 
-		expect(result.messages[0]?.content).toContain('### AGENTS.md');
+		expect(JSON.stringify(result.messages[0]?.content)).toContain('# Skills');
 		expect(JSON.stringify(result.messages)).not.toContain('old request');
 	});
 
-	it('fails visibly when required workspace context cannot fit', () => {
+	it('fails visibly when loaded skill text cannot fit', () => {
 		expect(() =>
 			fitModelContext({
 				systemPrompt: 'System rules.',
-				requiredContextMessages: [{ role: 'user', content: '### SOUL.md\n' + 's'.repeat(2_000) }],
-				messages: [{ role: 'user', content: 'current request' }],
+				messages: [
+					{
+						role: 'user',
+						content: [
+							{ type: 'text', internal: true, kind: 'skill', text: '# Skills\n' + 's'.repeat(2_000) },
+						],
+					},
+					{ role: 'user', content: 'current request' },
+				],
 				tools: [],
 				maxInputTokens: 500,
 			})
