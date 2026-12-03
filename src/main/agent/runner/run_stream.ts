@@ -650,6 +650,12 @@ async function* loop(
 				chatBudget
 			);
 
+			if (turn.stopReason === 'max_tokens' && turn.toolCalls.length === 0 && !turn.content.trim()) {
+				recordTurn(session, turn);
+				throw new Error(
+					'The model reached its output limit before writing an answer. Lower the effort or choose a model with a larger output limit.'
+				);
+			}
 			if (synthesisOnly && (turn.toolCalls.length > 0 || !turn.content.trim())) {
 				recordTurn(session, turn);
 				if (turn.toolCalls.length > 0) {
