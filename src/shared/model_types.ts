@@ -135,6 +135,7 @@ export interface ModelCache {
 	readonly sessionKey?: string;
 	readonly sessionHeader?: string;
 	readonly breakpoints?: readonly 'system'[];
+	readonly deferTools?: boolean;
 }
 
 export interface ModelFamily {
