@@ -565,7 +565,7 @@ async function* loop(
 		const compactHistory = async () => {
 			attemptCompaction = false;
 			try {
-				const checkpoint = await autoCompact(session, options.providerLimiter, signal);
+				const checkpoint = await autoCompact(session, options.providerLimiter, signal, recordCall);
 				return checkpoint && { ...checkpoint, messages: modelHistory() };
 			} catch {
 				signal.throwIfAborted();
