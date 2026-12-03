@@ -350,7 +350,7 @@ export const useWebBrowserTool = tool({
 	category: 'web',
 	name: 'Use web browser',
 	description:
-		'Use the browser shown in a pane beside the chat for interactive web tasks: sign-ins, clicking, filling forms, scrolling, screenshots, PDFs, full page archives (MHTML), pages that need JavaScript. Screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. Without a targetId, actions go to the tab this reply last used, else the tab on screen ("this page"), else this chat\'s last tab. Flow: snapshot (element refs) → act on refs → snapshot again; refs change after navigation or the user\'s input. "sign_in" on a sign-in page fills a saved login after the user approves; you never see the password; then submit with act. Close only tabs you opened.',
+		'Use the browser shown in a pane beside the chat for interactive web tasks: sign-ins, clicking, filling forms, scrolling, screenshots, PDFs, full page archives (MHTML), pages that need JavaScript. Screenshot, pdf and archive return a SHA-256 and a record file saved beside them; cite captures by path. Heavier than fetch_web_page. Without a targetId, actions go to the tab this reply last used, else the tab on screen ("this page"), else this chat\'s last tab. Flow: snapshot (element refs) → act on refs → snapshot again; refs change after navigation or the user\'s input. "sign_in" on a sign-in page fills a saved login after the user approves; you never see the password; then submit with act. Close only tabs you opened.',
 	inputSchema: z.object({
 		action: z.enum(ACTIONS).describe('Browser command to run.'),
 		targetId: z
