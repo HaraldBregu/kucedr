@@ -261,8 +261,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'act': {
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
-			const result = await act(await current(), { ...params, kind: params.kind }, signal);
-			return JSON.stringify({ result });
+			const tab = await current();
+			const result = await act(tab, { ...params, kind: params.kind }, signal);
+			return JSON.stringify({ result, ...(tab.route === 'direct' ? {} : { route: tab.route }) });
 		}
 		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
 		// username only, never the password, and scripts are blocked on the page afterwards.
