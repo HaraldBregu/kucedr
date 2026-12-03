@@ -129,7 +129,7 @@ pane width remembered (3.32).
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 1.1 | Privacy centre | The compaction model and the voice profile's chat model in the recipient view; the account and search-engine rows read from the build and the browser library instead of fixed text. Kucedr's own connections, the memory and task models and a case's services were added 2026-12-03 with a test, not run in the app | S |
-| 1.3 | Encrypted data at rest | The plain files listed in the area file (attachments and the picked-files list, the knowledge index, media library, Chromium partitions, logs and others), the vault on for upgraded installs, and conversion of the files it misses (addresses, a sealed case's memory and log) | L |
+| 1.3 | Encrypted data at rest | The plain files listed in the area file (the knowledge index, media library, Chromium partitions, logs and others), conversion of a sealed case's memory and log, and a run in the app of what was built 2026-12-03 (the vault on for upgraded installs with its notice, attachments and the picked-files list sealed, addresses converted). Staged attachment copies from before that date, from a chat never sent and from a cleared chat are not removed | L |
 | 1.4 | App lock | One run of Windows Hello on a Windows machine: the PowerShell bridge was rewritten 2026-11-30 after a read found it could never report a result, and has not been run | S |
 | 1.5 | Encrypted backup | A passphrase required for new backups; the raw vault key sent only to the bundled script (added 2026-12-02) | S |
 | 1.6 | Private chat | All | M |
