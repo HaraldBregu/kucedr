@@ -26,7 +26,8 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 			realtimeVoiceConversationFactory(
 				agent.config,
 				agent.sessions,
-				agent.memory
+				agent.memory,
+				chatRoute()
 			)(chatSessionId, modelId),
 		emit: (windowId, event) => {
 			eventBus.sendTo(windowId, RealtimeVoiceChannels.sessionEvent, event);
