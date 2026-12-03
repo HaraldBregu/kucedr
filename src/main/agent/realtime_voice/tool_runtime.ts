@@ -292,6 +292,7 @@ export class RealtimeVoiceToolRuntime {
 				outputText: finalOutput,
 				status: finalError ? 'error' : 'ok',
 				durationMs,
+				...(toolCall.sent ? { sent: toolCall.sent } : {}),
 				...(finalError ? { errorText: finalOutput } : {}),
 				name: toolCall.name,
 				serviceKind: 'tool',
