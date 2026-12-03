@@ -43,6 +43,8 @@ export function builtinTools(
 	const microphone = recorderTools('microphone');
 	const camera = recorderTools('camera');
 	const screen = recorderTools('screen');
+	const workspace = workspaceScope.getStore();
+	const services = workspace?.case ? caseServices(workspace) : null;
 	return [
 		readTool,
 		...(limits.ask === false ? [] : [requestUserInputTool]),
