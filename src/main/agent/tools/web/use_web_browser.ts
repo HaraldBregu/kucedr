@@ -107,9 +107,11 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 			headless: true,
 			viewport: null,
 			timeout: DEFAULT_TIMEOUT_MS,
+			chromiumSandbox: true,
 			args: [
 				`--host-resolver-rules=${ONION_RULES}, ${sinkhole()}`,
 				`--webrtc-ip-handling-policy=${webrtc(false)}`,
+				`--disable-features=${DISABLED_FEATURES.join(',')}`,
 			],
 		}).then(async (launched) => {
 			if (session.closed || signal?.aborted) {
