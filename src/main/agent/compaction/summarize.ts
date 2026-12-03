@@ -27,7 +27,10 @@ export async function summarize(
 	const provider = getResolvedProvider(profile.providerId);
 	if (!provider || !profile.modelId) throw new Error('Chat compaction requires a configured text model.');
 	const contextWindow = await resolveContextWindow(provider, profile.modelId);
-	const chunks = splitChunks(messages.map(transcriptLine).filter(Boolean).join('\n\n'), contextWindow);
+	const chunks = splitChunks(
+		(seeded ? messages.slice(1) : messages).map(transcriptLine).filter(Boolean).join('\n\n'),
+		contextWindow
+	);
 	const timeout = AbortSignal.timeout(5 * 60_000);
 	const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
