@@ -36,14 +36,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 				store.store = state;
 			},
 		},
-		selection: () => {
-			const selected = getChatbotModel('textToText');
-			return {
-				providerId: selected.providerId,
-				modelId: selected.modelId,
-				modelOptions: selected.options,
-			};
-		},
+		local: localProvider,
 		validate: validateConfiguration,
 		prepare: () => migrateWorkspaceMemory(workspace),
 		sources: (sessionId) => scanSources(workspace.memory, sessionId),
