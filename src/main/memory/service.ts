@@ -141,6 +141,8 @@ export class Memory implements MemoryService {
 	async stop(): Promise<void> {
 		this.stopped = true;
 		this.started = false;
+		for (const timer of this.timers.values()) clearTimeout(timer);
+		this.timers.clear();
 		this.changedSessions.clear();
 		this.invalidate();
 		await this.active;
