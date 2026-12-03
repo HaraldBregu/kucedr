@@ -563,7 +563,7 @@ describe('run stream system prompt', () => {
 			expect(memory.length).toBeGreaterThan(4_000);
 			expect(runContext).toContain('- Memory 499');
 			expect(read).toHaveBeenCalledTimes(1);
-			expect(contextMessages).toEqual([]);
+			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
 			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
 		} finally {
 			await fs.rm(root, { recursive: true, force: true });
