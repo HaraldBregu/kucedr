@@ -70,18 +70,34 @@ function output(value: unknown): unknown {
 
 export function chatLinks(messages: readonly HomeChatMessage[], workspace?: WorkspaceIndex): ChatLink[] {
 	const links = new Map<string, ChatLink>();
+	const tabs = new Map<unknown, Route | undefined>();
 	const add = (link: ChatLink | undefined): void => {
-		if (link && !links.has(link.key)) links.set(link.key, link);
+		if (!link) return;
+		const known = links.get(link.key);
+		if (!known) links.set(link.key, link);
+		else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy')
+			links.set(link.key, { ...known, route: link.route });
 	};
 	for (const message of messages) {
 		if (message.role === 'agent') {
 			for (const tool of message.tools) {
-				const input = tool.input as { path?: unknown } | undefined;
-				const result = output(tool.output) as { path?: unknown } | undefined;
+				const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
+				const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;
 				add(item(input?.path, workspace) ?? item(result?.path, workspace));
+				let route: Route | undefined;
+				if (tool.type === 'use_web_browser') {
+					if (Array.isArray(result?.tabs))
+						for (const tab of result.tabs as { targetId?: unknown; url?: unknown; route?: unknown }[]) {
+							tabs.set(tab.targetId, named(tab.route));
+							if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(web(match, '', true, named(tab.route)));
+						}
+					if ((input?.action === 'open' || input?.action === 'navigate') && result?.targetId !== undefined)
+						tabs.set(result.targetId, named(result.route));
+					route = tabs.get(result?.targetId ?? input?.targetId) ?? named(input?.route);
+				}
 				for (const value of [tool.input, tool.output ?? tool.outputText]) {
 					const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
-					for (const match of text.matchAll(LINK)) add(web(match, '', true));
+					for (const match of text.matchAll(LINK)) add(web(match, '', true, route));
 				}
 			}
 		}
