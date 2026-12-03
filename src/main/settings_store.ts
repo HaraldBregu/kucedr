@@ -246,6 +246,16 @@ export function setAnonymousMode(enabled: boolean): void {
 	store.set('anonymousMode', enabled);
 }
 
+export function getKeepLess(): boolean {
+	return store.get('keepLess') === true;
+}
+
+export function setKeepLess(enabled: boolean): boolean {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid keep less setting.');
+	store.set('keepLess', enabled);
+	return enabled;
+}
+
 export function getUpdateChannel(): UpdateChannel {
 	const channel = store.get('updateChannel');
 	return UPDATE_CHANNELS.includes(channel) ? channel : 'stable';
