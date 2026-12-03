@@ -23,6 +23,10 @@ export interface MemoryMessage {
 	role: string;
 	content: unknown;
 }
+export interface MemoryRoute {
+	providerId: string;
+	modelId: string;
+}
 export interface MemoryService {
 	getConfig(): MemoryConfig;
 	configure(patch: Partial<MemoryConfig>): Promise<MemoryConfig>;
