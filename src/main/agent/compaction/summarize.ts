@@ -6,10 +6,8 @@ import type { Message, RuntimeEvent, RuntimeInput } from '../types';
 import type { KeyedLimiter } from '../limiter';
 import { transcriptLine } from './transcript';
 import { splitChunks } from './chunks';
-import { estimateTokens } from './estimate';
+import { textContent } from './text';
 
-const MAX_CALLS = 16;
-const MAX_ESTIMATED_INPUT_TOKENS = 512_000;
 const MAX_SUMMARY_TOKENS = 2_000;
 
 export async function summarize(
