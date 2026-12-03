@@ -414,7 +414,7 @@ export class Memory implements MemoryService {
 			});
 		this.pending = queues.reduce((total, { pending }) => total + pending.length, 0);
 		let batches = 0;
-		for (const { source, pending: unprocessed } of queues) {
+		for (const { source, config: model, pending: unprocessed } of queues) {
 			let pending = unprocessed;
 			while (pending.length && batches < 20) {
 				signal.throwIfAborted();
