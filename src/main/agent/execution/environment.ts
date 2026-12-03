@@ -4,7 +4,7 @@ const INHERITED =/^(?:PATH|HOME|USER|LOGNAME|LANG|LC_[A-Z_]+|TERM|COLORTERM|TMPD
 const BOOTSTRAP = /^(?:NODE_OPTIONS|NODE_PATH|ELECTRON_RUN_AS_NODE|ELECTRON_NO_ASAR|LD_.*|DYLD_.*|BASH_ENV|ENV|SHELLOPTS|BASHOPTS|ZDOTDIR)$/i;
 
 export function commandEnvironment(input: Record<string, string> = {}, inherited: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-	const result: NodeJS.ProcessEnv = {};
+	const result: NodeJS.ProcessEnv = { ...TELEMETRY_OPT_OUTS };
 	for (const [key, value] of Object.entries(inherited)) {
 		if (INHERITED.test(key) && !BOOTSTRAP.test(key)) result[key] = value;
 	}
