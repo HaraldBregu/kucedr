@@ -1,4 +1,3 @@
-// True for a partita IVA whose check digit is right.
 export function vat(value: string): boolean {
 	let sum = 0;
 	for (let index = 0; index < 11; index++) {
