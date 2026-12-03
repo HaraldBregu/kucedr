@@ -20,6 +20,7 @@ export interface ChildRuntime extends Pick<
 	promptCapabilities?: RuntimeInput['promptCapabilities'];
 	scope?: RuntimeInput['scope'];
 	toolProfile?: AgentToolProfileId;
+	trace?: (event: RuntimeEvent) => void;
 }
 
 export interface ChildOutcome {
