@@ -505,6 +505,15 @@ from a local mock model, and prints bundle sizes, the median time to the first w
 first render, and the frame rate, long frames and long tasks during the stream. Keep the window
 visible while it runs; a covered window is throttled and reports a lower frame rate.
 
+The network check starts the packaged build on a new data folder, leaves it at the welcome screen
+for 30 minutes (a second argument sets the minutes), goes through setup with the local model
+server, answers "Not now" to update checks and sends one chat. It records every host from
+Chromium's net log and from the main process's Node sockets, writes `dist/network-<platform>.json`
+and exits with 1 when a host is neither loopback nor in `ALLOWED` in `scripts/network.mjs`, or
+when one of the two recordings saw nothing. It does not see programs the app starts. The `build`
+job of the pipeline runs it on macOS, Windows and Linux and uploads the three reports with the
+installers.
+
 ### Release the Electron app
 
 The root manifest version and tag must match exactly.
