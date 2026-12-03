@@ -35,6 +35,9 @@ import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
 import { caseCapturesTool } from '../tools/knowledge/case_captures';
 import { scanLinkTool, screenEntityTool } from '../tools/knowledge/case_services';
+import { getComputerUse } from '../../settings_store';
+import { workspaceScope } from '../../workspaces/scope';
+import { caseServices } from '../../case/services';
 
 export function builtinTools(
 	sandbox: ExecSandbox,
