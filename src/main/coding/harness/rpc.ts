@@ -2,6 +2,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { app } from 'electron';
 import type { ModelHarness } from '../../../shared/model_types';
+import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
 
 type Params = Record<string, unknown>;
