@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { userDataLocation } from '../shared/user_data_location';
-import { setVault } from './state';
+import { resumeVault, setVault } from './state';
 
 // An install with no saved choice starts with encryption on. One that already has chats is told
 // once, on Home, and can turn it off there. Needs the system keystore, so it runs once the app is
