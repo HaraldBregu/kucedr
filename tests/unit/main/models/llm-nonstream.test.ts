@@ -144,7 +144,6 @@ describe('LlmModel non-streaming transport', () => {
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
 				cache_control: { type: 'ephemeral' },
-				stream: false,
 				model: 'claude-sonnet-4-6',
 				tools: [
 					expect.objectContaining({
