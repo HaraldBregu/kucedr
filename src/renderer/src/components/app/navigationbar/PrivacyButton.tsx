@@ -31,7 +31,9 @@ export function PrivacyButton(): React.JSX.Element {
 		setError(null);
 		void window.app.getVault().then(setVault, () => undefined);
 		void window.app.getMask().then(setMask, () => undefined);
-		void window.app.getKeepLess().then(setKeepLess, () => undefined);
+		void keepLessAvailable()
+			.then((available) => (available ? window.app.getKeepLess() : null))
+			.then(setKeepLess, () => undefined);
 		void window.app.getSites().then(setSites, () => undefined);
 	}, [open]);
 
