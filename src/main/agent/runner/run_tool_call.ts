@@ -438,6 +438,7 @@ export async function* runToolCall(
 						permissionOutcome === 'approve'
 							? resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root)
 							: [];
+					if (carried.length) toolCall.sent = carried;
 					execution = Promise.resolve()
 						.then(() => {
 							toolSignal.throwIfAborted();
