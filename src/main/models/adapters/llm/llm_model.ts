@@ -583,7 +583,7 @@ export class LlmModel implements LlmAdapter {
 					tools: tools.length > 0 ? tools : undefined,
 					messages: llmBuildMessages(req.messages),
 				},
-				{ signal: req.signal }
+				this.callOptions(provider, req)
 			);
 
 			for await (const rawEvent of stream) {
