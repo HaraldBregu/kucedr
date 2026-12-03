@@ -127,7 +127,7 @@ export function PrivacyButton(): React.JSX.Element {
 					<TooltipContent side="bottom">{title}</TooltipContent>
 				</Tooltip>
 				<PopoverContent align="end" className="flex w-80 flex-col gap-3">
-					{rows.map((row) => (
+					{rows.filter((row) => !row.hidden).map((row) => (
 						<div key={row.id} className="flex items-center justify-between gap-4">
 							<div className="flex flex-col gap-0.5">
 								<Label htmlFor={row.id}>{row.label}</Label>
