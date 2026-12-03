@@ -256,7 +256,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 				/>
 			);
 		},
-	};
+	}), [generated, mediaPaths]);
 	const showActivity =
 		hasTools ||
 		(message.state !== 'idle' && message.state !== 'completed') ||
