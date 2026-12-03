@@ -1,4 +1,4 @@
-import type { MemoryService } from '../../shared/memory_types';
+import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
