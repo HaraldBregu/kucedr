@@ -96,6 +96,7 @@ export interface StreamOptions {
 	modelOptions?: Record<string, unknown>;
 	sandbox?: ExecSandbox;
 	progressiveDiscovery?: boolean;
+	compactionFailed?: Set<string>;
 }
 
 const MAX_TOOL_CALLS = 100;
