@@ -3,6 +3,7 @@ import { isInternalMessage } from '../runner/run_internal';
 import { turnStart } from '../runner/run_turn_start';
 import { persist } from '../session/session_persist';
 import type { SessionState } from '../session/session_types';
+import type { RuntimeEvent } from '../types';
 import { projectHistory } from './projection';
 import { retainedUser } from './retained';
 import { summarize } from './summarize';
