@@ -167,8 +167,9 @@ export function fitModelContext(input: ModelContextBudgetInput): ModelContextBud
 				tools: toolView,
 			}) / CONTEXT_BYTES_PER_TOKEN
 		) + 32;
+	if (mandatoryTokens > maxInputTokens) maxInputTokens = Math.min(mandatoryTokens, maxTurnInputTokens);
 	if (mandatoryTokens > maxInputTokens) {
-		const marker = '\n\n[Additional system context omitted to fit the model context budget.]';
+		const marker ='\n\n[Additional system context omitted to fit the model context budget.]';
 		const excessCharacters = (mandatoryTokens - maxInputTokens) * CONTEXT_BYTES_PER_TOKEN;
 		systemPrompt = `${systemPrompt.slice(0, Math.max(minimumSystem.length, systemPrompt.length - excessCharacters - marker.length))}${marker}`;
 		while (
