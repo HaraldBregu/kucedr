@@ -103,8 +103,8 @@ re-read is gone (2.6), and the largest renderer entry chunk is 350 KB smaller th
 fresh-run measurement. The total renderer bundle remains similar because code loaded on demand
 still contributes to the emitted-file total.
 
-Since 2026-12-03 the script measures a long chat, and it has not been run yet, so there are no
-numbers for it here. On its last launch it writes a chat of 100 turns into the test data folder:
+Since 2026-12-03 the script measures a long chat. On its last launch it writes a chat of 100 turns
+into the test data folder:
 each turn is a question, a `search_web` and a `fetch_web_page` call with their results, and a
 Markdown reply with a heading, a paragraph and a list of links, with a code block in every fifth
 reply (about 0.5 MB of `messages.json`). It then saves the mock provider, turns update checks off
