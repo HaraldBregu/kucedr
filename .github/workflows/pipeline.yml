@@ -140,6 +140,8 @@ jobs:
           test -s "dist/Kucedr-${version}.tar.gz"
           test -s "dist/Kucedr-${version}.deb"
           test -s "dist/Kucedr-${version}.rpm"
+      - name: Clean-install network check
+        run: ${{ matrix.display }} node scripts/network.mjs ${{ matrix.app }}
       - uses: actions/upload-artifact@v7
         with:
           name: kucedr-${{ needs.prepare.outputs.version }}-${{ matrix.platform }}
