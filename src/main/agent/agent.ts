@@ -957,6 +957,7 @@ function runtimeEventToAgentEvents(
 				outputText: outputText(event.output),
 				status,
 				durationMs: event.durationMs,
+				...(event.sent ? { sent: event.sent } : {}),
 				errorText: event.isError ? outputText(event.output) : undefined,
 				name: event.toolName,
 				serviceKind: 'tool',
