@@ -111,6 +111,7 @@ export function ModelProviderSelect({
 	labels,
 	effortLevels = [],
 	effort,
+	defaultEffort,
 	onEffortChange,
 }: ModelProviderSelectProps): React.JSX.Element {
 	const { t } = useTranslation();
