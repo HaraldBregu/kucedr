@@ -723,11 +723,11 @@ function PageContent(): ReactElement {
 					.join(' ') || null
 			);
 			if (limitError) return;
-			void Promise.allSettled(accepted.map(keepAttachment)).then(() =>
+			void Promise.allSettled(accepted.map((file) => keepAttachment(file, chatSessionId))).then(() =>
 				setAttachments((current) => [...current, ...filesToAttachments(accepted)])
 			);
 		},
-		[attachments, capabilities, filesAccept]
+		[attachments, capabilities, chatSessionId, filesAccept]
 	);
 
 	const addLibraryFiles = useCallback(
