@@ -449,17 +449,10 @@ export class Memory implements MemoryService {
 					const live = new Set(current.messages.map((message) => message.fingerprint));
 					if (![...context, ...batch].every((message) => live.has(message.fingerprint)))
 						return false;
-					if (next !== undefined) {
-						const filtered = next
-							.split('\n')
-							.filter((line) => {
-								const entry = parseMemories(line)[0];
-								return !entry || !this.state.suppressed.includes(entry.id);
-							})
-							.join('\n');
-						await this.dependencies.write(
-							stampMemories(filtered, markdown, undefined, source.id)
-						);
+					if (changes !== undefined) {
+						const next = applyChanges(markdown, changes, this.state.suppressed);
+						if (next !== markdown)
+							await this.dependencies.write(stampMemories(next, markdown, undefined, source.id));
 					}
 					const processed = new Set([
 						...(this.state.checkpoints[source.id] ?? []),
