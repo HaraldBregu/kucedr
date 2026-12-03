@@ -299,9 +299,11 @@ export function llmHasFunctionCall(output: ResponseOutputItem[] | undefined): bo
 }
 
 export function llmBuildMessages(
-	transcript: LlmTranscriptEntry[]
+	transcript: LlmTranscriptEntry[],
+	deferred: ReadonlySet<string> = new Set()
 ): Anthropic.Messages.MessageParam[] {
 	const msgs: Anthropic.Messages.MessageParam[] = [];
+	const toolNames = new Map<string, string>();
 	for (const entry of transcript) {
 		if (entry.role === 'user') {
 			msgs.push({ role: 'user', content: toMessagesUserContent(entry.content) });
