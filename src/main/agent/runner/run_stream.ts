@@ -407,15 +407,17 @@ async function* loop(
 				...(skillListingEnabled ? ['list_skills'] : []),
 				...(skillLoadingEnabled ? ['load_skill'] : []),
 			]);
+			const required = tools.filter(
+				(tool) =>
+					!searchEnabled ||
+					requiredIds.has(tool.id) ||
+					(tool.policy?.kind === 'mcp' &&
+						preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
+			);
+			baseToolIds = new Set([...required.map((tool) => tool.id), TOOL_SEARCH_ID]);
 			search = createToolSearch({
 				eligible: tools,
-				required: tools.filter(
-					(tool) =>
-						!searchEnabled ||
-						requiredIds.has(tool.id) ||
-						(tool.policy?.kind === 'mcp' &&
-							preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
-				),
+				required,
 				restored: discoveredToolIds(session.messages),
 				discoveryEnabled: searchEnabled,
 				mcpTools: mcpEntries,
