@@ -24,6 +24,10 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	} catch {
 		// ponytail: no sealed case has been made yet.
 	}
+	const coder = path.join(data, 'coder');
+	const homes = (existsSync(coder) ? readdirSync(coder) : [])
+		.filter((name) => !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(name))
+		.map((name) => path.join(coder, name));
 	const system =
 		process.platform === 'darwin'
 			? [
