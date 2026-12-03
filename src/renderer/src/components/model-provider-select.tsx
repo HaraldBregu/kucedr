@@ -177,6 +177,9 @@ export function ModelProviderSelect({
 							) : null;
 						})()}
 					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
+					{compactPopover && (effort ?? defaultEffort) && (
+						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
+					)}
 					{!nameOnly && (
 						<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					)}
