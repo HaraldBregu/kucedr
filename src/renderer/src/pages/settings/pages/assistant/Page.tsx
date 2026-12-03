@@ -191,7 +191,7 @@ const AssistantPage: React.FC = () => {
 	const updateModelOption = (path: readonly string[], value: unknown): void => {
 		const provider = getCatalogProviderById(state.providerId);
 		const effort = resolveModelMetadata(model, provider, state.modelId)?.effort;
-		if (effort?.strict && path[0] === effort.path.split('.')[0]) {
+		if (effort && (effort.strict ? path[0] === effort.path.split('.')[0] : path.join('.') === effort.path)) {
 			saveEffort(
 				state.providerId,
 				state.modelId,
