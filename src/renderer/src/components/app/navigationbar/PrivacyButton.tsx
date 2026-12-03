@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLock } from '@/hooks/lock';
+import { keepLessAvailable } from '@/lib/keep';
 
 export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
