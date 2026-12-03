@@ -21,7 +21,7 @@ export function buildTransport(id: string, data: McpData): Transport {
 		return new StdioClientTransport({
 			command: data.command,
 			args: data.args ? [...data.args] : undefined,
-			env: data.env ? { ...getDefaultEnvironment(), ...data.env } : undefined,
+			env: { ...getDefaultEnvironment(), ...TELEMETRY_OPT_OUTS, ...data.env },
 			cwd: data.cwd ?? process.cwd(),
 		});
 	}
