@@ -44,7 +44,7 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			viewport.removeEventListener('touchstart', release);
 			viewport.removeEventListener('keydown', release);
 		};
-	}, [scrollRef, contentRef, first, count]);
+	}, [scrollRef, contentRef, first, ids]);
 	if (turns.length < 2) return null;
 	return (
 		<nav aria-label="Conversation outline" onMouseLeave={() => setHovered(null)} className="absolute left-1 top-1/2 z-10 max-h-[50%] -translate-y-1/2 overflow-y-auto py-2">
