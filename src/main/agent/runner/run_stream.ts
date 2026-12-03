@@ -570,9 +570,7 @@ async function* loop(
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
 			const history = projectHistory(session.messages).filter(
-				(message) =>
-					!Array.isArray(message.content) ||
-					!message.content.some((block) => block.internal && block.kind === 'skill')
+				(message) => !isSkillMessage(message)
 			);
 			return promptCapabilities ? projectPromptAttachments(history, promptCapabilities) : history;
 		};
