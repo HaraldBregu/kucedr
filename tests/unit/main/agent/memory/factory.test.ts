@@ -122,6 +122,7 @@ it('persists independent configuration and invokes the configured provider direc
 	(scanSources as jest.Mock).mockResolvedValue([
 		{
 			id: 'session',
+			route,
 			messages: [
 				{ fingerprint: 'first', role: 'user', text: 'I prefer TypeScript.' },
 				{ fingerprint: 'second', role: 'user', text: 'I also use Rust.' },
