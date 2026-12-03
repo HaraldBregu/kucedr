@@ -27,17 +27,22 @@ const coder = path.join(data, 'coder', 'credentials.json');
 const account = path.join(data, 'settings', 'account.json');
 const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vector, coder, account, workspacesFile()];
 
-let cache: { stamp: string; cases: string[]; values: string[] } | undefined;
+let cache: { at: number; stamp: string; cases: string[]; values: string[] } | undefined;
 
 // The keys and tokens the app stores: provider, storage, search and vector keys, the ones entered
 // on a plugin page, connector tokens, Coder keys, the account session and each case's service
-// keys, read again whenever one of their files changes. A store that cannot be opened adds
-// nothing. Connector environment values are left out: they hold paths and settings as often as
-// secrets.
+// keys, read again whenever one of their files changes. The files are looked at once a
+// millisecond at most, since masking asks for every text of a request. A store that cannot be
+// opened adds nothing. Connector environment values are left out: they hold paths and settings
+// as often as secrets.
 export function storedSecrets(): string[] {
+	const at = Date.now();
 	const stamp = (files: string[]): string =>
 		files.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join(':');
-	if (cache && cache.stamp === stamp([...FILES, ...cache.cases])) return cache.values;
+	if (cache && (cache.at === at || cache.stamp === stamp([...FILES, ...cache.cases]))) {
+		cache.at = at;
+		return cache.values;
+	}
 	const workspaces = readWorkspaces()
 		.filter((workspace) => workspace.sealed)
 		.map((workspace) => buildWorkspace(workspace.id, data, workspace.folder, true));
