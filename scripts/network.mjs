@@ -128,6 +128,10 @@ try {
 		const request = event.type === types.URL_REQUEST_START_JOB && /^(https?|wss?):/.test(event.params?.url ?? '');
 		const lookup = event.type === types.HOST_RESOLVER_MANAGER_REQUEST && event.params?.host;
 		if (!request && !lookup) continue;
+		if (request && event.params.url === CONTROL) {
+			chromiumControl = true;
+			continue;
+		}
 		const value = request ? event.params.url : event.params.host;
 		const host = new URL(value.includes('://') ? value : `http://${value}`).hostname.replace(/^\[|\]$/g, '');
 		records.push({ time: offset + Number(event.time), source: 'chromium', host });
