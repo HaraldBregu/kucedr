@@ -319,58 +319,65 @@ export async function* runToolCall(
 		if (extension?.denyAsks && permission === 'ask') permission = 'deny';
 
 		if (permission === 'ask') {
-			const approvalId = crypto.randomUUID();
-			const fingerprint = inputFingerprint(canonicalInput);
-			const expiresAtMs = Date.now() + 120_000;
-			const allowOnce = !(
-				process.platform === 'win32' &&
-				resolution.grants.some((grant) => grant.kind === 'exec') &&
-				resolution.reason === 'outside_trusted_location'
-			);
-			yield {
-				type: 'tool_permission_request',
-				approvalId,
-				toolCallId: toolCall.id,
-				toolName: toolCall.name,
-				input: redactApprovalInput(canonicalInput, toolCall.name),
-				mode: 'ask',
-				targets: resolution.approvalTargets,
-				reason: resolution.reason ?? 'outside_trusted_location',
-				persistable,
-				allowOnce,
-				expiresAt: new Date(expiresAtMs).toISOString(),
-				inputFingerprint: fingerprint,
-			};
-			const decision = await waitForToolPermission(
-				{
+			const releasePrompt = await resources
+				?.acquire([`approval:${security.runId}`], signal)
+				.catch(() => undefined);
+			try {
+				const approvalId = crypto.randomUUID();
+				const fingerprint = inputFingerprint(canonicalInput);
+				const expiresAtMs = Date.now() + 120_000;
+				const allowOnce = !(
+					process.platform === 'win32' &&
+					resolution.grants.some((grant) => grant.kind === 'exec') &&
+					resolution.reason === 'outside_trusted_location'
+				);
+				yield {
+					type: 'tool_permission_request',
 					approvalId,
-					runId: security.runId,
+					toolCallId: toolCall.id,
 					toolName: toolCall.name,
+					input: redactApprovalInput(canonicalInput, toolCall.name),
+					mode: 'ask',
+					targets: resolution.approvalTargets,
+					reason: resolution.reason ?? 'outside_trusted_location',
+					persistable,
+					allowOnce,
+					expiresAt: new Date(expiresAtMs).toISOString(),
 					inputFingerprint: fingerprint,
-					expiresAtMs,
-					...(security.windowId === undefined ? {} : { windowId: security.windowId }),
-				},
-				signal
-			);
-			const effectiveDecision =
-				(decision === 'approve' && !allowOnce) || (decision === 'approve_always' && !persistable)
-					? 'reject'
-					: decision;
-			permissionOutcome = effectiveDecision;
-			if (effectiveDecision === 'approve_always' && mcpPolicy) {
-				const profile = security.toolProfile ?? 'chat';
-				setToolProfileTool(profile, mcpPolicy, {
-					...getToolConfiguration(profile, mcpPolicy),
-					permission: 'allow',
-				});
-			}
-			if (effectiveDecision === 'approve_always' && resolution.persistable) {
-				for (const grant of resolution.grants) {
-					addPermissionRule(grant.kind, 'allow', { root: grant.root, recursive: true });
+				};
+				const decision = await waitForToolPermission(
+					{
+						approvalId,
+						runId: security.runId,
+						toolName: toolCall.name,
+						inputFingerprint: fingerprint,
+						expiresAtMs,
+						...(security.windowId === undefined ? {} : { windowId: security.windowId }),
+					},
+					signal
+				);
+				const effectiveDecision =
+					(decision === 'approve' && !allowOnce) || (decision === 'approve_always' && !persistable)
+						? 'reject'
+						: decision;
+				permissionOutcome = effectiveDecision;
+				if (effectiveDecision === 'approve_always' && mcpPolicy) {
+					const profile = security.toolProfile ?? 'chat';
+					setToolProfileTool(profile, mcpPolicy, {
+						...getToolConfiguration(profile, mcpPolicy),
+						permission: 'allow',
+					});
 				}
-				if (resolution.hosts?.length) setSites({ ...getSites(), hosts: [...getSites().hosts, ...resolution.hosts] });
+				if (effectiveDecision === 'approve_always' && resolution.persistable) {
+					for (const grant of resolution.grants) {
+						addPermissionRule(grant.kind, 'allow', { root: grant.root, recursive: true });
+					}
+					if (resolution.hosts?.length) setSites({ ...getSites(), hosts: [...getSites().hosts, ...resolution.hosts] });
+				}
+				permission = effectiveDecision === 'reject' ? 'deny' : 'allow';
+			} finally {
+				releasePrompt?.();
 			}
-			permission = effectiveDecision === 'reject' ? 'deny' : 'allow';
 		}
 		permissionOutcome ??= permission;
 
