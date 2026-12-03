@@ -11,6 +11,7 @@
 	"website": "https://huggingface.co",
 	"icon": "huggingface.svg",
 	"authentication": "api-key",
+	"retention": "Hugging Face says it does not store the request or the response when routing, and keeps debugging logs without user data for up to 30 days. The inference provider that answers has its own policy.",
 	"settings": {
 		"inputSchema": {
 			"type": "object",
