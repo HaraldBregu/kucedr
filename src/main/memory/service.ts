@@ -92,13 +92,7 @@ export class Memory implements MemoryService {
 			await this.dependencies.writeSession(id, markdown);
 			if (!this.withheld(route)) return false;
 			const [source] = await this.dependencies.sources(id);
-			this.persist({
-				...this.state,
-				checkpoints: {
-					...this.state.checkpoints,
-					[id]: source?.messages.map((message) => message.fingerprint) ?? [],
-				},
-			});
+			this.withhold([{ id, messages: source?.messages ?? [] }]);
 			return true;
 		});
 		if (!withheld) this.schedule(id);
