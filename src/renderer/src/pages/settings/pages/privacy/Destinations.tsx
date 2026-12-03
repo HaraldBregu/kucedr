@@ -151,6 +151,7 @@ export function Destinations(): React.JSX.Element {
 						title: t('settings.privacy.destinations.memory'),
 						name: modelProviders.find((provider) => provider.id === memory.providerId)?.name ?? memory.providerId,
 						description: t('settings.privacy.destinations.memoryDescription'),
+						retention: retention(memory.providerId),
 					});
 				}
 				if (taskModel) {
