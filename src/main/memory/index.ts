@@ -68,9 +68,12 @@ export function createMemory(workspace: Workspace): MemoryService {
 		removeSession: async (sessionId) => {
 			await fs.rm(sessionMemoryPath(workspace, sessionId), { force: true });
 		},
-		infer: async (config, systemPrompt, request, signal) => {
+		infer: async (config, systemPrompt, request, signal, sessionId) => {
 			const provider = getProvider(config.providerId, 'models');
 			if (!provider) throw new Error('Memory provider is not configured.');
+			const call = { purpose: 'memory', providerId: config.providerId, model: config.modelId };
+			if (sessionId) traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
+			const startedAt = Date.now();
 			const response = await model.generate({
 				provider: { id: config.providerId, name: provider.name, apiKey: provider.apiKey, baseURL: provider.baseUrl },
 				model: config.modelId,
