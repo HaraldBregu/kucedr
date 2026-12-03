@@ -303,6 +303,26 @@ export class Memory implements MemoryService {
 			});
 		return this.active;
 	}
+	private withheld(route?: MemoryRoute): boolean {
+		const { providerId, modelId } = this.state.config;
+		return Boolean(
+			route &&
+				providerId &&
+				modelId &&
+				this.dependencies.local(route.providerId) &&
+				!this.dependencies.local(providerId)
+		);
+	}
+	private schedule(sessionId: string): void {
+		if (!this.started || !this.state.config.enabled) return;
+		clearTimeout(this.timers.get(sessionId));
+		const timer = setTimeout(() => {
+			this.timers.delete(sessionId);
+			this.enqueueSession(sessionId);
+		}, IDLE_MS);
+		timer.unref();
+		this.timers.set(sessionId, timer);
+	}
 	private enqueueSession(sessionId: string): void {
 		if (!this.started || !this.state.config.enabled) return;
 		this.changedSessions.add(sessionId);
