@@ -174,7 +174,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	readonly className?: string;
 	readonly onReply?: (message: Pick<AgentMessage, 'id' | 'content'>) => void;
 	readonly canRegenerate?: boolean;
-	readonly onRegenerate?: () => void;
+	readonly onRegenerate?: (messageId: string) => void;
 	readonly modes?: readonly AgentModeInfo[];
 	readonly canAct?: boolean;
 	readonly onAction?: (prompt: string) => void;
