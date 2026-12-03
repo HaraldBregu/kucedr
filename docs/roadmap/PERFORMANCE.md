@@ -1,6 +1,6 @@
 # 2. Performance and agent efficiency
 
-Part of the [Roadmap](README.md). Status: 2.1–2.4 and 2.6–2.8 built; the long-chat result of 2.5 reopened 2026-12-02 (see 2.7); 2.9–2.22 added 2026-12-02; 2.9 and the long-chat measure of 2.7 built 2026-12-03, not run in the app. Spend tracking reports provider-returned costs when model manifests identify the response field; it does not estimate prices when unavailable.
+Part of the [Roadmap](README.md). Status: 2.1–2.4 and 2.6–2.8 built; the long-chat result of 2.5 reopened 2026-12-02 (see 2.7); 2.9–2.22 added 2026-12-02; 2.9, the long-chat measure of 2.7 and the first part of 2.10 built 2026-12-03, not run in the app. Spend tracking reports provider-returned costs when model manifests identify the response field; it does not estimate prices when unavailable.
 
 Agent-turn speed has five measured rounds in [AGENT_TURN.md](../AGENT_TURN.md). The model call
 dominates, so the features that matter reduce turns and prompt size, then make the app feel instant
