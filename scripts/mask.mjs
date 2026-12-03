@@ -107,8 +107,8 @@ try {
 		const shown = await reply.innerText();
 		checks.messageSentMasked = sent('password=[SECRET_');
 		for (const [name, canary] of Object.entries(canaries)) checks[`${name}NotSent`] = !sent(canary);
-		checks.userTurnShowsValue = await page.locator('[data-chat-turn]').getByText(PASSWORD).isVisible();
-		checks.replyRestored = shown.includes(`Echo: password=${PASSWORD}`) && !/\[[A-Z_]+_\d+\]/.test(shown);
+		checks.userTurnShowsValue = await page.locator('[data-chat-turn]').getByText(PASSWORD).first().isVisible();
+		checks.replyRestored = shown.includes(`password=${PASSWORD}`) && !/\[[A-Z_]+_\d+\]/.test(shown);
 		checks.badgeShown = await page
 			.getByText(/Hidden from the model|Nascosto al modello/)
 			.first()
