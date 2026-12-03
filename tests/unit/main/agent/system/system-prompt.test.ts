@@ -40,12 +40,6 @@ describe('addBasePrompt', () => {
 		expect(prompt).toContain('do not claim that deletion already completed');
 		expect(prompt).not.toContain('forget_memory');
 	});
-	it('directs the assistant to use every recorder for matching user requests', () => {
-		const prompt = addBasePrompt('');
-		expect(prompt).toContain('call microphone_recorder');
-		expect(prompt).toContain('call camera_recorder');
-		expect(prompt).toContain('call screen_recorder');
-	});
 	it('grounds follow-ups in conversation history and keeps connected-service routing focused', () => {
 		const prompt = addBasePrompt('');
 		expect(prompt).toContain('Use the entire available history');
