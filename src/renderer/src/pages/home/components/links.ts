@@ -48,7 +48,7 @@ function web(match: RegExpMatchArray, line: string, tool = false, route?: Route)
 	if (!match[1]) try { title = decodeURIComponent(path); } catch { /* ponytail: keep the raw path when it is not valid percent-encoding */ }
 	title ||= site;
 	const description = plain(line);
-	return { kind: 'web', key: same(url), url, site, title, ...(description && description !== title ? { description } : {}), ...(tool ? { tool } : {}) };
+	return { kind: 'web', key: same(url), url, site, title, ...(description && description !== title ? { description } : {}), ...(tool ? { tool } : {}), ...(route ? { route } : {}) };
 }
 
 function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink | undefined {
