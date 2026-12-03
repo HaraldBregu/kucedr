@@ -234,7 +234,11 @@ it('automatically generates memory from only the changed session snapshot', asyn
 		entered();
 		return h.extracted;
 	});
-	void h.memory.capture('chat', []);
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	await h.memory.capture('chat', []);
+	expect(h.infer).toHaveBeenCalledTimes(0);
+	jest.advanceTimersByTime(120_000);
+	jest.useRealTimers();
 	await started;
 	while (h.memory.status().running) await new Promise((resolve) => setImmediate(resolve));
 	expect(request).toContain('I now use TypeScript.');
