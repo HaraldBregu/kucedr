@@ -291,10 +291,11 @@ async function* loop(
 	};
 	let search: ToolSearch | undefined;
 	let baseToolIds = new Set<string>();
+	const modelMetadata = metadata(provider.id, modelId);
 	const deferTools =
 		searchEnabled &&
-		metadata(provider?.id ?? '', modelId ?? '')?.protocol === 'messages' &&
-		metadata(provider?.id ?? '', modelId ?? '')?.cache?.deferTools === true;
+		modelMetadata?.protocol === 'messages' &&
+		modelMetadata.cache?.deferTools === true;
 	const skillTokenLimit = skillLoadingEnabled
 		? Math.floor(((await resolveContextWindow(provider, modelId)) ?? Infinity) / 4)
 		: Infinity;
