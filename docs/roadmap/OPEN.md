@@ -17,15 +17,14 @@ from `dev` must not be less private than v1.2.0, and the website says only what 
 carries and a check shows.
 
 **Step 1: before any release from `dev`.** Small items that need no outside decision, and the
-critical and high rows of [area 26](FIXES.md). The first four close the places where `dev` is less
-private than v1.2.0.
+critical and high rows of [area 26](FIXES.md). The four places where `dev` was less private than
+v1.2.0 were closed the evening of 2026-12-02 (`fd76f2f57e`, not run in the app): updates without an
+identifier (5.5), link previews only after a click with checks on every redirect (3.30; opening a
+source on the route it came from is not named in the commit), a quiet start (1.15) and a cache key
+derived on the machine (2.18).
 
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
-| 5.5 | [Updates without an identifier](RELIABILITY.md) | Privacy | S |
-| 3.30 | [Link previews only after a click](EXPERIENCE.md), never for links from tool input or output, with the malware, stored-key and hidden-value checks on every hop, and a source opened on the route it came from | Privacy | S |
-| 1.15 | [Quiet start](PRIVACY.md) | Privacy | S |
-| 2.18 | [Cache settings that keep less](PERFORMANCE.md), with a per-chat cache key derived on the machine | Privacy | S |
 | 1.1 | [Kucedr's own connections in the Privacy centre](PRIVACY.md) | Privacy | S |
 | 13.16 | [Pane hygiene](SHIELD.md) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | Privacy | S |
