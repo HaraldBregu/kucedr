@@ -301,12 +301,21 @@ export class Memory implements MemoryService {
 	private withheld(route?: MemoryRoute): boolean {
 		const { providerId, modelId } = this.state.config;
 		return Boolean(
-			route &&
-				providerId &&
+			providerId &&
 				modelId &&
-				this.dependencies.local(route.providerId) &&
-				!this.dependencies.local(providerId)
+				!this.dependencies.local(providerId) &&
+				(!route || this.dependencies.local(route.providerId))
 		);
+	}
+	private withhold(sources: Pick<SourceSession, 'id' | 'messages'>[]): void {
+		const fingerprints = Object.fromEntries(
+			sources.map((source) => [source.id, source.messages.map((message) => message.fingerprint)])
+		);
+		this.persist({
+			...this.state,
+			checkpoints: { ...this.state.checkpoints, ...fingerprints },
+			withheld: { ...this.state.withheld, ...fingerprints },
+		});
 	}
 	private schedule(sessionId: string): void {
 		if (!this.started || !this.state.config.enabled) return;
