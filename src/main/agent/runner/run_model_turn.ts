@@ -256,6 +256,7 @@ export async function* runModelTurn(
 				content,
 				model,
 				stopReason,
+				...(outputTokens < maxTokens ? { budgetCapped: true } : {}),
 				usage,
 				providerItems: mergeProviderItems(providerItems),
 				toolCalls: [...pending].map(([id, toolCall]) => ({
