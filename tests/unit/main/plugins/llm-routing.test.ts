@@ -20,7 +20,7 @@ it.each([true, false])('routes every bundled and discovered chat model with stre
 		: { choices: [], usage: {} });
 	const messages = jest.fn().mockImplementation(() => streaming
 		? (async function* () { yield { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'answer' } }; })()
-		: Promise.resolve({ content: [], stop_reason: 'end_turn', usage: { input_tokens: 0, output_tokens: 0 } }));
+		: { finalMessage: async () => ({ content: [], stop_reason: 'end_turn', usage: { input_tokens: 0, output_tokens: 0 } }) });
 	const model = new LlmModel({
 		chatClientFactory: () => ({ responses: { create: responses }, chat: { completions: { create: completions } } }) as never,
 		messagesClientFactory: () => ({ messages: { create: messages, stream: messages } }) as never,
