@@ -49,7 +49,7 @@ describe('addBasePrompt', () => {
 		expect(prompt).toContain('use tool_search for that service and action');
 		expect(prompt).toContain('Never substitute workspace files');
 		expect(prompt).toContain('Do not delegate a simple follow-up');
-		expect(prompt).toContain('Never claim that an action succeeded unless');
+		expect(prompt).toContain('Never claim an action succeeded unless');
 	});
 	it('appends to any existing prompt', () => {
 		expect(addBasePrompt('PRE')).toMatch(/^PRE/);
