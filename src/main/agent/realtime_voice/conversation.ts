@@ -41,7 +41,8 @@ export type RealtimeVoiceConversationFactory = (
 export function realtimeVoiceConversationFactory(
 	config: Config,
 	coordinator = new SessionCoordinator(),
-	memory?: MemoryService
+	memory?: MemoryService,
+	route?: MemoryRoute
 ): RealtimeVoiceConversationFactory {
 	return (chatSessionId, modelId) => {
 		const state = createSessionState();
