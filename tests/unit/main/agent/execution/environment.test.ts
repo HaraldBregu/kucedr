@@ -10,5 +10,5 @@ it.each(['NODE_OPTIONS', 'NODE_PATH', 'LD_PRELOAD', 'DYLD_INSERT_LIBRARIES', 'BA
 });
 
 it('supports explicitly supplied command environment values', () => {
-	expect(commandEnvironment({ BUILD_MODE: 'test' }, { PATH: '/bin' })).toEqual({ PATH: '/bin', BUILD_MODE: 'test' });
+	expect(commandEnvironment({ BUILD_MODE: 'test' }, { PATH: '/bin' })).toEqual({ ...TELEMETRY_OPT_OUTS, PATH: '/bin', BUILD_MODE: 'test' });
 });
