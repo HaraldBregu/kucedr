@@ -1,22 +1,22 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
 import type { AgentSessionSummary } from '../../../shared/agent_types';
 import { readSealed } from '../../vault/read';
 import type { SessionCategory } from './session_types';
 import { DEFAULT_CATEGORY } from './session_types';
-import { infoFile } from './session_info_file';
 import { infoType } from './session_info_type';
 import { isRecord } from './session_is_record';
 import { isUuid } from './session_is_uuid';
 import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
-import { sessionPath } from './session_session_path';
 import { messagesTitle } from './session_title';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 
 const titles = new Map<string, { at: number; title: string }>();
 
-function sessionInfo(sessionId: string, root: string): Record<string, unknown> {
+function sessionInfo(filePath: string): Record<string, unknown> {
 	try {
-		const info = JSON.parse(readSealed(infoFile(root, sessionId))) as unknown;
+		if (lstatSync(filePath).isSymbolicLink()) return {};
+		const info = JSON.parse(readSealed(filePath)) as unknown;
 		return isRecord(info) ? info : {};
 	} catch {
 		return {};
@@ -49,18 +49,17 @@ export function listSessions(
 		return readdirSync(root, { withFileTypes: true })
 			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
 			.flatMap((entry) => {
-				const info = sessionInfo(entry.name, root);
+				const folder = path.join(root, entry.name);
+				const info = sessionInfo(path.join(folder, 'info.json'));
 				if (
 					infoType(info) !== category ||
 					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace
 				)
 					return [];
-				const stats = statSync(sessionPath(root, entry.name));
-				const messagesPath = sessionPath(root, entry.name, 'messages.json');
+				const stats = statSync(folder);
+				const messagesPath = path.join(folder, 'messages.json');
 				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
-				const runAt = statSync(sessionPath(root, entry.name, 'run.jsonl'), {
-					throwIfNoEntry: false,
-				})?.mtimeMs;
+				const runAt = statSync(path.join(folder, 'run.jsonl'), { throwIfNoEntry: false })?.mtimeMs;
 				return [
 					{
 						id: entry.name,
