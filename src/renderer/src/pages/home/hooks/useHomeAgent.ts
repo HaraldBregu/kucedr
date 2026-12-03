@@ -598,6 +598,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	return {
 		chatState,
 		clearReply,
+		continueReply,
 		editUserMessage,
 		followUps,
 		handleSubmit,
