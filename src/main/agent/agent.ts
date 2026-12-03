@@ -605,7 +605,7 @@ export class Agent {
 	}
 
 	getLastMessages(sessionId: string): AgentHistoryMessage[] {
-		return loadMessages(this.config, sessionId).flatMap(toHistoryMessages);
+		return loadMessages(this.config, sessionId, false).flatMap(toHistoryMessages);
 	}
 
 	getPromptInputCapabilities(): AgentPromptInputCapabilities | null {
