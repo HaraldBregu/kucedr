@@ -1145,7 +1145,7 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-18" scrollClassName={sidePanel ? 'pr-70' : undefined}>
+								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-18" scrollClassName={cn('[scrollbar-color:auto] [scrollbar-width:auto]', sidePanel && 'pr-70')}>
 									<Messages
 										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
