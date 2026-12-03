@@ -6,6 +6,7 @@ import { parseMessages } from './session_parse_messages';
 import { writeMessagesFile } from './session_write_messages';
 import type { SessionCoordinator } from './coordinator';
 import { replaceUserText } from './session_replace_user_text';
+import { storeTitle } from './session_store_title';
 
 export function updateUserMessageBySessionId(
 	sessionId: string,
