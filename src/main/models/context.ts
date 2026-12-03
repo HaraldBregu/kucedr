@@ -1,7 +1,8 @@
-import { findModel } from '../models';
+import { discoveryModel, findModel } from '../models';
 import { modelContextWindow } from '../../shared/model_context';
 import type { ResolvedProvider } from '../../shared/provider_types';
 import { liveModelLimits } from './live';
+import { loadedContextWindow } from './loaded';
 
 export async function resolveContextWindow(
 	provider: ResolvedProvider | undefined,
