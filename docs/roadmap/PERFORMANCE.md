@@ -101,3 +101,22 @@ so smoothness in a long chat is not measured yet (2.7, amended 2026-12-02). The 
 re-read is gone (2.6), and the largest renderer entry chunk is 350 KB smaller than the 2026-11-25
 fresh-run measurement. The total renderer bundle remains similar because code loaded on demand
 still contributes to the emitted-file total.
+
+Since 2026-12-03 the script measures a long chat, and it has not been run yet, so there are no
+numbers for it here. On its last launch it writes a chat of 100 turns into the test data folder:
+each turn is a question, a `search_web` and a `fetch_web_page` call with their results, and a
+Markdown reply with a heading, a paragraph and a list of links, with a code block in every fifth
+reply (about 0.5 MB of `messages.json`). It then saves the mock provider, waits for the main window
+that replaces the start window, clicks the chat in the sidebar and streams the 600-chunk reply
+into it. Three measures are new:
+
+| Measure | What it is |
+| --- | --- |
+| `openMs` | From the click on the chat in the sidebar until its last reply is on screen and two frames have passed. It includes Playwright's own checks before the click, so compare it only with other runs of the script |
+| `mainMemoryMB` | Resident memory of the main process, read once when the streamed reply ends |
+| `windowMemoryMB` | Resident memory of the chat window's process, read at the same moment |
+
+The streaming measures (`fps`, `framesOver50Ms`, `longestFrameMs`, `longTasks`) now describe the
+reply streamed into that chat. The seeded files are written unencrypted, which the app reads as
+they are, so `openMs` leaves out the decryption of the chat. Launch times are still taken on the
+hidden start window.
