@@ -1,6 +1,8 @@
 @layer vendor;
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '@fontsource-variable/literata';
+@import '@fontsource-variable/literata/wght-italic.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -98,7 +100,7 @@
 	color-scheme: light;
 	--radius: 0.75rem;
 	--app-window-radius: 16px;
-	--app-sidebar-width: 16rem;
+	--app-sidebar-width: 18rem;
 	--sidebar-translucency-opacity: 1;
 	--app-bg-opacity: 1;
 	--app-surface-opacity: 1;
