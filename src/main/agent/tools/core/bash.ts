@@ -115,15 +115,10 @@ async function runExec(
 		timeout: timeoutInput,
 		pty: ptyInput,
 		elevated: elevatedInput,
-		host: hostInput,
 	} = input;
 	if (readOnly) {
 		const policyError = readOnlyShellError(input, currentWorkspace().files);
 		if (policyError) throw new Error(policyError);
-	}
-
-	if (elevatedInput === true && hostInput === 'sandbox') {
-		throw new Error("exec host 'sandbox' cannot be combined with elevated mode.");
 	}
 
 	const env = commandEnvironment(envInput);
