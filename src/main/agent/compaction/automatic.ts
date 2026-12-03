@@ -21,7 +21,7 @@ export async function autoCompact(
 	const anchor = history[index];
 	const start = turnStart(history, index);
 	const prefix = history.slice(0, start);
-	const summary = await summarize(prefix, state.id, providerLimiter, active);
+	const summary = await summarize(prefix, state.id, providerLimiter, trace, active);
 	active.throwIfAborted();
 	if (!summary || summary.length >= JSON.stringify(prefix).length) return;
 
