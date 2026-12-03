@@ -6,7 +6,8 @@ export function watchSessions(root: string, onChange: () => void): void {
 	mkdirSync(root, { recursive: true });
 	try {
 		watch(root, { recursive: true }, (_event, file) => {
-			if (file && path.basename(file) === 'run.jsonl') return;
+			const name = file ? path.basename(file) : undefined;
+			if (name && name !== 'messages.json' && name !== 'info.json') return;
 			clearTimeout(timer);
 			timer = setTimeout(onChange, 300);
 		});
