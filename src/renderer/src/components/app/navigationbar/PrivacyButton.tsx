@@ -5,12 +5,13 @@ import { Link } from 'react-router-dom';
 import type { MaskSettings } from '@shared/mask';
 import type { CommandSites } from '@shared/sites';
 import type { VaultState } from '@shared/vault';
+import { Passphrase } from '@/components/passphrase';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useLock } from '@/hooks/lock';
 
 export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -22,6 +23,8 @@ export function PrivacyButton(): React.JSX.Element {
 	const [mask, setMask] = useState<MaskSettings | null>(null);
 	const [keepLess, setKeepLess] = useState<boolean | null>(null);
 	const [sites, setSites] = useState<CommandSites | null>(null);
+	const lock = useLock();
+	const [passphrase, setPassphrase] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
@@ -53,9 +56,24 @@ export function PrivacyButton(): React.JSX.Element {
 			disabled: true,
 		},
 		{
+			id: 'privacy-lock',
+			label: t('settings.privacy.lock.title'),
+			checked: lock.state?.enabled ?? false,
+			disabled: !lock.state,
+			onChange: (enabled: boolean) => {
+				if (!enabled) {
+					void run(() => window.app.setLock({ enabled: false }).then(lock.setState));
+					return;
+				}
+				setOpen(false);
+				setPassphrase(true);
+			},
+		},
+		{
 			id: 'privacy-encryption',
 			label: t('settings.privacy.encryption.title'),
-			description: vault && !vault.available ? t('settings.privacy.encryption.unavailable') : undefined,
+			description:
+				vault && !vault.available ? t('settings.privacy.encryption.unavailable') : undefined,
 			checked: vault?.enabled ?? false,
 			disabled: !vault?.available,
 			onChange: (enabled: boolean) => run(() => window.app.setVault(enabled).then(setVault)),
@@ -86,44 +104,54 @@ export function PrivacyButton(): React.JSX.Element {
 	];
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<PopoverTrigger asChild>
-							<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={title}>
-								<ShieldCheck strokeWidth={1.8} />
-							</Button>
-						</PopoverTrigger>
-					}
-				/>
-				<TooltipContent side="bottom">{title}</TooltipContent>
-			</Tooltip>
-			<PopoverContent align="end" className="flex w-80 flex-col gap-3">
-				{rows.map((row) => (
-					<div key={row.id} className="flex items-center justify-between gap-4">
-						<div className="flex flex-col gap-0.5">
-							<Label htmlFor={row.id}>{row.label}</Label>
-							{row.description && <p className="text-xs text-muted-foreground">{row.description}</p>}
+		<>
+			<Popover open={open} onOpenChange={setOpen}>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<PopoverTrigger asChild>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="size-8 rounded-full"
+									aria-label={title}
+								>
+									<ShieldCheck strokeWidth={1.8} />
+								</Button>
+							</PopoverTrigger>
+						}
+					/>
+					<TooltipContent side="bottom">{title}</TooltipContent>
+				</Tooltip>
+				<PopoverContent align="end" className="flex w-80 flex-col gap-3">
+					{rows.map((row) => (
+						<div key={row.id} className="flex items-center justify-between gap-4">
+							<div className="flex flex-col gap-0.5">
+								<Label htmlFor={row.id}>{row.label}</Label>
+								{row.description && (
+									<p className="text-xs text-muted-foreground">{row.description}</p>
+								)}
+							</div>
+							<Switch
+								id={row.id}
+								checked={row.checked}
+								disabled={busy || row.disabled}
+								onCheckedChange={(checked) => void row.onChange?.(checked)}
+							/>
 						</div>
-						<Switch
-							id={row.id}
-							checked={row.checked}
-							disabled={busy || row.disabled}
-							onCheckedChange={(checked) => void row.onChange?.(checked)}
-						/>
-					</div>
-				))}
-				{error && <p className="text-xs text-destructive">{error}</p>}
-				<Separator />
-				<Link
-					to="/settings/privacy"
-					onClick={() => setOpen(false)}
-					className={buttonVariants({ variant: 'outline', size: 'sm' })}
-				>
-					{t('navigationBar.privacy.more')}
-				</Link>
-			</PopoverContent>
-		</Popover>
+					))}
+					{error && <p className="text-xs text-destructive">{error}</p>}
+					<Link
+						to="/settings/privacy"
+						onClick={() => setOpen(false)}
+						className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-1' })}
+					>
+						{t('navigationBar.privacy.more')}
+					</Link>
+				</PopoverContent>
+			</Popover>
+			<Passphrase open={passphrase} onClose={() => setPassphrase(false)} onSaved={lock.setState} />
+		</>
 	);
 }
