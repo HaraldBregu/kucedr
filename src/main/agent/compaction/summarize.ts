@@ -41,7 +41,7 @@ export async function summarize(
 		const input: RuntimeInput = {
 			type: 'default',
 			runId: `compact:${sessionId}`,
-			task: 'chat_compaction',
+			task: 'compaction',
 			message: '',
 			agentId: 'compaction',
 			contextMode: 'minimal',
