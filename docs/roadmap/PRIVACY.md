@@ -124,7 +124,9 @@ Sealed since 2026-12-03 (not run in the app): pasted attachments, now under
 `attachments/<chat id>/<uuid>/<name>` and removed with the chat or when taken off an unsent draft,
 and the list of the last 1,000 paths attached on the composer (`settings/picked-files.json`); drops
 on the workspace tree, the Library and the editor are no longer added to that list. Copies staged
-before that date sit in `attachments/<uuid>/`, are sealed by the conversion and are not removed.
+before that date, or in a chat that had no id yet, sit in `attachments/<uuid>/`, are sealed by the
+conversion and are removed when the chat that sent them is deleted; a deleted chat's attached paths
+leave the list too.
 
 Files the vault seals when they are written but that turning encryption on later does not convert:
 a sealed case's memory and case log under `sealed/<id>/` (`src/main/vault/convert.ts`). The case
