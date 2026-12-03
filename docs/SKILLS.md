@@ -54,7 +54,7 @@ Do the phases in order. Each phase is shippable on its own.
    - → verify: a skill with `allowed-tools: Bash(git:*) Read` can call `write`, and the approval prompts are unchanged.
 2. **Pin loaded skills to the session instead of to one turn.** This replaces the plan's earlier idea of rebuilding skills from history, because history can be trimmed or compacted (S10).
    - Persist `loadedSkills: {id, hash}[]` in the session metadata, next to `modeIds`.
-   - At run start, re-read each skill with `inspectSkill`, then send the instructions in `requiredContextMessages`, which `fitModelContext` never drops. Stop writing the `kind: 'skill'` history message.
+   - At run start, re-read each skill with `inspectSkill`, then send the instructions as a `kind: 'skill'` internal message that `fitModelContext` never drops (since 2026-12-03 placed in the history by `run_skill_context.ts`, not in front of it). Stop writing the `kind: 'skill'` history message.
    - The sticky gate (`run_stream.ts:188`) then checks `loadedSkills.length > 0`.
    - `applyActivatedSkill` skips a skill that is already loaded. If the hash changed, it replaces the stored copy.
    - Sessions that already hold `kind: 'skill'` messages: read them once into the metadata on load, and leave the old message in place. No migration is needed.
