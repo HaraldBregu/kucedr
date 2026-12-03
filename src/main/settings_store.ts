@@ -471,6 +471,7 @@ export function getResolvedProvider(providerId: string | undefined): ResolvedPro
 	if (!providerId) return undefined;
 	const provider = getProvider(providerId, 'models');
 	const catalogProvider = loadProviders().find((entry) => entry.id === providerId);
+	if (!catalogProvider && providerId !== 'custom') return undefined;
 	if (!provider && catalogProvider?.authentication !== 'none') return undefined;
 	return {
 		id: providerId,
