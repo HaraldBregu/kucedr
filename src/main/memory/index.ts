@@ -92,6 +92,14 @@ export function createMemory(workspace: Workspace): MemoryService {
 					{ role: 'user', content: request },
 				],
 			});
+			if (sessionId)
+				traceCall(workspace.sessions, sessionId, {
+					type: 'model_call_end',
+					...call,
+					stopReason: response.stopReason,
+					usage: response.usage,
+					durationMs: Date.now() - startedAt,
+				});
 			signal.throwIfAborted();
 			if (response.stopReason === 'max_tokens')
 				throw new Error('Memory model response was truncated. Increase its output tokens.');
