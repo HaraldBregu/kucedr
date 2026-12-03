@@ -120,6 +120,7 @@ import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
 import { UpdatesOffer } from './Updates';
+import { EncryptedNotice } from './Encrypted';
 import { Microphone } from './Microphone';
 
 const StableHomeSidebar = memo(HomeSidebar);
