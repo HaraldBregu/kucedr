@@ -54,6 +54,8 @@ import {
 	setNotificationsEnabled as setStoredNotificationsEnabled,
 	getAnonymousMode as getStoredAnonymousMode,
 	setAnonymousMode as setStoredAnonymousMode,
+	getKeepLess,
+	setKeepLess,
 	getUpdateChannel as getStoredUpdateChannel,
 	getUpdatesAsked,
 	setUpdateChannel as setStoredUpdateChannel,
