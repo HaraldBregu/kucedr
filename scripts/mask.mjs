@@ -116,8 +116,9 @@ try {
 			.isVisible();
 		const before = bodies.length;
 		const answer = await page.evaluate(([text, sessionId]) => window.agent.send(text, { sessionId }), [restated, randomUUID()]);
-		checks.restatedSentMasked = sent('Restated canary: [SECRET_', before);
-		checks.restatedNotSent = !sent(PASSWORD, before);
+		const second = bodies.slice(before).join('\n');
+		checks.restatedSentMasked = second.includes('Restated canary: [SECRET_');
+		checks.restatedNotSent = !second.includes(PASSWORD);
 		checks.restatedRestored = answer.includes(restated);
 	} finally {
 		await app.close();
