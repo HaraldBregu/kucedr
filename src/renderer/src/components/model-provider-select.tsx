@@ -316,7 +316,7 @@ export function ModelProviderSelect({
 							<input
 								type="range"
 								aria-label="Reasoning effort"
-								aria-valuetext={effort ?? 'Automatic'}
+								aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
 								min={0}
 								max={Math.max(1, effortLevels.length)}
 								disabled={effortLevels.length === 0}
