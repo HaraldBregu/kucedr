@@ -25,13 +25,13 @@ export function modelOutputLimit(
 	const live = metadata ? undefined : liveMaximum;
 	const maximum = contract?.maximum ?? live;
 	const catalogDefault = metadata?.defaultOutputTokens ?? contract?.default;
-	const window = modelContextWindow(metadata);
+	const contextWindow = modelContextWindow(metadata);
 	const fallback =
 		typeof maximum !== 'number'
 			? DEFAULT_MODEL_OUTPUT_TOKENS
 			: live
 				? Math.min(maximum, LIVE_MODEL_OUTPUT_TOKENS)
-				: Math.min(maximum, window ? Math.floor(window / 4) : maximum);
+				: Math.min(maximum, contextWindow ? Math.floor(contextWindow / 4) : maximum);
 	const selected = configured ?? (typeof catalogDefault === 'number' ? catalogDefault : fallback);
 	return Math.max(1, Math.floor(Math.min(selected, typeof maximum === 'number' ? maximum : 65_536)));
 }
