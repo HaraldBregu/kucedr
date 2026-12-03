@@ -45,6 +45,7 @@ export function toHistoryContentBlocks(message: Message): AgentHistoryContentBlo
 			toolName: toolCall.name,
 			toolArgs: toolCall.args,
 			...(typeof toolCall.durationMs === 'number' ? { durationMs: toolCall.durationMs } : {}),
+			...(toolCall.sent?.length ? { sent: toolCall.sent } : {}),
 		});
 	}
 
