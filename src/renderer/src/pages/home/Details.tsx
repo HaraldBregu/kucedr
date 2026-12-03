@@ -11,7 +11,7 @@ import type { AgentMessage } from './context';
 
 export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen }: { readonly links: readonly ChatLink[]; readonly replies: readonly AgentMessage[]; readonly previews: boolean; readonly busy: boolean; readonly onPreviews: () => void; readonly onOpen: (link: ChatLink) => void }): React.JSX.Element {
 	const { t } = useTranslation();
-	const previewable = links.some((link) => link.kind === 'web' && !link.tool);
+	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy');
 	return (
 		<Card id="chat-information" aria-label={t(links.length > 0 ? 'chat.sources.title' : 'chat.performance.title')} className="max-h-full min-h-0 gap-0 border border-border py-0 shadow-sm ring-0">
 			{replies.length > 0 ? <Performance replies={replies} /> : null}
