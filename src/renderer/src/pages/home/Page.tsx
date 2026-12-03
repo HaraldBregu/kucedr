@@ -1069,7 +1069,7 @@ function PageContent(): ReactElement {
 				navigationActions={sourcesPopoverButton}
 				sidebar={
 					<StableHomeSidebar
-						refreshKey={`${chatSessionId}:${visibleMessages.length}:${agent.isLoading}`}
+						refreshKey={`${chatSessionId}:${agent.isLoading}`}
 						openExtension={openExtension}
 					/>
 				}
