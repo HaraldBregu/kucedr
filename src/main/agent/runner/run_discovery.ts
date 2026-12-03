@@ -56,7 +56,7 @@ export function createToolSearch(options: ToolSearchOptions): ToolSearch {
 			signal?.throwIfAborted();
 			const remaining = Math.max(0, TOOL_SEARCH_RUN_LIMIT - selectedCount);
 			const candidates = [...eligible.values()].filter((candidate) => !active.has(candidate.id));
-			const exact = candidates.find((candidate) => candidate.id === query);
+			const exact = eligible.get(query);
 			const ranked = exact
 				? [exact]
 				: rankTools(
