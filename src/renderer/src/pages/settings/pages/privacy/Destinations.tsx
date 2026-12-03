@@ -260,7 +260,11 @@ export function Destinations(): React.JSX.Element {
 						<SettingsRow
 							key={destination.title}
 							title={destination.title}
-							description={destination.description}
+							description={
+								destination.retention
+									? `${destination.description} ${destination.retention}`
+									: destination.description
+							}
 							actions={<span className="text-sm text-foreground">{destination.name}</span>}
 						/>
 					))}
