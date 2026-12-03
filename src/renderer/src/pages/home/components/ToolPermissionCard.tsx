@@ -60,7 +60,9 @@ export function ToolPermissionCard({
 			: networkAccess
 				? 'toolPermission.networkReason'
 				: 'toolPermission.outsideReason';
-	const badgeKey = hostExecution
+	const badgeKey = credentialFile
+		? 'toolPermission.credentialFile'
+		: hostExecution
 		? 'toolPermission.hostAccess'
 		: destructiveOperation
 			? 'toolPermission.destructiveOperation'
