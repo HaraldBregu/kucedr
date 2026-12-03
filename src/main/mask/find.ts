@@ -55,9 +55,10 @@ export function find(text: string, { personal, terms }: MaskSettings): Array<[ki
 		.map((secret) => ['SECRET', secret]);
 	const remember = (value: string): void => {
 		values.push(['SECRET', value]);
-		if (value.length < MIN_REMEMBERED) return;
+		if (value.length < MIN_REMEMBERED || seen.has(value)) return;
 		seen.add(value);
 		if (seen.size > REMEMBERED) seen.delete([...seen][0]);
+		again = undefined;
 	};
 	for (const key of keys(text)) values.push(['SECRET', key]);
 	for (const match of text.matchAll(PUTTY_KEY)) values.push(['SECRET', match[0]]);
