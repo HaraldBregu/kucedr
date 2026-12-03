@@ -28,7 +28,7 @@ derived on the machine (2.18).
 | 1.1 | [The compaction and voice models in the Privacy centre](PRIVACY.md) | Privacy | S |
 | 13.16 | [Pane hygiene](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md): a background run in the built app that uses the browser (the sandbox and Autofill flags were built 2026-12-03, not run in the app) | Privacy | S |
-| 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | Privacy | S |
+| 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
 | 22.5 | [Clean-install network check](QUALITY.md) | Privacy | S–M |
 | 1.16 | [Providers asked to keep less](PRIVACY.md) | Cryptography | S |
 | 21.14 | [Masking coverage and a check in the running app](SECURITY.md) | Cryptography | S |
