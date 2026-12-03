@@ -31,7 +31,7 @@ and a cache key derived on the machine (2.18).
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
 | 22.5 | [Clean-install network check](QUALITY.md) | Privacy | S–M |
 | 1.16 | [Providers asked to keep less](PRIVACY.md): the `keepLess` and `retention` manifests in the plugins repo, and one tool turn on an OpenAI reasoning model with a real key (the app side was built 2026-12-03, not run in the app) | Cryptography | S |
-| 21.14 | [Masking coverage and a check in the running app](SECURITY.md) | Cryptography | S |
+| 21.14 | [Masking checked in the running app](SECURITY.md): `npm run mask` on a built app, canaries in tool arguments, voice and embeddings, the 200-document identifier set and the timing in the app (the coverage and the script were built 2026-12-03, not run in the app) | Cryptography | S |
 | 13.3 | [Hidden secrets refused in tool calls that send data out](SHIELD.md) | Cryptography | S |
 | 1.3 | [The vault finished](PRIVACY.md): on for upgraded installs, attachments sealed, health replies out of the logs | Cryptography | S |
 | 21.15 | [Ask before reading credential files](SECURITY.md) | Cryptography | S |
