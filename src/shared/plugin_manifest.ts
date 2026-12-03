@@ -34,6 +34,7 @@ export const pluginManifestSchema = z
 		icon_dark_url: z.unknown().optional(),
 		icon_light_url: z.unknown().optional(),
 		instructions: z.unknown().optional(),
+		retention: z.string().trim().min(1).optional(),
 		models: z.unknown().optional(),
 		mcp_servers: z.unknown().optional(),
 		vector_databases: z.unknown().optional(),
