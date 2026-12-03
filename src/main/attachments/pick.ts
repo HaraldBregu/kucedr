@@ -13,5 +13,5 @@ export function pickFile(filePath: string): void {
 	picked.push(filePath);
 	if (picked.length > LIMIT) picked.splice(0, picked.length - LIMIT);
 	mkdirSync(path.dirname(pickedStore()), { recursive: true, mode: 0o700 });
-	writeFileSync(pickedStore(), JSON.stringify(picked), { mode: 0o600 });
+	writeFileSync(pickedStore(), seal(JSON.stringify(picked)), { mode: 0o600 });
 }
