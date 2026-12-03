@@ -1088,6 +1088,7 @@ function PageContent(): ReactElement {
 					<ModeBackground modes={agent.modes} modeIds={agent.modeIds} status={runStatus} />
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					<UpdatesOffer />
+					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen)) && (
 						<div className={cn('absolute right-2 top-18 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
 							{browserAlive && !browserOpen ? (
