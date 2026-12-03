@@ -37,7 +37,9 @@ it('persists independent configuration and invokes the configured provider direc
 			persisted = structuredClone(state);
 		},
 	}));
-	const generate = jest.fn().mockResolvedValue({ content: '# Memory\n- Prefers TypeScript.\n' });
+	const generate = jest.fn().mockResolvedValue({
+		content: '{"add":[{"section":"Facts","text":"Prefers TypeScript."}],"remove":[]}',
+	});
 	(LlmModel as jest.Mock).mockImplementation(() => ({ generate }));
 	(fs.readFile as jest.Mock).mockRejectedValue(
 		Object.assign(new Error('missing'), { code: 'ENOENT' })
