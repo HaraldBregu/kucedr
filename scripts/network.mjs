@@ -139,8 +139,9 @@ const connections = [...counts].map(([key, count]) => {
 	const [phase, source, host] = JSON.parse(key);
 	return { phase, source, host, count };
 });
-const loopback = (host) => host === 'localhost' || host.endsWith('.localhost') || /^127(\.\d+){3}$/.test(host) || host === '::1';
-const remote = [...new Set(connections.map((entry) => entry.host).filter((host) => !loopback(host) && !ALLOWED.includes(host)))];
+const remote = [...new Set(connections.map((entry) => entry.host))].filter(
+	(host) => !/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) && !ALLOWED.includes(host)
+);
 const controls = {
 	packaged: info.packaged,
 	node: nodeControl,
