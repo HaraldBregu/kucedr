@@ -34,6 +34,8 @@ import { isAgentToolAllowedForProfile, type AgentToolProfileId } from '../../../
 import { getMcpOauth } from '../../mcp';
 import { mcpAuthorizationRequired } from './mcp_authorization_required';
 import { runPluginHooks } from '../../plugins';
+import { sent } from '../../mask/sent';
+import { outbound } from '../../shield/outbound';
 
 export interface ToolCallSecurityContext {
 	runId: string;
