@@ -54,7 +54,6 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const baseUrl = `http://127.0.0.1:${server.address().port}/v1`;
-const sent = (canary, from = 0) => bodies.slice(from).some((body) => body.includes(JSON.stringify(canary).slice(1, -1)));
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'kucedr-mask-'));
 const checks = {};
