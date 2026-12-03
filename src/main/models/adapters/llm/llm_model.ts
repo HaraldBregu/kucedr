@@ -249,6 +249,8 @@ export class LlmModel implements LlmAdapter {
 			req = { ...req, effort: resolveModelEffort(req.effort, modelEfforts(model)) };
 		}
 		req = { ...req, options: requestOptions(model?.effort, req) };
+		if (llmIsRecord(model?.keepLess) && getKeepLess())
+			req = { ...req, options: merge(req.options ?? {}, model.keepLess) };
 		const protocol =
 			model?.protocol ??
 			(loadProviders().some((entry) => entry.id === normalizeProviderId(id))
