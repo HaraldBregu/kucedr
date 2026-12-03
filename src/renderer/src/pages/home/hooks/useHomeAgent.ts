@@ -261,14 +261,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				const selectedEffort = strict && savedEffort
 					? modelEfforts(llmModel?.metadata).includes(savedEffort) ? savedEffort : undefined
 					: savedEffort;
-				const chatRuntime = ratchetRuntime(readRuntime(sessionId), resolvePromptReasoningEffort(trimmed));
+				const effort = selectedEffort ?? (strict ? undefined : DEFAULT_EFFORT);
 				const runtimeOptions = {
-					...chatRuntime,
-					...(selectedEffort
-						? { effort: selectedEffort }
-						: strict
-							? { effort: undefined }
-							: {}),
+					...(effort ? { effort } : {}),
 					runId,
 					sessionId,
 					workspaceId,
