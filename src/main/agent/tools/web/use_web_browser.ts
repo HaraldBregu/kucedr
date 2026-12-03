@@ -55,6 +55,27 @@ const ACT_KINDS = [
 const SNAPSHOT_MAX_TEXT = 4_000;
 const CONSOLE_BUFFER_MAX = 100;
 const DEFAULT_TIMEOUT_MS = 15_000;
+const DISABLED_FEATURES = [
+	'AvoidUnnecessaryBeforeUnloadCheckSync',
+	'DestroyProfileOnBrowserClose',
+	'DialMediaRouteProvider',
+	'GlobalMediaControls',
+	'HttpsUpgrades',
+	'LensOverlay',
+	'MediaRouter',
+	'PaintHolding',
+	'ThirdPartyStoragePartitioning',
+	'BlockOriginHeaderModificationOnRedirect',
+	'AvoidCorsURLLoaderRestartOnRedirect',
+	'Translate',
+	'AutoDeElevate',
+	'OptimizationHints',
+	'NetworkTimeServiceQuerying',
+	'AimEnabled',
+	'msForceBrowserSignIn',
+	'msEdgeUpdateLaunchServicesPreferredVersion',
+	'AutofillServerCommunication',
+];
 const pageOwners = new WeakMap<Page, string>();
 
 function trackPage(page: Page, session: BrowserSession = browserSession()): string {
