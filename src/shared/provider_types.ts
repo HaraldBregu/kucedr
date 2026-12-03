@@ -42,6 +42,7 @@ export interface Provider {
 	/** Display rank in provider lists; lower first. */
 	readonly order?: number;
 	readonly website?: string;
+	readonly retention?: string;
 	readonly apiConfiguration?: ProviderApiConfiguration;
 }
 
