@@ -4,8 +4,10 @@ import { driverCall, DRIVER_SESSION } from './driver';
 // Long edge of the screenshot the model sees; the driver maps its x/y back to the screen.
 const SCREENSHOT_EDGE = 1366;
 
-/** The full screen as the model sees it, as a JPEG to keep each image small. */
-export async function screenshot(signal?: AbortSignal): Promise<{ text: string; base64: string; mimeType: string }> {
+/** The full screen as the model sees it, as a JPEG to keep each image small; scale turns its pixels into screen points. */
+export async function screenshot(
+	signal?: AbortSignal
+): Promise<{ text: string; base64: string; mimeType: string; scale: number }> {
 	const reply = await driverCall(
 		'get_desktop_state',
 		{ session: DRIVER_SESSION, max_image_dimension: SCREENSHOT_EDGE },
