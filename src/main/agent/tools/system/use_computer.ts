@@ -2,6 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { driverCall, DRIVER_SESSION } from '../../../computer/driver';
 import { screenshot } from '../../../computer/screenshot';
+import { pointer } from '../../../computer/pointer';
 import { getComputerUse } from '../../../settings_store';
 import { allowChat } from '../../../computer/allowed';
 import { computerHolder, holdComputer, releaseComputer } from '../../../computer/lease';
