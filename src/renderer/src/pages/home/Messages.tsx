@@ -19,6 +19,7 @@ export const Messages = memo(function Messages({
 	onRegenerate,
 	modes,
 	onAction,
+	onContinue,
 }: {
 	readonly sessionId?: string;
 	readonly messages: readonly HomeChatMessage[];
