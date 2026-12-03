@@ -55,7 +55,7 @@ Model manifests are provider-catalog entries:
 
 ### Discovery models
 
-A model with `"discoveryOnly": true` plus `modelsUrl` / `modelUrl` stands for a list fetched at runtime instead of a fixed model. Bundled examples: `ollama/models/auto` (local `http://localhost:11434/v1`), `openrouter/models/remote`, `iteracompute/models/remote`. `metadata.discoveryInputs` describes options that apply to discovered models.
+A model with `"discoveryOnly": true` plus `modelsUrl` / `modelUrl` stands for a list fetched at runtime instead of a fixed model. Bundled examples: `ollama/models/auto` (local `http://localhost:11434/v1`), `openrouter/models/remote`, `iteracompute/models/remote`. `metadata.discoveryInputs` describes options that apply to discovered models. `metadata.loadedContext` (`runningPath`, `parametersPath`) names two paths on the host of the provider's base URL that report the context a model runs with: a GET that lists running models with `context_length`, and a POST with `{ "model": id }` whose `parameters` text carries `num_ctx`. The app reads them when neither the manifest nor the models list gives a context window (`src/main/models/loaded.ts`); Ollama sets `/api/ps` and `/api/show`.
 
 ## `services/`
 
