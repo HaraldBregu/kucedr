@@ -90,6 +90,9 @@ export function summarizeRun(events: TimedRunEvent[], terminal: TraceEvent): Age
 			const values = calls.map((call) => metric(call.usage?.[key]));
 			if (values.every((value) => value !== undefined)) result[key] = values.reduce((sum, value) => sum + value, 0);
 		}
+		if (result[key] !== undefined)
+			for (const call of extra) result[key] += metric(call.usage?.[key]) ?? 0;
 	}
+	if (extra.length) result.turns = (result.turns ?? 0) + extra.length;
 	return result;
 }
