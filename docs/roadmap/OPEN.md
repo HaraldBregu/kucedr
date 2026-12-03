@@ -227,7 +227,7 @@ pane width remembered (3.32).
 | 15.2 | [Model downloads](LOCAL.md) | All | M |
 | 15.3 | [Local knowledge](LOCAL.md) | Offer a local embedding model (the pipeline already accepts one) | M |
 | 15.5 | [Built-in runtime](LOCAL.md) | All | L |
-| 15.6 | [Local models with a usable context](LOCAL.md) | The first part's check against a real Ollama (built 2026-12-03, not run in the app); the second part, context size and keep-alive set through Ollama's API | S, then M |
+| 15.6 | [Local models with a usable context](LOCAL.md) | The first part's check against a real Ollama: a model loaded at 4K and at 32K, one not loaded yet, and one another client loaded at 32K, which Ollama reloads for the app's call; the check after the call is not run, by script or in the app. `metadata.loadedContext` on the Ollama plugin's copy in the plugins repo. The custom endpoint of Settings is not asked for its context (built 2026-12-03, the lookup checked by script against a mock server, not run in the app). The second part, not started: context size and keep-alive set through Ollama's API | S, then M |
 | 15.7 | [Ollama cloud models marked as remote](LOCAL.md) | All; after 13.9 | S |
 | 16.6 | [Health results](AUTOMATION.md) | All | M |
 | 16.7 | [Run while closed](AUTOMATION.md) | Start at login, tray task controls (close-to-tray and background timers exist) | M |
