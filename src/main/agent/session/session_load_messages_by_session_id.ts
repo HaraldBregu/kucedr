@@ -8,7 +8,11 @@ import { messagesFile } from './session_messages_file';
 import { hydrateAttachments } from './session_hydrate_attachments';
 import { parseMessages } from './session_parse_messages';
 
-export function loadMessagesBySessionId(sessionId: string, root?: string): Message[] {
+export function loadMessagesBySessionId(
+	sessionId: string,
+	root?: string,
+	hydrate = true
+): Message[] {
 	if (!root) return [];
 	const currentPath = isUuid(sessionId) ? messagesFile(root, sessionId) : undefined;
 	const backupPath = isUuid(sessionId) ? messagesBackupFile(root, sessionId) : undefined;
@@ -20,7 +24,7 @@ export function loadMessagesBySessionId(sessionId: string, root?: string): Messa
 		if (!candidate || !existsSync(candidate)) continue;
 		const messages = parseMessages(readSealed(candidate));
 		if (messages !== undefined)
-			return isUuid(sessionId) ? hydrateAttachments(messages, root, sessionId) : messages;
+			return isUuid(sessionId) && hydrate ? hydrateAttachments(messages, root, sessionId) : messages;
 	}
 	return [];
 }
