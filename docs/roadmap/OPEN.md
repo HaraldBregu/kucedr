@@ -210,7 +210,7 @@ pane width remembered (3.32).
 | 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
 | 13.16 | [Pane hygiene](SHIELD.md) | The check in the built app on every route (a probe page with a service worker, plus a DOM scan), and a capture on Windows and Linux showing no spellcheck dictionary request. Outside Tor tabs `navigator.userAgentData.getHighEntropyValues` still returns Chromium's full version. The code was built 2026-12-03, not run in the app | S |
-| 13.17 | [Background Chrome sandboxed](SHIELD.md) | The binary: Chrome for Testing or the headless shell, picked after a capture of each. Of the flags (the sandbox and Autofill server queries off, built 2026-12-03, not run in the app): a background run in the built app that uses the browser, and a capture showing no request to the Autofill server | M |
+| 13.17 | [Background Chrome sandboxed](SHIELD.md) | The binary: Chrome for Testing or the headless shell, picked after a capture of each. Of the flags (the sandbox and Autofill server queries off, built 2026-12-03, not run in the app): a background run in the built app that uses the browser, and a capture showing no request to the Autofill server; Linux not run, and on Windows background Chrome does not start until 26.108 | M |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | A capture of a Coder run in the built app showing no analytics or Sentry host; the opt-out variables and the three Codex settings were built 2026-12-03, not run in the app | S |
 | 13.19 | [The agent follows the tab's route](SHIELD.md) | All | M |
 
