@@ -137,7 +137,6 @@ pane width remembered (3.32).
 | 1.9 | Encrypted sync across devices | All | L |
 | 1.10 | App-wide Privacy Mode | The known gaps listed in the area file (loopback spellings fixed 2026-11-28; the computer-use driver and Ollama cloud models found 2026-12-02) | L |
 | 1.11 | Lost app lock passphrase | All: the lock screen and dialog do not say how to get back in (checked 2026-12-02) | S |
-| 1.15 | Quiet start | All | S |
 | 1.16 | Providers asked to keep less | All | S |
 | 1.17 | Search services that keep less | All | S–M |
 
