@@ -8,7 +8,7 @@ import { luhn } from './luhn';
 import { vat } from './vat';
 
 const PUTTY_KEY =
-	/Private-Lines: \d+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]{20,})+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]+(?=(?:\s|\\[nr])+Private-(?:MAC|Hash):))?/g;
+	/PuTTY-User-Key-File-\d+:(?:(?!PuTTY-User-Key-File-)[\s\S])*?Private-(?:MAC|Hash): *[0-9a-fA-F]+|Private-Lines: \d+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]{20,})+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]+(?=(?:\s|\\[nr])+Private-(?:MAC|Hash):))?/g;
 const KEYS = new RegExp(KEY.source, 'g');
 const AWS_SECRETS = new RegExp(AWS_SECRET.source, 'gi');
 const URL_PASSWORDS = new RegExp(URL_PASSWORD.source, 'gi');
