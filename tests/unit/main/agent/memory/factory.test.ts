@@ -96,7 +96,7 @@ it('persists independent configuration and invokes the configured provider direc
 		},
 	]);
 	await restarted.refresh();
-	expect(getProvider).toHaveBeenCalledWith('deepseek', 'models');
+	expect(getResolvedProvider).toHaveBeenCalledWith('deepseek');
 	expect(generate).toHaveBeenCalledTimes(1);
 	expect(generate).toHaveBeenCalledWith(
 		expect.objectContaining({
