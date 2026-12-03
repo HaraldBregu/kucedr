@@ -125,12 +125,7 @@ export class Memory implements MemoryService {
 			}
 			this.dependencies.validate(config);
 			this.invalidate();
-			this.persist({
-				...this.state,
-				config,
-				modelInitialized:
-					Boolean(config.providerId && config.modelId) || this.state.modelInitialized,
-			});
+			this.persist({ ...this.state, config });
 			return this.getConfig();
 		});
 	}
