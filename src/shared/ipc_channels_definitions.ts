@@ -287,6 +287,8 @@ export const AppChannels = {
 	setSites: 'app:set-sites',
 	getMask: 'app:get-mask',
 	setMask: 'app:set-mask',
+	getKeepLess: 'app:get-keep-less',
+	setKeepLess: 'app:set-keep-less',
 	hidden: 'app:hidden',
 	unlock: 'app:unlock',
 	unlockWithTouchId: 'app:unlock-touch-id',
