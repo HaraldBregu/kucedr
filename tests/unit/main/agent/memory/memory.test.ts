@@ -18,7 +18,7 @@ function setup(initialized = true) {
   store: { load: () => structuredClone(state), save: (next) => { state = structuredClone(next); } },
 		sources: jest.fn(async (id?: string) => structuredClone(sessions).filter((session) => !id || session.id === id)), exists, read: async () => markdown, write,
 		writeSession, removeSession, infer,
-  selection: jest.fn(() => ({ providerId: 'chat-provider', modelId: 'chat-model', modelOptions: {} })),
+  local: jest.fn(() => false),
   validate: jest.fn(),
  };
  const memory = new Memory(dependencies);
