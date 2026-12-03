@@ -94,6 +94,6 @@ export function storedSecrets(): string[] {
 				continue;
 			}
 		}
-	cache = { stamp: next, cases, values: [...values] };
+	cache = { at, stamp: next, cases, values: [...values] };
 	return cache.values;
 }
