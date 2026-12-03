@@ -44,7 +44,8 @@ function contextBytes(value: unknown): number {
 }
 
 export function fitModelContext(input: ModelContextBudgetInput): ModelContextBudgetResult {
-	const maxInputTokens = Math.max(256, Math.floor(input.maxInputTokens));
+	let maxInputTokens = Math.max(256, Math.floor(input.maxInputTokens));
+	const maxTurnInputTokens = Math.max(maxInputTokens, Math.floor(input.maxTurnInputTokens ?? 0));
 	const toolView = input.tools.map((tool) => ({
 		name: tool.id,
 		description: tool.description,
