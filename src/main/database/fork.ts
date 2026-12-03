@@ -15,7 +15,11 @@ export async function forkVectorScript<T>(
 	const child = utilityProcess.fork(
 		path.join(script.directory, ...script.metadata.entry.split('/')),
 		[],
-		{ cwd: script.directory, serviceName: `${script.title} (${script.plugin.name})` }
+		{
+			cwd: script.directory,
+			serviceName: `${script.title} (${script.plugin.name})`,
+			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+		}
 	);
 	return new Promise<T>((resolve, reject) => {
 		const abort = (): void => {
