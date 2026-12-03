@@ -37,6 +37,33 @@ export const Messages = memo(function Messages({
 }): ReactElement {
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
+	const latest = useRef({ messages, onEdit, onRegenerate });
+	useEffect(() => {
+		latest.current = { messages, onEdit, onRegenerate };
+	});
+	const edit = useCallback((messageId: string, content: string): Promise<boolean> => {
+		const current = latest.current;
+		const index = current.messages.findIndex((message) => message.id === messageId);
+		return current.onEdit(
+			messageId,
+			current.messages.slice(index + 1).filter((message) => message.role === 'user').length,
+			content
+		);
+	}, []);
+	const regenerate = useCallback(
+		async (messageId: string): Promise<void> => {
+			const current = latest.current;
+			const index = current.messages.findIndex((message) => message.id === messageId);
+			if (
+				current.messages.slice(index + 1).some((later) => later.role === 'user') &&
+				!(await confirm({ title: t('chat.regenerate.title', 'Regenerate response?'), description: t('chat.regenerate.confirm'), confirmLabel: t('chat.regenerate.action', 'Regenerate') }))
+			)
+				return;
+			await current.onRegenerate(messageId);
+		},
+		[confirm, t]
+	);
+	const firstUser = messages.findIndex((message) => message.role === 'user');
 	return (
 		<>
 			{dialog}
