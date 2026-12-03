@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
+import { keepLessAvailable } from '@/lib/keep';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 
 export function Keep(): React.JSX.Element | null {
