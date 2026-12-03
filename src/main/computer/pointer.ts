@@ -22,7 +22,8 @@ function move(x, y, glide) {
 	pointer.style.transform = 'translate(' + (x - 8) + 'px,' + (y - 5) + 'px)';
 }
 function click(x, y) {
-	ripple.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+	ripple.style.left = x + 'px';
+	ripple.style.top = y + 'px';
 	ripple.classList.remove('on');
 	void ripple.offsetWidth;
 	ripple.classList.add('on');
