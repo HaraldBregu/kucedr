@@ -369,19 +369,6 @@ export class Memory implements MemoryService {
 				};
 				this.persist(state);
 			}
-			if (!state.modelInitialized) {
-				const selection = this.dependencies.selection();
-				if (selection.providerId && selection.modelId) {
-					const config = { ...state.config, ...selection };
-					try {
-						this.dependencies.validate(config);
-					} catch {
-						return;
-					}
-					state = { ...state, config, modelInitialized: true };
-				}
-			}
-			if (state !== this.state) this.persist(state);
 		});
 	}
 	private async process(
