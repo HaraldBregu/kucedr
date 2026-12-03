@@ -68,7 +68,9 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 			['settings'],
 			['logs'],
 			['coder', 'credentials.json'],
+			['plugins', 'settings.json'],
 		].map((segments) => path.join(data, ...segments)),
+		...homes,
 	];
 	const write = [
 		...read,
