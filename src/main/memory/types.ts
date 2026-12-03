@@ -1,4 +1,4 @@
-import type { MemoryConfig } from '../../shared/memory_types';
+import type { MemoryConfig, MemoryRoute } from '../../shared/memory_types';
 
 export interface SourceMessage {
 	fingerprint: string;
@@ -8,12 +8,16 @@ export interface SourceMessage {
 export interface SourceSession {
 	id: string;
 	updatedAt?: string;
+	route?: MemoryRoute;
 	messages: SourceMessage[];
+}
+export interface MemoryChanges {
+	add: { section: string; text: string }[];
+	remove: string[];
 }
 export interface MemoryState {
 	config: MemoryConfig;
 	initialized: boolean;
-	modelInitialized: boolean;
 	checkpoints: Record<string, string[]>;
 	suppressed: string[];
 	lastSuccess: string | null;
