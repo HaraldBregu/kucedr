@@ -81,6 +81,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	reopenTabs: true,
 	computerUse: false,
 	anonymousMode: false,
+	keepLess: false,
 	updateChannel: 'stable',
 	updatesAsked: false,
 	chatTextSize: 'medium',
