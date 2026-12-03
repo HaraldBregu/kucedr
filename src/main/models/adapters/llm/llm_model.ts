@@ -792,7 +792,8 @@ export class LlmModel implements LlmAdapter {
 		if (!provider.apiKey && provider.authentication !== 'none')
 			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
 		const factory =
-			this.chatClientFactory ?? ((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL }));
+			this.chatClientFactory ??
+			((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
 		return factory({ apiKey: provider.apiKey || 'unused', baseURL: url(provider, modelId) });
 	}
 
