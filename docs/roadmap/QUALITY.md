@@ -44,7 +44,9 @@ Not user-facing features, but what keeps the features above from regressing.
 - There is no accessibility check ([Accessibility](ACCESSIBILITY.md), 4.5). The performance
   check ([Performance](PERFORMANCE.md), 2.7) runs by hand before a release, not in CI, and the
   terminal smoke test is not in CI ([Terminal](TERMINAL.md), 14.7).
-- No check shows what a fresh install sends over the network (22.5).
+- The clean-install network check (22.5) exists as `scripts/network.mjs` and as a step in the
+  pipeline's `build` job (built 2026-12-03). It has not run on a packaged build, so there is no
+  report yet of what a fresh install sends.
 
 ## Features
 
