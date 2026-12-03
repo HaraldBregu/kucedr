@@ -239,7 +239,11 @@ export async function* runModelTurn(
 						purpose: input.task,
 						providerId: provider.id,
 					};
-					if (!contextWindow && loadedWindow && context.estimatedTokens > loadedWindow)
+					if (
+						loadedWindow &&
+						loadedWindow !== contextWindow &&
+						context.estimatedTokens > loadedWindow
+					)
 						throw new Error(
 							`This prompt is about ${context.estimatedTokens} tokens, but the model was loaded with a context of ${loadedWindow} tokens, so the model did not see all of it and the reply was stopped. Load the model with a larger context, or send the message again.`
 						);
