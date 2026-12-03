@@ -368,7 +368,12 @@ it('accepts a corrected document that replaces superseded information and prunes
 	const h = setup();
 	h.setMarkdown('# Memory\n- Uses JavaScript.\n- Uses JavaScript.\n- Completed old launch.\n- Lives in Rome.\n');
 	h.sessions[0].messages[0].text = 'Correction: I use TypeScript now.';
-	h.infer.mockResolvedValueOnce('# Memory\n- Uses TypeScript.\n- Lives in Rome.\n');
+	const removed = (await h.memory.list())
+		.filter((entry) => entry.fact !== 'Lives in Rome.')
+		.map((entry) => entry.id);
+	h.infer.mockResolvedValueOnce(
+		JSON.stringify({ add: [{ section: 'Facts', text: 'Uses TypeScript.' }], remove: removed })
+	);
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Uses TypeScript');
 	expect(h.markdown()).toContain('Lives in Rome');
