@@ -206,6 +206,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			return JSON.stringify({
 				targetId: tab.id,
 				url: tab.view.webContents.getURL(),
+				...(tab.route === 'direct' ? {} : { route: tab.route }),
 				title: snapshot.title,
 				text: snapshot.text.slice(0, maxText),
 				textTruncated: snapshot.text.length > maxText,
