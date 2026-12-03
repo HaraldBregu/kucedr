@@ -774,6 +774,22 @@ input:focus-visible {
 	text-decoration: line-through;
 }
 
+[data-slot='workspace-content'] {
+	--background: #faf8f3;
+	--foreground: #2b2a27;
+}
+
+.dark [data-slot='workspace-content'] {
+	--background: #000000;
+	--foreground: #bdb9b0;
+}
+
+.workspace-markdown-content {
+	font-family: 'Literata Variable', serif;
+	font-size: 19px;
+	line-height: 1.65;
+}
+
 .workspace-markdown-content h1 { margin: 0.5rem 0 1.25rem; }
 .workspace-markdown-content h2 { margin: 2rem 0 1rem; }
 .workspace-markdown-content h3 { margin: 1.5rem 0 0.75rem; }
