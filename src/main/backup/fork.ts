@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { StorageOperation } from '../../shared/storage_types';
+import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
 import { pluginScripts } from '../plugins';
 import { rewriteTaskPrompts } from '../tasks/tasks_rewrite';
 import { userDataLocation } from '../shared/user_data_location';
