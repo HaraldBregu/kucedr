@@ -136,6 +136,17 @@ export function Model({
 		?.models.find((model) => model.id === modelId);
 	const effortLevels = modelEfforts(selectedModel?.metadata);
 	const selectedEffort = effort && effortLevels.includes(effort) ? effort : undefined;
+	const metadata = resolveModelMetadata(
+		selectedModel,
+		providers().find((provider) => provider.id === providerId),
+		modelId
+	);
+	const defaultEffort =
+		workspace || !metadata?.effort || metadata.effort.strict
+			? undefined
+			: metadata.clampEffort
+				? resolveModelEffort(DEFAULT_EFFORT, modelEfforts(metadata))
+				: DEFAULT_EFFORT;
 
 	const contextWindow =
 		localContextWindow ??
