@@ -305,7 +305,7 @@ it.each([
 		for await (const event of runModelTurn(
 			{ task: 'chat', message: 'hello' }, { id: 'test', apiKey: '' } as ResolvedProvider,
 			'catalog-model', 'system', history, [], new AbortController().signal, {}, { stream },
-			'', [], true, undefined, undefined, undefined, [], compact
+			'', [], true, undefined, undefined, undefined, compact
 		)) events.push(event);
 		expect(compact).toHaveBeenCalledTimes(compacts ? 1 : 0);
 		expect(stream).toHaveBeenCalledWith(expect.objectContaining({ messages: compacts ? projected : history }));
