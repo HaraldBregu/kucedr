@@ -81,9 +81,11 @@ export function Destinations(): React.JSX.Element {
 						title: t('settings.privacy.destinations.embedding'),
 						name: modelProviders.find((provider) => provider.id === embeddingId)?.name ?? embeddingId,
 						description: t('settings.privacy.destinations.embeddingDescription'),
+						retention: retention(embeddingId),
 					});
 				}
-				const mediaNames = [...new Set(media.filter((id): id is string => Boolean(id)))].map(
+				const mediaIds = [...new Set(media.filter((id): id is string => Boolean(id)))];
+				const mediaNames = mediaIds.map(
 					(id) => modelProviders.find((provider) => provider.id === id)?.name ?? id
 				);
 				if (mediaNames.length) {
@@ -91,6 +93,9 @@ export function Destinations(): React.JSX.Element {
 						title: t('settings.privacy.destinations.media'),
 						name: mediaNames.join(', '),
 						description: t('settings.privacy.destinations.mediaDescription'),
+						retention: mediaIds
+							.flatMap((id, index) => (retention(id) ? [`${mediaNames[index]}: ${retention(id)}`] : []))
+							.join(' '),
 					});
 				}
 				const hosts = [
