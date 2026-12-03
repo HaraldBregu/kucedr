@@ -180,7 +180,10 @@ export class RealtimeVoiceToolRuntime {
 				return;
 			}
 
-			const toolCall: ToolCall = { ...persistedToolCall };
+			const toolCall: ToolCall = {
+				...persistedToolCall,
+				...(event.masked !== undefined ? { masked: parseToolArgs(event.masked) } : {}),
+			};
 			if (event.name === 'use_web_browser') voiceBrowsing.emit('use');
 			for await (const runtimeEvent of runToolCall(
 				tool,
