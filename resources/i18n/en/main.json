@@ -2943,6 +2943,12 @@
 			"description": "Kucedr can check GitHub for new releases at launch and every 4 hours. The check sends no install ID, and goes through Privacy Mode's proxy when it is on. You can change this in Settings → General → Updates.",
 			"yes": "Check for updates",
 			"no": "Not now"
+		},
+		"encrypted": {
+			"title": "Your data is now encrypted on this device",
+			"description": "This update turned on encryption for chats, memory, attachments, your profile and browser data, with a key kept in the system keychain. Other programs can no longer read these files in the data folder; exports still give readable files. You can change this in Settings → Privacy.",
+			"keep": "Keep encryption on",
+			"off": "Turn off"
 		}
 	},
 	"post": {
