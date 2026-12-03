@@ -792,7 +792,7 @@ function runtimeEventToAgentEvents(
 	event: RuntimeEvent,
 	agentId: string,
 	runId: string,
-	streamingToolArgs: Map<string, { name: string; argsText: string }>
+	streamingToolArgs: Map<string, string>
 ): AgentResponseEvent[] {
 	if (event.type === 'history_compacted') return [{ ...event, agentId, runId }];
 	if (event.type === 'run_started') {
