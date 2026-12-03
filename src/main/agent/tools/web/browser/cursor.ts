@@ -6,7 +6,6 @@ const WORLD = 4117;
 // Runs in a script world of its own, so the page cannot reach the pointer's state, and
 // draws inside a closed shadow root that takes no clicks and adds no text to the page.
 const SCRIPT = `((mode, x, y, ref) => {
-	const id = 'kucedr-agent-cursor';
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	let state = globalThis.agentCursor;
 	if (mode === 'clear') {
