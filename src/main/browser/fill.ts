@@ -7,7 +7,7 @@ import { canFill, markUsed, secretFor } from './passwords';
 // user is in, so a sign-up form elsewhere on the page is left alone; with no field focused it is
 // the first sign-in form. A sign-in split over two pages has only one of the two fields.
 const LOCATE = `(() => {
-	for (const el of document.querySelectorAll('[data-kucedr-fill]')) el.removeAttribute('data-kucedr-fill');
+	for (const el of document.querySelectorAll('[data-agent-fill]')) el.removeAttribute('data-agent-fill');
 	const visible = (el) => {
 		const rect = el.getBoundingClientRect();
 		if (!rect.width || !rect.height) return false;
@@ -36,8 +36,8 @@ const LOCATE = `(() => {
 		password = passwords.find((input) => input.autocomplete !== 'new-password') || passwords[0];
 	}
 	const username = password ? before(password) : focused && named(focused) ? focused : focused ? undefined : all.find(named);
-	if (username) username.setAttribute('data-kucedr-fill', 'username');
-	if (password) password.setAttribute('data-kucedr-fill', 'password');
+	if (username) username.setAttribute('data-agent-fill', 'username');
+	if (password) password.setAttribute('data-agent-fill', 'password');
 	return Boolean(username || password);
 })()`;
 
@@ -53,7 +53,7 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 		tab,
 		frame,
 		`(() => {
-			const el = document.querySelector('[data-kucedr-fill="${which}"]');
+			const el = document.querySelector('[data-agent-fill="${which}"]');
 			if (!el) return false;
 			el.focus();
 			el.select();
@@ -83,6 +83,6 @@ export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld)
 	} finally {
 		login.password.fill(0);
 	}
-	await run(tab, frame, `for (const el of document.querySelectorAll('[data-kucedr-fill]')) el.removeAttribute('data-kucedr-fill')`);
+	await run(tab, frame, `for (const el of document.querySelectorAll('[data-agent-fill]')) el.removeAttribute('data-agent-fill')`);
 	return true;
 }
