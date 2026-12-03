@@ -2,6 +2,7 @@ import path from 'node:path';
 import { realPath } from '../../shared/real_path';
 import { hasCreatedFile, hasToolPermission } from '../context';
 import { isBroadTarget } from './broad';
+import { isCredentialTarget } from './credential_target';
 import { isProtectedTarget } from './protected_target';
 import { ruleMatches } from './rule_matches';
 import { isSkillTarget } from './skill_target';
