@@ -3143,8 +3143,9 @@
 		"applicationMenu": "Application menu",
 		"privacy": {
 			"title": "Privacy mode",
-			"on": "Privacy mode is on: supported connections go through your proxy",
-			"off": "Privacy mode: send supported connections through your proxy"
+			"unavailable": "Not available yet.",
+			"more": "All privacy settings",
+			"saveFailed": "Could not save the setting."
 		},
 		"anonymous": {
 			"title": "Anonymous mode",
@@ -3677,6 +3678,8 @@
 		"networkAccess": "Network access",
 		"networkReason": "This command wants to reach sites that are not on your allowed list. Allow always adds them to the list in Settings > Privacy.",
 		"sites": "Sites",
+		"credentialFile": "Credential file",
+		"credentialReason": "This file may hold passwords or keys. If you allow it, its contents go to the model, apart from values Kucedr recognises as secrets.",
 		"sensitiveReason": "Approve this specific action before the assistant accesses a service, records media, spends money, or saves lasting changes.",
 		"deny": "Deny",
 		"trustLocation": "Trust this location",
