@@ -35,6 +35,7 @@ export const Messages = memo(function Messages({
 	readonly onRegenerate: (messageId: string) => Promise<boolean>;
 	readonly modes: readonly AgentModeInfo[];
 	readonly onAction: (prompt: string) => void;
+	readonly onContinue: (prompt: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
