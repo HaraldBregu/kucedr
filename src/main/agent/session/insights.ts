@@ -17,7 +17,8 @@ export async function readRunInsights(
 	if (!handle) return null;
 
 	let events: TimedRunEvent[] | undefined;
-	let match: AgentRunInsights | null = null;
+	let tail: TimedRunEvent[] | undefined;
+	let match: { events: TimedRunEvent[]; terminal: TimedRunEvent['event'] } | undefined;
 	const lines = handle.readLines({ autoClose: false });
 	try {
 		for await (const line of lines) {
