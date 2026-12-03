@@ -281,8 +281,8 @@ Written the afternoon of 2026-12-02: 154 rows (1 critical, 18 high, 71 medium an
 The critical row and sixteen high rows were fixed the evening of 2026-12-02 (`7f9c5f2b2d` and
 `be65d7e649`, not run in the app): 26.2, 26.36–26.40, 26.64–26.67, 26.80–26.86. 26.1 was closed on
 2026-12-03 with no code change: the health check it describes was removed (16.8, `fd76f2f57e`).
-26.87 was closed on 2026-12-03 by the owner's decision (`2831b44554` and `1eb55f1011`, not run in
-the app). The dialog of `b6d4823d6f` that offered to install the formerly bundled provider plugins
+26.87 was closed on 2026-12-03 by the owner's decision (`2831b44554`, `1eb55f1011` and
+`d3cb14cc34`, not run in the app). The dialog of `b6d4823d6f` that offered to install the formerly bundled provider plugins
 was removed: the rule is the catalogue only, with no dialog, detection or migration. Built in its
 place: the setup check reads the saved provider and model, so an existing user opens Home and not
 Get started, and a chat whose provider is not installed fails in the chat with an error that names
