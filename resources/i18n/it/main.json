@@ -2989,7 +2989,7 @@
 		},
 		"retrying": "Nuovo tentativo ({{attempt}} di {{attempts}})…",
 		"toolSelection": {
-			"selecting":"Selezione degli strumenti…",
+			"selecting": "Selezione degli strumenti…",
 			"selected": "Selezionati: {{tools}}"
 		},
 		"followUp": {
