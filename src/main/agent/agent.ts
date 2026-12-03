@@ -447,7 +447,7 @@ export class Agent {
 		} finally {
 			clearTimeout(timeoutTimer);
 			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
-				await this.memory?.capture(session.id, session.messages).catch(() => undefined);
+				await this.memory?.capture(session.id, session.messages, route).catch(() => undefined);
 			releaseSession(session);
 		}
 	}
