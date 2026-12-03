@@ -52,9 +52,9 @@ export const app: AppApi = {
 	onModelsChanged: (callback: () => void): (() => void) => {
 		return typedOn(AppChannels.modelsChanged, callback);
 	},
-	getPathForFile: (file: File): string => {
+	getPathForFile: (file: File, picked = false): string => {
 		const filePath = webUtils.getPathForFile(file);
-		if (filePath) typedSend(AgentChannels.pickPromptFile, filePath);
+		if (filePath && picked) typedSend(AgentChannels.pickPromptFile, filePath);
 		return filePath;
 	},
 	openAppDataFolder: (): Promise<void> => {
