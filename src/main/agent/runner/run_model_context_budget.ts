@@ -9,7 +9,6 @@ export const MAX_CONTEXT_TOOL_RESULT_TOKENS = 2_048;
 export interface ModelContextBudgetInput {
 	systemPrompt?: string;
 	protectedSystemPrompt?: string;
-	requiredContextMessages?: Message[];
 	contextMessages?: Message[];
 	messages: Message[];
 	tools: Tool[];
