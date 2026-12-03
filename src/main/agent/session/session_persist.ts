@@ -3,6 +3,7 @@ import { ensureSession } from './session_ensure_session';
 import { externalizeAttachments } from './session_externalize_attachments';
 import { messagesBackupFilePath } from './session_messages_backup_file_path';
 import { messagesFilePath } from './session_messages_file_path';
+import { storeTitle } from './session_store_title';
 import { writeMessagesFile } from './session_write_messages';
 
 export function persist(state: SessionState): void {
