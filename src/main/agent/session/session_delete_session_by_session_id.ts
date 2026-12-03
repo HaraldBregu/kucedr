@@ -1,4 +1,6 @@
 import { existsSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { attachmentsFolder } from '../../attachments/folder';
 import { messagesFile } from './session_messages_file';
 import { isUuid } from './session_is_uuid';
 import { legacyFilePath } from './session_legacy_file_path';
