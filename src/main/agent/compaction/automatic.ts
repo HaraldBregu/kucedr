@@ -10,7 +10,8 @@ import { summarize } from './summarize';
 export async function autoCompact(
 	state: SessionState,
 	providerLimiter: KeyedLimiter | undefined,
-	signal: AbortSignal
+	signal: AbortSignal,
+	trace: (event: RuntimeEvent) => void
 ): Promise<{ summary: string; userIndex: number } | undefined> {
 	const active = state.lease ? AbortSignal.any([signal, state.lease.signal]) : signal;
 	active.throwIfAborted();
