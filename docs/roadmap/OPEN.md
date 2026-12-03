@@ -35,7 +35,7 @@ and a cache key derived on the machine (2.18).
 | 13.3 | [Hidden secrets refused in tool calls that send data out](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Cryptography | S |
 | 1.3 | [The vault finished](PRIVACY.md): a start of the built app on a data folder that already has chats (the notice, both answers, the time the conversion takes), and a pasted attachment followed through send, removal from a draft and chat deletion (built 2026-12-03, not run in the app; health replies went with 16.8) | Cryptography | S |
 | 21.15 | [Ask before reading credential files](SECURITY.md): its check in the built app, and a decision on `.env` and key files read by name inside a sandboxed command (built 2026-12-03, not run in the app) | Cryptography | S |
-| 21.19 | [HTTPS for custom endpoints](SECURITY.md) | Cryptography | S |
+| 21.19 | [HTTPS for custom endpoints](SECURITY.md): its check in the built app (built 2026-12-03, not run in the app) | Cryptography | S |
 | 2.9 | [Every model call traced](PERFORMANCE.md) | Performance | S |
 | 2.7 | [A long-chat performance check](PERFORMANCE.md) | Performance | S |
 | 2.10 | [Long chats stream smoothly](PERFORMANCE.md), first part | Performance | S |
