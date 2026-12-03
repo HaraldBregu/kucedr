@@ -975,7 +975,7 @@ export interface ProviderInvokeChannelMap {
 	};
 	[ProviderChannels.set]: {
 		args: [input: import('./provider_types').ProviderCredentialSaveInput];
-		result: import('./provider_types').SavedProvider;
+		result: import('./provider_types').SavedProvider | undefined;
 	};
 	[ProviderChannels.remove]: {
 		args: [
