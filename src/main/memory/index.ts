@@ -69,7 +69,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 			if (sessionId) traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
 			const startedAt = Date.now();
 			const response = await model.generate({
-				provider: { id: config.providerId, name: provider.name, apiKey: provider.apiKey, baseURL: provider.baseUrl },
+				provider,
 				model: config.modelId,
 				options: config.modelOptions,
 				maxTokens:
