@@ -35,10 +35,6 @@ export async function summarize(
 	const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
 	for (const [index, chunk] of chunks.entries()) {
-		if (index >= MAX_CALLS) throw new Error('Conversation is too large to compact within the call limit.');
-		inputTokens += estimateTokens(chunk) + estimateTokens(summary);
-		if (inputTokens > MAX_ESTIMATED_INPUT_TOKENS)
-			throw new Error('Conversation is too large to compact within the token budget.');
 		const input: RuntimeInput = {
 			type: 'default',
 			runId: `compact:${sessionId}`,
