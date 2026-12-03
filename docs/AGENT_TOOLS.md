@@ -14,7 +14,7 @@ One run = one `stream()` call (`runner/run_stream.ts`). Tools are rebuilt on eve
 6. **Discovery** (`run_discovery.ts`):
    - *active* tools are attached to the request: the hard-coded `requiredIds` (`:324-352`), plus task tools (regex), plus MCP servers named in the chat, plus ids restored from earlier `tool_search` results.
    - everything else is *eligible*: listed in the prompt and loaded by `tool_search` on the next turn.
-7. **Per turn**: the prompt is rebuilt when the active set changes (`:482-497`). Calls run **sequentially** through `runToolCall` (`run_tool_call.ts`). The order is: budget → lookup → parse → mode gate → profile → permission → lock → timeout → run → output limit.
+7. **Per turn**: the prompt is rebuilt when the active set changes (`:482-497`). Calls run through `runToolCall` (`run_tool_call.ts`): consecutive read-only calls run **at the same time**, except `ask`, `subagent`, `load_skill` and `tool_search`; every other call runs on its own, after the calls before it (`run_tool_calls.ts`, 2.15). Approval prompts in one run come one at a time. The order is: budget → lookup → parse → mode gate → profile → permission → lock → timeout → run → output limit.
 8. **Voice** (`realtime_voice/create.ts:72`) calls `builtinTools()` itself and repeats the profile filter. It has no discovery.
 
 ### Subagents: yes, we spawn them
