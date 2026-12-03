@@ -68,17 +68,20 @@ export async function* runModelTurn(
 		messages,
 		tools,
 		maxInputTokens,
+		contextWindow,
 	};
 	let context;
 	if (compactHistory && contextWindow) {
 		context = fitModelContext({ ...contextInput, maxInputTokens: Infinity });
 		if (context.estimatedTokens >= maxInputTokens * 0.8) {
+			const fitted =
+				context.estimatedTokens > maxInputTokens ? fitModelContext(contextInput) : undefined;
 			const compacted = await compactHistory();
 			if (compacted) {
 				yield { type: 'history_compacted', summary: compacted.summary, userIndex: compacted.userIndex };
 				context = fitModelContext({ ...contextInput, messages: compacted.messages });
-			} else if (context.estimatedTokens > maxInputTokens) {
-				context = fitModelContext(contextInput);
+			} else if (fitted) {
+				context = fitted;
 			}
 		}
 	} else {
