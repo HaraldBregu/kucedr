@@ -1,0 +1,175 @@
+import { _electron as electron } from '@playwright/test';
+import childProcess from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline';
+
+const executable = process.argv[2];
+const idleMinutes = Number(process.argv[3] ?? 30);
+if (!executable || !(idleMinutes >= 0)) {
+	console.error('Usage: node scripts/network.mjs <packaged executable> [idle minutes, default 30]');
+	process.exit(1);
+}
+
+const ALLOWED = [];
+const PORT = 11434;
+const MODEL = 'network-check';
+const END = 'Network check complete.';
+
+const server = createServer((request, response) => {
+	if (request.method === 'GET') {
+		response.setHeader('content-type', 'application/json');
+		return response.end(JSON.stringify({ data: [{ id: MODEL }] }));
+	}
+	let body = '';
+	request.on('data', (chunk) => (body += chunk));
+	request.on('end', () => {
+		if (!JSON.parse(body || '{}').stream) {
+			response.setHeader('content-type', 'application/json');
+			return response.end(JSON.stringify({ choices: [{ index: 0, message: { role: 'assistant', content: 'Network check' }, finish_reason: 'stop' }] }));
+		}
+		response.setHeader('content-type', 'text/event-stream');
+		response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: END }, finish_reason: null }] })}\n\n`);
+		response.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] })}\n\n`);
+		response.end('data: [DONE]\n\n');
+	});
+});
+await new Promise((resolve) => {
+	server.once('error', (error) => {
+		console.error(`Could not listen on port ${PORT} (${error.code}). Quit Ollama first.`);
+		process.exit(1);
+	});
+	server.listen(PORT, '127.0.0.1', resolve);
+});
+
+const dataDir = await mkdtemp(path.join(os.tmpdir(), 'kucedr-network-'));
+const netLog = path.join(dataDir, 'netlog.json');
+const flags = [`--log-net-log=${netLog}`, '--use-mock-keychain', '--password-store=basic'];
+const records = [];
+let nodeControl = false;
+let info;
+let setupAt;
+let chatAt;
+let controlAt;
+try {
+	const spawn = childProcess.spawn;
+	childProcess.spawn = (...args) => {
+		const child = spawn(...args);
+		createInterface({ input: child.stderr }).on('line', (line) => {
+			const host =
+				line.match(/^NET \d+: connect: find host (\S+)/)?.[1] ??
+				line.match(/^NET \d+: connect(?:\/multiple)?: attempting to connect to (.+):\d+ \(addressType/)?.[1];
+			if (host) records.push({ time: Date.now(), source: 'node', host });
+			if (line.includes(`:${PORT} (addressType`)) nodeControl = true;
+		});
+		return child;
+	};
+	const app = await electron
+		.launch({
+			executablePath: path.resolve(executable),
+			args: [`--user-data-dir=${dataDir}`, ...flags],
+			env: { ...process.env, NODE_DEBUG: 'net', KUCEDR_E2E_DATA_ROOT: dataDir },
+		})
+		.finally(() => {
+			childProcess.spawn = spawn;
+		});
+	try {
+		const page = await app.firstWindow();
+		const start = page.getByRole('button', { name: 'Get started', exact: true });
+		await start.waitFor();
+		info = await app.evaluate(({ app }) => ({ version: app.getVersion(), packaged: app.isPackaged, arch: process.arch }));
+		await new Promise((resolve) => setTimeout(resolve, idleMinutes * 60_000));
+
+		setupAt = Date.now();
+		await start.click();
+		await page.getByRole('button', { name: 'Skip', exact: true }).click();
+		await page.getByRole('heading', { name: 'Restore from backup' }).waitFor();
+		await page.getByRole('button', { name: 'Skip', exact: true }).click();
+		await page.getByRole('heading', { name: 'Add plugins' }).waitFor();
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.getByRole('heading', { name: 'Connect a model' }).waitFor();
+		await page.getByRole('button', { name: 'Continue', exact: true }).click();
+		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor();
+		await page.getByTestId('setup-assistant').getByRole('button', { name: 'Chat model' }).click();
+		await page.getByRole('menuitemradio', { name: new RegExp(MODEL, 'i') }).first().click();
+		const [chat] = await Promise.all([
+			app.waitForEvent('window'),
+			page.getByRole('button', { name: 'Finish', exact: true }).click(),
+		]);
+		await chat.getByRole('button', { name: 'Not now', exact: true }).click();
+
+		chatAt = Date.now();
+		const editor = chat.locator('[data-slot="home-composer-shell"] [role="textbox"]');
+		await editor.fill('Say hello.');
+		await editor.press('Enter');
+		await chat.getByText(END, { exact: true }).last().waitFor({ timeout: 60_000 });
+		await new Promise((resolve) => setTimeout(resolve, 10_000));
+
+		controlAt = Date.now();
+		await app.evaluate(({ net }, url) => net.fetch(url).then((response) => response.status), `http://127.0.0.1:${PORT}/v1/models`);
+	} finally {
+		await app.close();
+	}
+
+	const log = JSON.parse(await readFile(netLog, 'utf8'));
+	const types = log.constants.logEventTypes;
+	const offset = Number(log.constants.timeTickOffset);
+	for (const event of log.events) {
+		const request = event.type === types.URL_REQUEST_START_JOB && /^(https?|wss?):/.test(event.params?.url ?? '');
+		const lookup = event.type === types.HOST_RESOLVER_MANAGER_REQUEST && event.params?.host;
+		if (!request && !lookup) continue;
+		const value = request ? event.params.url : event.params.host;
+		const host = new URL(value.includes('://') ? value : `http://${value}`).hostname.replace(/^\[|\]$/g, '');
+		records.push({ time: offset + Number(event.time), source: 'chromium', host });
+	}
+} finally {
+	server.close();
+	await rm(dataDir, { recursive: true, force: true });
+}
+
+const counts = new Map();
+for (const record of records) {
+	const phase = record.time < setupAt ? 'idle' : record.time < chatAt ? 'setup' : record.time < controlAt ? 'chat' : 'control';
+	const key = JSON.stringify([phase, record.source, record.host]);
+	counts.set(key, (counts.get(key) ?? 0) + 1);
+}
+const connections = [...counts].map(([key, count]) => {
+	const [phase, source, host] = JSON.parse(key);
+	return { phase, source, host, count };
+});
+const loopback = (host) => host === 'localhost' || host.endsWith('.localhost') || /^127(\.\d+){3}$/.test(host) || host === '::1';
+const remote = [...new Set(connections.map((entry) => entry.host).filter((host) => !loopback(host) && !ALLOWED.includes(host)))];
+const controls = {
+	packaged: info.packaged,
+	node: nodeControl,
+	chromium: connections.some((entry) => entry.phase === 'control' && entry.source === 'chromium' && entry.host === '127.0.0.1'),
+};
+const passed = remote.length === 0 && controls.packaged && controls.node && controls.chromium;
+const report = {
+	version: info.version,
+	platform: process.platform,
+	arch: info.arch,
+	date: new Date().toISOString(),
+	idleMinutes,
+	method:
+		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. Programs the app starts are not observed.",
+	flags,
+	steps: [
+		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
+		`setup: Get started, skip sign-in, skip restore, continue past plugins, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
+		'chat: one message to the local model, its reply, then 10 seconds',
+		`control: one request from Electron's net module to the local model server, to show that the net log records`,
+	],
+	allowed: ALLOWED,
+	connections,
+	remote,
+	controls,
+	passed,
+};
+await mkdir('dist', { recursive: true });
+await writeFile(path.join('dist', `network-${process.platform}.json`), JSON.stringify(report, null, '\t'));
+console.table(connections);
+console.log(JSON.stringify(report));
+if (!passed) process.exitCode = 1;
