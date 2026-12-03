@@ -726,7 +726,7 @@ async function* loop(
 					outputTokens: turn.usage?.outputTokens ?? 0,
 					cachedTokens: turn.usage?.cachedTokens,
 					cacheWriteTokens: turn.usage?.cacheWriteTokens,
-				}, input.runId);
+				}, input.runId, turn.stopReason === 'max_tokens');
 				if (
 					!synthesisOnly &&
 					!isExhausted(session) &&
