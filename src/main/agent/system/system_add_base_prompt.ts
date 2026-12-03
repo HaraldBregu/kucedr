@@ -42,8 +42,6 @@ export function addBasePrompt(prompt: string): string {
 		'\n- Continue using the service established by recent context unless the user switches topics. If its tool is not loaded, use tool_search for that service and action. Never substitute workspace files, shell commands, profile tools, or unrelated integrations for an external-service request unless the user explicitly asks you to use them.';
 	prompt +=
 		'\n- Do not delegate a simple follow-up or any task that depends on parent conversation history or prior tool results. Subagents have isolated context and cannot recover information from the parent conversation unless all required context is explicitly included in their task.';
-	prompt +=
-		'\n- Never claim that an action succeeded unless the relevant tool returned a successful result.';
 
 	prompt += '\n\n## Workspace contract';
 	prompt +=
