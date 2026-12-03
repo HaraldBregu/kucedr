@@ -1033,7 +1033,7 @@ function PageContent(): ReactElement {
 		setSourcesPopover(false);
 		if (link.kind === 'web') {
 			setBrowserHidden(false);
-			void window.browserPane.command({ command: 'new', chat: chatSessionId, url: link.url }).catch(() => undefined);
+			void window.browserPane.command({ command: 'new', chat: chatSessionId, url: link.url, route: link.route }).catch(() => undefined);
 		} else if (link.kind === 'folder') {
 			void window.agent.revealWorkspaceEntry(link.path).catch(() => undefined);
 		} else {
