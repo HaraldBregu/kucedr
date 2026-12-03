@@ -47,8 +47,11 @@ export function setVault(next: boolean, upgraded = false): VaultState {
 		key = safeStorage.encryptString(randomBytes(32).toString('base64')).toString('base64');
 	}
 	if (next) vaultKey();
-	writeFileAtomic(file, JSON.stringify({ enabled: next, key }));
+	const changed = next !== enabled;
+	writeFileAtomic(file, JSON.stringify({ enabled: next, key, ...(upgraded ? { notice: true } : {}) }));
 	enabled = next;
+	notice = upgraded;
+	if (!changed) return getVault();
 	convertVault();
 	// The tasks store is sealed through electron-store, not as a plain file, so it is
 	// rewritten under the vault's new state by whichever store registered a hook.
