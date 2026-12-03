@@ -40,7 +40,7 @@ These are the rows the offers depend on most, in the order to take them.
 | --- | --- | --- | --- | --- |
 | 26.88 | [The pipeline runs on `dev`](FIXES.md) | Nothing checks `dev` before a release. The last five runs, all on 2026-11-25, failed | The fix in its row | S |
 | 26.150 | [Tests that read provider folders the tree no longer has](FIXES.md) | The green baseline (22.1) is gone | The fix in its row | S |
-| 26.117, 26.52 | [Setup that ends with a local model](FIXES.md) | A demo on a clean machine, and a studio that runs its own model | The Ollama plugin is bundled again. The local models card in setup and the plugins step offline are open | S each |
+| 26.117, 26.52 | [Setup that ends with a local model](FIXES.md) | A demo on a clean machine, and a studio that runs its own model | The Ollama plugin is bundled again. The rest of the two rows is not marked fixed | S each |
 | The rows fixed on 2026-12-02 | [Fixes from the code audit](FIXES.md) | Among them the failures at launch on Windows, Linux and Apple silicon. Each is marked "not run in the app" | The check in each row, in a built app on the three systems | S each |
 | Step 1 | [Open items](OPEN.md#the-three-pillars-added-2026-12-02) | A release must not be less private than v1.2.0 | As listed there | S each |
 | 6.1, 21.8 | [Signed, notarised and fused builds](DISTRIBUTION.md) | Every offer: a firm does not install an unsigned build | All. Offers records two Windows routes that may not need a company: an open-source code-signing certificate issued to an individual, and a signing service for open-source projects. Neither was checked | L |
