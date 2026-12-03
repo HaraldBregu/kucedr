@@ -650,7 +650,7 @@ async function* loop(
 				},
 				budget,
 				skillContext,
-				attemptCompaction ? compactHistory : undefined,
+				compactable ? compactHistory : undefined,
 				chatBudget
 			);
 
