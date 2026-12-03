@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { KeyedLimiter } from '../../limiter';
 import { stream, type StreamOptions } from '../../runner/run_stream';
 import { createSessionState } from '../../session';
-import type { Config, RuntimeInput, SessionResult, Tool } from '../../types';
+import type { Config, RuntimeEvent, RuntimeInput, SessionResult, Tool } from '../../types';
 import type { AgentRunType } from '../../../../shared/agent_types';
 import type { AgentToolProfileId } from '../../../../shared/agent_tools';
 import { tool } from '../tool';
