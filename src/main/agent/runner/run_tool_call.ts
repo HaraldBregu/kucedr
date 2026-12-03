@@ -58,6 +58,7 @@ export async function* runToolCall(
 	const startedAtMs = Date.now();
 	const tool = resolved === 'unloaded' ? undefined : resolved;
 	let canonicalInput = toolCall.args;
+	const carried = outbound(toolCall.name) ? sent(toolCall.masked, toolCall.args) : [];
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
