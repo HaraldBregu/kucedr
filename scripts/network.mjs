@@ -17,6 +17,7 @@ const ALLOWED = [];
 const PORT = 11434;
 const MODEL = 'network-check';
 const END = 'Network check complete.';
+const CONTROL = `http://127.0.0.1:${PORT}/control`;
 
 const server = createServer((request, response) => {
 	if (request.method === 'GET') {
