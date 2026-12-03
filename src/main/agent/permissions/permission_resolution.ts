@@ -11,7 +11,8 @@ export type ToolPermissionReason =
 	| 'host_execution'
 	| 'destructive_operation'
 	| 'sensitive_operation'
-	| 'network_access';
+	| 'network_access'
+	| 'credential_file';
 
 export interface PermissionGrant {
 	readonly kind: PermissionKind;
