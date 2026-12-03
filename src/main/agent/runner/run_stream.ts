@@ -82,6 +82,10 @@ import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
+import { isSkillMessage } from './run_skill_message';
+import { withSkillContext } from './run_skill_context';
+import { requestTools } from './run_request_tools';
+import { metadata } from '../../models/adapters/llm/metadata';
 
 export interface StreamOptions {
 	tools?: Tool[];
