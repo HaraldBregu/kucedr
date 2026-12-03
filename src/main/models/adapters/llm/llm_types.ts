@@ -56,6 +56,8 @@ export type LlmEvent =
 			durationMs?: number;
 			firstTokenLatencyMs?: number;
 			retryCount?: number;
+			purpose?: string;
+			providerId?: string;
 	  };
 
 export interface LlmProviderSpec {
