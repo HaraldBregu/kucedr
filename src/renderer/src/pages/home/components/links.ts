@@ -68,46 +68,56 @@ function output(value: unknown): unknown {
 	try { return JSON.parse(value); } catch { return undefined; }
 }
 
+function add(links: Map<string, ChatLink>, link: ChatLink | undefined): void {
+	if (!link) return;
+	const known = links.get(link.key);
+	if (!known) links.set(link.key, link);
+	else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy')
+		links.set(link.key, { ...known, route: link.route });
+}
+
 export function chatLinks(messages: readonly HomeChatMessage[], workspace?: WorkspaceIndex): ChatLink[] {
-	const links = new Map<string, ChatLink>();
-	const tabs = new Map<unknown, Route | undefined>();
-	const add = (link: ChatLink | undefined): void => {
-		if (!link) return;
-		const known = links.get(link.key);
-		if (!known) links.set(link.key, link);
-		else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy')
-			links.set(link.key, { ...known, route: link.route });
-	};
+	const all = new Map<string, ChatLink>();
+	let before = none;
 	for (const message of messages) {
-		if (message.role === 'agent') {
-			for (const tool of message.tools) {
-				const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
-				const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;
-				add(item(input?.path, workspace) ?? item(result?.path, workspace));
-				let route: Route | undefined;
-				if (tool.type === 'use_web_browser') {
-					if (Array.isArray(result?.tabs))
-						for (const tab of result.tabs as { targetId?: unknown; url?: unknown; route?: unknown }[]) {
-							tabs.set(tab.targetId, named(tab.route));
-							if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(web(match, '', true, named(tab.route)));
-						}
-					if ((input?.action === 'open' || input?.action === 'navigate') && result?.targetId !== undefined)
-						tabs.set(result.targetId, named(result.route));
-					route = tabs.get(result?.targetId ?? input?.targetId) ?? named(input?.route);
-				}
-				for (const value of [tool.input, tool.output ?? tool.outputText]) {
-					const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
-					for (const match of text.matchAll(LINK)) add(web(match, '', true, route));
+		let cached = cache.get(message);
+		if (!cached || cached.workspace !== workspace || cached.before !== before) {
+			const links = new Map<string, ChatLink>();
+			const tabs = message.role === 'agent' && message.tools.some((tool) => tool.type === 'use_web_browser') ? new Map(before) : before;
+			if (message.role === 'agent') {
+				for (const tool of message.tools) {
+					const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
+					const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;
+					add(links, item(input?.path, workspace) ?? item(result?.path, workspace));
+					let route: Route | undefined;
+					if (tool.type === 'use_web_browser') {
+						if (Array.isArray(result?.tabs))
+							for (const tab of result.tabs as { targetId?: unknown; url?: unknown; route?: unknown }[]) {
+								tabs.set(tab.targetId, named(tab.route));
+								if (typeof tab.url === 'string') for (const match of tab.url.matchAll(LINK)) add(links, web(match, '', true, named(tab.route)));
+							}
+						if ((input?.action === 'open' || input?.action === 'navigate') && result?.targetId !== undefined)
+							tabs.set(result.targetId, named(result.route));
+						route = tabs.get(result?.targetId ?? input?.targetId) ?? named(input?.route);
+					}
+					for (const value of [tool.input, tool.output ?? tool.outputText]) {
+						const text = typeof value === 'string' ? value : (JSON.stringify(value) ?? '');
+						for (const match of text.matchAll(LINK)) add(links, web(match, '', true, route));
+					}
 				}
 			}
+			for (const line of message.content.split('\n')) {
+				const found = [
+					...[...line.matchAll(LINK)].map((match) => ({ at: match.index, link: web(match, line) })),
+					...[...line.matchAll(MENTION)].map((match) => ({ at: match.index, link: item(match[1] ?? match[2], workspace) })),
+				].sort((a, b) => a.at - b.at);
+				for (const { link } of found) add(links, link);
+			}
+			cached = { workspace, before, tabs, links: Array.from(links.values()) };
+			cache.set(message, cached);
 		}
-		for (const line of message.content.split('\n')) {
-			const found = [
-				...[...line.matchAll(LINK)].map((match) => ({ at: match.index, link: web(match, line) })),
-				...[...line.matchAll(MENTION)].map((match) => ({ at: match.index, link: item(match[1] ?? match[2], workspace) })),
-			].sort((a, b) => a.at - b.at);
-			for (const { link } of found) add(link);
-		}
+		for (const link of cached.links) add(all, link);
+		before = cached.tabs;
 	}
-	return Array.from(links.values());
+	return Array.from(all.values());
 }
