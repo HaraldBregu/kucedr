@@ -36,6 +36,8 @@ export type LlmEvent =
 			model: string;
 			effort?: ModelReasoningEffort;
 			prefix?: LlmPrefixHashes;
+			purpose?: string;
+			providerId?: string;
 	  }
 	| { type: 'model_call_delta'; delta: string }
 	| {
