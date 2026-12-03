@@ -16,6 +16,7 @@ export async function summarize(
 	messages: Message[],
 	sessionId: string,
 	providerLimiter: KeyedLimiter | undefined,
+	trace: (event: RuntimeEvent) => void,
 	signal?: AbortSignal
 ): Promise<string> {
 	let summary = '';
