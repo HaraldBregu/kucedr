@@ -50,7 +50,7 @@ export function voice(adapter: RealtimeVoiceAdapter): RealtimeVoiceAdapter {
 						if (delta) emit({ ...event, delta });
 					} else if (event.type === 'tool_call') {
 						args.delete(event.callId);
-						emit({ ...event, arguments: whole(event.arguments, true) });
+						emit({ ...event, arguments: whole(event.arguments, true), masked: event.arguments });
 					} else emit(event);
 				},
 				signal
