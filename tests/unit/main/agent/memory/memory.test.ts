@@ -22,7 +22,7 @@ function setup(initialized = true) {
   validate: jest.fn(),
  };
  const memory = new Memory(dependencies);
-	const extracted = '# Memory\n\nManual notes remain here.\n- Prefers concise answers.\n';
+	const extracted = '{"add":[{"section":"Facts","text":"Prefers concise answers."}],"remove":[]}';
 	return { memory, dependencies, exists, infer, write, writeSession, removeSession, sessions, extracted, state: () => state, markdown: () => markdown, setMarkdown: (next: string) => { markdown = next; } };
 }
 
