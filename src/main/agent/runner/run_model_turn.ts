@@ -63,7 +63,6 @@ export async function* runModelTurn(
 	const contextInput = {
 		systemPrompt,
 		protectedSystemPrompt,
-		requiredContextMessages,
 		contextMessages,
 		messages,
 		tools,
