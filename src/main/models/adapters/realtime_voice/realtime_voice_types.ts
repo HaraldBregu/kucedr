@@ -51,6 +51,7 @@ export type RealtimeVoiceAdapterEvent =
 			responseId: string;
 			name: string;
 			arguments: string;
+			masked?: string;
 	  }
 	| { type: 'error'; message: string }
 	| { type: 'closed' };
