@@ -40,8 +40,7 @@ their order, and [Targets](#targets) says when each is done.
 | 2.23 | Central reasoning brain | One central step decides which tools matter for a request and only those reach the model | Added 2026-12-02, proposal only, to be planned. Today: keyword `tool_search` over deferred tools (`run_discovery.ts`), a fixed preloaded list (`run_stream.ts`), profile filters and subagents; related to 2.16 and 2.20 | L |
 
 Fixes the audit found in the same code, such as tool-argument events that grow with the square of
-the argument and health checks that resend every earlier check, are in
-[Fixes from the code audit](FIXES.md#performance).
+the argument, are in [Fixes from the code audit](FIXES.md#performance).
 
 ## Targets
 
