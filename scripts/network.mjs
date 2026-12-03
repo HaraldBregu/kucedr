@@ -46,7 +46,7 @@ await new Promise((resolve) => {
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'kucedr-network-'));
 const netLog = path.join(dataDir, 'netlog.json');
-const flags = [`--log-net-log=${netLog}`, '--use-mock-keychain', '--password-store=basic'];
+const flags = ['--use-mock-keychain', '--password-store=basic'];
 const records = [];
 let nodeControl = false;
 let info;
