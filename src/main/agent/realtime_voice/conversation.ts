@@ -60,7 +60,7 @@ export function realtimeVoiceConversationFactory(
 		const toolCalls = new Map<string, ToolCall>();
 		const completedToolCalls = new Set<string>();
 		const capture = () => {
-			void memory?.capture(voiceSessionId, state.messages).catch(() => undefined);
+			void memory?.capture(voiceSessionId, state.messages, route).catch(() => undefined);
 		};
 		for (const message of state.messages) {
 			for (const toolCall of message.toolCalls ?? []) {
