@@ -1,7 +1,10 @@
+import type { BrowserRoute } from '../../../../../shared/browser';
 import type { HomeChatMessage } from '../context/state';
 
+type Route = Exclude<BrowserRoute, 'direct'>;
+
 export type ChatLink =
-	| { kind: 'web'; key: string; url: string; site: string; title: string; description?: string; tool?: true }
+	| { kind: 'web'; key: string; url: string; site: string; title: string; description?: string; tool?: true; route?: Route }
 	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string };
 
 export type WorkspaceIndex = { root: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
