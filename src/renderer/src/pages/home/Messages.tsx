@@ -119,6 +119,7 @@ export const Messages = memo(function Messages({
 						modes={modes}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
 						onAction={onAction}
+						onContinue={onContinue}
 					/>
 				);
 			})}
