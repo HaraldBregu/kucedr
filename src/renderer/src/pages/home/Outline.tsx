@@ -30,7 +30,7 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 			}
 			const top = viewport.getBoundingClientRect().top + 48;
 			const anchors = Array.from(contentRef.current?.querySelectorAll<HTMLElement>('[data-chat-turn]') ?? []);
-			setActive(anchors.findLast((anchor) => anchor.getBoundingClientRect().top <= top)?.dataset.chatTurn ?? turns[0]?.id);
+			setActive(anchors.findLast((anchor) => anchor.getBoundingClientRect().top <= top)?.dataset.chatTurn ?? first);
 		};
 		const release = (): void => { clicked.current = null; };
 		update();
