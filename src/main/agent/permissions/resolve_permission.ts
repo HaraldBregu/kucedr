@@ -71,17 +71,20 @@ export function resolvePermission({
 		).values(),
 	];
 	const hosts = [...new Set(access.hosts ?? [])].filter((host) => !hostAllowed(host));
-	const sensitive = setting === 'ask' || approval || access.host === true;
+	const credentials = (access.read ?? []).filter(isCredentialTarget).map(realPath);
+	const sensitive =
+		setting === 'ask' || approval || access.host === true || credentials.length > 0;
 	if (!sensitive && grants.length === 0 && hosts.length === 0)
 		return { mode: 'allow', approvalTargets: [], grants, persistable: false };
 	const pathTargets = [
-		...new Set(
-			grants.length > 0
+		...new Set([
+			...credentials,
+			...(grants.length > 0
 				? grants.map(({ root }) => root)
-				: hosts.length > 0
+				: hosts.length > 0 || credentials.length > 0
 					? []
-					: entries.map(({ folder }) => folder)
-		),
+					: entries.map(({ folder }) => folder)),
+		]),
 	];
 	if (!interactive || grants.some(({ kind, root }) => kind === 'exec' && GLOB.test(root)))
 		return denied;
