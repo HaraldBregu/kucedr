@@ -115,8 +115,8 @@ rewritten on every vault change. With encryption on, these still hold personal d
 - `plugins/settings.json` apart from its sealed fields, and plugin script settings, which are also
   sent to the window in full (`src/main/plugins/scripts/plugin_script_save_settings.ts:20`).
 - Legacy `USER.md`, `SOUL.md` and `IDENTITY.md`, still read when present (`src/main/user/get.ts:14-17`).
-- Logs: URLs, errors and the full reply of any health check that needs attention
-  (`src/main/health/run.ts:49`), kept 30 days.
+- Logs: URLs and errors, kept 30 days. The health check that wrote full replies there was removed
+  on 2026-12-02 (16.8); lines it wrote before that age out with the 30 days.
 - The logs of the bundled hook scripts, once the user turns them on: every model turn and tool call
   with real values, as plain JSON lines in the folder the user picks.
 
