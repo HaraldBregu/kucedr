@@ -38,8 +38,24 @@ export function Destinations(): React.JSX.Element {
 			window.mcp.list(),
 			window.plugins.traffic(),
 			window.app.getUpdateChannel(),
+			window.memory.getConfig(),
+			window.tasks.getRuntime(),
+			window.auth.getState(),
+			window.coding.listHarnesses(),
+			window.drive.status(),
+			window.workspaces.list().then((state) =>
+				Promise.all(
+					state.workspaces
+						.filter((workspace) => workspace.sealed)
+						.map(async (workspace) => ({
+							name: workspace.name,
+							services: await window.workspaces.caseServices(workspace.id).catch(() => null),
+							stamp: await window.workspaces.caseTimestampService(workspace.id),
+						}))
+				)
+			),
 		]).then(
-			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates]) => {
+			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, harnesses, drive, cases]) => {
 				if (!active) return;
 				const next: Destination[] = [];
 				if (chat) {
