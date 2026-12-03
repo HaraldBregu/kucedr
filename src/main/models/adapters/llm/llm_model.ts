@@ -532,9 +532,12 @@ export class LlmModel implements LlmAdapter {
 				);
 				break;
 			case 'response.failed':
-				throw new Error(event.response.error?.message ?? `${name} response failed.`);
+				throw Object.assign(
+					new Error(event.response.error?.message ?? `${name} response failed.`),
+					{ code: event.response.error?.code }
+				);
 			case 'error':
-				throw new Error(event.message);
+				throw Object.assign(new Error(event.message), { code: event.code });
 		}
 	}
 
