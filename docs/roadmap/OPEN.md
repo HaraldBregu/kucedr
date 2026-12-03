@@ -26,7 +26,7 @@ derived on the machine (2.18).
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
 | 1.1 | [The compaction and voice models in the Privacy centre](PRIVACY.md) | Privacy | S |
-| 13.16 | [Pane hygiene](SHIELD.md) | Privacy | S |
+| 13.16 | [Pane hygiene](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | Privacy | S |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | Privacy | S |
 | 22.5 | [Clean-install network check](QUALITY.md) | Privacy | S–M |
