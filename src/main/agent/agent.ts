@@ -308,6 +308,7 @@ export class Agent {
 				throw new Error('Modes are unavailable for this run.');
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = extension?.model ?? options.model ?? options.modelId;
+			if (providerId && modelId) route = { providerId, modelId };
 			const effort = extension?.effort ?? options.effort;
 			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
 			const files = options.files?.length
