@@ -154,7 +154,7 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | Import from other assistants, a share link (export as Markdown, HTML or PDF built 2026-11-30) | S–M |
 | 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
-| 3.30 | [Chat sources card](EXPERIENCE.md) | A source opened on the route it came from, and never fetching directly a page the agent opened over Tor or a proxy: not named in `fd76f2f57e`, which built previews only after a click, never for tool links, with checks on every redirect (2026-12-02, not run in the app) | S |
+| 3.30 | [Chat sources card](EXPERIENCE.md) | The check in the running app with a real Tor: the agent opens a page in a Tor tab, a click on it in the Sources card opens a Tor tab, and "Load previews" sends no direct request to it. The code was built 2026-12-03, not run in the app: a source opens on the route of the tab the agent saw it in, and a link seen in a Tor or proxy tab gets no preview | S |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |
