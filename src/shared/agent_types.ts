@@ -184,6 +184,7 @@ export type AgentHistoryContentBlock =
 			toolName: string;
 			toolArgs?: unknown;
 			durationMs?: number;
+			sent?: string[];
 	  }
 	| {
 			type: 'attachment';
