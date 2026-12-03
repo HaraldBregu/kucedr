@@ -32,6 +32,7 @@ export class AppServerRpc {
 		requireUnrestrictedNetwork();
 		const environment: NodeJS.ProcessEnv = {
 			...process.env,
+			...TELEMETRY_OPT_OUTS,
 			...(harness.homeEnv ? { [harness.homeEnv]: directory } : {}),
 		};
 		for (const key of harness.clearEnv ?? []) delete environment[key];
