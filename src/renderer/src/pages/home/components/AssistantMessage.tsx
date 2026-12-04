@@ -504,6 +504,11 @@ export const AssistantMessage = memo(function AssistantMessage({
 					{insights}
 					{!isRunning && <Hidden text={messageText} />}
 					{!isRunning && <Sent tools={message.tools} />}
+					{!isRunning && message.completedAtMs !== undefined && (
+						<span className="ml-auto text-xs tabular-nums">
+							{new Date(message.completedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+						</span>
+					)}
 					</MessageActions>
 				</>
 			)}
