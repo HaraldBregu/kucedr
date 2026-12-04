@@ -38,6 +38,9 @@ export interface CodingHarnessInfo {
 	readonly name: string;
 	readonly provider: { readonly id: string; readonly name: string };
 	readonly setup?: 'model' | 'key';
+	/** The plugin's icons as data URLs. */
+	readonly icon?: string;
+	readonly iconDark?: string;
 }
 
 export interface CodingProvider {
