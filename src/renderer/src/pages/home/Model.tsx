@@ -56,7 +56,7 @@ export function Model({
 		const refresh = async (): Promise<void> => {
 			try {
 				const [selection, configuredProviders] = await Promise.all([
-					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : sessionId === DEFAULT_CHAT_SESSION_ID ? readPick(sessionId) : window.agent.getSessionModel(sessionId)]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
+					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? window.agent.getSessionModel(sessionId)]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
 					window.provider?.list('models').catch(() => []) ?? Promise.resolve([]),
 				]);
 				const custom = configuredProviders.find((provider) => provider.id === 'custom');
@@ -124,8 +124,11 @@ export function Model({
 		setError(false);
 		try {
 			if (workspace) await window.app.setWorkspaceModel({ providerId: nextProviderId, modelId: nextModelId });
-			else if (sessionId === DEFAULT_CHAT_SESSION_ID) savePick(sessionId, { providerId: nextProviderId, modelId: nextModelId });
-			else if (sessionId) await window.agent.setSessionModel(sessionId, { providerId: nextProviderId, modelId: nextModelId });
+			else if (sessionId) {
+				const pick = { providerId: nextProviderId, modelId: nextModelId };
+				const saved = sessionId !== DEFAULT_CHAT_SESSION_ID && (await window.agent.setSessionModel(sessionId, pick));
+				savePick(sessionId, saved ? undefined : pick);
+			}
 			else {
 				if (!(await window.agent.setProvider(provider))) throw new Error('Provider was not saved');
 				if (!(await window.agent.setModelId(nextModelId))) throw new Error('Model was not saved');

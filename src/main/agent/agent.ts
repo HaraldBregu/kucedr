@@ -657,8 +657,8 @@ export class Agent {
 		return sessionModel(currentWorkspace().sessions, sessionId);
 	}
 
-	setSessionModel(sessionId: string, model: MemoryRoute): void {
-		setSessionModel(sessionId, currentWorkspace().sessions, model);
+	setSessionModel(sessionId: string, model: MemoryRoute): boolean {
+		return setSessionModel(sessionId, currentWorkspace().sessions, model);
 	}
 
 	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {

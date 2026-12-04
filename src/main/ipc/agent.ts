@@ -687,7 +687,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.setSessionModel,
 			wrapAgentHandler(
 				mainAccess,
-				(sessionId: unknown, model: unknown): void => {
+				(sessionId: unknown, model: unknown): boolean => {
 					const route = model as { providerId?: unknown; modelId?: unknown } | null;
 					if (
 						typeof route?.providerId !== 'string' ||
@@ -696,7 +696,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						!route.modelId.trim()
 					)
 						throw new Error('Invalid chat model.');
-					agent.setSessionModel(requireUuidSessionId(sessionId), {
+					return agent.setSessionModel(requireUuidSessionId(sessionId), {
 						providerId: route.providerId.trim(),
 						modelId: route.modelId.trim(),
 					});

@@ -188,7 +188,7 @@ export const agent: AgentApi = {
 	getSessionModel: (sessionId: string) => {
 		return typedInvokeUnwrap(AgentChannels.getSessionModel, sessionId);
 	},
-	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }): Promise<void> => {
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }): Promise<boolean> => {
 		return typedInvokeUnwrap(AgentChannels.setSessionModel, sessionId, model);
 	},
 	moveSession: (sessionId: string, workspaceId: string): Promise<void> => {

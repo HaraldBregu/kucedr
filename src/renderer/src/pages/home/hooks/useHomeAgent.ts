@@ -213,7 +213,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					agent.getModelId?.(),
 				]);
 				if (requestIdRef.current !== requestId) return false;
-				const pick = sessionId === DEFAULT_CHAT_SESSION_ID ? readPick(sessionId) : undefined;
+				const pick = readPick(sessionId);
 				const chosen = pick ?? (await agent.getSessionModel(sessionId).catch(() => undefined));
 				if (requestIdRef.current !== requestId) return false;
 				const selectedProvider = chosen ? { id: chosen.providerId } : defaultProvider;
@@ -257,9 +257,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						);
 					if (event.type === 'run_started') {
 						resolvedSessionId = event.sessionId;
+						if (pick) savePick(sessionId);
 						if (event.sessionId !== sessionId) {
 							resolvedSessionRef.current = { requestId, sessionId: event.sessionId };
-							if (pick) savePick(sessionId);
 							if (currentSessionIdRef.current === sessionId) persistChatSessionId(event.sessionId);
 						}
 					}

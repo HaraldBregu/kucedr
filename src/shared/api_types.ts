@@ -217,7 +217,7 @@ export interface AgentApi {
 	renameSession: (sessionId: string, title: string) => Promise<void>;
 	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
 	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string } | undefined>;
-	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<void>;
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
 	archiveSession: (sessionId: string, archived: boolean) => Promise<void>;

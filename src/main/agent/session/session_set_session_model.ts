@@ -4,9 +4,9 @@ import { readSealed } from '../../vault/read';
 import { atomicWriteFile } from './session_atomic_write';
 import { infoFile } from './session_info_file';
 
-export function setSessionModel(sessionId: string, root: string, model: MemoryRoute): void {
+export function setSessionModel(sessionId: string, root: string, model: MemoryRoute): boolean {
 	const filePath = infoFile(root, sessionId);
-	if (!existsSync(filePath)) throw new Error('Assistant session not found.');
+	if (!existsSync(filePath)) return false;
 	let info: Record<string, unknown>;
 	try {
 		info = JSON.parse(readSealed(filePath)) as Record<string, unknown>;
@@ -17,4 +17,5 @@ export function setSessionModel(sessionId: string, root: string, model: MemoryRo
 		filePath,
 		`${JSON.stringify({ ...info, model: { providerId: model.providerId, modelId: model.modelId } }, null, '\t')}\n`
 	);
+	return true;
 }
