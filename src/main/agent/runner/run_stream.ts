@@ -253,13 +253,15 @@ async function* loop(
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
 	if (!options.tools && !options.sandbox) throw new Error('Agent command sandbox is unavailable.');
-	const contextMode = await resolveContextMode(
-		config,
-		input.contextMode,
-		session.category,
-		restricted,
-		options.instructions !== undefined
-	);
+	const contextMode = anonymous
+		? 'minimal'
+		: await resolveContextMode(
+				config,
+				input.contextMode,
+				session.category,
+				restricted,
+				options.instructions !== undefined
+			);
 
 	let tools: Tool[] = options.tools
 		? [...options.tools]
