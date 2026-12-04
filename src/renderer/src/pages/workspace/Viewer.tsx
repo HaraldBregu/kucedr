@@ -261,6 +261,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
 					<WorkspaceMarkdownEditor toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={(href) => {
 						if (/^[a-z][a-z\d+.-]*:/i.test(href)) void window.app.openExternalUrl(href);
+						else if (/^(www\.|\/\/)/i.test(href)) void window.app.openExternalUrl(`https://${href.replace(/^\/\//, '')}`);
 						else {
 							const path = decodeURIComponent(new URL(workspaceResourceUrl(file.path, href)).pathname.slice(1));
 							onFileSelect({ type: 'file', path, name: path.split('/').pop() ?? path });
