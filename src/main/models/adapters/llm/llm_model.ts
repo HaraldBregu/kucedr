@@ -712,7 +712,10 @@ export class LlmModel implements LlmAdapter {
 				tools: tools.length > 0 ? tools : undefined,
 				tool_choice: tools.length > 0 ? (req.options?.tool_choice ?? 'auto') : undefined,
 				...(model?.outputTokensField === 'max_completion_tokens'
-					? { max_tokens: undefined, max_completion_tokens: req.maxTokens ?? req.options?.max_completion_tokens }
+					? {
+							max_tokens: undefined,
+							max_completion_tokens: req.maxTokens ?? req.options?.max_completion_tokens,
+						}
 					: { max_tokens: req.maxTokens }),
 				stream: true,
 				stream_options: {
@@ -729,7 +732,13 @@ export class LlmModel implements LlmAdapter {
 			}
 			const stream = await client.chat.completions.create(
 				params as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming,
-				{ ...this.callOptions(provider, req), headers: headers(model?.cache, req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)) }
+				{
+					...this.callOptions(provider, req),
+					headers: headers(
+						model?.cache,
+						req.sessionId && cacheKey(this.provider?.id ?? '', req.sessionId)
+					),
+				}
 			);
 
 			for await (const chunk of stream) {
