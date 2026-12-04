@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
 	createAgentSession,
@@ -49,6 +51,19 @@ const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
 	]);
 };
 
+// The same id on every sign-in from this installation, as OpenAI's login requires.
+const deviceId = (home: string): string => {
+	const file = path.join(home, 'agent', 'device-id');
+	try {
+		return readFileSync(file, 'utf8').trim();
+	} catch {
+		const id = randomUUID();
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, id);
+		return id;
+	}
+};
+
 // Signs in to one of Pi's subscription providers. Tokens stay in Pi's auth.json under Kucedr's data.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
 	const runtime = await open(home);
@@ -76,7 +91,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		message: 'Choose the account Pi signs in with.',
 		options: providers.map((provider) => ({ id: provider.id, label: provider.auth.oauth?.name ?? provider.name })),
 	});
-	await runtime.login(id, 'oauth', interaction, { agentName: 'Kucedr' });
+	await runtime.login(id, 'oauth', interaction, { agentName: 'Kucedr', getDeviceId: () => deviceId(home) });
 	await runtime.settleCredentialWrites();
 	return { configured: true, type: 'oauth', source: id };
 };
