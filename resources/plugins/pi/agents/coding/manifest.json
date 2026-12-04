@@ -1,10 +1,10 @@
 {
 	"title": "Pi",
-	"description": "Pi coding agent, run through its SDK with your chosen model.",
+	"description": "Pi coding agent, run through its SDK. Sign in with a subscription account in Settings > Coding.",
 	"author": "Harald Bregu",
-	"setup": "model",
+	"authentication": "oauth2",
 	"metadata": {
-		"version": "1.0.0",
+		"version": "1.1.0",
 		"entry": "dist/index.mjs"
 	}
 }

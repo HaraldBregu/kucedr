@@ -7,45 +7,112 @@ import {
 	SettingsManager,
 	type ExtensionFactory,
 } from '@earendil-works/pi-coding-agent';
-import type { AgentModule, SdkAdapter } from '../../../../../../src/main/coding/host/protocol';
+import type { AgentModule, HostIO, SdkAdapter } from '../../../../../../src/main/coding/host/protocol';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
 
-// Pi runs in this process. It uses the model and key chosen in Kucedr, keeps its settings and
-// sessions under Kucedr's data, and asks Kucedr before any tool that changes or runs something.
-const runPi: SdkAdapter = async (run, io) => {
-	if (!run.model) throw new Error('Choose a model for Pi in Settings > Coding.');
-	const agentDir = path.join(run.home, 'agent');
-	const sessionDir = path.join(run.home, 'sessions');
-	const runtime = await ModelRuntime.create({
-		authPath: path.join(agentDir, 'auth.json'),
+type Interaction = Parameters<ModelRuntime['login']>[2];
+type Prompt = Parameters<Interaction['prompt']>[0];
+
+const open = (home: string): Promise<ModelRuntime> =>
+	ModelRuntime.create({
+		authPath: path.join(home, 'agent', 'auth.json'),
 		modelsPath: null,
 		refreshOnCreate: false,
 	});
-	let { provider } = run.model;
-	if (!runtime.getModel(provider, run.model.id)) {
-		if (!run.model.baseUrl) throw new Error(`Pi does not know the model ${provider}/${run.model.id}.`);
-		provider = `kucedr-${provider}`;
-		runtime.registerProvider(provider, {
-			baseUrl: run.model.baseUrl,
-			apiKey: run.model.apiKey,
-			api: 'openai-completions',
-			models: [
-				{
-					id: run.model.id,
-					name: run.model.id,
-					input: ['text'],
-					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-					reasoning: false,
-					contextWindow: 128_000,
-					maxTokens: 16_384,
-				},
+
+const signedIn = async (runtime: ModelRuntime): Promise<string[]> =>
+	(await runtime.listCredentials()).filter((credential) => credential.type === 'oauth').map((c) => c.providerId);
+
+// Pi's login prompts go to Settings as questions; a select answer comes back as its label.
+const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
+	const options = prompt.type === 'select' ? prompt.options : undefined;
+	const answer = io
+		.ask({
+			toolName: 'login',
+			input: prompt.message,
+			kind: 'input',
+			questions: [
+				{ id: 'answer', question: prompt.message, ...(options ? { options: options.map((o) => o.label) } : {}) },
 			],
+		})
+		.then((response) => {
+			const value = response.answers?.answer;
+			if (!response.approved || !value) throw new Error('Sign-in cancelled.');
+			return options?.find((option) => option.label === value)?.id ?? value;
 		});
-	}
-	await runtime.setRuntimeApiKey(provider, run.model.apiKey);
-	const model = runtime.getModel(provider, run.model.id);
-	if (!model) throw new Error(`Pi could not load the model ${provider}/${run.model.id}.`);
+	const { signal } = prompt;
+	if (!signal) return answer;
+	return Promise.race([
+		answer,
+		new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+	]);
+};
+
+// Signs in to one of Pi's subscription providers. Tokens stay in Pi's auth.json under Kucedr's data.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const runtime = await open(home);
+	const providers = runtime.getProviders().filter((provider) => provider.auth.oauth);
+	const interaction: Interaction = {
+		signal: io.signal,
+		prompt: (prompt) => ask(io, prompt),
+		notify: (event) => {
+			if (event.type === 'auth_url')
+				io.auth({ type: 'auth-url', url: event.url, ...(event.instructions ? { instructions: event.instructions } : {}) });
+			else if (event.type === 'device_code')
+				io.auth({
+					type: 'device-code',
+					userCode: event.userCode,
+					verificationUri: event.verificationUri,
+					...(event.expiresInSeconds ? { expiresInSeconds: event.expiresInSeconds } : {}),
+				});
+			else if (event.type === 'info')
+				io.auth({ type: 'info', message: event.message, ...(event.links?.[0] ? { url: event.links[0].url } : {}) });
+			else if (event.type === 'progress') io.auth({ type: 'progress', message: event.message });
+		},
+	};
+	const id = await ask(io, {
+		type: 'select',
+		message: 'Choose the account Pi signs in with.',
+		options: providers.map((provider) => ({ id: provider.id, label: provider.auth.oauth?.name ?? provider.name })),
+	});
+	await runtime.login(id, 'oauth', interaction, { agentName: 'Kucedr' });
+	await runtime.settleCredentialWrites();
+	return { configured: true, type: 'oauth', source: id };
+};
+
+const logout = async (home: string): Promise<void> => {
+	const runtime = await open(home);
+	for (const id of await signedIn(runtime)) await runtime.logout(id);
+};
+
+// Models of every provider Pi is signed in to, as "provider/model".
+const catalog: AgentModule['catalog'] = async (home) => {
+	const runtime = await open(home);
+	const ids = await signedIn(runtime);
+	return {
+		...(ids.length ? { account: 'oauth' as const } : {}),
+		models: ids.flatMap((id) =>
+			runtime.getModels(id).map((model) => ({
+				id: `${id}/${model.id}`,
+				name: `${runtime.getProvider(id)?.name ?? id} · ${model.name}`,
+				reasoning: model.reasoning,
+				contextWindow: model.contextWindow,
+			}))
+		),
+	};
+};
+
+// Pi runs in this process with a provider it is signed in to, keeps its settings and
+// sessions under Kucedr's data, and asks Kucedr before any tool that changes or runs something.
+const runPi: SdkAdapter = async (run, io) => {
+	const agentDir = path.join(run.home, 'agent');
+	const sessionDir = path.join(run.home, 'sessions');
+	const runtime = await open(run.home);
+	if (!(await signedIn(runtime)).length) throw new Error('Sign in to Pi in Settings > Coding.');
+	const [provider, ...rest] = (run.modelId ?? '').split('/');
+	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
+	const model = runtime.getModel(provider, rest.join('/'));
 
 	const gate: ExtensionFactory = (pi) => {
 		pi.on('tool_call', async (event) => {
@@ -77,7 +144,7 @@ const runPi: SdkAdapter = async (run, io) => {
 		cwd: run.cwd,
 		agentDir,
 		modelRuntime: runtime,
-		model,
+		...(model ? { model } : {}),
 		thinkingLevel: run.thinking,
 		...(run.readOnly ? { tools: READ_ONLY } : {}),
 		resourceLoader,
@@ -127,7 +194,8 @@ const runPi: SdkAdapter = async (run, io) => {
 		return session.getLastAssistantText() ?? '';
 	} finally {
 		session.dispose();
+		await runtime.settleCredentialWrites();
 	}
 };
 
-export default { run: runPi } satisfies AgentModule;
+export default { run: runPi, login, logout, catalog } satisfies AgentModule;

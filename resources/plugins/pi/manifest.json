@@ -2,8 +2,8 @@
 	"schemaVersion": 5,
 	"id": "pi",
 	"title": "Pi",
-	"version": "1.0.0",
-	"description": "Run the Pi coding agent with a model from Settings > Providers.",
+	"version": "1.1.0",
+	"description": "Run the Pi coding agent with a subscription account you sign in to from Settings > Coding.",
 	"categories": [
 		"Coding"
 	],
