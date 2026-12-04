@@ -201,7 +201,13 @@ async function* loop(
 	const restricted = extension?.restricted === true;
 	const ask = input.type !== 'background' && extension?.ask !== false;
 	let mcpServerHint: string | undefined;
+	const anonymous =
+		session.category === 'main' &&
+		(existsSync(infoFile(session.sessionsPath, session.id))
+			? isAnonymous(session.sessionsPath, session.id)
+			: getAnonymousMode());
 	const bootstrap =
+		!anonymous &&
 		!options.tools &&
 		session.category === 'main' &&
 		!restricted &&
