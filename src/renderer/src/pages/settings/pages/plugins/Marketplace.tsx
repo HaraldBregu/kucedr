@@ -8,10 +8,9 @@ import { Button } from '@/components/ui/button';
 import { handleExternalLinkClick } from '@/lib/external-links';
 import {
 	SettingsEmptyState,
-	SettingsLoadingRows,
+	SettingsPageSkeleton,
 	SettingsNotice,
 	SettingsPageShell,
-	SettingsPanel,
 } from '../../components';
 import Install from './Install';
 import Meta from './Meta';
@@ -55,13 +54,7 @@ export default function MarketplacePage(): React.JSX.Element {
 	};
 
 	if (plugin === undefined) {
-		return (
-			<SettingsPageShell>
-				<SettingsPanel>
-					<SettingsLoadingRows rows={3} />
-				</SettingsPanel>
-			</SettingsPageShell>
-		);
+		return <SettingsPageSkeleton />;
 	}
 
 	if (plugin === null) {

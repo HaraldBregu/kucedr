@@ -14,6 +14,7 @@ import { ModelOptions } from '@/components/model-options';
 import { modelsFor, providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { updateModelOptions } from '@/lib/options';
 import {
+	SettingsLoadingRows,
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
@@ -93,7 +94,9 @@ export default function MemoryPage(): React.JSX.Element {
 				</p>
 			)}
 			{!config ? (
-				<p role="status">{t('settings.memory.loading')}</p>
+				<SettingsPanel>
+					<SettingsLoadingRows rows={3} />
+				</SettingsPanel>
 			) : (
 				<fieldset className="min-w-0 space-y-4">
 					<SettingsPanel>

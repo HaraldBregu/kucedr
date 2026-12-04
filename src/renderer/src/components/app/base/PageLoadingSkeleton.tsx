@@ -1,6 +1,6 @@
 import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { PageContainer, PageHeader, PageHeaderTitle, PageBody } from './page';
+import { PageContainer, PageHeader, PageHeaderTitle, PageBody, Split } from './page';
 
 export const PageLoadingSkeleton = React.memo(function PageLoadingSkeleton() {
 	return (
@@ -55,3 +55,28 @@ export const HomePageLoadingSkeleton = React.memo(function HomePageLoadingSkelet
 	);
 });
 HomePageLoadingSkeleton.displayName = 'HomePageLoadingSkeleton';
+
+export const WorkspacePageLoadingSkeleton = React.memo(function WorkspacePageLoadingSkeleton() {
+	return (
+		<PageContainer className="overflow-hidden text-foreground">
+			<Split
+				overlayNavigation
+				sidebar={
+					<div className="grid gap-2 px-3 py-2">
+						{[0, 1, 2, 3, 4].map((row) => (
+							<Skeleton key={row} className="h-4 w-full" />
+						))}
+					</div>
+				}
+			>
+				<div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 pt-20">
+					<Skeleton className="h-6 w-1/2" />
+					<Skeleton className="h-3 w-full" />
+					<Skeleton className="h-3 w-11/12" />
+					<Skeleton className="h-3 w-9/12" />
+				</div>
+			</Split>
+		</PageContainer>
+	);
+});
+WorkspacePageLoadingSkeleton.displayName = 'WorkspacePageLoadingSkeleton';

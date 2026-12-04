@@ -11,6 +11,7 @@ export const AgentChannels = {
 	listModes: 'agent:list-modes',
 	listSessions: 'agent:list-sessions',
 	sessionsChanged: 'agent:sessions-changed',
+	runStarted: 'agent:run-started',
 	getRunInsights: 'agent:get-run-insights',
 	getSpendReport: 'agent:get-spend-report',
 	searchSessions: 'agent:search-sessions',
@@ -20,6 +21,8 @@ export const AgentChannels = {
 	openSessionFolder: 'agent:session:open-folder',
 	renameSession: 'agent:rename-session',
 	pinSession: 'agent:pin-session',
+	getSessionModel: 'agent:session-model:get',
+	setSessionModel: 'agent:session-model:set',
 	moveSession: 'agent:move-session',
 	categorizeSession: 'agent:categorize-session',
 	archiveSession: 'agent:archive-session',
@@ -121,6 +124,11 @@ export const CodingChannels = {
 	disconnect: 'coding:auth:disconnect',
 	listHarnesses: 'coding:harnesses:list',
 	authEvent: 'coding:auth:event',
+	activity: 'coding:activity:list',
+	activityChanged: 'coding:activity:changed',
+	activityRespond: 'coding:activity:respond',
+	activityStop: 'coding:activity:stop',
+	activityLog: 'coding:activity:log',
 } as const;
 
 export const RecorderChannels = {

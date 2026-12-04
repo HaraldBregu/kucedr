@@ -5,7 +5,9 @@ import os from 'node:os';
 jest.mock('../../../../src/main/coding/harnesses', () => ({
 	codingHarnesses: () => [{
 		info: { id: 'codex', name: 'Codex', provider: { id: 'openai-codex', name: 'OpenAI Codex' } },
-		model: { authentication: 'oauth2', metadata: { harness: { instructionFiles: ['AGENTS.md'] } } },
+		protocol: 'app-server',
+		authentication: 'oauth2',
+		harness: { package: '@openai/codex', binary: 'codex', instructionFiles: ['AGENTS.md'] },
 		credentialKey: 'codex:openai',
 	}],
 }));

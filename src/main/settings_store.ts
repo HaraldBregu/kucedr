@@ -317,7 +317,7 @@ export function getWorkspaceReader(): WorkspaceReader {
 }
 
 export function setWorkspaceReader(reader: WorkspaceReader): void {
-	if (!READER_THEMES.includes(reader?.theme) || !READER_FONTS.includes(reader.font) || !READER_HEADING_FONTS.includes(reader.headingFont) || !Number.isInteger(reader.size) || reader.size < 16 || reader.size > 22) throw new Error('Invalid workspace reader setting.');
+	if (!READER_THEMES.includes(reader?.theme) || !READER_FONTS.includes(reader.font) || !READER_HEADING_FONTS.includes(reader.headingFont) || !Number.isInteger(reader.size) || reader.size < 12 || reader.size > 22) throw new Error('Invalid workspace reader setting.');
 	store.set('workspaceReader', { theme: reader.theme, font: reader.font, headingFont: reader.headingFont, size: reader.size });
 }
 

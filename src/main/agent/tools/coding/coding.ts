@@ -22,7 +22,7 @@ const inputSchema = z.object({
 	wait: z
 		.boolean()
 		.optional()
-		.describe('start/status/send: true waits until the turn ends (at most 8.5 minutes). Default false: return at once.'),
+		.describe('start/status/send: true waits until the turn ends or needs the user (at most 8.5 minutes). Default false: return at once.'),
 });
 
 function chat(): string {
@@ -46,7 +46,8 @@ export function codingTool(sessions: CodingSessions): Tool {
 			'Keep small edits, single-file changes and reading code on your own file tools. ' +
 			'start returns at once with a session id: tell the user the session is running and carry on. Use wait: true only for short jobs whose result you need in this reply. ' +
 			'Check with status (never poll it in a loop), continue an idle session with send, end it with stop. ' +
-			'Results list changed files, declined permission requests and questions: report those to the user instead of retrying.',
+			'Status waiting means the coding agent is waiting for the user to allow a command or change on the Activity page: tell the user. ' +
+			'Results list changed files, declined requests and questions: report those to the user, and pass their answers to questions with send.',
 		timeoutMs: 540_000,
 		inputSchema,
 		access: (input) => {
@@ -77,6 +78,7 @@ export function codingTool(sessions: CodingSessions): Tool {
 							folder: folderOf(input.folder),
 							task: input.task,
 							review: input.review,
+							workspaceId: currentWorkspace().id,
 						})
 					);
 				case 'status':

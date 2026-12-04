@@ -1,6 +1,6 @@
 # Coding Chat — Plan
 
-> **Status:** plan, 2026-11-24. Nothing here is implemented. Roadmap: [20. Coding page](roadmap/CODING.md).
+> **Status:** superseded 2026-12-04 by [Coding agent tools](CODING_TOOLS.md): there is no coding chat or coding page. Kept for its notes on the existing back end. Roadmap: [20. Coding agents](roadmap/CODING.md).
 
 ## Goal
 

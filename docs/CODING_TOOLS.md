@@ -1,86 +1,170 @@
 # Coding agent tools plan
 
-Status: proposal, 2026-11-26. Nothing here is implemented. Roadmap items 20.5–20.8
-([roadmap/CODING.md](roadmap/CODING.md)).
+Status: proposal, 2026-11-26, reworked 2026-12-04. Steps 2–6 built 2026-12-04 with Codex, checked
+with a fake harness and a production build, not run in the app. Step 8 built the same day for Claude
+Agent, OpenCode and Cline, checked against a fake ACP agent, not run with a real one. Steps 1 and 7
+open (see [Implementation order](#implementation-order)). Roadmap items
+20.1, 20.2, 20.5–20.9 and 20.11 ([roadmap/CODING.md](roadmap/CODING.md)) and the Activity page
+(3.36, [roadmap/EXPERIENCE.md](roadmap/EXPERIENCE.md)).
 
 ## Goal
 
-The main chat agent can hand coding work to an external coding agent (a "harness") such as Codex,
-Claude, Cursor, Pi or OpenCode ([Harness notes](#harness-notes)). The user asks in the normal chat, for example "fix the failing test in
-my-app". The agent delegates the task, then reports what changed and how to continue.
+The main chat agent hands coding work to an external coding agent (a "harness") such as Codex,
+Claude, Cursor, Pi or OpenCode ([Harness notes](#harness-notes)) and manages it: start, check,
+steer, stop. The user asks in the normal chat, for example "fix the failing test in my-app". The
+agent starts a coding session, keeps talking to the user, and reports when the session ends.
 
-- **One tool.** `use_coding_agent` works with every harness. Harnesses are picked by ID from
-  manifest data.
+- **No coding page.** The user never chats with a harness. Sessions are tracked and visible on the
+  Activity page, and the hidden coding page is removed (decided 2026-12-04, replaces
+  [CODING_CHAT.md](CODING_CHAT.md)).
+- **Background by default.** `start` returns at once. A session's end wakes the owning chat, and
+  the agent reports. Waiting in the foreground is asked for with `wait: true`.
+- **One tool.** `coding` works with every harness. Harnesses are picked by ID from manifest data.
 - **Harnesses are data.** Each one is a `coding-agent` model in a bundled plugin manifest. `src`
   holds no product names, as with providers today.
 - **Two protocols.** The existing `app-server` adapter (Codex) and a new `acp` adapter for the
   [Agent Client Protocol](https://agentclientprotocol.com), which most other harnesses speak.
 - **Same safety as bash.** Every harness runs inside Kucedr's sandbox, tied to the run's workspace.
+- **The user sets the permission mode, never the model.** Ask (default) or Auto, per harness.
 
 ## What exists today
 
 - `src/main/coding` is the back end of the hidden coding page: a `Coder` service, a session
-  store and journal, sealed credentials and per-harness home folders.
+  store and journal, sealed credentials and per-harness home folders. All of it is kept.
 - `src/main/coding/harness` defines `CodingHarness`. [protocols.ts](../src/main/coding/harness/protocols.ts)
   maps a protocol ID to an adapter, and only `app-server` exists.
 - [harnesses.ts](../src/main/coding/harnesses.ts) lists harnesses from manifests with
   `modelsFor('coding-agent')`. Codex is the only one (`resources/plugins/openai/models/codex`).
 - Codex is launched with flags hard-coded in [rpc.ts](../src/main/coding/harness/rpc.ts), from a
   binary found in the app's `node_modules` ([executable.ts](../src/main/coding/harness/executable.ts)).
-- The main agent has no way to call any of this. The closest precedent is `subagent`
-  ([AGENT_TOOLS.md](AGENT_TOOLS.md)).
+- The main agent has no way to call any of this. The closest precedent is the `process` tool
+  ([process.ts](../src/main/agent/tools/core/process.ts)): background bash processes in a registry
+  owned by the chat, polled with a wait, stopped with their process tree.
+- The coding page (`src/renderer/src/pages/code`) is unreachable: `code/*` redirects to
+  `/workspace`. It is removed by 20.1; Settings > Coding reuses its harness connect code.
 
 ## The tool
 
-`use_coding_agent`, in `src/main/agent/tools/coding/delegate.ts`, built with `jsonTool` because its
-schema comes from manifest data. Category `delegation`. It is not preloaded and loads through
-`tool_search`, like `subagent`.
+`coding`, in `src/main/agent/tools/coding/coding.ts`, built with `tool`; `harness` is a plain string
+checked against the manifest list, which `harnesses` returns. One tool with an `action` field, like
+`process`. Sessions live in `CodingSessions` ([background.ts](../src/main/coding/background.ts)), injected
+into the Agent and `run_stream` as memory is. Category `delegation`.
+It is not preloaded and loads through `tool_search`, like `subagent`.
 
-**Input:**
+| Action      | Fields                                              | Returns |
+| ----------- | --------------------------------------------------- | ------- |
+| `harnesses` | none                                                | Available harnesses: ID, name, installed, signed in, permission mode, can steer, can review |
+| `start`     | `harness`, `folder`, `task`, `review`, `wait`       | The session summary (below) |
+| `status`    | `session`, `wait`                                   | The session summary, with the events since the last `status` |
+| `send`      | `session`, `text`, `wait`                           | The session summary |
+| `stop`      | `session`                                           | The final session summary |
+| `sessions`  | none                                                | This chat's sessions, running and finished |
 
-| Field     | Meaning                                                                         |
-| --------- | ------------------------------------------------------------------------------- |
-| `task`    | The full instruction. Required.                                                 |
-| `agent`   | Harness ID, an enum of available harnesses with manifest names as descriptions. Defaults to the manifest default. |
-| `folder`  | Working folder, relative to the workspace files folder or absolute. Defaults to the workspace files folder. |
-| `session` | A session ID returned earlier. Continues the same harness thread.               |
-| `review`  | `true` means read only: the harness may read but not change anything.           |
+- `harness` defaults to the manifest default. `folder` is relative to the workspace files folder
+  or absolute, and defaults to it. `review: true` means read only.
+- `wait` defaults to `false`. With `true`, the call blocks until the turn ends, a permission
+  request or question arrives, or 510 seconds pass (under the tool's 540-second timeout and the
+  10-minute run timer). Then it returns the summary; the session keeps running either way.
+- `send` on a running session steers it, only on harnesses that can steer (Claude, Codex, Pi); the
+  others refuse with "stop the session first". On an idle session it starts the next turn, with
+  the folder, harness and settings stored in the session.
+- There is no permission field. The mode comes from Settings > Coding.
 
-With `session`, the folder, harness and settings come from the stored session. Passing a different
-`agent`, `folder` or `review` is an error that says so.
-
-**Output**, modelled on the subagent result:
+**Session summary**, modelled on the subagent result:
 
 ```json
 {
-	"status": "completed | cancelled | failed | timeout",
-	"agent": "<id>",
 	"session": "<session id>",
+	"status": "running | idle | cancelled | failed",
+	"harness": "<id>",
 	"folder": "<real path>",
-	"text": "<final message, at most 12,000 characters>",
+	"task": "<the start task>",
+	"text": "<latest message, at most 12,000 characters>",
+	"events": ["ran npm test", "changed src/app.ts"],
 	"changedFiles": ["src/app.ts"],
-	"declined": ["npm install (needs network)"],
+	"declined": ["commandExecution: npm install"],
 	"questions": ["Which branch should I target?"],
 	"error": "<message>"
 }
 ```
 
-The full event stream stays in the Coder session journal. The tool result carries only the summary.
+`idle` means the turn ended and the session can take another `send`. `events` holds what happened
+since the last `status` (at most 50). Until step 5, permission requests and questions are declined
+at once and listed in `declined` and `questions`; step 5 adds a `waiting` status for requests that
+wait on the user. The full event stream stays in the Coder session journal.
 
 **When the model uses it** (tool description and [TOOL_SELECTION.md](TOOL_SELECTION.md)): for
 multi-file or multi-step changes in a code repository, running and fixing tests or builds, or when
 the user names a coding agent. Small edits, single-file changes, reading code to answer a question
-and anything that isn't code stay on the agent's own file tools. On `timeout`, call again with the
-same `session`. On `declined` or `questions`, tell the user rather than retrying.
+and anything that isn't code stay on the agent's own file tools. Background is the default: after
+`start`, tell the user the session is running and carry on. Use `wait: true` only for short jobs
+whose result is needed in the same reply. On `questions`, ask the user and pass the answer with
+`send`. Never poll `status` in a loop; the wake turn reports the end.
 
 **Where it is available:** main chat only. It is registered in `run_stream` next to the memory
 tools, behind the same `!restricted && category === 'main'` gate, and only when a harness is
 available. It is excluded from voice (`shared/agent_tools.ts`, following the voice realtime-models
-rule), from subagent children (`PARENT_ONLY_TOOL_IDS`), from tasks and health (allowlists), and from
-read-only modes (`readOnly: false`).
+rule), from subagent children (`PARENT_ONLY_TOOL_IDS`), from tasks (allowlist), and from read-only
+modes (`readOnly: false`).
 
-**Availability** is cached in `Coder`: installed (executable resolves) and signed in. It is refreshed
-when the model catalog changes and after connect or disconnect, so tool assembly stays synchronous.
+**Availability:** the tool is offered when at least one `coding-agent` manifest is installed. A
+missing binary or sign-in fails on `start` with the harness's own error. A cached installed and
+signed-in check, refreshed on catalog change and connect or disconnect, comes with Settings > Coding.
+
+## Sessions
+
+- **Owned by the chat** that started them, with the chat's window and workspace. `status`, `send`,
+  `stop` and `sessions` only see the calling chat's sessions, as `process` does.
+- **One running session per folder.** A second `start` in the same folder is refused with the
+  running session's ID. No generic resource lock, which would block every other chat's bash.
+- **Killed when the app quits** and when the chat is deleted. The journal stays.
+- **Resumable later.** After a restart, `send` to a stored session resumes it through the
+  harness's native session ID.
+- **Stopping**: the adapter interrupts the turn, waits briefly, then stops the whole process tree,
+  so test runners or dev servers the harness started don't keep writing.
+
+## Wake turn
+
+When a session's turn ends, fails, or starts waiting on a question, `Coder` emits a session event.
+The owning chat then:
+
+1. gets a session result card (harness, status, changed files, text) added to its history;
+2. starts a short agent turn whose input is that result, so the agent tells the user what changed
+   and how to continue. If the chat is already running, the result is delivered when that run
+   ends;
+3. raises the existing completion notification (3.1) when the window isn't focused.
+
+This is the new piece: a run started by an event instead of a user message. It goes through the
+same `run_stream` path, counts toward the 3 concurrent runs, and is skipped when the chat was
+deleted. A permission request does not wake the agent; it goes to the user (next section).
+
+## Permission modes
+
+Set per harness in Settings > Coding. The model cannot change it.
+
+- **Ask (default).** A harness permission request becomes a pending approval shown in three places:
+  Activity → Needs you, an approval card in the owning chat, and an OS notification. The first
+  answer wins; the harness waits until then. Stopping the session answers it `cancelled`.
+- **Auto.** The harness runs without asking, launched with its own no-approval setting (Codex
+  `approval_policy=never`; ACP permission requests answered with `allow_once`). The Kucedr sandbox
+  still applies, so Auto removes the questions, not the boundary.
+
+Questions the harness asks (`requestUserInput` in `app-server`) are never auto-answered: they wake
+the agent, which asks the user.
+
+## Activity page
+
+A top-level page with a sidebar entry and a badge for pending approvals (roadmap 3.36). It shows
+background work in one place, coding sessions first, scheduled task runs next:
+
+| Section    | Shows                                                                            | Actions |
+| ---------- | -------------------------------------------------------------------------------- | ------- |
+| Needs you  | Pending permission requests from any session                                     | Allow, Deny |
+| Running    | Harness, folder, owning chat, elapsed time, last event                           | Stop, Open chat |
+| Recent     | Finished sessions with status and changed files                                  | Open chat, View log |
+
+View log shows the session journal (messages, commands, file changes) read only. There is no
+composer: the user talks to the main agent in the chat.
 
 ## Harnesses are manifest data
 
@@ -112,7 +196,7 @@ the existing login-shell `EnvironmentManager` ([terminal/environment.ts](../src/
 
 **Harness homes:** when a manifest sets `homeEnv`, the harness gets its own home with its own
 sign-in, as Codex has today. Without it, the harness uses the user's own config and sign-in, and
-the user's own approval settings for it apply. Settings > Code says which one applies.
+the user's own approval settings for it apply. Settings > Coding says which one applies.
 
 ## Protocol adapters
 
@@ -140,31 +224,11 @@ and keeps the JSON-RPC `error.code` so `auth_required` can be detected.
 | Resume       | `session/resume` when advertised. Otherwise `session/load`, dropping every update that arrives before its response, because load replays the whole history. Otherwise a new session, and the result says so |
 | Prompt       | `session/prompt` with one text block; the turn ends on its stop reason             |
 | Updates      | Message chunks → text, thought chunks → thinking (optional), `tool_call` / `tool_call_update` → tool events, with diffs and locations feeding `changedFiles`. Unknown update kinds are ignored |
-| Permissions  | To decline: the first `reject_once` option, else `reject_always`. To allow (step 4): only `allow_once`, and decline if there is none |
+| Permissions  | To decline: the first `reject_once` option, else `reject_always`. To allow (Ask after the user allows, or Auto): only `allow_once`, and decline if there is none |
 | Cancel       | The `session/cancel` notification, every pending permission answered `cancelled`, then the process tree is stopped |
 
 No session modes are set: the protocol is replacing them with config options. The official ACP SDK
 is not added unless the hand-written framing proves insufficient.
-
-## Run flow
-
-1. The model calls `use_coding_agent`. `runToolCall` checks the folder (see Security), then calls
-   the injected runner inside the execution scope.
-2. `Coder.delegate(request, signal)` shares `send()`'s session and journal code. It resolves the
-   project from the folder before checking a resumed session, links the tool's abort signal into the
-   run, uses the chat window ID as owner, and replaces the interactive `approve` with one that
-   declines and records each request (`declined`, `questions`).
-3. The harness starts **one process per call**, inside the sandbox, as `AppServerHarness` already
-   does. Resume works through the stored native session ID.
-4. Version 1 doesn't stream into the chat. Events go to the Coder journal, and the card shows the
-   result when the call ends, like `subagent`.
-5. The tool has its own deadline of 510 seconds, under its 540-second timeout and the 10-minute run
-   timer. On the deadline it interrupts the harness and returns `timeout` with the session, so the
-   model can continue. `runToolCall`'s own timeout would discard the session ID.
-6. On stop, window close or timeout, the adapter interrupts the turn, waits briefly, then stops the
-   whole process tree, so test runners or dev servers the harness started don't keep writing.
-
-The runner is injected through the Agent constructor, `StreamOptions` and `run_stream`, as memory is.
 
 ## Security
 
@@ -175,53 +239,63 @@ permission. So:
 
 - **Every harness runs inside Kucedr's sandbox** (`ExecSandbox.wrap`), like bash: protected reads
   denied (`~/.ssh`, credentials, app data and, with [WORKSPACES.md](WORKSPACES.md), other workspaces),
-  protected writes denied, the environment allowlist, and process-tree kill. Network stays open,
-  because the harness calls its own model. Codex's own sandbox is turned off inside it on macOS,
-  because two sandboxes cannot nest there.
-- **`review: true`** uses the sandbox's read-only mode, so it holds even for agents that never ask.
-- **Folder check:** the tool declares `write` and `exec` on the folder. Inside the workspace or a
-  trusted location it runs without a card. Elsewhere it shows the approval card in chat and is denied
-  in unattended runs. A folder that is broad (home, root) or contains a protected root is denied,
-  not just carded: a card cannot replace the sandbox's write blocks.
-- **No resource lock on the folder.** The generic lock would block every other chat's bash for
-  minutes. `Coder` refuses a second harness run in the same folder instead.
+  protected writes denied, writes limited to the session folder, the environment allowlist, and
+  process-tree kill. Network stays open, because the harness calls its own model. Codex's own
+  sandbox is turned off inside it on macOS, because two sandboxes cannot nest there. This is the
+  same rule set the main agent follows, so it covers 20.2 in both permission modes.
+- **`review: true`** uses the sandbox's read-only mode, so it holds even for agents that never ask
+  and in Auto.
+- **Folder check on `start`:** the tool declares `write` and `exec` on the folder. Inside the
+  workspace or a trusted location it runs without a card. Elsewhere it shows the approval card in
+  chat. A folder that is broad (home, root) or contains a protected root is denied, not just
+  carded: a card cannot replace the sandbox's write blocks.
+- **Permission mode belongs to the user.** No tool field, prompt text or harness output can switch
+  a session to Auto. A model that can lift its own sub-agent's approvals has no boundary.
 - **Credentials:** `~/.kucedr/coder` (every harness home) is added to the protected reads, so the
   main agent's bash can't read harness sign-ins. API keys go through the protocol where it supports
-  that (Codex does). Where only an environment variable works (`apiKeyEnv`), Settings > Code says that
+  that (Codex does). Where only an environment variable works (`apiKeyEnv`), Settings > Coding says that
   commands the harness runs can see the key.
 - **Privacy Mode** blocks every harness (`requireUnrestrictedNetwork`), and the tool says so.
-- **Budget:** a delegation doesn't count as a paid call. The harness spends the user's own
-  subscription or key, and the card shows the harness name.
+- **Budget:** a session doesn't count as a paid call. The harness spends the user's own
+  subscription or key, and the card shows the harness name. Each wake turn is one normal model call.
 
 ## Interface
 
-No new components in version 1:
-
-- **Tool card:** `use_coding_agent` is added to `tool-label.ts` and `tool.tsx`, reusing
-  `DelegationOutput` with a heading prop (it says "Subagent result" today) and changed files shown as
-  file chips.
+- **Activity page** (above), new.
+- **Tool card:** `coding` is added to `tool-label.ts` and `tool.tsx`, reusing `DelegationOutput`
+  with a heading prop (it says "Subagent result" today) and changed files shown as file chips. A
+  running session's card links to its Activity row.
+- **Session result card** in the chat for the wake turn, the same component with the session's
+  final summary.
+- **Approval card:** the existing one, with the harness name and the request's summary.
 - **Settings > Tools:** listed under coordination next to `subagent`, with Allow, Ask and Deny.
-- **Settings > Code:** the harness list with Connect and Disconnect, reusing the coding page's
-  renderer code and the existing `ipc/coder.ts` flow. It shows "not installed" with the manifest's
-  install hint, "sign in outside the app" where needed, and whether the harness uses its own home.
-  Only this entry loses its "coming soon" mark. The coding page stays hidden.
+- **Settings > Coding:** the harness list with Connect and Disconnect and the Ask/Auto choice,
+  reusing the coding page's connect code and the existing `ipc/coder.ts` flow. It shows "not
+  installed" with the manifest's install hint, "sign in outside the app" where needed, and whether
+  the harness uses its own home. This entry loses its "coming soon" mark.
 
 ## Workspaces
 
 With [WORKSPACES.md](WORKSPACES.md), the tool's default folder is the run's workspace files folder, and
 the protected reads come from the run's workspace. Harness homes and Coder sessions live under the
 workspace root (`<root>/coder`), so sign-ins and harness threads stay per workspace. For the default
-workspace that is today's `~/.kucedr/coder`.
+workspace that is today's `~/.kucedr/coder`. The Activity page shows the current window's workspace.
 
 ## Alternatives considered
 
+**A coding chat** ([CODING_CHAT.md](CODING_CHAT.md)): a second chat kind talking to the harness
+directly. Dropped 2026-12-04: two chat kinds to build and explain, and the harness loses the main
+agent's memory, skills and tools around it.
+
+**One blocking call per turn** (this plan before 2026-12-04): simpler, but a long job ties up the
+run, needs a timeout and resume dance, and can't be steered or watched.
+
 **Run the harness's headless CLI through bash.** Bash already has a `pty` option for coding
 agents and gives the same sandbox. It loses structured events, resumable sessions, in-run approvals
-and the changed-file list, and every harness has a different output format. The adapter path is
-kept, but it uses the same sandbox, so it is no less safe.
+and the changed-file list, and every harness has a different output format.
 
-**One tool per harness** (like `mdl__*` tools). More prompt and schema cost for the same action, and
-names would leak into tool IDs.
+**One tool per harness or per action.** More prompt and schema cost for the same thing, and
+harness names would leak into tool IDs.
 
 ## Harness notes
 
@@ -241,7 +315,7 @@ harness needs a bundled manifest before it is offered. All are user-installed ex
 | Oh My Pi      | `omp`          | `acp` (`omp acp`)                          | Configured inside Oh My Pi                | No    | Permission prompts map to `session/request_permission` |
 | Factory Droid | `droid`        | `droid exec` with `stream-jsonrpc` input and output; ACP not confirmed | Device pairing, `FACTORY_API_KEY` | No | May need a third adapter if native ACP isn't official |
 
-Eight of the ten work over `acp`. Steering an active turn (roadmap 20.9) is not part of ACP, so it
+Eight of the ten work over `acp`. Steering an active turn (`send` while running, roadmap 20.9) is not part of ACP, so it
 needs each harness's own protocol: Codex's `app-server`, Claude's `stream-json` and Pi's RPC mode.
 Aider has no protocol and is not covered.
 
@@ -251,26 +325,36 @@ Aider has no protocol and is not covered.
    Codex flags moved to its manifest, `EnvironmentManager` for lookup and spawn environment,
    harnesses launched inside `ExecSandbox`, detached and tracked for process-tree stop,
    `~/.kucedr/coder` protected, per-request timeouts and error codes in `rpc.ts` → verify: a Codex
-   turn through the coding IPC still works; a harness asked to read `~/.ssh` or a protected app file
-   is denied; stopping a turn also stops a child process the harness started; `grep` finds no
-   launch flags in `rpc.ts`; no new main test failures against the baseline.
-2. **The tool with Codex.** `Coder.delegate`, `use_coding_agent`, availability cache, registration,
-   the 510-second deadline, resume rules, the per-folder guard, `changedFiles`, `declined` and
-   `questions`, card and settings entries, the Settings > Code list → verify with a mock model and a
-   fake app-server harness: the card shows the changed file; a folder outside the workspace shows the
-   card; home and protected folders are denied; an approval request is declined and listed; Stop
-   interrupts the harness; a timeout returns the session and a second call resumes it; Privacy Mode
-   and a missing sign-in give clear errors; the tool is absent in voice, tasks, read-only modes and
-   subagents.
-3. **Live progress.** A tool progress event that streams harness text, commands and diffs into the
-   card and resets the run's inactivity timer; then a longer deadline → verify: a fake harness that
-   works for 12 minutes completes and the card updates live; a silent one still times out.
-4. **Approvals in the chat.** In-run requests show the usual approval card in interactive runs;
-   unattended runs still decline → verify: Allow continues, Deny declines, Stop answers `cancelled`.
-5. **The `acp` adapter and harness manifests.** → verify with a fake ACP agent: initialize, new
-   session, resume and load (no replayed history in the result), prompt, updates, unknown update
-   kinds, permission options without a once-variant, cancel, and `auth_required`. A real harness is
-   checked only with the user's go-ahead.
+   turn through `Coder` still works; a harness asked to read `~/.ssh` or a protected app file is
+   denied; stopping a turn also stops a child process the harness started; `grep` finds no launch
+   flags in `rpc.ts`.
+2. **The tool with Codex, polling only.** `Coder` sessions owned by the chat, the `coding` tool and
+   its six actions, background by default with `wait`, the per-folder guard, `changedFiles`, the
+   availability check, registration, card label and icon. Permission requests are declined and
+   listed in `declined` until step 5 → verify with a mock model and a fake app-server harness:
+   `start` returns at once; `status` shows new events; `wait: true` returns on the turn's end or at
+   510 s with the session still running; a second `start` in the same folder is refused; Stop kills
+   the process tree; another chat can't see the session; the tool is absent in voice, tasks,
+   read-only modes and subagents.
+3. **Remove the coding page** (20.1): `src/renderer/src/pages/code`, the `code/*` routes and the
+   strings only it used; Settings > Coding keeps the harness list → verify: the app builds, Settings >
+   Code connects Codex, nothing imports the old page.
+4. **Activity page** (3.36): Running and Recent, Stop, Open chat, View log → verify: a session shows
+   up live, Stop from the page ends it, the log matches the journal.
+5. **Ask and Auto** (20.8): pending approvals in Activity, the chat and a notification, the first
+   answer wins; Auto launches without approvals → verify: in Ask the harness waits, Allow continues,
+   Deny declines, Stop answers `cancelled`; in Auto nothing is asked and a write outside the folder
+   is still blocked; no tool input changes the mode.
+6. **Wake turn** (20.11): session events, the result card, the event-started run → verify: a
+   finished session adds a card and an agent reply to its chat while the user is in another chat;
+   a chat that is running gets it after the run; a deleted chat gets nothing; a question wakes the
+   agent, a permission request does not.
+7. **Steer** (20.9): `send` on a running Codex session → verify: the correction reaches the running
+   turn; on a harness that can't steer, `send` is refused with the reason.
+8. **The `acp` adapter and harness manifests** (20.5) → verify with a fake ACP agent: initialize,
+   new session, resume and load (no replayed history in the result), prompt, updates, unknown
+   update kinds, permission options without a once-variant, cancel, and `auth_required`. A real
+   harness is checked only with the user's go-ahead.
 
 ## Open decisions
 
@@ -279,20 +363,62 @@ Each has a recommendation, used above unless changed:
 - **Bundled vs user-installed harnesses.** Recommended: only Codex bundled; other harnesses are
   installed by the user and found on `PATH`, with their manifests shipped in the app.
 - **Own home or the user's.** Recommended: per manifest. Use a separate home where the harness
-  supports it, so the user's auto-approve settings don't apply inside Kucedr; otherwise say that
+  supports it, so the user's own auto-approve settings don't apply inside Kucedr; otherwise say that
   they do.
-- **Default permission.** Recommended: Allow inside the workspace, like bash. Make Ask the default
-  only after [PERMISSIONS_AGENTS.md](PERMISSIONS_AGENTS.md) finding 1 (Ask skips location blocks) is fixed.
-- **Scheduled tasks.** Recommended: excluded in version 1. A scheduled agent changing repositories
-  needs its own decision.
-- **The coding page.** The tool uses the harness without the page, so it gives the harness a use
-  whether the page ships or is removed. Sandboxing every harness also covers 20.2 for this path.
+- **Default tool permission.** Recommended: Allow inside the workspace, like bash. Make Ask the
+  default only after [PERMISSIONS_AGENTS.md](PERMISSIONS_AGENTS.md) finding 1 (Ask skips location
+  blocks) is fixed.
+- **Scheduled tasks.** Recommended: excluded in version 1. Nobody is there to answer requests, and
+  a scheduled agent changing repositories needs its own decision.
+- **Wake turn cost.** Recommended: always wake. The cheaper option, a result card with no agent
+  reply, leaves the user to read and act on it.
+
+## Built 2026-12-04
+
+- `CodingSessions` ([background.ts](../src/main/coding/background.ts)) and the `coding` tool, with the
+  Activity page (`src/renderer/src/pages/activity`), Settings > Coding
+  (`src/renderer/src/pages/settings/pages/coding`), Ask approvals with an OS notification, and the wake
+  turn (`onSettled` in [bootstrap.ts](../src/main/bootstrap.ts), an internal message to `Agent.send`,
+  and `agent:run-started` so an open chat shows the reply live).
+- The coding page and its seven renderer tests are removed. Its main-process IPC (projects, files,
+  markdown, layout, sessions) is now unused by the renderer and still registered.
+- Not built: the approval card in the chat (approvals are on the Activity page and in the OS
+  notification only), the session result card (the wake turn's reply stands in for it), `coding` in
+  Settings > Tools, Auto (hidden until step 1), and recent sessions surviving a restart (the Activity
+  page lists this run's sessions, at most 20 finished).
+
+## ACP built 2026-12-04
+
+- [acp.ts](../src/main/coding/harness/acp.ts) uses the official `@agentclientprotocol/sdk`, pinned
+  to 2.8.0, instead of hand-written framing. It speaks stable ACP v1: `initialize` without file or
+  terminal capabilities, `session/new`, `session/load` (replayed updates dropped), `session/prompt`,
+  `session/cancel`; permission requests go through Ask and pick `allow_once` or a reject option;
+  read-only sessions reject without asking.
+- The agents come from the ACP registry: [acp_agents.ts](../src/main/coding/acp_agents.ts) holds
+  Claude Agent, OpenCode, Cline, Pi (through `pi-acp`), Cursor, Grok Build, Devin, Factory Droid and
+  Oh My Pi with their command, arguments, any fixed environment and install hint. Oh My Pi is not in
+  the registry; its `omp acp` comes from its README. Only agents the user
+  installed run: the command is looked up on the login-shell `PATH`, and nothing is downloaded with
+  `npx`. Sign-in stays in each agent's own CLI; Settings > Coding shows Installed or the install
+  command.
+- `CodingHarnessEntry` no longer carries a catalog model: manifest harnesses and ACP agents share
+  `protocol`, `harness` or `launch`, `authentication` and `default`.
+- Jest cannot load the ESM-only SDK, so main tests map it to `tests/mocks/acp-sdk.ts`, like chokidar
+  and archiver.
+- Antigravity is left out: Google staff on its forum say that running `agy` from a third-party app
+  under a personal sign-in breaks section 6 of its terms and can suspend the account; the supported
+  route is its Python SDK with an API key.
+- SDKs checked 2026-12-04: Codex, Claude Agent, OpenCode, Cline, Pi, Factory Droid and Devin publish
+  one; Cursor, Grok Build and Oh My Pi offer only their CLI and ACP. ACP covers every agent above, so
+  no SDK is added. The Claude Agent SDK (streaming input with `interrupt()` and `canUseTool`) is the
+  candidate for steering Claude (20.9).
+- Not built: Pi's own RPC mode for steering, `authenticate` for agent sign-in methods, and steering.
 
 ## Known limitations
 
-- Until step 3, long jobs stop at about 8.5 minutes and need a resumed call.
-- Until step 4, in-run approvals are declined, which can leave a task half done. The result lists
-  what was declined so the model can tell the user.
+- Until step 1, harnesses run with their own sandbox only (Codex: `workspace-write`).
+- A request left unanswered ends with the run's 30-minute limit in `Coder.send`.
+- Sessions do not survive quitting; a stored session can be resumed with `send`.
 - ACP is young and its adapters are early. Resume support varies by harness.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool

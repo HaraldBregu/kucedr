@@ -223,7 +223,9 @@ const PermissionsPage: React.FC = () => {
 			<Sandbox />
 
 			{!permissions ? (
-				<SettingsLoadingRows rows={3} />
+				<SettingsPanel>
+					<SettingsLoadingRows rows={3} />
+				</SettingsPanel>
 			) : (
 				<SettingsSection
 					title={t('settings.permissions.locationsTitle')}

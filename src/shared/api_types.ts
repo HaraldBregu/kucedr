@@ -199,7 +199,7 @@ export interface AgentApi {
 		scope: AgentUserInputScope,
 		answers: AgentUserInputAnswer[]
 	) => Promise<boolean>;
-	getPromptInputCapabilities: () => Promise<AgentPromptInputCapabilities | null>;
+	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
 	listModes: () => Promise<import('./agent_types').AgentModeInfo[]>;
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
@@ -211,10 +211,13 @@ export interface AgentApi {
 		listener: (target: { sessionId: string; workspaceId: string }) => void
 	) => () => void;
 	onSessionsChanged: (listener: () => void) => () => void;
+	onRunStarted: (listener: (run: { sessionId: string; workspaceId: string }) => void) => () => void;
 	openSessionsFolder: () => Promise<void>;
 	openSessionFolder: (sessionId: string) => Promise<void>;
 	renameSession: (sessionId: string, title: string) => Promise<void>;
 	pinSession: (sessionId: string, pinned: boolean) => Promise<void>;
+	getSessionModel: (sessionId: string) => Promise<{ providerId: string; modelId: string } | undefined>;
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<void>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
 	archiveSession: (sessionId: string, archived: boolean) => Promise<void>;
@@ -366,6 +369,11 @@ export interface CodingApi {
 	) => Promise<CodingAuthStatus>;
 	cancelLogin: () => Promise<boolean>;
 	disconnect: (runtime?: CoderHarness) => Promise<void>;
+	activity: () => Promise<import('./coding_types').CodingActivity>;
+	onActivityChanged: (listener: () => void) => () => void;
+	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
+	stopActivity: (sessionId: string) => Promise<boolean>;
+	activityLog: (sessionId: string) => Promise<CodingSessionSnapshot>;
 }
 
 export interface TaskApi {

@@ -35,6 +35,7 @@ interface Live {
 	chatId: string;
 	workspaceId: string;
 	harness: string;
+	harnessName: string;
 	folder: string;
 	task: string;
 	projectId: string;
@@ -50,6 +51,8 @@ interface Live {
 	error?: string;
 	turn: Promise<void>;
 	attention: Set<() => void>;
+	reported: boolean;
+	stopped: boolean;
 }
 
 export interface CodingStart {
@@ -66,6 +69,7 @@ export class CodingSessions {
 	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
+	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
 
 	constructor(private readonly coder: Coder) {}
 
@@ -97,7 +101,7 @@ export class CodingSessions {
 					mode: 'agent',
 					input: request.task,
 					workingDirectory: folder,
-					settings: request.review ? { ...settings, toolMode: 'read-only' } : settings,
+					settings: { ...settings, toolMode: request.review ? 'read-only' : 'coding' },
 				},
 			})
 		);
@@ -124,6 +128,7 @@ export class CodingSessions {
 
 	stop(chatId: string, id: string): CodingSessionSummary {
 		const entry = this.owned(chatId, id);
+		entry.stopped = true;
 		if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
 		return this.summary(entry, false);
 	}
@@ -151,7 +156,7 @@ export class CodingSessions {
 					id: entry.id,
 					chatId: entry.chatId,
 					workspaceId: entry.workspaceId,
-					harness: entry.harness,
+					harness: entry.harnessName,
 					folder: entry.folder,
 					task: entry.task,
 					status: entry.status,
@@ -170,6 +175,12 @@ export class CodingSessions {
 		return this.coder.respond(approval.runId, requestId, { approved }, OWNER);
 	}
 
+	log(id: string) {
+		const entry = this.live.get(id);
+		if (!entry) throw new Error(`Coding session '${id}' not found.`);
+		return this.coder.getSession(entry.projectId, id);
+	}
+
 	stopSession(id: string): boolean {
 		const entry = this.live.get(id);
 		if (!entry || !this.active(entry)) return false;
@@ -186,10 +197,10 @@ export class CodingSessions {
 		await Promise.race([
 			entry.turn,
 			new Promise<void>((resolve) => {
-				wake = resolve;
-				timer = setTimeout(resolve, MAX_WAIT_MS);
-				entry.attention.add(resolve);
-				signal?.addEventListener('abort', resolve, { once: true });
+				wake = () => resolve();
+				timer = setTimeout(wake, MAX_WAIT_MS);
+				entry.attention.add(wake);
+				signal?.addEventListener('abort', wake, { once: true });
 			}),
 		]);
 		clearTimeout(timer);
@@ -215,6 +226,10 @@ export class CodingSessions {
 					chatId,
 					workspaceId,
 					harness: request.settings?.runtime ?? '',
+					harnessName:
+						this.coder.listHarnesses().find((item) => item.id === request.settings?.runtime)?.name ??
+						request.settings?.runtime ??
+						'',
 					folder: request.workingDirectory ?? '',
 					task,
 					projectId: event.projectId,
@@ -228,8 +243,19 @@ export class CodingSessions {
 					questions: [],
 					turn: Promise.resolve(),
 					attention: new Set(),
+					reported: false,
+					stopped: false,
 				};
-				Object.assign(current, { runId, status: 'running', text: '', error: undefined, declined: [], questions: [] });
+				Object.assign(current, {
+					runId,
+					status: 'running',
+					text: '',
+					error: undefined,
+					declined: [],
+					questions: [],
+					reported: false,
+					stopped: false,
+				});
 				this.live.set(current.id, current);
 				this.prune();
 				started(current);
@@ -246,7 +272,20 @@ export class CodingSessions {
 				current.status = 'failed';
 				current.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
-		).finally(() => this.onChange?.());
+		).finally(() => {
+			this.onChange?.();
+			// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
+			setTimeout(() => {
+				if (!current || current.runId !== runId || current.reported || current.stopped) return;
+				if (this.live.get(current.id) !== current || this.active(current)) return;
+				current.reported = true;
+				this.onSettled?.(
+					current.chatId,
+					current.workspaceId,
+					`The coding session you started has ended. Tell the user what it did and how to continue. Result: ${JSON.stringify(this.summary(current))}`
+				);
+			}, 1000);
+		});
 		const live = await Promise.race([ready, sent.then(() => ready)]);
 		live.turn = turn;
 		return live;
@@ -279,7 +318,7 @@ export class CodingSessions {
 				requestId: event.requestId,
 				runId: event.runId,
 				session: entry.id,
-				harness: entry.harness,
+				harness: entry.harnessName,
 				folder: entry.folder,
 				toolName: event.toolName,
 				summary: describe(event.input),
@@ -310,6 +349,7 @@ export class CodingSessions {
 	private summary(entry: Live, drain = true): CodingSessionSummary {
 		const events = [...entry.events];
 		if (drain) entry.events = [];
+		if (!this.active(entry)) entry.reported = true;
 		return {
 			session: entry.id,
 			status: entry.status,

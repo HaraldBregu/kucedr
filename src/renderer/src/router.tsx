@@ -12,6 +12,7 @@ import { ErrorBoundary, RouteErrorElement } from './components/app/base/ErrorBou
 import {
 	HomePageLoadingSkeleton,
 	PageLoadingSkeleton,
+	WorkspacePageLoadingSkeleton,
 } from './components/app/base/PageLoadingSkeleton';
 import { NavigationBar } from './components/app/navigationbar/NavigationBar';
 import { Layout as SettingsLayout } from './pages/settings';
@@ -34,6 +35,7 @@ import { SpacesGate } from './spaces/Gate';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
 const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
+const ActivityPage = lazy(() => import('./pages/activity/Page'));
 const LibraryPage = lazy(() => import('./pages/settings/pages/library/Page'));
 const BrowserSettingsPage = lazy(() => import('./pages/settings/pages/browser/Page'));
 const BrowserPasswordsPage = lazy(() => import('./pages/settings/pages/browser/passwords/Page'));
@@ -62,6 +64,7 @@ const McpPage = lazy(() => import('./pages/settings/pages/mcp/Page'));
 const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Page'));
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
+const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
@@ -288,8 +291,16 @@ const routes: RouteObject[] = [
 			{
 				path: 'workspace',
 				element: (
-					<RouteWrapper>
+					<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
 						<WorkspacePage />
+					</RouteWrapper>
+				),
+			},
+			{
+				path: 'activity',
+				element: (
+					<RouteWrapper>
+						<ActivityPage />
 					</RouteWrapper>
 				),
 			},
@@ -318,8 +329,12 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
-						path: 'code/*',
-						element: <Navigate to="/workspace" replace />,
+						path: 'coding',
+						element: (
+							<SettingsRouteWrapper>
+								<CodingSettingsPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'workspace',

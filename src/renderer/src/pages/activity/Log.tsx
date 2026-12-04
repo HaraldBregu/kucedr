@@ -32,7 +32,7 @@ export function ActivityLog({
 						<li key={block.id} className="min-w-0">
 							{block.type === 'message' ? (
 								<p className="whitespace-pre-wrap">
-									<span className="font-medium">{block.role === 'user' ? t('activity.you') : t('activity.agent')}: </span>
+									<span className="font-medium">{block.role === 'user' ? t('activity.instruction') : t('activity.agent')}: </span>
 									{block.content}
 								</p>
 							) : block.type === 'command' ? (

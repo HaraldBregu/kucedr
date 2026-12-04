@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
+	SettingsPanel,
 	SettingsNotice,
 	SettingsPageHeader,
 	SettingsPageShell,
@@ -84,7 +85,9 @@ const TaskDetailsPage: React.FC = () => {
 		return (
 			<SettingsPageShell>
 				<SettingsPageHeader title={t('settings.cron.detailsTitle')} />
-				<SettingsLoadingRows rows={4} />
+				<SettingsPanel>
+					<SettingsLoadingRows rows={4} />
+				</SettingsPanel>
 			</SettingsPageShell>
 		);
 	}

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { SettingsEmptyState, SettingsLoadingRows, SettingsNotice } from '../../components';
+import { SettingsEmptyState, SettingsLoadingRows, SettingsNotice, SettingsPanel } from '../../components';
 import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
 import Install from './Install';
@@ -51,7 +51,11 @@ export default function Available({
 	return (
 		<section className="flex flex-col gap-4 pb-4">
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-			{plugins === null && !error && <SettingsLoadingRows rows={3} />}
+			{plugins === null && !error && (
+				<SettingsPanel>
+					<SettingsLoadingRows rows={3} />
+				</SettingsPanel>
+			)}
 			{plugins?.length === 0 && (
 				<SettingsEmptyState title={t('settings.integrations.marketplace.empty')} description={t('settings.integrations.marketplace.emptyDescription')} />
 			)}

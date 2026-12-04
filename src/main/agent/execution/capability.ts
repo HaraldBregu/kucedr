@@ -60,6 +60,10 @@ export function builtinCapability(
 	if (CONTROL.has(id)) return { effects: ['sensor'] };
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
 	if (id === 'bash') return { effects: ['execute'] };
+	if (id === 'coding')
+		return {
+			effects: ['harnesses', 'status', 'sessions'].includes(String(input.action)) ? ['read'] : ['execute'],
+		};
 	if (id === 'process')
 		return {
 			effects: ['list', 'log', 'poll'].includes(String(input.action)) ? ['read'] : ['execute'],

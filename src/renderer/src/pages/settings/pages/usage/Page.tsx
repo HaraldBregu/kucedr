@@ -3,6 +3,7 @@ import { ChartNoAxesColumnIncreasing } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentSpendReport } from '@shared/agent_types';
 import {
+	SettingsLoadingRows,
 	SettingsNotice,
 	SettingsPageHeader,
 	SettingsPageShell,
@@ -66,7 +67,7 @@ export default function UsagePage(): React.JSX.Element {
 				<SettingsNotice variant="destructive">{t('settings.usage.loadError')}</SettingsNotice>
 			) : !report ? (
 				<SettingsPanel>
-					<SettingsRow title={t('settings.usage.loading')} />
+					<SettingsLoadingRows rows={3} />
 				</SettingsPanel>
 			) : (
 				<>

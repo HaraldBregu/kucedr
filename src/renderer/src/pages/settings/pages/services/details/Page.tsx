@@ -10,10 +10,9 @@ import { getErrorMessage } from '../../../../start/setupConstants';
 import {
 	SettingsEmptyState,
 	SettingsField,
-	SettingsLoadingRows,
+	SettingsPageSkeleton,
 	SettingsNotice,
 	SettingsPageShell,
-	SettingsPanel,
 	SettingsSection,
 } from '../../../components';
 import Meta from '../../plugins/Meta';
@@ -43,13 +42,7 @@ const ServiceDetailsPage: React.FC = () => {
 	}, [id, provider, t]);
 
 	if (service === undefined) {
-		return (
-			<SettingsPageShell>
-				<SettingsPanel>
-					<SettingsLoadingRows rows={3} />
-				</SettingsPanel>
-			</SettingsPageShell>
-		);
+		return <SettingsPageSkeleton />;
 	}
 
 	if (!service) {

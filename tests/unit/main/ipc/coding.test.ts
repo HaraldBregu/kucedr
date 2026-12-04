@@ -36,7 +36,7 @@ it('streams Coding app runs back to the originating view and scopes cancellation
 		removeListener: jest.fn(),
 	};
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const handler = (channel: string) =>
@@ -91,7 +91,7 @@ it('loads and saves Coder layout through trusted IPC', async () => {
 		resolve: jest.fn().mockReturnValue('coder'),
 	};
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const handler = (channel: string) =>
@@ -138,7 +138,7 @@ it('creates main-owned workspaces without a folder picker and reads their sessio
 		filePaths: ['/project'],
 	});
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const handler = (channel: string) =>
@@ -204,7 +204,7 @@ it('restricts project instruction files to trusted callers and validates updates
 	};
 	const sender = { id: 23 };
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const handler = (channel: string) =>
@@ -239,7 +239,7 @@ it('rejects Coding access from other apps', async () => {
 		resolve: jest.fn().mockReturnValue('demo'),
 	};
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const getSettings = (ipcMain.handle as jest.Mock).mock.calls.find(
@@ -295,7 +295,7 @@ it('allows configuration and authentication from the host and Coding app only', 
 	const event = { sender, senderFrame: mainFrame };
 	(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 1, webContents: sender });
 	new CodingIpc().register(
-		{ coding, appRegistry: appRegistry as never, windows: windows as never },
+		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 		{} as EventBus
 	);
 	const handler = (channel: string) =>
@@ -349,7 +349,7 @@ it.each([
 		const event = { sender, senderFrame: mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 1, webContents: sender });
 		new CodingIpc().register(
-			{ coding, appRegistry: appRegistry as never, windows: windows as never },
+			{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
 			{} as EventBus
 		);
 		const handler = (ipcMain.handle as jest.Mock).mock.calls.find(
@@ -388,7 +388,7 @@ it('validates workspace updates at the trusted IPC boundary', async () => {
 	const updateProject = jest.fn().mockReturnValue({ id: 'project-1', name: 'Updated' });
 	const coding = { updateProject } as unknown as Coding;
 	const appRegistry = { has: jest.fn().mockReturnValue(true), resolve: jest.fn().mockReturnValue('coder') };
-	new CodingIpc().register({ coding, appRegistry: appRegistry as never, windows: windows as never }, {} as EventBus);
+	new CodingIpc().register({ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never }, {} as EventBus);
 	const handler = (ipcMain.handle as jest.Mock).mock.calls.find(([channel]) => channel === CodingChannels.updateProject)![1];
 	const event = { sender: { id: 23 } };
 	expect(await handler(event, ' project-1 ', { name: 'Updated' })).toEqual({ success: true, data: { id: 'project-1', name: 'Updated' } });

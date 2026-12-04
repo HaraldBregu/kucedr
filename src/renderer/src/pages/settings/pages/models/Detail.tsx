@@ -6,7 +6,7 @@ import { ProviderAvatar } from '@/components/provider-avatar';
 import type { CatalogModel } from '@shared/model_types';
 import {
 	SettingsEmptyState,
-	SettingsLoadingRows,
+	SettingsPageSkeleton,
 	SettingsNotice,
 	SettingsPageShell,
 	SettingsPanel,
@@ -45,13 +45,7 @@ export default function ModelDetail(): React.JSX.Element {
 	}, [type, providerId, modelId]);
 
 	if (model === undefined)
-		return (
-			<SettingsPageShell>
-				<SettingsPanel>
-					<SettingsLoadingRows rows={3} />
-				</SettingsPanel>
-			</SettingsPageShell>
-		);
+		return <SettingsPageSkeleton />;
 	if (!model)
 		return (
 			<SettingsPageShell>

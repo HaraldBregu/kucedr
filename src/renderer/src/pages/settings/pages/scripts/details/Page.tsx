@@ -5,10 +5,9 @@ import { AlertTriangle, Code, FileCode, Folder, Plug, Tag, User } from 'lucide-r
 import type { PluginScriptInfo } from '../../../../../../../shared/plugin_types';
 import {
 	SettingsEmptyState,
-	SettingsLoadingRows,
+	SettingsPageSkeleton,
 	SettingsNotice,
 	SettingsPageShell,
-	SettingsPanel,
 } from '../../../components';
 import Meta from '../../plugins/Meta';
 import Configuration from './Configuration';
@@ -33,13 +32,7 @@ const ScriptDetailsPage: React.FC = () => {
 	}, [name, t]);
 
 	if (script === undefined) {
-		return (
-			<SettingsPageShell>
-				<SettingsPanel>
-					<SettingsLoadingRows rows={3} />
-				</SettingsPanel>
-			</SettingsPageShell>
-		);
+		return <SettingsPageSkeleton />;
 	}
 
 	if (!script) {

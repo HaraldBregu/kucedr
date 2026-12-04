@@ -11,7 +11,7 @@ import AppIcon from '../AppIcon';
 import Meta from '../../plugins/Meta';
 import {
 	SettingsEmptyState,
-	SettingsLoadingRows,
+	SettingsPageSkeleton,
 	SettingsNotice,
 	SettingsPageShell,
 	SettingsPanel,
@@ -84,13 +84,7 @@ const AppDetailsPage: React.FC = () => {
 	}, [app, navigate, t]);
 
 	if (loading) {
-		return (
-			<SettingsPageShell>
-				<SettingsPanel>
-					<SettingsLoadingRows rows={3} />
-				</SettingsPanel>
-			</SettingsPageShell>
-		);
+		return <SettingsPageSkeleton />;
 	}
 
 	if (!app) {

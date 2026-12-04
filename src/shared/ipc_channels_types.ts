@@ -180,6 +180,13 @@ export interface CodingInvokeChannelMap {
 		result: import('./coding_types').CodingAuthStatus;
 	};
 	[CodingChannels.cancelLogin]: { args: []; result: boolean };
+	[CodingChannels.activity]: { args: []; result: import('./coding_types').CodingActivity };
+	[CodingChannels.activityRespond]: { args: [requestId: string, approved: boolean]; result: boolean };
+	[CodingChannels.activityStop]: { args: [sessionId: string]; result: boolean };
+	[CodingChannels.activityLog]: {
+		args: [sessionId: string];
+		result: import('./coding_types').CodingSessionSnapshot;
+	};
 	[CodingChannels.disconnect]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: void;
@@ -189,6 +196,7 @@ export interface CodingInvokeChannelMap {
 export interface CodingEventChannelMap {
 	[CodingChannels.response]: { data: import('./coding_types').CodingResponseEvent };
 	[CodingChannels.authEvent]: { data: import('./coding_types').CodingAuthEvent };
+	[CodingChannels.activityChanged]: { data: null };
 }
 
 export interface AgentInvokeChannelMap {
@@ -232,7 +240,7 @@ export interface AgentInvokeChannelMap {
 		result: { providerId: string; modelId: string; contextWindow?: number };
 	};
 	[AgentChannels.getPromptInputCapabilities]: {
-		args: [];
+		args: [model?: { providerId: string; modelId: string }];
 		result: import('./agent_types').AgentPromptInputCapabilities | null;
 	};
 	[AgentChannels.listModes]: {
@@ -658,6 +666,7 @@ export interface AgentEventChannelMap {
 	[AgentChannels.workspaceChanged]: { data: import('./agent_types').WorkspaceChangeEvent };
 	[AgentChannels.openSession]: { data: { sessionId: string; workspaceId: string } };
 	[AgentChannels.sessionsChanged]: { data: void };
+	[AgentChannels.runStarted]: { data: { sessionId: string; workspaceId: string } };
 }
 
 export interface AppInvokeChannelMap {

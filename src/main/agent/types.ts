@@ -112,6 +112,7 @@ export interface Message {
 	usage?: SessionUsage;
 	createdAtMs?: number;
 	followUp?: boolean;
+	model?: string;
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';

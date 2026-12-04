@@ -183,7 +183,7 @@ export class AcpHarness implements CodingHarness {
 		requireUnrestrictedNetwork();
 		const launch = this.options.launch;
 		if (!launch) throw new Error(`${this.options.name} has no launch settings.`);
-		const environment = { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS };
+		const environment = { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS, ...launch.env };
 		const executable = which(launch.command, environment);
 		if (!executable)
 			throw new Error(`${this.options.name} is not installed. Install it with: ${launch.install}`);
@@ -204,16 +204,16 @@ export class AcpHarness implements CodingHarness {
 			this.children.delete(child);
 			failure ??= new Error(`${this.options.name} exited (${code ?? 'signal'}). ${stderr.trim()}`.trim());
 		});
-		let app = client({ name: 'kucedr' });
+		let acp = client({ name: 'kucedr' });
 		if (handlers.update) {
 			const update = handlers.update;
-			app = app.onNotification(methods.client.session.update, ({ params }) => update(params.update));
+			acp = acp.onNotification(methods.client.session.update, ({ params }) => update(params.update));
 		}
 		if (handlers.permission) {
 			const permission = handlers.permission;
-			app = app.onRequest(methods.client.session.requestPermission, ({ params }) => permission(params));
+			acp = acp.onRequest(methods.client.session.requestPermission, ({ params }) => permission(params));
 		}
-		const connection = app.connect(
+		const connection = acp.connect(
 			ndJsonStream(
 				Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
 				Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>

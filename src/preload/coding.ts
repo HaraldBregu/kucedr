@@ -206,6 +206,12 @@ export const coding: CodingApi = {
 	},
 	cancelLogin: () => typedInvokeUnwrap(CodingChannels.cancelLogin),
 	disconnect: (runtime) => typedInvokeUnwrap(CodingChannels.disconnect, runtime),
+	activity: () => typedInvokeUnwrap(CodingChannels.activity),
+	onActivityChanged: (listener) => typedOn(CodingChannels.activityChanged, () => listener()),
+	respondActivity: (requestId, approved) =>
+		typedInvokeUnwrap(CodingChannels.activityRespond, requestId, approved === true),
+	stopActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityStop, sessionId),
+	activityLog: (sessionId) => typedInvokeUnwrap(CodingChannels.activityLog, sessionId),
 };
 
 export const coder = coding;

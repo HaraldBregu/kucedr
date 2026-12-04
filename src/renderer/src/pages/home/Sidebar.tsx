@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, LayoutPanelLeft, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
+import { Activity, Briefcase, ChevronRight, LayoutPanelLeft, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -25,6 +26,7 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
+import { useActivity } from '@/hooks/activity';
 import type { AgentSessionSearchResult } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
@@ -52,6 +54,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const activity = useActivity();
 	const [sessions, setSessions] = useState<AgentSessionSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
@@ -382,7 +385,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 								if (name) setCategories((current) => current.map((item) => (item.id === category.id ? { ...item, name } : item)));
 							}}
 							aria-label={t('common.rename', 'Rename')}
-							className="h-8"
+							className="h-8 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 						/>
 					) : (
 						<CollapsibleTrigger
@@ -569,7 +572,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									}).catch(() => setActionError(t('settings.chatHistory.errors.rename')));
 						}}
 						aria-label={`Rename ${title}`}
-						className="h-8 min-w-0 flex-1"
+						className="h-8 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 					/>
 				) : (
 					<button
@@ -687,6 +690,24 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							<Briefcase className="size-4" />
 						</Button>
 					</SidebarMenuItem>
+					{activity.sessions.length > 0 && (
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								type="button"
+								className="px-2.5 text-sm"
+								onClick={() => {
+									playSound('navigate');
+									navigate('/activity');
+								}}
+							>
+								<Activity className="size-4 shrink-0" />
+								<span className="truncate">{t('activity.title')}</span>
+								{activity.approvals.length > 0 && (
+									<Badge className="ml-auto">{activity.approvals.length}</Badge>
+								)}
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					)}
 					{openExtension && (
 						<SidebarMenuItem>
 							<SidebarMenuButton

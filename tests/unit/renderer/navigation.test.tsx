@@ -221,8 +221,8 @@ it('renders settings navigation beside the workspace and marks the current secti
 		within(navigation).getByRole('link', { name: 'settings.tabs.skills' })
 	).toHaveAttribute('href', '/settings/skills');
 	expect(
-		within(assistantGroup as HTMLElement).queryByRole('link', { name: 'settings.coding.title' })
-	).not.toBeInTheDocument();
+		within(assistantGroup as HTMLElement).getByRole('link', { name: 'settings.coding.title' })
+	).toHaveAttribute('href', '/settings/coding');
 	expect(
 		within(generalGroup as HTMLElement).queryByRole('link', { name: 'settings.tabs.providers' })
 	).not.toBeInTheDocument();

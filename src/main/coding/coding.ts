@@ -39,6 +39,7 @@ interface CodingDependencies {
 	readonly harnesses?: Readonly<Record<string, CodingHarness>>;
 	readonly sessions?: CoderSessions;
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
+	readonly environment?: () => Promise<Record<string, string>>;
 }
 interface ActiveRun {
 	ownerId: number;
@@ -384,7 +385,7 @@ export class Coder {
 			if (!harness.connect) throw new Error('Save an API key to connect this harness.');
 			const status = await harness.connect(controller.signal, emit);
 			const entry = this.entry(selected);
-			if (entry.model.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
+			if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
 				this.credentials.set(entry.credentialKey, '');
 			return status;
 		} finally {
@@ -402,7 +403,7 @@ export class Coder {
 		const selected = this.getSettings(runtime).runtime;
 		await this.requireHarness(selected).disconnect?.();
 		const entry = this.entry(selected);
-		if (entry.model.authentication === 'oauth2' && this.credentials.get(entry.credentialKey))
+		if (entry.authentication === 'oauth2' && this.credentials.get(entry.credentialKey))
 			this.credentials.set(entry.credentialKey, '');
 	}
 	destroy(): void {
@@ -447,7 +448,7 @@ export class Coder {
 		return entry;
 	}
 	private instructionFiles(runtime: CoderHarness): readonly string[] {
-		const files = this.entry(runtime).model.metadata?.harness?.instructionFiles;
+		const files = this.entry(runtime).harness?.instructionFiles;
 		if (!files?.length) throw new Error('Coder harness has no instruction files.');
 		return files;
 	}
@@ -455,17 +456,16 @@ export class Coder {
 		const cached = this.harnesses.get(runtime);
 		if (cached) return cached;
 		const entry = this.entry(runtime);
-		const metadata = entry.model.metadata;
-		const factory = metadata?.protocol && HARNESS_PROTOCOLS[metadata.protocol];
-		if (!factory || !metadata?.harness)
-			throw new Error(
-				`${entry.model.name} (${entry.model.provider.name}) declares no supported protocol.`
-			);
+		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
+		if (!factory || !(entry.harness || entry.launch))
+			throw new Error(`${entry.info.name} declares no supported protocol.`);
 		const harness = factory({
 			directory: path.join(userDataLocation(), 'coder', runtime),
 			name: entry.info.name,
-			provider: { ...entry.info.provider, authentication: entry.model.authentication },
-			harness: metadata.harness,
+			provider: { ...entry.info.provider, authentication: entry.authentication },
+			harness: entry.harness,
+			launch: entry.launch,
+			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),
 		});
 		this.harnesses.set(runtime, harness);

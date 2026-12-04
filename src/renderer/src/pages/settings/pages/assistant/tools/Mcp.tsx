@@ -45,7 +45,11 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 	return (
 		<SettingsSection title={t(`${prefix}.title`)} description={t(`${prefix}.description`)}>
 			{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-			{!registry && !error && <SettingsLoadingRows rows={2} />}
+			{!registry && !error && (
+				<SettingsPanel>
+					<SettingsLoadingRows rows={2} />
+				</SettingsPanel>
+			)}
 			{registry && servers.length === 0 && <SettingsEmptyState title={t(`${prefix}.empty`)} />}
 			{servers.length > 0 && (
 				<SettingsPanel>

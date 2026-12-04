@@ -99,6 +99,7 @@
 		"cli:test": "npm test --workspace @kucedr/cli"
 	},
 	"dependencies": {
+		"@agentclientprotocol/sdk": "2.8.0",
 		"@anthropic-ai/sandbox-runtime": "0.0.75",
 		"@anthropic-ai/sdk": "0.93.0",
 		"@base-ui/react": "^1.8.0",

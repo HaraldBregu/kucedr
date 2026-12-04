@@ -10,6 +10,13 @@ import type {
 import type { ModelHarness } from '../../../shared/model_types';
 import type { AuthenticationType } from '../../../shared/provider_types';
 
+export interface AcpLaunch {
+	readonly command: string;
+	readonly args: readonly string[];
+	readonly env?: Readonly<Record<string, string>>;
+	readonly install: string;
+}
+
 export interface HarnessOptions {
 	readonly directory: string;
 	readonly name: string;
@@ -18,7 +25,9 @@ export interface HarnessOptions {
 		readonly name: string;
 		readonly authentication?: AuthenticationType;
 	};
-	readonly harness: ModelHarness;
+	readonly harness?: ModelHarness;
+	readonly launch?: AcpLaunch;
+	readonly environment: () => Promise<Record<string, string>>;
 	readonly getApiKey: () => string | undefined;
 }
 

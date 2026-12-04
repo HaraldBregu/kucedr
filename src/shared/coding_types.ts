@@ -46,6 +46,7 @@ export interface CodingProvider {
 	readonly configured: boolean;
 	readonly authType?: 'oauth' | 'api_key';
 	readonly authSource?: string;
+	readonly managed?: boolean;
 	readonly models: readonly CodingModel[];
 }
 
@@ -210,6 +211,7 @@ export type CodingResponseEvent =
 			readonly toolCallId: string;
 			readonly toolName: string;
 			readonly isError: boolean;
+			readonly paths?: readonly string[];
 	  })
 	| (CodingResponseEventBase & {
 			readonly type: 'command-start';
@@ -325,4 +327,34 @@ export function isCodingMarkdownFileName(value: unknown): value is string {
 		!value.includes('\\') &&
 		!value.includes('\0')
 	);
+}
+
+export type CodingActivityStatus = 'running' | 'waiting' | 'idle' | 'cancelled' | 'failed';
+
+export interface CodingActivitySession {
+	readonly id: string;
+	readonly chatId: string;
+	readonly workspaceId: string;
+	readonly harness: string;
+	readonly folder: string;
+	readonly task: string;
+	readonly status: CodingActivityStatus;
+	readonly startedAt: string;
+	readonly lastEvent?: string;
+	readonly changedFiles: readonly string[];
+	readonly error?: string;
+}
+
+export interface CodingActivityApproval {
+	readonly requestId: string;
+	readonly session: string;
+	readonly harness: string;
+	readonly folder: string;
+	readonly toolName: string;
+	readonly summary: string;
+}
+
+export interface CodingActivity {
+	readonly sessions: readonly CodingActivitySession[];
+	readonly approvals: readonly CodingActivityApproval[];
 }

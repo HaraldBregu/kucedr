@@ -15,9 +15,11 @@ import { StorageOperations, forkSync } from './backup';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
-import { StorageChannels } from '../shared/ipc_channels_definitions';
+import { AgentChannels, StorageChannels } from '../shared/ipc_channels_definitions';
 import type { StoragePullResult, StoragePushResult } from '../shared/storage_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
+import { CodingSessions } from './coding/background';
+import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
 import { PtyManager } from './terminal/manager';
 import { ShellDetector } from './terminal/shell';
@@ -36,6 +38,7 @@ export interface MainServices {
 	logger: LoggerService;
 	agentService: Agent;
 	codingService: Coding;
+	codingSessions: CodingSessions;
 	realtimeVoiceManager: RealtimeVoiceManager;
 	windowFactory: WindowFactory;
 	windowContextManager: WindowContextManager;
@@ -56,12 +59,27 @@ export function bootstrapServices(): BootstrapResult {
 	const appRegistry = new AppRegistry();
 	const appStorage = new AppStorage();
 	const windowFactory = new WindowFactory(logger, appRegistry);
-	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension);
 	const codingStore = new CodingStore();
+	const environment = new EnvironmentManager(logger);
 	const codingService = new Coding({
 		store: codingStore,
 		projects: new CodingProjectStore(),
+		environment: () => environment.get(process.env.SHELL || '/bin/zsh'),
 	});
+	const codingSessions = new CodingSessions(codingService);
+	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
+	codingSessions.onSettled = (sessionId, workspaceId, report) => {
+		const run = withinWorkspace(workspaceId, () =>
+			agentService.send('', 'main', {
+				type: 'default',
+				sessionId,
+				internal: report,
+				streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
+			})
+		);
+		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
+		run.catch((error: unknown) => logger.error('Coding', 'Could not report a coding session', error));
+	};
 	const windowContextManager = new WindowContextManager(logger, eventBus);
 	const realtimeVoiceManager = createRealtimeVoiceManager(agentService, eventBus);
 	const cloudConfig = loadCloudConfig();
@@ -87,7 +105,7 @@ export function bootstrapServices(): BootstrapResult {
 	const terminalManager = new PtyManager(
 		logger,
 		new ShellDetector(),
-		new EnvironmentManager(logger)
+		environment
 	);
 	const cloudService = new CloudService(
 		authService,
@@ -107,6 +125,7 @@ export function bootstrapServices(): BootstrapResult {
 		logger,
 		agentService,
 		codingService,
+		codingSessions,
 		realtimeVoiceManager,
 		windowFactory,
 		windowContextManager,

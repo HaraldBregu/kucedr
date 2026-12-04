@@ -486,7 +486,11 @@ function PageContent(): ReactElement {
 	useEffect(() => {
 		let active = true;
 		void window.agent
-			.getPromptInputCapabilities()
+			.getPromptInputCapabilities(
+				modelContext?.providerId && modelContext.modelId
+					? { providerId: modelContext.providerId, modelId: modelContext.modelId }
+					: undefined
+			)
 			.then((result) => {
 				if (active) setCapabilities(result);
 			})
@@ -873,7 +877,7 @@ function PageContent(): ReactElement {
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			<StableModel onContext={setModelContext} compact={!showEmptyConversation} />
+			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact={!showEmptyConversation} />
 		</div>
 	);
 

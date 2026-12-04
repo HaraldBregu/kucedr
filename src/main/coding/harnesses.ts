@@ -1,24 +1,42 @@
 import type { CodingHarnessInfo } from '../../shared/coding_types';
-import type { CatalogModel } from '../../shared/model_types';
+import type { ModelHarness } from '../../shared/model_types';
+import type { AuthenticationType } from '../../shared/provider_types';
 import { modelsFor } from '../models';
+import { ACP_AGENTS } from './acp_agents';
+import type { AcpLaunch } from './harness/types';
 
 export interface CodingHarnessEntry {
 	readonly info: CodingHarnessInfo;
-	readonly model: CatalogModel;
+	readonly protocol?: string;
+	readonly harness?: ModelHarness;
+	readonly launch?: AcpLaunch;
+	readonly authentication?: AuthenticationType;
+	readonly default?: boolean;
 	readonly credentialKey: string;
 }
 
 export function codingHarnesses(): CodingHarnessEntry[] {
-	return modelsFor('coding-agent').map((model) => ({
-		info: {
-			id: model.id,
-			name: model.name,
-			provider: {
-				id: `${model.provider.id}-${model.id}`,
-				name: `${model.provider.name} ${model.name}`,
+	return [
+		...modelsFor('coding-agent').map((model) => ({
+			info: {
+				id: model.id,
+				name: model.name,
+				provider: {
+					id: `${model.provider.id}-${model.id}`,
+					name: `${model.provider.name} ${model.name}`,
+				},
 			},
-		},
-		model,
-		credentialKey: `${model.id}:${model.provider.id}`,
-	}));
+			protocol: model.metadata?.protocol,
+			harness: model.metadata?.harness,
+			authentication: model.authentication,
+			default: model.default,
+			credentialKey: `${model.id}:${model.provider.id}`,
+		})),
+		...ACP_AGENTS.map(({ id, name, ...launch }) => ({
+			info: { id, name, provider: { id, name } },
+			protocol: 'acp',
+			launch,
+			credentialKey: `${id}:acp`,
+		})),
+	];
 }

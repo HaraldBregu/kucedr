@@ -133,7 +133,7 @@ Run budgets set optional turn and token limits for each new main chat run. Leave
 
 ### Voice
 
-Voice settings configure realtime conversation and provide access to voice history and tool settings. Coding is currently marked **Soon** in the navigation catalog, and `/code` and `/settings/code` redirect to Workspace.
+Voice settings configure realtime conversation and provide access to voice history and tool settings. Coding (`/settings/coding`) lists the coding agents the assistant can start, with sign-in and approval mode; `/code` redirects to Workspace.
 
 ## Background tasks and Health
 

@@ -90,7 +90,9 @@ const TaskEditPage: React.FC = () => {
 				</SettingsNotice>
 			)}
 			{loading ? (
-				<SettingsLoadingRows rows={3} />
+				<SettingsPanel>
+					<SettingsLoadingRows rows={3} />
+				</SettingsPanel>
 			) : (
 				<form
 					className="flex flex-col gap-6"

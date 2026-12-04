@@ -46,6 +46,7 @@ export function registerIpcHandlers(
 		logger,
 		agentService,
 		codingService,
+		codingSessions,
 		realtimeVoiceManager,
 		windowFactory,
 		appRegistry,
@@ -121,7 +122,7 @@ export function registerIpcHandlers(
 	);
 	safeRegister('coder', () =>
 		new CoderIpc().register(
-			{ coding: codingService, appRegistry, windows: windowContextManager },
+			{ coding: codingService, sessions: codingSessions, appRegistry, windows: windowContextManager },
 			eventBus
 		)
 	);

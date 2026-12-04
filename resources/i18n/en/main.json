@@ -1,48 +1,5 @@
 {
 	"appTitle": "Kucedr",
-	"codeEmpty": {
-		"image": "Illustration of a workspace folder and code files",
-		"description": "Create a workspace or select a file from the sidebar."
-	},
-	"codeWorkspace": {
-		"emptyTitle": "No workspaces yet",
-		"emptyDescription": "Create a workspace to organize your files, instructions, and sessions.",
-		"title": "New workspace",
-		"description": "Create a workspace with its own files, sessions, and configuration.",
-		"name": "Workspace name",
-		"shared": "Use shared Coder settings",
-		"sharedDescription": "Follow the shared defaults for new sessions in this workspace.",
-		"configuration": "Workspace configuration",
-		"harness": "Harness",
-		"loadError": "Unable to load workspace settings.",
-		"retry": "Retry",
-		"nameError": "Enter a workspace name between 1 and 120 characters.",
-		"createError": "Unable to create workspace.",
-		"creating": "Creating…",
-		"create": "Create workspace"
-	},
-	"codeFiles": {
-		"newFile": "New file",
-		"files": "Files",
-		"newMarkdown": "Markdown",
-		"instructions": "Instructions",
-		"fileName": "File name",
-		"create": "Create",
-		"invalidName": "Enter a Markdown filename without folders.",
-		"createError": "Unable to create file.",
-		"loadError": "Unable to load files.",
-		"empty": "No files yet.",
-		"loading": "Loading…",
-		"saving": "Saving…",
-		"unsaved": "Unsaved changes",
-		"saved": "Saved",
-		"save": "Save",
-		"saveError": "Unable to save file.",
-		"discardReload": "Discard edits and reload",
-		"reload": "Reload",
-		"deleteTitle": "Delete {{name}}?",
-		"deleteDescription": "This permanently deletes the file and any unsaved changes."
-	},
 	"start": {
 		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins", "restore": "Restore" },
 		"steps": {
@@ -53,48 +10,6 @@
 		},
 		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…",
 		"skip": "Skip"
-	},
-	"codeSettings": {
-		"title": "Coder settings",
-		"description": "Defaults for new sessions in every workspace. Existing sessions keep their saved settings.",
-		"harness": "Default harness",
-		"harnessDescription": "The coding agent used for new sessions. It sends your prompts and the files it reads to its provider as they are: keys, personal details and your hidden terms are not hidden from it.",
-		"provider": "Provider",
-		"thinking": "Thinking level",
-		"tools": "Tool access",
-		"readOnly": "Read only",
-		"coding": "Read and edit files",
-		"model": "Model",
-		"modelPlaceholder": "Enter a model ID",
-		"loading": "Loading settings…",
-		"saving": "Saving…",
-		"save": "Save defaults",
-		"loadError": "Could not load Coder settings.",
-		"saveError": "Could not save Coder settings.",
-		"thinkingLevels": {
-			"off": "Off",
-			"minimal": "Minimal",
-			"low": "Low",
-			"medium": "Medium",
-			"high": "High",
-			"xhigh": "Extra high",
-			"max": "Maximum"
-		}
-	},
-	"code": {
-		"resize": "Resize code files",
-		"workspaces": "Workspaces",
-		"addWorkspace": "New workspace",
-		"loading": "Loading workspaces…",
-		"empty": "Create a workspace to get started.",
-		"loadError": "Unable to load workspaces.",
-		"addError": "Unable to create workspace.",
-		"actionError": "Unable to update workspace.",
-		"retry": "Retry",
-		"workspaceOptions": "Options for {{name}}",
-		"openFolder": "Open folder",
-		"removeWorkspace": "Remove from list",
-		"unavailable": "Folder unavailable"
 	},
 	"command": {
 		"label": "Route search",
@@ -1358,8 +1273,22 @@
 			"reset": "Reset",
 			"saveFailed": "Could not save the permissions."
 		},
-		"code": {
-			"description": "Browse your code projects and files"
+		"coding": {
+			"title": "Coding",
+			"description": "Coding agents the assistant can hand coding work to. They run in the background, and you follow them on the Activity page.",
+			"agents": "Agents",
+			"agentsDescription": "Each agent signs in with its own account. Prompts and the files it reads go to its provider as they are.",
+			"none": "No coding agent installed",
+			"noneDescription": "Install a plugin that provides a coding agent, such as OpenAI.",
+			"checking": "Checking…",
+			"signedIn": "Signed in",
+			"installed": "Installed. Sign in with its own command in a terminal.",
+			"signedOut": "Not signed in",
+			"connect": "Sign in",
+			"disconnect": "Sign out",
+			"approvals": "Approvals",
+			"ask": "Ask before acting",
+			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you on the Activity page."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -1954,56 +1883,6 @@
 			"libraryTitle": "Generated audio",
 			"libraryEmpty": "No audio generated yet."
 		},
-		"coding": {
-			"title": "Coding",
-			"description": "Configure the Pi coding-agent runtime",
-			"harnessExplanation": "Pi is the coding-agent harness. OpenAI Codex, OpenAI API, and Anthropic are model and authentication backends inside Pi.",
-			"runtime": "Runtime",
-			"runtimeDescription": "Agent loop used for coding requests.",
-			"provider": "Provider",
-			"providerDescription": "Choose Codex subscription access, OpenAI API, or Anthropic.",
-			"model": "Model",
-			"modelDescription": "Models are loaded from Pi's current provider catalog.",
-			"selectModel": "Select a model",
-			"authentication": "Authentication",
-			"codexAuthDescription": "Connect a ChatGPT Plus or Pro account with the Codex device flow.",
-			"apiKeyDescription": "Uses the API key saved securely in Coder.",
-			"connected": "Connected",
-			"notConnected": "Not connected",
-			"connect": "Connect",
-			"disconnect": "Disconnect",
-			"cancel": "Cancel",
-			"manageApiKeys": "Manage API keys",
-			"thinking": "Thinking",
-			"thinkingDescription": "Pi clamps unsupported levels to the selected model's capabilities.",
-			"thinkingLevels": {
-				"off": "Off",
-				"minimal": "Minimal",
-				"low": "Low",
-				"medium": "Medium",
-				"high": "High",
-				"xhigh": "Extra high",
-				"max": "Maximum"
-			},
-			"tools": "Tool access",
-			"toolsDescription": "Read-only exposes read, grep, find, and list. Coding also exposes shell, edit, and write.",
-			"readOnlyTools": "Read-only",
-			"codingTools": "Full coding",
-			"saving": "Saving…",
-			"saved": "Saved",
-			"deviceCode": "Use this device code to authorize Codex:",
-			"deviceCodeHelp": "OpenAI may say the code came from a terminal; Kucedr is displaying that same code here. Copy it into the sign-in page.",
-			"copyCode": "Copy code",
-			"waitingForAuthorization": "Waiting for authorization…",
-			"completeLogin": "Complete the sign-in in your browser.",
-			"openLogin": "Open sign-in",
-			"toolWarning": "Pi does not provide a sandbox. Full coding tools run with your desktop account's file and shell permissions and do not use Kucedr's Agent permission rules.",
-			"apiKeyMissing": "Save an API key for {{provider}} in Coder before starting a run.",
-			"loadError": "Unable to load Coding settings.",
-			"saveError": "Unable to save Coding settings.",
-			"connectError": "Unable to connect Codex.",
-			"disconnectError": "Unable to disconnect Codex."
-		},
 		"runBudget": {
 			"title": "Run budgets",
 			"description": "Limits apply to the model calls in each new chat run, including compaction and subagent calls. The run pauses before its next main call. Memory updates run after the reply and are not limited. Leave a field empty to disable its limit.",
@@ -2126,18 +2005,6 @@
 					"ask": "Ask",
 					"allow": "Always Allow",
 					"deny": "Deny"
-				},
-				"groups": {
-					"coordination": "Agent coordination",
-					"core": "Core",
-					"web": "Web",
-					"media": "Media",
-					"recording": "Recording",
-					"knowledge": "Knowledge",
-					"tasks": "Tasks",
-					"apps": "Apps",
-					"skills": "Skills",
-					"system": "System"
 				}
 			},
 			"musicCreatorDescription": "Audio generation models",
@@ -2155,6 +2022,7 @@
 			"model": "Model",
 			"modelDescription": "Model this service uses for text responses.",
 			"modelPlaceholder": "Select model",
+			"noToolsFound": "No tools match your search.",
 			"searchModels": "Search models",
 			"noMatchingModels": "No matching models.",
 			"localProvider": "Local provider",
@@ -3144,7 +3012,6 @@
 		},
 		"chat": "Chat",
 		"home": "Home",
-		"code": "Code",
 		"workspace": "Workspace",
 		"newChat": "New Chat",
 		"openLocation": "Open location",
@@ -3741,5 +3608,27 @@
 		"defaultModelDescription": "This workspace follows the chat model chosen in Personal. Turn off to choose another model here.",
 		"waiting_one": "{{count}} needs you",
 		"waiting_other": "{{count}} need you"
+	},
+	"activity": {
+		"title": "Activity",
+		"description": "Work running in the background: coding agents and the requests they wait on.",
+		"needsYou": "Needs you",
+		"running": "Running",
+		"recent": "Recent",
+		"nothingRunning": "Nothing is running",
+		"allow": "Allow",
+		"deny": "Deny",
+		"stop": "Stop",
+		"openChat": "Open chat",
+		"log": "Log",
+		"instruction": "Instruction",
+		"agent": "Coding agent",
+		"status": {
+			"running": "Running",
+			"waiting": "Waiting for you",
+			"idle": "Done",
+			"cancelled": "Stopped",
+			"failed": "Failed"
+		}
 	}
 }

@@ -215,6 +215,7 @@ export interface AgentHistoryMessage {
 	status?: AgentToolResultStatus;
 	output?: unknown;
 	usage?: AgentTokenUsage;
+	model?: string;
 	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';

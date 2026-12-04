@@ -23,6 +23,7 @@ import type {
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
+	SettingsPanel,
 	SettingsNotice,
 	SettingsPageHeader,
 	SettingsPageShell,
@@ -262,7 +263,9 @@ const CloudPage: React.FC = () => {
 
 			{settingsLoading && !storage ? (
 				<div aria-busy="true">
-					<SettingsLoadingRows rows={4} />
+					<SettingsPanel>
+						<SettingsLoadingRows rows={4} />
+					</SettingsPanel>
 				</div>
 			) : storage ? (
 				<>

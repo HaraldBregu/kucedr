@@ -1,4 +1,5 @@
 import type { MemoryRoute, MemoryService } from '../../shared/memory_types';
+import type { CodingSessions } from '../coding/background';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -67,6 +68,8 @@ import {
 } from './state';
 import { getModelId, getProviderId } from './agent_store';
 import { chatRoute } from './chat_route';
+import { sessionModel } from './session/session_session_model';
+import { setSessionModel } from './session/session_set_session_model';
 import { getAgentProfileModel } from './agent_profiles';
 import { preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
 import { workspacePath } from './system';
@@ -110,13 +113,14 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	modelId?: string;
 	windowId?: number;
 	streamEvent?: (event: AgentResponseEvent) => void;
+	internal?: string;
 };
 
 export type AgentSendOptions =
 	| (AgentSendBaseOptions & { type: 'default'; toolsAllow?: string[] })
 	| (AgentSendBaseOptions & { type: 'background'; toolsAllow?: string[] });
 
-type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string };
+type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string; pickModel?: boolean };
 
 export class Agent {
 	private readonly runs = createRunRegistry<InternalAgentSendOptions>();
@@ -135,7 +139,8 @@ export class Agent {
 	constructor(
 		readonly sandbox: ExecSandbox,
 		private readonly memories?: (workspace: Workspace) => MemoryService,
-		private readonly extend?: RunExtender
+		private readonly extend?: RunExtender,
+		private readonly coding?: CodingSessions
 	) {
 		const workspace = resolveWorkspace(DEFAULT_WORKSPACE);
 		workspacePath({ location: workspace.files, workspace });
@@ -218,9 +223,10 @@ export class Agent {
 		);
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
+		const chosen = category === 'main' ? sessionModel(workspace.sessions, sessionId) : undefined;
 		const profileModel =
 			profile === 'chat'
-				? { providerId: getProviderId(), modelId: getModelId() }
+				? { providerId: chosen?.providerId ?? getProviderId(), modelId: chosen?.modelId ?? getModelId() }
 				: getAgentProfileModel(profile, 'textToText');
 		const pinnedProviderId =
 			options.providerId?.trim() || profileModel.providerId || getProviderId();
@@ -231,6 +237,7 @@ export class Agent {
 			sessionId,
 			...(pinnedProviderId ? { providerId: pinnedProviderId } : {}),
 			...(pinnedModelId ? { model: pinnedModelId, modelId: pinnedModelId } : {}),
+			...(category === 'main' && options.providerId?.trim() ? { pickModel: true } : {}),
 			...(options.sessionId && options.sessionId !== sessionId
 				? { legacySessionId: options.sessionId }
 				: {}),
@@ -343,6 +350,16 @@ export class Agent {
 				...(effort ? { effort } : {}),
 				...(options.toolsDeny ? { toolsDeny: options.toolsDeny } : {}),
 				...(files.length ? { files } : {}),
+				...(options.internal
+					? {
+							messages: [
+								{
+									role: 'user' as const,
+									content: [{ type: 'text' as const, internal: true, text: options.internal, kind: 'coding' }],
+								},
+							],
+						}
+					: {}),
 				...(promptCapabilities ? { promptCapabilities } : {}),
 				...(files.length ? { deferPersist: true } : {}),
 				...(options.sessionId ? { sessionId: options.sessionId } : {}),
@@ -383,6 +400,15 @@ export class Agent {
 				type: 'run_queue_metrics',
 				queueDelayMs: Date.now() - request.queuedAt,
 			});
+			if (options.pickModel && providerId && (options.model ?? options.modelId))
+				try {
+					setSessionModel(request.sessionId, currentWorkspace().sessions, {
+						providerId,
+						modelId: (options.model ?? options.modelId)!,
+					});
+				} catch {
+					// The run goes on with the picked model; only the chat's saved choice is missing.
+				}
 
 			const timeoutController = new AbortController();
 			const startTimeout = (): void => {
@@ -404,6 +430,7 @@ export class Agent {
 				resources: this.resources,
 				sandbox: this.sandbox,
 				memory: this.memory,
+				coding: this.coding,
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
 				compactionFailed: this.compactionFailed,
@@ -621,8 +648,17 @@ export class Agent {
 		return loadMessages(this.config, sessionId, false).flatMap(toHistoryMessages);
 	}
 
-	getPromptInputCapabilities(): AgentPromptInputCapabilities | null {
-		return resolvePromptInputCapabilities(getProviderId(), getModelId());
+	getPromptInputCapabilities(model?: MemoryRoute): AgentPromptInputCapabilities | null {
+		const route = chatRoute(model);
+		return resolvePromptInputCapabilities(route?.providerId, route?.modelId);
+	}
+
+	getSessionModel(sessionId: string): MemoryRoute | undefined {
+		return sessionModel(currentWorkspace().sessions, sessionId);
+	}
+
+	setSessionModel(sessionId: string, model: MemoryRoute): void {
+		setSessionModel(sessionId, currentWorkspace().sessions, model);
 	}
 
 	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {
@@ -646,7 +682,11 @@ export class Agent {
 				);
 				if (updated && !isAnonymous(config.workspace.sessions, resolvedSessionId))
 					await memory
-						?.capture(resolvedSessionId, loadMessages(config, resolvedSessionId), chatRoute())
+						?.capture(
+							resolvedSessionId,
+							loadMessages(config, resolvedSessionId),
+							chatRoute(sessionModel(config.workspace.sessions, resolvedSessionId))
+						)
 						.catch(() => undefined);
 				return updated;
 			},
@@ -710,6 +750,7 @@ export class Agent {
 		);
 		const completions = this.cancelSession(resolvedSessionId);
 		registry.terminate(resolvedSessionId);
+		this.coding?.stopChat(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {

@@ -15,7 +15,7 @@ import {
 
 type Status = { provider?: CodingProvider; error?: string };
 
-export default function CodeSettingsPage(): React.JSX.Element {
+export default function CodingSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const [harnesses, setHarnesses] = useState<CodingHarnessInfo[] | null>(null);
 	const [status, setStatus] = useState<Record<string, Status>>({});
@@ -60,31 +60,35 @@ export default function CodeSettingsPage(): React.JSX.Element {
 
 	return (
 		<SettingsPageShell>
-			<SettingsPageHeader title={t('settings.code.title')} description={t('settings.code.description')} />
-			<SettingsSection title={t('settings.code.agents')} description={t('settings.code.agentsDescription')}>
+			<SettingsPageHeader title={t('settings.coding.title')} description={t('settings.coding.description')} />
+			<SettingsSection title={t('settings.coding.agents')} description={t('settings.coding.agentsDescription')}>
 				<SettingsPanel>
 					{harnesses === null ? (
 						<SettingsLoadingRows rows={1} />
 					) : harnesses.length === 0 ? (
-						<SettingsRow title={t('settings.code.none')} description={t('settings.code.noneDescription')} />
-					) : (
+						<SettingsRow title={t('settings.coding.none')} description={t('settings.coding.noneDescription')} />
+					) : null}
+					{harnesses === null || harnesses.length === 0 ? null : (
 						harnesses.map((harness) => {
 							const state = status[harness.id];
 							const signedIn = state?.provider?.configured === true;
+							const managed = state?.provider?.managed === true;
 							return (
 								<SettingsRow
 									key={harness.id}
 									title={harness.name}
 									description={
 										!state
-											? t('settings.code.checking')
+											? t('settings.coding.checking')
 											: state.error
 												? state.error
-												: t(signedIn ? 'settings.code.signedIn' : 'settings.code.signedOut')
+												: managed
+													? t('settings.coding.installed')
+													: t(signedIn ? 'settings.coding.signedIn' : 'settings.coding.signedOut')
 									}
 									actionClassName="w-auto justify-end"
 									actions={
-										busy === harness.id ? (
+										managed ? null : busy === harness.id ? (
 											<Button type="button" variant="outline" onClick={() => void window.coder.cancelLogin()}>
 												<Loader2 aria-hidden="true" className="size-4 animate-spin" />
 												{t('common.cancel', 'Cancel')}
@@ -96,7 +100,7 @@ export default function CodeSettingsPage(): React.JSX.Element {
 												disabled={Boolean(busy)}
 												onClick={() => act(harness.id, () => window.coder.disconnect(harness.id))}
 											>
-												{t('settings.code.disconnect')}
+												{t('settings.coding.disconnect')}
 											</Button>
 										) : state && !state.error ? (
 											<Button
@@ -111,7 +115,7 @@ export default function CodeSettingsPage(): React.JSX.Element {
 													)
 												}
 											>
-												{t('settings.code.connect')}
+												{t('settings.coding.connect')}
 											</Button>
 										) : null
 									}
@@ -121,9 +125,9 @@ export default function CodeSettingsPage(): React.JSX.Element {
 					)}
 				</SettingsPanel>
 			</SettingsSection>
-			<SettingsSection title={t('settings.code.approvals')}>
+			<SettingsSection title={t('settings.coding.approvals')}>
 				<SettingsPanel>
-					<SettingsRow title={t('settings.code.ask')} description={t('settings.code.askDescription')} />
+					<SettingsRow title={t('settings.coding.ask')} description={t('settings.coding.askDescription')} />
 				</SettingsPanel>
 			</SettingsSection>
 			{error ? (

@@ -150,6 +150,7 @@ interface SettingsRowProps {
 	readonly description?: ReactNode;
 	readonly icon?: LucideIcon;
 	readonly media?: ReactNode;
+	readonly smallMedia?: boolean;
 	readonly actions?: ReactNode;
 	readonly children?: ReactNode;
 	readonly className?: string;
@@ -164,6 +165,7 @@ export function SettingsRow({
 	description,
 	icon: Icon,
 	media,
+	smallMedia,
 	actions,
 	children,
 	className,
@@ -194,9 +196,9 @@ export function SettingsRow({
 				className
 			)}
 		>
-			<div className={cn('flex min-w-0 items-center gap-4', contentClassName)}>
+			<div className={cn('flex min-w-0 items-center', smallMedia ? 'gap-3' : 'gap-4', contentClassName)}>
 				{media || Icon ? (
-					<SettingsItemMedia>
+					<SettingsItemMedia small={smallMedia}>
 						{media ?? (Icon ? <Icon className="size-5" aria-hidden="true" /> : null)}
 					</SettingsItemMedia>
 				) : null}

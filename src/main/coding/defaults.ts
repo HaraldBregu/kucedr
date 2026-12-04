@@ -5,7 +5,7 @@ export function codingDefaults(runtime?: string): CodingSettings {
 	const harnesses = codingHarnesses();
 	const selected =
 		harnesses.find((item) => item.info.id === runtime) ??
-		harnesses.find((item) => item.model.default) ??
+		harnesses.find((item) => item.default) ??
 		harnesses[0];
 	if (!selected) throw new Error('No coding harness is installed.');
 	return {

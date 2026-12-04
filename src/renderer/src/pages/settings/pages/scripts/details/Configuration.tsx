@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { StorageProvider } from '@shared/storage_types';
 import { getErrorMessage } from '../../../../start/setupConstants';
-import { SettingsLoadingRows, SettingsNotice, SettingsSection } from '../../../components';
+import { SettingsLoadingRows, SettingsNotice, SettingsPanel, SettingsSection } from '../../../components';
 import Portability from '../../../components/Portability';
 import StorageForm from './StorageForm';
 
@@ -49,7 +49,11 @@ export default function Configuration(): React.JSX.Element {
 			)}
 			{vaultEnabled && provider !== undefined && !provider?.hasPassphrase && <Portability />}
 			{provider === undefined ? (
-				error ? null : <SettingsLoadingRows />
+				error ? null : (
+					<SettingsPanel>
+						<SettingsLoadingRows />
+					</SettingsPanel>
+				)
 			) : (
 				<StorageForm
 					key={provider?.id ?? 'new'}

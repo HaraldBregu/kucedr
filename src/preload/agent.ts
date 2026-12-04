@@ -147,8 +147,8 @@ export const agent: AgentApi = {
 	},
 	getContextWindow: () => typedInvokeUnwrap(AgentChannels.getContextWindow),
 	listModes: () => typedInvokeUnwrap(AgentChannels.listModes),
-	getPromptInputCapabilities: (): Promise<AgentPromptInputCapabilities | null> => {
-		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities);
+	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }): Promise<AgentPromptInputCapabilities | null> => {
+		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},
 	listSessions: (includeAll = false): Promise<AgentSessionSummary[]> => {
 		return typedInvokeUnwrap(AgentChannels.listSessions, includeAll);
@@ -163,6 +163,7 @@ export const agent: AgentApi = {
 	},
 	onOpenSession: (listener) => typedOn(AgentChannels.openSession, listener),
 	onSessionsChanged: (listener) => typedOn(AgentChannels.sessionsChanged, listener),
+	onRunStarted: (listener) => typedOn(AgentChannels.runStarted, listener),
 	openSessionsFolder: (): Promise<void> => {
 		return typedInvokeUnwrap(AgentChannels.openSessionsFolder);
 	},
@@ -183,6 +184,12 @@ export const agent: AgentApi = {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
 		return typedInvokeUnwrap(AgentChannels.pinSession, normalizedSessionId, pinned);
+	},
+	getSessionModel: (sessionId: string) => {
+		return typedInvokeUnwrap(AgentChannels.getSessionModel, sessionId);
+	},
+	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }): Promise<void> => {
+		return typedInvokeUnwrap(AgentChannels.setSessionModel, sessionId, model);
 	},
 	moveSession: (sessionId: string, workspaceId: string): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);

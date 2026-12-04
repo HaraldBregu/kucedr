@@ -93,7 +93,6 @@ order; their audit fixes are in area 26.
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 20.10 | [Coding interface and module](CODING.md) | All | L |
 | 1.14 | [Protection levels for personal data](PRIVACY.md) | All | L |
 
 Built 2026-11-28: the command network allow-list (21.10) the tighter app content policy (21.7), task run history (16.2) and catch-up (16.4), form history (23.12), the clean terminal
@@ -164,7 +163,9 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 3.10 | [Chat export, import and sharing](EXPERIENCE.md) | Import from other assistants, a share link (export as Markdown, HTML or PDF built 2026-11-30) | S–M |
 | 3.19 | [Library page UI](EXPERIENCE.md) | All | M |
+| 3.36 | [Activity page](EXPERIENCE.md) | Scheduled task runs on the page | S |
 | 3.30 | [Chat sources card](EXPERIENCE.md) | The check in the running app with a real Tor: the agent opens a page in a Tor tab, a click on it in the Sources card opens a Tor tab, and "Load previews" sends no direct request to it; the same for a page that tab opened as a popup. The code was built 2026-12-03, not run in the app: a source opens on the route of the tab the agent saw it in, popups and tabs the user opened included (the browser tool's `focus`, `snapshot`, `console` and `act` results now name the tab's route), and a link seen in a Tor or proxy tab gets no preview | S |
+| 3.37 | [One model per chat](EXPERIENCE.md) | The check in the built app (built 2026-12-04, not run in the app) | S |
 | 4.5 | [Accessibility checks](ACCESSIBILITY.md) | All; needs two development dependencies added (nothing blocks it) | S |
 | 6.1 | [Signed and notarised builds](DISTRIBUTION.md) | All; needs paid certificates | L |
 | 6.2 | [Website and user docs](DISTRIBUTION.md) | All | L |
@@ -248,14 +249,9 @@ pane width remembered (3.32).
 | --- | --- | --- | --- |
 | 19.3 | [Approvals by voice](VOICE.md) | Ask-first defaults for side-effect tools in voice, spoken yes or no (on-screen cards work) | M |
 | 19.4 | [Hand off to chat](VOICE.md) | Voice to chat (chat to voice works) | M |
-| 20.1 | [Coding page shipped](CODING.md) | All | L |
 | 20.2 | [Same permission rules](CODING.md) | All | M |
-| 20.3 | [Terminal inside coding](CODING.md) | All | M |
-| 20.4 | [Version control view](CODING.md) | All | M |
-| 20.5 | [More coding harnesses](CODING.md) | All | L |
-| 20.6 | [Coding agent as a chat tool](CODING.md) | All | M |
-| 20.7 | [Live coding-agent progress](CODING.md) | All | M |
-| 20.8 | [Coding-agent approvals in the chat](CODING.md) | All | M |
+| 20.5 | [More coding harnesses](CODING.md) | A run with each real agent | S |
+| 20.8 | [Ask or Auto](CODING.md) | The approval card in the chat; Auto, after 20.2 | M |
 | 20.9 | [Steer a running coding agent](CODING.md) | All | M |
 | 21.1 | [Voice runs actions without asking](SECURITY.md) | With 19.3 | M |
 | 21.3 | [Restore can plant code](SECURITY.md) | Cloud version sync, coder harness homes | M |

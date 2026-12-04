@@ -1,42 +1,43 @@
-# 20. Coding page
+# 20. Coding agents
 
-Part of the [Roadmap](README.md). Status: proposal. Plan: [Coding Chat](../CODING_CHAT.md), the page
-shipped as a second chat kind next to the agent chat.
+Part of the [Roadmap](README.md). Status: proposal; 20.1, 20.6, 20.7, 20.11 built and 20.5, 20.8 in part on 2026-12-04. Plan: [Coding agent tools](../CODING_TOOLS.md).
+Decided 2026-12-04: no coding page. The main agent starts, checks, steers and stops coding agents
+through one tool, in the background by default; sessions are tracked on the Activity page
+([3.36](EXPERIENCE.md)) and the user never chats with them. This replaces the
+[Coding Chat](../CODING_CHAT.md) plan.
 
 ## What exists today
 
-- A coding screen of about 1,100 lines (`src/renderer/src/pages/code`) and a coding-agent harness
-  (`src/main/coding/harness`) with sealed credentials.
-- It is not reachable: the `code/*` route redirects away (`src/renderer/src/router.tsx`) and its
-  Settings entry is marked "coming soon" (`src/renderer/src/pages/settings/navigation.ts`).
+- A coding-agent harness (`src/main/coding/harness`) with sealed credentials, and a `Coder` service
+  with a session store and journal (`src/main/coding`). Codex is the only harness.
+- A coding screen of about 1,100 lines (`src/renderer/src/pages/code`), unreachable: the `code/*`
+  route redirects away (`src/renderer/src/router.tsx`) and its Settings entry is marked "coming soon"
+  (`src/renderer/src/pages/settings/navigation.ts`).
 - The coding agent does not follow the app's permission rules
   ([PERMISSIONS_AGENTS.md](../PERMISSIONS_AGENTS.md), left as a decision) _(from docs)_.
-- Its command output is shown as plain text and runs through its own path, separate from the
-  terminal ([Terminal](TERMINAL.md)).
+- The main agent has no way to call a coding agent.
 
 ## Features
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 20.1 | Coding page shipped | Open a project folder, ask for a change, review the changes file by file, accept or reject | The existing screen and harness | L |
-| 20.2 | Same permission rules | The coding agent asks before the same actions the main agent asks about | The permission system | M |
-| 20.3 | Terminal inside coding | Commands run in the app's terminal, visible and stoppable | [Terminal](TERMINAL.md), 14.2 and 14.6 | M |
-| 20.4 | Version control view | See changed files and differences, commit from the page | Nothing today | M |
-| 20.5 | More coding harnesses | Pick a harness other than Codex for a coding chat or for the chat agent's coding tool: Claude, OpenCode, Cursor, Antigravity, Grok Build, Devin CLI, Pi, Oh My Pi or Factory Droid, each installed and signed in by the user | A second protocol adapter (`acp`), possibly a third for Factory Droid, [plan](../CODING_CHAT.md), [harness notes](../CODING_TOOLS.md#harness-notes) | L |
-| 20.6 | Coding agent as a chat tool | Ask the main chat for a code change or fix, and it hands the work to a coding agent (Codex first), then reports what changed and how to continue | The existing harness, the app sandbox, [plan](../CODING_TOOLS.md) | M |
-| 20.7 | Live coding-agent progress | Watch the coding agent's messages, commands and file changes in the chat while it works, with no 9-minute limit | 20.6, a tool progress event | M |
-| 20.8 | Coding-agent approvals in the chat | When the coding agent needs permission, the chat asks with the usual approval card instead of declining | 20.6, 20.7 | M |
-| 20.9 | Steer a running coding agent | Send a correction while the coding agent works, without stopping it. Only for harnesses that support it (Claude, Codex, Pi); the others offer Stop and a new call | 20.7, each harness's own protocol, since ACP has no steer message | M |
-| 20.10 | Coding interface and module | The coding screen finished and reachable, and the coding module behind it completed, so 20.1 can ship. Added 2026-11-27; scope to be set in the detailed plan | The existing screen (`src/renderer/src/pages/code`) and harness (`src/main/coding/harness`); 20.2 first | L |
+| 20.1 | Coding page removed | Re-scoped 2026-12-04 (was "Coding page shipped"). The hidden page and its routes are deleted; Settings > Coding keeps the harness list Built 2026-12-04, not run in the app. | The `Coder` back end, kept | S |
+| 20.2 | Same permission rules | Every coding agent runs inside Kucedr's sandbox, like bash: protected files blocked, writes limited to its folder, process tree stopped on Stop | The app sandbox (`ExecSandbox`) | M |
+| 20.3 | Terminal inside coding | Dropped 2026-12-04: there is no coding page. Commands show in the session log on the Activity page | — | — |
+| 20.4 | Version control view | Dropped 2026-12-04: there is no coding page. Changed files are listed in the session result | — | — |
+| 20.5 | More coding harnesses | Pick a harness other than Codex: Claude, OpenCode, Cline, Cursor, Grok Build, Devin, Pi, Oh My Pi or Factory Droid, each installed and signed in by the user. Built 2026-12-04 for Claude Agent, OpenCode, Cline, Pi (`pi-acp`), Cursor, Grok Build, Devin, Factory Droid and Oh My Pi over the official ACP SDK; Antigravity left out for its terms, checked with a fake agent, not run with a real one. | A second protocol adapter (`acp`), possibly a third for Factory Droid, [harness notes](../CODING_TOOLS.md#harness-notes) | L |
+| 20.6 | Coding agent as a chat tool | Ask the main chat for a code change or fix; the agent starts a coding session in the background and keeps talking, or waits for a short job. One `coding` tool: harnesses, start, status, send, stop, sessions Built 2026-12-04 with Codex, checked with a fake harness, not run in the app. | The existing harness, 20.2, [plan](../CODING_TOOLS.md#the-tool) | M |
+| 20.7 | Live coding-agent progress | Each session's messages, commands and file changes, live on the Activity page and in `status` Built 2026-12-04 on the Activity page (last event, log), not run in the app. | 20.6, [3.36](EXPERIENCE.md) | S |
+| 20.8 | Ask or Auto | Per harness in Settings > Coding. Ask: a permission request waits for the user on the Activity page, in the chat and as a notification. Auto: no questions, still inside the sandbox. The model cannot change the mode Ask built 2026-12-04 (Activity page and notification; no chat card yet); Auto waits for 20.2. | 20.2, 20.6, the approval card | M |
+| 20.9 | Steer a running coding agent | The agent sends a correction to a running session without stopping it. Only for harnesses that support it (Claude, Codex, Pi); the others need Stop and a new turn | 20.6, each harness's own protocol, since ACP has no steer message | M |
+| 20.10 | Coding interface and module | Dropped 2026-12-04: there is no coding page. The module behind it is finished by 20.6 | — | — |
+| 20.11 | Wake on session end | When a session ends or asks a question, its result appears in the owning chat and the agent tells the user what changed, even if the user moved on Built 2026-12-04: an internal message starts a run in the owning chat, which an open chat shows live. Not run in the app. | 20.6, a run started by an event | M |
 
 ## Open decisions
 
-- **Ship or remove.** Recommended: decide before more work lands. Half-built and unreachable, the
-  page costs maintenance and delivers nothing. If it ships, 20.2 comes first.
-- **One coding agent or several.** The harness supports one today; more is a later choice.
 - **Account sign-ins.** Some harnesses are typically used with a consumer account (Claude,
   Antigravity). Recommended: offer only the sign-ins each vendor allows for third-party apps (API
   key for Claude), and confirm Antigravity's terms before shipping its manifest.
-- **The chat tool and the page.** 20.6 uses the harness without the coding page, so it is useful
-  whether the page ships or is removed. It runs every harness in the app sandbox, which covers 20.2
-  for that path.
+- **Scheduled tasks.** Recommended: no coding tool in tasks for now; nobody is there to answer
+  permission requests.
+- The plan lists the rest, each with a recommendation ([Open decisions](../CODING_TOOLS.md#open-decisions)).

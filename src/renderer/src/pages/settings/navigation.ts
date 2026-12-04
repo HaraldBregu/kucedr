@@ -398,11 +398,10 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: Folders,
 	},
 	{
-		path: '/settings/code',
-		labelKey: 'navigationBar.code',
-		descriptionKey: 'settings.code.description',
+		path: '/settings/coding',
+		labelKey: 'settings.coding.title',
+		descriptionKey: 'settings.coding.description',
 		icon: Code2,
-		comingSoon: true,
 	},
 	{
 		path: '/settings/editor',

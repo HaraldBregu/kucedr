@@ -17,7 +17,7 @@ export function ReaderOption({ name, value, onChange }: ReaderOptionProps): Reac
 	if (name === 'size') {
 		return (
 			<div className="flex items-center gap-2">
-				<input type="range" min={16} max={22} step={1} value={value.size} aria-label={t('settings.editor.textSize')} aria-valuetext={`${value.size}px`} className="w-40 accent-primary" onChange={(event) => onChange({ ...value, size: Number(event.target.value) })} />
+				<input type="range" min={12} max={22} step={1} value={value.size} aria-label={t('settings.editor.textSize')} aria-valuetext={`${value.size}px`} className="w-40 accent-primary" onChange={(event) => onChange({ ...value, size: Number(event.target.value) })} />
 				<span className="w-9 text-right text-xs tabular-nums text-muted-foreground">{value.size}px</span>
 			</div>
 		);

@@ -40,6 +40,7 @@ export function Performance({ replies }: { readonly replies: readonly AgentMessa
 								<TooltipTrigger render={<div role="listitem" aria-label={label} className="min-h-0.5 max-w-3 flex-1 rounded-sm bg-primary/60 hover:bg-primary" style={{ height: `${(speeds[index] / fastest) * 100}%` }} />} />
 								<TooltipContent side="left">
 									{label}
+									{reply.model ? <span className="block">{reply.model}</span> : null}
 									{speeds[index] ? <span className="block">{t('chat.performance.rate', { rate: Math.round(speeds[index]) })}</span> : null}
 									{reply.outputTokens ? <span className="block">{t('chat.performance.tokens', { count: reply.outputTokens })}</span> : null}
 								</TooltipContent>

@@ -1,5 +1,5 @@
-import { BrowserWindow, dialog, shell } from 'electron';
-import { CodingChannels } from '../../shared/ipc_channels_definitions';
+import { BrowserWindow, Notification, dialog, shell } from 'electron';
+import { CodingChannels, WindowChannels } from '../../shared/ipc_channels_definitions';
 import {
 	isCodingProjectInstructionsUpdate,
 	isCodingProjectCreate,
@@ -10,6 +10,9 @@ import {
 } from '../../shared/coding_types';
 import { isCoderLayout } from '../../shared/coder_layout';
 import type { Coding } from '../coding';
+import type { CodingSessions } from '../coding/background';
+import { getLanguage, getNotificationsEnabled } from '../settings_store';
+import { loadTranslations } from '../i18n';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import { isBundledApp } from '../apps/app_bundled';
@@ -22,6 +25,7 @@ const CODING_APP_ID = 'coder';
 
 interface CodingIpcDependencies {
 	readonly coding: Coding;
+	readonly sessions: CodingSessions;
 	readonly appRegistry: AppRegistry;
 	readonly windows: WindowContextManager;
 }
@@ -29,7 +33,7 @@ interface CodingIpcDependencies {
 export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 	readonly name = 'coder';
 
-	register({ coding, appRegistry, windows }: CodingIpcDependencies, _eventBus: EventBus): void {
+	register({ coding, sessions, appRegistry, windows }: CodingIpcDependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, appRegistry);
 		const assertCodingCaller = (event: Electron.IpcMainInvokeEvent): void => {
 			if (appRegistry.has(event.sender)) {
@@ -304,5 +308,42 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.disconnect(runtime);
 		});
+		registerQueryWithEvent(CodingChannels.activity, (event) => {
+			trusted.assert(event);
+			return sessions.activity();
+		});
+		registerCommandWithEvent(CodingChannels.activityRespond, (event, requestId, approved) => {
+			trusted.assert(event);
+			return sessions.respond(String(requestId), approved === true);
+		});
+		registerCommandWithEvent(CodingChannels.activityStop, (event, sessionId) => {
+			trusted.assert(event);
+			return sessions.stopSession(String(sessionId));
+		});
+		registerQueryWithEvent(CodingChannels.activityLog, (event, sessionId) => {
+			trusted.assert(event);
+			return sessions.log(String(sessionId));
+		});
+		sessions.onChange = () => eventBus.broadcastToWindows(CodingChannels.activityChanged, null);
+		sessions.onApproval = (approval) => {
+			if (!getNotificationsEnabled() || !Notification.isSupported()) return;
+			if (BrowserWindow.getFocusedWindow()) return;
+			const notification = new Notification({
+				title: approval.harness || 'Coding agent',
+				body: `${
+					(loadTranslations(getLanguage(), 'main') as unknown as {
+						notifications: { run: Record<string, string> };
+					}).notifications.run.approval
+				}: ${approval.summary}`,
+			});
+			notification.on('click', () => {
+				const window = BrowserWindow.getAllWindows().find((item) => !item.isDestroyed());
+				if (!window) return;
+				window.show();
+				window.focus();
+				window.webContents.send(WindowChannels.openRoute, 'activity');
+			});
+			notification.show();
+		};
 	}
 }

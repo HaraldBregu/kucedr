@@ -518,7 +518,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getPromptInputCapabilities,
 			wrapAgentHandler(
 				mainAccess,
-				() => agent.getPromptInputCapabilities(),
+				(model: unknown) => {
+					const route = model as { providerId?: unknown; modelId?: unknown } | undefined;
+					return agent.getPromptInputCapabilities(
+						typeof route?.providerId === 'string' && typeof route.modelId === 'string'
+							? { providerId: route.providerId, modelId: route.modelId }
+							: undefined
+					);
+				},
 				AgentChannels.getPromptInputCapabilities
 			)
 		);
@@ -664,6 +671,37 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, pinned: unknown): Promise<void> =>
 					agent.pinSession(requireUuidSessionId(sessionId), pinned === true),
 				AgentChannels.pinSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getSessionModel,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown) => agent.getSessionModel(requireUuidSessionId(sessionId)),
+				AgentChannels.getSessionModel
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.setSessionModel,
+			wrapAgentHandler(
+				mainAccess,
+				(sessionId: unknown, model: unknown): void => {
+					const route = model as { providerId?: unknown; modelId?: unknown } | null;
+					if (
+						typeof route?.providerId !== 'string' ||
+						!route.providerId.trim() ||
+						typeof route.modelId !== 'string' ||
+						!route.modelId.trim()
+					)
+						throw new Error('Invalid chat model.');
+					agent.setSessionModel(requireUuidSessionId(sessionId), {
+						providerId: route.providerId.trim(),
+						modelId: route.modelId.trim(),
+					});
+				},
+				AgentChannels.setSessionModel
 			)
 		);
 

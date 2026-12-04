@@ -17,6 +17,8 @@ import { attachmentPath } from '../attachments/path';
 import { leadingModes } from './leading';
 import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
+import { readPick } from '../pick/read';
+import { savePick } from '../pick/save';
 import { providerModels, providers } from '@/lib/providers';
 import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
@@ -206,11 +208,16 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
 				if (requestIdRef.current !== requestId) return false;
-				const [selectedProvider, selectedModel] = await Promise.all([
+				const [defaultProvider, defaultModel] = await Promise.all([
 					agent.getProvider?.(),
 					agent.getModelId?.(),
 				]);
 				if (requestIdRef.current !== requestId) return false;
+				const pick = sessionId === DEFAULT_CHAT_SESSION_ID ? readPick(sessionId) : undefined;
+				const chosen = pick ?? (await agent.getSessionModel(sessionId).catch(() => undefined));
+				if (requestIdRef.current !== requestId) return false;
+				const selectedProvider = chosen ? { id: chosen.providerId } : defaultProvider;
+				const selectedModel = chosen ? chosen.modelId : defaultModel;
 				const savedEffort = readEffort(selectedProvider?.id ?? '', selectedModel ?? '');
 				const llmModel = providerModels(selectedProvider?.id ?? '', 'llm').find((model) => model.id === selectedModel);
 				const strict = resolveModelMetadata(
@@ -228,6 +235,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					sessionId,
 					workspaceId,
 					modeIds: runModeIds,
+					...(pick ? { providerId: pick.providerId, model: pick.modelId } : {}),
 					...(sendOptions.replyTo ? { replyTo: sendOptions.replyTo } : {}),
 					...(sendOptions.replaceMessageId && !sendOptions.resend
 						? { reuseLastUserMessage: true }
@@ -251,6 +259,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						resolvedSessionId = event.sessionId;
 						if (event.sessionId !== sessionId) {
 							resolvedSessionRef.current = { requestId, sessionId: event.sessionId };
+							if (pick) savePick(sessionId);
 							if (currentSessionIdRef.current === sessionId) persistChatSessionId(event.sessionId);
 						}
 					}
@@ -514,7 +523,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (!active) return;
 				activeRunIdRef.current = active.runId;
 				setIsLoading(true);
-				if (active.status === 'queued') {
+				if (active.status === 'queued' && active.message) {
 					dispatchChat({
 						type: 'submit_user_message',
 						userMessageId: messageId('user'),
@@ -556,6 +565,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [dispatchChat, sessionId, updateFollowUps, historyAttempt]);
 
 	const retryHistory = useCallback(() => setHistoryAttempt((attempt) => attempt + 1), []);
+	useEffect(
+		() =>
+			getAgentApi()?.onRunStarted((run) => {
+				if (run.sessionId === sessionId && !requestActiveRef.current) retryHistory();
+			}),
+		[retryHistory, sessionId]
+	);
 
 	useEffect(() => {
 		const refresh = (event: Event): void => {

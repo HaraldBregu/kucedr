@@ -1,48 +1,5 @@
 {
 	"appTitle": "Kucedr",
-	"codeEmpty": {
-		"image": "Illustrazione di una cartella di lavoro e file di codice",
-		"description": "Crea uno spazio di lavoro o seleziona un file dalla barra laterale."
-	},
-	"codeWorkspace": {
-		"emptyTitle": "Nessuno spazio di lavoro",
-		"emptyDescription": "Crea uno spazio di lavoro per organizzare file, istruzioni e sessioni.",
-		"title": "Nuovo spazio di lavoro",
-		"description": "Crea uno spazio di lavoro con file, sessioni e configurazione dedicati.",
-		"name": "Nome dello spazio di lavoro",
-		"shared": "Usa le impostazioni Coder condivise",
-		"sharedDescription": "Usa le impostazioni predefinite condivise per le nuove sessioni in questo spazio di lavoro.",
-		"configuration": "Configurazione dello spazio di lavoro",
-		"harness": "Harness",
-		"loadError": "Impossibile caricare le impostazioni dello spazio di lavoro.",
-		"retry": "Riprova",
-		"nameError": "Inserisci un nome tra 1 e 120 caratteri.",
-		"createError": "Impossibile creare lo spazio di lavoro.",
-		"creating": "Creazione…",
-		"create": "Crea spazio di lavoro"
-	},
-	"codeFiles": {
-		"newFile": "Nuovo file",
-		"files": "File",
-		"newMarkdown": "Markdown",
-		"instructions": "Istruzioni",
-		"fileName": "Nome del file",
-		"create": "Crea",
-		"invalidName": "Inserisci un nome di file Markdown senza cartelle.",
-		"createError": "Impossibile creare il file.",
-		"loadError": "Impossibile caricare i file.",
-		"empty": "Nessun file.",
-		"loading": "Caricamento…",
-		"saving": "Salvataggio…",
-		"unsaved": "Modifiche non salvate",
-		"saved": "Salvato",
-		"save": "Salva",
-		"saveError": "Impossibile salvare il file.",
-		"discardReload": "Scarta le modifiche e ricarica",
-		"reload": "Ricarica",
-		"deleteTitle": "Eliminare {{name}}?",
-		"deleteDescription": "Il file e le modifiche non salvate verranno eliminati definitivamente."
-	},
 	"start": {
 		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin", "restore": "Ripristino" },
 		"steps": {
@@ -53,48 +10,6 @@
 		},
 		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…",
 		"skip": "Salta"
-	},
-	"codeSettings": {
-		"title": "Impostazioni Coder",
-		"description": "Impostazioni predefinite per le nuove sessioni in tutti gli spazi di lavoro. Le sessioni esistenti mantengono le proprie impostazioni salvate.",
-		"harness": "Harness predefinito",
-		"harnessDescription": "L'agente di programmazione usato per le nuove sessioni. Invia al suo fornitore i tuoi prompt e i file che legge così come sono: chiavi, dati personali e i termini che nascondi non gli vengono nascosti.",
-		"provider": "Provider",
-		"thinking": "Livello di ragionamento",
-		"tools": "Accesso agli strumenti",
-		"readOnly": "Sola lettura",
-		"coding": "Lettura e modifica dei file",
-		"model": "Modello",
-		"modelPlaceholder": "Inserisci l’ID del modello",
-		"loading": "Caricamento impostazioni…",
-		"saving": "Salvataggio…",
-		"save": "Salva impostazioni predefinite",
-		"loadError": "Impossibile caricare le impostazioni Coder.",
-		"saveError": "Impossibile salvare le impostazioni Coder.",
-		"thinkingLevels": {
-			"off": "Disattivato",
-			"minimal": "Minimo",
-			"low": "Basso",
-			"medium": "Medio",
-			"high": "Alto",
-			"xhigh": "Molto alto",
-			"max": "Massimo"
-		}
-	},
-	"code": {
-		"resize": "Ridimensiona elenco file di codice",
-		"workspaces": "Spazi di lavoro",
-		"addWorkspace": "Nuovo spazio di lavoro",
-		"loading": "Caricamento degli spazi di lavoro…",
-		"empty": "Crea uno spazio di lavoro per iniziare.",
-		"loadError": "Impossibile caricare gli spazi di lavoro.",
-		"addError": "Impossibile creare lo spazio di lavoro.",
-		"actionError": "Impossibile aggiornare lo spazio di lavoro.",
-		"retry": "Riprova",
-		"workspaceOptions": "Opzioni per {{name}}",
-		"openFolder": "Apri cartella",
-		"removeWorkspace": "Rimuovi dall’elenco",
-		"unavailable": "Cartella non disponibile"
 	},
 	"command": {
 		"label": "Ricerca pagine",
@@ -1358,8 +1273,22 @@
 			"reset": "Ripristina",
 			"saveFailed": "Impossibile salvare i permessi."
 		},
-		"code": {
-			"description": "Sfoglia i progetti di codice e i loro file"
+		"coding": {
+			"title": "Coding",
+			"description": "Agenti di coding a cui l'assistente può affidare lavoro sul codice. Lavorano in background e li segui nella pagina Attività.",
+			"agents": "Agenti",
+			"agentsDescription": "Ogni agente accede con il proprio account. I prompt e i file che legge arrivano al suo fornitore così come sono.",
+			"none": "Nessun agente di coding installato",
+			"noneDescription": "Installa un plugin che fornisce un agente di coding, come OpenAI.",
+			"checking": "Verifica in corso…",
+			"signedIn": "Accesso effettuato",
+			"installed": "Installato. Accedi con il suo comando in un terminale.",
+			"signedOut": "Accesso non effettuato",
+			"connect": "Accedi",
+			"disconnect": "Esci",
+			"approvals": "Approvazioni",
+			"ask": "Chiedi prima di agire",
+			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta nella pagina Attività."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -1398,7 +1327,7 @@
 				"browsing": "Navigazione",
 				"browsingName": "I siti aperti, DuckDuckGo",
 				"browsingDescription": "Le schede del browser e il browser in background dell'assistente contattano i siti che aprono. Le parole digitate nella barra degli indirizzi vanno a DuckDuckGo, o al motore di ricerca importato da un altro browser.",
-				"coding": "Agente di programmazione",
+				"coding": "Agente di coding",
 				"codingDescription": "Con l'accesso tramite ChatGPT, il programma Codex avviato da Kucedr invia a OpenAI i tuoi prompt e il codice che legge.",
 				"drive": "Google Drive",
 				"driveDescription": "Le app dei plugin che usano Google Drive elencano, leggono e scrivono i tuoi file tramite Google.",
@@ -1456,14 +1385,14 @@
 			},
 			"encryption": {
 				"title": "Crittografa i dati su questo dispositivo",
-				"description": "Chat, sessioni di programmazione, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
+				"description": "Chat, sessioni di coding, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
 				"unavailable": "Il portachiavi di sistema non è disponibile su questo dispositivo, quindi non è possibile modificare la crittografia.",
 				"loadFailed": "Impossibile caricare la crittografia.",
 				"saveFailed": "Impossibile modificare la crittografia."
 			},
 			"personal": {
 				"title": "Nascosto al modello",
-				"description": "Chiavi e password vengono sempre sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di programmazione ricevono i tuoi prompt e file così come sono.",
+				"description": "Chiavi e password vengono sempre sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
 				"details": "Nascondi i dati personali",
 				"detailsDescription": "Nascondi anche email, numeri di telefono, IBAN, numeri di carta, codici fiscali e partite IVA.",
 				"add": "Nascondi un termine",
@@ -1954,56 +1883,6 @@
 			"libraryTitle": "Audio generati",
 			"libraryEmpty": "Nessun audio generato."
 		},
-		"coding": {
-			"title": "Coding",
-			"description": "Configura il runtime di coding agent Pi",
-			"harnessExplanation": "Pi e l'harness del coding agent. OpenAI Codex, OpenAI API e Anthropic sono backend di modello e autenticazione usati da Pi.",
-			"runtime": "Runtime",
-			"runtimeDescription": "Ciclo agente usato per le richieste di coding.",
-			"provider": "Provider",
-			"providerDescription": "Scegli l'accesso con abbonamento Codex, OpenAI API o Anthropic.",
-			"model": "Modello",
-			"modelDescription": "I modelli vengono caricati dal catalogo corrente di Pi.",
-			"selectModel": "Seleziona un modello",
-			"authentication": "Autenticazione",
-			"codexAuthDescription": "Collega un account ChatGPT Plus o Pro con il flusso dispositivo Codex.",
-			"apiKeyDescription": "Usa la chiave API salvata in modo sicuro in Coder.",
-			"connected": "Collegato",
-			"notConnected": "Non collegato",
-			"connect": "Collega",
-			"disconnect": "Disconnetti",
-			"cancel": "Annulla",
-			"manageApiKeys": "Gestisci chiavi API",
-			"thinking": "Ragionamento",
-			"thinkingDescription": "Pi adatta i livelli non supportati alle capacita del modello selezionato.",
-			"thinkingLevels": {
-				"off": "Disattivato",
-				"minimal": "Minimo",
-				"low": "Basso",
-				"medium": "Medio",
-				"high": "Alto",
-				"xhigh": "Molto alto",
-				"max": "Massimo"
-			},
-			"tools": "Accesso strumenti",
-			"toolsDescription": "Sola lettura espone lettura, grep, ricerca e lista. Coding espone anche shell, modifica e scrittura.",
-			"readOnlyTools": "Sola lettura",
-			"codingTools": "Coding completo",
-			"saving": "Salvataggio…",
-			"saved": "Salvato",
-			"deviceCode": "Usa questo codice dispositivo per autorizzare Codex:",
-			"deviceCodeHelp": "OpenAI può indicare che il codice proviene dal terminale; Kucedr mostra qui lo stesso codice. Copialo nella pagina di accesso.",
-			"copyCode": "Copia codice",
-			"waitingForAuthorization": "In attesa dell'autorizzazione…",
-			"completeLogin": "Completa l'accesso nel browser.",
-			"openLogin": "Apri accesso",
-			"toolWarning": "Pi non fornisce una sandbox. Gli strumenti di coding completo usano i permessi file e shell del tuo account desktop e non applicano le regole di autorizzazione dell'Agent di Kucedr.",
-			"apiKeyMissing": "Salva una chiave API per {{provider}} in Coder prima di avviare una sessione.",
-			"loadError": "Impossibile caricare le impostazioni Coding.",
-			"saveError": "Impossibile salvare le impostazioni Coding.",
-			"connectError": "Impossibile collegare Codex.",
-			"disconnectError": "Impossibile disconnettere Codex."
-		},
 		"runBudget": {
 			"title": "Limiti di esecuzione",
 			"description": "I limiti si applicano alle chiamate al modello in ogni nuova esecuzione in chat, comprese quelle di compattazione e dei sottoagenti. L'esecuzione si mette in pausa prima della successiva chiamata principale. Gli aggiornamenti della memoria avvengono dopo la risposta e non sono limitati. Lascia vuoto un campo per disattivare il relativo limite.",
@@ -2126,18 +2005,6 @@
 					"ask": "Chiedi",
 					"allow": "Consenti sempre",
 					"deny": "Nega"
-				},
-				"groups": {
-					"coordination": "Coordinamento agenti",
-					"core": "Core",
-					"web": "Web",
-					"media": "Media",
-					"recording": "Registrazione",
-					"knowledge": "Conoscenza",
-					"tasks": "Attivita",
-					"apps": "App",
-					"skills": "Competenze",
-					"system": "Sistema"
 				}
 			},
 			"musicCreatorDescription": "Modelli generazione audio",
@@ -2155,6 +2022,7 @@
 			"model": "Modello",
 			"modelDescription": "Modello usato da questo servizio per le risposte testuali.",
 			"modelPlaceholder": "Seleziona modello",
+			"noToolsFound": "Nessuno strumento corrisponde alla ricerca.",
 			"searchModels": "Cerca modelli",
 			"noMatchingModels": "Nessun modello corrispondente.",
 			"localProvider": "Provider locale",
@@ -3144,7 +3012,6 @@
 		},
 		"chat": "Chat",
 		"home": "Home",
-		"code": "Codice",
 		"workspace": "Workspace",
 		"newChat": "Nuova Chat",
 		"openLocation": "Apri posizione",
@@ -3741,5 +3608,27 @@
 		"defaultModelDescription": "Questo spazio di lavoro segue il modello di chat scelto in Personale. Disattiva per scegliere un altro modello qui.",
 		"waiting_one": "{{count}} in attesa di te",
 		"waiting_other": "{{count}} in attesa di te"
+	},
+	"activity": {
+		"title": "Attività",
+		"description": "Lavoro in corso in background: agenti di coding e le richieste che aspettano.",
+		"needsYou": "Serve il tuo intervento",
+		"running": "In corso",
+		"recent": "Recenti",
+		"nothingRunning": "Niente in corso",
+		"allow": "Consenti",
+		"deny": "Rifiuta",
+		"stop": "Ferma",
+		"openChat": "Apri chat",
+		"log": "Registro",
+		"instruction": "Istruzione",
+		"agent": "Agente di coding",
+		"status": {
+			"running": "In corso",
+			"waiting": "Aspetta te",
+			"idle": "Completato",
+			"cancelled": "Fermato",
+			"failed": "Non riuscito"
+		}
 	}
 }

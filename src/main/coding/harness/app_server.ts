@@ -19,6 +19,7 @@ type Item = {
 	error?: unknown;
 	command?: string;
 	exitCode?: number;
+	changes?: { path: string }[];
 };
 type Model = {
 	model: string;
@@ -162,6 +163,9 @@ export class AppServerHarness implements CodingHarness {
 							toolName: item.tool ?? item.type,
 							isError:
 								Boolean(item.error) || item.status === 'failed' || item.status === 'declined',
+							...(item.type === 'fileChange' && item.status === 'completed'
+								? { paths: (item.changes ?? []).map((change) => change.path) }
+								: {}),
 						});
 				}
 			} else if (method === 'turn/completed') {
@@ -336,12 +340,14 @@ export class AppServerHarness implements CodingHarness {
 	}
 
 	private async open(ephemeralCredentials = false): Promise<AppServerRpc> {
+		const harness = this.options.harness;
+		if (!harness) throw new Error(`${this.name} has no launch settings.`);
 		await mkdir(this.directory, { recursive: true });
 		const rpc = new AppServerRpc(
-			harnessExecutable(this.options.harness, this.name),
+			harnessExecutable(harness, this.name),
 			this.directory,
 			ephemeralCredentials,
-			this.options.harness,
+			harness,
 			this.name
 		);
 		this.connections.add(rpc);

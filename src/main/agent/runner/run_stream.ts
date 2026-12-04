@@ -1,6 +1,6 @@
 import { promptMemory } from '../../memory/prompt';
 import type { MemoryService } from '../../../shared/memory_types';
-import { getResolvedProvider } from '../../settings_store';
+import { getAnonymousMode, getResolvedProvider } from '../../settings_store';
 import { getModelOptions, getRunBudget, getToolConfiguration } from '../agent_store';
 import { getAgentProfileModel } from '../agent_profiles';
 import {
@@ -78,6 +78,8 @@ import { updateSoulTool } from '../tools/soul/update';
 import { updateUserTool } from '../tools/user/update';
 import { rememberTool } from '../tools/memory/remember';
 import { forgetTool } from '../tools/memory/forget';
+import { codingTool } from '../tools/coding/coding';
+import type { CodingSessions } from '../../coding/background';
 import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
@@ -86,14 +88,11 @@ import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { requestTools } from './run_request_tools';
 import { metadata } from '../../models/adapters/llm/metadata';
-import { existsSync } from 'node:fs';
-import { getAnonymousMode } from '../../settings_store';
-import { isAnonymous } from '../session/session_is_anonymous';
-import { infoFile } from '../session/session_info_file';
 
 export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
+	coding?: CodingSessions;
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
@@ -216,11 +215,7 @@ async function* loop(
 	const restricted = extension?.restricted === true;
 	const ask = input.type !== 'background' && extension?.ask !== false;
 	let mcpServerHint: string | undefined;
-	const anonymous =
-		session.category === 'main' &&
-		(existsSync(infoFile(session.sessionsPath, session.id))
-			? isAnonymous(session.sessionsPath, session.id)
-			: getAnonymousMode());
+	const anonymous = session.category === 'main' && getAnonymousMode();
 	const bootstrap =
 		!anonymous &&
 		!options.tools &&
@@ -302,6 +297,8 @@ async function* loop(
 		);
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(rememberTool(options.memory, session.id), forgetTool(options.memory));
+		if (session.category === 'main' && options.coding?.available())
+			tools.push(codingTool(options.coding));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const extended = !options.tools && !bootstrap;

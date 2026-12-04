@@ -25,6 +25,7 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 				...(message.createdAtMs !== undefined ? { createdAtMs: message.createdAtMs } : {}),
 				contentBlocks: toHistoryContentBlocks(message),
 				...(message.usage ? { usage: message.usage } : {}),
+				...(message.model ? { model: message.model } : {}),
 				...(message.modeIds ? { modeIds: message.modeIds } : {}),
 				...(message.skillIds ? { skillIds: message.skillIds } : {}),
 				...(message.rating ? { rating: message.rating } : {}),
