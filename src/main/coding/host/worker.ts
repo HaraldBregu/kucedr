@@ -42,7 +42,7 @@ const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => 
 		return agent.login(message.home, message.apiKey, io);
 	}
 	if (message.method === 'logout') return agent.logout?.(message.home);
-	if (message.sessionId) return agent.deleteSession?.(message.home, message.sessionId);
+	return message.sessionId && agent.deleteSession?.(message.home, message.sessionId);
 };
 
 controller.signal.addEventListener('abort', () => {
