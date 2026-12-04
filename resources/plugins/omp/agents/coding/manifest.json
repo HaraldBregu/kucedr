@@ -1,9 +1,9 @@
 {
 	"title": "Oh My Pi",
-	"description": "Oh My Pi over ACP. Install it from https://omp.sh",
+	"description": "Oh My Pi over ACP. Kucedr downloads the omp release once and checks it, unless omp is already installed.",
 	"author": "Harald Bregu",
 	"metadata": {
-		"version": "1.0.0",
+		"version": "1.1.0",
 		"entry": "dist/index.mjs"
 	}
 }
