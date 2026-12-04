@@ -63,6 +63,7 @@ export class Coder {
 	private readonly interactions = new Map<string, PendingInteraction>();
 	private readonly auth = new Map<number, AbortController>();
 	private readonly answers = new Map<number, (answer: string) => void>();
+	private readonly signedIn = new Set<string>();
 	private readonly instructions = new CodingInstructions();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
@@ -99,8 +100,24 @@ export class Coder {
 		if (typeof key !== 'string') throw new Error('Invalid Coder API key.');
 		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, key);
 	}
-	listModels(runtime?: CoderHarness) {
-		return this.requireHarness(this.getSettings(runtime).runtime).listModels();
+	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents.
+	async listModels(runtime?: CoderHarness) {
+		const selected = this.getSettings(runtime).runtime;
+		try {
+			const catalog = await this.requireHarness(selected).listModels();
+			if (catalog.providers.some((provider) => provider.configured)) this.signedIn.add(selected);
+			else this.signedIn.delete(selected);
+			return catalog;
+		} catch (error) {
+			this.signedIn.delete(selected);
+			throw error;
+		}
+	}
+	signedInHarnesses() {
+		return this.listHarnesses().filter((harness) => this.signedIn.has(harness.id));
+	}
+	async checkSignIns(): Promise<void> {
+		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
 	}
 	listProjects() {
 		return this.dependencies.projects.list();

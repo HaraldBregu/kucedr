@@ -67,6 +67,7 @@ export function bootstrapServices(): BootstrapResult {
 		environment: () => environment.get(process.env.SHELL || '/bin/zsh'),
 	});
 	const codingSessions = new CodingSessions(codingService);
+	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
 	codingSessions.onSettled = (sessionId, workspaceId, report) => {
 		const run = withinWorkspace(workspaceId, () =>

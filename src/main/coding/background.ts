@@ -75,7 +75,7 @@ export class CodingSessions {
 	constructor(private readonly coder: Coder) {}
 
 	agents() {
-		return this.coder.listHarnesses().map((harness) => ({
+		return this.coder.signedInHarnesses().map((harness) => ({
 			name: harness.id,
 			type: harness.type,
 			title: harness.name,
@@ -85,7 +85,7 @@ export class CodingSessions {
 	}
 
 	available(): boolean {
-		return this.coder.listHarnesses().length > 0;
+		return this.coder.signedInHarnesses().length > 0;
 	}
 
 	async start(chatId: string, request: CodingStart): Promise<CodingSessionSummary> {
@@ -94,14 +94,17 @@ export class CodingSessions {
 			(entry) => this.active(entry) && entry.folder === folder
 		);
 		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
+		const signedIn = this.coder.signedInHarnesses();
 		const agent = request.name
-			? this.coder
-					.listHarnesses()
-					.find((harness) => harness.id === request.name && (!request.type || harness.type === request.type))
-			: undefined;
-		if (request.name && !agent)
-			throw new Error(`No agent named ${request.name}${request.type ? ` of type ${request.type}` : ''}. List them with action agents.`);
-		const settings = this.coder.getSettings(agent?.id);
+			? signedIn.find((harness) => harness.id === request.name && (!request.type || harness.type === request.type))
+			: (signedIn.find((harness) => harness.id === this.coder.getSettings().runtime) ?? signedIn[0]);
+		if (!agent)
+			throw new Error(
+				request.name
+					? `No signed-in agent named ${request.name}${request.type ? ` of type ${request.type}` : ''}. List them with action agents.`
+					: 'No agent is signed in. Sign in to one in Settings > Coding.'
+			);
+		const settings = this.coder.getSettings(agent.id);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
