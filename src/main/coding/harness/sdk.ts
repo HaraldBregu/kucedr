@@ -151,6 +151,7 @@ export class SdkHarness implements CodingHarness {
 							message: question?.question ?? reply.request.toolName,
 							...(question?.options ? { options: question.options } : {}),
 							...(question?.secret ? { secret: true } : {}),
+							...(question?.provider ? { provider: question.provider } : {}),
 						})
 							.then(
 								(answer) => ({ approved: true, answers: question ? { [question.id]: answer } : {} }),

@@ -30,7 +30,7 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 		toolName: 'login',
 		input: question,
 		kind: 'input',
-		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true }) }],
+		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'openai' }) }],
 	});
 	const answer = response.answers?.answer;
 	if (!response.approved || !answer) throw new Error('Codex login cancelled.');

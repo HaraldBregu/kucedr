@@ -12,7 +12,8 @@ import { isCoderLayout } from '../shared/coder_layout';
 import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
 
 export const coding: CodingApi = {
-	setApiKey: (key, runtime) => typedInvokeUnwrap(CodingChannels.setApiKey, key, runtime),
+	setApiKey: (key, runtime, provider) => typedInvokeUnwrap(CodingChannels.setApiKey, key, runtime, provider),
+	savedKeys: () => typedInvokeUnwrap(CodingChannels.savedKeys),
 	listHarnesses: () => typedInvokeUnwrap(CodingChannels.listHarnesses),
 	pickDirectory: () => typedInvokeUnwrap(CodingChannels.pickDirectory),
 	respond: (runId, requestId, response) =>
@@ -205,7 +206,7 @@ export const coding: CodingApi = {
 		return typedInvokeUnwrap(CodingChannels.connect, runtime).finally(unsubscribe);
 	},
 	cancelLogin: () => typedInvokeUnwrap(CodingChannels.cancelLogin),
-	answerLogin: (answer) => typedInvokeUnwrap(CodingChannels.answerLogin, answer),
+	answerLogin: (answer, provider) => typedInvokeUnwrap(CodingChannels.answerLogin, answer, provider),
 	disconnect: (runtime, account) => typedInvokeUnwrap(CodingChannels.disconnect, runtime, account),
 	activity: () => typedInvokeUnwrap(CodingChannels.activity),
 	onActivityChanged: (listener) => typedOn(CodingChannels.activityChanged, () => listener()),

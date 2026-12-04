@@ -130,17 +130,17 @@ export function CodingAccount({
 						<CodingApiKey
 							harness={signingIn ? harness : null}
 							onCancel={() => setSigningIn(false)}
-							onSave={(_, key) => {
+							onSave={(_, key, provider) => {
 								setSigningIn(false);
-								act(() => window.coder.setApiKey(key, harness.id));
+								act(() => window.coder.setApiKey(key, harness.id, provider));
 							}}
 						/>
 						<CodingPrompt
 							name={harness.name}
 							step={step}
-							onAnswer={(answer) => {
+							onAnswer={(answer, provider) => {
 								setStep(null);
-								void window.coder.answerLogin(answer);
+								void window.coder.answerLogin(answer, provider);
 							}}
 							onCancel={() => {
 								setStep(null);

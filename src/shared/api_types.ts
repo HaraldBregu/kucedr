@@ -301,7 +301,8 @@ export interface AgentApi {
 export type CoderApi = CodingApi;
 
 export interface CodingApi {
-	setApiKey: (key: string, runtime?: CoderHarness) => Promise<void>;
+	setApiKey: (key: string, runtime?: CoderHarness, provider?: string) => Promise<void>;
+	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
 	listHarnesses: () => Promise<CodingHarnessInfo[]>;
 	pickDirectory: () => Promise<string | undefined>;
 	start: (
@@ -368,7 +369,7 @@ export interface CodingApi {
 		runtime?: CoderHarness
 	) => Promise<CodingAuthStatus>;
 	cancelLogin: () => Promise<boolean>;
-	answerLogin: (answer: string) => Promise<boolean>;
+	answerLogin: (answer: string, provider?: string) => Promise<boolean>;
 	disconnect: (runtime?: CoderHarness, account?: string) => Promise<void>;
 	activity: () => Promise<import('./coding_types').CodingActivity>;
 	onActivityChanged: (listener: () => void) => () => void;

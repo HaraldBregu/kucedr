@@ -1302,6 +1302,8 @@
 			"deviceCode": "Inserisci questo codice su {{url}} per completare l'accesso.",
 			"choose": "Scegli…",
 			"noMatches": "Nessun risultato.",
+			"savedKeys": "Usa una chiave salvata in Impostazioni > Provider:",
+			"orTypeKey": "Oppure inserisci una chiave:",
 			"continue": "Continua",
 			"account": "Account",
 			"modelTitle": "Modello",

@@ -1302,6 +1302,8 @@
 			"deviceCode": "Enter this code at {{url}} to finish signing in.",
 			"choose": "Choose…",
 			"noMatches": "No matches.",
+			"savedKeys": "Use a key saved in Settings > Providers:",
+			"orTypeKey": "Or enter a key:",
 			"continue": "Continue",
 			"account": "Account",
 			"modelTitle": "Model",

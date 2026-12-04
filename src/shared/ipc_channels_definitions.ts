@@ -89,6 +89,7 @@ export const AgentChannels = {
 
 export const CodingChannels = {
 	setApiKey: 'coder:credentials:set',
+	savedKeys: 'coder:credentials:saved',
 	pickDirectory: 'coder:directory:pick',
 	respond: 'coder:interaction:respond',
 	saveSessionSettings: 'coder:sessions:settings',

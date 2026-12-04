@@ -68,9 +68,10 @@ import {
 
 export interface CodingInvokeChannelMap {
 	[CodingChannels.setApiKey]: {
-		args: [key: string, runtime?: import('./coding_types').CoderHarness];
+		args: [key: string, runtime?: import('./coding_types').CoderHarness, provider?: string];
 		result: void;
 	};
+	[CodingChannels.savedKeys]: { args: []; result: import('./coding_types').CodingAccount[] };
 	[CodingChannels.listHarnesses]: {
 		args: [];
 		result: import('./coding_types').CodingHarnessInfo[];
@@ -180,7 +181,7 @@ export interface CodingInvokeChannelMap {
 		result: import('./coding_types').CodingAuthStatus;
 	};
 	[CodingChannels.cancelLogin]: { args: []; result: boolean };
-	[CodingChannels.answerLogin]: { args: [answer: string]; result: boolean };
+	[CodingChannels.answerLogin]: { args: [answer: string, provider?: string]; result: boolean };
 	[CodingChannels.activity]: { args: []; result: import('./coding_types').CodingActivity };
 	[CodingChannels.activityRespond]: { args: [requestId: string, approved: boolean]; result: boolean };
 	[CodingChannels.activityStop]: { args: [sessionId: string]; result: boolean };

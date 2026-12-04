@@ -29,7 +29,7 @@ const signedIn = async (runtime: ModelRuntime): Promise<string[]> =>
 const providerName = (runtime: ModelRuntime, id: string): string => runtime.getProvider(id)?.name ?? id;
 
 // Pi's login prompts go to Settings as questions; a select answer comes back as its label.
-const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
+const ask = async (io: HostIO, prompt: Prompt, provider?: string): Promise<string> => {
 	const options = prompt.type === 'select' ? prompt.options : undefined;
 	const answer = io
 		.ask({
@@ -41,7 +41,7 @@ const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
 					id: 'answer',
 					question: prompt.message,
 					...(options ? { options: options.map((o) => o.label) } : {}),
-					...(prompt.type === 'secret' ? { secret: true } : {}),
+					...(prompt.type === 'secret' ? { secret: true, ...(provider ? { provider } : {}) } : {}),
 				},
 			],
 		})
@@ -79,9 +79,10 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		.getProviders()
 		.filter((provider) => provider.auth.oauth || provider.auth.apiKey?.login)
 		.sort((left, right) => left.name.localeCompare(right.name));
+	let chosen: string | undefined;
 	const interaction: Interaction = {
 		signal: io.signal,
-		prompt: (prompt) => ask(io, prompt),
+		prompt: (prompt) => ask(io, prompt, chosen),
 		notify: (event) => {
 			if (event.type === 'auth_url')
 				io.auth({ type: 'auth-url', url: event.url, ...(event.instructions ? { instructions: event.instructions } : {}) });
@@ -102,6 +103,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		message: 'Choose the provider Pi signs in to.',
 		options: providers.map((provider) => ({ id: provider.id, label: provider.name })),
 	});
+	chosen = id;
 	const { oauth, apiKey } = runtime.getProvider(id)?.auth ?? {};
 	const type =
 		oauth && apiKey?.login

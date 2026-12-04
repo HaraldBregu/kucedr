@@ -42,9 +42,14 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			}
 			trusted.assert(event);
 		};
-		registerCommandWithEvent(CodingChannels.setApiKey, (event, key, runtime) => {
+		registerCommandWithEvent(CodingChannels.setApiKey, (event, key, runtime, provider) => {
 			assertCodingCaller(event);
-			return coding.setApiKey(key, runtime);
+			if (provider !== undefined && typeof provider !== 'string') throw new Error('Invalid provider.');
+			return coding.setApiKey(key, runtime, provider);
+		});
+		registerQueryWithEvent(CodingChannels.savedKeys, (event) => {
+			assertCodingCaller(event);
+			return coding.savedKeys();
 		});
 		registerQueryWithEvent(CodingChannels.listHarnesses, (event) => {
 			assertCodingCaller(event);
@@ -304,10 +309,11 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.cancelLogin(event.sender.id);
 		});
-		registerCommandWithEvent(CodingChannels.answerLogin, (event, answer) => {
+		registerCommandWithEvent(CodingChannels.answerLogin, (event, answer, provider) => {
 			assertCodingCaller(event);
 			if (typeof answer !== 'string') throw new Error('Invalid sign-in answer.');
-			return coding.answerLogin(event.sender.id, answer);
+			if (provider !== undefined && typeof provider !== 'string') throw new Error('Invalid provider.');
+			return coding.answerLogin(event.sender.id, answer, provider);
 		});
 		registerCommandWithEvent(CodingChannels.disconnect, (event, runtime, account) => {
 			assertCodingCaller(event);

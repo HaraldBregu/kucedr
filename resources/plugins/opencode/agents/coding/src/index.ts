@@ -70,12 +70,20 @@ const serve = async (signal?: AbortSignal) => {
 	return { request, close };
 };
 
-const ask = async (io: HostIO, question: string, options?: readonly string[], secret?: boolean): Promise<string> => {
+const ask = async (
+	io: HostIO,
+	question: string,
+	options?: readonly string[],
+	secret?: boolean,
+	provider?: string
+): Promise<string> => {
 	const response = await io.ask({
 		toolName: 'login',
 		input: question,
 		kind: 'input',
-		questions: [{ id: 'answer', question, ...(options ? { options } : {}), ...(secret ? { secret } : {}) }],
+		questions: [
+			{ id: 'answer', question, ...(options ? { options } : {}), ...(secret ? { secret } : {}), ...(provider ? { provider } : {}) },
+		],
 	});
 	const answer = response.answers?.answer;
 	if (!response.approved || !answer) throw new Error('OpenCode sign-in cancelled.');
@@ -105,7 +113,7 @@ const login: AgentModule['login'] = async (_home, _apiKey, io) => {
 			inputs[prompt.key] = prompt.options?.find((option) => option.label === answer)?.value ?? answer;
 		}
 		if (method.type === 'api') {
-			const key = await ask(io, `API key for ${provider.name}`, undefined, true);
+			const key = await ask(io, `API key for ${provider.name}`, undefined, true, provider.id);
 			await server.request('PUT', `/auth/${encodeURIComponent(provider.id)}`, {
 				type: 'api',
 				key,

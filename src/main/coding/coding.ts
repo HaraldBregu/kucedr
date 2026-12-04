@@ -9,6 +9,7 @@ import type {
 	CodingRunResult,
 	CodingAuthEvent,
 	CodingAuthStatus,
+	CodingAccount,
 	CoderHarness,
 	CoderInteractionResponse,
 	CodingProjectInstructionsUpdate,
@@ -23,6 +24,7 @@ import { CoderCredentials } from './credentials';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
 import { sdkSetup } from './sdk_setup';
 import { listPlugins } from '../plugins/plugins_list';
+import { getProvider, listProviders } from '../settings_store';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
 import { executeCommand } from './shell';
@@ -96,9 +98,21 @@ export class Coder {
 	saveLayout(layout: CoderLayout): CoderLayout {
 		return this.dependencies.store.setLayout(layout);
 	}
-	setApiKey(key: string, runtime?: CoderHarness): void {
-		if (typeof key !== 'string') throw new Error('Invalid Coder API key.');
-		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, key);
+	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
+		const value = provider ? this.savedKey(provider) : key;
+		if (typeof value !== 'string') throw new Error('Invalid Coder API key.');
+		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, value);
+	}
+	// Providers with a key in Settings > Providers. Only their names leave the main process.
+	savedKeys(): CodingAccount[] {
+		return listProviders('models')
+			.filter((provider) => provider.apiKey)
+			.map((provider) => ({ id: provider.id, name: provider.name }));
+	}
+	private savedKey(provider: string): string {
+		const key = getProvider(provider)?.apiKey;
+		if (!key) throw new Error(`No API key is saved for ${provider} in Settings > Providers.`);
+		return key;
 	}
 	// Each check records whether the agent is signed in, so the main agent only sees signed-in agents.
 	async listModels(runtime?: CoderHarness) {
@@ -417,7 +431,12 @@ export class Coder {
 				(event) =>
 					new Promise<string>((resolve) => {
 						this.answers.set(ownerId, resolve);
-						emit(event);
+						const keys = event.secret ? this.savedKeys() : [];
+						const saved = [
+							...keys.filter((key) => key.id === event.provider),
+							...keys.filter((key) => key.id !== event.provider),
+						];
+						emit(saved.length ? { ...event, saved } : event);
 					})
 			);
 			const entry = this.entry(selected);
@@ -430,11 +449,12 @@ export class Coder {
 			this.answers.delete(ownerId);
 		}
 	}
-	answerLogin(ownerId: number, answer: string): boolean {
+	answerLogin(ownerId: number, answer: string, provider?: string): boolean {
 		const resolve = this.answers.get(ownerId);
 		if (!resolve) return false;
+		const value = provider ? this.savedKey(provider) : answer;
 		this.answers.delete(ownerId);
-		resolve(answer);
+		resolve(value);
 		return true;
 	}
 	cancelLogin(ownerId: number): boolean {

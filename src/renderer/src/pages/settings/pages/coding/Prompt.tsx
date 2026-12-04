@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { CodingSavedKeys } from './Saved';
 
 export type CodingSignInStep = Extract<
 	CodingAuthEvent,
@@ -26,7 +27,7 @@ export function CodingPrompt({
 }: {
 	readonly name: string;
 	readonly step: CodingSignInStep | null;
-	readonly onAnswer: (answer: string) => void;
+	readonly onAnswer: (answer: string, provider?: string) => void;
 	readonly onCancel: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -72,15 +73,26 @@ export function CodingPrompt({
 								</CommandList>
 							</Command>
 						) : (
-							<Input
-								aria-label={step.message}
-								autoComplete="off"
-								autoFocus
-								spellCheck={false}
-								type={step.secret ? 'password' : 'text'}
-								value={answer}
-								onChange={(event) => setAnswer(event.target.value)}
-							/>
+							<>
+								{step.saved ? (
+									<CodingSavedKeys
+										saved={step.saved}
+										onPick={(provider) => {
+											setAnswer('');
+											onAnswer('', provider);
+										}}
+									/>
+								) : null}
+								<Input
+									aria-label={step.message}
+									autoComplete="off"
+									autoFocus
+									spellCheck={false}
+									type={step.secret ? 'password' : 'text'}
+									value={answer}
+									onChange={(event) => setAnswer(event.target.value)}
+								/>
+							</>
 						)}
 						<DialogFooter>
 							<Button type="button" variant="outline" onClick={onCancel}>

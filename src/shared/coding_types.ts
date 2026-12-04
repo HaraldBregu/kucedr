@@ -196,6 +196,8 @@ export interface CoderInteraction {
 		readonly question: string;
 		readonly options?: readonly string[];
 		readonly secret?: boolean;
+		/** For an API key: the provider whose key in Settings > Providers fits it best. */
+		readonly provider?: string;
 	}[];
 }
 
@@ -258,6 +260,9 @@ export type CodingAuthEvent =
 			readonly message: string;
 			readonly options?: readonly string[];
 			readonly secret?: boolean;
+			readonly provider?: string;
+			/** Providers with a key saved in Settings > Providers, offered in place of typing one. */
+			readonly saved?: readonly CodingAccount[];
 	  }
 	| {
 			readonly type: 'device-code';

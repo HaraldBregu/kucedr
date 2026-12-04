@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CodingHarnessInfo } from '@shared/coding_types';
+import type { CodingAccount, CodingHarnessInfo } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
 import {
 	Dialog,
@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { openExternalUrl } from '@/lib/external-links';
+import { CodingSavedKeys } from './Saved';
 
 export function CodingApiKey({
 	harness,
@@ -21,10 +22,14 @@ export function CodingApiKey({
 }: {
 	readonly harness: CodingHarnessInfo | null;
 	readonly onCancel: () => void;
-	readonly onSave: (harness: CodingHarnessInfo, key: string) => void;
+	readonly onSave: (harness: CodingHarnessInfo, key: string, provider?: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [key, setKey] = useState('');
+	const [saved, setSaved] = useState<CodingAccount[]>([]);
+	useEffect(() => {
+		if (harness) void window.coder.savedKeys().then(setSaved, () => setSaved([]));
+	}, [harness]);
 	const close = (): void => {
 		setKey('');
 		onCancel();
@@ -46,6 +51,13 @@ export function CodingApiKey({
 							<DialogTitle>{t('settings.coding.apiKeyTitle', { name: harness.name })}</DialogTitle>
 							<DialogDescription>{t('settings.coding.apiKeyDescription', { name: harness.name })}</DialogDescription>
 						</DialogHeader>
+						<CodingSavedKeys
+							saved={saved}
+							onPick={(provider) => {
+								onSave(harness, '', provider);
+								setKey('');
+							}}
+						/>
 						<div className="grid gap-1.5">
 							<Label htmlFor="coding-api-key">{t('settings.coding.apiKey')}</Label>
 							<Input
