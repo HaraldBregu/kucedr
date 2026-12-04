@@ -1,17 +1,92 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { Agent, createDefaultExecutors, createDefaultTools, Llms } from '@cline/sdk';
-import type { AgentModule, SdkAdapter } from '../../../../../../src/main/coding/host/protocol';
+import {
+	Agent,
+	createDefaultExecutors,
+	createDefaultTools,
+	getProviderAuthHandler,
+	Llms,
+	loginAndSaveProviderOAuthCredentials,
+	ProviderSettingsManager,
+	RuntimeOAuthTokenManager,
+} from '@cline/sdk';
+import type { AgentModule, HostIO, SdkAdapter } from '../../../../../../src/main/coding/host/protocol';
 
 const READ_ONLY = ['read_files', 'search_codebase'];
-const PROVIDERS: Record<string, string> = { openai: 'openai-native', google: 'gemini' };
+const OAUTH: Record<string, string> = {
+	cline: 'Cline account',
+	'openai-codex': 'ChatGPT subscription',
+	oca: 'Oracle Code Assist',
+};
 type AgentMessage = NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
-// Cline runs in this process with the model and key chosen in Kucedr. Its history is kept under
+const settings = (home: string): ProviderSettingsManager =>
+	new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+
+const signedIn = (manager: ProviderSettingsManager): string[] =>
+	Object.keys(OAUTH).filter((id) => getProviderAuthHandler(id)?.isConfigured(manager.getProviderSettings(id)));
+
+const ask = async (io: HostIO, question: string, options?: readonly string[]): Promise<string> => {
+	const response = await io.ask({
+		toolName: 'login',
+		input: question,
+		kind: 'input',
+		questions: [{ id: 'answer', question, ...(options ? { options } : {}) }],
+	});
+	const answer = response.answers?.answer;
+	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	return answer;
+};
+
+// Signs in to a Cline account, a ChatGPT subscription or Oracle Code Assist. The tokens stay in
+// Cline's provider settings under Kucedr's data.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const name = await ask(io, 'Choose the account Cline signs in with.', Object.values(OAUTH));
+	const id = Object.keys(OAUTH).find((key) => OAUTH[key] === name) ?? name;
+	await loginAndSaveProviderOAuthCredentials(settings(home), id, {
+		callbacks: {
+			onAuth: ({ url, instructions }) => io.auth({ type: 'auth-url', url, ...(instructions ? { instructions } : {}) }),
+			onPrompt: (prompt) => ask(io, prompt.message),
+			onProgress: (message) => io.auth({ type: 'progress', message }),
+		},
+	});
+	return { configured: true, type: 'oauth', source: id };
+};
+
+const logout = (home: string): Promise<void> => rm(path.join(home, 'providers.json'), { force: true });
+
+// Models of every provider Cline is signed in to, as "provider/model".
+const catalog: AgentModule['catalog'] = async (home) => {
+	const ids = signedIn(settings(home));
+	const models = await Promise.all(
+		ids.map(async (id) =>
+			Object.entries(await Llms.getModelsForProvider(id)).map(([model, info]) => ({
+				id: `${id}/${model}`,
+				name: `${OAUTH[id]} · ${info.name ?? model}`,
+				reasoning: info.capabilities?.includes('reasoning') === true,
+				contextWindow: info.contextWindow ?? 0,
+			}))
+		)
+	);
+	return { ...(ids.length ? { account: 'oauth' as const } : {}), models: models.flat() };
+};
+
+// Cline runs in this process with a provider it is signed in to. Its history is kept under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first.
 const runCline: SdkAdapter = async (run, io) => {
-	if (!run.model) throw new Error('Choose a model for Cline in Settings > Coding.');
+	const manager = settings(run.home);
+	const ids = signedIn(manager);
+	if (!ids.length) throw new Error('Sign in to Cline in Settings > Coding.');
+	const [chosen, ...rest] = (run.modelId ?? '').split('/');
+	const providerId = ids.includes(chosen) ? chosen : ids[0];
+	const modelId =
+		providerId === chosen && rest.length ? rest.join('/') : (await Llms.getProvider(providerId))?.defaultModelId;
+	if (!modelId) throw new Error(`Cline has no model for ${providerId}.`);
+	const token = await new RuntimeOAuthTokenManager({ providerSettingsManager: manager }).resolveProviderApiKey({
+		providerId,
+	});
+	if (!token) throw new Error('Sign in to Cline again in Settings > Coding.');
 	const sessionId = run.sessionId ?? randomUUID();
 	const file = path.join(run.home, 'sessions', `${sessionId.replace(/[^\w-]/g, '')}.json`);
 	const history = run.sessionId
@@ -28,16 +103,19 @@ const runCline: SdkAdapter = async (run, io) => {
 		enableWebFetch: false,
 		enableSkills: false,
 	});
-	const named = PROVIDERS[run.model.provider] ?? run.model.provider;
-	const providerId = Llms.isBuiltInProviderId(named) ? named : 'openai-compatible';
-	if (providerId === 'openai-compatible' && !run.model.baseUrl)
-		throw new Error(`Cline does not support the provider ${run.model.provider}.`);
+	const headers = Llms.resolveProviderRequestHeaders({
+		providerId,
+		sessionId,
+		defaultSource: 'cli',
+		coreVersion: '0.2.0',
+		openAiCodex: { accessToken: token.apiKey, ...(token.accountId ? { accountId: token.accountId } : {}) },
+	});
 	const steering: string[] = [];
 	const agent = new Agent({
 		providerId,
-		modelId: run.model.id,
-		apiKey: run.model.apiKey,
-		...(run.model.baseUrl ? { baseUrl: run.model.baseUrl } : {}),
+		modelId,
+		apiKey: token.apiKey,
+		...(headers ? { headers } : {}),
 		tools,
 		toolPolicies: Object.fromEntries(
 			tools.map((tool) => [tool.name, { autoApprove: READ_ONLY.includes(tool.name) }])
@@ -106,4 +184,4 @@ const runCline: SdkAdapter = async (run, io) => {
 	return result.outputText;
 };
 
-export default { run: runCline } satisfies AgentModule;
+export default { run: runCline, login, logout, catalog } satisfies AgentModule;

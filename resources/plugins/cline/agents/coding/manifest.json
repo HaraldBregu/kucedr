@@ -1,10 +1,10 @@
 {
 	"title": "Cline",
-	"description": "Cline coding agent, run through its SDK with your chosen model.",
+	"description": "Cline coding agent, run through its SDK. Sign in with a Cline account, a ChatGPT subscription or Oracle Code Assist in Settings > Coding.",
 	"author": "Harald Bregu",
-	"setup": "model",
+	"authentication": "oauth2",
 	"metadata": {
-		"version": "1.0.0",
+		"version": "1.1.0",
 		"entry": "dist/index.mjs"
 	}
 }

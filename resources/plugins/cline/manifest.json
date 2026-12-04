@@ -2,8 +2,8 @@
 	"schemaVersion": 5,
 	"id": "cline",
 	"title": "Cline",
-	"version": "1.0.0",
-	"description": "Run the Cline coding agent with a model from Settings > Providers.",
+	"version": "1.1.0",
+	"description": "Run the Cline coding agent with an account you sign in to from Settings > Coding.",
 	"categories": [
 		"Coding"
 	],
