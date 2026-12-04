@@ -86,6 +86,10 @@ import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { requestTools } from './run_request_tools';
 import { metadata } from '../../models/adapters/llm/metadata';
+import { existsSync } from 'node:fs';
+import { getAnonymousMode } from '../../settings_store';
+import { isAnonymous } from '../session/session_is_anonymous';
+import { infoFile } from '../session/session_info_file';
 
 export interface StreamOptions {
 	tools?: Tool[];
