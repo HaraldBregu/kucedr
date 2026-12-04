@@ -258,7 +258,7 @@ export function acpAgent(launch: Launch): AgentModule {
 					await opened.connection.agent.request(methods.agent.authenticate, { methodId });
 					return { configured: true, type: 'oauth', source: home };
 				} catch (error) {
-					if (io.signal.aborted) throw new Error(`${name} sign-in cancelled.`);
+					if (io.signal.aborted) throw new Error(`${name} sign-in cancelled.`, { cause: error });
 					throw explain(error, opened);
 				} finally {
 					io.signal.removeEventListener('abort', abort);
