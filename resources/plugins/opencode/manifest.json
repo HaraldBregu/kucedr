@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "opencode",
+	"title": "OpenCode",
+	"version": "1.0.0",
+	"description": "Run OpenCode, installed on this machine, over the Agent Client Protocol.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://opencode.ai",
+	"icon": "opencode-light.svg",
+	"iconDark": "opencode-dark.svg"
+}

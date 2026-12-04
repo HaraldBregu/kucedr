@@ -1,0 +1,9 @@
+{
+	"title": "OpenCode",
+	"description": "OpenCode over ACP. Install it from https://opencode.ai",
+	"author": "Harald Bregu",
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

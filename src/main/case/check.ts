@@ -9,8 +9,7 @@ const LITTER = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._[^/]*)$/;
 
 // Checks every file against the manifest, each capture against the hash the chained case log
 // recorded for it, the log's chain and its end, and each timestamp token against the entry it
-// signs. Nothing is trusted from the bundle that the log does not also record. The same check is
-// `kucedr verify` in the CLI (packages/cli/src/verify.ts).
+// signs. Nothing is trusted from the bundle that the log does not also record.
 export function checkBundle(directory: string): BundleCheck {
 	const problems: string[] = [];
 	const parse = <T>(name: string, text: string): T | undefined => {

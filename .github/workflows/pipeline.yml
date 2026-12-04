@@ -30,8 +30,6 @@ jobs:
       - run: npm run build
       - run: xvfb-run -a npm run test:e2e
       - run: npm run build:packages
-      - run: npm pack --dry-run --workspace @kucedr/sdk
-      - run: npm pack --dry-run --workspace @kucedr/cli
 
   links:
     # kucedr://plugins/<id> must open on every desktop platform before a release publishes the link.

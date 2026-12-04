@@ -1,8 +1,6 @@
 import type { CodingThinkingLevel } from '../../../shared/coding_types';
 import type { HarnessEvent } from '../harness/types';
 
-export type CodingSdk = 'pi' | 'cline' | 'claude' | 'opencode' | 'droid' | 'cursor';
-
 export interface HostModel {
 	readonly provider: string;
 	readonly id: string;
@@ -12,7 +10,7 @@ export interface HostModel {
 
 export interface HostRun {
 	readonly type: 'run';
-	readonly sdk: CodingSdk;
+	readonly entry: string;
 	readonly cwd: string;
 	readonly input: string;
 	readonly home: string;
@@ -24,8 +22,15 @@ export interface HostRun {
 	readonly env: Record<string, string>;
 }
 
+export interface HostCheck {
+	readonly type: 'check';
+	readonly entry: string;
+	readonly cwd: string;
+}
+
 export type ToHost =
 	| HostRun
+	| HostCheck
 	| { readonly type: 'approval'; readonly requestId: string; readonly approved: boolean }
 	| { readonly type: 'steer'; readonly text: string }
 	| { readonly type: 'abort' };
@@ -47,3 +52,9 @@ export interface HostIO {
 }
 
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
+
+// What an agent plugin's entry exports by default. `check` confirms the agent is installed and signed in.
+export interface AgentModule {
+	readonly run: SdkAdapter;
+	readonly check?: (cwd: string) => Promise<void>;
+}

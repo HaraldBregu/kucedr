@@ -1,0 +1,9 @@
+{
+	"title": "Factory Droid",
+	"description": "Factory Droid over ACP. Install it with: npm install -g droid",
+	"author": "Harald Bregu",
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

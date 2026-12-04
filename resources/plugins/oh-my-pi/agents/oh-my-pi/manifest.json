@@ -1,0 +1,9 @@
+{
+	"title": "Oh My Pi",
+	"description": "Oh My Pi over ACP. Install it from https://omp.sh",
+	"author": "Harald Bregu",
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

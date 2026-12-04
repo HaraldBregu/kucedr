@@ -1,0 +1,10 @@
+{
+	"title": "Cline",
+	"description": "Cline coding agent, run through its SDK with your chosen model.",
+	"author": "Harald Bregu",
+	"setup": "model",
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

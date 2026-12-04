@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "pi",
+	"title": "Pi",
+	"version": "1.0.0",
+	"description": "Run the Pi coding agent with a model from Settings > Providers.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://www.npmjs.com/package/@earendil-works/pi-coding-agent",
+	"icon": "pi-light.svg",
+	"iconDark": "pi-dark.svg"
+}

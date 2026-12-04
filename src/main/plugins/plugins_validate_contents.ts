@@ -5,6 +5,7 @@ import { readAppManifestFromDirectory } from '../apps/app_read';
 import { listLocalMcpServers } from '../mcp/mcp_local_list';
 import { validateSkill } from '../agent/skills/skills_validate';
 import { readPluginScript } from './scripts/plugin_script_read';
+import { readPluginAgent } from './agents/plugin_agent_read';
 import { readMode } from '../agent/modes/read';
 import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import { readTheme } from './themes';
@@ -31,6 +32,8 @@ export function validatePluginContents(directory: string, manifest: ReadPlugin):
 	}
 	for (const id of manifest.contributes.scripts)
 		readPluginScript(path.join(directory, 'scripts', id));
+	for (const id of manifest.contributes.agents)
+		readPluginAgent(path.join(directory, 'agents', id));
 	for (const id of manifest.contributes.modes) {
 		readMode(
 			path.join(directory, 'modes', id),

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { app, type AppThemeData } from '@kucedr/sdk';
+import type { AppThemeData } from '@shared/app_types';
 import type { AgentModeInfo, AgentRunState } from '@shared/agent_types';
 
 /** Plugin mode backgrounds in sandboxed frames behind the chat. They only receive theme, motion, visibility, run status and the mouse position. */
@@ -37,8 +37,8 @@ export function ModeBackground({
 			tokens = Object.keys(next.colors);
 			read();
 		};
-		void app.getThemeData().then(update);
-		const unsubscribe = app.onThemeModeChanged(update);
+		void window.app.getThemeData().then(update);
+		const unsubscribe = window.app.onThemeModeChanged(update);
 		const observer = new MutationObserver(read);
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 		const query = window.matchMedia('(prefers-reduced-motion: reduce)');

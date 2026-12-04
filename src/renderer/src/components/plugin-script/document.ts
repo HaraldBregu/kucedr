@@ -1,4 +1,4 @@
-import type { AppThemeData } from '@kucedr/sdk';
+import type { AppThemeData } from '@shared/app_types';
 
 const CSP =
 	"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; font-src data:\">";

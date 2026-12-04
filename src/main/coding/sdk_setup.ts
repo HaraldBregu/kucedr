@@ -1,14 +1,16 @@
 import { modelsFor } from '../models';
 import { getProvider, listProviders } from '../settings_store';
 import type { SdkSetup } from './harness/types';
-import type { SDK_AGENTS } from './sdk_agents';
+import type { PluginAgent } from '../plugins/agents/plugin_agent_list';
 
-// Connects an SDK agent to the providers and keys saved in Settings > Providers.
-export function sdkSetup(agent: (typeof SDK_AGENTS)[number]): SdkSetup {
-	if (agent.setup === 'key') return { id: agent.id, setup: 'key' };
+// Connects an agent plugin to the providers and keys saved in Settings > Providers.
+export function sdkSetup(agent: PluginAgent): SdkSetup {
+	const { entry } = agent;
+	if (agent.setup === 'key') return { entry, setup: 'key' };
+	if (!agent.setup) return { entry };
 	const allowed = (id: string): boolean => !agent.providers || agent.providers.includes(id);
 	return {
-		id: agent.id,
+		entry,
 		setup: 'model',
 		model(settings) {
 			if (!settings.modelId || !allowed(settings.providerId)) return undefined;

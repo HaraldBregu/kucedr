@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "cursor",
+	"title": "Cursor",
+	"version": "1.0.0",
+	"description": "Run the Cursor agent CLI, installed on this machine, over the Agent Client Protocol.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://cursor.com/cli",
+	"icon": "cursor-light.svg",
+	"iconDark": "cursor-dark.svg"
+}

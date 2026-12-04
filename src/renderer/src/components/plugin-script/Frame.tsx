@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { app, type AppThemeData } from '@kucedr/sdk';
+import type { AppThemeData } from '@shared/app_types';
 import type { PluginScriptInfo } from '../../../../shared/plugin_types';
 import { pluginScriptDocument } from './document';
 
@@ -33,10 +33,10 @@ export function PluginScriptFrame({
 		const update = (next: AppThemeData): void => {
 			if (active) setTheme(next);
 		};
-		void app.getThemeData().then(update, (error: unknown) => {
+		void window.app.getThemeData().then(update, (error: unknown) => {
 			if (active) setResult({ error: error instanceof Error ? error.message : String(error) });
 		});
-		const unsubscribe = app.onThemeModeChanged(update);
+		const unsubscribe = window.app.onThemeModeChanged(update);
 		return () => {
 			active = false;
 			unsubscribe();

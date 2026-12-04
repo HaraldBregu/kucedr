@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { FromHost, HostIO, HostRun, SdkAdapter, ToHost } from './protocol';
+import { pathToFileURL } from 'node:url';
+import type { AgentModule, FromHost, HostIO, ToHost } from './protocol';
 
 // Runs one coding-agent SDK turn in a utility process, so a hang or crash in the agent or its
 // tools never takes down the app and Stop can end it by killing the process.
@@ -8,10 +9,13 @@ const controller = new AbortController();
 const approvals = new Map<string, (approved: boolean) => void>();
 const steering = new Set<(text: string) => void>();
 
-const adapters: Partial<Record<HostRun['sdk'], () => Promise<SdkAdapter>>> = {
-	pi: async () => (await import('./pi')).runPi,
-	cline: async () => (await import('./cline')).runCline,
-};
+const load = async (entry: string): Promise<AgentModule> =>
+	((await import(pathToFileURL(entry).href)) as { default: AgentModule }).default;
+const finish = (work: Promise<string>): void =>
+	void work.then(
+		(output) => send({ type: 'done', output }),
+		(error: unknown) => send({ type: 'error', message: error instanceof Error ? error.message : String(error) })
+	);
 
 const io: HostIO = {
 	signal: controller.signal,
@@ -41,13 +45,7 @@ process.parentPort.on('message', ({ data }) => {
 	else if (message.type === 'abort') controller.abort();
 	else if (message.type === 'run') {
 		Object.assign(process.env, message.env);
-		const load = adapters[message.sdk];
-		void (load ? load() : Promise.reject(new Error(`No adapter for ${message.sdk}.`)))
-			.then((adapter) => adapter(message, io))
-			.then(
-				(output) => send({ type: 'done', output }),
-				(error: unknown) =>
-					send({ type: 'error', message: error instanceof Error ? error.message : String(error) })
-			);
-	}
+		finish(load(message.entry).then((agent) => agent.run(message, io)));
+	} else if (message.type === 'check')
+		finish(load(message.entry).then(async (agent) => (await agent.check?.(message.cwd), '')));
 });

@@ -29,10 +29,10 @@ anything is admissible or that a capture is complete.
   \`openssl ts -verify -digest <digest from the log> -in timestamps/<token>.tsr -CAfile <the service's CA>\`.
 - manifest.json lists the SHA-256 of every file here.
 
-To check it: in Kucedr, Settings → Workspaces → the case → Check a bundle; or from a terminal,
-\`kucedr verify <this folder>\`. Both recompute every file's hash, compare each capture with the
-hash the log recorded for it, check the log's chain and where it ends, and say which entries a
-timestamp token signs (a token for entry N fixes entries 1 to N in time). When a hosted
+To check it: in Kucedr, Settings → Workspaces → the case → Check a bundle. It recomputes every
+file's hash, compares each capture with the hash the log recorded for it, checks the log's chain
+and where it ends, and says which entries a timestamp token signs (a token for entry N fixes
+entries 1 to N in time). When a hosted
 model was used, page text the assistant read was sent to that provider; the log names each tool
 call.
 `;

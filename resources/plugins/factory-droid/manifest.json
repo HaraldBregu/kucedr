@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "factory-droid",
+	"title": "Factory Droid",
+	"version": "1.0.0",
+	"description": "Run Factory Droid, installed on this machine, over the Agent Client Protocol.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://factory.ai",
+	"icon": "factory-light.svg",
+	"iconDark": "factory-dark.svg"
+}

@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "oh-my-pi",
+	"title": "Oh My Pi",
+	"version": "1.0.0",
+	"description": "Run Oh My Pi, installed on this machine, over the Agent Client Protocol.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://omp.sh",
+	"icon": "oh-my-pi.svg",
+	"iconDark": "oh-my-pi.svg"
+}

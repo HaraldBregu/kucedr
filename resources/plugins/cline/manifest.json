@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 5,
+	"id": "cline",
+	"title": "Cline",
+	"version": "1.0.0",
+	"description": "Run the Cline coding agent with a model from Settings > Providers.",
+	"categories": [
+		"Coding"
+	],
+	"author": "Harald Bregu",
+	"website": "https://cline.bot",
+	"icon": "cline-light.svg",
+	"iconDark": "cline-dark.svg"
+}

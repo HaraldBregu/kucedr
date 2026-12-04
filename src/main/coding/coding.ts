@@ -442,7 +442,7 @@ export class Coder {
 		return isCodingSettings(settings) && codingHarnesses().some(
 			(entry) =>
 				entry.info.id === settings.runtime &&
-				(entry.sdk !== undefined || entry.info.provider.id === settings.providerId)
+				(entry.agent !== undefined || entry.info.provider.id === settings.providerId)
 		);
 	}
 	private entry(runtime: CoderHarness): CodingHarnessEntry {
@@ -460,15 +460,14 @@ export class Coder {
 		if (cached) return cached;
 		const entry = this.entry(runtime);
 		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
-		if (!factory || !(entry.harness || entry.launch || entry.sdk))
+		if (!factory || !(entry.harness || entry.agent))
 			throw new Error(`${entry.info.name} declares no supported protocol.`);
 		const harness = factory({
 			directory: path.join(userDataLocation(), 'coder', runtime),
 			name: entry.info.name,
 			provider: { ...entry.info.provider, authentication: entry.authentication },
 			harness: entry.harness,
-			launch: entry.launch,
-			...(entry.sdk ? { sdk: sdkSetup(entry.sdk) } : {}),
+			...(entry.agent ? { sdk: sdkSetup(entry.agent) } : {}),
 			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),
 		});
