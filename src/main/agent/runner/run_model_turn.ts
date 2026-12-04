@@ -277,8 +277,7 @@ export async function* runModelTurn(
 				stopReason,
 				usage,
 				retryCount: attempt,
-				durationMs: Date.now() - startedAt,
-				...(firstTokenAt ? { firstTokenLatencyMs: firstTokenAt - attemptStartedAt } : {}),
+				...timing,
 				content,
 				toolCalls: turn.toolCalls.map(({ id, name }) => ({ id, name })),
 			});
