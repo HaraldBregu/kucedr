@@ -2,19 +2,23 @@ import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
-import type { CodingResponseEvent } from '../../shared/coding_types';
+import type {
+	CodingActivity,
+	CodingActivityApproval,
+	CodingActivityStatus,
+	CodingResponseEvent,
+} from '../../shared/coding_types';
 import type { Coder } from './coding';
 
 const OWNER = -1;
 const MAX_TEXT = 12_000;
 const MAX_EVENTS = 50;
+const MAX_FINISHED = 20;
 export const MAX_WAIT_MS = 510_000;
-
-export type CodingSessionStatus = 'running' | 'idle' | 'cancelled' | 'failed';
 
 export interface CodingSessionSummary {
 	readonly session: string;
-	readonly status: CodingSessionStatus;
+	readonly status: CodingActivityStatus;
 	readonly harness: string;
 	readonly folder: string;
 	readonly task: string;
@@ -29,19 +33,23 @@ export interface CodingSessionSummary {
 interface Live {
 	id: string;
 	chatId: string;
+	workspaceId: string;
 	harness: string;
 	folder: string;
 	task: string;
 	projectId: string;
 	runId: string;
-	status: CodingSessionStatus;
+	status: CodingActivityStatus;
+	startedAt: string;
 	text: string;
 	events: string[];
+	lastEvent?: string;
 	changedFiles: Set<string>;
 	declined: string[];
 	questions: string[];
 	error?: string;
 	turn: Promise<void>;
+	attention: Set<() => void>;
 }
 
 export interface CodingStart {
@@ -49,11 +57,15 @@ export interface CodingStart {
 	readonly folder: string;
 	readonly task: string;
 	readonly review?: boolean;
+	readonly workspaceId?: string;
 }
 
 // Coding-agent sessions the chat agent starts and manages in the background.
 export class CodingSessions {
 	private readonly live = new Map<string, Live>();
+	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
+	onChange?: () => void;
+	onApproval?: (approval: CodingActivityApproval) => void;
 
 	constructor(private readonly coder: Coder) {}
 
@@ -73,12 +85,12 @@ export class CodingSessions {
 	async start(chatId: string, request: CodingStart): Promise<CodingSessionSummary> {
 		const folder = this.folder(request.folder);
 		const running = [...this.live.values()].find(
-			(entry) => entry.status === 'running' && entry.folder === folder
+			(entry) => this.active(entry) && entry.folder === folder
 		);
 		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
 		const settings = this.coder.getSettings(request.harness);
 		return this.summary(
-			await this.run(chatId, {
+			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
 				request: {
 					projectId: '',
@@ -93,10 +105,10 @@ export class CodingSessions {
 
 	async send(chatId: string, id: string, text: string): Promise<CodingSessionSummary> {
 		const entry = this.owned(chatId, id);
-		if (entry.status === 'running')
+		if (this.active(entry))
 			throw new Error('This harness cannot be steered. Stop the session first, then send.');
 		return this.summary(
-			await this.run(chatId, {
+			await this.run(chatId, entry.workspaceId, {
 				task: entry.task,
 				entry,
 				request: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text },
@@ -106,28 +118,13 @@ export class CodingSessions {
 
 	async status(chatId: string, id: string, wait: boolean, signal?: AbortSignal) {
 		const entry = this.owned(chatId, id);
-		if (wait) await this.wait(entry, signal);
+		if (wait && entry.status === 'running') await this.wait(entry, signal);
 		return this.summary(entry);
-	}
-
-	async wait(entry: Pick<Live, 'turn'>, signal?: AbortSignal): Promise<void> {
-		let timer: NodeJS.Timeout | undefined;
-		let abort: (() => void) | undefined;
-		await Promise.race([
-			entry.turn,
-			new Promise<void>((resolve) => {
-				timer = setTimeout(resolve, MAX_WAIT_MS);
-				abort = resolve;
-				signal?.addEventListener('abort', abort, { once: true });
-			}),
-		]);
-		clearTimeout(timer);
-		if (abort) signal?.removeEventListener('abort', abort);
 	}
 
 	stop(chatId: string, id: string): CodingSessionSummary {
 		const entry = this.owned(chatId, id);
-		if (entry.status === 'running') this.coder.cancel(entry.runId, OWNER);
+		if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
 		return this.summary(entry, false);
 	}
 
@@ -140,22 +137,72 @@ export class CodingSessions {
 	stopChat(chatId: string): void {
 		for (const entry of this.live.values()) {
 			if (entry.chatId !== chatId) continue;
-			if (entry.status === 'running') this.coder.cancel(entry.runId, OWNER);
+			if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
 			this.live.delete(entry.id);
+		}
+		this.onChange?.();
+	}
+
+	activity(): CodingActivity {
+		return {
+			sessions: [...this.live.values()]
+				.sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+				.map((entry) => ({
+					id: entry.id,
+					chatId: entry.chatId,
+					workspaceId: entry.workspaceId,
+					harness: entry.harness,
+					folder: entry.folder,
+					task: entry.task,
+					status: entry.status,
+					startedAt: entry.startedAt,
+					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
+					changedFiles: [...entry.changedFiles],
+					...(entry.error ? { error: entry.error } : {}),
+				})),
+			approvals: [...this.approvals.values()].map(({ runId: _runId, ...approval }) => approval),
+		};
+	}
+
+	respond(requestId: string, approved: boolean): boolean {
+		const approval = this.approvals.get(requestId);
+		if (!approval) return false;
+		return this.coder.respond(approval.runId, requestId, { approved }, OWNER);
+	}
+
+	stopSession(id: string): boolean {
+		const entry = this.live.get(id);
+		if (!entry || !this.active(entry)) return false;
+		return this.coder.cancel(entry.runId, OWNER);
+	}
+
+	private active(entry: Live): boolean {
+		return entry.status === 'running' || entry.status === 'waiting';
+	}
+
+	private async wait(entry: Live, signal?: AbortSignal): Promise<void> {
+		let timer: NodeJS.Timeout | undefined;
+		let wake: (() => void) | undefined;
+		await Promise.race([
+			entry.turn,
+			new Promise<void>((resolve) => {
+				wake = resolve;
+				timer = setTimeout(resolve, MAX_WAIT_MS);
+				entry.attention.add(resolve);
+				signal?.addEventListener('abort', resolve, { once: true });
+			}),
+		]);
+		clearTimeout(timer);
+		if (wake) {
+			entry.attention.delete(wake);
+			signal?.removeEventListener('abort', wake);
 		}
 	}
 
 	private async run(
 		chatId: string,
-		{
-			task,
-			entry,
-			request,
-		}: {
-			task: string;
-			entry?: Live;
-			request: Parameters<Coder['send']>[2];
-		}
+		workspaceId: string,
+		{ task, entry, request }: { task: string; entry?: Live; request: Parameters<Coder['send']>[2] }
 	): Promise<Live> {
 		const runId = randomUUID();
 		let current = entry;
@@ -166,21 +213,25 @@ export class CodingSessions {
 				current ??= {
 					id: event.sessionId,
 					chatId,
+					workspaceId,
 					harness: request.settings?.runtime ?? '',
 					folder: request.workingDirectory ?? '',
 					task,
 					projectId: event.projectId,
 					runId,
 					status: 'running',
+					startedAt: new Date().toISOString(),
 					text: '',
 					events: [],
 					changedFiles: new Set(),
 					declined: [],
 					questions: [],
 					turn: Promise.resolve(),
+					attention: new Set(),
 				};
 				Object.assign(current, { runId, status: 'running', text: '', error: undefined, declined: [], questions: [] });
 				this.live.set(current.id, current);
+				this.prune();
 				started(current);
 			}
 			if (current?.runId === runId) this.record(current, event);
@@ -191,11 +242,11 @@ export class CodingSessions {
 				if (current?.runId === runId && current.status === 'running') current.status = 'idle';
 			},
 			(error: unknown) => {
-				if (current?.runId !== runId || current.status !== 'running') return;
+				if (current?.runId !== runId || !this.active(current)) return;
 				current.status = 'failed';
 				current.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
-		);
+		).finally(() => this.onChange?.());
 		const live = await Promise.race([ready, sent.then(() => ready)]);
 		live.turn = turn;
 		return live;
@@ -203,28 +254,57 @@ export class CodingSessions {
 
 	private record(entry: Live, event: CodingResponseEvent): void {
 		const note = (line: string): void => {
+			entry.lastEvent = line;
 			entry.events.push(line);
 			if (entry.events.length > MAX_EVENTS) entry.events.shift();
 		};
-		if (event.type === 'text-delta') entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
-		else if (event.type === 'command-start') note(`ran ${event.command}`);
+		if (event.type === 'text-delta') {
+			entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
+			return;
+		}
+		if (event.type === 'thinking-delta' || event.type === 'command-output') return;
+		if (event.type === 'command-start') note(`ran ${event.command}`);
 		else if (event.type === 'tool-end' && event.paths?.length) {
 			const files = event.paths.map((file) =>
 				path.isAbsolute(file) ? path.relative(entry.folder, file) : file
 			);
 			for (const file of files) entry.changedFiles.add(file);
 			note(`changed ${files.join(', ')}`);
-		} else if (event.type === 'interaction') {
-			// ponytail: every request is declined until approvals reach the user (roadmap 20.8)
-			if (event.kind === 'input')
-				entry.questions.push(...(event.questions ?? []).map((question) => question.question));
-			else entry.declined.push(`${event.toolName}: ${describe(event.input)}`);
+		} else if (event.type === 'interaction' && event.kind === 'input') {
+			// Questions go back to the chat agent, which asks the user and replies with send.
+			entry.questions.push(...(event.questions ?? []).map((question) => question.question));
 			this.coder.respond(event.runId, event.requestId, { approved: false }, OWNER);
+		} else if (event.type === 'interaction') {
+			const approval = {
+				requestId: event.requestId,
+				runId: event.runId,
+				session: entry.id,
+				harness: entry.harness,
+				folder: entry.folder,
+				toolName: event.toolName,
+				summary: describe(event.input),
+			};
+			this.approvals.set(event.requestId, approval);
+			entry.status = 'waiting';
+			for (const wake of entry.attention) wake();
+			this.onApproval?.(approval);
+		} else if (event.type === 'interaction-resolved') {
+			const approval = this.approvals.get(event.requestId);
+			this.approvals.delete(event.requestId);
+			if (approval && !event.approved) entry.declined.push(`${approval.toolName}: ${approval.summary}`);
+			if (entry.status === 'waiting' && ![...this.approvals.values()].some((item) => item.session === entry.id))
+				entry.status = 'running';
 		} else if (event.type === 'status' && event.status === 'cancelled') entry.status = 'cancelled';
 		else if (event.type === 'error') {
 			entry.status = 'failed';
 			entry.error = event.message;
 		}
+		this.onChange?.();
+	}
+
+	private prune(): void {
+		const finished = [...this.live.values()].filter((entry) => !this.active(entry));
+		for (const entry of finished.slice(0, -MAX_FINISHED)) this.live.delete(entry.id);
 	}
 
 	private summary(entry: Live, drain = true): CodingSessionSummary {
@@ -265,6 +345,7 @@ function describe(input: unknown): string {
 		const value = input as Record<string, unknown>;
 		const command = value.command ?? value.reason ?? value.path;
 		if (typeof command === 'string') return command.slice(0, 200);
+		if (Array.isArray(command)) return command.join(' ').slice(0, 200);
 	}
 	return JSON.stringify(input ?? {}).slice(0, 200);
 }
