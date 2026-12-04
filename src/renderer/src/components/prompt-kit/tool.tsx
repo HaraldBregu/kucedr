@@ -4,6 +4,7 @@ import { createElement, useState, type CSSProperties, type ElementType } from 'r
 import {
 	AudioLines,
 	Bot,
+	Code,
 	CalendarClock,
 	Camera,
 	Check,
@@ -76,6 +77,7 @@ export function toolIcon(
 	if (isTaskToolType(type)) return CalendarClock;
 	if (toolPart.serviceKind === 'mcp' || type.startsWith('mcp__')) return McpIcon;
 	if (type === 'subagent' || type === 'subagents') return Bot;
+	if (type === 'coding') return Code;
 	if (type.includes('skill')) return Sparkles;
 	if (type === 'create_image') return Image;
 	if (type === 'create_video') return Video;
@@ -276,26 +278,27 @@ function Tool({
 							variant="ghost"
 							className="p-0! h-auto w-full justify-start rounded-md bg-transparent! py-1 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
 						>
-							<div className="flex w-full min-w-0 items-center gap-1.5">
-								{!hideIcon &&
-									createElement(kindIcon, {
-										className: 'size-3.5 shrink-0 text-muted-foreground/60',
-										...(kindIcon === McpIcon ? { toolPart } : {}),
-									})}
+							<div className="flex w-full min-w-0 items-center gap-2">
+								{!hideIcon && (
+									<span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-muted">
+										{createElement(kindIcon, {
+											className: 'size-3.5 text-muted-foreground',
+											...(kindIcon === McpIcon ? { toolPart } : {}),
+										})}
+									</span>
+								)}
 								<span
 									className={cn(
-										'truncate text-xs font-medium',
+										'truncate text-sm font-medium text-foreground',
 										label ? 'font-sans' : 'font-mono capitalize'
 									)}
 								>
 									{triggerLabel}
 								</span>
-								<StatusIcon state={state} />
-								{displayDurationMs !== undefined && (
-									<span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground/50">
-										{formatDuration(displayDurationMs)}
-									</span>
-								)}
+								<span className="ml-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+									<StatusIcon state={state} />
+									{displayDurationMs !== undefined && formatDuration(displayDurationMs)}
+								</span>
 								<ChevronDown
 									className={cn(
 										'size-3 shrink-0 transition-transform duration-200',
