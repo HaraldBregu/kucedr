@@ -35,7 +35,6 @@ import { SpacesGate } from './spaces/Gate';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
 const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
-const ActivityPage = lazy(() => import('./pages/activity/Page'));
 const LibraryPage = lazy(() => import('./pages/settings/pages/library/Page'));
 const BrowserSettingsPage = lazy(() => import('./pages/settings/pages/browser/Page'));
 const BrowserPasswordsPage = lazy(() => import('./pages/settings/pages/browser/passwords/Page'));
@@ -199,7 +198,13 @@ function RootRouteComponent(): React.JSX.Element {
 			}),
 		[navigate, selectSession]
 	);
-	useEffect(() => window.win.onOpenRoute((route) => navigate(`/${route}`)), [navigate]);
+	useEffect(
+		() =>
+			window.win.onOpenRoute((route) =>
+				route === 'activity' ? window.dispatchEvent(new Event('kucedr:open-activity')) : navigate(`/${route}`)
+			),
+		[navigate]
+	);
 
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
@@ -294,22 +299,6 @@ const routes: RouteObject[] = [
 				element: (
 					<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
 						<WorkspacePage />
-					</RouteWrapper>
-				),
-			},
-			{
-				path: 'activity',
-				element: (
-					<RouteWrapper>
-						<ActivityPage />
-					</RouteWrapper>
-				),
-			},
-			{
-				path: 'activity/:sessionId',
-				element: (
-					<RouteWrapper>
-						<ActivityPage />
 					</RouteWrapper>
 				),
 			},

@@ -3,11 +3,13 @@ import { Activity, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CodingActivitySession } from '@shared/coding_types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
+import { cn } from '@/lib/utils';
 import { ActivityStatus } from './ActivityStatus';
 
 // Background work: spins while a coding agent runs, and holds its requests and sessions.
@@ -55,7 +57,7 @@ export function ActivityButton(): React.JSX.Element {
 				/>
 				<TooltipContent side="bottom">{title}</TooltipContent>
 			</Tooltip>
-			<PopoverContent align="end" className="flex max-h-[70vh] w-96 flex-col gap-1 overflow-y-auto p-2">
+			<PopoverContent align="end" className="flex max-h-[75vh] w-[26rem] flex-col gap-2 overflow-y-auto p-3">
 				{approvals.length > 0 && (
 					<section className="flex flex-col gap-1 border-b pb-2">
 						<p className="px-2 py-1 text-xs font-medium text-muted-foreground">{t('activity.needsYou')}</p>
@@ -89,24 +91,47 @@ export function ActivityButton(): React.JSX.Element {
 					<p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.empty')}</p>
 				) : (
 					sessions.map((session) => (
-						<div key={session.id} className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent/50">
-							<ActivityStatus status={session.status} />
-							<div className="min-w-0 flex-1">
-								<p className="truncate">{session.task}</p>
-								<p className="truncate text-xs text-muted-foreground">
-									{[t(`activity.status.${session.status}`), session.harness, session.error ?? session.lastEvent]
+						<div key={session.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
+							<div className="pt-0.5">
+								<ActivityStatus status={session.status} />
+							</div>
+							<div className="flex min-w-0 flex-1 flex-col gap-1.5">
+								<p className="line-clamp-2 font-medium break-words">{session.task}</p>
+								<div className="flex flex-wrap items-center gap-1.5 text-xs">
+									<Badge variant={session.status === 'failed' ? 'destructive' : 'outline'}>
+										{t(`activity.status.${session.status}`)}
+									</Badge>
+									{session.harness && <span className="text-muted-foreground">{session.harness}</span>}
+								</div>
+								<p className="truncate text-xs text-muted-foreground" title={session.folder}>
+									{session.folder}
+								</p>
+								<p className="text-xs text-muted-foreground">
+									{[
+										t('activity.started', { time: new Date(session.startedAt).toLocaleString() }),
+										session.changedFiles.length
+											? t('activity.changedFiles', { count: session.changedFiles.length })
+											: '',
+									]
 										.filter(Boolean)
 										.join(' · ')}
 								</p>
+								{(session.error ?? session.lastEvent) && (
+									<p className={cn('line-clamp-2 text-xs break-words', session.error ? 'text-destructive' : 'text-muted-foreground')}>
+										{session.error ?? session.lastEvent}
+									</p>
+								)}
+								<div className="mt-1 flex gap-2">
+									<Button type="button" variant="outline" size="sm" onClick={() => openChat(session)}>
+										{t('activity.openChat')}
+									</Button>
+									{live(session) && (
+										<Button type="button" variant="outline" size="sm" onClick={() => void window.coder.stopActivity(session.id)}>
+											{t('activity.stop')}
+										</Button>
+									)}
+								</div>
 							</div>
-							<Button type="button" variant="ghost" size="xs" onClick={() => openChat(session)}>
-								{t('activity.openChat')}
-							</Button>
-							{live(session) && (
-								<Button type="button" variant="outline" size="xs" onClick={() => void window.coder.stopActivity(session.id)}>
-									{t('activity.stop')}
-								</Button>
-							)}
 						</div>
 					))
 				)}

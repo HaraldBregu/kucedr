@@ -1275,7 +1275,7 @@
 		},
 		"coding": {
 			"title": "Coding",
-			"description": "Coding agents the assistant can hand coding work to. They run in the background, and you follow them on the Activity page.",
+			"description": "Coding agents the assistant can hand coding work to. They run in the background, and you follow them from the Activity button in the top bar.",
 			"agents": "Agents",
 			"agentsDescription": "Each agent signs in with its own account. Prompts and the files it reads go to its provider as they are.",
 			"none": "No coding agent installed",
@@ -1312,7 +1312,7 @@
 			"notFound": "This coding agent is not installed.",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
-			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you on the Activity page."
+			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -3635,21 +3635,15 @@
 	},
 	"activity": {
 		"title": "Activity",
-		"description": "Work running in the background: coding agents and the requests they wait on.",
 		"needsYou": "Needs you",
-		"running": "Running",
-		"recent": "Recent",
-		"nothingRunning": "Nothing is running",
-		"back": "Back to home",
 		"empty": "No activity yet",
-		"open": "Open Activity",
+		"started": "Started {{time}}",
+		"changedFiles_one": "{{count}} file changed",
+		"changedFiles_other": "{{count}} files changed",
 		"allow": "Allow",
 		"deny": "Deny",
 		"stop": "Stop",
 		"openChat": "Open chat",
-		"log": "Log",
-		"instruction": "Instruction",
-		"agent": "Coding agent",
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting for you",

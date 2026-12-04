@@ -1275,7 +1275,7 @@
 		},
 		"coding": {
 			"title": "Coding",
-			"description": "Agenti di coding a cui l'assistente può affidare lavoro sul codice. Lavorano in background e li segui nella pagina Attività.",
+			"description": "Agenti di coding a cui l'assistente può affidare lavoro sul codice. Lavorano in background e li segui dal pulsante Attività nella barra in alto.",
 			"agents": "Agenti",
 			"agentsDescription": "Ogni agente accede con il proprio account. I prompt e i file che legge arrivano al suo fornitore così come sono.",
 			"none": "Nessun agente di coding installato",
@@ -1312,7 +1312,7 @@
 			"notFound": "Questo agente di programmazione non è installato.",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
-			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta nella pagina Attività."
+			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta sotto il pulsante Attività nella barra in alto."
 		},
 		"privacy": {
 			"title": "Privacy",
@@ -3635,21 +3635,15 @@
 	},
 	"activity": {
 		"title": "Attività",
-		"description": "Lavoro in corso in background: agenti di coding e le richieste che aspettano.",
 		"needsYou": "Serve il tuo intervento",
-		"running": "In corso",
-		"recent": "Recenti",
-		"nothingRunning": "Niente in corso",
-		"back": "Torna alla home",
 		"empty": "Nessuna attività",
-		"open": "Apri Attività",
+		"started": "Avviata {{time}}",
+		"changedFiles_one": "{{count}} file modificato",
+		"changedFiles_other": "{{count}} file modificati",
 		"allow": "Consenti",
 		"deny": "Rifiuta",
 		"stop": "Ferma",
 		"openChat": "Apri chat",
-		"log": "Registro",
-		"instruction": "Istruzione",
-		"agent": "Agente di coding",
 		"status": {
 			"running": "In corso",
 			"waiting": "Aspetta te",
