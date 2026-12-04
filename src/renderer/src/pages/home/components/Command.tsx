@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Check, CircleX, LoaderCircle, Terminal } from 'lucide-react';
+import { Check, CircleX, LoaderCircle, SquareTerminal } from 'lucide-react';
 import { formatDuration } from '@/components/prompt-kit/duration';
 import type { AgentToolPart } from '../context';
 import { commandOutput, isToolRunning, toolSummary } from './tool-label';
@@ -12,7 +12,7 @@ export function Command({ tool }: { readonly tool: AgentToolPart }): ReactElemen
 		<div className="my-1.5 overflow-hidden rounded-[10px] border border-border">
 			<div className="flex min-w-0 items-center gap-2 bg-muted/40 px-2.5 py-1.5 text-sm">
 				<span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-muted">
-					<Terminal className="size-3.5 text-muted-foreground" />
+					<SquareTerminal className="size-3.5 text-muted-foreground" />
 				</span>
 				<span className="shrink-0 font-medium">Execute command</span>
 				<span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{toolSummary(tool)}</span>

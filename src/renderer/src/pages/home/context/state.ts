@@ -14,6 +14,7 @@ export interface UserMessage {
 	readonly content: string;
 	readonly attachments?: readonly UserAttachment[];
 	readonly followUp?: boolean;
+	readonly createdAtMs?: number;
 }
 
 export interface SummaryMessage {
@@ -54,6 +55,7 @@ export interface AgentMessage {
 	readonly type: 'agent';
 	readonly content: string;
 	readonly runId?: string;
+	readonly model?: string;
 	readonly modeIds?: readonly string[];
 	readonly skillIds?: readonly string[];
 	readonly state: AgentRunState;

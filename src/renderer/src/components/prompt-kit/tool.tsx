@@ -1,23 +1,51 @@
 'use client';
 
-import { createElement, useState, type CSSProperties, type ElementType } from 'react';
+import { createElement, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import {
+	Archive,
 	AudioLines,
+	Bookmark,
+	BookmarkX,
+	BookOpen,
 	Bot,
-	Code,
-	CalendarClock,
+	CalendarCheck,
+	CalendarCog,
+	CalendarDays,
+	CalendarSync,
+	CalendarX,
 	Camera,
 	Check,
-	ChevronDown,
 	CircleX,
+	Code,
+	Compass,
+	Cpu,
+	FileCode,
+	FileDiff,
+	FilePen,
+	FilePlus,
+	FileText,
+	Fingerprint,
+	Globe,
 	Image,
+	KeyRound,
+	Link,
 	LoaderCircle,
 	Mail,
+	MessageCircleQuestion,
 	Mic,
 	Monitor,
-	PenLine,
+	MousePointer2,
+	Redo2,
+	Rocket,
+	ScrollText,
+	Search,
+	ShieldCheck,
+	Smile,
 	Sparkles,
-	Terminal,
+	SquareTerminal,
+	Undo2,
+	UserPen,
+	UserRound,
 	Video,
 	Wrench,
 } from 'lucide-react';
@@ -27,7 +55,6 @@ import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
 import { McpIcon } from './mcp';
-import { isTaskToolType } from './task';
 import { estimateTokens } from './tokens';
 
 export type ToolPart = {
@@ -52,6 +79,9 @@ export type ToolPart = {
 export type ToolProps = {
 	toolPart: ToolPart;
 	label?: string;
+	summary?: string;
+	verb?: string;
+	result?: ReactNode;
 	defaultOpen?: boolean;
 	hideIcon?: boolean;
 	className?: string;
@@ -70,24 +100,68 @@ function formatValue(value: unknown): string {
 	return String(value);
 }
 
+const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
+	read: FileText,
+	write: FilePlus,
+	edit: FilePen,
+	patch: FileDiff,
+	undo: Undo2,
+	redo: Redo2,
+	bash: SquareTerminal,
+	process: Cpu,
+	search_web: Search,
+	fetch_web_page: Globe,
+	use_web_browser: Compass,
+	use_computer: MousePointer2,
+	create_image: Image,
+	create_video: Video,
+	create_sound: AudioLines,
+	create_task: CalendarSync,
+	create_schedule: CalendarSync,
+	update_task: CalendarCog,
+	update_schedule: CalendarCog,
+	delete_task: CalendarX,
+	delete_schedule: CalendarX,
+	list_tasks: CalendarDays,
+	list_schedules: CalendarDays,
+	get_schedule: CalendarDays,
+	run_task_now: CalendarCheck,
+	run_schedule_now: CalendarCheck,
+	remember: Bookmark,
+	forget: BookmarkX,
+	query_knowledge: BookOpen,
+	case_captures: Archive,
+	screen_entity: ShieldCheck,
+	scan_link: Link,
+	load_script: FileCode,
+	run_script: ScrollText,
+	run_plugin_script: ScrollText,
+	get_identity: Fingerprint,
+	update_identity: Fingerprint,
+	get_soul: Smile,
+	update_soul: Smile,
+	get_user: UserRound,
+	update_user: UserPen,
+	complete_bootstrap: Rocket,
+	coding: Code,
+	subagent: Bot,
+	subagents: Bot,
+	ask: MessageCircleQuestion,
+	select_screen_source: Monitor,
+	request_mcp_authorization: KeyRound,
+};
+
 export function toolIcon(
 	toolPart: ToolPart
 ): ElementType<{ className?: string; toolPart?: ToolPart }> {
 	const type = toolPart.type.toLowerCase();
-	if (isTaskToolType(type)) return CalendarClock;
 	if (toolPart.serviceKind === 'mcp' || type.startsWith('mcp__')) return McpIcon;
-	if (type === 'subagent' || type === 'subagents') return Bot;
-	if (type === 'coding') return Code;
+	if (TOOL_ICONS[type]) return TOOL_ICONS[type];
 	if (type.includes('skill')) return Sparkles;
-	if (type === 'create_image') return Image;
-	if (type === 'create_video') return Video;
-	if (type === 'create_sound') return AudioLines;
 	if (type.includes('email')) return Mail;
 	if (type.startsWith('microphone_recorder') || type.startsWith('recorder_microphone')) return Mic;
 	if (type.startsWith('camera_recorder') || type.startsWith('recorder_camera')) return Camera;
 	if (type.startsWith('screen_recorder') || type.startsWith('recorder_screen')) return Monitor;
-	if (type === 'bash') return Terminal;
-	if (type === 'write') return PenLine;
 	return Wrench;
 }
 
@@ -236,6 +310,9 @@ function ToolOutput({ output, type }: { readonly output: unknown; readonly type:
 function Tool({
 	toolPart,
 	label,
+	summary,
+	verb,
+	result,
 	defaultOpen = false,
 	hideIcon = false,
 	className,
@@ -289,22 +366,25 @@ function Tool({
 								)}
 								<span
 									className={cn(
-										'truncate text-sm font-medium text-foreground',
+										'shrink-0 truncate text-sm font-medium text-foreground',
 										label ? 'font-sans' : 'font-mono capitalize'
 									)}
 								>
 									{triggerLabel}
 								</span>
+								{summary && <span className="min-w-0 truncate text-sm text-muted-foreground">{summary}</span>}
 								<span className="ml-auto flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
-									<StatusIcon state={state} />
-									{displayDurationMs !== undefined && formatDuration(displayDurationMs)}
-								</span>
-								<ChevronDown
-									className={cn(
-										'size-3 shrink-0 transition-transform duration-200',
-										isOpen && 'rotate-180'
+									{state === 'output-available' && result ? (
+										result
+									) : (
+										<>
+											<StatusIcon state={state} />
+											{state === 'input-streaming' || state === 'input-available'
+												? verb
+												: displayDurationMs !== undefined && formatDuration(displayDurationMs)}
+										</>
 									)}
-								/>
+								</span>
 							</div>
 						</Button>
 					}

@@ -93,6 +93,7 @@
 	--shadow-2xl: var(--shadow-2xl);
 	--animate-panel-down: panel-down 0.2s ease-out;
 	--animate-panel-up: panel-up 0.2s ease-out;
+	--animate-caret: caret 1s steps(1) infinite;
 }
 
 .settings-command-highlight {
@@ -801,3 +802,9 @@ input:focus-visible {
 .workspace-markdown-content a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; cursor: pointer; }
 .workspace-markdown-content a:hover { text-decoration-thickness: 2px; }
 .workspace-markdown-content [data-slot='inline-ai-composer'] :is(p, img) { margin: 0; cursor: inherit; }
+
+@keyframes caret {
+	50% {
+		opacity: 0;
+	}
+}

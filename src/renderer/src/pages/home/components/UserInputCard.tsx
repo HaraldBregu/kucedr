@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MessageCircleQuestion } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { AgentUserInputAnswer, AgentUserInputQuestion } from '@/lib/compat';
-import { cn } from '@/lib/utils';
 import type { AgentToolPart, PendingUserInput } from '../context';
 
 function resultFromTool(tool: AgentToolPart): {
@@ -46,7 +46,7 @@ export function UserInputCard({
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState('');
 	const resolvedRef = useRef<HTMLDivElement>(null);
-	const legendRef = useRef<HTMLLegendElement>(null);
+	const legendRef = useRef<HTMLParagraphElement>(null);
 	useEffect(() => {
 		if (result) resolvedRef.current?.focus();
 	}, [result]);
@@ -146,107 +146,88 @@ export function UserInputCard({
 		);
 	}
 
+	const choose = (label: string): void => {
+		setError('');
+		setSelected((current) => ({ ...current, [question.id]: label }));
+		if (!last) {
+			goTo(step + 1);
+			return;
+		}
+		void sendAnswers(
+			questions.map((candidate) => ({
+				questionId: candidate.id,
+				answer: candidate.id === question.id ? label : answerFor(candidate.id),
+			}))
+		);
+	};
+
 	return (
-		<Card className="max-w-2xl gap-4 border-info/30 py-4">
-			<CardHeader className="flex flex-row items-center justify-between gap-3 px-4">
-				<CardTitle className="text-sm">
-					{many ? 'A few choices before I continue' : 'A choice before I continue'}
-				</CardTitle>
-				{many ? (
-					<ol aria-label="Questions" className="flex flex-wrap items-center justify-end gap-1.5">
-						{questions.map((candidate, index) => (
-							<li key={candidate.id}>
-								<button
-									type="button"
-									aria-current={index === step ? 'step' : undefined}
-									disabled={submitting || index > step}
-									onClick={() => goTo(index)}
-									className={cn(
-										'rounded-full px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default',
-										index === step
-											? 'bg-primary text-primary-foreground'
-											: index < step
-												? 'bg-muted text-foreground hover:bg-muted/70'
-												: 'bg-muted/50 text-muted-foreground'
-									)}
-								>
-									{candidate.header}
-								</button>
-							</li>
-						))}
-					</ol>
-				) : null}
-			</CardHeader>
-			<form onSubmit={(event) => void submit(event)}>
-				<CardContent className="space-y-2 px-4">
-					<fieldset key={question.id} className="space-y-2">
-						<legend ref={legendRef} tabIndex={-1} className="mb-2 text-sm font-medium outline-none">
-							{many ? (
-								<span className="mr-2 text-xs text-muted-foreground">
-									{step + 1} of {questions.length}
-								</span>
-							) : (
-								<span className="mr-2 text-xs text-muted-foreground">{question.header}</span>
-							)}
-							{question.question}
-						</legend>
-						{[...question.options, { label: 'Other', description: 'Enter a different answer.' }].map(
-							(option) => {
-								const value = option.label === 'Other' ? '__other__' : option.label;
-								return (
-									<label
-										key={value}
-										className={cn(
-											'flex cursor-pointer items-start gap-2 rounded-lg border border-border/60 p-2 text-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40',
-											selected[question.id] === value && 'border-ring bg-muted/40'
-										)}
-									>
-										<input
-											type="radio"
-											name={question.id}
-											value={value}
-											checked={selected[question.id] === value}
-											disabled={submitting}
-											onChange={() => {
-												setError('');
-												setSelected((current) => ({ ...current, [question.id]: value }));
-											}}
-											className="mt-1"
-										/>
-										<span>
-											<span className="block font-medium">{option.label}</span>
-											<span className="block text-xs text-muted-foreground">{option.description}</span>
-										</span>
-									</label>
-								);
-							}
-						)}
-						{selected[question.id] === '__other__' ? (
-							<Input
-								type="text"
-								autoFocus
-								aria-label={`${question.header} other answer`}
-								value={other[question.id] ?? ''}
-								disabled={submitting}
-								onChange={(event) =>
-									setOther((current) => ({ ...current, [question.id]: event.target.value }))
-								}
-							/>
-						) : null}
-					</fieldset>
-					<p aria-live="polite" className="text-sm text-destructive">{error}</p>
-				</CardContent>
-				<CardFooter className="justify-end gap-2 px-4 pt-4">
+		<Card size="sm" className="max-w-2xl" role="group" aria-label="Needs your input">
+			<CardContent className="space-y-2">
+				<div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+					<MessageCircleQuestion className="size-3.5" />
+					Needs your input
+					{many ? (
+						<span className="ml-auto">
+							{step + 1} of {questions.length}
+						</span>
+					) : null}
+				</div>
+				<p ref={legendRef} tabIndex={-1} className="font-medium outline-none">
+					{question.question}
+				</p>
+				<div className="flex flex-wrap gap-1.5">
+					{question.options.map((option, index) => (
+						<Button
+							key={option.label}
+							type="button"
+							size="sm"
+							variant={index === 0 ? 'default' : 'outline'}
+							title={option.description}
+							disabled={submitting}
+							onClick={() => choose(option.label)}
+						>
+							{option.label}
+						</Button>
+					))}
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						aria-pressed={selected[question.id] === '__other__'}
+						disabled={submitting}
+						onClick={() => {
+							setError('');
+							setSelected((current) => ({ ...current, [question.id]: '__other__' }));
+						}}
+					>
+						Other
+					</Button>
 					{step > 0 ? (
 						<Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={() => goTo(step - 1)}>
 							Back
 						</Button>
 					) : null}
-					<Button type="submit" size="sm" disabled={submitting}>
-						{submitting ? 'Submitting…' : last ? 'Continue' : 'Next'}
-					</Button>
-				</CardFooter>
-			</form>
+				</div>
+				{selected[question.id] === '__other__' ? (
+					<form className="flex gap-1.5" onSubmit={(event) => void submit(event)}>
+						<Input
+							type="text"
+							autoFocus
+							aria-label={`${question.header} other answer`}
+							value={other[question.id] ?? ''}
+							disabled={submitting}
+							onChange={(event) =>
+								setOther((current) => ({ ...current, [question.id]: event.target.value }))
+							}
+						/>
+						<Button type="submit" size="sm" disabled={submitting}>
+							{submitting ? 'Submitting…' : last ? 'Continue' : 'Next'}
+						</Button>
+					</form>
+				) : null}
+				<p aria-live="polite" className="text-sm text-destructive">{error}</p>
+			</CardContent>
 		</Card>
 	);
 }

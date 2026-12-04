@@ -30,6 +30,7 @@ import { Hidden } from './Hidden';
 import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
 import { generatedMedia } from './media';
+import { messageTime } from './time';
 import { useTranslation } from 'react-i18next';
 import { spaced } from '@/spaces/spaced';
 
@@ -411,7 +412,11 @@ export const AssistantMessage = memo(function AssistantMessage({
 							</Card>
 						) : markdownContent ? (
 							<Markdown
-								className="min-w-0 max-w-full break-words text-(length:--chat-text-size) text-foreground/90 [overflow-wrap:anywhere]"
+								className={cn(
+									'min-w-0 max-w-full break-words text-(length:--chat-text-size) text-foreground/90 [overflow-wrap:anywhere]',
+									isRunning &&
+										"[&>:last-child]:after:ml-0.5 [&>:last-child]:after:inline-block [&>:last-child]:after:h-[15px] [&>:last-child]:after:w-[7px] [&>:last-child]:after:animate-caret [&>:last-child]:after:bg-foreground [&>:last-child]:after:align-[-2px] [&>:last-child]:after:content-['']"
+								)}
 								components={messageMarkdownComponents}
 								urlTransform={transformImageUrl}
 							>
@@ -505,9 +510,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 					{!isRunning && <Hidden text={messageText} />}
 					{!isRunning && <Sent tools={message.tools} />}
 					{!isRunning && message.completedAtMs !== undefined && (
-						<span className="ml-auto text-xs tabular-nums">
-							{new Date(message.completedAtMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-						</span>
+						<span className="ml-auto text-[11.5px] tabular-nums">{messageTime(message.completedAtMs)}</span>
 					)}
 					</MessageActions>
 				</>

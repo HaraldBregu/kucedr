@@ -15,17 +15,20 @@ import type { UserAttachment } from '../context/state';
 import { Attachments } from './Attachments';
 import { Hidden } from './Hidden';
 import { userMarkdownComponents } from './markdown';
+import { messageTime } from './time';
 
 export function UserMessage({
 	content,
 	attachments = [],
 	followUp = false,
+	createdAtMs,
 	canEdit = true,
 	onEdit,
 }: {
 	readonly content: string;
 	readonly attachments?: readonly UserAttachment[];
 	readonly followUp?: boolean;
+	readonly createdAtMs?: number;
 	readonly canEdit?: boolean;
 	readonly onEdit?: (content: string) => Promise<boolean>;
 }): ReactElement | null {
@@ -81,7 +84,7 @@ export function UserMessage({
 
 	return (
 		<Message className="w-full justify-end">
-			<div className="flex min-w-0 max-w-[75%] flex-col items-end gap-1">
+			<div className="flex min-w-0 max-w-[78%] flex-col items-end gap-1">
 				{followUp ? (
 					<span
 						data-slot="user-message-follow-up"
@@ -187,6 +190,9 @@ export function UserMessage({
 							<Pencil className="size-3.5" />
 						</Button>
 						<Hidden text={content} />
+						{createdAtMs !== undefined && (
+							<span className="text-[11px] tabular-nums">{messageTime(createdAtMs)}</span>
+						)}
 					</MessageActions>
 				) : null}
 			</div>

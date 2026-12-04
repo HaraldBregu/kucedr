@@ -2,8 +2,8 @@ import type { AgentMessage, AgentRunState } from '../context';
 
 const runStateLabels: Record<AgentRunState, string> = {
 	idle: 'Ready',
-	thinking: 'Churning',
-	reasoning: 'Churning',
+	thinking: 'Thinking',
+	reasoning: 'Thinking',
 	using_tools: 'Using tools',
 	awaiting_input: 'Awaiting input',
 	answering: 'Answering',

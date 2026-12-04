@@ -86,6 +86,19 @@ export function toolPartLabel(tool: AgentToolPart): string {
 		return 'Subagent completed';
 	}
 
+	if (type === 'coding') {
+		const labels: Record<string, [string, string]> = {
+			harnesses: ['Listing coding agents…', 'Listed coding agents'],
+			start: ['Starting coding agent…', 'Started coding agent'],
+			status: ['Checking coding agent…', 'Checked coding agent'],
+			send: ['Sending to coding agent…', 'Sent to coding agent'],
+			stop: ['Stopping coding agent…', 'Stopped coding agent'],
+			sessions: ['Listing coding sessions…', 'Listed coding sessions'],
+		};
+		const label = labels[stringArg(input, 'action') ?? ''] ?? ['Coding agent…', 'Coding agent'];
+		return isToolRunning(tool) ? label[0] : label[1];
+	}
+
 	if (type === 'read') {
 		const path = stringArg(input, 'path', 'file_path', 'filepath');
 		if (path) return `Read ${basename(path)}`;
@@ -123,8 +136,78 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	if (t === 'list_dir') return 'Browsing folder…';
 	if (t === 'load_skill' || t.includes('skill')) return 'Loading skill…';
 	if (t === 'subagent' || t === 'subagents') return 'Delegating task…';
+	if (t === 'coding') return 'Working with coding agent…';
 	if (t === 'search_web') return 'Searching on web…';
 	if (t === 'use_web_browser' || t === 'fetch_web_page') return 'Browsing web…';
 	if (t === 'use_computer') return 'Using computer…';
 	return 'Working…';
+}
+
+const TOOL_DETAILS: Record<string, readonly [name: string, key: string, verb?: string]> = {
+	read: ['Read file', 'path'],
+	write: ['Write file', 'path', 'Writing'],
+	edit: ['Edit file', 'path', 'Editing'],
+	bash: ['Execute command', 'command', 'Running'],
+	search_web: ['Search web', 'query', 'Searching'],
+	fetch_web_page: ['Fetch web page', 'url', 'Loading'],
+	create_image: ['Text to image', 'prompt', 'Generating'],
+	create_video: ['Text to video', 'prompt', 'Generating'],
+	create_sound: ['Text to sound', 'prompt', 'Generating'],
+	create_task: ['Create task', 'name'],
+	remember: ['Remember', 'fact'],
+};
+
+function parsed(value: unknown): unknown {
+	if (typeof value !== 'string') return value;
+	try {
+		return JSON.parse(value);
+	} catch {
+		return value;
+	}
+}
+
+function lineCount(text: string): number {
+	return text.length === 0 ? 0 : text.split('\n').length;
+}
+
+export function toolName(tool: AgentToolPart): string {
+	return TOOL_DETAILS[tool.type.toLowerCase()]?.[0] ?? toolPartLabel(tool);
+}
+
+export function toolSummary(tool: AgentToolPart): string | undefined {
+	const key = TOOL_DETAILS[tool.type.toLowerCase()]?.[1];
+	const value = key && isRecord(tool.input) ? stringArg(tool.input, key) : undefined;
+	if (!value) return undefined;
+	if (key === 'path') return basename(value);
+	if (key === 'url') return value.replace(/^https?:\/\//, '');
+	return value;
+}
+
+export function toolVerb(tool: AgentToolPart): string | undefined {
+	return TOOL_DETAILS[tool.type.toLowerCase()]?.[2];
+}
+
+export function toolResult(tool: AgentToolPart): { added?: number; removed?: number; text?: string } | undefined {
+	if (tool.state !== 'output-available') return undefined;
+	const type = tool.type.toLowerCase();
+	const input = isRecord(tool.input) ? tool.input : {};
+	const output = parsed(tool.output ?? tool.outputText);
+	if (type === 'search_web' && isRecord(output) && Array.isArray(output.results))
+		return { text: `${output.results.length} results` };
+	if (type === 'read' && typeof output === 'string') return { text: `${lineCount(output)} lines` };
+	if (type === 'edit')
+		return {
+			added: lineCount(stringArg(input, 'newText') ?? ''),
+			removed: lineCount(stringArg(input, 'oldText') ?? ''),
+		};
+	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
+	if (type === 'create_task') return { text: 'Scheduled' };
+	return undefined;
+}
+
+export function commandOutput(tool: AgentToolPart): string {
+	const output = parsed(tool.output ?? tool.outputText);
+	if (isRecord(output))
+		return [output.stdout, output.stderr].filter((part) => typeof part === 'string' && part).join('\n');
+	return typeof output === 'string' ? output : '';
 }

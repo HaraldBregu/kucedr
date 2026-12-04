@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { LoaderIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function LoadingState({ label = 'Churning', startedAtMs, className }: {
+export function LoadingState({ label = 'Thinking', startedAtMs, className }: {
   label?: string;
   startedAtMs?: number;
   className?: string;

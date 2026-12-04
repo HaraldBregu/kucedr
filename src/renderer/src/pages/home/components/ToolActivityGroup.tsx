@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bookmark, Check, ChevronRight, CircleCheck, LoaderCircle, Square } from 'lucide-react';
+import { Bookmark, Check, ChevronRight, CircleCheck, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
 import { Button } from '@/components/ui/button';
@@ -70,14 +70,12 @@ export function ToolActivityGroup({
 	isActive = false,
 	startedAtMs,
 	completedAtMs,
-	onStop,
 	className,
 }: {
 	readonly tools: readonly AgentToolPart[];
 	readonly isActive?: boolean;
 	readonly startedAtMs?: number;
 	readonly completedAtMs?: number;
-	readonly onStop?: () => void;
 	readonly className?: string;
 }): ReactElement {
 	const [isOpen, setIsOpen] = useState(false);
@@ -86,7 +84,7 @@ export function ToolActivityGroup({
 	const now = useNow(isBusy, 1000);
 	const current = running[running.length - 1];
 	const step = current ? tools.indexOf(current) + 1 : tools.length;
-	const label = current ? toolActivityLabel(current) : 'Churning…';
+	const label = current ? toolActivityLabel(current) : 'Thinking…';
 	const totalMs =
 		startedAtMs !== undefined && completedAtMs !== undefined
 			? completedAtMs - startedAtMs
@@ -113,12 +111,6 @@ export function ToolActivityGroup({
 					</span>
 					{startedAtMs !== undefined && (
 						<span className="ml-2 shrink-0 font-mono text-xs tabular-nums">{clock(now - startedAtMs)}</span>
-					)}
-					{onStop && (
-						<Button type="button" variant="outline" size="xs" className="ml-1.5" onClick={onStop}>
-							<Square />
-							Stop
-						</Button>
 					)}
 				</div>
 				{steps}

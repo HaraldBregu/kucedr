@@ -25,6 +25,7 @@ export const Turn = memo(function Turn({
 				content={message.content}
 				attachments={message.attachments}
 				followUp={message.followUp}
+				createdAtMs={message.createdAtMs}
 				canEdit={canEdit}
 				onEdit={(content) => onEdit(message.id, content)}
 			/>

@@ -24,7 +24,8 @@ function createUserMessage(
 	id: string,
 	content: string,
 	attachments: readonly UserAttachment[] = [],
-	followUp = false
+	followUp = false,
+	createdAtMs?: number
 ): UserMessage {
 	return {
 		id,
@@ -33,6 +34,7 @@ function createUserMessage(
 		content,
 		...(attachments.length > 0 ? { attachments } : {}),
 		...(followUp ? { followUp } : {}),
+		...(createdAtMs !== undefined ? { createdAtMs } : {}),
 	};
 }
 
@@ -301,6 +303,10 @@ function applyResponseEvent(
 		});
 	}
 
+	if (event.type === 'model_selected') {
+		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({ ...message, model: event.model }));
+	}
+
 	if (event.type === 'context_usage') {
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message, contextUsage: event.context, streamedChars: 0,
@@ -464,7 +470,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			if (content.length > 0 || attachments.length > 0)
 				out.push(
 					{
-						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp),
+						...createUserMessage(`user-history-${index}`, content, attachments, message.followUp, message.createdAtMs),
 						...(message.compaction ? { compaction: message.compaction } : {}),
 					}
 				);
@@ -488,6 +494,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 						? `${last.content}\n\n${content}`
 						: last.content + content,
 				tools: [...last.tools, ...tools],
+				model: message.model ?? last.model,
 				modeIds: message.modeIds ?? last.modeIds,
 				skillIds: message.skillIds ?? last.skillIds,
 				rating: message.rating ?? last.rating,
@@ -512,6 +519,7 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			content,
 			state: 'completed',
 			tools,
+			model: message.model,
 			modeIds: message.modeIds,
 			skillIds: message.skillIds,
 			startedAtMs: userCreatedAtMs,
@@ -557,7 +565,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 				messages: [
 					...state.messages,
 					...(action.content || action.attachments?.length
-						? [createUserMessage(action.userMessageId, action.content, action.attachments)]
+						? [createUserMessage(action.userMessageId, action.content, action.attachments, false, action.submittedAtMs)]
 						: []),
 					agentMessage,
 				],
@@ -595,7 +603,9 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 					createUserMessage(
 						action.messageId,
 						action.content,
-						existing.role === 'user' ? existing.attachments : undefined
+						existing.role === 'user' ? existing.attachments : undefined,
+						false,
+						action.submittedAtMs
 					),
 					agentMessage,
 				],
@@ -611,7 +621,7 @@ export function agentChatReducer(state: AgentChatState, action: AgentChatAction)
 							: message
 					)
 				: state.messages;
-			const userMessage = createUserMessage(action.userMessageId, action.content);
+			const userMessage = createUserMessage(action.userMessageId, action.content, [], false, action.startedAtMs);
 			const agentMessage = createAgentMessage(
 				action.agentMessageId,
 				action.runId,
