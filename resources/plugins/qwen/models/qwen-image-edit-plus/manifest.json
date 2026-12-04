@@ -1,0 +1,41 @@
+{
+	"id": "qwen-image-edit-plus",
+	"name": "Qwen Image Edit Plus",
+	"type": "text-to-image-model",
+	"authentication": "api-key",
+	"url": "https://dashscope-intl.aliyuncs.com/api/v1",
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/qwen-image-edit-api",
+		"documentationStatus": "verified",
+		"inputs": {
+			"size": {
+				"type": "string"
+			},
+			"n": {
+				"type": "integer",
+				"minimum": 1,
+				"maximum": 6
+			},
+			"watermark": {
+				"type": "boolean"
+			},
+			"seed": {
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 2147483647
+			},
+			"image": {
+				"type": "array",
+				"items": {
+					"type": "string"
+				},
+				"maxItems": 3,
+				"required": true
+			},
+			"prompt_extend": {
+				"type": "boolean"
+			}
+		}
+	},
+	"location": "remote"
+}

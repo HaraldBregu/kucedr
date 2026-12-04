@@ -1,0 +1,15 @@
+{
+	"id": "codestral-embed-2505",
+	"name": "Codestral Embed",
+	"authentication": "api-key",
+	"type": "embedding-model",
+	"url": "https://api.mistral.ai/v1/embeddings",
+	"metadata": {
+		"documentationUrl": "https://docs.mistral.ai/models/codestral-embed-25-05",
+		"documentationStatus": "verified",
+		"inputs": {},
+		"contextWindow": 8192,
+		"contextWindowDocumentationUrl": "https://docs.mistral.ai/models/codestral-embed-25-05"
+	},
+	"location": "remote"
+}

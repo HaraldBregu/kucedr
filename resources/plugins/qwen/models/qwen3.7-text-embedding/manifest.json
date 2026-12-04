@@ -1,0 +1,42 @@
+{
+	"id": "qwen3.7-text-embedding",
+	"name": "Qwen3.7 Text Embedding",
+	"authentication": "api-key",
+	"type": "embedding-model",
+	"url": "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/embeddings",
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api",
+		"documentationStatus": "verified",
+		"contextWindow": 128000,
+		"contextWindowDocumentationUrl": "https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api",
+		"inputs": {
+			"input": {
+				"type": "array",
+				"maxItems": 20,
+				"items": {
+					"type": "string"
+				}
+			},
+			"dimensions": {
+				"type": "integer",
+				"enum": [
+					256,
+					512,
+					768,
+					1024,
+					1536,
+					2048,
+					2560
+				],
+				"default": 1024
+			},
+			"encoding_format": {
+				"type": "string",
+				"enum": [
+					"float"
+				]
+			}
+		}
+	},
+	"location": "remote"
+}

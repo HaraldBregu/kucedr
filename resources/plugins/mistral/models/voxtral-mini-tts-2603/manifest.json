@@ -1,0 +1,38 @@
+{
+	"id": "voxtral-mini-tts-2603",
+	"name": "Voxtral Mini TTS 2603",
+	"type": "text-to-speech-model",
+	"authentication": "api-key",
+	"url": "https://api.mistral.ai/v1",
+	"metadata": {
+		"documentationUrl": "https://docs.mistral.ai/api/endpoint/audio/speech",
+		"documentationStatus": "verified",
+		"inputs": {
+			"voice_id": {
+				"type": "string",
+				"title": "Voice ID"
+			},
+			"ref_audio": {
+				"type": "string"
+			},
+			"response_format": {
+				"type": "string",
+				"default": "mp3",
+				"enum": [
+					"pcm",
+					"wav",
+					"mp3",
+					"flac",
+					"opus"
+				]
+			},
+			"metadata": {
+				"type": "object"
+			},
+			"prompt_cache_key": {
+				"type": "string"
+			}
+		}
+	},
+	"location": "remote"
+}

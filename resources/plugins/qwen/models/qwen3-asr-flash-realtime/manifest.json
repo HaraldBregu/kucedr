@@ -1,0 +1,18 @@
+{
+	"id": "qwen3-asr-flash-realtime",
+	"name": "Qwen3 ASR Flash Realtime",
+	"apiTypes": [
+		"stream"
+	],
+	"realtime": true,
+	"authentication": "api-key",
+	"type": "speech-to-text-model",
+	"url": "wss://dashscope-intl.aliyuncs.com/api-ws/v1/realtime",
+	"sampleRate": 16000,
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/models",
+		"documentationStatus": "unverified",
+		"inputs": {}
+	},
+	"location": "remote"
+}

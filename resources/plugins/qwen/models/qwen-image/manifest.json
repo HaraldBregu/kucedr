@@ -1,0 +1,35 @@
+{
+	"id": "qwen-image",
+	"name": "Qwen Image",
+	"authentication": "api-key",
+	"type": "text-to-image-model",
+	"url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/",
+		"documentationStatus": "verified",
+		"inputs": {
+			"size": {
+				"type": "string",
+				"default": "1664*928"
+			},
+			"n": {
+				"type": "integer",
+				"minimum": 1,
+				"maximum": 1,
+				"default": 1,
+				"enum": [
+					1
+				]
+			},
+			"prompt_extend": {
+				"type": "boolean",
+				"default": true
+			},
+			"watermark": {
+				"type": "boolean",
+				"default": false
+			}
+		}
+	},
+	"location": "remote"
+}

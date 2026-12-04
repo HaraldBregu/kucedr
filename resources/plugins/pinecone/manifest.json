@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 5,
+	"id": "pinecone",
+	"title": "Pinecone",
+	"version": "1.1.0",
+	"description": "Pinecone vector database for knowledge search.",
+	"categories": [
+		"DATABASE"
+	],
+	"author": "Harald Bregu",
+	"website": "https://www.pinecone.io",
+	"icon": "pinecone-light.svg",
+	"iconDark": "pinecone-dark.svg",
+	"apiKeyUrl": "https://app.pinecone.io",
+	"instructions": "Create an API key in the Pinecone console: https://docs.pinecone.io/guides/projects/manage-api-keys",
+	"vector_databases": [
+		{
+			"id": "pinecone",
+			"name": "Pinecone Vector Database",
+			"description": "Store and search vector embeddings in Pinecone.",
+			"url": "https://api.pinecone.io",
+			"authentication": "api-key"
+		}
+	],
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"apiKey": { "type": "string", "title": "API key", "format": "password" }
+			},
+			"required": ["apiKey"]
+		}
+	}
+}

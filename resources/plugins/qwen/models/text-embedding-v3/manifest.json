@@ -1,0 +1,38 @@
+{
+	"id": "text-embedding-v3",
+	"name": "Text Embedding v3",
+	"authentication": "api-key",
+	"type": "embedding-model",
+	"url": "https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/embeddings",
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api",
+		"documentationStatus": "verified",
+		"contextWindow": 8192,
+		"contextWindowDocumentationUrl": "https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api",
+		"inputs": {
+			"input": {
+				"type": "array",
+				"maxItems": 10,
+				"items": {
+					"type": "string"
+				}
+			},
+			"dimensions": {
+				"type": "integer",
+				"enum": [
+					512,
+					768,
+					1024
+				],
+				"default": 1024
+			},
+			"encoding_format": {
+				"type": "string",
+				"enum": [
+					"float"
+				]
+			}
+		}
+	},
+	"location": "remote"
+}

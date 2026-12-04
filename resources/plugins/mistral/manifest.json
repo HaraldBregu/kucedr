@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 5,
+	"id": "mistral",
+	"title": "Mistral AI",
+	"version": "1.1.1",
+	"description": "Mistral chat models, embeddings, and voice.",
+	"categories": [
+		"LLM",
+		"TTS",
+		"STT",
+		"EMBEDDING"
+	],
+	"author": "Harald Bregu",
+	"website": "https://mistral.ai",
+	"icon": "mistral.svg",
+	"apiKeyUrl": "https://console.mistral.ai/api-keys",
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"apiKey": { "type": "string", "title": "API key", "format": "password" }
+			},
+			"required": ["apiKey"]
+		}
+	}
+}

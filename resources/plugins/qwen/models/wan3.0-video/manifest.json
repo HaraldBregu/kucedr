@@ -1,0 +1,78 @@
+{
+	"id": "wan3.0-video",
+	"name": "Wan 3.0 video",
+	"type": "text-to-video-model",
+	"authentication": "api-key",
+	"url": "https://dashscope-intl.aliyuncs.com/api/v1",
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/wan3-video-generation-api-reference",
+		"documentationStatus": "verified",
+		"inputs": {
+			"resolution": {
+				"type": "string",
+				"enum": [
+					"480P",
+					"720P",
+					"1080P"
+				],
+				"default": "1080P"
+			},
+			"duration": {
+				"type": "integer",
+				"minimum": 2,
+				"maximum": 30
+			},
+			"watermark": {
+				"type": "boolean"
+			},
+			"seed": {
+				"type": "integer",
+				"minimum": -1,
+				"maximum": 2147483647
+			},
+			"ratio": {
+				"type": "string",
+				"enum": [
+					"adaptive",
+					"21:9",
+					"16:9",
+					"4:3",
+					"1:1",
+					"3:4",
+					"9:16"
+				]
+			},
+			"audio": {
+				"type": "boolean"
+			},
+			"prompt_extend": {
+				"type": "boolean"
+			},
+			"media": {
+				"type": "array",
+				"required": false,
+				"items": {
+					"type": "object",
+					"properties": {
+						"type": {
+							"type": "string",
+							"enum": [
+								"first_frame",
+								"last_frame",
+								"reference_image",
+								"reference_video",
+								"reference_audio",
+								"file",
+								"link"
+							]
+						},
+						"url": {
+							"type": "string"
+						}
+					}
+				}
+			}
+		}
+	},
+	"location": "remote"
+}

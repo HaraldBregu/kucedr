@@ -1,0 +1,18 @@
+{
+	"id": "qwen-audio-3.0-asr-flash-streaming",
+	"name": "Qwen Audio 3.0 ASR Flash Streaming",
+	"type": "speech-to-text-model",
+	"authentication": "api-key",
+	"url": "wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference",
+	"apiTypes": [
+		"stream"
+	],
+	"realtime": true,
+	"sampleRate": 16000,
+	"metadata": {
+		"documentationUrl": "https://www.alibabacloud.com/help/en/model-studio/qwen-audio-asr-streaming-client-events",
+		"documentationStatus": "verified",
+		"inputs": {}
+	},
+	"location": "remote"
+}

@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 5,
+	"id": "qwen",
+	"title": "Alibaba / Qwen / Wan",
+	"version": "1.1.1",
+	"description": "Qwen models for chat, images, video, speech, and embeddings.",
+	"categories": [
+		"LLM",
+		"IMAGE",
+		"VIDEO",
+		"TTS",
+		"STT",
+		"REALTIME",
+		"EMBEDDING"
+	],
+	"author": "Harald Bregu",
+	"website": "https://qwen.ai",
+	"icon": "qwen-light.svg",
+	"iconDark": "qwen-dark.svg",
+	"apiKeyUrl": "https://modelstudio.console.alibabacloud.com",
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"apiKey": { "type": "string", "title": "API key", "format": "password" }
+			},
+			"required": ["apiKey"]
+		}
+	}
+}
