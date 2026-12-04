@@ -68,7 +68,7 @@ const run: SdkAdapter = async (turn, io) => {
 				...(turn.modelId ? { modelId: turn.modelId } : {}),
 				reasoningEffort: turn.thinking as ReasoningEffort,
 			});
-	io.saveSession(session.sessionId);
+	io.saveSession(session.id);
 	const interrupt = (): void => void session.interrupt().catch(() => undefined);
 	io.signal.addEventListener('abort', interrupt, { once: true });
 	const paths = new Map<string, string>();
@@ -120,10 +120,14 @@ const run: SdkAdapter = async (turn, io) => {
 const agent: AgentModule = {
 	run,
 
-	// Lists the models the key can use, which also checks the key.
+	// Checks the key against Factory's API, then lists the models Droid offers.
 	async catalog(_home, apiKey) {
 		if (!apiKey) return { models: [] };
-		const models = await listModels({ apiKey });
+		const { response } = await listSessions({ client: createFactoryClient({ apiKey }), query: { limit: 1 } });
+		if (response.status === 401 || response.status === 403)
+			throw new Error('Factory rejected this API key. Sign in again with a valid key.');
+		if (!response.ok) throw new Error(`Factory could not check the API key (HTTP ${response.status}).`);
+		const models = await listModels({ apiKey, execPath: execPath() });
 		return {
 			account: 'api_key',
 			models: models.map((model) => ({
