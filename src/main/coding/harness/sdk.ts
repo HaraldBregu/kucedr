@@ -1,13 +1,19 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { app, utilityProcess } from 'electron';
-import type { CodingCatalog } from '../../../shared/coding_types';
+import type { CodingAuthEvent, CodingAuthStatus, CodingCatalog } from '../../../shared/coding_types';
 import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
-import type { FromHost, HostCheck, HostRun, ToHost } from '../host/protocol';
+import type { AgentCatalog, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 
-// Runs a coding agent plugin in a utility process of its own, one process per turn:
+interface Listener {
+	readonly signal?: AbortSignal;
+	readonly context?: HarnessContext;
+	readonly auth?: (event: CodingAuthEvent) => void;
+}
+
+// Runs a coding agent plugin in a utility process of its own, one process per turn or call:
 // Stop ends the turn by ending the process.
 export class SdkHarness implements CodingHarness {
 	constructor(private readonly options: HarnessOptions) {}
@@ -17,12 +23,11 @@ export class SdkHarness implements CodingHarness {
 		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
 		context.signal.throwIfAborted();
 		const model = sdk.setup === 'model' ? sdk.model(context.settings) : undefined;
-		const apiKey = sdk.setup === 'key' ? this.options.getApiKey() : undefined;
+		const apiKey = sdk.setup === 'model' ? undefined : this.options.getApiKey();
 		if (sdk.setup === 'key' && !apiKey)
 			throw new Error(`Save an API key for ${this.options.name} in Settings > Coding.`);
 		try {
-			return await this.host(
-				context.cwd,
+			return (await this.host(
 				{
 					type: 'run',
 					entry: sdk.entry,
@@ -32,12 +37,13 @@ export class SdkHarness implements CodingHarness {
 					...(context.nativeSessionId ? { sessionId: context.nativeSessionId } : {}),
 					readOnly: context.settings.toolMode === 'read-only',
 					thinking: context.settings.thinkingLevel,
+					...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
 					...(model ? { model } : {}),
 					...(apiKey ? { apiKey } : {}),
 					env: {},
 				},
-				context
-			);
+				{ signal: context.signal, context }
+			)) as string;
 		} catch (error) {
 			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`, { cause: error });
 			throw error;
@@ -47,30 +53,66 @@ export class SdkHarness implements CodingHarness {
 	async listModels(): Promise<CodingCatalog> {
 		const sdk = this.options.sdk;
 		if (sdk?.setup === 'model') return sdk.catalog();
+		const apiKey = this.options.getApiKey();
 		const managed = sdk !== undefined && sdk.setup === undefined;
-		if (managed) {
-			await mkdir(this.options.directory, { recursive: true });
-			await this.host(this.options.directory, { type: 'check', entry: sdk.entry, cwd: this.options.directory });
-		}
+		const catalog = managed ? ((await this.call('catalog')) as AgentCatalog | undefined) : undefined;
+		const oauth = this.options.provider.authentication === 'oauth2';
 		return {
 			providers: [
 				{
 					id: this.options.provider.id,
 					name: this.options.provider.name,
-					authentication: 'api-key',
-					configured: managed || Boolean(this.options.getApiKey()),
-					...(managed ? { managed } : {}),
-					models: [],
+					authentication: oauth ? 'oauth' : 'api-key',
+					configured: catalog ? Boolean(catalog.account || apiKey) : managed || Boolean(apiKey),
+					...(catalog
+						? {
+								authType: apiKey ? 'api_key' : catalog.account === 'oauth' ? 'oauth' : 'api_key',
+								authSource: this.options.directory,
+							}
+						: managed
+							? { managed }
+							: {}),
+					models: catalog ? [...catalog.models] : [],
 				},
 			],
 		};
 	}
 
-	private async host(cwd: string, message: HostRun | HostCheck, context?: HarnessContext): Promise<string> {
+	async connect(signal: AbortSignal, emit: (event: CodingAuthEvent) => void): Promise<CodingAuthStatus> {
+		return (await this.call('login', { signal, auth: emit })) as CodingAuthStatus;
+	}
+
+	async disconnect(): Promise<void> {
+		await this.call('logout');
+	}
+
+	async deleteSession(id: string): Promise<void> {
+		await this.call('deleteSession', {}, id);
+	}
+
+	private async call(method: HostCall['method'], listener: Listener = {}, sessionId?: string): Promise<unknown> {
+		const sdk = this.options.sdk;
+		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
+		const apiKey = this.options.getApiKey();
+		return this.host(
+			{
+				type: 'call',
+				entry: sdk.entry,
+				method,
+				home: this.options.directory,
+				...(apiKey ? { apiKey } : {}),
+				...(sessionId ? { sessionId } : {}),
+			},
+			listener
+		);
+	}
+
+	private async host(message: HostRun | HostCall, { signal, context, auth }: Listener): Promise<unknown> {
 		requireUnrestrictedNetwork();
+		await mkdir(this.options.directory, { recursive: true });
 		const child = utilityProcess.fork(path.resolve(app.getAppPath(), 'out/main/coder.js'), [], {
 			serviceName: `Kucedr ${this.options.name}`,
-			cwd,
+			cwd: message.type === 'run' ? message.cwd : this.options.directory,
 			env: { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS },
 		});
 		const post = (next: ToHost): void => void child.postMessage(next);
@@ -79,29 +121,27 @@ export class SdkHarness implements CodingHarness {
 			post({ type: 'abort' });
 			stopTimer = setTimeout(() => child.kill(), 3000);
 		};
-		context?.signal.addEventListener('abort', abort, { once: true });
+		signal?.addEventListener('abort', abort, { once: true });
 		try {
-			return await new Promise<string>((resolve, reject) => {
+			return await new Promise<unknown>((resolve, reject) => {
 				child.on('exit', (code) => reject(new Error(`${this.options.name} stopped (${code}).`)));
 				child.on('message', (reply: FromHost) => {
 					if (reply.type === 'done') resolve(reply.output);
 					else if (reply.type === 'error') reject(new Error(reply.message));
+					else if (reply.type === 'auth') auth?.(reply.event);
 					else if (!context) return;
 					else if (reply.type === 'event') context.emit(reply.event);
 					else if (reply.type === 'session') void context.saveSession(reply.id);
 					else if (reply.type === 'approve')
 						void context
-							.approve({ toolName: reply.toolName, input: reply.input })
-							.then(
-								(response) => response.approved,
-								() => false
-							)
-							.then((approved) => post({ type: 'approval', requestId: reply.requestId, approved }));
+							.approve(reply.request)
+							.catch(() => ({ approved: false }))
+							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
 				});
 				post(message);
 			});
 		} finally {
-			context?.signal.removeEventListener('abort', abort);
+			signal?.removeEventListener('abort', abort);
 			clearTimeout(stopTimer);
 			child.kill();
 		}
