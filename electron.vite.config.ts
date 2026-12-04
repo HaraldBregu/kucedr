@@ -27,7 +27,7 @@ export default defineConfig({
 						resolve(__dirname, 'resources/plugins/bootstrap/scripts', script)
 					);
 					const agents = readdirSync(resolve(__dirname, 'resources/plugins')).map((plugin) =>
-						resolve(__dirname, 'resources/plugins', plugin, 'agents', plugin)
+						resolve(__dirname, 'resources/plugins', plugin, 'agents', 'coding')
 					);
 					for (const cwd of [...scripts, ...agents]) {
 						if (!existsSync(cwd)) continue;

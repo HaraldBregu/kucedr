@@ -451,7 +451,7 @@ export class Coder {
 		return entry;
 	}
 	private instructionFiles(runtime: CoderHarness): readonly string[] {
-		const files = this.entry(runtime).harness?.instructionFiles;
+		const files = this.entry(runtime).agent?.instructionFiles;
 		if (!files?.length) throw new Error('Coder harness has no instruction files.');
 		return files;
 	}
@@ -460,13 +460,12 @@ export class Coder {
 		if (cached) return cached;
 		const entry = this.entry(runtime);
 		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
-		if (!factory || !(entry.harness || entry.agent))
+		if (!factory || !entry.agent)
 			throw new Error(`${entry.info.name} declares no supported protocol.`);
 		const harness = factory({
 			directory: path.join(userDataLocation(), 'coder', runtime),
 			name: entry.info.name,
 			provider: { ...entry.info.provider, authentication: entry.authentication },
-			harness: entry.harness,
 			...(entry.agent ? { sdk: sdkSetup(entry.agent) } : {}),
 			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),

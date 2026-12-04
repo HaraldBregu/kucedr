@@ -8,7 +8,6 @@ import type {
 	CoderInteraction,
 	CoderInteractionResponse,
 } from '../../../shared/coding_types';
-import type { ModelHarness } from '../../../shared/model_types';
 import type { AuthenticationType } from '../../../shared/provider_types';
 
 export type SdkSetup = { readonly entry: string } & (
@@ -29,7 +28,6 @@ export interface HarnessOptions {
 		readonly name: string;
 		readonly authentication?: AuthenticationType;
 	};
-	readonly harness?: ModelHarness;
 	readonly sdk?: SdkSetup;
 	readonly environment: () => Promise<Record<string, string>>;
 	readonly getApiKey: () => string | undefined;

@@ -1,6 +1,6 @@
 {
 	"schemaVersion": 5,
-	"id": "factory-droid",
+	"id": "factory",
 	"title": "Factory Droid",
 	"version": "1.0.0",
 	"description": "Run Factory Droid, installed on this machine, over the Agent Client Protocol.",

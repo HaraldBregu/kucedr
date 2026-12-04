@@ -12,6 +12,9 @@ const manifestSchema = z
 		author: text.optional(),
 		setup: z.enum(['model', 'key']).optional(),
 		providers: z.array(text).optional(),
+		authentication: z.literal('oauth2').optional(),
+		default: z.boolean().optional(),
+		instructionFiles: z.array(text).optional(),
 		metadata: z
 			.object({
 				version: text,

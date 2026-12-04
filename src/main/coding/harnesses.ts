@@ -14,15 +14,15 @@ export interface CodingHarnessEntry {
 export function codingHarnesses(): CodingHarnessEntry[] {
 	return pluginAgents().map((agent) => ({
 		info: {
-			id: agent.name,
+			id: agent.plugin.id,
 			name: agent.title,
-			provider: { id: agent.name, name: agent.title },
+			provider: { id: agent.plugin.id, name: agent.title },
 			...(agent.setup ? { setup: agent.setup } : {}),
 		},
 		protocol: 'sdk',
 		agent,
 		...(agent.authentication ? { authentication: agent.authentication } : {}),
 		...(agent.default ? { default: agent.default } : {}),
-		credentialKey: `${agent.name}:${agent.plugin.id}`,
+		credentialKey: `${agent.plugin.id}:agent`,
 	}));
 }

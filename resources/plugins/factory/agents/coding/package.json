@@ -1,9 +1,9 @@
 {
-	"name": "@kucedr-plugins/oh-my-pi-agent",
+	"name": "@kucedr-plugins/factory-agent",
 	"version": "1.0.0",
 	"private": true,
 	"type": "module",
-	"description": "Oh My Pi coding agent for Kucedr.",
+	"description": "Factory Droid coding agent for Kucedr.",
 	"scripts": {
 		"build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.mjs"
 	},
