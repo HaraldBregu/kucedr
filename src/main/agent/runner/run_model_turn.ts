@@ -42,7 +42,9 @@ export async function* runModelTurn(
 	providerLimiter?: KeyedLimiter,
 	onContextAccepted?: (systemPrompt: string | undefined) => void,
 	budget?: ExecutionBudget,
-	compactHistory?: () => Promise<{ summary: string; userIndex: number; messages: Message[] } | undefined>,
+	compactHistory?: () => Promise<
+		{ summary: string; userIndex: number; messages: Message[] } | undefined
+	>,
 	chatBudget?: ChatRunBudget
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
 	const maxRetries = 2;
@@ -78,7 +80,11 @@ export async function* runModelTurn(
 				context.estimatedTokens > maxInputTokens ? fitModelContext(contextInput) : undefined;
 			const compacted = await compactHistory();
 			if (compacted) {
-				yield { type: 'history_compacted', summary: compacted.summary, userIndex: compacted.userIndex };
+				yield {
+					type: 'history_compacted',
+					summary: compacted.summary,
+					userIndex: compacted.userIndex,
+				};
 				context = fitModelContext({ ...contextInput, messages: compacted.messages });
 			} else if (fitted) {
 				context = fitted;
@@ -111,7 +117,6 @@ export async function* runModelTurn(
 		maxTokens,
 		options: modelOptions,
 	};
-	const startedAt = Date.now();
 	await runPluginHooks('PRE_MODEL_TURN', {
 		...hookEvent,
 		model: hookModel,
