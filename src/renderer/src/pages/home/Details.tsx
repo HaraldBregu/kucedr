@@ -36,7 +36,7 @@ export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen
 						</div>
 					) : null}
 					{links.length > 5 ? (
-						<div className="flex items-center gap-0.5 pr-3 pl-1 pb-2">
+						<div className="flex items-center gap-0.5 pr-3 pl-2 pb-2">
 							<div className="relative min-w-0 flex-1">
 								<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
 								<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('chat.sources.search')} aria-label={t('chat.sources.search')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
