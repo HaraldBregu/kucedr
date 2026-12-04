@@ -306,6 +306,14 @@ const routes: RouteObject[] = [
 				),
 			},
 			{
+				path: 'activity/:sessionId',
+				element: (
+					<RouteWrapper>
+						<ActivityPage />
+					</RouteWrapper>
+				),
+			},
+			{
 				path: 'code/*',
 				element: <Navigate to="/workspace" replace />,
 			},

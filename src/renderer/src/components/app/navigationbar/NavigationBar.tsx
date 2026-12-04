@@ -23,6 +23,7 @@ import { playSound } from '@/lib/sounds/play';
 // import { NavigationButtons } from './components/NavigationButtons';
 import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
+import { ActivityButton } from './ActivityButton';
 import { AnonymousButton } from './AnonymousButton';
 import { PrivacyButton } from './PrivacyButton';
 
@@ -216,6 +217,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 				<div
 					className={`z-10 mr-3 ${actionGroupClassName}`}
 				>
+					<ActivityButton />
 					<PrivacyButton />
 					<AnonymousButton />
 					{rightContent && (
