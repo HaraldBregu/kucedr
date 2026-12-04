@@ -189,8 +189,12 @@ export class LlmModel implements LlmAdapter {
 		const text = restore(masked.values);
 		const args = new Map<string, ReturnType<typeof restore>>();
 		const sent = new Map<string, string>();
+		const startedAt = performance.now();
+		let firstTokenAt: number | undefined;
 
 		for await (const event of this.createProviderModel(request.provider).stream(masked.request)) {
+			if (event.type === 'text_delta' || event.type === 'tool_call_start')
+				firstTokenAt ??= performance.now();
 			if (event.type === 'text_delta') {
 				const delta = text.push(event.text);
 				if (delta) yield { type: 'model_call_delta', delta };
