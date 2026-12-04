@@ -31,7 +31,15 @@ export const runPi: SdkAdapter = async (run, io) => {
 			apiKey: run.model.apiKey,
 			api: 'openai-completions',
 			models: [
-				{ id: run.model.id, name: run.model.id, reasoning: false, contextWindow: 128_000, maxTokens: 16_384 },
+				{
+					id: run.model.id,
+					name: run.model.id,
+					input: ['text'],
+					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+					reasoning: false,
+					contextWindow: 128_000,
+					maxTokens: 16_384,
+				},
 			],
 		});
 	}

@@ -395,8 +395,7 @@ Each has a recommendation, used above unless changed:
   `session/cancel`; permission requests go through Ask and pick `allow_once` or a reject option;
   read-only sessions reject without asking.
 - The agents come from the ACP registry: [acp_agents.ts](../src/main/coding/acp_agents.ts) holds
-  Claude Agent, OpenCode, Cline, Pi (through `pi-acp`), Cursor, Grok Build, Devin, Factory Droid and
-  Oh My Pi with their command, arguments, any fixed environment and install hint. Oh My Pi is not in
+  Claude Agent, OpenCode, Cline, Cursor, Factory Droid and Oh My Pi with their command, arguments, any fixed environment and install hint. Oh My Pi is not in
   the registry; its `omp acp` comes from its README. Only agents the user
   installed run: the command is looked up on the login-shell `PATH`, and nothing is downloaded with
   `npx`. Sign-in stays in each agent's own CLI; Settings > Coding shows Installed or the install
@@ -408,6 +407,9 @@ Each has a recommendation, used above unless changed:
 - Antigravity is left out: Google staff on its forum say that running `agy` from a third-party app
   under a personal sign-in breaks section 6 of its terms and can suspend the account; the supported
   route is its Python SDK with an API key.
+- Devin removed 2026-12-04 at the owner's request.
+- Grok Build removed 2026-12-04: it has no agent SDK, only its CLI and ACP; Cursor, which has one
+  (`@cursor/sdk`), stays.
 - SDKs checked 2026-12-04: Codex, Claude Agent, OpenCode, Cline, Pi, Factory Droid and Devin publish
   one; Cursor, Grok Build and Oh My Pi offer only their CLI and ACP. ACP covers every agent above, so
   no SDK is added. The Claude Agent SDK (streaming input with `interrupt()` and `canUseTool`) is the

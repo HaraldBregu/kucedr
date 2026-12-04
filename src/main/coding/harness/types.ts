@@ -1,3 +1,4 @@
+import type { CodingSdk, HostModel } from '../host/protocol';
 import type {
 	CodingSettings,
 	CodingResponseEvent,
@@ -17,6 +18,15 @@ export interface AcpLaunch {
 	readonly install: string;
 }
 
+export type SdkSetup =
+	| {
+			readonly id: CodingSdk;
+			readonly setup: 'model';
+			model(settings: CodingSettings): HostModel | undefined;
+			catalog(): CodingCatalog;
+	  }
+	| { readonly id: CodingSdk; readonly setup: 'key' };
+
 export interface HarnessOptions {
 	readonly directory: string;
 	readonly name: string;
@@ -27,6 +37,7 @@ export interface HarnessOptions {
 	};
 	readonly harness?: ModelHarness;
 	readonly launch?: AcpLaunch;
+	readonly sdk?: SdkSetup;
 	readonly environment: () => Promise<Record<string, string>>;
 	readonly getApiKey: () => string | undefined;
 }

@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { Agent, createDefaultExecutors, createDefaultTools, type AgentMessage } from '@cline/sdk';
+import { Agent, createDefaultExecutors, createDefaultTools, Llms } from '@cline/sdk';
 import type { SdkAdapter } from './protocol';
 
 const READ_ONLY = ['read_files', 'search_codebase'];
+const PROVIDERS: Record<string, string> = { openai: 'openai-native', google: 'gemini' };
+type AgentMessage = NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
 // Cline runs in this process with the model and key chosen in Kucedr. Its history is kept under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first.
@@ -26,23 +28,32 @@ export const runCline: SdkAdapter = async (run, io) => {
 		enableWebFetch: false,
 		enableSkills: false,
 	});
+	const named = PROVIDERS[run.model.provider] ?? run.model.provider;
+	const providerId = Llms.isBuiltInProviderId(named) ? named : 'openai-compatible';
+	if (providerId === 'openai-compatible' && !run.model.baseUrl)
+		throw new Error(`Cline does not support the provider ${run.model.provider}.`);
 	const steering: string[] = [];
 	const agent = new Agent({
-		providerId: run.model.provider,
+		providerId,
 		modelId: run.model.id,
 		apiKey: run.model.apiKey,
+		...(run.model.baseUrl ? { baseUrl: run.model.baseUrl } : {}),
 		tools,
-		toolPolicies: Object.fromEntries(READ_ONLY.map((name) => [name, { autoApprove: true }])),
+		toolPolicies: Object.fromEntries(
+			tools.map((tool) => [tool.name, { autoApprove: READ_ONLY.includes(tool.name) }])
+		),
 		requestToolApproval: async (request) => {
 			if (READ_ONLY.includes(request.toolName)) return { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;
-			const summary = input.command ?? input.commands ?? input.path ?? input.input ?? request.toolName;
+			const summary = Array.isArray(input.commands)
+				? input.commands.join(' && ')
+				: (input.path ?? input.input ?? request.toolName);
 			const approved = await io.approve(request.toolName, {
 				command: typeof summary === 'string' ? summary : JSON.stringify(summary).slice(0, 200),
 			});
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
-		hooks: { consumePendingUserMessage: () => steering.shift() },
+		consumePendingUserMessage: () => steering.shift(),
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);

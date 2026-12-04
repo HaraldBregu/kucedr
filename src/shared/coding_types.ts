@@ -37,6 +37,7 @@ export interface CodingHarnessInfo {
 	readonly id: string;
 	readonly name: string;
 	readonly provider: { readonly id: string; readonly name: string };
+	readonly setup?: 'model' | 'key';
 }
 
 export interface CodingProvider {

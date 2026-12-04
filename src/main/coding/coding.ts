@@ -21,6 +21,7 @@ import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
 import { CoderCredentials } from './credentials';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
+import { sdkSetup } from './sdk_setup';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
 import { executeCommand } from './shell';
@@ -439,7 +440,9 @@ export class Coder {
 	}
 	private isKnown(settings: CodingSettings): boolean {
 		return isCodingSettings(settings) && codingHarnesses().some(
-			(entry) => entry.info.id === settings.runtime && entry.info.provider.id === settings.providerId
+			(entry) =>
+				entry.info.id === settings.runtime &&
+				(entry.sdk !== undefined || entry.info.provider.id === settings.providerId)
 		);
 	}
 	private entry(runtime: CoderHarness): CodingHarnessEntry {
@@ -457,7 +460,7 @@ export class Coder {
 		if (cached) return cached;
 		const entry = this.entry(runtime);
 		const factory = entry.protocol && HARNESS_PROTOCOLS[entry.protocol];
-		if (!factory || !(entry.harness || entry.launch))
+		if (!factory || !(entry.harness || entry.launch || entry.sdk))
 			throw new Error(`${entry.info.name} declares no supported protocol.`);
 		const harness = factory({
 			directory: path.join(userDataLocation(), 'coder', runtime),
@@ -465,6 +468,7 @@ export class Coder {
 			provider: { ...entry.info.provider, authentication: entry.authentication },
 			harness: entry.harness,
 			launch: entry.launch,
+			...(entry.sdk ? { sdk: sdkSetup(entry.sdk) } : {}),
 			environment: this.dependencies.environment ?? (async () => ({ ...process.env }) as Record<string, string>),
 			getApiKey: () => this.credentials.get(entry.credentialKey),
 		});

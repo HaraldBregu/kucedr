@@ -8,13 +8,9 @@ const controller = new AbortController();
 const approvals = new Map<string, (approved: boolean) => void>();
 const steering = new Set<(text: string) => void>();
 
-const adapters: Record<HostRun['sdk'], () => Promise<SdkAdapter>> = {
+const adapters: Partial<Record<HostRun['sdk'], () => Promise<SdkAdapter>>> = {
 	pi: async () => (await import('./pi')).runPi,
 	cline: async () => (await import('./cline')).runCline,
-	claude: async () => (await import('./claude')).runClaude,
-	opencode: async () => (await import('./opencode')).runOpencode,
-	droid: async () => (await import('./droid')).runDroid,
-	devin: async () => (await import('./devin')).runDevin,
 };
 
 const io: HostIO = {
@@ -45,13 +41,13 @@ process.parentPort.on('message', ({ data }) => {
 	else if (message.type === 'abort') controller.abort();
 	else if (message.type === 'run') {
 		Object.assign(process.env, message.env);
-		void adapters[message.sdk]()
+		const load = adapters[message.sdk];
+		void (load ? load() : Promise.reject(new Error(`No adapter for ${message.sdk}.`)))
 			.then((adapter) => adapter(message, io))
 			.then(
 				(output) => send({ type: 'done', output }),
 				(error: unknown) =>
 					send({ type: 'error', message: error instanceof Error ? error.message : String(error) })
-			)
-			.finally(() => process.exit(0));
+			);
 	}
 });

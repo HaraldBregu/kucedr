@@ -64,7 +64,7 @@ export class SdkHarness implements CodingHarness {
 				});
 			});
 		} catch (error) {
-			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`);
+			if (context.signal.aborted) throw new Error(`${this.options.name} run cancelled.`, { cause: error });
 			throw error;
 		} finally {
 			context.signal.removeEventListener('abort', abort);

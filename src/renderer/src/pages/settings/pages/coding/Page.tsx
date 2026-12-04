@@ -12,6 +12,7 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import { CodingModel } from './Model';
 
 type Status = { provider?: CodingProvider; error?: string };
 
@@ -39,7 +40,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 			.listHarnesses()
 			.then((items) => {
 				setHarnesses(items);
-				for (const item of items) check(item.id);
+				for (const item of items) if (item.setup !== 'model') check(item.id);
 			})
 			.catch((reason: unknown) => {
 				setHarnesses([]);
@@ -70,6 +71,16 @@ export default function CodingSettingsPage(): React.JSX.Element {
 					) : null}
 					{harnesses === null || harnesses.length === 0 ? null : (
 						harnesses.map((harness) => {
+							if (harness.setup === 'model')
+								return (
+									<SettingsRow
+										key={harness.id}
+										title={harness.name}
+										description={t('settings.coding.modelDescription')}
+										actionClassName="w-auto justify-end"
+										actions={<CodingModel harness={harness.id} name={harness.name} />}
+									/>
+								);
 							const state = status[harness.id];
 							const signedIn = state?.provider?.configured === true;
 							const managed = state?.provider?.managed === true;

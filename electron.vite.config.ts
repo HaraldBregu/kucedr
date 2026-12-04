@@ -41,6 +41,8 @@ export default defineConfig({
 					index: resolve(__dirname, 'src/main/index.ts'),
 					// The desktop driver runs in a utility process of its own (src/main/computer/driver.ts).
 					computer: resolve(__dirname, 'src/main/computer/worker.ts'),
+					// Coding-agent SDKs run in a utility process per turn (src/main/coding/harness/sdk.ts).
+					coder: resolve(__dirname, 'src/main/coding/host/worker.ts'),
 				},
 				output: {
 					format: 'es',

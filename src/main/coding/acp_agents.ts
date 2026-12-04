@@ -11,23 +11,7 @@ export const ACP_AGENTS: readonly (AcpLaunch & { readonly id: string; readonly n
 		install: 'npm install -g @agentclientprotocol/claude-agent-acp',
 	},
 	{ id: 'opencode', name: 'OpenCode', command: 'opencode', args: ['acp'], install: 'https://opencode.ai' },
-	{ id: 'cline', name: 'Cline', command: 'cline', args: ['--acp'], install: 'npm install -g cline' },
-	{
-		id: 'pi-acp',
-		name: 'Pi',
-		command: 'pi-acp',
-		args: [],
-		install: 'npm install -g pi-acp @earendil-works/pi-coding-agent',
-	},
 	{ id: 'cursor', name: 'Cursor', command: 'cursor-agent', args: ['acp'], install: 'https://cursor.com/cli' },
-	{
-		id: 'grok-build',
-		name: 'Grok Build',
-		command: 'grok',
-		args: ['agent', 'stdio'],
-		install: 'npm install -g @xai-official/grok',
-	},
-	{ id: 'devin', name: 'Devin', command: 'devin', args: ['acp'], install: 'https://docs.devin.ai/cli' },
 	{
 		id: 'factory-droid',
 		name: 'Factory Droid',

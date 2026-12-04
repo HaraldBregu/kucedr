@@ -1,7 +1,7 @@
 import type { CodingThinkingLevel } from '../../../shared/coding_types';
 import type { HarnessEvent } from '../harness/types';
 
-export type CodingSdk = 'pi' | 'cline' | 'claude' | 'opencode' | 'droid' | 'devin';
+export type CodingSdk = 'pi' | 'cline' | 'claude' | 'opencode' | 'droid' | 'cursor';
 
 export interface HostModel {
 	readonly provider: string;
