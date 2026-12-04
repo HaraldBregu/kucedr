@@ -555,7 +555,7 @@ async function* loop(
 		let notedExtensionContext = '';
 		let synthesisRetries = 1;
 		const memoryContext =
-			session.category === 'main' && options.memory?.getConfig().includeInPrompt
+			session.category === 'main' && !anonymous && options.memory?.getConfig().includeInPrompt
 				? promptMemory(await options.memory.read().catch(() => ''), input.message)
 				: '';
 		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'query_knowledge');
