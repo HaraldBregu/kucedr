@@ -1,11 +1,10 @@
 {
 	"title": "Factory Droid",
-	"description": "Factory's Droid coding agent, run through its SDK with the Droid CLI that comes with this plugin. Sign in with a Factory API key in Settings > Coding.",
+	"description": "Factory's Droid coding agent, with the Droid CLI that comes with this plugin. Sign in with your Factory account in Settings > Coding.",
 	"author": "Harald Bregu",
-	"setup": "key",
-	"apiKeyUrl": "https://app.factory.ai/settings/api-keys",
+	"authentication": "oauth2",
 	"metadata": {
-		"version": "1.1.0",
+		"version": "1.2.0",
 		"entry": "dist/index.mjs"
 	}
 }
