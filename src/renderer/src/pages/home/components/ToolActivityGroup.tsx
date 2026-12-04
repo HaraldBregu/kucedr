@@ -80,7 +80,7 @@ export function ToolActivityGroup({
 	readonly onStop?: () => void;
 	readonly className?: string;
 }): ReactElement {
-	const [isOpen, setIsOpen] = useState(true);
+	const [isOpen, setIsOpen] = useState(false);
 	const running = tools.filter(isToolRunning);
 	const isBusy = isActive || running.length > 0;
 	const now = useNow(isBusy, 1000);
