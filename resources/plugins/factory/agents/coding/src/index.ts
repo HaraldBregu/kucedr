@@ -8,6 +8,7 @@ import {
 	resumeSession,
 	type ReasoningEffort,
 } from '@factory/droid-sdk/node';
+import { createFactoryClient, listSessions } from '@factory/droid-sdk/api';
 import type { CodingThinkingLevel } from '../../../../../../src/shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../../../../../../src/main/coding/host/protocol';
 
