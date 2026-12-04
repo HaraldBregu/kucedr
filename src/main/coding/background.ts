@@ -162,8 +162,8 @@ export class CodingSessions {
 		let started!: (live: Live) => void;
 		const ready = new Promise<Live>((resolve) => (started = resolve));
 		const emit = (event: CodingResponseEvent): void => {
-			if (!current) {
-				current = {
+			if (event.type === 'status' && event.status === 'started') {
+				current ??= {
 					id: event.sessionId,
 					chatId,
 					harness: request.settings?.runtime ?? '',
@@ -179,34 +179,24 @@ export class CodingSessions {
 					questions: [],
 					turn: Promise.resolve(),
 				};
+				Object.assign(current, { runId, status: 'running', text: '', error: undefined, declined: [], questions: [] });
 				this.live.set(current.id, current);
-			}
-			if (event.type === 'status' && event.status === 'started') {
-				Object.assign(current, { runId, status: 'running', text: '', error: undefined, projectId: event.projectId });
-				current.declined = [];
-				current.questions = [];
 				started(current);
 			}
-			this.record(current, event);
+			if (current?.runId === runId) this.record(current, event);
 		};
-		const turn = this.coder.send(OWNER, runId, request, emit).then(
+		const sent = this.coder.send(OWNER, runId, request, emit);
+		const turn = sent.then(
 			() => {
 				if (current?.runId === runId && current.status === 'running') current.status = 'idle';
 			},
 			(error: unknown) => {
-				if (current?.runId !== runId) return;
-				if (current.status === 'running') {
-					current.status = 'failed';
-					current.error = error instanceof Error ? error.message : 'Coding session failed.';
-				}
+				if (current?.runId !== runId || current.status !== 'running') return;
+				current.status = 'failed';
+				current.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
 		);
-		const live = await Promise.race([ready, turn.then(() => undefined)]);
-		if (!live) {
-			if (current) return current;
-			await this.coder.send; // unreachable: send rejects before emitting only on validation errors
-			throw new Error('Coding session could not start.');
-		}
+		const live = await Promise.race([ready, sent.then(() => ready)]);
 		live.turn = turn;
 		return live;
 	}
