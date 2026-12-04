@@ -385,10 +385,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 					<div
 						id={`assistant-message-${message.id}-content`}
 						data-slot="assistant-message-content"
-						className={cn(
-							'relative min-w-0 max-w-full',
-							hasTools && 'border-t border-border/50 pt-3'
-						)}
+						className="relative min-w-0 max-w-full"
 					>
 						{output && parsed.kind === 'complete' ? (
 							<Card className="w-full gap-4 border-info/30 py-4">
