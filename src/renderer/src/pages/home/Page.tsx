@@ -1069,7 +1069,6 @@ function PageContent(): ReactElement {
 			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<Split
-				overlayNavigation={!openExtension}
 				navigationActions={sourcesPopoverButton}
 				sidebar={
 					<StableHomeSidebar
@@ -1095,7 +1094,7 @@ function PageContent(): ReactElement {
 					<UpdatesOffer />
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen)) && (
-						<div className={cn('absolute right-2 top-18 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
+						<div className={cn('absolute right-2 top-6 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -1152,7 +1151,7 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-18" scrollClassName={sidePanel ? 'pr-70' : undefined}>
+								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-6" scrollClassName={sidePanel ? 'pr-70' : undefined}>
 									<Messages
 										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
@@ -1183,14 +1182,14 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{sidePanel ? (
-						<div className="absolute bottom-4 right-4 top-16 z-30 flex w-64 flex-col"><ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} /></div>
+						<div className="absolute bottom-4 right-4 top-4 z-30 flex w-64 flex-col"><ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} /></div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
 					) : null}
 				</div>
 				{browserOpen && browserCovers ? (
-					<div className="absolute inset-x-0 bottom-0 top-12 z-40 bg-background">
+					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
 						<BrowserPane
 							tabs={browser.tabs}
 							acting={browser.acting}
