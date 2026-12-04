@@ -633,11 +633,13 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			const workspaceContext = await buildWorkspaceContext(
-				config,
-				contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
-			);
-			systemPrompt += `\n\n${workspaceContext}`;
+			if (!anonymous) {
+				const workspaceContext = await buildWorkspaceContext(
+					config,
+					contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
+				);
+				systemPrompt += `\n\n${workspaceContext}`;
+			}
 			if (extension?.prompt) systemPrompt += `\n\n${extension.prompt}`;
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
