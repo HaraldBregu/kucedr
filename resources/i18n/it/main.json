@@ -1283,6 +1283,8 @@
 			"checking": "Verifica in corso…",
 			"modelDescription": "Funziona dentro Kucedr con un modello e una chiave da Impostazioni > Fornitori.",
 			"chooseModel": "Scegli un modello",
+			"searchModels": "Cerca modelli",
+			"noModelMatches": "Nessun modello corrisponde.",
 			"model": "Modello per {{name}}",
 			"noModels": "Aggiungi prima un fornitore in Impostazioni > Fornitori.",
 			"signedIn": "Accesso effettuato",

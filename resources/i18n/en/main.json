@@ -1283,6 +1283,8 @@
 			"checking": "Checking…",
 			"modelDescription": "Runs inside Kucedr with a model and key from Settings > Providers.",
 			"chooseModel": "Choose a model",
+			"searchModels": "Search models",
+			"noModelMatches": "No models match.",
 			"model": "Model for {{name}}",
 			"noModels": "Add a provider in Settings > Providers first.",
 			"signedIn": "Signed in",
