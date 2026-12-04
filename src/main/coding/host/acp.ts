@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import {
 	client,
@@ -7,6 +8,8 @@ import {
 	PROTOCOL_VERSION,
 	RequestError,
 	type ClientConnection,
+	type CreateElicitationRequest,
+	type CreateElicitationResponse,
 	type RequestPermissionRequest,
 	type RequestPermissionResponse,
 	type SessionUpdate,
@@ -21,12 +24,18 @@ interface Launch {
 	readonly args: readonly string[];
 	readonly env?: Readonly<Record<string, string>>;
 	readonly install: string;
+	/** The ACP auth method that signs in from Kucedr, through a URL the user opens in a browser. */
+	readonly login?: string;
 }
 
 interface Handlers {
 	readonly update?: (update: SessionUpdate) => void;
 	readonly permission?: (request: RequestPermissionRequest) => Promise<RequestPermissionResponse>;
+	readonly elicitation?: (request: CreateElicitationRequest) => Promise<CreateElicitationResponse>;
 }
+
+// Outside sign-in, a request to sign in is declined, so it surfaces as "not signed in".
+const decline = async (): Promise<CreateElicitationResponse> => ({ action: 'cancel' });
 
 interface Open {
 	readonly connection: ClientConnection;
@@ -40,7 +49,7 @@ export function acpAgent(launch: Launch): AgentModule {
 
 	const open = (cwd: string, handlers: Handlers): Open => {
 		const environment = { ...(process.env as Record<string, string>), ...launch.env };
-		const executable = which(launch.command, environment);
+		const executable = path.isAbsolute(launch.command) ? launch.command : which(launch.command, environment);
 		if (!executable) throw new Error(`${name} is not installed. Install it with: ${launch.install}`);
 		const child = spawn(executable, [...launch.args], {
 			cwd,
@@ -66,6 +75,10 @@ export function acpAgent(launch: Launch): AgentModule {
 			const permission = handlers.permission;
 			acp = acp.onRequest(methods.client.session.requestPermission, ({ params }) => permission(params));
 		}
+		if (launch.login) {
+			const elicitation = handlers.elicitation ?? decline;
+			acp = acp.onRequest(methods.client.elicitation.create, ({ params }) => elicitation(params));
+		}
 		const connection = acp.connect(
 			ndJsonStream(
 				Writable.toWeb(child.stdin) as WritableStream<Uint8Array>,
@@ -85,13 +98,21 @@ export function acpAgent(launch: Launch): AgentModule {
 	const initialize = (opened: Open) =>
 		opened.connection.agent.request(methods.agent.initialize, {
 			protocolVersion: PROTOCOL_VERSION,
-			clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+			clientCapabilities: {
+				fs: { readTextFile: false, writeTextFile: false },
+				terminal: false,
+				...(launch.login ? { elicitation: { url: {} } } : {}),
+			},
 			clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' },
 		});
 
 	const explain = (error: unknown, opened: Open): Error => {
 		if (error instanceof RequestError && error.code === -32000)
-			return new Error(`${name} needs you to sign in. Sign in with its own command in a terminal, then try again.`);
+			return new Error(
+				launch.login
+					? `${name} is not signed in. Sign in from Settings > Coding, then try again.`
+					: `${name} needs you to sign in. Sign in with its own command in a terminal, then try again.`
+			);
 		return opened.failure() ?? (error instanceof Error ? error : new Error(String(error)));
 	};
 
@@ -201,5 +222,61 @@ export function acpAgent(launch: Launch): AgentModule {
 				opened.close();
 			}
 		},
+
+		...(launch.login ? signIn(launch.login) : {}),
 	};
+
+	// Signed in means a session opens without asking to sign in.
+	function signIn(methodId: string): Pick<AgentModule, 'catalog' | 'login' | 'logout'> {
+		return {
+			async catalog(home) {
+				const opened = open(home, {});
+				try {
+					await initialize(opened);
+					await opened.connection.agent.request(methods.agent.session.new, { cwd: home, mcpServers: [] });
+					return { account: 'oauth', models: [] };
+				} catch (error) {
+					if (error instanceof RequestError && error.code === -32000) return { models: [] };
+					throw explain(error, opened);
+				} finally {
+					opened.close();
+				}
+			},
+
+			async login(home, _apiKey, io) {
+				const opened = open(home, {
+					elicitation: async (request) => {
+						if (request.mode !== 'url' || !('url' in request)) return { action: 'decline' };
+						io.auth({ type: 'auth-url', url: String(request.url), instructions: request.message });
+						return { action: 'accept' };
+					},
+				});
+				const abort = (): void => opened.close();
+				io.signal.addEventListener('abort', abort, { once: true });
+				try {
+					await initialize(opened);
+					await opened.connection.agent.request(methods.agent.authenticate, { methodId });
+					return { configured: true, type: 'oauth', source: home };
+				} catch (error) {
+					if (io.signal.aborted) throw new Error(`${name} sign-in cancelled.`);
+					throw explain(error, opened);
+				} finally {
+					io.signal.removeEventListener('abort', abort);
+					opened.close();
+				}
+			},
+
+			async logout(home) {
+				const opened = open(home, {});
+				try {
+					await initialize(opened);
+					await opened.connection.agent.request(methods.agent.logout, {});
+				} catch (error) {
+					throw explain(error, opened);
+				} finally {
+					opened.close();
+				}
+			},
+		};
+	}
 }
