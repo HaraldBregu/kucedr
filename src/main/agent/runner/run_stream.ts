@@ -109,6 +109,17 @@ export interface StreamOptions {
 const MAX_TOOL_CALLS = 100;
 const MAX_TOOL_OUTPUT_BYTES = 2_000_000;
 const MAX_PAID_TOOL_CALLS = 3;
+const PERSONAL_TOOL_IDS = new Set([
+	'get_identity',
+	'update_identity',
+	'get_soul',
+	'update_soul',
+	'get_user',
+	'update_user',
+	'complete_bootstrap',
+	'remember',
+	'forget',
+]);
 export async function* stream(
 	config: Config,
 	session: SessionState,
