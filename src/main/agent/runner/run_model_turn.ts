@@ -240,8 +240,6 @@ export async function* runModelTurn(
 					yield {
 						...event,
 						usage,
-						durationMs: Date.now() - attemptStartedAt,
-						...(firstTokenAt ? { firstTokenLatencyMs: firstTokenAt - attemptStartedAt } : {}),
 						retryCount: attempt,
 						purpose: input.task,
 						providerId: provider.id,
