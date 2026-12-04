@@ -41,7 +41,7 @@ const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => 
 		if (!agent.login) throw new Error('Save an API key to connect this harness.');
 		return agent.login(message.home, message.apiKey, io);
 	}
-	if (message.method === 'logout') return agent.logout?.(message.home);
+	if (message.method === 'logout') return agent.logout?.(message.home, message.account);
 	return message.sessionId && agent.deleteSession?.(message.home, message.sessionId);
 };
 

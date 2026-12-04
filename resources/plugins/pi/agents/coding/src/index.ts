@@ -96,9 +96,9 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 	return { configured: true, type: 'oauth', source: id };
 };
 
-const logout = async (home: string): Promise<void> => {
+const logout = async (home: string, account?: string): Promise<void> => {
 	const runtime = await open(home);
-	for (const id of await signedIn(runtime)) await runtime.logout(id);
+	for (const id of account ? [account] : await signedIn(runtime)) await runtime.logout(id);
 };
 
 // Models of every provider Pi is signed in to, as "provider/model".
@@ -107,10 +107,11 @@ const catalog: AgentModule['catalog'] = async (home) => {
 	const ids = await signedIn(runtime);
 	return {
 		...(ids.length ? { account: 'oauth' as const } : {}),
+		accounts: ids.map((id) => ({ id, name: runtime.getProvider(id)?.auth.oauth?.name ?? id })),
 		models: ids.flatMap((id) =>
 			runtime.getModels(id).map((model) => ({
 				id: `${id}/${model.id}`,
-				name: `${runtime.getProvider(id)?.name ?? id} · ${model.name}`,
+				name: `${runtime.getProvider(id)?.auth.oauth?.name ?? id} · ${model.name}`,
 				reasoning: model.reasoning,
 				contextWindow: model.contextWindow,
 			}))

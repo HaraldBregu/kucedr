@@ -56,7 +56,14 @@ export interface CodingProvider {
 	readonly authType?: 'oauth' | 'api_key';
 	readonly authSource?: string;
 	readonly managed?: boolean;
+	/** Providers an agent with its own accounts is signed in to, each signed out on its own. */
+	readonly accounts?: readonly CodingAccount[];
 	readonly models: readonly CodingModel[];
+}
+
+export interface CodingAccount {
+	readonly id: string;
+	readonly name: string;
 }
 
 export interface CodingCatalog {

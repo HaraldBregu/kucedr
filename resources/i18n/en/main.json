@@ -1288,6 +1288,8 @@
 			"model": "Model for {{name}}",
 			"noModels": "Add a provider in Settings > Providers first.",
 			"signedIn": "Signed in",
+			"signedInTo": "Signed in to {{accounts}}",
+			"addAccount": "Add account",
 			"installed": "Installed. Sign in with its own command in a terminal.",
 			"signedOut": "Not signed in",
 			"connect": "Sign in",

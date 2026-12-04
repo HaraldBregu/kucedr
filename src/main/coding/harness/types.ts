@@ -56,6 +56,6 @@ export interface CodingHarness {
 		emit: (event: CodingAuthEvent) => void,
 		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
 	): Promise<CodingAuthStatus>;
-	disconnect?(): Promise<void>;
+	disconnect?(account?: string): Promise<void>;
 	destroy?(): void;
 }

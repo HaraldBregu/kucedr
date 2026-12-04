@@ -426,9 +426,10 @@ export class Coder {
 		controller.abort();
 		return true;
 	}
-	async disconnect(runtime?: CoderHarness): Promise<void> {
+	async disconnect(runtime?: CoderHarness, account?: string): Promise<void> {
 		const selected = this.getSettings(runtime).runtime;
-		await this.requireHarness(selected).disconnect?.();
+		await this.requireHarness(selected).disconnect?.(account);
+		if (account) return;
 		const entry = this.entry(selected);
 		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
 	}

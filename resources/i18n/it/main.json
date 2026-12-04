@@ -1288,6 +1288,8 @@
 			"model": "Modello per {{name}}",
 			"noModels": "Aggiungi prima un fornitore in Impostazioni > Fornitori.",
 			"signedIn": "Accesso effettuato",
+			"signedInTo": "Accesso effettuato a {{accounts}}",
+			"addAccount": "Aggiungi account",
 			"installed": "Installato. Accedi con il suo comando in un terminale.",
 			"signedOut": "Accesso non effettuato",
 			"connect": "Accedi",

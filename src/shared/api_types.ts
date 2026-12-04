@@ -369,7 +369,7 @@ export interface CodingApi {
 	) => Promise<CodingAuthStatus>;
 	cancelLogin: () => Promise<boolean>;
 	answerLogin: (answer: string) => Promise<boolean>;
-	disconnect: (runtime?: CoderHarness) => Promise<void>;
+	disconnect: (runtime?: CoderHarness, account?: string) => Promise<void>;
 	activity: () => Promise<import('./coding_types').CodingActivity>;
 	onActivityChanged: (listener: () => void) => () => void;
 	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;

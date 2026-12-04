@@ -309,9 +309,10 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			if (typeof answer !== 'string') throw new Error('Invalid sign-in answer.');
 			return coding.answerLogin(event.sender.id, answer);
 		});
-		registerCommandWithEvent(CodingChannels.disconnect, (event, runtime) => {
+		registerCommandWithEvent(CodingChannels.disconnect, (event, runtime, account) => {
 			assertCodingCaller(event);
-			return coding.disconnect(runtime);
+			if (account !== undefined && typeof account !== 'string') throw new Error('Invalid coding account.');
+			return coding.disconnect(runtime, account);
 		});
 		registerQueryWithEvent(CodingChannels.activity, (event) => {
 			trusted.assert(event);

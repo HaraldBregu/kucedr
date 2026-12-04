@@ -57,7 +57,7 @@ export default function CodingDetailPage(): React.JSX.Element {
 			{harness.setup === 'model' ? null : (
 				<SettingsSection title={t('settings.coding.account')}>
 					<SettingsPanel>
-						<CodingAccount harness={harness} onChange={() => setChanges((count) => count + 1)} />
+						<CodingAccount harness={harness} showAccounts onChange={() => setChanges((count) => count + 1)} />
 					</SettingsPanel>
 				</SettingsSection>
 			)}

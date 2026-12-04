@@ -189,7 +189,7 @@ export interface CodingInvokeChannelMap {
 		result: import('./coding_types').CodingSessionSnapshot;
 	};
 	[CodingChannels.disconnect]: {
-		args: [runtime?: import('./coding_types').CoderHarness];
+		args: [runtime?: import('./coding_types').CoderHarness, account?: string];
 		result: void;
 	};
 }

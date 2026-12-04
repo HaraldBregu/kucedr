@@ -2,6 +2,7 @@ import type {
 	CoderInteraction,
 	CoderInteractionResponse,
 	CodingAuthEvent,
+	CodingAccount,
 	CodingAuthStatus,
 	CodingModel,
 	CodingThinkingLevel,
@@ -38,6 +39,7 @@ export interface HostCall {
 	readonly home: string;
 	readonly apiKey?: string;
 	readonly sessionId?: string;
+	readonly account?: string;
 }
 
 export type ToHost =
@@ -70,16 +72,18 @@ export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
 
 export interface AgentCatalog {
 	readonly account?: 'oauth' | 'api_key';
+	readonly accounts?: readonly CodingAccount[];
 	readonly models: readonly CodingModel[];
 }
 
 // What an agent plugin's entry exports by default. `check` confirms the agent is installed and
 // signed in; agents with their own models and accounts export `catalog`, `login` and `logout`.
+// `logout` with an account signs out of that one provider only.
 export interface AgentModule {
 	readonly run: SdkAdapter;
 	readonly check?: (home: string) => Promise<void>;
 	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
 	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<CodingAuthStatus>;
-	readonly logout?: (home: string) => Promise<void>;
+	readonly logout?: (home: string, account?: string) => Promise<void>;
 	readonly deleteSession?: (home: string, id: string) => Promise<void>;
 }

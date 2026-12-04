@@ -72,6 +72,7 @@ export class SdkHarness implements CodingHarness {
 						? {
 								authType: apiKey ? 'api_key' : catalog.account === 'oauth' ? 'oauth' : 'api_key',
 								authSource: this.options.directory,
+								...(catalog.accounts ? { accounts: catalog.accounts } : {}),
 							}
 						: managed
 							? { managed }
@@ -90,15 +91,19 @@ export class SdkHarness implements CodingHarness {
 		return (await this.call('login', { signal, auth: emit, ask })) as CodingAuthStatus;
 	}
 
-	async disconnect(): Promise<void> {
-		await this.call('logout');
+	async disconnect(account?: string): Promise<void> {
+		await this.call('logout', {}, account ? { account } : {});
 	}
 
 	async deleteSession(id: string): Promise<void> {
-		await this.call('deleteSession', {}, id);
+		await this.call('deleteSession', {}, { sessionId: id });
 	}
 
-	private async call(method: HostCall['method'], listener: Listener = {}, sessionId?: string): Promise<unknown> {
+	private async call(
+		method: HostCall['method'],
+		listener: Listener = {},
+		target: Pick<HostCall, 'sessionId' | 'account'> = {}
+	): Promise<unknown> {
 		const sdk = this.options.sdk;
 		if (!sdk) throw new Error(`${this.options.name} has no SDK.`);
 		const apiKey = this.options.getApiKey();
@@ -109,7 +114,7 @@ export class SdkHarness implements CodingHarness {
 				method,
 				home: this.options.directory,
 				...(apiKey ? { apiKey } : {}),
-				...(sessionId ? { sessionId } : {}),
+				...target,
 			},
 			listener
 		);

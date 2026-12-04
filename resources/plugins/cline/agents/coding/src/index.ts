@@ -6,6 +6,7 @@ import {
 	createDefaultExecutors,
 	createDefaultTools,
 	getProviderAuthHandler,
+	getProviderAuthStorageId,
 	Llms,
 	loginAndSaveProviderOAuthCredentials,
 	ProviderSettingsManager,
@@ -54,7 +55,14 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 	return { configured: true, type: 'oauth', source: id };
 };
 
-const logout = (home: string): Promise<void> => rm(path.join(home, 'providers.json'), { force: true });
+const logout = async (home: string, account?: string): Promise<void> => {
+	if (!account) return rm(path.join(home, 'providers.json'), { force: true });
+	const manager = settings(home);
+	const state = manager.read();
+	delete state.providers[getProviderAuthStorageId(account) ?? account];
+	if (state.lastUsedProvider === account) delete state.lastUsedProvider;
+	manager.write(state);
+};
 
 // Models of every provider Cline is signed in to, as "provider/model".
 const catalog: AgentModule['catalog'] = async (home) => {
@@ -69,7 +77,11 @@ const catalog: AgentModule['catalog'] = async (home) => {
 			}))
 		)
 	);
-	return { ...(ids.length ? { account: 'oauth' as const } : {}), models: models.flat() };
+	return {
+		...(ids.length ? { account: 'oauth' as const } : {}),
+		accounts: ids.map((id) => ({ id, name: OAUTH[id] })),
+		models: models.flat(),
+	};
 };
 
 // Cline runs in this process with a provider it is signed in to. Its history is kept under
