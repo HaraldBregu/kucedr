@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactElement } from 'react';
+import { useEffect, useId, useState, type ReactElement, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
@@ -7,8 +7,9 @@ import { cn } from '@/lib/utils';
 import type { AgentSessionSearchResult } from '@shared/agent_types';
 import { formatChatAge } from './formatChatAge';
 
-export function ChatFinder({ query, onQueryChange, onOpen }: {
+export function ChatFinder({ query, onQueryChange, onOpen, actions }: {
 	readonly query: string;
+	readonly actions?: ReactNode;
 	readonly onQueryChange: (query: string) => void;
 	readonly onOpen: (result: AgentSessionSearchResult) => void;
 }): ReactElement {
@@ -44,8 +45,8 @@ export function ChatFinder({ query, onQueryChange, onOpen }: {
 	};
 	return (
 		<>
-			<div className="shrink-0 px-2 pt-2">
-				<div className="relative">
+			<div className="flex shrink-0 items-center gap-0.5 px-2 pt-2">
+				<div className="relative min-w-0 flex-1">
 				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 				<Input
 					type="search"
@@ -57,7 +58,7 @@ export function ChatFinder({ query, onQueryChange, onOpen }: {
 					value={query}
 					placeholder={t('settings.chatHistory.search')}
 					aria-label={t('settings.chatHistory.search')}
-					className="h-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+					className="h-8 border-transparent bg-transparent pl-8 shadow-none dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
 					onChange={(event) => change(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === 'Escape' && query) {
@@ -76,6 +77,7 @@ export function ChatFinder({ query, onQueryChange, onOpen }: {
 					}}
 				/>
 				</div>
+				{actions}
 			</div>
 			{needle && (
 				<section className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3">

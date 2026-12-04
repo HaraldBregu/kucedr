@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronRight, LayoutPanelLeft, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
+import { Briefcase, Check, ChevronRight, FolderPlus, LayoutPanelLeft, ListFilter, MoreVertical, Pin, PinOff, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import {
@@ -65,6 +66,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [categories, setCategories] = useState<ChatCategory[]>(() => stored('chat-categories', []));
 	const [assignments, setAssignments] = useState<Record<string, string>>(() => stored('chat-category-assignments', {}));
 	const [collapsed, setCollapsed] = useState<string[]>(() => stored('chat-collapsed-groups', []));
+	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
 	const [search, setSearch] = useState('');
@@ -84,6 +86,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	useEffect(() => localStorage.setItem(scoped('chat-categories'), JSON.stringify(categories)), [categories]);
 	useEffect(() => localStorage.setItem(scoped('chat-category-assignments'), JSON.stringify(assignments)), [assignments]);
 	useEffect(() => localStorage.setItem(scoped('chat-collapsed-groups'), JSON.stringify(collapsed)), [collapsed]);
+	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
 	useEffect(() => {
 		const onStorage = (event: StorageEvent): void => {
 			if (event.key === scoped('chat-categories')) setCategories(stored('chat-categories', []));
@@ -704,7 +707,54 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</SidebarMenuItem>
 					)}
 				</SidebarMenu>
-				<ChatFinder query={search} onQueryChange={setSearch} onOpen={openResult} />
+				<ChatFinder
+					query={search}
+					onQueryChange={setSearch}
+					onOpen={openResult}
+					actions={
+						<>
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('settings.chatHistory.filter', 'Filter')}>
+										<ListFilter className="size-4" />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end" className="w-44">
+									<DropdownMenuLabel className="text-xs text-muted-foreground">{t('settings.chatHistory.show', 'Show')}</DropdownMenuLabel>
+									{[
+										['pinned', t('settings.chatHistory.pinned', 'Pinned')],
+										['categories', t('settings.chatHistory.categories', 'Categories')],
+										['history', t('settings.chatHistory.history', 'History')],
+									].map(([key, label]) => (
+										<DropdownMenuItem
+											key={key}
+											onSelect={(event) => {
+												event.preventDefault();
+												setHidden((current) => (current.includes(key) ? current.filter((item) => item !== key) : [...current, key]));
+											}}
+										>
+											<span className="flex-1">{label}</span>
+											{!hidden.includes(key) && <Check />}
+										</DropdownMenuItem>
+									))}
+								</DropdownMenuContent>
+							</DropdownMenu>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								className="text-muted-foreground"
+								aria-label={t('settings.chatHistory.newCategory', 'New category')}
+								onClick={() => {
+									setHidden((current) => current.filter((item) => item !== 'categories'));
+									createCategory([]);
+								}}
+							>
+								<FolderPlus className="size-4" />
+							</Button>
+						</>
+					}
+				/>
 			</header>
 			<section
 				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3', search.trim() && 'hidden')}
@@ -713,7 +763,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
-				{pinnedSessions.length > 0 &&
+				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
 					renderGroup(
 						'pinned',
 						t('settings.chatHistory.pinned', 'Pinned'),
@@ -722,7 +772,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</nav>,
 						{}
 					)}
-				{categories.map((category) => {
+				{!hidden.includes('categories') && categories.map((category) => {
 					const categorySessions = activeSessions.filter((session) => !session.pinned && assignments[session.id] === category.id);
 					return renderGroup(
 						category.id,
@@ -739,7 +789,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						{ drop: category.id }
 					);
 				})}
-				{renderGroup(
+				{!hidden.includes('history') && renderGroup(
 					'history',
 					t('settings.chatHistory.history', 'History'),
 					<>
