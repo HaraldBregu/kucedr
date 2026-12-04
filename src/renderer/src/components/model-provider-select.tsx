@@ -204,12 +204,11 @@ export function ModelProviderSelect({
 								const light = provider.iconLightUrl ?? provider.iconDarkUrl;
 								const dark = provider.iconDarkUrl ?? provider.iconLightUrl;
 								return (
-									<button
-										key={group.id}
+									<Tooltip key={group.id}>
+									<TooltipTrigger
 										type="button"
 										aria-label={providerName(group)}
 										aria-pressed={activeProviderId === group.id}
-										title={providerName(group)}
 										onClick={() => setActiveProviderId(group.id)}
 										className="relative flex size-10 shrink-0 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:bg-accent aria-pressed:text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full aria-pressed:after:bg-foreground"
 									>
