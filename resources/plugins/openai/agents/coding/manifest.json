@@ -1,0 +1,12 @@
+{
+	"title": "Codex",
+	"description": "OpenAI's Codex coding agent. Sign in with ChatGPT or save an OpenAI API key in Settings > Coding.",
+	"author": "Harald Bregu",
+	"authentication": "oauth2",
+	"default": true,
+	"instructionFiles": ["AGENTS.override.md", "AGENTS.md"],
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

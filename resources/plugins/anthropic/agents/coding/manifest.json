@@ -1,0 +1,11 @@
+{
+	"title": "Claude Agent",
+	"description": "Claude Agent over ACP, run with the adapter that comes with this plugin. Sign in with an Anthropic API key in Settings > Coding.",
+	"author": "Harald Bregu",
+	"setup": "key",
+	"apiKeyUrl": "https://console.anthropic.com/settings/keys",
+	"metadata": {
+		"version": "1.0.0",
+		"entry": "dist/index.mjs"
+	}
+}

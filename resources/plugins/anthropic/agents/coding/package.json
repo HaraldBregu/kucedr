@@ -1,0 +1,16 @@
+{
+	"name": "@kucedr-plugins/anthropic-claude-agent",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Claude Agent coding agent for Kucedr.",
+	"scripts": {
+		"build": "esbuild src/index.ts --bundle --platform=node --format=esm --outfile=dist/index.mjs"
+	},
+	"dependencies": {
+		"@agentclientprotocol/claude-agent-acp": "0.114.0"
+	},
+	"devDependencies": {
+		"esbuild": "^0.28.2"
+	}
+}
