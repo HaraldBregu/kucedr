@@ -125,9 +125,9 @@ const agent: AgentModule = {
 	async catalog(_home, apiKey) {
 		if (!apiKey) return { models: [] };
 		const { response } = await listSessions({ client: createFactoryClient({ apiKey }), query: { limit: 1 } });
-		if (response.status === 401 || response.status === 403)
+		if (response?.status === 401 || response?.status === 403)
 			throw new Error('Factory rejected this API key. Sign in again with a valid key.');
-		if (!response.ok) throw new Error(`Factory could not check the API key (HTTP ${response.status}).`);
+		if (!response?.ok) throw new Error(`Factory could not check the API key (HTTP ${response?.status}).`);
 		const models = await listModels({ apiKey, execPath: execPath() });
 		return {
 			account: 'api_key',
