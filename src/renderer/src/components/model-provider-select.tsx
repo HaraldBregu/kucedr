@@ -12,6 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
 import { cn } from '@/lib/utils';
