@@ -183,7 +183,6 @@ export async function* runModelTurn(
 					event.type === 'model_tool_call_args_delta'
 				) {
 					visibleOutput = true;
-					firstTokenAt ??= Date.now();
 				}
 				if (event.type === 'model_call_delta') content += event.delta;
 				if (event.type === 'model_provider_item') {
