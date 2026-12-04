@@ -206,6 +206,10 @@ export async function* runModelTurn(
 				if (event.type === 'model_call_end') {
 					model = event.model;
 					stopReason = event.stopReason;
+					timing = {
+						durationMs: event.durationMs,
+						firstTokenLatencyMs: event.firstTokenLatencyMs,
+					};
 					const loadedWindow = (await resolveContextWindow(provider, modelId)) ?? contextWindow;
 					usage = {
 						...event.usage,
