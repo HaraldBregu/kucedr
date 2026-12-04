@@ -51,7 +51,11 @@ export interface CodingHarness {
 	run(input: string, context: HarnessContext): Promise<string>;
 	listModels(): Promise<CodingCatalog>;
 	deleteSession?(id: string): Promise<void>;
-	connect?(signal: AbortSignal, emit: (event: CodingAuthEvent) => void): Promise<CodingAuthStatus>;
+	connect?(
+		signal: AbortSignal,
+		emit: (event: CodingAuthEvent) => void,
+		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
+	): Promise<CodingAuthStatus>;
 	disconnect?(): Promise<void>;
 	destroy?(): void;
 }

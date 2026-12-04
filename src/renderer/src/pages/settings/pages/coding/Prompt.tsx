@@ -83,7 +83,7 @@ export function CodingPrompt({
 							</Button>
 							{step.type === 'prompt' ? (
 								<Button type="submit" disabled={!answer.trim()}>
-									{t('common.continue')}
+									{t('settings.coding.continue')}
 								</Button>
 							) : null}
 						</DialogFooter>

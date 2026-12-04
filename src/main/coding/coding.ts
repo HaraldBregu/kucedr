@@ -62,6 +62,7 @@ export class Coder {
 	private readonly runs = new Map<string, ActiveRun>();
 	private readonly interactions = new Map<string, PendingInteraction>();
 	private readonly auth = new Map<number, AbortController>();
+	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly instructions = new CodingInstructions();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
@@ -393,7 +394,15 @@ export class Coder {
 		try {
 			const harness = this.requireHarness(selected);
 			if (!harness.connect) throw new Error('Save an API key to connect this harness.');
-			const status = await harness.connect(controller.signal, emit);
+			const status = await harness.connect(
+				controller.signal,
+				emit,
+				(event) =>
+					new Promise<string>((resolve) => {
+						this.answers.set(ownerId, resolve);
+						emit(event);
+					})
+			);
 			const entry = this.entry(selected);
 			if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
 				this.credentials.set(entry.credentialKey, '');
@@ -401,7 +410,15 @@ export class Coder {
 		} finally {
 			clearTimeout(timer);
 			this.auth.delete(ownerId);
+			this.answers.delete(ownerId);
 		}
+	}
+	answerLogin(ownerId: number, answer: string): boolean {
+		const resolve = this.answers.get(ownerId);
+		if (!resolve) return false;
+		this.answers.delete(ownerId);
+		resolve(answer);
+		return true;
 	}
 	cancelLogin(ownerId: number): boolean {
 		const controller = this.auth.get(ownerId);

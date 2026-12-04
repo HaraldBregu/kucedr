@@ -368,6 +368,7 @@ export interface CodingApi {
 		runtime?: CoderHarness
 	) => Promise<CodingAuthStatus>;
 	cancelLogin: () => Promise<boolean>;
+	answerLogin: (answer: string) => Promise<boolean>;
 	disconnect: (runtime?: CoderHarness) => Promise<void>;
 	activity: () => Promise<import('./coding_types').CodingActivity>;
 	onActivityChanged: (listener: () => void) => () => void;

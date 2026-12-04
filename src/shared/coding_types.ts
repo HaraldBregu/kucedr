@@ -242,6 +242,7 @@ export type CodingAuthEvent =
 	| { readonly type: 'progress'; readonly message: string }
 	| { readonly type: 'info'; readonly message: string; readonly url?: string }
 	| { readonly type: 'auth-url'; readonly url: string; readonly instructions?: string }
+	| { readonly type: 'prompt'; readonly message: string; readonly options?: readonly string[] }
 	| {
 			readonly type: 'device-code';
 			readonly userCode: string;

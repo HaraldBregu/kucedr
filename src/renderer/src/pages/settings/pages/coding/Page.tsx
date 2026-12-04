@@ -15,6 +15,7 @@ import {
 } from '../../components';
 import { CodingApiKey } from './ApiKey';
 import { CodingModel } from './Model';
+import { CodingPrompt, type CodingSignInStep } from './Prompt';
 
 type Status = { provider?: CodingProvider; error?: string };
 
@@ -34,6 +35,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 	const [busy, setBusy] = useState('');
 	const [error, setError] = useState('');
 	const [signingIn, setSigningIn] = useState<CodingHarnessInfo | null>(null);
+	const [step, setStep] = useState<CodingSignInStep | null>(null);
 
 	const check = useCallback((id: string) => {
 		void window.coder
@@ -67,6 +69,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 			.finally(() => {
 				setBusy('');
+				setStep(null);
 				check(id);
 			});
 	};
@@ -145,6 +148,10 @@ export default function CodingSettingsPage(): React.JSX.Element {
 													act(harness.id, () =>
 														window.coder.connect((event) => {
 															if (event.type === 'auth-url') void window.app.openExternalUrl(event.url);
+															else if (event.type === 'device-code') {
+																void window.app.openExternalUrl(event.verificationUri);
+																setStep(event);
+															} else if (event.type === 'prompt') setStep(event);
 														}, harness.id)
 													)
 												}
@@ -165,6 +172,18 @@ export default function CodingSettingsPage(): React.JSX.Element {
 				onSave={(harness, key) => {
 					setSigningIn(null);
 					act(harness.id, () => window.coder.setApiKey(key, harness.id));
+				}}
+			/>
+			<CodingPrompt
+				name={harnesses?.find((harness) => harness.id === busy)?.name ?? ''}
+				step={step}
+				onAnswer={(answer) => {
+					setStep(null);
+					void window.coder.answerLogin(answer);
+				}}
+				onCancel={() => {
+					setStep(null);
+					void window.coder.cancelLogin();
 				}}
 			/>
 			<SettingsSection title={t('settings.coding.approvals')}>

@@ -304,6 +304,11 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.cancelLogin(event.sender.id);
 		});
+		registerCommandWithEvent(CodingChannels.answerLogin, (event, answer) => {
+			assertCodingCaller(event);
+			if (typeof answer !== 'string') throw new Error('Invalid sign-in answer.');
+			return coding.answerLogin(event.sender.id, answer);
+		});
 		registerCommandWithEvent(CodingChannels.disconnect, (event, runtime) => {
 			assertCodingCaller(event);
 			return coding.disconnect(runtime);

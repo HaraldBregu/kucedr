@@ -11,6 +11,7 @@ interface Listener {
 	readonly signal?: AbortSignal;
 	readonly context?: HarnessContext;
 	readonly auth?: (event: CodingAuthEvent) => void;
+	readonly ask?: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>;
 }
 
 // Runs a coding agent plugin in a utility process of its own, one process per turn or call:
@@ -81,8 +82,12 @@ export class SdkHarness implements CodingHarness {
 		};
 	}
 
-	async connect(signal: AbortSignal, emit: (event: CodingAuthEvent) => void): Promise<CodingAuthStatus> {
-		return (await this.call('login', { signal, auth: emit })) as CodingAuthStatus;
+	async connect(
+		signal: AbortSignal,
+		emit: (event: CodingAuthEvent) => void,
+		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
+	): Promise<CodingAuthStatus> {
+		return (await this.call('login', { signal, auth: emit, ask })) as CodingAuthStatus;
 	}
 
 	async disconnect(): Promise<void> {
@@ -110,7 +115,7 @@ export class SdkHarness implements CodingHarness {
 		);
 	}
 
-	private async host(message: HostRun | HostCall, { signal, context, auth }: Listener): Promise<unknown> {
+	private async host(message: HostRun | HostCall, { signal, context, auth, ask }: Listener): Promise<unknown> {
 		requireUnrestrictedNetwork();
 		await mkdir(this.options.directory, { recursive: true });
 		const child = utilityProcess.fork(path.resolve(app.getAppPath(), 'out/main/coder.js'), [], {
@@ -132,7 +137,19 @@ export class SdkHarness implements CodingHarness {
 					if (reply.type === 'done') resolve(reply.output);
 					else if (reply.type === 'error') reject(new Error(reply.message));
 					else if (reply.type === 'auth') auth?.(reply.event);
-					else if (!context) return;
+					else if (reply.type === 'approve' && ask) {
+						const question = reply.request.questions?.[0];
+						void ask({
+							type: 'prompt',
+							message: question?.question ?? reply.request.toolName,
+							...(question?.options ? { options: question.options } : {}),
+						})
+							.then(
+								(answer) => ({ approved: true, answers: question ? { [question.id]: answer } : {} }),
+								() => ({ approved: false })
+							)
+							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
+					} else if (!context) return;
 					else if (reply.type === 'event') context.emit(reply.event);
 					else if (reply.type === 'session') void context.saveSession(reply.id);
 					else if (reply.type === 'approve')

@@ -121,6 +121,7 @@ export const CodingChannels = {
 	cancel: 'coding:cancel',
 	connect: 'coding:auth:connect',
 	cancelLogin: 'coding:auth:connect:cancel',
+	answerLogin: 'coding:auth:connect:answer',
 	disconnect: 'coding:auth:disconnect',
 	listHarnesses: 'coding:harnesses:list',
 	authEvent: 'coding:auth:event',
