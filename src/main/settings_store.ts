@@ -91,7 +91,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
-	workspaceReader: { theme: 'system', font: 'literata', headingFont: 'body', size: 18 },
+	workspaceReader: { theme: 'system', font: 'system', headingFont: 'body', size: 13 },
 	language: 'en',
 	theme: 'dark',
 	selectedTheme: null,

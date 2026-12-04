@@ -49,7 +49,7 @@ export type AppLanguage = 'en' | 'it';
 
 export const READER_THEMES = ['system', 'white', 'warm', 'sepia', 'dark', 'black'] as const;
 
-export const READER_FONTS = ['literata', 'source', 'inter', 'atkinson'] as const;
+export const READER_FONTS = ['system', 'literata', 'source', 'inter', 'atkinson'] as const;
 
 export const READER_HEADING_FONTS = ['body', 'inter', 'literata'] as const;
 

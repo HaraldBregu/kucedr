@@ -16,7 +16,7 @@ export default function WorkspacePage(): React.JSX.Element {
 	const navigationType = useNavigationType();
 	const [files, setFiles] = useState<WorkspaceTreeEntry[]>([]);
 	const [wide, setWide] = useState(false);
-	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'literata', headingFont: 'body', size: 18 });
+	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'system', headingFont: 'body', size: 13 });
 	const flushRef = useRef<() => Promise<void>>(null);
 	const initialized = useRef(false);
 	const path = new URLSearchParams(location.search).get('file');

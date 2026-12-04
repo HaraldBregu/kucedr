@@ -4,7 +4,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 const OPTIONS = { theme: READER_THEMES, font: READER_FONTS, headingFont: READER_HEADING_FONTS };
 
-const FONTS: Partial<Record<string, string>> = { literata: 'Literata', source: 'Source Serif', inter: 'Inter', atkinson: 'Atkinson' };
+const FONTS: Partial<Record<string, string>> = { system: 'System', literata: 'Literata', source: 'Source Serif', inter: 'Inter', atkinson: 'Atkinson' };
 
 interface ReaderOptionProps {
 	readonly name: keyof WorkspaceReader;
