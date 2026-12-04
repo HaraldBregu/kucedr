@@ -369,11 +369,15 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 					</DropdownMenu>
 					</SidebarMenuItem>
 				</SidebarMenu>
-				<div className="px-2 pt-2">
-					<div className="relative">
+				<div className="flex items-center gap-0.5 px-1 pt-2">
+					<div className="relative min-w-0 flex-1">
 						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 pl-8" />
+						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
 					</div>
+					<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('workspaceSidebar.newFolder', 'New folder')} onClick={() => {
+						setActionError('');
+						setPendingAction({ kind: 'create-folder', parentPath: '' });
+					}}><FolderPlus className="size-4" /></Button>
 				</div>
 			</header>
 			<nav ref={navRef} onKeyDown={handleTreeKey} aria-label={t('workspaceSidebar.files', 'Workspace files')} className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2" onContextMenu={(event) => {
