@@ -226,7 +226,9 @@ export function ModelProviderSelect({
 												{providerName(group).slice(0, 2).toUpperCase()}
 											</span>
 										)}
-									</button>
+									</TooltipTrigger>
+									<TooltipContent side="bottom">{providerName(group)}</TooltipContent>
+									</Tooltip>
 								);
 							})}
 					</div>
