@@ -283,9 +283,10 @@ async function* loop(
 			undoFileTool(session.runContext.fileHistory),
 			redoFileTool(session.runContext.fileHistory)
 		);
-		if (session.category === 'main' && options.memory)
+		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(rememberTool(options.memory, session.id), forgetTool(options.memory));
 	}
+	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const extended = !options.tools && !bootstrap;
 	const extensionTools = extended ? (extension?.tools ?? []) : [];
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
