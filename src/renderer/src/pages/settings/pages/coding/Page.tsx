@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import type { CodingHarnessInfo, CodingProvider } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
+import { ProviderAvatar } from '@/components/provider-avatar';
 import {
 	SettingsLoadingRows,
 	SettingsNotice,
@@ -15,6 +16,15 @@ import {
 import { CodingModel } from './Model';
 
 type Status = { provider?: CodingProvider; error?: string };
+
+const avatar = (harness: CodingHarnessInfo): React.JSX.Element => (
+	<ProviderAvatar
+		providerId={harness.id}
+		name={harness.name}
+		iconLightUrl={harness.icon}
+		iconDarkUrl={harness.iconDark ?? harness.icon}
+	/>
+);
 
 export default function CodingSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -76,6 +86,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 									<SettingsRow
 										key={harness.id}
 										title={harness.name}
+										media={avatar(harness)}
 										description={t('settings.coding.modelDescription')}
 										actionClassName="w-auto justify-end"
 										actions={<CodingModel harness={harness.id} name={harness.name} />}
@@ -88,6 +99,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 								<SettingsRow
 									key={harness.id}
 									title={harness.name}
+									media={avatar(harness)}
 									description={
 										!state
 											? t('settings.coding.checking')
