@@ -122,7 +122,7 @@ export function ToolActivityGroup({
 		<Collapsible
 			open={isOpen}
 			onOpenChange={setIsOpen}
-			className={cn('flex w-full max-w-2xl flex-col', className)}
+			className={cn('-mb-2 flex w-full max-w-2xl flex-col', className)}
 		>
 			<CollapsibleTrigger
 				render={
