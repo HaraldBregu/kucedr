@@ -1,6 +1,6 @@
 {
 	"title": "Pi",
-	"description": "Pi coding agent, run through its SDK. Sign in with a subscription account in Settings > Coding.",
+	"description": "Pi coding agent, run through its SDK. Sign in with a subscription account or a provider API key in Settings > Coding.",
 	"author": "Harald Bregu",
 	"authentication": "oauth2",
 	"metadata": {

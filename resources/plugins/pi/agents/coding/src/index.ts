@@ -24,7 +24,9 @@ const open = (home: string): Promise<ModelRuntime> =>
 	});
 
 const signedIn = async (runtime: ModelRuntime): Promise<string[]> =>
-	(await runtime.listCredentials()).filter((credential) => credential.type === 'oauth').map((c) => c.providerId);
+	(await runtime.listCredentials()).map((credential) => credential.providerId);
+
+const providerName = (runtime: ModelRuntime, id: string): string => runtime.getProvider(id)?.name ?? id;
 
 // Pi's login prompts go to Settings as questions; a select answer comes back as its label.
 const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
@@ -35,7 +37,12 @@ const ask = async (io: HostIO, prompt: Prompt): Promise<string> => {
 			input: prompt.message,
 			kind: 'input',
 			questions: [
-				{ id: 'answer', question: prompt.message, ...(options ? { options: options.map((o) => o.label) } : {}) },
+				{
+					id: 'answer',
+					question: prompt.message,
+					...(options ? { options: options.map((o) => o.label) } : {}),
+					...(prompt.type === 'secret' ? { secret: true } : {}),
+				},
 			],
 		})
 		.then((response) => {
@@ -64,10 +71,14 @@ const deviceId = (home: string): string => {
 	}
 };
 
-// Signs in to one of Pi's subscription providers. Tokens stay in Pi's auth.json under Kucedr's data.
+// Signs in to one of Pi's providers with its subscription or an API key. Each sign-in stays in Pi's
+// auth.json under Kucedr's data, next to the others.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
 	const runtime = await open(home);
-	const providers = runtime.getProviders().filter((provider) => provider.auth.oauth);
+	const providers = runtime
+		.getProviders()
+		.filter((provider) => provider.auth.oauth || provider.auth.apiKey?.login)
+		.sort((left, right) => left.name.localeCompare(right.name));
 	const interaction: Interaction = {
 		signal: io.signal,
 		prompt: (prompt) => ask(io, prompt),
@@ -88,12 +99,26 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 	};
 	const id = await ask(io, {
 		type: 'select',
-		message: 'Choose the account Pi signs in with.',
-		options: providers.map((provider) => ({ id: provider.id, label: provider.auth.oauth?.name ?? provider.name })),
+		message: 'Choose the provider Pi signs in to.',
+		options: providers.map((provider) => ({ id: provider.id, label: provider.name })),
 	});
-	await runtime.login(id, 'oauth', interaction, { agentName: 'Kucedr', getDeviceId: () => deviceId(home) });
+	const { oauth, apiKey } = runtime.getProvider(id)?.auth ?? {};
+	const type =
+		oauth && apiKey?.login
+			? ((await ask(io, {
+					type: 'select',
+					message: `Sign in to ${providerName(runtime, id)} with`,
+					options: [
+						{ id: 'oauth', label: oauth.loginLabel ?? oauth.name },
+						{ id: 'api_key', label: apiKey.name },
+					],
+				})) as 'oauth' | 'api_key')
+			: oauth
+				? 'oauth'
+				: 'api_key';
+	await runtime.login(id, type, interaction, { agentName: 'Kucedr', getDeviceId: () => deviceId(home) });
 	await runtime.settleCredentialWrites();
-	return { configured: true, type: 'oauth', source: id };
+	return { configured: true, type, source: id };
 };
 
 const logout = async (home: string, account?: string): Promise<void> => {
@@ -107,11 +132,11 @@ const catalog: AgentModule['catalog'] = async (home) => {
 	const ids = await signedIn(runtime);
 	return {
 		...(ids.length ? { account: 'oauth' as const } : {}),
-		accounts: ids.map((id) => ({ id, name: runtime.getProvider(id)?.auth.oauth?.name ?? id })),
+		accounts: ids.map((id) => ({ id, name: providerName(runtime, id) })),
 		models: ids.flatMap((id) =>
 			runtime.getModels(id).map((model) => ({
 				id: `${id}/${model.id}`,
-				name: `${runtime.getProvider(id)?.auth.oauth?.name ?? id} · ${model.name}`,
+				name: `${providerName(runtime, id)} · ${model.name}`,
 				reasoning: model.reasoning,
 				contextWindow: model.contextWindow,
 			}))

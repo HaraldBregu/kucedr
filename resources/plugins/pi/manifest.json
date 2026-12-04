@@ -3,7 +3,7 @@
 	"id": "pi",
 	"title": "Pi",
 	"version": "1.1.0",
-	"description": "Run the Pi coding agent with a subscription account you sign in to from Settings > Coding.",
+	"description": "Run the Pi coding agent with subscription accounts or provider API keys you add in Settings > Coding.",
 	"categories": [
 		"Coding"
 	],
