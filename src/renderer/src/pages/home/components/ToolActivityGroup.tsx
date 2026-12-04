@@ -85,7 +85,7 @@ export function ToolActivityGroup({
 						variant="ghost"
 						className="p-0! h-auto w-fit justify-start gap-2 rounded-md bg-transparent! py-1 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
 					>
-						<CircleCheck className="size-4 shrink-0 text-success" />
+						<CircleCheck className="size-4 shrink-0" />
 						<span className="truncate text-sm">
 							Finished in <span className="font-semibold text-foreground">{elapsedLabel(totalMs)}</span>
 							{` · ${tools.length} ${tools.length === 1 ? 'step' : 'steps'}`}
