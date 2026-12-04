@@ -744,7 +744,7 @@ input:focus-visible {
 	--note-accent: #e3a800;
 	--note-code: #f2f2f2;
 	--note-link: #0a64d6;
-	--note-selected: rgba(0, 0, 0, 0.1);
+	--note-selected: oklch(0.97 0 0);
 	--reader-selection: #cde2f7;
 	--font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', sans-serif;
 	--font-heading: var(--font-body);
@@ -763,7 +763,7 @@ input:focus-visible {
 [data-reader-theme='sepia'] { --bg: #f4ecd8; --text: #3b3024; --heading: #2a2118; --muted: #6e604a; --rule: #d8c9a8; }
 [data-reader-theme='dark'] { --bg: #1e1e1e; --text: rgba(255, 255, 255, 0.85); --muted: rgba(255, 255, 255, 0.55); --rule: rgba(255, 255, 255, 0.2); --reader-selection: rgba(255, 255, 255, 0.2); }
 [data-reader-theme='black'] { --bg: #000000; --text: #bdb9b0; --heading: #d6d2c9; --muted: #827e76; --rule: #2a2927; --reader-selection: var(--rule); }
-:is([data-reader-theme='dark'], [data-reader-theme='black']) { --note-accent: #ffd60a; --note-code: #2c2c2c; --note-link: #4da3ff; --note-selected: rgba(255, 255, 255, 0.15); }
+:is([data-reader-theme='dark'], [data-reader-theme='black']) { --note-accent: #ffd60a; --note-code: #2c2c2c; --note-link: #4da3ff; --note-selected: oklch(0.23 0 0); }
 
 [data-reader-font='literata'] { --font-body: 'Literata Variable', Georgia, serif; --leading: 1.65; }
 [data-reader-font='source'] { --font-body: 'Source Serif 4 Variable', Georgia, serif; --leading: 1.65; }
