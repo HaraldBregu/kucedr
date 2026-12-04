@@ -136,7 +136,6 @@ export async function* runModelTurn(
 		const outputTokens = chatBudget
 			? yield* chatBudget.beforeCall(context.estimatedTokens, maxTokens, signal)
 			: maxTokens;
-		const attemptStartedAt = Date.now();
 		let invoked = false;
 		const lease = providerLimiter
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)
