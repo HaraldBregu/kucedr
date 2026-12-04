@@ -125,7 +125,7 @@ export async function* runModelTurn(
 		toolCount: context.tools.length,
 	});
 	for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-		let firstTokenAt: number | undefined;
+		let timing: { durationMs?: number; firstTokenLatencyMs?: number } = {};
 		let visibleOutput = false;
 		let content = '';
 		let model = modelId;
