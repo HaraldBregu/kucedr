@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, PanelLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PanelLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { usePageContext } from './hooks/use-page-context';
@@ -12,13 +12,13 @@ export function Toggle({ showTitle = false, middleContent }: { showTitle?: boole
 			onClick={() => navigate(-1)}
 			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<ArrowLeft className="size-4" strokeWidth={1.8} />
+			<ChevronLeft className="size-4" strokeWidth={1.8} />
 		</Button>
 		<Button type="button" variant="ghost" size="icon" aria-label="Go forward" title="Go forward"
 			onClick={() => navigate(1)}
 			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-			<ArrowRight className="size-4" strokeWidth={1.8} />
+			<ChevronRight className="size-4" strokeWidth={1.8} />
 		</Button>
 	</>;
 	return (

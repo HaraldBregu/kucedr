@@ -693,6 +693,7 @@ export interface AppApi extends AppStorageApi {
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
+	resetLock: () => Promise<import('./lock').LockState>;
 	unlockWithHello: () => Promise<import('./lock').LockState>;
 	refreshHello: () => Promise<import('./lock').LockState>;
 	lockNow: () => Promise<import('./lock').LockState>;
@@ -728,8 +729,8 @@ export interface AppApi extends AppStorageApi {
 	getSidebarTranslucency: () => Promise<boolean>;
 	setSidebarTranslucency: (enabled: boolean) => Promise<void>;
 	exportDocument: (name: string, format: 'md' | 'html' | 'pdf', content: string) => Promise<boolean>;
-	setWorkspaceTextSize: (size: import('./app_types').WorkspaceTextSize) => Promise<void>;
-	getWorkspaceTextSize: () => Promise<import('./app_types').WorkspaceTextSize>;
+	setWorkspaceReader: (reader: import('./app_types').WorkspaceReader) => Promise<void>;
+	getWorkspaceReader: () => Promise<import('./app_types').WorkspaceReader>;
 	setLanguage: (language: AppLanguage) => Promise<void>;
 	getLanguage: () => Promise<AppLanguage>;
 	setTheme: (theme: AppTheme) => Promise<void>;

@@ -6,6 +6,7 @@
 		"out/**",
 		"resources/**",
 		"THIRD_PARTY_NOTICES.md",
+		"!resources/bin/**",
 		"!resources/sounds/**",
 		"!resources/svgs/**"
 	],

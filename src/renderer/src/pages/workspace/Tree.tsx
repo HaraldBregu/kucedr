@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, File, Folder } from 'lucide-react';
+import { File, Folder, FolderOpen } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { WorkspaceRenameInput } from './RenameInput';
 import { fileIcon } from './icon';
@@ -94,10 +94,9 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							event.stopPropagation();
 							onEntryContextMenu(entry);
 						}}>
-								<span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded bg-border/50 text-xs font-medium uppercase text-muted-foreground dark:bg-sidebar-accent/50">
-									<span className="group-hover/row:hidden group-focus-visible/row:hidden">{Array.from(entry.name)[0]}</span>
-									<ChevronRight className={`hidden size-4 group-hover/row:block group-focus-visible/row:block ${expanded || openDirectories.has(entry.path) ? 'rotate-90' : ''}`} strokeWidth={1.8} />
-								</span>
+								{expanded || openDirectories.has(entry.path)
+									? <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+									: <Folder aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
 								<span className="truncate" title={entry.path}>{entry.name}</span>
 							</summary>
 							{creating?.parentPath === entry.path || ((expanded || openDirectories.has(entry.path)) && entry.children?.length) ? (

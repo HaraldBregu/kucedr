@@ -1,8 +1,14 @@
 @layer vendor;
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/literata';
-@import '@fontsource-variable/literata/wght-italic.css';
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/literata/opsz-italic.css';
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/400-italic.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -597,41 +603,6 @@ input:focus-visible {
 	font-size: 0.75rem;
 }
 
-.workspace-markdown-preview h1 {
-	margin: 0.25rem 0 0.5rem;
-	font-size: 1.5rem;
-	font-weight: 700;
-}
-
-.workspace-markdown-preview h2 {
-	margin: 0.25rem 0 0.5rem;
-	font-size: 1.25rem;
-	font-weight: 700;
-}
-
-.workspace-markdown-preview h3 {
-	margin: 0.25rem 0 0.5rem;
-	font-size: 1.125rem;
-	font-weight: 700;
-}
-
-.workspace-markdown-preview h4 {
-	font-size: 1rem;
-	font-weight: 700;
-}
-
-.workspace-markdown-preview h5 {
-	font-size: 0.875rem;
-	font-weight: 700;
-}
-
-.workspace-markdown-preview h6 {
-	font-size: 0.75rem;
-	font-weight: 700;
-	text-transform: uppercase;
-	color: var(--muted-foreground);
-}
-
 .workspace-markdown-preview p.is-empty::before {
 	content: attr(data-placeholder);
 	color: var(--muted-foreground);
@@ -649,17 +620,6 @@ input:focus-visible {
 	color: var(--selection-foreground);
 	padding-block: max(0px, calc((1lh - 1em) / 2));
 	box-decoration-break: clone;
-}
-
-.workspace-markdown-preview p {
-	margin: 0.5rem 0;
-	line-height: 1.65;
-}
-
-.workspace-markdown-preview a {
-	color: var(--color-blue-600);
-	text-decoration: underline;
-	text-underline-offset: 4px;
 }
 
 .workspace-markdown-preview table {
@@ -775,38 +735,69 @@ input:focus-visible {
 }
 
 [data-slot='workspace-content'] {
-	--foreground: #2b2a27;
+	--bg: #ffffff;
+	--text: #1f2023;
+	--heading: #111214;
+	--muted: #6b6e76;
+	--rule: #d9dade;
+	--reader-selection: #cde2f7;
+	--font-body: 'Literata Variable', Georgia, serif;
+	--font-heading: var(--font-body);
+	--leading: 1.65;
+	--background: var(--bg);
+	--foreground: var(--text);
+	--muted-foreground: var(--muted);
+	--border: var(--rule);
+	background-color: var(--bg);
+	color: var(--text);
+	transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.dark [data-slot='workspace-content'] {
-	--foreground: #bdb9b0;
-}
+[data-reader-theme='warm'] { --bg: #faf8f3; --text: #2b2a27; --heading: #1a1917; --muted: #6f6b63; --rule: #ddd7ca; }
+[data-reader-theme='sepia'] { --bg: #f4ecd8; --text: #3b3024; --heading: #2a2118; --muted: #6e604a; --rule: #d8c9a8; }
+[data-reader-theme='dark'] { --bg: #1c1b19; --text: #d9d5cc; --heading: #ece8df; --muted: #8e897e; --rule: #3a3833; --reader-selection: var(--rule); }
+[data-reader-theme='black'] { --bg: #000000; --text: #bdb9b0; --heading: #d6d2c9; --muted: #827e76; --rule: #2a2927; --reader-selection: var(--rule); }
+
+[data-reader-font='source'] { --font-body: 'Source Serif 4 Variable', Georgia, serif; }
+[data-reader-font='inter'] { --font-body: 'Inter Variable', system-ui, sans-serif; --leading: 1.7; }
+[data-reader-font='atkinson'] { --font-body: 'Atkinson Hyperlegible', sans-serif; --leading: 1.7; }
+[data-reader-heading='inter'] { --font-heading: 'Inter Variable', system-ui, sans-serif; }
+[data-reader-heading='literata'] { --font-heading: 'Literata Variable', Georgia, serif; }
 
 .workspace-markdown-content {
-	font-family: 'Literata Variable', serif;
-	font-size: 17px;
-	line-height: 1.65;
+	font-family: var(--font-body);
+	font-size: var(--body-size);
+	line-height: var(--leading);
 }
 
-.workspace-markdown-content h1 { margin: 0.5rem 0 1.25rem; }
-.workspace-markdown-content h2 { margin: 2rem 0 1rem; }
-.workspace-markdown-content h3 { margin: 1.5rem 0 0.75rem; }
-.workspace-markdown-content h4 { margin: 1.25rem 0 0.5rem; }
-.workspace-markdown-content p,
-.workspace-markdown-content ul,
-.workspace-markdown-content ol { margin-top: 1rem; margin-bottom: 1rem; }
-.workspace-markdown-content blockquote,
+:is([data-reader-theme='dark'], [data-reader-theme='black']) .workspace-markdown-content { letter-spacing: 0.01em; }
+.workspace-markdown-content ::selection { background-color: var(--reader-selection); }
+
+.workspace-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+	font-family: var(--font-heading);
+	color: var(--heading);
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+[data-reader-font='atkinson'] .workspace-markdown-content :is(h1, h2, h3, h4, h5, h6) { font-weight: 700; }
+.workspace-markdown-content h1 { font-size: 2.1em; margin: 0 0 0.6em; }
+.workspace-markdown-content h2 { font-size: 1.6em; margin: 1.6em 0 0.6em; }
+.workspace-markdown-content h3 { font-size: 1.3em; margin: 1.4em 0 0.5em; }
+.workspace-markdown-content h4 { font-size: 1.12em; margin: 1.2em 0 0.5em; }
+.workspace-markdown-content h5 { font-size: 1em; margin: 1.2em 0 0.4em; }
+.workspace-markdown-content h6 { font-size: 0.82em; margin: 1.2em 0 0.4em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.workspace-markdown-content p { margin: 0 0 1em; }
+.workspace-markdown-content :is(ul, ol) { margin: 0.5em 0 1.2em; padding-left: 1.2em; }
+.workspace-markdown-content li + li { margin-top: 0.25em; }
+.workspace-markdown-content blockquote { margin: 0 0 1.2em; padding-left: 1em; border-left: 3px solid var(--rule); color: var(--muted); font-style: italic; }
 .workspace-markdown-content pre { margin-top: 1.25rem; margin-bottom: 1.25rem; }
 .workspace-markdown-content hr { margin-top: 2rem; margin-bottom: 2rem; }
 .workspace-markdown-content img,
 .workspace-markdown-content table { margin-top: 1.5rem; margin-bottom: 1.5rem; }
-.workspace-markdown-content li { margin-top: 0.25rem; margin-bottom: 0.25rem; }
 .workspace-markdown-content :is(th, td) > p { margin: 0; }
 .workspace-markdown-content li > p,
 .workspace-markdown-content li > :is(ul, ol) { margin: 0; }
-.workspace-markdown-content a { cursor: pointer; }
+.workspace-markdown-content a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; cursor: pointer; }
+.workspace-markdown-content a:hover { text-decoration-thickness: 2px; }
 .workspace-markdown-content [data-slot='inline-ai-composer'] :is(p, img) { margin: 0; cursor: inherit; }
-
-.dark .workspace-markdown-preview a {
-	color: var(--color-blue-400);
-}

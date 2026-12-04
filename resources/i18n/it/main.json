@@ -1454,28 +1454,6 @@
 				"loadFailed": "Impossibile caricare il blocco app.",
 				"saveFailed": "Impossibile salvare il blocco app."
 			},
-			"mode": "Modalità privacy",
-			"modeDescription": "Instrada le connessioni supportate tramite il proxy e sospende le funzioni che non possono usarlo.",
-			"statusTitle": "Stato della connessione",
-			"status": {
-				"off": "Disattivata",
-				"connecting": "Connessione in corso",
-				"protected": "Protetta",
-				"blocked": "Bloccata"
-			},
-			"statusDescription": {
-				"off": "Kucedr usa le connessioni di rete abituali.",
-				"connecting": "Kucedr sta verificando il proxy locale.",
-				"protected": "Kucedr usa il proxy configurato per le connessioni supportate.",
-				"blocked": "Il proxy locale non è disponibile. Controlla l'indirizzo e verifica che il proxy sia in esecuzione."
-			},
-			"toolbarStatus": "Modalità privacy · {{status}}",
-			"proxyDescription": "Inserisci socks5://127.0.0.1:PORT nelle connessioni del browser. Il proxy SOCKS5 deve essere in esecuzione su questo computer.",
-			"openConnections": "Connessioni del browser",
-			"restartRequired": "Riavvio necessario",
-			"restartDescription": "Riavvia Kucedr per applicare la modifica.",
-			"restart": "Riavvia Kucedr",
-			"providerData": "I fornitori ricevono comunque i prompt, i file e l'audio che invii loro.",
 			"encryption": {
 				"title": "Crittografa i dati su questo dispositivo",
 				"description": "Chat, sessioni di programmazione, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
@@ -1503,10 +1481,7 @@
 				"askDescription": "Dove un provider lo consente, le richieste chiedono servizi che non conservano i tuoi dati e non li usano per l'addestramento. I modelli senza un servizio di questo tipo smettono di rispondere.",
 				"loadFailed": "Impossibile caricare questa impostazione.",
 				"saveFailed": "Impossibile modificare questa impostazione."
-			},
-			"loadFailed": "Impossibile caricare la modalità privacy.",
-			"saveFailed": "Impossibile salvare la modalità privacy.",
-			"restartFailed": "Impossibile riavviare Kucedr."
+			}
 		},
 		"browser": {
 			"title": "Browser",
@@ -1702,11 +1677,18 @@
 			"wideDescription": "Espandi il documento alla larghezza disponibile.",
 			"textSize": "Dimensione del testo",
 			"textSizeDescription": "Regola la dimensione del testo del documento.",
-			"extraSmall": "Molto piccola",
-			"small": "Piccola",
-			"medium": "Media",
-			"large": "Grande",
-			"extraLarge": "Molto grande"
+			"reader": "Lettura",
+			"theme": "Tema",
+			"themeDescription": "Colori dello sfondo e del testo del documento.",
+			"headingFont": "Carattere dei titoli",
+			"headingFontDescription": "Carattere per i titoli del documento.",
+			"system": "Sistema",
+			"white": "Bianco",
+			"warm": "Chiaro caldo",
+			"sepia": "Seppia",
+			"dark": "Scuro",
+			"black": "Nero",
+			"body": "Come il testo"
 		},
 		"workspace": {
 			"title": "Workspace",
@@ -2977,7 +2959,7 @@
 			"rate": "{{rate}} token/s",
 			"perReply": "Velocità per risposta (più alta è più veloce)"
 		},
-		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime" },
+		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
@@ -3151,8 +3133,7 @@
 	"navigationBar": {
 		"applicationMenu": "Menu applicazione",
 		"privacy": {
-			"title": "Modalità privacy",
-			"unavailable": "Non ancora disponibile.",
+			"title": "Privacy",
 			"more": "Tutte le impostazioni privacy",
 			"saveFailed": "Impossibile salvare l'impostazione."
 		},

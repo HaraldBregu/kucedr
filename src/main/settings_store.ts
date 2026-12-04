@@ -20,7 +20,10 @@ import {
 	type AppTheme,
 	type UpdateChannel,
 	type VoiceAgentAppearance,
-	type WorkspaceTextSize,
+	type WorkspaceReader,
+	READER_THEMES,
+	READER_FONTS,
+	READER_HEADING_FONTS,
 	CHAT_TEXT_SIZES,
 	type ChatTextSize,
 	ZOOM_FACTORS,
@@ -58,7 +61,7 @@ export type AppSettingsState = {
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
 	sidebarTranslucency: boolean;
-	workspaceTextSize: WorkspaceTextSize;
+	workspaceReader: WorkspaceReader;
 	language: AppLanguage;
 	theme: AppTheme;
 	selectedTheme: import('../shared/plugin_types').ThemeSelection | null;
@@ -88,7 +91,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
-	workspaceTextSize: 'medium',
+	workspaceReader: { theme: 'system', font: 'literata', headingFont: 'body', size: 18 },
 	language: 'en',
 	theme: 'dark',
 	selectedTheme: null,
@@ -309,13 +312,13 @@ export function setWorkspaceWideContent(enabled: boolean): void {
 	store.set('workspaceWideContent', enabled);
 }
 
-export function getWorkspaceTextSize(): WorkspaceTextSize {
-	return store.get('workspaceTextSize');
+export function getWorkspaceReader(): WorkspaceReader {
+	return store.get('workspaceReader');
 }
 
-export function setWorkspaceTextSize(size: WorkspaceTextSize): void {
-	if (!['extra-small', 'small', 'medium', 'large', 'extra-large'].includes(size)) throw new Error('Invalid workspace text size setting.');
-	store.set('workspaceTextSize', size);
+export function setWorkspaceReader(reader: WorkspaceReader): void {
+	if (!READER_THEMES.includes(reader?.theme) || !READER_FONTS.includes(reader.font) || !READER_HEADING_FONTS.includes(reader.headingFont) || !Number.isInteger(reader.size) || reader.size < 16 || reader.size > 22) throw new Error('Invalid workspace reader setting.');
+	store.set('workspaceReader', { theme: reader.theme, font: reader.font, headingFont: reader.headingFont, size: reader.size });
 }
 
 export function getLanguage(): AppLanguage {

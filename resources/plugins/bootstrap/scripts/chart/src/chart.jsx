@@ -68,7 +68,7 @@ export function Chart({ input }) {
 						stroke="var(--muted-foreground, CanvasText)"
 						tickLine={false}
 						axisLine={false}
-						width={horizontal ? 100 : 48}
+						width={horizontal ? 'auto' : 48}
 					/>
 				)}
 				{type === 'radar' && <PolarGrid stroke="var(--border, GrayText)" />}

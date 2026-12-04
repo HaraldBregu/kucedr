@@ -10,7 +10,6 @@ const MODULES = [
 	'grammy',
 	"openai(?:/[^']*)?",
 	'@anthropic-ai/sdk',
-	'@huggingface/inference',
 	'@supabase/supabase-js',
 	'playwright-core',
 	String.raw`@modelcontextprotocol/sdk/client/(?:streamableHttp|sse|websocket|auth)\.js`,

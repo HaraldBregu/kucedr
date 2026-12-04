@@ -34,7 +34,7 @@ import type {
 	AppThemeColors,
 	UpdateChannel,
 	VoiceAgentAppearance,
-	WorkspaceTextSize,
+	WorkspaceReader,
 	ChatTextSize,
 	ZoomFactor,
 } from '../../shared/app_types';
@@ -67,8 +67,8 @@ import {
 	getSidebarTranslucency,
 	setSidebarTranslucency,
 	setWorkspaceWideContent as setStoredWorkspaceWideContent,
-	getWorkspaceTextSize as getStoredWorkspaceTextSize,
-	setWorkspaceTextSize as setStoredWorkspaceTextSize,
+	getWorkspaceReader as getStoredWorkspaceReader,
+	setWorkspaceReader as setStoredWorkspaceReader,
 	getLanguage as getStoredLanguage,
 	setLanguage as setStoredLanguage,
 	getSelectedTheme as getStoredSelectedTheme,
@@ -112,6 +112,7 @@ import { getMask, setMask } from '../mask/settings';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
+import { resetLock } from '../lock/reset';
 import { TrustedRenderer } from './core/trusted';
 
 export interface AppIpcDeps {
@@ -732,6 +733,7 @@ export class AppIpc implements IpcModule {
 			AppChannels.unlockWithTouchId,
 			wrapTrustedHandler(unlockWithTouchId, AppChannels.unlockWithTouchId)
 		);
+		ipcMain.handle(AppChannels.resetLock, wrapTrustedHandler(resetLock, AppChannels.resetLock));
 		ipcMain.handle(
 			AppChannels.unlockWithHello,
 			wrapTrustedHandler(unlockWithHello, AppChannels.unlockWithHello)
@@ -865,17 +867,17 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
-			AppChannels.setWorkspaceTextSize,
-			wrapTrustedHandler((size: WorkspaceTextSize) => {
-				setStoredWorkspaceTextSize(size);
-			}, AppChannels.setWorkspaceTextSize)
+			AppChannels.setWorkspaceReader,
+			wrapTrustedHandler((reader: WorkspaceReader) => {
+				setStoredWorkspaceReader(reader);
+			}, AppChannels.setWorkspaceReader)
 		);
 
 		ipcMain.handle(
-			AppChannels.getWorkspaceTextSize,
+			AppChannels.getWorkspaceReader,
 			wrapSimpleHandler(() => {
-				return getStoredWorkspaceTextSize();
-			}, AppChannels.getWorkspaceTextSize)
+				return getStoredWorkspaceReader();
+			}, AppChannels.getWorkspaceReader)
 		);
 
 		ipcMain.handle(

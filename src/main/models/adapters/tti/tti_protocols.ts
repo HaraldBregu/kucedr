@@ -1,7 +1,6 @@
 import { createContentImageAdapter } from './tti_content';
 import { createFormImageAdapter } from './tti_form';
 import { createGenerationsImageAdapter } from './tti_generations';
-import { createHuggingFaceImageAdapter } from './tti_huggingface';
 import { createImageGenerationAdapter } from './tti_imagegen';
 import { createImagesAdapter } from './tti_images';
 import { createJwtImageAdapter } from './tti_jwt';
@@ -28,5 +27,4 @@ export const IMAGE_PROTOCOLS: Readonly<Record<string, (spec: ImageProviderSpec) 
 		generations: createGenerationsImageAdapter,
 		'multimodal-generation': createMultimodalImageAdapter,
 		'form-image': createFormImageAdapter,
-		huggingface: createHuggingFaceImageAdapter,
 	};

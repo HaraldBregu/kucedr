@@ -3,6 +3,7 @@ import {
 	HardDrive,
 	Layers,
 	Library,
+	Lock,
 	LogOut,
 	Plug,
 	Search,
@@ -13,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -30,6 +32,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useApp } from '@/contexts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCommandMenu } from '@/contexts/command-menu';
 import { playSound } from '@/lib/sounds/play';
@@ -41,6 +44,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { state: authState } = useAuth();
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
+	const { theme, setTheme } = useApp();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
 	useEffect(() => {
@@ -165,6 +169,17 @@ export function AppSidebarFooter(): React.JSX.Element {
 										{getShortcutLabel('commandMenu', shortcutPlatform)}
 									</span>
 								</DropdownMenuItem>
+								<DropdownMenuItem onSelect={() => void window.app.lockNow()}>
+									<Lock />
+									<span>{t('settings.privacy.lock.lockNow')}</span>
+									<span className="ml-auto text-xs tracking-widest text-muted-foreground">
+										{getShortcutLabel('lockNow', shortcutPlatform)}
+									</span>
+								</DropdownMenuItem>
+								<div className="flex items-center justify-between px-2 py-1 text-sm">
+									{t('settings.theme.title')}
+									<ThemeSwitcher value={theme} onChange={setTheme} />
+								</div>
 							</DropdownMenuGroup>
 							{authenticatedUser ? (
 								<>

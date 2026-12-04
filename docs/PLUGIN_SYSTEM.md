@@ -316,7 +316,7 @@ or, for raw weights:
 ```json
 {
 	"source": {
-		"url": "https://huggingface.co/acme/small-gguf/resolve/main/small-q4.gguf",
+		"url": "https://example.com/acme/small-q4.gguf",
 		"sha256": "…",
 		"sizeBytes": 2147483648,
 		"format": "gguf"

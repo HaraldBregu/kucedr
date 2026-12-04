@@ -85,6 +85,7 @@ export type WorkspaceFileKind =
 	| 'video'
 	| 'pdf'
 	| 'docx'
+	| 'sheet'
 	| 'unsupported';
 
 export interface WorkspaceFileType {
@@ -104,6 +105,7 @@ export function workspaceFileType(filePath: string): WorkspaceFileType {
 	if (mimeType === 'application/pdf') return { kind: 'pdf', mimeType };
 	if (extension === 'docx')
 		return { kind: 'docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+	if (['csv', 'tsv', 'xls', 'xlsx'].includes(extension)) return { kind: 'sheet', mimeType: 'application/octet-stream' };
 	if (mimeType?.startsWith('image/')) return { kind: 'image', mimeType };
 	if (mimeType?.startsWith('audio/')) return { kind: 'audio', mimeType };
 	if (mimeType?.startsWith('video/')) return { kind: 'video', mimeType };

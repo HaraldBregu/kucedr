@@ -1,6 +1,5 @@
 import { createAsyncVideoAdapter } from './ttv_async';
 import { createGenerationsVideoAdapter } from './ttv_generations';
-import { createHuggingFaceVideoAdapter } from './ttv_huggingface';
 import { createInteractionsVideoAdapter } from './ttv_interactions';
 import { createJobsVideoAdapter } from './ttv_jobs';
 import { createJwtVideoAdapter } from './ttv_jwt';
@@ -30,5 +29,4 @@ export const VIDEO_PROTOCOLS: Readonly<Record<string, (spec: VideoProviderSpec) 
 		sync: createSyncVideoAdapter,
 		'video-synthesis': createSynthesisVideoAdapter,
 		'versioned-tasks': createVersionedVideoAdapter,
-		huggingface: createHuggingFaceVideoAdapter,
 	};

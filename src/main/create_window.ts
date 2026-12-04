@@ -3,6 +3,7 @@ import type { AppState } from './app_state';
 import type { RendererContentOptions, WindowFactory } from './window_factory';
 import type { WindowContextManager } from './window_context';
 import { attachWindowHandlers } from './window_events';
+import { isLocked } from './lock/state';
 import { bindWorkspace } from './workspaces/bind';
 import { boundWorkspaces } from './workspaces/bound';
 import { readWorkspaces } from './workspaces/read';
@@ -192,6 +193,7 @@ export class Main {
 			if (this.start === win) this.start = null;
 		});
 		this.start = win;
+		if (isLocked()) win.once('ready-to-show', () => win.show());
 		return win;
 	}
 

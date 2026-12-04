@@ -10,6 +10,7 @@ export interface LockState {
 	/** Windows Hello is available and configured for this user. */
 	readonly helloAvailable: boolean;
 	readonly idleMinutes: number;
+	readonly resetAvailable: boolean;
 }
 
 // How the person at the computer proves it is them before a saved password is shown or copied.

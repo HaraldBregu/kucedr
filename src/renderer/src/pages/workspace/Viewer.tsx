@@ -3,7 +3,7 @@ import { History, ChevronDown, ChevronRight, ChevronUp, Replace, ReplaceAll, Loa
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
-import type { WorkspaceTextSize } from '@shared/app_types';
+import type { WorkspaceReader } from '@shared/app_types';
 import { workspaceFileType } from '@shared/workspace';
 import { AudioPlayer } from '@/components/audio-player';
 import { Markdown } from '@/components/prompt-kit/markdown';
@@ -12,13 +12,14 @@ import { Button } from '@/components/ui/button';
 import { spaced } from '@/spaces/spaced';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsDark } from '@/hooks/use-is-dark';
 import { markdownComponents } from '@/pages/home/components/markdown';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import type { CodeMirrorEditorHandle } from './Editor';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceViewActions } from './Actions';
+import { ReaderOption } from './Reader';
 import { workspaceResourceUrl } from './Resource';
 import { workspaceMarkdownUrl } from './Url';
 
@@ -29,6 +30,10 @@ const CodeMirrorEditor = lazy(async () => {
 const DocxViewer = lazy(async () => {
 	const module = await import('./Docx');
 	return { default: module.DocxViewer };
+});
+const SheetViewer = lazy(async () => {
+	const module = await import('./Sheet');
+	return { default: module.SheetViewer };
 });
 const WorkspaceMarkdownEditor = lazy(async () => {
 	const module = await import('./MarkdownEditor');
@@ -41,19 +46,11 @@ interface WorkspaceViewerProps {
 	readonly ref?: React.Ref<() => Promise<void>>;
 	readonly wide: boolean;
 	readonly onWideChange: (wide: boolean) => void;
-	readonly textSize: WorkspaceTextSize;
-	readonly onTextSizeChange: (size: WorkspaceTextSize) => void;
+	readonly reader: WorkspaceReader;
+	readonly onReaderChange: (reader: WorkspaceReader) => void;
 }
 
-const TEXT_SIZES = [
-	{ size: 'extra-small', label: 'Extra small', zoom: 0.75 },
-	{ size: 'small', label: 'Small', zoom: 0.875 },
-	{ size: 'medium', label: 'Medium', zoom: 1 },
-	{ size: 'large', label: 'Large', zoom: 1.25 },
-	{ size: 'extra-large', label: 'Extra large', zoom: 1.5 },
-] as const;
-
-export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, textSize, onTextSizeChange }: WorkspaceViewerProps): React.JSX.Element {
+export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, reader, onReaderChange }: WorkspaceViewerProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const isDark = useIsDark();
 	const reducedMotion = useReducedMotion();
@@ -75,7 +72,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 	const pendingContent = useRef<string | null>(null);
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
-	const zoom = TEXT_SIZES.find(({ size }) => size === textSize)?.zoom;
+	const scale = reader.size / 18;
+	const theme = reader.theme === 'system' ? (isDark ? 'dark' : 'white') : reader.theme;
 	const filePath = file?.path;
 	const kind = file ? workspaceFileType(file.path).kind : null;
 	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
@@ -140,7 +138,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 		setContent('');
 		setError('');
 		setSaveError('');
-		if (!filePath || media || kind === 'docx' || kind === 'unsupported') {
+		if (!filePath || media || kind === 'docx' || kind === 'sheet' || kind === 'unsupported') {
 			setLoading(false);
 			return () => { active = false; };
 		}
@@ -179,7 +177,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 				onSave={save}
 				code={kind !== 'markdown'}
 				foldable={/\.(json|jsonc|json5|toml|xml|ya?ml)$/i.test(file.path)}
-				isDark={isDark}
+				isDark={theme === 'dark' || theme === 'black'}
 				path={file.path}
 				className={kind === 'markdown' ? 'min-h-[calc(100dvh-10rem)] flex-1' : 'h-full min-h-full'}
 			/>
@@ -187,7 +185,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 	) : null;
 
 	return (
-		<section data-slot="workspace-content" aria-label={t('workspaceSidebar.viewer', 'Workspace file')} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+		<section data-slot="workspace-content" data-reader-theme={theme} data-reader-font={reader.font} data-reader-heading={reader.headingFont} style={{ '--body-size': `${reader.size}px` } as React.CSSProperties} aria-label={t('workspaceSidebar.viewer', 'Workspace file')} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
 			<div className="relative flex min-h-0 min-w-0 flex-1">
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
 			{searchable ? <div className="pointer-events-none absolute inset-x-2 top-14 z-20 flex flex-row-reverse flex-wrap items-start gap-1 sm:inset-x-3">
@@ -246,18 +244,22 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 				<iframe title={file.name} src={mediaUrl?.toString()} className="min-h-0 flex-1" />
 			) : kind === 'docx' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<DocxViewer key={file.path} path={file.path} zoom={zoom} />
+					<DocxViewer key={file.path} path={file.path} zoom={scale} />
+				</Suspense>
+			) : kind === 'sheet' ? (
+				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
+					<SheetViewer key={file.path} path={file.path} zoom={scale} />
 				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
-				<div className="min-h-0 flex-1 overflow-auto" style={{ zoom }}>
-					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[920px]'} px-5 pb-16 pt-24 text-15 leading-7 sm:px-8 lg:px-12`}>
+				<div className="min-h-0 flex-1 overflow-auto">
+					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(62ch+4rem)]'} px-5 pb-16 pt-24 sm:px-8`}>
 						<p className="mb-3 text-xs text-muted-foreground">{t('workspaceSidebar.commentSourceOnly', 'This file contains Markdown comments. Edit it in Source to preserve them.')}</p>
 						<Markdown className="w-full break-words" urlTransform={workspaceMarkdownUrl} components={{ ...markdownComponents, img: ({ src, alt }) => <RemoteImage src={typeof src === 'string' ? workspaceResourceUrl(file.path, src) : undefined} alt={alt} /> }}>{content}</Markdown>
 					</article>
 				</div>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<WorkspaceMarkdownEditor toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} zoom={zoom} onFind={openFind} onOpenLink={(href) => {
+					<WorkspaceMarkdownEditor toolbarTarget={toolbarTarget} ref={textRef} onMatchCount={setTextMatchCount} path={file.path} value={content} onChange={handleMarkdownChange} onSave={save} onError={setSaveError} wide={wide} onWideChange={onWideChange} onFind={openFind} onOpenLink={(href) => {
 						if (/^[a-z][a-z\d+.-]*:/i.test(href)) void window.app.openExternalUrl(href);
 						else {
 							const path = decodeURIComponent(new URL(workspaceResourceUrl(file.path, href)).pathname.slice(1));
@@ -266,7 +268,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 					}} />
 				</Suspense>
 			) : (
-				<div className="min-h-0 flex-1 overflow-auto" style={{ zoom }}>
+				<div className="min-h-0 flex-1 overflow-auto" style={{ fontSize: `${scale}em` }}>
 					{kind === 'markdown' ? (
 						<article className={`relative mx-auto flex min-h-full w-full ${wide ? '' : 'max-w-[920px]'} flex-col px-5 pb-12 pt-24 sm:px-8 lg:px-12`} onPasteCapture={(event) => pasteRawAssets(event, event.clipboardData.files)} onDropCapture={(event) => pasteRawAssets(event, event.dataTransfer.files)}>{codeEditor}</article>
 					) : codeEditor}
@@ -283,14 +285,19 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, t
 						{kind === 'markdown' ? <span>{content.split(/\s+/).filter(Boolean).length} words</span> : null}
 						{file.updatedAt || file.createdAt ? <time dateTime={file.updatedAt || file.createdAt} aria-label={`${file.updatedAt ? 'Updated' : 'Created'} ${new Date((file.updatedAt || file.createdAt)!).toLocaleString()}`} className="inline-flex items-center gap-1"><History className="size-3" aria-hidden="true" />{new Date((file.updatedAt || file.createdAt)!).toLocaleString()}</time> : null}
 					</div>
-					<Select value={textSize} onValueChange={(value) => { if (value) onTextSizeChange(value); }}>
-						<SelectTrigger size="sm" aria-label="Text size" className="h-6! text-xs">
-							<SelectValue>{TEXT_SIZES.find(({ size }) => size === textSize)?.label}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{TEXT_SIZES.map(({ size, label }) => <SelectItem key={size} value={size}>{label}</SelectItem>)}
-						</SelectContent>
-					</Select>
+					<Popover>
+						<PopoverTrigger asChild>
+							<Button type="button" variant="outline" size="xs" aria-label={t('settings.editor.reader')} className="h-6 px-2 text-xs">Aa</Button>
+						</PopoverTrigger>
+						<PopoverContent align="end" className="flex w-auto flex-col gap-4">
+							{(['theme', 'font', 'headingFont', 'size'] as const).map((name) => (
+								<div key={name} className="flex flex-col gap-1.5">
+									<span className="text-xs font-medium text-muted-foreground">{t(`settings.editor.${name === 'size' ? 'textSize' : name}`)}</span>
+									<ReaderOption name={name} value={reader} onChange={onReaderChange} />
+								</div>
+							))}
+						</PopoverContent>
+					</Popover>
 					{kind === 'markdown' ? (
 						<LayoutGroup id="workspace-markdown-mode">
 							<ButtonGroup role="group" aria-label={t('workspaceSidebar.markdownView', 'Markdown view')}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
-import type { WorkspaceTextSize } from '@shared/app_types';
+import type { WorkspaceReader } from '@shared/app_types';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { scoped } from '@/spaces/scoped';
 import { WorkspaceSidebar } from './Sidebar';
@@ -16,7 +16,7 @@ export default function WorkspacePage(): React.JSX.Element {
 	const navigationType = useNavigationType();
 	const [files, setFiles] = useState<WorkspaceTreeEntry[]>([]);
 	const [wide, setWide] = useState(false);
-	const [textSize, setTextSize] = useState<WorkspaceTextSize>('medium');
+	const [reader, setReader] = useState<WorkspaceReader>({ theme: 'system', font: 'literata', headingFont: 'body', size: 18 });
 	const flushRef = useRef<() => Promise<void>>(null);
 	const initialized = useRef(false);
 	const path = new URLSearchParams(location.search).get('file');
@@ -49,11 +49,11 @@ export default function WorkspacePage(): React.JSX.Element {
 		if (path) localStorage.setItem(scoped(SELECTED_FILE_KEY), path);
 	}, [path]);
 	useEffect(() => {
-		void window.app.getWorkspaceTextSize().then(setTextSize);
+		void window.app.getWorkspaceReader().then(setReader);
 	}, []);
-	const handleTextSizeChange = useCallback((next: WorkspaceTextSize) => {
-		setTextSize(next);
-		void window.app.setWorkspaceTextSize(next);
+	const handleReaderChange = useCallback((next: WorkspaceReader) => {
+		setReader(next);
+		void window.app.setWorkspaceReader(next);
 	}, []);
 	const handleFilesLoaded = useCallback((next: WorkspaceTreeEntry[]) => setFiles(next), []);
 	const sidebar = <WorkspaceSidebar onFileSelect={selectFile} onFilesLoaded={handleFilesLoaded} onEntryRenamed={(sourcePath, nextPath) => {
@@ -66,7 +66,7 @@ export default function WorkspacePage(): React.JSX.Element {
 			navigate('/workspace', { replace: true });
 		}
 	}} selectedPath={path} beforeEntryChange={() => flushRef.current?.() ?? Promise.resolve()} />;
-	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={selectFile} wide={wide} onWideChange={handleWideChange} textSize={textSize} onTextSizeChange={handleTextSizeChange} />;
+	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={selectFile} wide={wide} onWideChange={handleWideChange} reader={reader} onReaderChange={handleReaderChange} />;
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
 			<Split overlayNavigation sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={selectFile} />}>

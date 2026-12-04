@@ -2,6 +2,7 @@ node_modules
 .cache
 out
 dist
+resources/bin
 .env
 .DS_Store
 *.tsbuildinfo

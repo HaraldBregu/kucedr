@@ -1,12 +1,11 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import React, { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, Menu, Moon, Plus, Sun } from 'lucide-react';
+import { ChevronDown, Menu, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { NavigationBarContainer } from './NavigationBarContainer';
 import { NavigationBarLeftContainer } from './NavigationBarLeftContainer';
 import { Button } from '@/components/ui/button';
-import { useApp } from '@/contexts';
 import { usePageContext } from '@/components/app/base/page/hooks/use-page-context';
 import { NavigationBarProvider } from './context/NavigationBarContext';
 import {
@@ -24,7 +23,6 @@ import { playSound } from '@/lib/sounds/play';
 // import { NavigationButtons } from './components/NavigationButtons';
 import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
-import { LockButton } from './LockButton';
 import { AnonymousButton } from './AnonymousButton';
 import { PrivacyButton } from './PrivacyButton';
 
@@ -54,18 +52,6 @@ export const NavigationBar = React.memo(function NavigationBar({
 	showWorkspace,
 }: NavigationBarProps) {
 	const { t } = useTranslation();
-	const { theme, setTheme } = useApp();
-	const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
-	useEffect(() => {
-		const media = window.matchMedia('(prefers-color-scheme: dark)');
-		const onChange = (): void => setSystemDark(media.matches);
-		media.addEventListener('change', onChange);
-		return () => media.removeEventListener('change', onChange);
-	}, []);
-	const isDark = theme === 'dark' || (theme === 'system' && systemDark);
-	const ThemeIcon = isDark ? Sun : Moon;
-	const nextTheme = isDark ? 'light' : 'dark';
-	const themeLabel = `${t('settings.theme.title')}: ${t(`settings.theme.${nextTheme}`)}`;
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { isFullScreen, isMaximized } = useWindowState();
@@ -230,21 +216,6 @@ export const NavigationBar = React.memo(function NavigationBar({
 				<div
 					className={`z-10 mr-3 ${actionGroupClassName}`}
 				>
-					<Tooltip>
-						<TooltipTrigger render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								className="size-8 rounded-full dark:hover:bg-accent"
-								onClick={() => setTheme(nextTheme)}
-								aria-label={themeLabel}
-							>
-								<ThemeIcon className="size-4" strokeWidth={1.8} />
-							</Button>
-						} />
-						<TooltipContent side="bottom">{themeLabel}</TooltipContent>
-					</Tooltip>
 					<PrivacyButton />
 					<AnonymousButton />
 					{rightContent && (
@@ -252,7 +223,6 @@ export const NavigationBar = React.memo(function NavigationBar({
 							{rightContent}
 						</div>
 					)}
-					<LockButton />
 				</div>
 
 				{!isMac && <WindowControls isMaximized={isMaximized} />}

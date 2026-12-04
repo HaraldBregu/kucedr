@@ -6,7 +6,7 @@ export function LockGate({ children }: { readonly children: ReactNode }): React.
 	const { state, failed } = useLock();
 
 	if (state?.locked)
-		return <Screen touchId={state.touchId && state.touchIdAvailable} hello={state.hello && state.helloAvailable} />;
+		return <Screen touchId={state.touchId && state.touchIdAvailable} hello={state.hello && state.helloAvailable} reset={state.resetAvailable} />;
 	if (state || failed) return <>{children}</>;
 	return <div className="h-screen bg-background" aria-label="Loading application" />;
 }

@@ -120,6 +120,7 @@ export const app: AppApi = {
 	hidden: (text) => typedInvokeUnwrap(AppChannels.hidden, text),
 	unlock: (passphrase) => typedInvokeUnwrap(AppChannels.unlock, passphrase),
 	unlockWithTouchId: () => typedInvokeUnwrap(AppChannels.unlockWithTouchId),
+	resetLock: () => typedInvokeUnwrap(AppChannels.resetLock),
 	unlockWithHello: () => typedInvokeUnwrap(AppChannels.unlockWithHello),
 	refreshHello: () => typedInvokeUnwrap(AppChannels.refreshHello),
 	lockNow: () => typedInvokeUnwrap(AppChannels.lockNow),
@@ -165,11 +166,11 @@ export const app: AppApi = {
 	getWorkspaceWideContent: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getWorkspaceWideContent);
 	},
-	setWorkspaceTextSize: (size) => {
-		return typedInvokeUnwrap(AppChannels.setWorkspaceTextSize, size);
+	setWorkspaceReader: (reader) => {
+		return typedInvokeUnwrap(AppChannels.setWorkspaceReader, reader);
 	},
-	getWorkspaceTextSize: () => {
-		return typedInvokeUnwrap(AppChannels.getWorkspaceTextSize);
+	getWorkspaceReader: () => {
+		return typedInvokeUnwrap(AppChannels.getWorkspaceReader);
 	},
 	setLanguage: (language) => {
 		return typedInvokeUnwrap(AppChannels.setLanguage, language);

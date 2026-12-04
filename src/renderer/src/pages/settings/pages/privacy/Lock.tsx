@@ -3,15 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { LOCK_IDLE_MINUTES, type LockState } from '@shared/lock';
 import { Button } from '@/components/ui/button';
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import {
 	Select,
 	SelectContent,
 	SelectItem,
@@ -20,8 +11,8 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useLock } from '@/hooks/lock';
+import { Passphrase } from '@/components/passphrase';
 import {
-	SettingsField,
 	SettingsLoadingRows,
 	SettingsNotice,
 	SettingsPanel,
@@ -48,8 +39,6 @@ export function Lock(): React.JSX.Element {
 	}, [setState]);
 	const [error, setError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState(false);
-	const [passphrase, setPassphrase] = useState('');
-	const [confirm, setConfirm] = useState('');
 
 	const run = async (action: () => Promise<LockState>): Promise<boolean> => {
 		setBusy(true);
@@ -66,22 +55,8 @@ export function Lock(): React.JSX.Element {
 	};
 
 	const open = (): void => {
-		setPassphrase('');
-		setConfirm('');
 		setError(null);
 		setDialog(true);
-	};
-
-	const close = (): void => {
-		setDialog(false);
-		setError(null);
-	};
-
-	const submit = async (event: React.FormEvent): Promise<void> => {
-		event.preventDefault();
-		if (passphrase.length < 4) setError(t('settings.privacy.lock.tooShort'));
-		else if (passphrase !== confirm) setError(t('settings.privacy.lock.mismatch'));
-		else if (await run(() => window.app.setLock({ enabled: true, passphrase }))) setDialog(false);
 	};
 
 	const minutes = (value: number): string =>
@@ -211,49 +186,7 @@ export function Lock(): React.JSX.Element {
 				)}
 			</SettingsPanel>
 			{error && !dialog && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-			<Dialog
-				open={dialog}
-				onOpenChange={(next) => {
-					if (!next) close();
-				}}
-			>
-				<DialogContent>
-					<DialogHeader>
-						<DialogTitle>{t('settings.privacy.lock.dialogTitle')}</DialogTitle>
-						<DialogDescription>{t('settings.privacy.lock.dialogDescription')}</DialogDescription>
-					</DialogHeader>
-					<form className="space-y-4" onSubmit={(event) => void submit(event)}>
-						<SettingsField id="lock-passphrase" label={t('settings.privacy.lock.passphrase')}>
-							<Input
-								id="lock-passphrase"
-								type="password"
-								autoFocus
-								autoComplete="new-password"
-								value={passphrase}
-								onChange={(event) => setPassphrase(event.target.value)}
-							/>
-						</SettingsField>
-						<SettingsField id="lock-confirm" label={t('settings.privacy.lock.confirm')}>
-							<Input
-								id="lock-confirm"
-								type="password"
-								autoComplete="new-password"
-								value={confirm}
-								onChange={(event) => setConfirm(event.target.value)}
-							/>
-						</SettingsField>
-						{error && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
-						<DialogFooter>
-							<Button type="button" variant="outline" onClick={close}>
-								{t('common.cancel')}
-							</Button>
-							<Button type="submit" disabled={busy}>
-								{t('common.save')}
-							</Button>
-						</DialogFooter>
-					</form>
-				</DialogContent>
-			</Dialog>
+			<Passphrase open={dialog} onClose={() => setDialog(false)} onSaved={setState} />
 		</>
 	);
 }

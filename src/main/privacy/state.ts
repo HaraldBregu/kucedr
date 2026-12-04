@@ -1,20 +1,10 @@
 import { EventEmitter } from 'node:events';
-import { mkdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import type { PrivacyState } from '../../shared/privacy';
 import { connections } from '../browser/connections';
-import { writeFileAtomic } from '../browser/write';
-import { userDataLocation } from '../shared/user_data_location';
 
-const file = path.join(userDataLocation(), 'settings', 'privacy.json');
 const events = new EventEmitter();
 
-let enabled = false;
-try {
-	enabled = JSON.parse(readFileSync(file, 'utf8')) !== false;
-} catch (error) {
-	enabled = (error as NodeJS.ErrnoException).code !== 'ENOENT';
-}
+const enabled = false;
 const active = enabled;
 const route = active ? connections().proxy : '';
 const proxyPort = /^socks5:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/.exec(route)?.[1];
@@ -33,14 +23,8 @@ export function getPrivacy(): PrivacyState {
 	};
 }
 
-export function setPrivacy(enabledAfterRestart: boolean): PrivacyState {
-	if (typeof enabledAfterRestart !== 'boolean') throw new Error('Invalid privacy setting.');
-	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-	writeFileAtomic(file, JSON.stringify(enabledAfterRestart));
-	enabled = enabledAfterRestart;
-	const state = getPrivacy();
-	events.emit('change', state);
-	return state;
+export function setPrivacy(): PrivacyState {
+	throw new Error('Privacy Mode is unavailable.');
 }
 
 export function setPrivacyStatus(next: PrivacyState['status']): void {

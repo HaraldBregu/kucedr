@@ -1454,28 +1454,6 @@
 				"loadFailed": "Could not load the app lock.",
 				"saveFailed": "Could not save the app lock."
 			},
-			"mode": "Privacy Mode",
-			"modeDescription": "Send supported connections through your proxy and pause features that cannot use it.",
-			"statusTitle": "Connection status",
-			"status": {
-				"off": "Off",
-				"connecting": "Connecting",
-				"protected": "Protected",
-				"blocked": "Blocked"
-			},
-			"statusDescription": {
-				"off": "Kucedr uses its usual network connections.",
-				"connecting": "Kucedr is checking the local proxy.",
-				"protected": "Kucedr uses the configured proxy for supported connections.",
-				"blocked": "The local proxy is unavailable. Check its address and make sure it is running."
-			},
-			"toolbarStatus": "Privacy Mode · {{status}}",
-			"proxyDescription": "Enter socks5://127.0.0.1:PORT in Browser Connections. The SOCKS5 proxy must run on this computer.",
-			"openConnections": "Browser Connections",
-			"restartRequired": "Restart required",
-			"restartDescription": "Restart Kucedr to apply the change.",
-			"restart": "Restart Kucedr",
-			"providerData": "Providers still receive the prompts, files and audio you send to them.",
 			"encryption": {
 				"title": "Encrypt data on this device",
 				"description": "Chats, coding sessions, memory, attachments, your profile and browser history, bookmarks and tabs are encrypted with a key kept in the system keychain. Exports still give readable files. If the keychain entry is lost, this data cannot be recovered.",
@@ -1503,10 +1481,7 @@
 				"askDescription": "Where a provider offers it, requests ask for services that do not store your data or train on it. Models with no such service stop answering.",
 				"loadFailed": "Could not load this setting.",
 				"saveFailed": "Could not change this setting."
-			},
-			"loadFailed": "Could not load Privacy Mode.",
-			"saveFailed": "Could not save Privacy Mode.",
-			"restartFailed": "Could not restart Kucedr."
+			}
 		},
 		"browser": {
 			"title": "Browser",
@@ -1702,11 +1677,18 @@
 			"wideDescription": "Expand the document to the available width.",
 			"textSize": "Text size",
 			"textSizeDescription": "Adjust the size of document text.",
-			"extraSmall": "Extra small",
-			"small": "Small",
-			"medium": "Medium",
-			"large": "Large",
-			"extraLarge": "Extra large"
+			"reader": "Reading",
+			"theme": "Theme",
+			"themeDescription": "Colors of the document background and text.",
+			"headingFont": "Heading font",
+			"headingFontDescription": "Typeface for document headings.",
+			"system": "System",
+			"white": "White",
+			"warm": "Warm light",
+			"sepia": "Sepia",
+			"dark": "Dark",
+			"black": "True black",
+			"body": "Same as body"
 		},
 		"workspace": {
 			"title": "Workspace",
@@ -2977,7 +2959,7 @@
 			"rate": "{{rate}} tokens/s",
 			"perReply": "Speed per reply (taller is faster)"
 		},
-		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews" },
+		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews", "search": "Search sources" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
@@ -3151,8 +3133,7 @@
 	"navigationBar": {
 		"applicationMenu": "Application menu",
 		"privacy": {
-			"title": "Privacy mode",
-			"unavailable": "Not available yet.",
+			"title": "Privacy",
 			"more": "All privacy settings",
 			"saveFailed": "Could not save the setting."
 		},

@@ -1,32 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { WorkspaceTextSize } from '@shared/app_types';
+import type { WorkspaceReader } from '@shared/app_types';
 import { Model } from '@/pages/home/Model';
 import { MediaModel } from '@/pages/workspace/MediaModel';
 import { Option } from '@/pages/workspace/Option';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ReaderOption } from '@/pages/workspace/Reader';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPageHeader, SettingsPageShell, SettingsPanel, SettingsRow } from '../../components';
-
-const SIZES: { value: WorkspaceTextSize; key: string }[] = [
-	{ value: 'extra-small', key: 'extraSmall' },
-	{ value: 'small', key: 'small' },
-	{ value: 'medium', key: 'medium' },
-	{ value: 'large', key: 'large' },
-	{ value: 'extra-large', key: 'extraLarge' },
-];
 
 export default function EditorPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const [wide, setWide] = useState(false);
-	const [size, setSize] = useState<WorkspaceTextSize>('medium');
+	const [reader, setReader] = useState<WorkspaceReader | null>(null);
 	const [loaded, setLoaded] = useState(false);
 	const [imageSelection, setImageSelection] = useState({ providerId: '', modelId: '' });
 	const [voiceSelection, setVoiceSelection] = useState({ providerId: '', modelId: '' });
 	useEffect(() => {
-		void Promise.all([window.app.getWorkspaceWideContent(), window.app.getWorkspaceTextSize()]).then(([nextWide, nextSize]) => {
+		void Promise.all([window.app.getWorkspaceWideContent(), window.app.getWorkspaceReader()]).then(([nextWide, nextReader]) => {
 			setWide(nextWide);
-			setSize(nextSize);
+			setReader(nextReader);
 			setLoaded(true);
 		});
 	}, []);
@@ -35,12 +27,10 @@ export default function EditorPage(): React.JSX.Element {
 			<SettingsPageHeader title={t('settings.editor.title')} description={t('settings.editor.description')} />
 			<SettingsPanel>
 				<SettingsRow title={t('settings.editor.wide')} description={t('settings.editor.wideDescription')} actionClassName="w-auto justify-end" actions={<Switch aria-label={t('settings.editor.wide')} disabled={!loaded} checked={wide} onCheckedChange={(next) => { setWide(next); void window.app.setWorkspaceWideContent(next); }} />} />
-				<SettingsRow title={t('settings.editor.textSize')} description={t('settings.editor.textSizeDescription')} actionClassName="w-auto justify-end" actions={
-					<Select value={size} disabled={!loaded} onValueChange={(next) => { if (next) { setSize(next); void window.app.setWorkspaceTextSize(next); } }}>
-						<SelectTrigger aria-label={t('settings.editor.textSize')}><SelectValue>{t(`settings.editor.${SIZES.find((item) => item.value === size)?.key ?? 'medium'}`)}</SelectValue></SelectTrigger>
-						<SelectContent>{SIZES.map((item) => <SelectItem key={item.value} value={item.value}>{t(`settings.editor.${item.key}`)}</SelectItem>)}</SelectContent>
-					</Select>
-				} />
+				{reader ? (['theme', 'font', 'headingFont', 'size'] as const).map((name) => {
+					const key = name === 'size' ? 'textSize' : name;
+					return <SettingsRow key={name} title={t(`settings.editor.${key}`)} description={t(`settings.editor.${key}Description`)} actionClassName="w-auto justify-end" actions={<ReaderOption name={name} value={reader} onChange={(next) => { setReader(next); void window.app.setWorkspaceReader(next); }} />} />;
+				}) : null}
 			</SettingsPanel>
 			<SettingsPanel>
 				<SettingsRow title={t('settings.editor.model')} description={t('settings.editor.modelDescription')} actionClassName="w-auto justify-end" actions={<Model workspace />} />

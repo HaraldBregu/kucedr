@@ -734,6 +734,7 @@ export interface AppInvokeChannelMap {
 	};
 	[AppChannels.unlock]: { args: [passphrase: string]; result: import('./lock').LockState };
 	[AppChannels.unlockWithTouchId]: { args: []; result: import('./lock').LockState };
+	[AppChannels.resetLock]: { args: []; result: import('./lock').LockState };
 	[AppChannels.lockNow]: { args: []; result: import('./lock').LockState };
 	[AppChannels.setLanguage]: {
 		args: [language: import('./app_types').AppLanguage];
@@ -816,13 +817,13 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
-	[AppChannels.setWorkspaceTextSize]: {
-		args: [size: import('./app_types').WorkspaceTextSize];
+	[AppChannels.setWorkspaceReader]: {
+		args: [reader: import('./app_types').WorkspaceReader];
 		result: void;
 	};
-	[AppChannels.getWorkspaceTextSize]: {
+	[AppChannels.getWorkspaceReader]: {
 		args: [];
-		result: import('./app_types').WorkspaceTextSize;
+		result: import('./app_types').WorkspaceReader;
 	};
 	[AppChannels.getLanguage]: {
 		args: [];

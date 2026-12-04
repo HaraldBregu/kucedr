@@ -42,7 +42,6 @@ interface WorkspaceMarkdownEditorProps {
 	readonly onMatchCount: (count: number) => void;
 	readonly wide: boolean;
 	readonly onWideChange: (wide: boolean) => void;
-	readonly zoom?: number;
 	readonly ref?: React.Ref<Pick<CodeMirrorEditorHandle, 'find' | 'replace' | 'clearSearch'>>;
 }
 
@@ -56,7 +55,6 @@ export function WorkspaceMarkdownEditor({
 	onOpenLink,
 	wide,
 	onWideChange,
-	zoom,
 	onFind,
 	onMatchCount,
 	ref,
@@ -262,11 +260,11 @@ export function WorkspaceMarkdownEditor({
 				event.target.value = '';
 			}} />
 			<div className="relative flex min-h-0 flex-1 flex-col">
-			<div ref={scrollRef} className="min-h-0 flex-1 overflow-auto" style={{ zoom }}>
+			<div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
 			<EditorContent
 				editor={editor}
-				className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[920px]'} break-words px-5 pb-16 pt-24 text-15 leading-7 sm:px-8 lg:px-12`}
-				style={toolbarBottom ? { paddingTop: `calc(1rem + ${toolbarBottom / (zoom ?? 1)}px)` } : undefined}
+				className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(62ch+4rem)]'} break-words px-5 pb-16 pt-24 sm:px-8`}
+				style={toolbarBottom ? { paddingTop: `calc(1rem + ${toolbarBottom}px)` } : undefined}
 				onClick={(event) => {
 					const href = (event.target as HTMLElement).closest('a')?.getAttribute('href');
 					if (href) {

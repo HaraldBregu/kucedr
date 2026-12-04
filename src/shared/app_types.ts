@@ -47,7 +47,18 @@ export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera
 
 export type AppLanguage = 'en' | 'it';
 
-export type WorkspaceTextSize = 'extra-small' | 'small' | 'medium' | 'large' | 'extra-large';
+export const READER_THEMES = ['system', 'white', 'warm', 'sepia', 'dark', 'black'] as const;
+
+export const READER_FONTS = ['literata', 'source', 'inter', 'atkinson'] as const;
+
+export const READER_HEADING_FONTS = ['body', 'inter', 'literata'] as const;
+
+export interface WorkspaceReader {
+	readonly theme: (typeof READER_THEMES)[number];
+	readonly font: (typeof READER_FONTS)[number];
+	readonly headingFont: (typeof READER_HEADING_FONTS)[number];
+	readonly size: number;
+}
 
 export const CHAT_TEXT_SIZES = ['extra-small', 'small', 'medium', 'large', 'extra-large'] as const;
 

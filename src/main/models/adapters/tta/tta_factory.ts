@@ -1,6 +1,5 @@
 import { createFormMusicAdapter } from './tta_form';
 import { createHexMusicAdapter } from './tta_hex';
-import { createHuggingFaceMusicAdapter } from './tta_huggingface';
 import { createInteractionsMusicAdapter } from './tta_interactions';
 import { createJobsMusicAdapter } from './tta_jobs';
 import { createKeyedMusicAdapter } from './tta_keyed';
@@ -16,7 +15,6 @@ const MUSIC_PROTOCOLS: Readonly<Record<string, (spec: MusicProviderSpec) => Musi
 	jobs: createJobsMusicAdapter,
 	'music-generation': createHexMusicAdapter,
 	'text-to-audio-form': createFormMusicAdapter,
-	huggingface: createHuggingFaceMusicAdapter,
 };
 
 export function buildMusicAdapter(spec: MusicProviderSpec, modelName: string): MusicAdapter {
