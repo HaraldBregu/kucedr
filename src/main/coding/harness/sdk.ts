@@ -67,16 +67,18 @@ export class SdkHarness implements CodingHarness {
 					id: this.options.provider.id,
 					name: this.options.provider.name,
 					authentication: oauth ? 'oauth' : 'api-key',
-					configured: catalog ? Boolean(catalog.account || apiKey) : managed || Boolean(apiKey),
-					...(catalog
-						? {
-								authType: apiKey ? 'api_key' : catalog.account === 'oauth' ? 'oauth' : 'api_key',
-								authSource: this.options.directory,
-								...(catalog.accounts ? { accounts: catalog.accounts } : {}),
-							}
-						: managed
-							? { managed }
-							: {}),
+					configured: catalog ? Boolean(catalog.account || catalog.managed || apiKey) : managed || Boolean(apiKey),
+					...(catalog?.managed
+						? { managed: true }
+						: catalog
+							? {
+									authType: apiKey ? 'api_key' : catalog.account === 'oauth' ? 'oauth' : 'api_key',
+									authSource: this.options.directory,
+									...(catalog.accounts ? { accounts: catalog.accounts } : {}),
+								}
+							: managed
+								? { managed }
+								: {}),
 					models: catalog ? [...catalog.models] : [],
 				},
 			],
@@ -148,6 +150,7 @@ export class SdkHarness implements CodingHarness {
 							type: 'prompt',
 							message: question?.question ?? reply.request.toolName,
 							...(question?.options ? { options: question.options } : {}),
+							...(question?.secret ? { secret: true } : {}),
 						})
 							.then(
 								(answer) => ({ approved: true, answers: question ? { [question.id]: answer } : {} }),

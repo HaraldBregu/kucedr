@@ -1301,6 +1301,7 @@
 			"signInTitle": "Accedi a {{name}}",
 			"deviceCode": "Inserisci questo codice su {{url}} per completare l'accesso.",
 			"choose": "Scegli…",
+			"noMatches": "Nessun risultato.",
 			"continue": "Continua",
 			"account": "Account",
 			"modelTitle": "Modello",

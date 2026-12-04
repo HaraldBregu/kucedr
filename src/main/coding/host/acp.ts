@@ -12,8 +12,10 @@ import {
 	type CreateElicitationResponse,
 	type RequestPermissionRequest,
 	type RequestPermissionResponse,
+	type SessionConfigOption,
 	type SessionUpdate,
 } from '@agentclientprotocol/sdk';
+import type { CodingModel } from '../../../shared/coding_types';
 import { terminateProcessTree } from '../../agent/execution/terminate';
 import { which } from '../harness/which';
 import type { AgentModule } from './protocol';
@@ -36,6 +38,28 @@ interface Handlers {
 
 // Outside sign-in, a request to sign in is declined, so it surfaces as "not signed in".
 const decline = async (): Promise<CreateElicitationResponse> => ({ action: 'cancel' });
+
+// The session option that picks the model, when the agent has one.
+const modelOption = (options?: readonly SessionConfigOption[] | null) => {
+	const option = options?.find((item) => item.category === 'model' && item.type === 'select');
+	return option?.type === 'select' ? option : undefined;
+};
+
+// Its choices as models named "Provider · Model": from the option's groups, or from a "Provider/Model" name.
+export const acpModels = (options?: readonly SessionConfigOption[] | null): CodingModel[] =>
+	(modelOption(options)?.options ?? []).flatMap((item) =>
+		('group' in item ? item.options.map((choice) => ({ choice, group: item.name })) : [{ choice: item, group: '' }]).map(
+			({ choice, group }) => {
+				const slash = choice.name.indexOf('/');
+				const name = group
+					? `${group} · ${choice.name}`
+					: slash > 0
+						? `${choice.name.slice(0, slash)} · ${choice.name.slice(slash + 1)}`
+						: choice.name;
+				return { id: choice.value, name, reasoning: false, contextWindow: 0 };
+			}
+		)
+	);
 
 interface Open {
 	readonly connection: ClientConnection;
@@ -187,15 +211,21 @@ export function acpAgent(launch: Launch): AgentModule {
 			io.signal.addEventListener('abort', abort, { once: true });
 			try {
 				const initialized = await initialize(opened);
+				let options: readonly SessionConfigOption[] | null | undefined;
 				if (sessionId && initialized.agentCapabilities?.loadSession) {
 					loading = true;
-					await agent.request(methods.agent.session.load, { sessionId, cwd: run.cwd, mcpServers: [] });
+					options = (await agent.request(methods.agent.session.load, { sessionId, cwd: run.cwd, mcpServers: [] }))
+						.configOptions;
 					loading = false;
 				} else {
-					sessionId = (await agent.request(methods.agent.session.new, { cwd: run.cwd, mcpServers: [] }))
-						.sessionId;
+					const created = await agent.request(methods.agent.session.new, { cwd: run.cwd, mcpServers: [] });
+					sessionId = created.sessionId;
+					options = created.configOptions;
 				}
 				io.saveSession(sessionId);
+				const model = modelOption(options);
+				if (run.modelId && model && model.currentValue !== run.modelId && acpModels(options).some((item) => item.id === run.modelId))
+					await agent.request(methods.agent.session.setConfigOption, { sessionId, configId: model.id, value: run.modelId });
 				io.signal.throwIfAborted();
 				const result = await agent.request(methods.agent.session.prompt, {
 					sessionId,
@@ -223,6 +253,20 @@ export function acpAgent(launch: Launch): AgentModule {
 			}
 		},
 
+		// Agents that sign in on their own list the models a new session offers.
+		async catalog(home) {
+			const opened = open(home, {});
+			try {
+				await initialize(opened);
+				const session = await opened.connection.agent.request(methods.agent.session.new, { cwd: home, mcpServers: [] });
+				return { managed: true, models: acpModels(session.configOptions) };
+			} catch (error) {
+				throw explain(error, opened);
+			} finally {
+				opened.close();
+			}
+		},
+
 		...(launch.login ? signIn(launch.login) : {}),
 	};
 
@@ -233,8 +277,8 @@ export function acpAgent(launch: Launch): AgentModule {
 				const opened = open(home, {});
 				try {
 					await initialize(opened);
-					await opened.connection.agent.request(methods.agent.session.new, { cwd: home, mcpServers: [] });
-					return { account: 'oauth', models: [] };
+					const session = await opened.connection.agent.request(methods.agent.session.new, { cwd: home, mcpServers: [] });
+					return { account: 'oauth', models: acpModels(session.configOptions) };
 				} catch (error) {
 					if (error instanceof RequestError && error.code === -32000) return { models: [] };
 					throw explain(error, opened);

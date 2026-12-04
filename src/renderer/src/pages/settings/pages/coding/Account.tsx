@@ -60,8 +60,10 @@ export function CodingAccount({
 	const connect = (): void =>
 		act(() =>
 			window.coder.connect((event) => {
-				if (event.type === 'auth-url') void window.app.openExternalUrl(event.url);
-				else if (event.type === 'device-code') {
+				if (event.type === 'auth-url') {
+					void window.app.openExternalUrl(event.url);
+					if (event.instructions) setStep(event);
+				} else if (event.type === 'device-code') {
 					void window.app.openExternalUrl(event.verificationUri);
 					setStep(event);
 				} else if (event.type === 'prompt') setStep(event);

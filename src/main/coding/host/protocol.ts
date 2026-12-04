@@ -73,6 +73,8 @@ export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
 export interface AgentCatalog {
 	readonly account?: 'oauth' | 'api_key';
 	readonly accounts?: readonly CodingAccount[];
+	/** Signed in outside Kucedr, so Settings offers no Sign in or Sign out. */
+	readonly managed?: boolean;
 	readonly models: readonly CodingModel[];
 }
 

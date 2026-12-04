@@ -11,9 +11,12 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 
-export type CodingSignInStep = Extract<CodingAuthEvent, { type: 'prompt' } | { type: 'device-code' }>;
+export type CodingSignInStep = Extract<
+	CodingAuthEvent,
+	{ type: 'prompt' } | { type: 'device-code' } | { type: 'auth-url' }
+>;
 
 export function CodingPrompt({
 	name,
@@ -49,30 +52,32 @@ export function CodingPrompt({
 							<DialogDescription>
 								{step.type === 'prompt'
 									? step.message
-									: t('settings.coding.deviceCode', { url: step.verificationUri })}
+									: step.type === 'auth-url'
+										? step.instructions
+										: t('settings.coding.deviceCode', { url: step.verificationUri })}
 							</DialogDescription>
 						</DialogHeader>
-						{step.type === 'device-code' ? (
+						{step.type === 'auth-url' ? null : step.type === 'device-code' ? (
 							<p className="text-center font-mono text-2xl tracking-widest select-all">{step.userCode}</p>
 						) : step.options ? (
-							<Select value={answer} onValueChange={(next) => setAnswer(next ?? '')}>
-								<SelectTrigger className="w-full" aria-label={step.message}>
-									<SelectValue placeholder={t('settings.coding.choose')} />
-								</SelectTrigger>
-								<SelectContent>
+							<Command className="rounded-md border">
+								<CommandInput placeholder={t('settings.coding.choose')} aria-label={step.message} />
+								<CommandList className="max-h-64">
+									<CommandEmpty>{t('settings.coding.noMatches')}</CommandEmpty>
 									{step.options.map((option) => (
-										<SelectItem key={option} value={option}>
+										<CommandItem key={option} value={option} onSelect={() => onAnswer(option)}>
 											{option}
-										</SelectItem>
+										</CommandItem>
 									))}
-								</SelectContent>
-							</Select>
+								</CommandList>
+							</Command>
 						) : (
 							<Input
 								aria-label={step.message}
 								autoComplete="off"
 								autoFocus
 								spellCheck={false}
+								type={step.secret ? 'password' : 'text'}
 								value={answer}
 								onChange={(event) => setAnswer(event.target.value)}
 							/>
@@ -81,7 +86,7 @@ export function CodingPrompt({
 							<Button type="button" variant="outline" onClick={onCancel}>
 								{t('common.cancel')}
 							</Button>
-							{step.type === 'prompt' ? (
+							{step.type === 'prompt' && !step.options ? (
 								<Button type="submit" disabled={!answer.trim()}>
 									{t('settings.coding.continue')}
 								</Button>
