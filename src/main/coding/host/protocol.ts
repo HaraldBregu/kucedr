@@ -1,4 +1,11 @@
-import type { CodingThinkingLevel } from '../../../shared/coding_types';
+import type {
+	CoderInteraction,
+	CoderInteractionResponse,
+	CodingAuthEvent,
+	CodingAuthStatus,
+	CodingModel,
+	CodingThinkingLevel,
+} from '../../../shared/coding_types';
 import type { HarnessEvent } from '../harness/types';
 
 export interface HostModel {
@@ -17,44 +24,62 @@ export interface HostRun {
 	readonly sessionId?: string;
 	readonly readOnly: boolean;
 	readonly thinking: CodingThinkingLevel;
+	readonly modelId?: string;
 	readonly model?: HostModel;
 	readonly apiKey?: string;
 	readonly env: Record<string, string>;
 }
 
-export interface HostCheck {
-	readonly type: 'check';
+// Everything but a turn: install check, models and account, sign-in and out, and session cleanup.
+export interface HostCall {
+	readonly type: 'call';
 	readonly entry: string;
-	readonly cwd: string;
+	readonly method: 'catalog' | 'login' | 'logout' | 'deleteSession';
+	readonly home: string;
+	readonly apiKey?: string;
+	readonly sessionId?: string;
 }
 
 export type ToHost =
 	| HostRun
-	| HostCheck
-	| { readonly type: 'approval'; readonly requestId: string; readonly approved: boolean }
+	| HostCall
+	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }
 	| { readonly type: 'steer'; readonly text: string }
 	| { readonly type: 'abort' };
 
 export type FromHost =
 	| { readonly type: 'event'; readonly event: HarnessEvent }
+	| { readonly type: 'auth'; readonly event: CodingAuthEvent }
 	| { readonly type: 'session'; readonly id: string }
-	| { readonly type: 'approve'; readonly requestId: string; readonly toolName: string; readonly input: unknown }
-	| { readonly type: 'done'; readonly output: string }
+	| { readonly type: 'approve'; readonly requestId: string; readonly request: CoderInteraction }
+	| { readonly type: 'done'; readonly output: unknown }
 	| { readonly type: 'error'; readonly message: string };
 
-// What an SDK adapter gets from the host: events out, approvals and steering in.
+// What an SDK adapter gets from the host: events out, approvals, questions and steering in.
 export interface HostIO {
 	readonly signal: AbortSignal;
 	emit(event: HarnessEvent): void;
+	auth(event: CodingAuthEvent): void;
 	saveSession(id: string): void;
 	approve(toolName: string, input: unknown): Promise<boolean>;
+	ask(request: CoderInteraction): Promise<CoderInteractionResponse>;
 	onSteer(listener: (text: string) => void): void;
 }
 
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
 
-// What an agent plugin's entry exports by default. `check` confirms the agent is installed and signed in.
+export interface AgentCatalog {
+	readonly account?: 'oauth' | 'api_key';
+	readonly models: readonly CodingModel[];
+}
+
+// What an agent plugin's entry exports by default. `check` confirms the agent is installed and
+// signed in; agents with their own models and accounts export `catalog`, `login` and `logout`.
 export interface AgentModule {
 	readonly run: SdkAdapter;
-	readonly check?: (cwd: string) => Promise<void>;
+	readonly check?: (home: string) => Promise<void>;
+	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
+	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<CodingAuthStatus>;
+	readonly logout?: (home: string) => Promise<void>;
+	readonly deleteSession?: (home: string, id: string) => Promise<void>;
 }
