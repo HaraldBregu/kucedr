@@ -13,6 +13,7 @@ const manifestSchema = z
 		setup: z.enum(['model', 'key']).optional(),
 		providers: z.array(text).optional(),
 		authentication: z.literal('oauth2').optional(),
+		apiKeyUrl: z.url().refine((value) => value.startsWith('https://'), 'apiKeyUrl must be https').optional(),
 		default: z.boolean().optional(),
 		instructionFiles: z.array(text).optional(),
 		metadata: z

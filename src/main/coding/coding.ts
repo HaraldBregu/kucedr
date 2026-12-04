@@ -413,8 +413,7 @@ export class Coder {
 		const selected = this.getSettings(runtime).runtime;
 		await this.requireHarness(selected).disconnect?.();
 		const entry = this.entry(selected);
-		if (entry.authentication === 'oauth2' && this.credentials.get(entry.credentialKey))
-			this.credentials.set(entry.credentialKey, '');
+		if (this.credentials.get(entry.credentialKey)) this.credentials.set(entry.credentialKey, '');
 	}
 	destroy(): void {
 		for (const run of this.runs.values()) run.controller.abort();

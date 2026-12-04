@@ -1290,6 +1290,10 @@
 			"signedOut": "Accesso non effettuato",
 			"connect": "Accedi",
 			"disconnect": "Esci",
+			"apiKeyTitle": "Accedi a {{name}}",
+			"apiKeyDescription": "Incolla una chiave API di {{name}}. Kucedr la conserva cifrata su questo computer e la passa solo a {{name}}.",
+			"apiKey": "Chiave API",
+			"getApiKey": "Ottieni una chiave API",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
 			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta nella pagina Attività."

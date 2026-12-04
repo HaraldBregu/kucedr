@@ -13,6 +13,7 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import { CodingApiKey } from './ApiKey';
 import { CodingModel } from './Model';
 
 type Status = { provider?: CodingProvider; error?: string };
@@ -32,6 +33,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 	const [status, setStatus] = useState<Record<string, Status>>({});
 	const [busy, setBusy] = useState('');
 	const [error, setError] = useState('');
+	const [signingIn, setSigningIn] = useState<CodingHarnessInfo | null>(null);
 
 	const check = useCallback((id: string) => {
 		void window.coder
@@ -125,6 +127,15 @@ export default function CodingSettingsPage(): React.JSX.Element {
 											>
 												{t('settings.coding.disconnect')}
 											</Button>
+										) : harness.setup === 'key' ? (
+											<Button
+												type="button"
+												variant="outline"
+												disabled={Boolean(busy)}
+												onClick={() => setSigningIn(harness)}
+											>
+												{t('settings.coding.connect')}
+											</Button>
 										) : state && !state.error ? (
 											<Button
 												type="button"
@@ -148,6 +159,14 @@ export default function CodingSettingsPage(): React.JSX.Element {
 					)}
 				</SettingsPanel>
 			</SettingsSection>
+			<CodingApiKey
+				harness={signingIn}
+				onCancel={() => setSigningIn(null)}
+				onSave={(harness, key) => {
+					setSigningIn(null);
+					act(harness.id, () => window.coder.setApiKey(key, harness.id));
+				}}
+			/>
 			<SettingsSection title={t('settings.coding.approvals')}>
 				<SettingsPanel>
 					<SettingsRow title={t('settings.coding.ask')} description={t('settings.coding.askDescription')} />

@@ -1,9 +1,11 @@
 {
 	"title": "Factory Droid",
-	"description": "Factory Droid over ACP. Install it with: npm install -g droid",
+	"description": "Factory's Droid coding agent, run through its SDK with the Droid CLI that comes with this plugin. Sign in with a Factory API key in Settings > Coding.",
 	"author": "Harald Bregu",
+	"setup": "key",
+	"apiKeyUrl": "https://app.factory.ai/settings/api-keys",
 	"metadata": {
-		"version": "1.0.0",
+		"version": "1.1.0",
 		"entry": "dist/index.mjs"
 	}
 }

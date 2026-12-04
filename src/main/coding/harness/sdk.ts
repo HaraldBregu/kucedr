@@ -55,7 +55,10 @@ export class SdkHarness implements CodingHarness {
 		if (sdk?.setup === 'model') return sdk.catalog();
 		const apiKey = this.options.getApiKey();
 		const managed = sdk !== undefined && sdk.setup === undefined;
-		const catalog = managed ? ((await this.call('catalog')) as AgentCatalog | undefined) : undefined;
+		const catalog =
+			managed || (sdk?.setup === 'key' && apiKey)
+				? ((await this.call('catalog')) as AgentCatalog | undefined)
+				: undefined;
 		const oauth = this.options.provider.authentication === 'oauth2';
 		return {
 			providers: [

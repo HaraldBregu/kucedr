@@ -18,6 +18,7 @@ export function codingHarnesses(): CodingHarnessEntry[] {
 			name: agent.title,
 			provider: { id: agent.plugin.id, name: agent.title },
 			...(agent.setup ? { setup: agent.setup } : {}),
+			...(agent.apiKeyUrl ? { apiKeyUrl: agent.apiKeyUrl } : {}),
 		},
 		protocol: 'sdk',
 		agent,

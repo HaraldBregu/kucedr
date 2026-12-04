@@ -1290,6 +1290,10 @@
 			"signedOut": "Not signed in",
 			"connect": "Sign in",
 			"disconnect": "Sign out",
+			"apiKeyTitle": "Sign in to {{name}}",
+			"apiKeyDescription": "Paste an API key for {{name}}. Kucedr keeps it encrypted on this computer and gives it only to {{name}}.",
+			"apiKey": "API key",
+			"getApiKey": "Get an API key",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
 			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you on the Activity page."
