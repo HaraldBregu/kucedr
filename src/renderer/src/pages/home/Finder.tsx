@@ -58,7 +58,7 @@ export function ChatFinder({ query, onQueryChange, onOpen, actions }: {
 					value={query}
 					placeholder={t('settings.chatHistory.search')}
 					aria-label={t('settings.chatHistory.search')}
-					className="h-8 border-transparent bg-transparent pl-8 shadow-none dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
+					className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
 					onChange={(event) => change(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === 'Escape' && query) {
