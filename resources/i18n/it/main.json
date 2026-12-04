@@ -1298,6 +1298,13 @@
 			"deviceCode": "Inserisci questo codice su {{url}} per completare l'accesso.",
 			"choose": "Scegli…",
 			"continue": "Continua",
+			"account": "Account",
+			"modelTitle": "Modello",
+			"modelHint": "Il modello che questo agente usa per le nuove sessioni.",
+			"noAgentModels": "Accedi per scegliere uno dei suoi modelli.",
+			"plugin": "Plugin",
+			"pluginDescription": "Versione, file e impostazioni del plugin che fornisce questo agente.",
+			"notFound": "Questo agente di programmazione non è installato.",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
 			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta nella pagina Attività."

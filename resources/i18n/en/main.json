@@ -1298,6 +1298,13 @@
 			"deviceCode": "Enter this code at {{url}} to finish signing in.",
 			"choose": "Choose…",
 			"continue": "Continue",
+			"account": "Account",
+			"modelTitle": "Model",
+			"modelHint": "The model this agent uses for new sessions.",
+			"noAgentModels": "Sign in to choose one of its models.",
+			"plugin": "Plugin",
+			"pluginDescription": "Version, files and settings of the plugin that provides this agent.",
+			"notFound": "This coding agent is not installed.",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
 			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you on the Activity page."

@@ -42,6 +42,9 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 	const pluginId = installedPluginMatch?.params.pluginId ?? marketplacePluginMatch?.params.pluginId ?? '';
 	const inMarketplace = Boolean(marketplacePluginMatch);
 	const [pluginLabel, setPluginLabel] = useState<{ id: string; label: string } | null>(null);
+	const codingDetailMatch = useMatch('/settings/coding/:harnessId');
+	const harnessId = codingDetailMatch?.params.harnessId ?? '';
+	const [harnessLabel, setHarnessLabel] = useState<{ id: string; label: string } | null>(null);
 
 	useEffect(() => {
 		if (!pluginId) return;
@@ -80,6 +83,23 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			active = false;
 		};
 	}, [appId]);
+
+	useEffect(() => {
+		if (!harnessId) return;
+
+		let active = true;
+		void window.coder
+			.listHarnesses()
+			.then((harnesses) => {
+				const harness = harnesses.find((item) => item.id === harnessId);
+				if (active && harness) setHarnessLabel({ id: harnessId, label: harness.name });
+			})
+			.catch(() => undefined);
+
+		return () => {
+			active = false;
+		};
+	}, [harnessId]);
 
 	if (location.pathname === '/settings') return [];
 	if (location.pathname === '/settings/general/persona') {
@@ -185,6 +205,13 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 		return [
 			{ label: t('settings.tabs.plugins'), path: '/settings/plugins' },
 			{ label: plugin?.name ?? formatAppLabel(entryId ?? '') },
+		];
+	}
+
+	if (codingDetailMatch) {
+		return [
+			{ label: t('settings.coding.title'), path: '/settings/coding' },
+			{ label: harnessLabel?.id === harnessId ? harnessLabel.label : formatAppLabel(harnessId) },
 		];
 	}
 

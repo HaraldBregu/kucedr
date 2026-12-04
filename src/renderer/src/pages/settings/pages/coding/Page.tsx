@@ -43,7 +43,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 						<SettingsRow title={t('settings.coding.none')} description={t('settings.coding.noneDescription')} />
 					) : null}
 					{harnesses?.map((harness) => {
-						const open = (): void => navigate(`/settings/coding/${encodeURIComponent(harness.id)}`);
+						const open = (): void => void navigate(`/settings/coding/${encodeURIComponent(harness.id)}`);
 						return harness.setup === 'model' ? (
 							<SettingsRow
 								key={harness.id}

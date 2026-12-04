@@ -65,6 +65,7 @@ const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Pag
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
+const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
 const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
@@ -333,6 +334,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<CodingSettingsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'coding/:harnessId',
+						element: (
+							<SettingsRouteWrapper>
+								<CodingDetailPage />
 							</SettingsRouteWrapper>
 						),
 					},

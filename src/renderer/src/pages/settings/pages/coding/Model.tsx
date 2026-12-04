@@ -4,7 +4,15 @@ import type { CodingCatalog, CodingSettings } from '@shared/coding_types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Model picker for a coding agent that runs through its SDK with a provider from Settings > Providers.
-export function CodingModel({ harness, name }: { readonly harness: string; readonly name: string }): React.JSX.Element {
+export function CodingModel({
+	harness,
+	name,
+	empty,
+}: {
+	readonly harness: string;
+	readonly name: string;
+	readonly empty?: string;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const [catalog, setCatalog] = useState<CodingCatalog | null>(null);
 	const [settings, setSettings] = useState<CodingSettings | null>(null);
@@ -21,7 +29,7 @@ export function CodingModel({ harness, name }: { readonly harness: string; reado
 	);
 	const value = settings?.modelId ? `${settings.providerId}/${settings.modelId}` : null;
 	if (catalog && options.length === 0)
-		return <span className="text-xs text-muted-foreground">{t('settings.coding.noModels')}</span>;
+		return <span className="text-xs text-muted-foreground">{empty ?? t('settings.coding.noModels')}</span>;
 	return (
 		<Select
 			value={value}

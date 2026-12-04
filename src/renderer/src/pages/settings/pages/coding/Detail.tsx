@@ -86,7 +86,7 @@ export default function CodingDetailPage(): React.JSX.Element {
 						title={harness.provider.name}
 						description={t('settings.coding.pluginDescription')}
 						icon={Package}
-						onClick={() => navigate(`/settings/plugins/${encodeURIComponent(harness.id)}`)}
+						onClick={() => void navigate(`/settings/plugins/${encodeURIComponent(harness.id)}`)}
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
 				</SettingsPanel>
