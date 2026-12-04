@@ -78,7 +78,7 @@ import { updateSoulTool } from '../tools/soul/update';
 import { updateUserTool } from '../tools/user/update';
 import { rememberTool } from '../tools/memory/remember';
 import { forgetTool } from '../tools/memory/forget';
-import { codingTool } from '../tools/coding/coding';
+import { agentTool } from '../tools/agent/agent';
 import type { CodingSessions } from '../../coding/background';
 import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
@@ -298,7 +298,7 @@ async function* loop(
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(rememberTool(options.memory, session.id), forgetTool(options.memory));
 		if (session.category === 'main' && options.coding?.available())
-			tools.push(codingTool(options.coding));
+			tools.push(agentTool(options.coding));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const extended = !options.tools && !bootstrap;

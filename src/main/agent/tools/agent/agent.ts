@@ -8,9 +8,10 @@ import { currentWorkspace } from '../../../workspaces/current';
 
 const inputSchema = z.object({
 	action: z
-		.enum(['harnesses', 'start', 'status', 'send', 'stop', 'sessions'])
-		.describe('harnesses|start|status|send|stop|sessions'),
-	harness: z.string().optional().describe('start: harness id from `harnesses`. Defaults to the default harness.'),
+		.enum(['agents', 'start', 'status', 'send', 'stop', 'sessions'])
+		.describe('agents|start|status|send|stop|sessions'),
+	name: z.string().optional().describe('start: the agent name from `agents`. Defaults to the default agent.'),
+	type: z.string().optional().describe('start: the agent type from `agents`, such as coding.'),
 	folder: z
 		.string()
 		.optional()
@@ -27,7 +28,7 @@ const inputSchema = z.object({
 
 function chat(): string {
 	const scope = executionScope.getStore();
-	if (!scope) throw new Error('coding: requires an owning chat.');
+	if (!scope) throw new Error('agent: requires an owning chat.');
 	return scope.sessionId;
 }
 
@@ -35,14 +36,16 @@ function folderOf(folder: string | undefined): string {
 	return resolveUserPath(folder ?? '.', currentWorkspace().files);
 }
 
-export function codingTool(sessions: CodingSessions): Tool {
+export function agentTool(sessions: CodingSessions): Tool {
 	return tool({
-		id: 'coding',
+		id: 'agent',
 		category: 'delegation',
-		name: 'Coding agent',
+		name: 'Agent',
 		description:
-			'Hand coding work to an external coding agent (a harness such as Codex) that runs in the background in a project folder. ' +
-			'Use it for multi-file or multi-step changes in a code repository, or running and fixing tests or builds, or when the user names a coding agent. ' +
+			'Hand work to an external agent that runs in the background in a project folder. ' +
+			'List the installed agents with action agents: each has a name (such as openai or factory), a type (such as coding) and a title. ' +
+			'Start one by passing its name and type; without them the default coding agent starts. ' +
+			'Use a coding agent for multi-file or multi-step changes in a code repository, or running and fixing tests or builds, or when the user names an agent. ' +
 			'Keep small edits, single-file changes and reading code on your own file tools. ' +
 			'start returns at once with a session id: tell the user the session is running and carry on. Use wait: true only for short jobs whose result you need in this reply. ' +
 			'Check with status (never poll it in a loop), continue an idle session with send, end it with stop. ' +
@@ -58,7 +61,7 @@ export function codingTool(sessions: CodingSessions): Tool {
 		execute: async (input, signal) => {
 			const chatId = chat();
 			const session = (): string => {
-				if (!input.session) throw new Error(`coding ${input.action}: session is required.`);
+				if (!input.session) throw new Error(`agent ${input.action}: session is required.`);
 				return input.session;
 			};
 			const wait = async <T>(summary: T & { session: string }) => {
@@ -66,15 +69,16 @@ export function codingTool(sessions: CodingSessions): Tool {
 				return sessions.status(chatId, summary.session, true, signal);
 			};
 			switch (input.action) {
-				case 'harnesses':
-					return sessions.harnesses();
+				case 'agents':
+					return sessions.agents();
 				case 'sessions':
 					return sessions.list(chatId);
 				case 'start':
-					if (!input.task) throw new Error('coding start: task is required.');
+					if (!input.task) throw new Error('agent start: task is required.');
 					return wait(
 						await sessions.start(chatId, {
-							harness: input.harness,
+							name: input.name,
+							type: input.type,
 							folder: folderOf(input.folder),
 							task: input.task,
 							review: input.review,
@@ -84,7 +88,7 @@ export function codingTool(sessions: CodingSessions): Tool {
 				case 'status':
 					return sessions.status(chatId, session(), input.wait === true, signal);
 				case 'send':
-					if (!input.text) throw new Error('coding send: text is required.');
+					if (!input.text) throw new Error('agent send: text is required.');
 					return wait(await sessions.send(chatId, session(), input.text));
 				case 'stop':
 					return sessions.stop(chatId, session());

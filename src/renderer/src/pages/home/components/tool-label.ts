@@ -86,16 +86,16 @@ export function toolPartLabel(tool: AgentToolPart): string {
 		return 'Subagent completed';
 	}
 
-	if (type === 'coding') {
+	if (type === 'agent') {
 		const labels: Record<string, [string, string]> = {
-			harnesses: ['Listing coding agents…', 'Listed coding agents'],
-			start: ['Starting coding agent…', 'Started coding agent'],
-			status: ['Checking coding agent…', 'Checked coding agent'],
-			send: ['Sending to coding agent…', 'Sent to coding agent'],
-			stop: ['Stopping coding agent…', 'Stopped coding agent'],
-			sessions: ['Listing coding sessions…', 'Listed coding sessions'],
+			agents: ['Listing agents…', 'Listed agents'],
+			start: ['Starting agent…', 'Started agent'],
+			status: ['Checking agent…', 'Checked agent'],
+			send: ['Sending to agent…', 'Sent to agent'],
+			stop: ['Stopping agent…', 'Stopped agent'],
+			sessions: ['Listing agent sessions…', 'Listed agent sessions'],
 		};
-		const label = labels[stringArg(input, 'action') ?? ''] ?? ['Coding agent…', 'Coding agent'];
+		const label = labels[stringArg(input, 'action') ?? ''] ?? ['Agent…', 'Agent'];
 		return isToolRunning(tool) ? label[0] : label[1];
 	}
 
@@ -136,7 +136,7 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	if (t === 'list_dir') return 'Browsing folder…';
 	if (t === 'load_skill' || t.includes('skill')) return 'Loading skill…';
 	if (t === 'subagent' || t === 'subagents') return 'Delegating task…';
-	if (t === 'coding') return 'Working with coding agent…';
+	if (t === 'agent') return 'Working with agent…';
 	if (t === 'search_web') return 'Searching on web…';
 	if (t === 'use_web_browser' || t === 'fetch_web_page') return 'Browsing web…';
 	if (t === 'use_computer') return 'Using computer…';

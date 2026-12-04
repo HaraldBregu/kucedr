@@ -36,6 +36,8 @@ export interface CodingModel {
 export interface CodingHarnessInfo {
 	readonly id: string;
 	readonly name: string;
+	/** The agent's folder under its plugin's agents/, such as coding. */
+	readonly type?: string;
 	readonly description?: string;
 	readonly provider: { readonly id: string; readonly name: string };
 	readonly setup?: 'model' | 'key';

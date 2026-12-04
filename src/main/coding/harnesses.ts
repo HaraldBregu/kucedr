@@ -16,6 +16,7 @@ export function codingHarnesses(): CodingHarnessEntry[] {
 		info: {
 			id: agent.plugin.id,
 			name: agent.title,
+			type: agent.name,
 			description: agent.description,
 			provider: { id: agent.plugin.id, name: agent.title },
 			...(agent.setup ? { setup: agent.setup } : {}),

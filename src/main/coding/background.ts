@@ -56,7 +56,8 @@ interface Live {
 }
 
 export interface CodingStart {
-	readonly harness?: string;
+	readonly name?: string;
+	readonly type?: string;
 	readonly folder: string;
 	readonly task: string;
 	readonly review?: boolean;
@@ -73,10 +74,11 @@ export class CodingSessions {
 
 	constructor(private readonly coder: Coder) {}
 
-	harnesses() {
+	agents() {
 		return this.coder.listHarnesses().map((harness) => ({
-			id: harness.id,
-			name: harness.name,
+			name: harness.id,
+			type: harness.type,
+			title: harness.name,
 			canSteer: false,
 			canReview: true,
 		}));
@@ -92,7 +94,14 @@ export class CodingSessions {
 			(entry) => this.active(entry) && entry.folder === folder
 		);
 		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
-		const settings = this.coder.getSettings(request.harness);
+		const agent = request.name
+			? this.coder
+					.listHarnesses()
+					.find((harness) => harness.id === request.name && (!request.type || harness.type === request.type))
+			: undefined;
+		if (request.name && !agent)
+			throw new Error(`No agent named ${request.name}${request.type ? ` of type ${request.type}` : ''}. List them with action agents.`);
+		const settings = this.coder.getSettings(agent?.id);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
