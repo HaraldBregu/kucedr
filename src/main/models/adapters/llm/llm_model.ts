@@ -219,6 +219,7 @@ export class LlmModel implements LlmAdapter {
 				yield { type: 'model_tool_call_end', id: event.id, masked: sent.get(event.id) ?? '' };
 			}
 			if (event.type === 'message_end') {
+				const endedAt = performance.now();
 				const delta = text.flush();
 				if (delta) yield { type: 'model_call_delta', delta };
 				yield {
