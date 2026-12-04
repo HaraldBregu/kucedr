@@ -69,7 +69,7 @@ export default function WorkspacePage(): React.JSX.Element {
 	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={selectFile} wide={wide} onWideChange={handleWideChange} reader={reader} onReaderChange={handleReaderChange} />;
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
-			<Split overlayNavigation sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={selectFile} />}>
+			<Split overlayNavigation navigationClassName="bg-(--app-sidebar-background)" sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={selectFile} />}>
 				{viewer}
 
 			</Split>

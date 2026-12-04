@@ -20,6 +20,7 @@ interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 	readonly navigationContent?: ReactNode;
 	readonly navigationActions?: ReactNode;
 	readonly overlayNavigation?: boolean;
+	readonly navigationClassName?: string;
 }
 
 export function Split({
@@ -29,6 +30,7 @@ export function Split({
 	navigationContent,
 	navigationActions,
 	overlayNavigation = false,
+	navigationClassName,
 	className,
 	style,
 	...props
@@ -167,7 +169,7 @@ export function Split({
 				data-slot="split-pane-content"
 				className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background"
 			>
-				<NavigationBar className={overlayNavigation ? 'absolute inset-x-0 top-0 bg-background border-b border-sidebar-border/60' : undefined} showWorkspace contextContent={navigationContent} rightContent={navigationActions} startContent={(isMobile || !state.sidebarOpen) ? <Toggle middleContent={(isMobile ? !state.sidebarOpenMobile : !state.sidebarOpen) ? <WorkspaceSwitcher /> : undefined} /> : undefined} />
+				<NavigationBar className={cn(overlayNavigation && 'absolute inset-x-0 top-0 bg-background border-b border-sidebar-border/60', navigationClassName)} showWorkspace contextContent={navigationContent} rightContent={navigationActions} startContent={(isMobile || !state.sidebarOpen) ? <Toggle middleContent={(isMobile ? !state.sidebarOpenMobile : !state.sidebarOpen) ? <WorkspaceSwitcher /> : undefined} /> : undefined} />
 				<div id="split-pane-main" tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col overflow-hidden outline-none">{children}</div>
 			</main>
 		</div>
