@@ -35,6 +35,7 @@ import {
 import { useApp } from '@/contexts';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCommandMenu } from '@/contexts/command-menu';
+import { useLock } from '@/hooks/lock';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import { SidebarVoiceButton } from './SidebarVoiceButton';
@@ -45,6 +46,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
 	const { theme, setTheme } = useApp();
+	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
 	useEffect(() => {
@@ -169,13 +171,15 @@ export function AppSidebarFooter(): React.JSX.Element {
 										{getShortcutLabel('commandMenu', shortcutPlatform)}
 									</span>
 								</DropdownMenuItem>
-								<DropdownMenuItem onSelect={() => void window.app.lockNow()}>
-									<Lock />
-									<span>{t('settings.privacy.lock.lockNow')}</span>
-									<span className="ml-auto text-xs tracking-widest text-muted-foreground">
-										{getShortcutLabel('lockNow', shortcutPlatform)}
-									</span>
-								</DropdownMenuItem>
+								{lockState?.enabled ? (
+									<DropdownMenuItem onSelect={() => void window.app.lockNow()}>
+										<Lock />
+										<span>{t('settings.privacy.lock.lockNow')}</span>
+										<span className="ml-auto text-xs tracking-widest text-muted-foreground">
+											{getShortcutLabel('lockNow', shortcutPlatform)}
+										</span>
+									</DropdownMenuItem>
+								) : null}
 								<div className="flex items-center justify-between px-2 py-1 text-sm">
 									{t('settings.theme.title')}
 									<ThemeSwitcher value={theme} onChange={setTheme} />
