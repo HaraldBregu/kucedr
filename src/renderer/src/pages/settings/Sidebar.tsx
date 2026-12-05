@@ -48,10 +48,13 @@ const SETTINGS_SIDEBAR_GROUPS = [
 		],
 	},
 	{
+		id: 'plugins',
+		items: SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/plugins'),
+	},
+	{
 		id: 'extensions',
 		titleKey: 'settings.overview.groups.extensions',
 		items: [
-			'/settings/plugins',
 			'/settings/apps',
 			'/settings/models',
 			'/settings/skills',
