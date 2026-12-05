@@ -1,8 +1,0 @@
-{
-	"id": "web-search",
-	"name": "Web Search",
-	"description": "Search, extract, crawl, and map the web with Tavily.",
-	"authentication": "oauth2",
-	"url": "https://mcp.tavily.com/mcp/",
-	"scopes": []
-}
