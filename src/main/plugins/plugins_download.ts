@@ -8,6 +8,7 @@ const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
 export interface DownloadOptions {
 	readonly signal?: AbortSignal;
 	readonly onProgress?: (received: number, total?: number) => void;
+	readonly path?: string;
 }
 
 export async function downloadPlugin(
@@ -48,5 +49,5 @@ export async function downloadPlugin(
 	if (checksum && `sha512-${checksum.digest('base64')}` !== integrity) {
 		throw new Error('The downloaded plugin does not match the catalog checksum.');
 	}
-	return installPluginArchive(new Blob(chunks));
+	return installPluginArchive(new Blob(chunks), options.path);
 }

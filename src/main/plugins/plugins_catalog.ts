@@ -12,7 +12,7 @@ const registrySchema = z.object({
 		z.object({
 			id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
 			description: z.string(),
-			repository: z.string().regex(githubRepository),
+			repository: z.string(),
 			path: z
 				.string()
 				.regex(/^(?!\.\.?(\/|$))[^/\s]+(\/(?!\.\.?(\/|$))[^/\s]+)*$/)
@@ -36,7 +36,9 @@ const manifestSchema = z.object({
 async function readEntry(
 	entry: z.infer<typeof registrySchema>['plugins'][number]
 ): Promise<CatalogPlugin | undefined> {
-	const [, owner, repo] = githubRepository.exec(entry.repository)!;
+	const match = githubRepository.exec(entry.repository);
+	if (!match) return undefined;
+	const [, owner, repo] = match;
 	const ref = encodeURIComponent(entry.ref);
 	const base = `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${entry.path ? `${entry.path}/` : ''}`;
 	const response = await fetch(`${base}manifest.json`).catch(() => undefined);

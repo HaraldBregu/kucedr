@@ -109,8 +109,8 @@ export interface CatalogPlugin {
 	readonly version: string;
 	readonly minAppVersion?: string;
 	readonly url: string;
-	/** `sha512-` plus the base64 SHA-512 of the archive at `url`. */
-	readonly integrity: string;
+	/** The plugin's folder inside the archive at `url`. */
+	readonly path?: string;
 	readonly contains: readonly PluginKind[];
 }
 

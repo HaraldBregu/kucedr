@@ -8,5 +8,5 @@ export async function installCatalogPlugin(
 ): Promise<PluginInfo> {
 	const plugin = (await listCatalog()).find((entry) => entry.id === id);
 	if (!plugin) throw new Error(`"${id}" is not in the plugin catalog.`);
-	return downloadPlugin(plugin.url, plugin.integrity, options);
+	return downloadPlugin(plugin.url, undefined, { ...options, path: plugin.path });
 }
