@@ -15,7 +15,7 @@ export function loadSkillTool(
 		category: 'skill',
 		name: 'Load skill',
 		description:
-			'Load one Agent Skill by exact name for this run only when the user explicitly asks to load or use it. Its protected instructions and canonical resource root are injected on the next model turn.',
+			'Load one Agent Skill by exact name when the request matches its description or the user asks for it. Its protected instructions and canonical resource root are injected on the next model turn.',
 		readOnly: true,
 		inputSchema: z.object({
 			name: z.enum(names as [string, ...string[]]).describe('The exact skill name to activate.'),

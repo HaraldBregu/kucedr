@@ -3,7 +3,6 @@ import type { Tool } from '../types';
 export function requiresExplicitRequest(tool: Tool): boolean {
 	return [
 		'list_skills',
-		'load_skill',
 		'fetch_web_page',
 		'use_web_browser',
 		'use_computer',

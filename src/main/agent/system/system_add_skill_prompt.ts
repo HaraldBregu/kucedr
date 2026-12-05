@@ -1,7 +1,13 @@
-export function addSkillPrompt(prompt: string, hasAvailableSkills: boolean): string {
-	if (!hasAvailableSkills) return prompt;
+import type { SkillInfo } from '../../../shared/skills_types';
+
+export function addSkillPrompt(
+	prompt: string,
+	skills: readonly Pick<SkillInfo, 'name' | 'description'>[]
+): string {
+	if (skills.length === 0) return prompt;
 	return (
 		prompt +
-		'\n\n# Skills\n\nSkills can be discovered and activated only through `list_skills` and `load_skill`. Call those tools only when the user explicitly asks to list, load, or use skills. A request merely matching a skill description is not authorization to call a skill tool. Do NOT load skills to answer questions about them (e.g. listing or describing available skills).'
+		'\n\n# Skills\n\nSkills are instruction packages for specific tasks. When a request matches a skill description below, call `load_skill` with its name before starting the task, then follow its instructions. Do not load skills only to answer questions about them.\n\n' +
+		skills.map((skill) => `- \`${skill.name}\` — ${skill.description}`).join('\n')
 	);
 }

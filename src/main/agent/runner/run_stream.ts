@@ -243,7 +243,7 @@ async function* loop(
 	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
 		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
 	let preloadedMcpServers = new Set<string>();
-	const skillLoadingEnabled = skillToolsRequested && toolIdEnabled('load_skill');
+	const skillLoadingEnabled = toolIdEnabled('load_skill');
 	const skillListingEnabled = skillToolsRequested && toolIdEnabled('list_skills');
 	const searchEnabled = toolIdEnabled('tool_search');
 	const skillSnapshot =
@@ -622,7 +622,7 @@ async function* loop(
 					turnTools,
 					options.instructions,
 					contextMode,
-					turnTools.some((tool) => tool.id === 'load_skill'),
+					turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
 					eligibleTurnTools,
 					false
 				);

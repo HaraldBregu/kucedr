@@ -8,13 +8,14 @@ import { addSkillPrompt } from './system_add_skill_prompt';
 import { addToolsPrompt } from './system_add_tools_prompt';
 import { addWorkspacePrompt } from './system_add_workspace_prompt';
 import { addCasePrompt } from './case';
+import type { SkillInfo } from '../../../shared/skills_types';
 
 export async function buildSystemPrompt(
 	config: Config,
 	tools: Tool[] = [],
 	basePrompt?: string,
 	contextMode: 'minimal' | 'workspace' = 'workspace',
-	hasAvailableSkills = false,
+	skills: readonly Pick<SkillInfo, 'name' | 'description'>[] = [],
 	eligibleTools: Tool[] = tools,
 	runContext = true
 ): Promise<string> {
@@ -25,7 +26,7 @@ export async function buildSystemPrompt(
 	}
 	if (runContext) prompt = await addFilesystemPrompt(config, prompt);
 	prompt = addCasePrompt(prompt);
-	prompt = addSkillPrompt(prompt, hasAvailableSkills);
+	prompt = addSkillPrompt(prompt, skills);
 	if (eligibleTools.some((tool) => tool.id === 'run_script')) {
 		prompt = addScriptsPrompt(prompt, pluginScripts());
 	}
