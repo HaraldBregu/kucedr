@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 5,
+	"id": "multivac",
+	"title": "Multivac",
+	"version": "1.0.0",
+	"description": "Skills and modes for deep research and research on a single entity.",
+	"categories": [
+		"RESEARCH"
+	],
+	"author": "Harald Bregu"
+}

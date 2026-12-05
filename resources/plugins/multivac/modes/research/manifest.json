@@ -1,0 +1,7 @@
+{
+	"title": "Research",
+	"description": "Investigate a question in depth across many sources and answer with a cited report.",
+	"command": "/research",
+	"persistent": true,
+	"effort": "high"
+}
