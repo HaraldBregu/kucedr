@@ -263,7 +263,7 @@ export function WorkspaceMarkdownEditor({
 			<div ref={scrollRef} className="min-h-0 flex-1 overflow-auto">
 			<EditorContent
 				editor={editor}
-				className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(62ch+4rem)]'} break-words px-5 pb-16 pt-24 sm:px-8`}
+				className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(80ch+4rem)]'} break-words px-5 pb-16 pt-24 sm:px-8`}
 				style={toolbarBottom ? { paddingTop: `calc(1rem + ${toolbarBottom}px)` } : undefined}
 				onClick={(event) => {
 					const href = (event.target as HTMLElement).closest('a')?.getAttribute('href');

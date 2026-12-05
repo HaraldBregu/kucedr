@@ -252,7 +252,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
 				<div className="min-h-0 flex-1 overflow-auto">
-					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(62ch+4rem)]'} px-5 pb-16 pt-24 sm:px-8`}>
+					<article className={`workspace-markdown-content mx-auto min-h-full w-full ${wide ? '' : 'max-w-[calc(80ch+4rem)]'} px-5 pb-16 pt-24 sm:px-8`}>
 						<p className="mb-3 text-xs text-muted-foreground">{t('workspaceSidebar.commentSourceOnly', 'This file contains Markdown comments. Edit it in Source to preserve them.')}</p>
 						<Markdown className="w-full break-words" urlTransform={workspaceMarkdownUrl} components={{ ...markdownComponents, img: ({ src, alt }) => <RemoteImage src={typeof src === 'string' ? workspaceResourceUrl(file.path, src) : undefined} alt={alt} /> }}>{content}</Markdown>
 					</article>
