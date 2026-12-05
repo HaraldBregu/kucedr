@@ -50,7 +50,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'extensions',
 		titleKey: 'settings.overview.groups.extensions',
-		items: ['/settings/apps', '/settings/models', '/settings/skills', '/settings/mcp'].flatMap(
+		items: ['/settings/plugins', '/settings/apps', '/settings/models', '/settings/skills', '/settings/mcp'].flatMap(
 			(path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)
 		),
 	},
@@ -62,13 +62,9 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	},
 ] as const;
 
-const SETTINGS_SIDEBAR_FOOTER_ITEMS = SETTINGS_NAVIGATION.filter(
-	(item) => item.path === '/settings/plugins'
-);
-
 export const SETTINGS_SIDEBAR_ITEMS = SETTINGS_SIDEBAR_GROUPS.flatMap<SettingsNavigationItem>(
 	(group) => group.items
-).concat(SETTINGS_SIDEBAR_FOOTER_ITEMS);
+);
 
 export function SettingsSidebar(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -81,7 +77,6 @@ export function SettingsSidebar(): React.JSX.Element {
 	const groups = SETTINGS_SIDEBAR_GROUPS.map((group) => ({ ...group, items: group.items.filter(matches) })).filter(
 		(group) => group.items.length > 0
 	);
-	const footerItems = SETTINGS_SIDEBAR_FOOTER_ITEMS.filter(matches);
 	const activePath = SETTINGS_SIDEBAR_ITEMS.reduce((currentPath, item) => {
 		const matches =
 			location.pathname === item.path ||
@@ -111,7 +106,7 @@ export function SettingsSidebar(): React.JSX.Element {
 			</div>
 			<nav aria-label={t('settings.title')} className="flex min-h-0 flex-1 flex-col">
 				<div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4 pt-3">
-					{groups.length === 0 && footerItems.length === 0 && (
+					{groups.length === 0 && (
 						<p className="px-4 py-2 text-sm text-muted-foreground">{t('settings.searchEmpty', 'No settings found')}</p>
 					)}
 					{groups.map((group, index) => (
@@ -124,11 +119,6 @@ export function SettingsSidebar(): React.JSX.Element {
 						/>
 					))}
 				</div>
-				{footerItems.length > 0 && <Group
-					items={footerItems}
-					activePath={activePath}
-					className="shrink-0 border-t border-sidebar-border/50 py-2"
-				/>}
 			</nav>
 		</div>
 	);
