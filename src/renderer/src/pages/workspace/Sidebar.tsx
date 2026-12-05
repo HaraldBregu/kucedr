@@ -345,14 +345,21 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 			<header className="shrink-0 px-2 pb-2">
 				<SidebarMenu>
 					<Spaces />
-					<SidebarMenuItem className="relative">
-						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 pr-10 text-sm" onClick={() => navigate('/home')}>
+					<SidebarMenuItem>
+						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 text-sm" onClick={() => navigate('/home')}>
 							<ArrowLeft className="size-4 shrink-0" />
 							<span className="truncate">{t('settings.returnToChat', 'Back to home')}</span>
 						</SidebarMenuButton>
+					</SidebarMenuItem>
+				</SidebarMenu>
+				<div className="flex items-center gap-0.5 px-1 pt-2">
+					<div className="relative min-w-0 flex-1">
+						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
+					</div>
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="absolute inset-y-0 right-1 my-auto text-muted-foreground"><Plus /></Button>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('workspaceSidebar.create', 'Create')} className="text-muted-foreground"><Plus /></Button>
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end">
 							{([
@@ -367,13 +374,6 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 							<DropdownMenuItem onSelect={() => importEntries('')}><FolderInput />{t('workspaceSidebar.importFrom', 'Import from…')}</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
-					</SidebarMenuItem>
-				</SidebarMenu>
-				<div className="flex items-center gap-0.5 px-1 pt-2">
-					<div className="relative min-w-0 flex-1">
-						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
-					</div>
 					<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('workspaceSidebar.newFolder', 'New folder')} onClick={() => {
 						setActionError('');
 						setPendingAction({ kind: 'create-folder', parentPath: '' });
