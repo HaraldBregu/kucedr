@@ -54,16 +54,27 @@
 			"temperature": {
 				"type": "number",
 				"minimum": 0,
-				"maximum": 1
+				"maximum": 1,
+				"conflicts": [
+					"top_p",
+					"thinking"
+				]
 			},
 			"top_p": {
 				"type": "number",
 				"minimum": 0,
-				"maximum": 1
+				"maximum": 1,
+				"conflicts": [
+					"temperature",
+					"thinking"
+				]
 			},
 			"top_k": {
 				"type": "integer",
-				"minimum": 1
+				"minimum": 1,
+				"conflicts": [
+					"thinking"
+				]
 			},
 			"stop_sequences": {
 				"type": "array"
@@ -73,14 +84,28 @@
 				"properties": {
 					"type": {
 						"type": "string",
-						"enum": [
-							"enabled",
-							"disabled"
+						"oneOf": [
+							{
+								"const": "enabled",
+								"conflicts": [
+									"temperature",
+									"top_p",
+									"top_k"
+								]
+							},
+							{
+								"const": "disabled"
+							}
 						]
 					},
 					"budget_tokens": {
 						"type": "integer",
-						"minimum": 1024
+						"minimum": 1024,
+						"conflicts": [
+							"temperature",
+							"top_p",
+							"top_k"
+						]
 					}
 				}
 			},

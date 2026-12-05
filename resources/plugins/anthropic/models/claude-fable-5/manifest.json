@@ -6,6 +6,11 @@
 	"url": "https://api.anthropic.com",
 	"metadata": {
 		"protocol": "messages",
+		"unsupportedOptions": [
+			"temperature",
+			"top_p",
+			"top_k"
+		],
 		"effort": {
 			"path": "output_config.effort",
 			"map": {
@@ -57,20 +62,6 @@
 				"type": "integer",
 				"minimum": 1,
 				"required": true
-			},
-			"temperature": {
-				"type": "number",
-				"minimum": 0,
-				"maximum": 1
-			},
-			"top_p": {
-				"type": "number",
-				"minimum": 0,
-				"maximum": 1
-			},
-			"top_k": {
-				"type": "integer",
-				"minimum": 1
 			},
 			"stop_sequences": {
 				"type": "array"
