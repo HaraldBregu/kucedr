@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Check, CircleX, LoaderCircle, SquareTerminal } from 'lucide-react';
 import { formatDuration } from '@/components/prompt-kit/duration';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { AgentToolPart } from '../context';
 import { commandOutput, isToolRunning, toolSummary } from './tool-label';
 
@@ -9,8 +10,8 @@ export function Command({ tool }: { readonly tool: AgentToolPart }): ReactElemen
 	const lines = commandOutput(tool).trimEnd().split('\n').slice(-8);
 
 	return (
-		<div className="my-1.5 overflow-hidden rounded-[10px] border border-border">
-			<div className="flex min-w-0 items-center gap-2 bg-muted/40 px-2.5 py-1.5 text-sm">
+		<Collapsible className="my-1.5 overflow-hidden rounded-[10px] border border-border">
+			<CollapsibleTrigger className="flex w-full min-w-0 items-center gap-2 bg-muted/40 px-2.5 py-1.5 text-left text-sm">
 				<span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-muted">
 					<SquareTerminal className="size-3.5 text-muted-foreground" />
 				</span>
@@ -34,14 +35,16 @@ export function Command({ tool }: { readonly tool: AgentToolPart }): ReactElemen
 						</>
 					)}
 				</span>
-			</div>
-			<pre className="whitespace-pre-wrap border-t border-border bg-code px-2.5 py-2 font-mono text-[11.5px] leading-[1.55] text-code-foreground">
-				{running ? (
-					<span className="inline-block h-3 w-1.5 animate-caret bg-code-foreground align-[-2px]" />
-				) : (
-					(tool.errorText ?? lines.join('\n')) || ' '
-				)}
-			</pre>
-		</div>
+			</CollapsibleTrigger>
+			<CollapsibleContent>
+				<pre className="whitespace-pre-wrap border-t border-border bg-code px-2.5 py-2 font-mono text-[11.5px] leading-[1.55] text-code-foreground">
+					{running ? (
+						<span className="inline-block h-3 w-1.5 animate-caret bg-code-foreground align-[-2px]" />
+					) : (
+						(tool.errorText ?? lines.join('\n')) || ' '
+					)}
+				</pre>
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }
