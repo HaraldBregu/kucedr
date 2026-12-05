@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import type { ChatLink } from './components/links';
 import { Source } from './components/Source';
 import { Entry } from './components/Entry';
+import { Asset } from './components/Asset';
 import { Performance } from './components/Performance';
 import type { AgentMessage } from './context';
 
@@ -71,7 +72,7 @@ export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen
 					<ul className="space-y-1 px-2 pb-2">
 						{shown.map((link) => (
 							<li key={link.key}>
-								{link.kind === 'web' ? <Source link={link} load={previews && !busy} onOpen={() => onOpen(link)} /> : <Entry link={link} onOpen={() => onOpen(link)} />}
+								{link.kind === 'web' ? <Source link={link} load={previews && !busy} onOpen={() => onOpen(link)} /> : link.kind === 'asset' ? <Asset link={link} onOpen={() => onOpen(link)} /> : <Entry link={link} onOpen={() => onOpen(link)} />}
 							</li>
 						))}
 					</ul>

@@ -1,11 +1,13 @@
 import type { BrowserRoute } from '../../../../../shared/browser';
 import type { HomeChatMessage } from '../context/state';
+import { generatedMedia } from './media';
 
 type Route = Exclude<BrowserRoute, 'direct'>;
 
 export type ChatLink =
 	| { kind: 'web'; key: string; url: string; site: string; title: string; description?: string; tool?: true; route?: Route }
-	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string };
+	| { kind: 'file' | 'folder'; key: string; path: string; name: string; parent: string }
+	| { kind: 'asset'; key: string; path: string; name: string; parent: string };
 
 export type WorkspaceIndex = { root: string; kinds: ReadonlyMap<string, 'file' | 'directory'> };
 
@@ -67,6 +69,12 @@ function item(value: unknown, workspace: WorkspaceIndex | undefined): ChatLink |
 	return { kind: kind === 'directory' ? 'folder' : 'file', key: `workspace:${path}`, path, name: path.slice(at + 1), parent: at > 0 ? path.slice(0, at) : '' };
 }
 
+function asset(path: string | undefined): ChatLink | undefined {
+	if (!path || !/^(\/|[A-Za-z]:[\\/])/.test(path)) return undefined;
+	const parts = path.split(/[\\/]/);
+	return { kind: 'asset', key: `asset:${path}`, path, name: parts.at(-1) ?? path, parent: parts.at(-2) ?? '' };
+}
+
 function output(value: unknown): unknown {
 	if (typeof value !== 'string') return value;
 	try { return JSON.parse(value); } catch { return undefined; }
@@ -88,7 +96,9 @@ export function chatLinks(messages: readonly HomeChatMessage[], workspace?: Work
 		if (!cached || cached.workspace !== workspace || cached.before !== before) {
 			const links = new Map<string, ChatLink>();
 			const tabs = message.role === 'agent' && message.tools.some((tool) => tool.type === 'use_web_browser') ? new Map(before) : before;
+			if (message.role === 'user') for (const attachment of message.attachments ?? []) add(links, asset(attachment.path));
 			if (message.role === 'agent') {
+				for (const { paths } of generatedMedia(message.tools)) for (const path of paths) add(links, asset(path));
 				for (const tool of message.tools) {
 					const input = tool.input as { path?: unknown; action?: unknown; targetId?: unknown; route?: unknown } | undefined;
 					const result = output(tool.output) as { path?: unknown; targetId?: unknown; route?: unknown; tabs?: unknown } | undefined;

@@ -89,6 +89,8 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
+import { ImageViewer } from '@/components/image-viewer';
+import { libraryFileUrl } from '../settings/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChatSearch } from './Search';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/links';
@@ -123,6 +125,7 @@ import { UpdatesOffer } from './Updates';
 import { EncryptedNotice } from './Encrypted';
 import { Microphone } from './Microphone';
 
+const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -1035,9 +1038,14 @@ function PageContent(): ReactElement {
 		</div>
 	);
 
+	const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+	const images = useMemo(() => links.flatMap((link) => (link.kind === 'asset' && IMAGE.test(link.name) ? [{ src: libraryFileUrl(link.path), alt: link.name }] : [])), [links]);
 	const openLink = (link: ChatLink): void => {
 		setSourcesPopover(false);
-		if (link.kind === 'web') {
+		if (link.kind === 'asset') {
+			if (IMAGE.test(link.name)) setViewerIndex(images.findIndex((image) => image.alt === link.name && image.src === libraryFileUrl(link.path)));
+			else void window.app.openVideo(link.path).catch(() => undefined);
+		} else if (link.kind === 'web') {
 			setBrowserHidden(false);
 			void window.browserPane.command({ command: 'new', chat: chatSessionId, url: link.url, route: link.route }).catch(() => undefined);
 		} else if (link.kind === 'folder') {
@@ -1181,6 +1189,7 @@ function PageContent(): ReactElement {
 							{composer}
 						</>
 					)}
+					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{sidePanel ? (
 						<div className="absolute bottom-4 right-4 top-4 z-30 flex w-64 flex-col"><ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} /></div>
 					) : null}
