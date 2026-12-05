@@ -4,8 +4,8 @@ import { readRunInsights } from '../agent/session/insights';
 import { readSpendReport } from '../agent/session/spend_report';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
+import { watch } from 'node:fs';
 import path from 'node:path';
-import { watch } from 'chokidar';
 import { realPath } from '../shared/real_path';
 import { dropAttachment } from '../attachments/drop';
 import { attachmentsFolder } from '../attachments/folder';
@@ -433,21 +433,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			const { id } = agent.config.workspace;
 			if (watched.has(id)) return;
 			watched.add(id);
-			const watcher = watch(root, {
-				ignored: (file) =>
-					path.relative(root, file).split(path.sep).some((part) => part === '.git' || part === 'node_modules'),
-				ignoreInitial: true,
-				awaitWriteFinish: { stabilityThreshold: 100, pollInterval: 25 },
-			});
-			for (const type of ['add', 'change', 'unlink', 'addDir', 'unlinkDir'] as const) {
-				watcher.on(type, (changedPath) => {
-					const event: WorkspaceChangeEvent = {
-						type,
-						path: path.relative(root, changedPath),
-					};
-					sendToWorkspace(id, AgentChannels.workspaceChanged, event);
-				});
-			}
+			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
+			watch(root, { recursive: true }, (type, file) => {
+				if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+				const event: WorkspaceChangeEvent = { type, path: file };
+				sendToWorkspace(id, AgentChannels.workspaceChanged, event);
+			}).on('error', () => watched.delete(id));
 		};
 
 		ipcMain.handle(

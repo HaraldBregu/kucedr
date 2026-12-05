@@ -147,7 +147,7 @@ export interface AgentModeInfo {
 }
 
 export interface WorkspaceChangeEvent {
-	type: 'add' | 'change' | 'unlink' | 'addDir' | 'unlinkDir';
+	type: 'rename' | 'change';
 	path: string;
 }
 
