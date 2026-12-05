@@ -38,6 +38,8 @@ export interface ModelInputSchema {
 	readonly maxItems?: number;
 	/** Object input: setting one property clears its siblings. */
 	readonly exclusive?: boolean;
+	/** Top-level inputs cleared when this input is set. */
+	readonly conflicts?: readonly string[];
 	/** Surfaces where this input is not offered. */
 	readonly hidden?: readonly ('settings' | 'tool')[];
 	/** Generic UI role this input drives. */
