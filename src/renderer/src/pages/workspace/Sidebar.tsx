@@ -374,10 +374,6 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 							<DropdownMenuItem onSelect={() => importEntries('')}><FolderInput />{t('workspaceSidebar.importFrom', 'Import from…')}</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
-					<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label={t('workspaceSidebar.newFolder', 'New folder')} onClick={() => {
-						setActionError('');
-						setPendingAction({ kind: 'create-folder', parentPath: '' });
-					}}><FolderPlus className="size-4" /></Button>
 				</div>
 			</header>
 			<nav ref={navRef} onKeyDown={handleTreeKey} aria-label={t('workspaceSidebar.files', 'Workspace files')} className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2" onContextMenu={(event) => {
