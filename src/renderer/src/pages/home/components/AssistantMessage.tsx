@@ -1,8 +1,9 @@
 import { Claims } from './Claims';
-import { memo, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useMemo, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
+import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
 import { Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
@@ -306,6 +307,18 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const readAloudTitle =
 		speakErrorMessage ?? (isSpeaking ? 'Reading message aloud' : 'Read message aloud');
 
+	const [viewer, setViewer] = useState<{ images: ViewerImage[]; index: number | null }>({ images: [], index: null });
+	const openImage = (event: MouseEvent<HTMLDivElement>): void => {
+		const target = event.target as HTMLElement;
+		if (!(target instanceof HTMLImageElement) || target.closest('button') || !event.currentTarget.contains(target)) return;
+		const images = [
+			...new Map(
+				[...event.currentTarget.querySelectorAll('img')].map((img) => [img.src, { src: img.src, alt: img.alt }])
+			).values(),
+		];
+		setViewer({ images, index: images.findIndex((image) => image.src === target.src) });
+	};
+
 	const [rating, setRating] = useState(message.rating);
 	const rate = (value: 'good' | 'bad'): void => {
 		if (!sessionId || !message.runId) return;
@@ -320,7 +333,13 @@ export const AssistantMessage = memo(function AssistantMessage({
 		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} />
 		: null;
 	return (
-		<Message data-chat-response={message.id} className={cn('flex w-full flex-col', className)}>
+		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
+			<ImageViewer
+				images={viewer.images}
+				index={viewer.index}
+				onNavigate={(index) => setViewer((current) => ({ ...current, index }))}
+				onClose={() => setViewer((current) => ({ ...current, index: null }))}
+			/>
 			{activityTools.length > 0 && (
 				<ToolActivityGroup
 					tools={activityTools}
