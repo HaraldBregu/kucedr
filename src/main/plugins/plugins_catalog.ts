@@ -3,7 +3,7 @@ import { pluginVersionSchema } from '../../shared/plugin_manifest';
 import type { CatalogPlugin } from '../../shared/plugin_types';
 
 export const PLUGINS_CATALOG_URL =
-	'https://raw.githubusercontent.com/Kucedr/plugins-register/main/index.json';
+	'https://raw.githubusercontent.com/Kucedr/plugins-registry/main/index.json';
 
 const githubRepository = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/;
 const registrySchema = z.object({
