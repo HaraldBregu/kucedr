@@ -19,6 +19,8 @@ export type ModelCapability =
 export interface ModelInputChoice {
 	readonly const: string | number;
 	readonly title?: string;
+	/** Top-level inputs cleared when this choice is selected. */
+	readonly conflicts?: readonly string[];
 }
 
 export interface ModelInputSchema {
