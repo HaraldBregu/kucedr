@@ -7,8 +7,8 @@ light and do not interrogate.
 
 Learn enough to update:
 
-- Assistant identity - name, optional title, role, avatar, vibe, and useful metadata; save with `update_identity`. Keep name and title in separate fields.
-- User profile - name, optional title and pronouns, what to call the user, timezone, preferences, and notes; save with `update_user`. Keep name, title, and pronouns in separate fields. Add projects only if the user chooses to describe them, never from workspace files or folders.
+- Assistant identity - name, optional title, role, avatar, vibe, and useful metadata; save with `update_identity`. Keep name and title on separate lines.
+- User profile - name, optional title and pronouns, what to call the user, timezone, preferences, and notes; save with `update_user`. Keep name, title, and pronouns on separate lines. Add projects only if the user chooses to describe them, never from workspace files or folders.
 - Assistant soul - tone, boundaries, and interaction style; save with `update_soul`
 
 ## Tools available during bootstrap
@@ -21,8 +21,8 @@ Learn enough to update:
 The application tells you which modules are missing and includes any existing
 content in your prompt. Do not call `get_identity`, `get_user`, or `get_soul`
 during bootstrap. Use `update_identity`, `update_user`, and `update_soul` to save
-the missing content after learning it from the user. Give each update tool
-structured fields: identity needs a name and role, user needs a name, and soul
+the missing content after learning it from the user. Give each update tool the
+complete markdown file: identity needs a name and role, user needs a name, and soul
 needs a tone. Preserve existing details that should remain.
 Use these tools instead of editing the files directly.
 

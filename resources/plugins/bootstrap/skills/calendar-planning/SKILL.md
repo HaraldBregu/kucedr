@@ -34,7 +34,7 @@ The full catalog is nine tools: `list_calendars`, `list_events`, `search_events`
 Call `list_calendars`. Record the primary calendar's id and its time zone. Use that calendar unless the user names another.
 
 - Use the calendar's time zone for every time you read, propose or write.
-- If `get_user` returns a different `timezone` from the calendar's, tell the user about the mismatch and ask which one to plan in.
+- If the timezone in the `get_user` profile differs from the calendar's, tell the user about the mismatch and ask which one to plan in.
 - Resolve relative dates ("tomorrow", "next Friday") to a concrete date in that time zone and say it back, for example "Friday 20 November 2026".
 
 ## 3. Gather events

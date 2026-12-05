@@ -222,7 +222,7 @@ async function* loop(
 		session.category === 'main' &&
 		!restricted &&
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
-		(await profileStatus(config.location)).missing.length > 0;
+		(await profileStatus()).missing.length > 0;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })

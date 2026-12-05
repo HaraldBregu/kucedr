@@ -8,7 +8,7 @@ export async function buildWorkspaceContext(
 	scope: 'full' | 'core' = 'full'
 ): Promise<string> {
 	const resolvedWorkspacePath = profileLocation(config);
-	const { profiles, missing } = await profileStatus(resolvedWorkspacePath);
+	const { profiles, missing } = await profileStatus();
 	if (missing.length > 0) {
 		if (scope === 'core') return '';
 		const bootstrap = await readBootstrap(resolvedWorkspacePath);

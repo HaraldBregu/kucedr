@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import { getUser } from '../../../user';
+import { getProfile } from '../../../profile';
 import { tool } from '../tool';
 
 export const getUserTool = tool({
 	id: 'get_user',
 	category: 'bootstrap',
 	name: 'Get user',
-	description: 'Get the user profile.',
+	description: 'Get the user profile as markdown.',
 	readOnly: true,
 	inputSchema: z.object({}),
-	execute: () => getUser(),
+	execute: () => getProfile('USER.md'),
 });

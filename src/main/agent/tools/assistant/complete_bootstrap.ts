@@ -15,7 +15,7 @@ export const completeBootstrapTool = tool({
 	access: () => ({ write: [path.join(agentLocation(), BOOTSTRAP_FILE)] }),
 	execute: async () => {
 		const workspacePath = path.resolve(agentLocation());
-		const { missing } = await profileStatus(workspacePath);
+		const { missing } = await profileStatus();
 		if (missing.length > 0) throw new Error(`Complete ${missing.map((name) => name.slice(0, -3).toLowerCase()).join(', ')} before finishing bootstrap.`);
 		const bootstrapPath = path.join(workspacePath, BOOTSTRAP_FILE);
 		await fs.rm(bootstrapPath, { force: true });
