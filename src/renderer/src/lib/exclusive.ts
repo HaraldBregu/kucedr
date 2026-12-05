@@ -8,7 +8,14 @@ export function exclusive(
 	schema: ModelInputSchema | undefined
 ): Record<string, unknown> {
 	let next = updateModelOptions(values, path, value);
-	if (!schema?.exclusive || path.length !== 2 || value === undefined || value === '' || value === true) return next;
+	if (value === undefined || value === '') return next;
+	const leaf = path.slice(1).reduce<ModelInputSchema | undefined>((item, key) => item?.properties?.[key], schema);
+	const conflicts = [
+		...(leaf?.conflicts ?? []),
+		...(leaf?.oneOf?.find((choice) => Object.is(choice.const, value))?.conflicts ?? []),
+	];
+	for (const key of conflicts) if (key !== path[0]) next = updateModelOptions(next, [key], undefined);
+	if (!schema?.exclusive || path.length !== 2 || value === true) return next;
 	for (const key of Object.keys(schema.properties ?? {}))
 		if (key !== path[1]) next = updateModelOptions(next, [path[0], key], undefined);
 	return next;
