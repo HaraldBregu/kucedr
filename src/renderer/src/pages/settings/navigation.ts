@@ -350,7 +350,7 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: Settings,
 	},
 	{
-		path: '/settings/general/shortcuts',
+		path: '/settings/shortcuts',
 		labelKey: 'settings.shortcuts.title',
 		descriptionKey: 'settings.shortcuts.description',
 		icon: Keyboard,

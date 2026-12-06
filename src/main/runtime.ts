@@ -227,7 +227,7 @@ const menuManager = new Menu({
 	},
 	getLockEnabled: () => getLock().enabled,
 	onLockNow: lock,
-	onShowShortcutGuide: () => mainWindow.showRoute('settings/general/shortcuts'),
+	onShowShortcutGuide: () => mainWindow.showRoute('settings/shortcuts'),
 	onOpenAppDataFolder: () => {
 		void shell.openPath(app.getPath('userData'));
 	},

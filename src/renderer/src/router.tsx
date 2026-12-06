@@ -348,7 +348,11 @@ const routes: RouteObject[] = [
 					},
 					{
 						path: 'shortcuts',
-						element: <Navigate to="/settings/general/shortcuts" replace />,
+						element: (
+							<SettingsRouteWrapper>
+								<ShortcutsPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'editor',
@@ -460,14 +464,6 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<PersonaPage />
-									</SettingsRouteWrapper>
-								),
-							},
-							{
-								path: 'shortcuts',
-								element: (
-									<SettingsRouteWrapper>
-										<ShortcutsPage />
 									</SettingsRouteWrapper>
 								),
 							},
