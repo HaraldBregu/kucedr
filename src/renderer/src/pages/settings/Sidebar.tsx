@@ -16,18 +16,17 @@ import { Group } from './Group';
 const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'general',
-		items: SETTINGS_NAVIGATION.filter((item) =>
-			[
-				'/settings/account',
-				'/settings/general',
-				'/settings/workspaces',
-				'/settings/cloud',
-				'/settings/library',
-				'/settings/browser',
-				'/settings/privacy',
-				'/settings/usage',
-			].includes(item.path)
-		),
+		items: [
+			'/settings/account',
+			'/settings/general',
+			'/settings/computer',
+			'/settings/cloud',
+			'/settings/library',
+			'/settings/browser',
+			'/settings/privacy',
+			'/settings/usage',
+			'/settings/workspaces',
+		].flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)),
 	},
 	{
 		id: 'assistant',
