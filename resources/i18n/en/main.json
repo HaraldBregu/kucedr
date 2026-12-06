@@ -191,7 +191,7 @@
 			"relaunch": "After changing a permission in System Settings, quit and reopen Kucedr for it to take effect. Until builds are signed, macOS may ask again after an update."
 		},
 		"shortcuts": {
-			"title": "Keyboard shortcuts",
+			"title": "Shortcuts",
 			"description": "Browse the shortcuts available in Kucedr, the workspace editor, and browser tabs.",
 			"groups": { "app": "Application", "chat": "Chat", "workspace": "Workspace editor", "browser": "Browser" },
 			"keys": {

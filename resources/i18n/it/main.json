@@ -191,7 +191,7 @@
 			"relaunch": "Dopo aver cambiato un permesso in Impostazioni di Sistema, chiudi e riapri Kucedr perché abbia effetto. Finché le build non sono firmate, macOS potrebbe chiederlo di nuovo dopo un aggiornamento."
 		},
 		"shortcuts": {
-			"title": "Scorciatoie da tastiera",
+			"title": "Scorciatoie",
 			"description": "Consulta le scorciatoie disponibili in Kucedr, nell'editor dell'area di lavoro e nelle schede del browser.",
 			"groups": { "app": "Applicazione", "chat": "Chat", "workspace": "Editor dell'area di lavoro", "browser": "Browser" },
 			"keys": {
