@@ -17,7 +17,7 @@ const registrySchema = z.object({
 				.string()
 				.regex(/^(?!\.\.?(\/|$))[^/\s]+(\/(?!\.\.?(\/|$))[^/\s]+)*$/)
 				.optional(),
-			ref: z.string().min(1).default('HEAD'),
+			ref: z.string().min(1),
 			tags: z.array(z.string()).default([]),
 		})
 	),
@@ -53,13 +53,12 @@ async function readEntry(
 		categories: categories ?? entry.tags,
 		...(icon && { icon: `${base}assets/${icon}` }),
 		...(iconDark && { iconDark: `${base}assets/${iconDark}` }),
-		url: `https://codeload.github.com/${owner}/${repo}/tar.gz/${ref}`,
-		path: entry.path,
+		url: `https://github.com/${owner}/${repo}/releases/download/${ref}/${entry.id}-${rest.version}.tgz`,
 		contains: [],
 	};
 }
 
-// ponytail: GitHub-hosted plugins only (tarball via codeload); add a git clone path for other hosts when one is registered
+// ponytail: GitHub-hosted plugins only (built release asset per tag); add other hosts when one is registered
 export async function listCatalog(): Promise<CatalogPlugin[]> {
 	const response = await fetch(PLUGINS_CATALOG_URL);
 	if (!response.ok) throw new Error(`Unable to load the plugin catalog (HTTP ${response.status}).`);
