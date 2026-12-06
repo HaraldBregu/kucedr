@@ -38,7 +38,6 @@ const SETTINGS_SIDEBAR_GROUPS = [
 					'/settings/editor',
 					'/settings/voice',
 					'/settings/tasks',
-					'/settings/computer',
 					'/settings/coding',
 				].includes(item.path)
 			),
