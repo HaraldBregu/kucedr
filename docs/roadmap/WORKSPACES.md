@@ -58,6 +58,7 @@ names, plus the role's prompt (10.17).
 - **Plugins ship roles,** and the bundled plugin ships a few starter roles. No role editor in
   Settings yet.
 - **A role can require other plugins** (added 2026-12-06), for example a provider plugin such as Qwen or Kimi, optionally with a minimum version. If one is missing, disabled or too old, the role stays off and the workspace shows what it needs. The user installs it from the catalogue, through a link next to the role; nothing installs on its own.
+- **A role only masks** (added 2026-12-06). Turning a role on never changes a setting. It hides what the role leaves out and puts its model and prompt over the workspace's own while a run is built. Nothing is saved except which role the workspace uses. When the role is removed, or turns off because a requirement is missing, the workspace's own settings apply again exactly as they were.
 - **"Shared on purpose" stays.** Plugins, skills and connectors are still installed once for the
   app; a role only narrows what one workspace's runs see.
 

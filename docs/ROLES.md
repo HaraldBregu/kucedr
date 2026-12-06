@@ -28,7 +28,8 @@ fixes from that check are included below.
    - **A missing requirement turns the role off,** the same as a missing role (decision 3): built-in tools only, no role prompt, no role model. The workspace shows "Needs Qwen", or "Needs Qwen 1.2.0 or newer" when an older version is installed.
    - **The user installs it from the catalogue.** The role picker shows "Needs Qwen" with a button that opens `/settings/plugins/marketplace/qwen`. There is no automatic install and no modal.
    - Requirements are not followed further: plugins have no dependencies of their own, so there are no chains or cycles. A version is a minimum only, compared with `compareVersions` (`src/main/plugins/plugins_version_compare.ts`, major.minor.patch, pre-release tags ignored), the same way `minAppVersion` is checked. There are no upper bounds or ranges; add them only if a plugin ships a breaking major version.
-8. **Not covered:** `read` and `bash` can still open plugin folders on disk, and old chats still render script fences.
+8. **A role only masks, it never changes settings.** Decided with the user on 2026-12-06. Turning a role on or off writes one thing: the `role` id in the workspace's registry entry. Everything else is applied while a run is built and never saved: the model, the prompt, and the lists of skills, MCP servers, apps, scripts and agents. Nothing is turned off or disabled. Plugins, MCP servers, skills, the model and its options, tool settings, permission rules and pinned skills all keep their saved values. Removing the role, or a role that turns itself off because a requirement is missing, brings back the workspace's own settings exactly as they were, from the next run on. A run that is already going keeps the role it started with. A change the user makes on purpose while a role is on, such as picking a model, is saved as the user's own setting, the same as without a role.
+9. **Not covered:** `read` and `bash` can still open plugin folders on disk, and old chats still render script fences.
 
 ## Steps
 
@@ -126,13 +127,15 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
   - A voice session follows it.
 
 ### 10. Role model
-- `src/main/agent/agent_store.ts` `chatModel()`: after the `saved` override check, return `{ ...role.model, options: {} }` (`AgentMediaModelSettings` requires `options`) when the role has a model whose provider resolves (`getResolvedProvider`). Otherwise fall through to the profile model.
-- Compaction and `chat_route` follow automatically. `setChatModel` spreads `chatModel()` into the override, so changing model options in a role workspace copies the role model into the workspace override; that is accepted.
+- `src/main/agent/agent_store.ts`: split the read in two. A new `savedChatModel()` returns today's value: the workspace override, or else the profile model. `chatModel()` returns `savedChatModel()` when an override exists; otherwise, return `{ ...role.model, options: {} }` (`AgentMediaModelSettings` requires `options`) when the role has a model whose provider resolves (`getResolvedProvider`). Otherwise it returns the profile model.
+- `setChatModel` merges `change` into `savedChatModel()`, never into `chatModel()`, so the role's model is never written to a settings file (decision 8). When the picker shows the role's model and the user changes only its options, the renderer sends the full choice (`providerId`, `modelId`, `options`). That makes it an explicit workspace override, the same as picking a model.
+- Compaction and `chat_route` follow automatically.
 - **Verify:**
   - A role with a model: a new chat uses it.
   - A model picked in the picker wins as an override.
   - "Use default model" brings the role model back.
   - A role model whose provider is not installed falls back to the global model.
+  - Masking: copy `settings/chat-<id>.json`, `settings/workspaces.json` and the plugin, MCP and permission settings files. Pick a role with a model, run a chat, then set the role back to None. Diff the files: only the `role` field changed, and the next run uses the original model, skills and MCP servers.
 
 ### 11. Setting and listing roles, picker and label
 - **Set a role.**
@@ -162,7 +165,7 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
 - **Verify:** in the doctor workspace, the "/" menu and the command menu show only the role's skills and apps. Settings still lists everything.
 
 ### 13. Leak audit
-- **Verify:** `grep -rn "getMcpServers\|createSkillRegistrySnapshot\|pluginScripts(\|sessions.agents" src/main/agent` finds only call sites filtered in steps 5 to 8, or ones off the model path. Run one subagent in a role workspace and check its tool list in `run_started`.
+- **Verify:** nothing under `src/main/agent/roles/` writes to a store or a file, and `setRole` writes only the `role` field (decision 8). `grep -rn "getMcpServers\|createSkillRegistrySnapshot\|pluginScripts(\|sessions.agents" src/main/agent` finds only call sites filtered in steps 5 to 8, or ones off the model path. Run one subagent in a role workspace and check its tool list in `run_started`.
 
 ### 14. Docs
 - New `docs/plugins/roles.md`, modelled on `modes.md`.
