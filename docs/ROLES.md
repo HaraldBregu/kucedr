@@ -24,7 +24,11 @@ fixes from that check are included below.
 4. **Model order.** Explicit option, then the per-chat pick, then the workspace override, then the role model, then the global profile. Scheduled tasks keep today's behaviour (the `tasks` profile, which already ignores overrides). The role model does not apply to the realtime voice model.
 5. **Subagents** are role-filtered through the parent's eligible tools, but do not get the role prompt. Mode prompts work the same way.
 6. **Apps never reach the model**, so they are filtered only in the renderer lists. `apps:open` is not limited by role.
-7. **Not covered:** `read` and `bash` can still open plugin folders on disk, and old chats still render script fences.
+7. **A role can require other plugins.** A role built around Qwen or Kimi lists them in `requires`, by plugin id; a provider plugin's id is also its provider id. The role model's `providerId` is required implicitly. A required plugin counts only when it is installed, enabled and loaded without an error. Decided with the user on 2026-12-06:
+   - **A missing requirement turns the role off,** the same as a missing role (decision 3): built-in tools only, no role prompt, no role model. The workspace shows "Needs Qwen".
+   - **The user installs it from the catalogue.** The role picker shows "Needs Qwen" with a button that opens `/settings/plugins/marketplace/qwen`. There is no automatic install and no modal.
+   - Requirements are not followed further: plugins have no dependencies of their own, so there are no chains or cycles. There are no version ranges; a plugin's own `minAppVersion` still applies.
+8. **Not covered:** `read` and `bash` can still open plugin folders on disk, and old chats still render script fences.
 
 ## Steps
 
@@ -35,10 +39,11 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
 - `src/main/agent/roles/types.ts`: `RoleDefinition { id, title, description, skills, mcp, apps, scripts, agents: string[]; model?: {providerId, modelId}; prompt?: string; plugin: PluginSource }`.
 - `src/main/agent/roles/read.ts`: `readRole(directory, plugin)`, copied from `modes/read.ts`:
   - same `ID` regex, `text` and strict zod schema
-  - each list is `z.array(text).default([])`, and `model` is `z.object({providerId, modelId}).strict().optional()`
+  - each list is `z.array(text).default([])`, `requires` is `z.array(id).default([])` using the plugin id regex from `src/shared/plugin_manifest.ts`, and `model` is `z.object({providerId, modelId}).strict().optional()`
   - errors use the `roles/${id}/manifest.json: …` format
   - `SYSTEM_PROMPT.md` is **optional**; when present, it gets the 64 KB cap and the empty-file check
   - there is no `BUNDLED_ONLY` check
+- `src/main/agent/roles/missing.ts`: `missingPlugins(role)` returns the ids in `requires`, plus the model's `providerId`, that have no entry in `listPlugins()` with `enabled` and no `error`.
 - `src/main/agent/roles/list.ts`: `listRoles()`, copied from `listModes` over `pluginDirs('roles')`. The first id wins, errors are `console.warn`'d, and nothing is cached.
 - `src/main/plugins/plugins_validate_contents.ts`: add a `for (const id of manifest.contributes.roles) readRole(...)` loop next to the modes loop.
 - **Verify:** typecheck passes. A temporary plugin with a bad role manifest logs `[plugins] …: roles/x/manifest.json: …`.
@@ -65,10 +70,10 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
 - `src/main/agent/roles/current.ts`: `currentRole()` reads `workspaceScope.getStore()?.role`.
   - No role id: returns `undefined`, meaning no filter.
   - Id found: returns `listRoles().find(...)`.
-  - Id not found: returns an empty role, with all lists `[]` and no prompt or model (decision 3).
+  - Id not found, or `missingPlugins(role)` is not empty: returns an empty role, with all lists `[]` and no prompt or model (decisions 3 and 7).
 - `src/main/agent/roles/allows.ts`: `allows(role, kind, id)` returns `!role || role[kind].some((entry) => entry.toLowerCase() === id.toLowerCase())`. Manifest entries and MCP server keys can contain capitals, so both sides are lowercased.
 - Chat runs (`Agent.process`), scheduled tasks (`withinWorkspace`), subagents (same async context) and voice (`wrapIpcHandler`) all run inside `workspaceScope`. No run input has to change.
-- **Verify:** typecheck passes. The behaviour is checked through steps 5 to 8.
+- **Verify:** typecheck passes. The behaviour is checked through steps 5 to 8, and the requirement check in step 11.
 
 ### 5. MCP
 - `src/main/agent/tools/mcp/loader.ts` `loadMcpTools`: drop servers where `!allows(role,'mcp',id)`. This covers:
@@ -136,20 +141,21 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
   - Handler in `src/main/ipc/workspaces.ts`, in the setSealed shape: `trusted.assert`, `identifier.parse`, `z.string().max(64).nullable()`, `setRole`, then `changed()`.
   - Preload in `src/preload/workspaces.ts`, and `WorkspacesApi.setRole`.
 - **List roles.**
-  - `AgentRoleInfo { id, title, description, plugin, skills, apps }` in `src/shared/agent_types.ts`.
+  - `AgentRoleInfo { id, title, description, plugin, skills, apps, missing }`, where `missing` lists the required plugins that are not usable, with their names when the catalogue has them in `src/shared/agent_types.ts`.
   - Mapper `src/main/agent/roles/info.ts`.
   - `AgentChannels.listRoles = 'agent:list-roles'`, with its entry in `ipc_channels_types.ts`, `api_types.ts` and preload `src/preload/agent.ts`.
   - Handler next to `listModes` in `src/main/ipc/agent.ts`.
   - `src/renderer/src/hooks/use-roles.ts`, copied from `use-modes.ts`; it reloads on `onModelsChanged`.
 - **Workspace list.** `WorkspaceInfo` carries the bare `role` id from the registry. The renderer resolves the title with `useRoles()`, which reloads on `onModelsChanged`, the event that enabling or disabling a plugin broadcasts (`WorkspacesChannels.changed` is not sent then). A role id with no match is shown as missing.
-- **Picker.** In `src/renderer/src/pages/settings/pages/workspaces/details/Page.tsx`, add a `SettingsRow` with a `Select` copied from the route Select (~line 410), shown only when `!personal`. Items are "None" plus `useRoles()`. A saved id that is not installed shows "Role not installed".
+- **Picker.** In `src/renderer/src/pages/settings/pages/workspaces/details/Page.tsx`, add a `SettingsRow` with a `Select` copied from the route Select (~line 410), shown only when `!personal`. Items are "None" plus `useRoles()`. A saved id that is not installed shows "Role not installed". A role with `missing` entries shows "Needs Qwen" and one button per missing plugin that opens `/settings/plugins/marketplace/<id>`. The role can still be chosen; it turns on once the plugins are there.
 - **Switcher label.** In `src/renderer/src/pages/home/Space.tsx`, show the role title from `useRoles()`, or "Role not installed", in the second line next to the status.
-- **Strings.** Add `settings.workspaces.role`, `roleDescription`, `roleNone` and `roleMissing` to `resources/i18n/{en,it}/main.json`.
+- **Strings.** Add `settings.workspaces.role`, `roleDescription`, `roleNone`, `roleMissing`, `roleNeeds` and `roleInstall` to `resources/i18n/{en,it}/main.json`.
 - **Verify:**
   - Picking a role updates `workspaces.json` and both switchers.
   - "None" removes the field.
   - Personal has no picker.
   - With a role from a separately installed test plugin (bootstrap cannot be disabled): disabling that plugin shows "Role not installed" with no reload, and a run in that workspace sees no skills or scripts. Re-enabling it restores the role.
+  - A test role with `"requires": ["qwen"]` and Qwen not installed: the picker and the switcher show "Needs Qwen", the button opens Qwen's catalogue entry, and a run has no role. After installing Qwen from the catalogue, the role works with no restart. Disabling Qwen turns the role off again.
 
 ### 12. Renderer lists
 - `src/renderer/src/components/prompt-slash.tsx` and `src/renderer/src/experience/CommandMenu.tsx`: filter `window.apps.list()`, and the slash menu's skills, by the current workspace's role (from `useRoles()` and `WorkspaceInfo.role`). Settings stays unscoped.
