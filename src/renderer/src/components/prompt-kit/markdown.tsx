@@ -55,7 +55,7 @@ const initialComponents: Partial<Components> = {
 		const language = extractLanguage(className);
 
 		return (
-			<CodeBlock className={className}>
+			<CodeBlock className={cn('my-2 first:mt-0 last:mb-0', className)}>
 				<div className="sticky top-12 z-10 flex h-0 justify-end pr-2">
 				<Tooltip>
 					<TooltipTrigger
