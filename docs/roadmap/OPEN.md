@@ -200,6 +200,7 @@ pane width remembered (3.32).
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 10 | [Workspaces](WORKSPACES.md#left) | The "Left" list | — |
+| 10.17 | [Workspace role](WORKSPACES.md) | All | M–L |
 | 11.4 | [Built-in Tor](TOR.md) | All | L |
 | 11.5 | [Separate Tor circuits](TOR.md) | All; after a real Tor run | M |
 | 12.3 | [Browse through a VPN profile](VPN.md) | All | L |

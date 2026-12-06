@@ -46,6 +46,20 @@ creates `~/.kucedr/workspaces`.
 Built 2026-11-27; typechecks, not yet checked in the app. Data already in `~/.kucedr/workspaces/` is
 not moved and no longer read.
 
+## Decided 2026-12-06: workspace roles
+
+A role scopes a workspace to one job, for example Doctor, Personal trainer, Healthcare or Hacker:
+the workspace's runs see only the skills, MCP servers, apps, scripts, agents and model the role
+names, plus the role's prompt (10.17).
+
+- **Per workspace.** A workspace has one role; switching a window's workspace switches its role.
+- **Hard filter.** What the role does not name is neither listed to the model nor callable.
+  Nothing is uninstalled or turned off app-wide.
+- **Plugins ship roles,** and the bundled plugin ships a few starter roles. No role editor in
+  Settings yet.
+- **"Shared on purpose" stays.** Plugins, skills and connectors are still installed once for the
+  app; a role only narrows what one workspace's runs see.
+
 ## Features
 
 | # | Feature | What the user gets | Status | Size |
@@ -66,6 +80,7 @@ not moved and no longer read.
 | 10.14 | Word files in the workspace | Opening a `.docx` file shows the document with headings, lists, tables and images instead of "not supported" | Added 2026-12-01. Shown as unsupported today; knowledge indexing reads its plain text only (`office.ts`). Open: read-only first; whether formatting needs a new dependency, which is a decision; `.doc` and `.odt` | M |
 | 10.15 | Last workspace reopened | Reopening the app opens the workspace used last instead of the default one | Added 2026-12-01; today one window opens on the default workspace after a restart. Built 2026-12-01: the workspace of the window last focused, switched or opened is stored as `lastWorkspace` in `app.json` (`bindWorkspace`, and a focus handler in `src/main/create_window.ts`); the main window opens on it at start if it still exists, otherwise on the default one. One window only; other windows are not restored. Checked in the built app with a temporary profile: switched to a second workspace, quit, relaunched, and the window opened on it | S |
 | 10.16 | Workspace AI replies complete | Edit with AI and Improve writing insert the whole reply, and say so when it was cut at the length limit | Built 2026-12-02. `models/text/stream.ts` uses the model's own output limit (as the chat does) instead of 4096 and returns the stop reason; the workspace toolbar keeps its panel open with "The reply reached the model output limit and was cut off." when it was. The Markdown insert loses no text (checked with ProseMirror), but text after a selection that starts a paragraph becomes its own paragraph. Not checked in the running app | S |
+| 10.17 | Workspace role | Pick a role for a workspace (Doctor, Personal trainer, Hacker…) and its chats use only that role's skills, MCP servers, apps, scripts, agents and model, with the role's prompt added | Proposal 2026-12-06 ([decisions](#decided-2026-12-06-workspace-roles)). Starting points: a `roles` plugin kind in `PLUGIN_KINDS` (`src/shared/plugin_types.ts`), found and validated like `modes` (`roles/<id>/manifest.json` listing the ids and a model, optional `SYSTEM_PROMPT.md`); starter roles in `resources/plugins/bootstrap/roles/`; the choice stored next to the workspace's model override (`settings/chat-<id>.json`, 10.4), whose own model wins over the role's. The filter goes where `filterRuntimeTools` and the skill snapshot are built in `run_stream.ts`, and must also cover subagent tools, `search.replaceEligible` on MCP changes and the voice path (`realtime_voice/create.ts`); Phase 2 of [Tool selection](../TOOL_SELECTION.md), one owner for the run's tools, should land first. UI: a role picker in Settings → Workspaces → the workspace, the role's name in the switcher. Open: whether a role can turn on what is off; a role naming a component that is not installed (offer to install, or show it missing); whether a role can restrict built-in tools, such as web tools off for Doctor; roles per chat; a role editor in Settings | M–L |
 
 ## Left
 
