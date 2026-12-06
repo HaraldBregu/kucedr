@@ -175,6 +175,8 @@ pane width remembered (3.32).
 | 6.7 | [Outside audit](DISTRIBUTION.md) | All | L |
 | 7.1 | [Complete Italian](LANGUAGES.md) | All | M |
 | 7.2 | [More languages](LANGUAGES.md) | All | M each |
+| 7.3 | [Languages from plugins](LANGUAGES.md) | All | M |
+| 7.4 | [Role labels](LANGUAGES.md) | All; after 10.17 and 7.3 | S–M |
 
 ## 8 and 9. [Plugins](PLUGINS.md) and [payments](PAYMENTS.md)
 

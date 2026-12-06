@@ -59,7 +59,7 @@ on an outside decision.
 | 4 | [Accessibility](ACCESSIBILITY.md) | Screen-reader chat, full keyboard use, high contrast and text size, named controls, automatic checks |
 | 5 | [Reliability and updates](RELIABILITY.md) | Stable and beta channels, crash recovery, replies that survive leaving Home, runs that pick up where they stopped, updates without an identifier |
 | 6 | [Distribution and trust](DISTRIBUTION.md) | Signed builds, website and user docs, arm64 builds, legal pages, published CLI and SDK, reproducible Linux build, outside audit |
-| 7 | [Languages](LANGUAGES.md) | Complete Italian, more languages |
+| 7 | [Languages](LANGUAGES.md) | Complete Italian, more languages, languages from plugins, role labels |
 | 8 | [Plugins](PLUGINS.md) | Catalogue, sign-in (OAuth) for plugins, paid plugins, app bridge |
 | 9 | [Payments and paid services](PAYMENTS.md) | Kucedr Storage, plans and checkout, entitlements, subscription management |
 | 10 | [Workspaces and windows](WORKSPACES.md) | Workspaces from a picked folder and switcher, separate chats and sign-ins, sealed cases with their own memory, a workspace per window, open in new window, work that continues in the background, drag and drop into workspace folders from outside, workspaces in the app menu, Excel and Word files in the workspace, last workspace reopened, workspace AI replies complete, roles that scope a workspace to one job |
