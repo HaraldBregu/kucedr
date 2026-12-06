@@ -20,6 +20,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 			'/settings/account',
 			'/settings/general',
 			'/settings/computer',
+			'/settings/general/shortcuts',
 			'/settings/cloud',
 			'/settings/library',
 			'/settings/browser',
