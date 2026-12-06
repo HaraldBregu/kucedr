@@ -23,7 +23,8 @@ import { CoderSessions, type CoderSession } from './sessions';
 import { CoderCredentials } from './credentials';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
 import { sdkSetup } from './sdk_setup';
-import { listPlugins } from '../plugins/plugins_list';
+import { pluginIcon } from '../plugins/plugins_icon';
+import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
@@ -74,15 +75,12 @@ export class Coder {
 			this.harnesses.set(id, harness);
 	}
 	listHarnesses() {
-		const plugins = new Map(listPlugins().map((plugin) => [plugin.id, plugin]));
-		return codingHarnesses().map(({ info }) => {
-			const plugin = plugins.get(info.id);
-			return {
-				...info,
-				...(plugin?.icon ? { icon: plugin.icon } : {}),
-				...(plugin?.iconDark ? { iconDark: plugin.iconDark } : {}),
-			};
-		});
+		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
+		return codingHarnesses().map(({ info }) => ({
+			...info,
+			icon: icon(`${info.id}-light.svg`),
+			iconDark: icon(`${info.id}-dark.svg`),
+		}));
 	}
 	getSettings(runtime?: CoderHarness): CodingSettings {
 		this.validateHarness(runtime);

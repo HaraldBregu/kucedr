@@ -1,10 +1,10 @@
 import { modelsFor } from '../models';
 import { getProvider, listProviders } from '../settings_store';
 import type { SdkSetup } from './harness/types';
-import type { PluginAgent } from '../plugins/agents/plugin_agent_list';
+import type { CodingAgent } from './harnesses';
 
 // Connects an agent plugin to the providers and keys saved in Settings > Providers.
-export function sdkSetup(agent: PluginAgent): SdkSetup {
+export function sdkSetup(agent: CodingAgent): SdkSetup {
 	const { entry } = agent;
 	if (agent.setup === 'key') return { entry, setup: 'key' };
 	if (!agent.setup) return { entry };

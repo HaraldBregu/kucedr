@@ -1,0 +1,242 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+	createAgentSession,
+	DefaultResourceLoader,
+	ModelRuntime,
+	SessionManager,
+	SettingsManager,
+	type ExtensionFactory,
+} from '@earendil-works/pi-coding-agent';
+import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+
+const READ_ONLY = ['read', 'grep', 'find', 'ls'];
+
+type Interaction = Parameters<ModelRuntime['login']>[2];
+type Prompt = Parameters<Interaction['prompt']>[0];
+
+const open = (home: string): Promise<ModelRuntime> =>
+	ModelRuntime.create({
+		authPath: path.join(home, 'agent', 'auth.json'),
+		modelsPath: null,
+		refreshOnCreate: false,
+	});
+
+const signedIn = async (runtime: ModelRuntime): Promise<string[]> =>
+	(await runtime.listCredentials()).map((credential) => credential.providerId);
+
+const providerName = (runtime: ModelRuntime, id: string): string => runtime.getProvider(id)?.name ?? id;
+
+// Pi's login prompts go to Settings as questions; a select answer comes back as its label.
+const ask = async (io: HostIO, prompt: Prompt, provider?: string): Promise<string> => {
+	const options = prompt.type === 'select' ? prompt.options : undefined;
+	const answer = io
+		.ask({
+			toolName: 'login',
+			input: prompt.message,
+			kind: 'input',
+			questions: [
+				{
+					id: 'answer',
+					question: prompt.message,
+					...(options ? { options: options.map((o) => o.label) } : {}),
+					...(prompt.type === 'secret' ? { secret: true, ...(provider ? { provider } : {}) } : {}),
+				},
+			],
+		})
+		.then((response) => {
+			const value = response.answers?.answer;
+			if (!response.approved || !value) throw new Error('Sign-in cancelled.');
+			return options?.find((option) => option.label === value)?.id ?? value;
+		});
+	const { signal } = prompt;
+	if (!signal) return answer;
+	return Promise.race([
+		answer,
+		new Promise<never>((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true })),
+	]);
+};
+
+// The same id on every sign-in from this installation, as OpenAI's login requires.
+const deviceId = (home: string): string => {
+	const file = path.join(home, 'agent', 'device-id');
+	try {
+		return readFileSync(file, 'utf8').trim();
+	} catch {
+		const id = randomUUID();
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, id);
+		return id;
+	}
+};
+
+// Signs in to one of Pi's providers with its subscription or an API key. Each sign-in stays in Pi's
+// auth.json under Kucedr's data, next to the others.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const runtime = await open(home);
+	const providers = runtime
+		.getProviders()
+		.filter((provider) => provider.auth.oauth || provider.auth.apiKey?.login)
+		.sort((left, right) => left.name.localeCompare(right.name));
+	const id = await ask(io, {
+		type: 'select',
+		message: 'Choose the provider Pi signs in to.',
+		options: providers.map((provider) => ({ id: provider.id, label: provider.name })),
+	});
+	const interaction: Interaction = {
+		signal: io.signal,
+		prompt: (prompt) => ask(io, prompt, id),
+		notify: (event) => {
+			if (event.type === 'auth_url')
+				io.auth({ type: 'auth-url', url: event.url, ...(event.instructions ? { instructions: event.instructions } : {}) });
+			else if (event.type === 'device_code')
+				io.auth({
+					type: 'device-code',
+					userCode: event.userCode,
+					verificationUri: event.verificationUri,
+					...(event.expiresInSeconds ? { expiresInSeconds: event.expiresInSeconds } : {}),
+				});
+			else if (event.type === 'info')
+				io.auth({ type: 'info', message: event.message, ...(event.links?.[0] ? { url: event.links[0].url } : {}) });
+			else if (event.type === 'progress') io.auth({ type: 'progress', message: event.message });
+		},
+	};
+	const { oauth, apiKey } = runtime.getProvider(id)?.auth ?? {};
+	const type =
+		oauth && apiKey?.login
+			? ((await ask(io, {
+					type: 'select',
+					message: `Sign in to ${providerName(runtime, id)} with`,
+					options: [
+						{ id: 'oauth', label: oauth.loginLabel ?? oauth.name },
+						{ id: 'api_key', label: apiKey.name },
+					],
+				})) as 'oauth' | 'api_key')
+			: oauth
+				? 'oauth'
+				: 'api_key';
+	await runtime.login(id, type, interaction, { agentName: 'Kucedr', getDeviceId: () => deviceId(home) });
+	await runtime.settleCredentialWrites();
+	return { configured: true, type, source: id };
+};
+
+const logout = async (home: string, account?: string): Promise<void> => {
+	const runtime = await open(home);
+	for (const id of account ? [account] : await signedIn(runtime)) await runtime.logout(id);
+};
+
+// Models of every provider Pi is signed in to, as "provider/model".
+const catalog: AgentModule['catalog'] = async (home) => {
+	const runtime = await open(home);
+	const ids = await signedIn(runtime);
+	return {
+		...(ids.length ? { account: 'oauth' as const } : {}),
+		accounts: ids.map((id) => ({ id, name: providerName(runtime, id) })),
+		models: ids.flatMap((id) =>
+			runtime.getModels(id).map((model) => ({
+				id: `${id}/${model.id}`,
+				name: `${providerName(runtime, id)} · ${model.name}`,
+				reasoning: model.reasoning,
+				contextWindow: model.contextWindow,
+			}))
+		),
+	};
+};
+
+// Pi runs in this process with a provider it is signed in to, keeps its settings and
+// sessions under Kucedr's data, and asks Kucedr before any tool that changes or runs something.
+const runPi: SdkAdapter = async (run, io) => {
+	const agentDir = path.join(run.home, 'agent');
+	const sessionDir = path.join(run.home, 'sessions');
+	const runtime = await open(run.home);
+	if (!(await signedIn(runtime)).length) throw new Error('Sign in to Pi in Settings > Coding.');
+	const [provider, ...rest] = (run.modelId ?? '').split('/');
+	// ponytail: without a "provider/model" id, Pi picks its default model of a signed-in provider.
+	const model = runtime.getModel(provider, rest.join('/'));
+
+	const gate: ExtensionFactory = (pi) => {
+		pi.on('tool_call', async (event) => {
+			if (READ_ONLY.includes(event.toolName)) return undefined;
+			if (run.readOnly) return { block: true, reason: 'This session is read only.' };
+			const input = event.input as Record<string, unknown>;
+			const approved = await io.approve(event.toolName, {
+				command: typeof input.command === 'string' ? input.command : input.path ?? event.toolName,
+			});
+			return approved ? undefined : { block: true, reason: 'The user declined this.' };
+		});
+	};
+	const settingsManager = SettingsManager.inMemory();
+	const resourceLoader = new DefaultResourceLoader({
+		cwd: run.cwd,
+		agentDir,
+		settingsManager,
+		extensionFactories: [gate],
+		noSkills: true,
+		noPromptTemplates: true,
+		noThemes: true,
+	});
+	await resourceLoader.reload();
+	const existing = run.sessionId && SessionManager.findById(run.cwd, run.sessionId, sessionDir);
+	const sessionManager = existing
+		? SessionManager.open(existing, sessionDir)
+		: SessionManager.create(run.cwd, sessionDir);
+	const { session } = await createAgentSession({
+		cwd: run.cwd,
+		agentDir,
+		modelRuntime: runtime,
+		...(model ? { model } : {}),
+		thinkingLevel: run.thinking,
+		...(run.readOnly ? { tools: READ_ONLY } : {}),
+		resourceLoader,
+		sessionManager,
+		settingsManager,
+	});
+	io.saveSession(sessionManager.getSessionId());
+	const paths = new Map<string, string>();
+	session.subscribe((event) => {
+		if (event.type === 'message_update') {
+			const delta = event.assistantMessageEvent;
+			if (delta.type === 'text_delta') io.emit({ type: 'text-delta', delta: delta.delta });
+			else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.delta });
+		} else if (event.type === 'tool_execution_start') {
+			const args = (event.args ?? {}) as Record<string, unknown>;
+			if (typeof args.path === 'string') paths.set(event.toolCallId, path.resolve(run.cwd, args.path));
+			if (event.toolName === 'bash')
+				io.emit({ type: 'command-start', commandId: event.toolCallId, command: String(args.command ?? '') });
+			else io.emit({ type: 'tool-start', toolCallId: event.toolCallId, toolName: event.toolName });
+		} else if (event.type === 'tool_execution_end') {
+			if (event.toolName === 'bash')
+				io.emit({
+					type: 'command-end',
+					commandId: event.toolCallId,
+					exitCode: event.isError ? 1 : 0,
+					cancelled: false,
+					truncated: false,
+				});
+			else {
+				const changed = (event.toolName === 'edit' || event.toolName === 'write') && !event.isError;
+				const file = paths.get(event.toolCallId);
+				io.emit({
+					type: 'tool-end',
+					toolCallId: event.toolCallId,
+					toolName: event.toolName,
+					isError: event.isError,
+					...(changed && file ? { paths: [file] } : {}),
+				});
+			}
+		}
+	});
+	io.onSteer((text) => void session.steer(text).catch(() => undefined));
+	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
+	try {
+		await session.prompt(run.input);
+		if (io.signal.aborted) throw new Error('Pi run cancelled.');
+		return session.getLastAssistantText() ?? '';
+	} finally {
+		session.dispose();
+		await runtime.settleCredentialWrites();
+	}
+};
+
+export default { run: runPi, login, logout, catalog } satisfies AgentModule;

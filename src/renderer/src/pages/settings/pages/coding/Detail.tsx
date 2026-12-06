@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, Package } from 'lucide-react';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import {
 	SettingsEmptyState,
@@ -18,7 +17,6 @@ import { CodingModel } from './Model';
 
 export default function CodingDetailPage(): React.JSX.Element {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
 	const { harnessId = '' } = useParams<{ harnessId: string }>();
 	const [harnesses, setHarnesses] = useState<CodingHarnessInfo[] | null>(null);
 	const [changes, setChanges] = useState(0);
@@ -77,17 +75,6 @@ export default function CodingDetailPage(): React.JSX.Element {
 								{...(harness.setup === 'model' ? {} : { empty: t('settings.coding.noAgentModels') })}
 							/>
 						}
-					/>
-				</SettingsPanel>
-			</SettingsSection>
-			<SettingsSection title={t('settings.coding.plugin')}>
-				<SettingsPanel>
-					<SettingsRow
-						title={harness.provider.name}
-						description={t('settings.coding.pluginDescription')}
-						icon={Package}
-						onClick={() => void navigate(`/settings/plugins/${encodeURIComponent(harness.id)}`)}
-						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
 				</SettingsPanel>
 			</SettingsSection>

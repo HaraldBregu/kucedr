@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { pathToFileURL } from 'node:url';
 import type { CoderInteractionResponse } from '../../../shared/coding_types';
 import type { AgentModule, FromHost, HostCall, HostIO, ToHost } from './protocol';
 
@@ -10,8 +9,11 @@ const controller = new AbortController();
 const approvals = new Map<string, (response: CoderInteractionResponse) => void>();
 const steering = new Set<(text: string) => void>();
 
-const load = async (entry: string): Promise<AgentModule> =>
-	((await import(pathToFileURL(entry).href)) as { default: AgentModule }).default;
+const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
+	cline: () => import('../agents/cline'),
+	pi: () => import('../agents/pi'),
+};
+const load = async (entry: string): Promise<AgentModule> => (await AGENTS[entry]()).default;
 const finish = (work: Promise<unknown>): void =>
 	void work.then(
 		(output) => send({ type: 'done', output }),

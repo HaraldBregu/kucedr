@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import tsconfigPaths from 'vite-tsconfig-paths';
 import pkg from './package.json';
 import { execFileSync } from 'child_process';
-import { existsSync, readdirSync } from 'fs';
+import { existsSync } from 'fs';
 
 const cloudEnv = { ...loadEnv('production', __dirname, 'SUPABASE_'), ...process.env };
 
@@ -26,10 +26,7 @@ export default defineConfig({
 					const scripts = ['chart', 'backup-s3', 'dither', 'draw', 'organui', 'vector-db'].map((script) =>
 						resolve(__dirname, 'resources/plugins/bootstrap/scripts', script)
 					);
-					const agents = readdirSync(resolve(__dirname, 'resources/plugins')).map((plugin) =>
-						resolve(__dirname, 'resources/plugins', plugin, 'agents', 'coding')
-					);
-					for (const cwd of [...scripts, ...agents]) {
+					for (const cwd of scripts) {
 						if (!existsSync(cwd)) continue;
 						execFileSync('npm', ['run', 'build'], {
 							cwd,

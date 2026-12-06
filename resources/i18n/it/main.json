@@ -1309,8 +1309,6 @@
 			"modelTitle": "Modello",
 			"modelHint": "Il modello che questo agente usa per le nuove sessioni.",
 			"noAgentModels": "Accedi per scegliere uno dei suoi modelli.",
-			"plugin": "Plugin",
-			"pluginDescription": "Versione, file e impostazioni del plugin che fornisce questo agente.",
 			"notFound": "Questo agente di programmazione non è installato.",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
