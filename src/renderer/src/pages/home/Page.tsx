@@ -935,7 +935,7 @@ function PageContent(): ReactElement {
 			className={cn(
 				'z-20 flex justify-center',
 				showEmptyConversation ? 'w-full shrink-0 px-2' : 'absolute inset-x-0 bottom-0 pb-2 pt-3',
-				sidePanel && 'right-68'
+				sidePanel && 'right-68 md:right-84'
 			)}
 		>
 			{showEmptyConversation ? null : (
@@ -1146,7 +1146,7 @@ function PageContent(): ReactElement {
 					<UpdatesOffer />
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
-						<div className={cn('absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
+						<div className={cn('absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71 md:right-87')}>
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -1200,7 +1200,7 @@ function PageContent(): ReactElement {
 								className="min-h-0 p-0 [scrollbar-gutter:auto]"
 								contextRef={chatScrollRef}
 							>
-								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-6" scrollClassName={sidePanel ? 'pr-70' : undefined}>
+								<ChatContainerContent className="mx-auto min-h-full w-full max-w-4xl gap-5 px-12 pt-6" scrollClassName={sidePanel ? 'pr-70 md:pr-86' : undefined}>
 									<Messages
 										sessionId={voiceMode === null ? chatSessionId : undefined}
 										messages={visibleMessages}
@@ -1217,7 +1217,7 @@ function PageContent(): ReactElement {
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
 								<ChatOutline key={chatSessionId} messages={visibleMessages} />
-								<div className={cn('pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4', sidePanel && 'right-68')}>
+								<div className={cn('pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4', sidePanel && 'right-68 md:right-84')}>
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton
 											type="button"
@@ -1232,7 +1232,7 @@ function PageContent(): ReactElement {
 					)}
 					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{sidePanel ? (
-						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-64 flex-col gap-2"><div className="flex shrink-0 flex-row-reverse gap-1">{panelButtons}</div>{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
+						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-64 flex-col md:w-80 gap-2"><div className="flex shrink-0 flex-row-reverse gap-1">{panelButtons}</div>{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
