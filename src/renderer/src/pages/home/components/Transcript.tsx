@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession, CodingSessionBlock } from '@shared/coding_types';
 import { Markdown } from '@/components/prompt-kit/markdown';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import { markdownComponents } from './markdown';
 
-// Every message, command and tool call of one coding session.
+// Every message, command and tool call of one coding session; messages and commands open from a one-line preview.
 // ponytail: reloads when the session's status or last event changes, not on each streamed word.
 export function Transcript({ session }: { readonly session: CodingActivitySession }): React.JSX.Element {
 	const { t } = useTranslation();
