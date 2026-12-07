@@ -23,25 +23,16 @@ function render() {
 	$('count').textContent = `${count} focus session${count === 1 ? '' : 's'} today`
 }
 
-function chime() {
-	if (!audio) return
-	const start = audio.currentTime
-	for (const [index, frequency] of [660, 880, 1320].entries()) {
-		const oscillator = audio.createOscillator()
-		const gain = audio.createGain()
-		const at = start + index * 0.18
-		oscillator.frequency.value = frequency
-		gain.gain.setValueAtTime(0.0001, at)
-		gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02)
-		gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.2)
-		oscillator.connect(gain).connect(audio.destination)
-		oscillator.start(at)
-		oscillator.stop(at + 1.3)
-	}
+function pulse() {
+	const dial = document.querySelector('.dial')
+	dial.classList.remove('pulse')
+	void dial.offsetWidth
+	dial.classList.add('pulse')
 }
 
 function complete() {
-	chime()
+	window.sfx(phase === 'focus' ? 'win' : 'ok')
+	pulse()
 	if (phase === 'focus') {
 		done = { date: today(), count: (done.date === today() ? done.count : 0) + 1 }
 		window.store.set('done', done)
