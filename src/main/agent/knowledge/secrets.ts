@@ -1,7 +1,7 @@
 const PRIVATE_KEY =
 	/-----(?:BEGIN|END) [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-\d+:|Private-Lines: \d+/;
 export const ASSIGNED_SECRET =
-	/(?:["']?(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|refresh[_-]?token|authorization)["']?)\s*[:=]\s*["']?(?:(?:Bearer|Basic)\s+)?([^\s"',}]{8,})/i;
+	/(?:["']?(?:api[_-]?key|access[_-]?token|client[_-]?secret|password|refresh[_-]?token|authorization)["']?)\s*[:=]\s*["']?(?:(?:Bearer|Basic)\s+)?((?:(?!\\[nrt])[^\s"',}]){8,})/i;
 export const TOKEN =
 	/\b(?:sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/;
 export const KEY =

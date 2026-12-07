@@ -25,7 +25,14 @@ export function session(settings: MaskSettings = getMask()): {
 				values.set(placeholder, value);
 				added = true;
 			}
-			if (added) longest = [...placeholders].sort(([a], [b]) => b.length - a.length);
+			if (added)
+				longest = [...placeholders]
+					.flatMap(([value, placeholder]) =>
+						[...new Set([value, encodeURIComponent(value), encodeURIComponent(value).replaceAll('%20', '+')])].map(
+							(form): [string, string] => [form, placeholder]
+						)
+					)
+					.sort(([a], [b]) => b.length - a.length);
 			return longest.reduce((result, [value, placeholder]) => result.split(value).join(placeholder), text);
 		},
 	};
