@@ -121,7 +121,11 @@ try {
 		checks.restatedNotSent = !second.includes(PASSWORD);
 		checks.restatedRestored = answer.includes(restated);
 	} finally {
-		await app.close();
+		const child = app.process();
+		const exited = new Promise((resolve) =>
+			child.exitCode !== null || child.signalCode !== null ? resolve() : child.once('exit', resolve)
+		);
+		await Promise.race([app.close(), exited]);
 	}
 } finally {
 	server.close();
