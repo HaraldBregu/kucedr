@@ -1,0 +1,23 @@
+{
+	"title": "Focus",
+	"description": "A pomodoro timer with focus and break phases and a daily session count.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "productivity",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 300,
+		"height": 420,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
