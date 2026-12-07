@@ -1,0 +1,23 @@
+{
+	"title": "Calc",
+	"description": "A pocket calculator with keyboard input and a tape of recent results.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "utility",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 300,
+		"height": 500,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
