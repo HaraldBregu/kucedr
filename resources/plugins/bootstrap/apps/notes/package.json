@@ -1,0 +1,19 @@
+{
+	"name": "@kucedr-plugins/bootstrap-notes",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Bootstrap Notes app: Markdown notes in the workspace with a Tiptap editor.",
+	"scripts": {
+		"build": "node build.mjs"
+	},
+	"devDependencies": {
+		"@tiptap/core": "^3.32.3",
+		"@tiptap/extension-task-item": "^3.32.3",
+		"@tiptap/extension-task-list": "^3.32.3",
+		"@tiptap/extensions": "^3.32.3",
+		"@tiptap/markdown": "^3.32.3",
+		"@tiptap/starter-kit": "^3.32.3",
+		"esbuild": "^0.28.2"
+	}
+}
