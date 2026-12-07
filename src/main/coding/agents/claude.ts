@@ -71,6 +71,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			for (const block of message.message.content) {
 				if (block.type !== 'tool_use') continue;
 				const input = (block.input ?? {}) as Record<string, unknown>;
+				tools.set(block.id, block.name);
 				if (typeof input.file_path === 'string') paths.set(block.id, path.resolve(run.cwd, input.file_path));
 				if (block.name === 'Bash')
 					io.emit({ type: 'command-start', commandId: block.id, command: String(input.command ?? '') });
