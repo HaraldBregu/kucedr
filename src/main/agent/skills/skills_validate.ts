@@ -75,7 +75,7 @@ export function validateSkill(folder: string): SkillValidationResult {
 				],
 			};
 		}
-		data = matter(source).data as Record<string, unknown>;
+		data = frontMatter(source);
 	} catch {
 		return {
 			valid: false,
