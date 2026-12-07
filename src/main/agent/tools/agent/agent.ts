@@ -89,16 +89,16 @@ export function agentTool(sessions: CodingSessions): Tool {
 							task: input.task,
 							review: input.review,
 							effort: input.effort,
-							workspaceId: currentWorkspace().id,
+							workspaceId,
 						})
 					);
 				case 'status':
-					return sessions.status(chatId, session(), input.wait === true, signal);
+					return sessions.status(chatId, workspaceId, session(), input.wait === true, signal);
 				case 'send':
 					if (!input.text) throw new Error('agent send: text is required.');
-					return wait(await sessions.send(chatId, session(), input.text));
+					return wait(await sessions.send(chatId, workspaceId, session(), input.text));
 				case 'stop':
-					return sessions.stop(chatId, session());
+					return sessions.stop(workspaceId, session());
 			}
 		},
 	});
