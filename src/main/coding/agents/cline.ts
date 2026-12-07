@@ -127,6 +127,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		providerId,
 		modelId,
 		apiKey: token.apiKey,
+		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
 		...(headers ? { headers } : {}),
 		tools,
 		toolPolicies: Object.fromEntries(
