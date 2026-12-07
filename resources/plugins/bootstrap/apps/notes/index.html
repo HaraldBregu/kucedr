@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="note">
+    <header>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Notes"></div>
+      <button id="add" class="round" aria-label="New note">+</button>
+      <button id="close" class="round" aria-label="Close">×</button>
+    </header>
+    <textarea id="text" aria-label="Note text" placeholder="Write something…" spellcheck="false"></textarea>
+    <footer>
+      <span id="status"></span>
+      <button id="remove" aria-label="Delete note">Delete</button>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
