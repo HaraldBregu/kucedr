@@ -1,8 +1,9 @@
 const $ = (id) => document.getElementById(id)
-const DIR = 'notes'
 const workspace = window.agent
+const FOLDER_ICON = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
 
-let notes = null
+let folder = null
+let notes = []
 let current = null
 let loaded = ''
 let dirty = false
@@ -13,7 +14,8 @@ const label = (path) => path.split('/').pop().replace(/\.md$/, '')
 const status = (message) => { $('status').textContent = message }
 const guard = (action) => () => action().catch((error) => status(error.message))
 
-const editor = window.createNoteEditor($('editor'), () => {
+const bubble = $('bubble')
+const editor = window.createNoteEditor($('editor'), bubble, () => {
 	dirty = true
 	status('Edited')
 	clearTimeout(timer)
@@ -28,18 +30,49 @@ function when(iso) {
 		: date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
+const directories = (entries) => entries.filter((entry) => entry.type === 'directory' && !entry.name.startsWith('.')).flatMap((entry) => [entry, ...directories(entry.children ?? [])])
+
 async function list() {
-	const tree = await workspace.listWorkspaceFiles()
-	const dir = tree.find((entry) => entry.type === 'directory' && entry.path === DIR)
-	notes = dir
-		? dir.children.filter((entry) => entry.type === 'file' && entry.name.endsWith('.md')).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
-		: null
+	const dir = directories(await workspace.listWorkspaceFiles()).find((entry) => entry.path === folder)
+	if (!dir) return setup()
+	notes = dir.children.filter((entry) => entry.type === 'file' && entry.name.endsWith('.md')).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
 	render()
+}
+
+async function setup() {
+	await save()
+	const all = directories(await workspace.listWorkspaceFiles())
+	$('folders').replaceChildren(...all.map((entry) => {
+		const item = document.createElement('li')
+		item.role = 'option'
+		item.tabIndex = 0
+		item.style.paddingLeft = `${10 + 16 * (entry.path.split('/').length - 1)}px`
+		item.innerHTML = FOLDER_ICON
+		item.append(entry.name)
+		item.onclick = guard(() => choose(entry.path))
+		item.onkeydown = (event) => {
+			if (event.key === 'Enter') guard(() => choose(entry.path))()
+		}
+		return item
+	}))
+	if (!all.length) $('folders').innerHTML = '<li class="none">No folders yet. Create one below.</li>'
+	$('cancel').hidden = !folder || !all.some((entry) => entry.path === folder)
+	$('setup').hidden = false
+}
+
+async function choose(path) {
+	folder = path
+	store.set('folder', path)
+	$('setup').hidden = true
+	$('folder-label').textContent = path
+	current = null
+	await list()
+	await open(notes[0]?.path ?? null)
 }
 
 function render() {
 	if (renaming) return
-	$('list').replaceChildren(...(notes ?? []).map((note) => {
+	$('list').replaceChildren(...notes.map((note) => {
 		const item = document.createElement('li')
 		item.role = 'option'
 		item.tabIndex = 0
@@ -83,10 +116,10 @@ async function open(path) {
 }
 
 async function add() {
-	if (!notes) await workspace.createWorkspaceDirectory('', DIR)
+	if (!folder) return
 	let name = 'Untitled'
-	for (let n = 2; notes?.some((note) => note.path === `${DIR}/${name}.md`); n += 1) name = `Untitled ${n}`
-	const path = await workspace.createWorkspaceFile(DIR, `${name}.md`)
+	for (let n = 2; notes.some((note) => note.path === `${folder}/${name}.md`); n += 1) name = `Untitled ${n}`
+	const path = await workspace.createWorkspaceFile(folder, `${name}.md`)
 	await list()
 	await open(path)
 }
@@ -98,7 +131,7 @@ async function remove() {
 	dirty = false
 	await workspace.deleteWorkspaceFile(path)
 	await list()
-	await open(notes?.[0]?.path ?? null)
+	await open(notes[0]?.path ?? null)
 }
 
 function rename(item, path) {
@@ -130,8 +163,10 @@ function rename(item, path) {
 }
 
 async function refresh() {
+	if (!$('setup').hidden) return setup()
 	await list()
-	if (current && !notes?.some((note) => note.path === current)) return open(notes?.[0]?.path ?? null)
+	if (!$('setup').hidden) return
+	if (current && !notes.some((note) => note.path === current)) return open(notes[0]?.path ?? null)
 	if (!current || dirty || editor.isFocused) return
 	const content = await workspace.readWorkspaceFile(current)
 	if (content === loaded) return
@@ -146,14 +181,14 @@ function sidebar(open) {
 }
 
 function syncTools() {
-	for (const button of $('tools').querySelectorAll('[data-cmd]')) {
+	for (const button of bubble.querySelectorAll('[data-cmd]')) {
 		const level = Number(button.dataset.level)
 		button.classList.toggle('on', editor.isActive(button.dataset.active, level ? { level } : undefined))
 	}
 }
 
-$('tools').addEventListener('mousedown', (event) => event.preventDefault())
-$('tools').addEventListener('click', (event) => {
+bubble.addEventListener('mousedown', (event) => event.preventDefault())
+bubble.addEventListener('click', (event) => {
 	const button = event.target.closest('[data-cmd]')
 	if (!button) return
 	const level = Number(button.dataset.level)
@@ -164,8 +199,15 @@ $('toggle').onclick = () => sidebar(!$('layout').classList.contains('open'))
 $('add').onclick = guard(add)
 $('create').onclick = guard(add)
 $('remove').onclick = guard(remove)
+$('folder').onclick = guard(setup)
+$('cancel').onclick = () => { $('setup').hidden = true }
+$('new-folder').onsubmit = (event) => {
+	event.preventDefault()
+	const name = $('folder-name').value.trim()
+	if (name) guard(async () => choose(await workspace.createWorkspaceDirectory('', name)))()
+}
 addEventListener('keydown', (event) => {
-	if ((event.metaKey || event.ctrlKey) && event.key === 'n') {
+	if ((event.metaKey || event.ctrlKey) && event.key === 'n' && $('setup').hidden) {
 		event.preventDefault()
 		guard(add)()
 	}
@@ -176,8 +218,11 @@ addEventListener('beforeunload', () => {
 workspace.onWorkspaceChanged(guard(refresh))
 
 guard(async () => {
-	const [shown, last] = await Promise.all([store.get('sidebar'), store.get('note')])
+	const [shown, saved, last] = await Promise.all([store.get('sidebar'), store.get('folder'), store.get('note')])
 	if (shown === false) sidebar(false)
+	if (!saved) return setup()
+	folder = saved
+	$('folder-label').textContent = saved
 	await list()
-	await open(notes?.some((note) => note.path === last) ? last : notes?.[0]?.path ?? null)
+	if ($('setup').hidden) await open(notes.some((note) => note.path === last) ? last : notes[0]?.path ?? null)
 })()
