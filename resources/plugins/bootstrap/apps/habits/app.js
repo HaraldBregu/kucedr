@@ -55,6 +55,7 @@ $('add').addEventListener('submit', (event) => {
 	if (!name) return
 	habits.push({ id: Date.now().toString(36), name, days: [] })
 	$('name').value = ''
+	window.sfx('ok')
 	save()
 })
 
