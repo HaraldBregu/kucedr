@@ -49,7 +49,6 @@ function tick() {
 }
 
 function start() {
-	audio ??= new AudioContext()
 	end = Date.now() + left * 1000
 	timer = setInterval(tick, 250)
 }
