@@ -1166,7 +1166,7 @@ function PageContent(): ReactElement {
 									<TooltipContent side="bottom">Show browser</TooltipContent>
 								</Tooltip>
 							) : null}
-							<div className={cn('flex flex-col items-center gap-1', sidePanel && 'flex-col-reverse')}>
+							<div className="flex flex-col items-center gap-1">
 								{panelButtons}
 							</div>
 						</div>
