@@ -310,6 +310,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
 				requestActiveRef.current = false;
 				if (requestIdRef.current === requestId) restoreFollowUps();
+				console.warn('DEBUG send failed', JSON.stringify({ sessionId, resolvedSessionId, current: currentSessionIdRef.current, requestId, latest: requestIdRef.current, message: String(error) }));
 				if (isCurrentSession()) {
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
