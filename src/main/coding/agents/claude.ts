@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { query } from '@anthropic-ai/claude-agent-sdk';
+import type { CodingModel } from '../../../shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 
@@ -18,7 +19,7 @@ const executable = (): string =>
 
 // Every Claude model the API key can use.
 const catalog: AgentModule['catalog'] = async (_home, apiKey) => {
-	const models = [];
+	const models: CodingModel[] = [];
 	for await (const model of new Anthropic({ apiKey }).models.list())
 		models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
 	return { account: 'api_key', models };
@@ -60,7 +61,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			},
 		},
 	})) {
-		if (!saved && 'session_id' in message) {
+		if (!saved && 'session_id' in message && message.session_id) {
 			saved = true;
 			io.saveSession(message.session_id);
 		}
@@ -99,7 +100,8 @@ const runClaude: SdkAdapter = async (run, io) => {
 			}
 		} else if (message.type === 'result') {
 			if (io.signal.aborted) throw new Error('Claude run cancelled.');
-			if (message.subtype === 'success') return message.result;
+			if (message.subtype === 'success' && !message.is_error) return message.result;
+			if (message.subtype === 'success') throw new Error(message.result);
 			throw new Error(message.errors?.join('\n') || `Claude stopped: ${message.subtype}.`);
 		}
 	}

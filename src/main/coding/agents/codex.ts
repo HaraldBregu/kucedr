@@ -85,7 +85,6 @@ const runCodex: SdkAdapter = async (run, io) => {
 					isError: item.type === 'mcp_tool_call' && item.status === 'failed',
 				});
 		} else if (event.type === 'turn.failed') throw new Error(event.error.message);
-		else if (event.type === 'error') throw new Error(event.message);
 	}
 	if (io.signal.aborted) throw new Error('Codex run cancelled.');
 	return output;
