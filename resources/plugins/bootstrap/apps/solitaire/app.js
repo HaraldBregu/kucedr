@@ -16,6 +16,7 @@ let moves = 0;
 let wins = 0;
 let draw = 1;
 let drag = null;
+let glow = -1;
 
 const red = (card) => card.s === 1 || card.s === 2;
 const last = (p) => piles[p][piles[p].length - 1];
@@ -50,6 +51,7 @@ function save() {
 function undo() {
 	if (!past.length) return;
 	[piles, moves] = JSON.parse(past.pop());
+	window.sfx('tap');
 	msg.hidden = true;
 	render();
 }
@@ -60,6 +62,7 @@ function flip() {
 	if (piles[0].length) piles[1].push(...piles[0].splice(-draw).reverse().map((card) => ({ ...card, up: true })));
 	else piles[0] = piles[1].splice(0).reverse().map((card) => ({ ...card, up: false }));
 	moves++;
+	window.sfx('move');
 	render();
 }
 
@@ -70,12 +73,14 @@ function move(from, i, to) {
 	piles[to].push(...piles[from].splice(i));
 	if (from >= 6 && piles[from].length) last(from).up = true;
 	moves++;
+	if (to <= 5) glow = to;
 	if (piles.slice(2, 6).every((pile) => pile.length === 13)) {
 		wins++;
 		window.store.set('wins', wins);
+		window.sfx('win');
 		msg.textContent = `You won in ${moves} moves`;
 		msg.hidden = false;
-	}
+	} else window.sfx(to <= 5 ? 'ok' : 'place');
 	render();
 	return true;
 }
@@ -85,7 +90,7 @@ function auto(p, i) {
 	[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 		.filter((to) => !(p >= 2 && p <= 5 && to <= 5) && !(p >= 6 && i === 0 && empty(to)))
 		.sort((a, b) => empty(a) - empty(b))
-		.some((to) => move(p, i, to));
+		.some((to) => move(p, i, to)) || window.sfx('error');
 }
 
 function toggle() {
@@ -120,9 +125,10 @@ function render() {
 		pile.forEach((card, i) => {
 			const el = document.createElement('div');
 			if (card.up) el.innerHTML = `<span>${RANKS[card.r]}${SUITS[card.s]}</span><b>${SUITS[card.s]}</b>`;
-			place(el, card.up ? `card up${red(card) ? ' red' : ''}` : 'card', p, i);
+			place(el, card.up ? `card up${red(card) ? ' red' : ''}${p === glow && i === pile.length - 1 ? ' glow' : ''}` : 'card', p, i);
 		});
 	});
+	glow = -1;
 	stats.textContent = `${moves} moves · ${wins} wins`;
 	drawButton.textContent = `Draw ${draw}`;
 }
@@ -153,13 +159,19 @@ board.addEventListener('pointermove', (e) => {
 
 board.addEventListener('pointerup', () => {
 	if (!drag) return;
-	const { p, i, dx, dy, moved } = drag;
+	const { p, i, dx, dy, moved, els } = drag;
 	drag = null;
 	if (!moved) return auto(p, i);
 	const [x, y] = pos(p, i);
 	const col = Math.floor((x + dx + CW / 2) / GAP);
 	const to = y + dy + CH / 2 < TOP ? (col >= 3 ? col - 1 : -1) : 6 + col;
-	if (col < 0 || col > 6 || to < 0 || !move(p, i, to)) render();
+	if (col >= 0 && col <= 6 && to >= 0 && move(p, i, to)) return;
+	if (to !== p) window.sfx('error');
+	els.forEach((el) => {
+		el.classList.add('back');
+		el.style.transform = '';
+	});
+	setTimeout(render, 180);
 });
 
 board.addEventListener('pointercancel', () => {
