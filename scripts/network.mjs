@@ -93,6 +93,7 @@ try {
 		await new Promise((resolve) => setTimeout(resolve, idleMinutes * 60_000));
 
 		setupAt = Date.now();
+		await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((window) => window.show()));
 		await start.click();
 		await page.getByRole('button', { name: 'Skip', exact: true }).click();
 		await page.getByRole('heading', { name: 'Restore from backup' }).waitFor();
