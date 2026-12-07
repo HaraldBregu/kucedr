@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
 import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
