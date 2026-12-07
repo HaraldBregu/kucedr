@@ -1,6 +1,6 @@
 {
 	"title": "Notes",
-	"description": "Sticky notes saved as Markdown files in your workspace notes folder.",
+	"description": "Markdown notes saved in your workspace notes folder, with a sidebar and a rich text editor.",
 	"mode": "window",
 	"metadata": {
 		"version": "1.0.0",
@@ -10,14 +10,16 @@
 		"author": "Harald Bregu"
 	},
 	"window": {
-		"width": 380,
-		"height": 440,
-		"resizable": false,
-		"maximizable": false,
-		"frame": false,
-		"transparent": true,
+		"width": 820,
+		"height": 560,
+		"minWidth": 520,
+		"minHeight": 360,
+		"resizable": true,
+		"maximizable": true,
+		"frame": true,
+		"transparent": false,
 		"alwaysOnTop": false,
 		"type": "normal",
-		"titleBarStyle": "default"
+		"titleBarStyle": "hidden"
 	}
 }
