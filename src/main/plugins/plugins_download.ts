@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Blob } from 'node:buffer';
 import type { PluginInfo } from '../../shared/plugin_types';
 import { installPluginArchive } from './plugins_install_archive';
+import type { ExpectedPlugin } from './plugins_install';
 
 const MAX_DOWNLOAD_BYTES = 200 * 1024 * 1024;
 
