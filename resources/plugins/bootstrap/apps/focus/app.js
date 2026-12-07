@@ -7,7 +7,6 @@ let phase = 'focus'
 let left = lengths.focus * 60
 let end = 0
 let timer = null
-let audio = null
 
 function render() {
 	const total = lengths[phase] * 60
