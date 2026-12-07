@@ -12,7 +12,7 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 	const { t } = useTranslation();
 	return (
 		<Card id="chat-information" aria-label={t('chat.coding.title')} className="no-scrollbar max-h-full min-h-0 gap-0 overflow-y-auto border border-border py-0 shadow-sm ring-0">
-			{sessions.map((session, index) => {
+			{sessions.map((session) => {
 				const running = session.status === 'running' || session.status === 'waiting';
 				const resumable = session.status === 'cancelled' || session.status === 'failed';
 				const control = t(running ? 'chat.coding.pause' : 'chat.coding.resume');
