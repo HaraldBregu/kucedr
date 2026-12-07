@@ -313,7 +313,7 @@ export class CodingSessions {
 			this.onChange?.();
 			// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
 			setTimeout(() => {
-				if (!current || current.runId !== runId || current.reported || current.stopped) return;
+				if (!current?.chatId || current.runId !== runId || current.reported || current.stopped) return;
 				if (this.live.get(current.id) !== current || this.active(current)) return;
 				current.reported = true;
 				this.onSettled?.(
