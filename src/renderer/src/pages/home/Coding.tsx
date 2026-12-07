@@ -17,7 +17,7 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 				const resumable = session.status === 'cancelled' || session.status === 'failed';
 				const control = t(running ? 'chat.coding.pause' : 'chat.coding.resume');
 				return (
-				<Collapsible key={session.id} defaultOpen={index === 0} className="flex shrink-0 flex-col">
+				<Collapsible key={session.id} className="flex shrink-0 flex-col">
 					<div className="flex items-start">
 						<CollapsibleTrigger render={<Button variant="ghost" className="group h-auto min-w-0 flex-1 items-start justify-between gap-2 rounded-none py-3 pr-2 pl-4 text-left text-sm font-normal hover:bg-transparent aria-expanded:bg-transparent" />}>
 							<span className="flex min-w-0 flex-col gap-0.5">
