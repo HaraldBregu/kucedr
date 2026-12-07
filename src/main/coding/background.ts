@@ -1,19 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import type {
 	CodingActivity,
 	CodingActivityApproval,
 	CodingActivityStatus,
 	CodingResponseEvent,
 } from '../../shared/coding_types';
+import { writeFileAtomic } from '../browser/write';
+import { readSealed } from '../vault/read';
+import { seal } from '../vault/seal';
 import type { Coder } from './coding';
+import { codingSessionsLocation } from './location';
 
 const OWNER = -1;
 const MAX_TEXT = 12_000;
 const MAX_EVENTS = 50;
-const MAX_FINISHED = 20;
 export const MAX_WAIT_MS = 510_000;
 
 export interface CodingSessionSummary {
