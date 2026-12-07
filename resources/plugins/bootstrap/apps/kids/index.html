@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kids</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <div class="langs" role="radiogroup" aria-label="Language">
+        <button role="radio" data-lang="it" aria-label="Italiano">🇮🇹</button>
+        <button role="radio" data-lang="en" aria-label="English">🇬🇧</button>
+      </div>
+      <span class="space"></span>
+      <button id="mute" class="round" aria-label="Mute"></button>
+      <button id="close" class="round" aria-label="Close">×</button>
+    </header>
+    <nav id="games" class="games"></nav>
+  </main>
+  <script src="store.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
