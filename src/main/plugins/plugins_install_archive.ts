@@ -3,9 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import { Parser, x as extract } from 'tar';
+import { entries, extract } from 'tar';
 import type { PluginInfo } from '../../shared/plugin_types';
 import { MAX_ARCHIVE_BYTES, MAX_ARCHIVE_ENTRIES } from './limits';
 import { installPlugin, type ExpectedPlugin } from './plugins_install';
@@ -17,9 +15,10 @@ export async function installPluginArchive(
 ): Promise<PluginInfo> {
 	// Count before writing anything. The reader stops at the archive's end, so data after it is
 	// never read.
+	const data = new Uint8Array(await archive.arrayBuffer());
 	let bytes = 0;
 	let count = 0;
-	for await (const entry of entries(archive, { strict: true })) {
+	for await (const entry of entries(data, { strict: true })) {
 		count += 1;
 		bytes += entry.size;
 		if (count > MAX_ARCHIVE_ENTRIES)
@@ -31,7 +30,7 @@ export async function installPluginArchive(
 	const temporary = await mkdtemp(path.join(os.tmpdir(), 'kucedr-plugin-'));
 	try {
 		await extract({
-			input: archive,
+			input: data,
 			cwd: temporary,
 			strict: true,
 			filter: (_entryPath, entry) => entry.type === 'File' || entry.type === 'Directory',
@@ -39,10 +38,10 @@ export async function installPluginArchive(
 		if (existsSync(path.join(temporary, subpath, 'manifest.json')))
 			return await installPlugin(path.join(temporary, subpath), expected);
 		// npm tarballs wrap the files in package/; other archives may wrap them in one folder
-		const entries = readdirSync(temporary, { withFileTypes: true }).filter(
+		const folders = readdirSync(temporary, { withFileTypes: true }).filter(
 			(entry) => !entry.name.startsWith('.')
 		);
-		const wrapper = entries.length === 1 && entries[0].isDirectory() ? entries[0].name : undefined;
+		const wrapper = folders.length === 1 && folders[0].isDirectory() ? folders[0].name : undefined;
 		if (!wrapper || !existsSync(path.join(temporary, wrapper, subpath, 'manifest.json'))) {
 			throw new Error('The archive has no manifest.json at its root.');
 		}
