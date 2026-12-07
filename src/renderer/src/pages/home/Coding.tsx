@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Transcript } from './components/Transcript';
 
-// The coding-agent sessions linked to this chat, newest first, each with its full transcript.
+// The coding-agent sessions linked to this chat, newest first; each opens to its full transcript.
 export function ChatCoding({ sessions }: { readonly sessions: readonly CodingActivitySession[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	return (
