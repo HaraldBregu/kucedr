@@ -107,7 +107,7 @@ $('close').addEventListener('click', () => window.win?.close())
 
 renderWatch()
 renderWorld()
-setInterval(renderWorld, 1000)
+setInterval(tickWorld, 1000)
 window.store.get('zones').then((saved) => {
 	if (saved) zones = saved
 	renderWorld()
