@@ -79,6 +79,16 @@ export default function CodingDetailPage(): React.JSX.Element {
 					/>
 				</SettingsPanel>
 			</SettingsSection>
+			<SettingsSection title={t('settings.coding.permissions')}>
+				<SettingsPanel>
+					<SettingsRow
+						title={t('settings.coding.ask')}
+						description={t('settings.coding.askDescription')}
+						actionClassName="w-auto justify-end"
+						actions={<CodingApproval harness={harness.id} />}
+					/>
+				</SettingsPanel>
+			</SettingsSection>
 		</SettingsPageShell>
 	);
 }
