@@ -47,7 +47,19 @@ export function Destinations(): React.JSX.Element {
 			window.memory.getConfig(),
 			window.tasks.getRuntime(),
 			window.auth.getState(),
-			window.coding.listHarnesses(),
+			window.coding.listHarnesses().then((list) =>
+				Promise.all(
+					list.map(async (harness) => ({
+						name: harness.name,
+						accounts: await window.coding
+							.listModels(harness.id)
+							.then((catalog) =>
+								catalog.providers.filter((provider) => provider.configured).flatMap((provider) => provider.accounts ?? [])
+							)
+							.catch(() => []),
+					}))
+				)
+			),
 			window.drive.status(),
 			window.agent.getCompactModel(),
 			window.browserPane.library(),
