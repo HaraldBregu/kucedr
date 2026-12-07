@@ -16,8 +16,8 @@ export function BrowserScreen({
 	const box = useRef<HTMLDivElement>(null);
 	const blocked = danger !== undefined;
 
-	// ponytail: the page is a native view above the app, so each frame checks where the
-	// box is and whether an app overlay covers it; switch to observers if this ever shows in a profile
+	// ponytail: the page is a native view above the app, so any layout or DOM change re-checks where
+	// the box is and whether an app overlay covers it; an overlay shown by CSS alone (:hover) is missed
 	useEffect(() => {
 		const element = box.current;
 		if (!element || error || suppressed || blocked) {
@@ -27,8 +27,18 @@ export function BrowserScreen({
 		}
 		let frame = 0;
 		let last = '';
+		const queue = (): void => {
+			frame ||= requestAnimationFrame(sync);
+		};
+		const resized = new ResizeObserver(queue);
+		const mutated = new MutationObserver(queue);
+		resized.observe(element);
+		mutated.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+		window.addEventListener('resize', queue);
+		for (const type of ['scroll', 'transitionend', 'animationend'])
+			document.addEventListener(type, queue, { capture: true, passive: true });
 		const sync = (): void => {
-			frame = requestAnimationFrame(sync);
+			frame = 0;
 			const rect = element.getBoundingClientRect();
 			const covered = SAMPLES.some((across) =>
 				SAMPLES.some((down) => {
