@@ -17,7 +17,9 @@ export function ModeBackground({
 	const [reduced, setReduced] = useState(
 		() => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 	);
-	const [visible, setVisible] = useState(() => document.visibilityState === 'visible');
+	const [visible, setVisible] = useState(
+		() => document.visibilityState === 'visible' && document.hasFocus()
+	);
 	const active = modeIds.flatMap((id) => modes.find((mode) => mode.id === id && mode.background) ?? []);
 
 	useEffect(() => {
