@@ -21,7 +21,6 @@ function render() {
 	$('break-length').textContent = lengths.break
 	const count = done.date === today() ? done.count : 0
 	$('count').textContent = `${count} focus session${count === 1 ? '' : 's'} today`
-	document.title = timer ? `${$('time').textContent} · ${$('phase').textContent}` : 'Focus'
 }
 
 function chime() {
