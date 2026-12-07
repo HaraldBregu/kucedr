@@ -90,6 +90,8 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
+import { ChatCoding } from './Coding';
+import { useActivity } from '@/hooks/activity';
 import { ImageViewer } from '@/components/image-viewer';
 import { libraryFileUrl } from '../settings/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
