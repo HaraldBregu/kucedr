@@ -287,8 +287,8 @@ export function getAgentProfileTool(
 		);
 	const configured = profile.mcpTools[tool.serverId]?.[tool.toolName];
 	if (configured) return configured;
-	const permission = getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission;
-	return { permission: profileId === 'tasks' && permission === 'ask' ? 'allow' : permission };
+	// A task runs with no one to answer, so "ask" stays ask and resolves to a refusal there.
+	return { permission: getMcpToolPermission(tool.serverId, tool.toolName) ?? DEFAULT_TOOL.permission };
 }
 
 export function agentProfileStorePath(profileId: AgentToolProfileId): string {
