@@ -1,0 +1,23 @@
+{
+	"title": "Tiles",
+	"description": "Clear a layered stack by matching pairs of free tiles.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 560,
+		"height": 500,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
