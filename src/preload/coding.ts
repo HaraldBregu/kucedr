@@ -213,6 +213,7 @@ export const coding: CodingApi = {
 	respondActivity: (requestId, approved) =>
 		typedInvokeUnwrap(CodingChannels.activityRespond, requestId, approved === true),
 	stopActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityStop, sessionId),
+	resumeActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityResume, sessionId),
 	activityLog: (sessionId) => typedInvokeUnwrap(CodingChannels.activityLog, sessionId),
 };
 
