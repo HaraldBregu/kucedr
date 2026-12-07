@@ -10,7 +10,11 @@ import type { PluginInfo } from '../../shared/plugin_types';
 import { MAX_ARCHIVE_BYTES, MAX_ARCHIVE_ENTRIES } from './limits';
 import { installPlugin } from './plugins_install';
 
-export async function installPluginArchive(archive: Blob, subpath = ''): Promise<PluginInfo> {
+export async function installPluginArchive(
+	archive: Blob,
+	subpath = '',
+	expected?: ExpectedPlugin
+): Promise<PluginInfo> {
 	let bytes = 0;
 	let entries = 0;
 	const parser = new Parser({
