@@ -71,6 +71,14 @@ export function Destinations(): React.JSX.Element {
 						retention: retention(chat.id),
 					});
 				}
+				if (compact.providerId && compact.providerId !== chat?.id) {
+					next.push({
+						title: t('settings.privacy.destinations.compaction'),
+						name: modelProviders.find((provider) => provider.id === compact.providerId)?.name ?? compact.providerId,
+						description: t('settings.privacy.destinations.compactionDescription'),
+						retention: retention(compact.providerId),
+					});
+				}
 				if (search.engineId) {
 					next.push({
 						title: t('settings.privacy.destinations.search'),
