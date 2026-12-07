@@ -43,6 +43,8 @@ export interface CodingHarnessInfo {
 	readonly setup?: 'model' | 'key';
 	/** Where to create the API key a `key` agent signs in with. */
 	readonly apiKeyUrl?: string;
+	/** The providers in Settings > Providers whose saved key fits this agent. */
+	readonly providers?: readonly string[];
 	/** The plugin's icons as data URLs. */
 	readonly icon?: string;
 	readonly iconDark?: string;
