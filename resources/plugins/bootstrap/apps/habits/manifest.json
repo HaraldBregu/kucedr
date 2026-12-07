@@ -1,0 +1,23 @@
+{
+	"title": "Habits",
+	"description": "Track daily habits on a seven-day grid and keep your streaks going.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "productivity",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 400,
+		"height": 460,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
