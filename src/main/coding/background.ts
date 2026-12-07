@@ -167,18 +167,19 @@ export class CodingSessions {
 		return this.summary(entry, false);
 	}
 
-	list(chatId: string): CodingSessionSummary[] {
+	// Without each session's last output, which status returns: a workspace can hold many sessions.
+	list(workspaceId: string) {
 		return [...this.live.values()]
-			.filter((entry) => entry.chatId === chatId)
-			.map((entry) => this.summary(entry, false));
+			.filter((entry) => entry.workspaceId === workspaceId)
+			.map((entry) => {
+				const { text: _text, ...summary } = this.summary(entry, false);
+				return summary;
+			});
 	}
 
-	stopChat(chatId: string): void {
-		for (const entry of this.live.values()) {
-			if (entry.chatId !== chatId) continue;
-			if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
-			this.live.delete(entry.id);
-		}
+	// A deleted chat's sessions keep running and stay in the workspace; their report has no chat to go to.
+	detachChat(chatId: string): void {
+		for (const entry of this.live.values()) if (entry.chatId === chatId) entry.chatId = '';
 		this.save();
 		this.onChange?.();
 	}
