@@ -5,7 +5,7 @@ type View = { scale: number; x: number; y: number };
 
 export function Zoomable({ children }: { readonly children: ReactNode }): ReactElement {
 	const ref = useRef<HTMLDivElement>(null);
-	const drag = useRef<{ x: number; y: number }>();
+	const [drag, setDrag] = useState<{ x: number; y: number }>();
 	const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
 
 	const clamp = ({ scale, x, y }: View): View => {
@@ -29,26 +29,26 @@ export function Zoomable({ children }: { readonly children: ReactNode }): ReactE
 
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
 		if (view.scale === 1 || event.button !== 0) return;
-		drag.current = { x: event.clientX - view.x, y: event.clientY - view.y };
+		setDrag({ x: event.clientX - view.x, y: event.clientY - view.y });
 		event.currentTarget.setPointerCapture(event.pointerId);
 	};
 
 	const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
-		const start = drag.current;
-		if (start) setView((current) => clamp({ ...current, x: event.clientX - start.x, y: event.clientY - start.y }));
+		if (drag) setView((current) => clamp({ ...current, x: event.clientX - drag.x, y: event.clientY - drag.y }));
 	};
 
 	return (
 		<div
 			ref={ref}
-			className={cn('touch-none select-none', view.scale > 1 && (drag.current ? 'cursor-grabbing' : 'cursor-grab'), view.scale === 1 && 'cursor-zoom-in')}
+			className={cn('touch-none select-none', view.scale === 1 ? 'cursor-zoom-in' : drag ? 'cursor-grabbing' : 'cursor-grab')}
 			onDoubleClick={() => setView((current) => clamp({ scale: current.scale > 1 ? 1 : 2, x: 0, y: 0 }))}
+			onDragStart={(event) => event.preventDefault()}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
-			onPointerUp={() => (drag.current = undefined)}
-			onPointerCancel={() => (drag.current = undefined)}
+			onPointerUp={() => setDrag(undefined)}
+			onPointerCancel={() => setDrag(undefined)}
 		>
-			<div style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} className={cn(!drag.current && 'transition-transform duration-150')}>
+			<div style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} className={cn(!drag && 'transition-transform duration-150')}>
 				{children}
 			</div>
 		</div>
