@@ -58,6 +58,8 @@ interface Live {
 	stopped: boolean;
 }
 
+type Saved = Omit<Live, 'changedFiles' | 'turn' | 'attention' | 'reported'> & { changedFiles: string[] };
+
 export interface CodingStart {
 	readonly name?: string;
 	readonly type?: string;
