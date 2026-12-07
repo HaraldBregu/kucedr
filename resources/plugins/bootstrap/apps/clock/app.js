@@ -88,7 +88,7 @@ $('add').addEventListener('submit', (event) => {
 })
 
 $('zones').addEventListener('click', (event) => {
-	const button = event.target.closest('[data-zone]')
+	const button = event.target.closest('button')
 	if (!button) return
 	zones = zones.filter((zone) => zone !== button.dataset.zone)
 	saveZones()
