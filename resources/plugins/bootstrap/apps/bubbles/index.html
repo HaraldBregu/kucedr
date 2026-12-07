@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Bubbles</title>
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<strong>Bubbles</strong>
+				<span id="stats" class="muted"></span>
+				<button id="new">New game</button>
+				<button class="close" aria-label="Close" onclick="window.win?.close()">×</button>
+			</header>
+			<canvas id="game"></canvas>
+		</main>
+		<script src="store.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
