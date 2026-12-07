@@ -153,8 +153,9 @@ export class CodingSessions {
 		);
 	}
 
-	async status(chatId: string, id: string, wait: boolean, signal?: AbortSignal) {
-		const entry = this.owned(chatId, id);
+	async status(chatId: string, workspaceId: string, id: string, wait: boolean, signal?: AbortSignal) {
+		const entry = this.owned(workspaceId, id);
+		entry.chatId = chatId;
 		if (wait && entry.status === 'running') await this.wait(entry, signal);
 		return this.summary(entry);
 	}
