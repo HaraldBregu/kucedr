@@ -424,9 +424,9 @@ export class CodingSessions {
 		};
 	}
 
-	private owned(chatId: string, id: string): Live {
+	private owned(workspaceId: string, id: string): Live {
 		const entry = this.live.get(id);
-		if (!entry || entry.chatId !== chatId) throw new Error(`Coding session '${id}' not found.`);
+		if (!entry || entry.workspaceId !== workspaceId) throw new Error(`Coding session '${id}' not found.`);
 		return entry;
 	}
 
