@@ -2,25 +2,25 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 
-// Whether a coding agent asks before it changes files or runs commands in new sessions.
+// Full access: the coding agent changes files and runs commands in new sessions without asking.
 export function CodingApproval({ harness }: { readonly harness: string }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [ask, setAsk] = useState<boolean | null>(null);
+	const [full, setFull] = useState<boolean | null>(null);
 	useEffect(() => {
-		void window.coder.getSettings(harness).then((settings) => setAsk(settings.toolMode !== 'auto'));
+		void window.coder.getSettings(harness).then((settings) => setFull(settings.toolMode === 'auto'));
 	}, [harness]);
 	return (
 		<Switch
-			checked={ask ?? true}
-			disabled={ask === null}
+			checked={full ?? false}
+			disabled={full === null}
 			onCheckedChange={(checked) => {
-				setAsk(checked);
+				setFull(checked);
 				void window.coder
 					.getSettings(harness)
-					.then((settings) => window.coder.saveSettings({ ...settings, toolMode: checked ? 'coding' : 'auto' }))
-					.catch(() => setAsk(!checked));
+					.then((settings) => window.coder.saveSettings({ ...settings, toolMode: checked ? 'auto' : 'coding' }))
+					.catch(() => setFull(!checked));
 			}}
-			aria-label={t('settings.coding.askChanges')}
+			aria-label={t('settings.coding.fullAccess')}
 		/>
 	);
 }
