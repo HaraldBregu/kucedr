@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Convert</title>
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<div class="tabs" role="tablist">
+					<button role="tab" id="units-tab" aria-controls="units" aria-selected="true">Units</button>
+					<button role="tab" id="colour-tab" aria-controls="colour" aria-selected="false">Colour</button>
+				</div>
+				<button id="close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+			</header>
+			<section id="units" role="tabpanel" aria-labelledby="units-tab">
+				<label>Category<select id="category"></select></label>
+				<div class="row"><input id="from-value" type="number" inputmode="decimal" aria-label="From value" value="1"><select id="from-unit" aria-label="From unit"></select></div>
+				<div class="row"><input id="to-value" type="number" inputmode="decimal" aria-label="To value"><select id="to-unit" aria-label="To unit"></select></div>
+			</section>
+			<section id="colour" role="tabpanel" aria-labelledby="colour-tab" hidden>
+				<div class="swatch"><input id="picker" type="color" aria-label="Pick colour" value="#8fd9b6"></div>
+				<label>Hex<input id="hex" spellcheck="false"></label>
+				<label>RGB<input id="rgb" spellcheck="false"></label>
+				<label>HSL<input id="hsl" spellcheck="false"></label>
+			</section>
+		</main>
+		<script src="app.js"></script>
+	</body>
+</html>
