@@ -217,10 +217,19 @@ export class CodingSessions {
 		return this.coder.getSession(entry.projectId, id);
 	}
 
+	// Pause: ends the current turn without waking the chat; resume continues the same session.
 	stopSession(id: string): boolean {
 		const entry = this.live.get(id);
 		if (!entry || !this.active(entry)) return false;
+		entry.stopped = true;
 		return this.coder.cancel(entry.runId, OWNER);
+	}
+
+	async resume(id: string): Promise<boolean> {
+		const entry = this.live.get(id);
+		if (!entry || this.active(entry)) return false;
+		await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
+		return true;
 	}
 
 	private active(entry: Live): boolean {
