@@ -375,6 +375,7 @@ export interface CodingApi {
 	onActivityChanged: (listener: () => void) => () => void;
 	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
 	stopActivity: (sessionId: string) => Promise<boolean>;
+	resumeActivity: (sessionId: string) => Promise<boolean>;
 	activityLog: (sessionId: string) => Promise<CodingSessionSnapshot>;
 }
 
