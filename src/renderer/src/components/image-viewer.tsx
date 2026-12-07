@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Zoomable } from '@/components/zoomable';
 
 export type ViewerImage = { readonly src: string; readonly alt: string };
 
@@ -40,11 +41,9 @@ export function ImageViewer({
 					}}
 				>
 					<DialogTitle className="truncate pr-10">{image.alt || t('imageViewer.title', 'Image')}</DialogTitle>
-					<img
-						src={image.src}
-						alt={image.alt}
-						className="h-[min(75vh,800px)] w-full rounded-md bg-muted/40 object-contain"
-					/>
+					<Zoomable key={image.src} wheel className="rounded-md bg-muted/40">
+						<img src={image.src} alt={image.alt} className="h-[min(75vh,800px)] w-full object-contain" />
+					</Zoomable>
 					{images.length > 1 && (
 						<div className="flex items-center justify-center gap-3">
 							<Button

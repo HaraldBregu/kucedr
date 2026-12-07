@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { cn } from '@/lib/utils';
-import { Zoomable } from './Zoomable';
+import { Zoomable } from '@/components/zoomable';
 
 export function ImageGallery({
 	paths,
