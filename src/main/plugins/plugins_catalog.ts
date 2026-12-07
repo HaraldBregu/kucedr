@@ -18,6 +18,11 @@ const registrySchema = z.object({
 				.regex(/^(?!\.\.?(\/|$))[^/\s]+(\/(?!\.\.?(\/|$))[^/\s]+)*$/)
 				.optional(),
 			ref: z.string().min(1),
+			/** `sha512-` plus the base64 SHA-512 of the release asset, pinned when the index is built. */
+			integrity: z
+				.string()
+				.regex(/^sha512-[A-Za-z0-9+/]{86}==$/)
+				.optional(),
 			tags: z.array(z.string()).default([]),
 		})
 	),
@@ -54,6 +59,7 @@ async function readEntry(
 		...(icon && { icon: `${base}assets/${icon}` }),
 		...(iconDark && { iconDark: `${base}assets/${iconDark}` }),
 		url: `https://github.com/${owner}/${repo}/releases/download/${ref}/${entry.id}-${rest.version}.tgz`,
+		...(entry.integrity && { integrity: entry.integrity }),
 		contains: [],
 	};
 }

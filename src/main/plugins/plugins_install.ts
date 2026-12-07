@@ -7,8 +7,6 @@ import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
 import { pluginsRoot } from './plugins_root';
 import { refreshPlugins } from './plugins_scan';
-import { setPluginEnabled } from './plugins_set_enabled';
-import { pluginsStore } from './plugins_store';
 import { validatePluginContents } from './plugins_validate_contents';
 
 /** What a catalogue entry says the archive holds. */
