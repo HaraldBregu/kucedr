@@ -26,7 +26,6 @@ and a cache key derived on the machine (2.18).
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
 | 13.16 | [Pane hygiene](SHIELD.md): a capture on Windows and Linux showing no spellcheck dictionary request (checked in the built app on macOS on all four routes 2026-12-07) | Privacy | S |
-| 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
 | 22.5 | [Clean-install network check](QUALITY.md): its first run on a packaged build on macOS, Windows and Linux, and a release that carries the three reports (the script and the pipeline step were built 2026-12-03, not run on a packaged build) | Privacy | S–M |
 | 1.16 | [Providers asked to keep less](PRIVACY.md): the `keepLess` and `retention` manifests in the plugins repo, and one tool turn on an OpenAI reasoning model with a real key (the app side was built 2026-12-03, not run in the app) | Cryptography | S |
 | 21.14 | [Masking checked in the running app](SECURITY.md): `npm run mask` on a built app, canaries in tool arguments, voice and embeddings, the 200-document identifier set and the timing in the app (the coverage and the script were built 2026-12-03, not run in the app); a restated password still goes out after a restart | Cryptography | S |
@@ -216,7 +215,6 @@ pane width remembered (3.32).
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
 | 13.16 | [Pane hygiene](SHIELD.md) | A capture on Windows and Linux showing no spellcheck dictionary request. Checked 2026-12-07 in the built app on macOS on all four routes: no page, worker, service worker, header or DOM showed Kucedr or Electron; the full Chromium version in `getHighEntropyValues` is what Chrome also reports and was left | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | The binary: Chrome for Testing or the headless shell, picked after a capture of each; the installed Chrome still calls `accounts.google.com`, Safe Browsing's key server and `www.google.com` by itself. The sandbox and the Autofill switch were checked 2026-12-07 on macOS, in a background run in the built app and by a net log of the same launch (no Autofill server request); Linux not run, and on Windows background Chrome does not start until 26.108 | M |
-| 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | A capture of a Coder run in the built app showing no analytics or Sentry host; the opt-out variables and the three Codex settings were built 2026-12-03, not run in the app | S |
 | 13.19 | [The agent follows the tab's route](SHIELD.md) | All | M |
 
 ## 14 to 18. Terminal, local models, automation, integrations, memory
