@@ -126,7 +126,11 @@ try {
 		controlAt = Date.now();
 		await app.evaluate(({ net }, url) => net.fetch(url).then((response) => response.status), CONTROL);
 	} finally {
-		await app.close();
+		const child = app.process();
+		const exited = new Promise((resolve) =>
+			child.exitCode !== null || child.signalCode !== null ? resolve() : child.once('exit', resolve)
+		);
+		await Promise.race([app.close(), exited]);
 	}
 
 	const log = JSON.parse(await readFile(netLog, 'utf8'));
