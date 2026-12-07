@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sudoku</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<main class="app">
+		<header>
+			<h1>Sudoku</h1>
+			<button class="pill" id="new">New game</button>
+			<button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+		</header>
+		<div class="stats">
+			<div class="tabs" role="tablist">
+				<button role="tab" data-level="easy" aria-selected="true">Easy</button>
+				<button role="tab" data-level="medium" aria-selected="false">Medium</button>
+				<button role="tab" data-level="hard" aria-selected="false">Hard</button>
+			</div>
+			<span>Time <b id="time">0:00</b></span>
+			<span>Best <b id="best">–</b></span>
+		</div>
+		<div class="board" id="board"></div>
+		<div class="pad">
+			<button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+			<button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+			<button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+		</div>
+		<div class="tools">
+			<button id="pencil" aria-pressed="false">Pencil (P)</button>
+			<button data-n="0">Erase</button>
+			<span id="status"></span>
+		</div>
+	</main>
+	<script src="store.js"></script>
+	<script src="app.js"></script>
+</body>
+</html>
