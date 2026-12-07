@@ -185,7 +185,7 @@ export function Destinations(): React.JSX.Element {
 				if (account.status !== 'unconfigured') {
 					next.push({
 						title: t('settings.privacy.destinations.account'),
-						name: 'Supabase',
+						name: account.host ?? 'Supabase',
 						description: t('settings.privacy.destinations.accountDescription'),
 					});
 				}
