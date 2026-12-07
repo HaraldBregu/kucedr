@@ -1,7 +1,9 @@
 import { _electron as electron } from '@playwright/test';
 import childProcess from 'node:child_process';
+import { lookup } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { isIP } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -13,7 +15,7 @@ if (!executable || !(idleMinutes >= 0)) {
 	process.exit(1);
 }
 
-const ALLOWED = [];
+const ALLOWED = { setup: ['raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com'] };
 const PORT = 11434;
 const MODEL = 'network-check';
 const END = 'Network check complete.';
@@ -164,9 +166,22 @@ const connections = [...counts].map(([key, count]) => {
 	const [phase, source, host] = JSON.parse(key);
 	return { phase, source, host, count };
 });
-const remote = [...new Set(connections.map((entry) => entry.host))].filter(
-	(host) => !/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) && !ALLOWED.includes(host)
+const names = [...new Set(connections.map((entry) => entry.host).filter((host) => !isIP(host)))];
+const resolved = new Set(
+	(await Promise.all(names.map((name) => lookup(name, { all: true }).catch(() => [])))).flat().map((entry) => entry.address)
 );
+const remote = [
+	...new Set(
+		connections
+			.filter(
+				({ phase, host }) =>
+					!/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) &&
+					!resolved.has(host) &&
+					!ALLOWED[phase]?.includes(host)
+			)
+			.map(({ phase, host }) => `${phase}: ${host}`)
+	),
+];
 const controls = {
 	packaged: info.packaged,
 	node: nodeControl,
@@ -181,11 +196,11 @@ const report = {
 	date: new Date().toISOString(),
 	idleMinutes,
 	method:
-		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. Programs the app starts are not observed.",
+		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. An address counts as the host name it was looked up for when a recorded name resolves to it after the run. Programs the app starts are not observed.",
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
-		`setup: Get started, skip sign-in, skip restore, continue past plugins, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
+		`setup: Get started, skip sign-in, skip restore, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],
