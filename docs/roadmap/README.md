@@ -237,7 +237,9 @@ From the product mission (2026-12-01), each with its recommendation; none is dec
   working tree stopped bundling them. Recommended: keep a local-model path that needs no download,
   move existing users' providers across before they are sent back to setup, and check catalogue
   plugins against a signature the app holds, not only a hash the catalogue lists
-  ([area 26](FIXES.md)).
+  ([area 26](FIXES.md)). Decided by the owner: no migration or reinstall prompt (2026-12-02), and
+  no bundled local-model path, so a fresh install gets every provider, Ollama included, from the
+  catalogue during setup (2026-12-07). The signature check is still open.
 
 ## Constraints every detailed plan respects
 
