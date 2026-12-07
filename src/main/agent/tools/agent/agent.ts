@@ -18,6 +18,10 @@ const inputSchema = z.object({
 		.describe('start: project folder, relative to the workspace files folder or absolute. Defaults to the workspace files folder.'),
 	task: z.string().trim().min(1).optional().describe('start: the full instruction for the coding agent.'),
 	review: z.boolean().optional().describe('start: true lets the coding agent read but not change anything.'),
+	effort: z
+		.enum(CODING_THINKING_LEVELS)
+		.optional()
+		.describe("start: how long the coding agent thinks. Defaults to the agent's effort in Settings > Coding."),
 	session: z.string().optional().describe('status/send/stop: the session id.'),
 	text: z.string().trim().min(1).optional().describe('send: the next instruction for an idle session.'),
 	wait: z
