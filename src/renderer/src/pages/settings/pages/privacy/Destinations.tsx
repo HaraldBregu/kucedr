@@ -58,7 +58,7 @@ export function Destinations(): React.JSX.Element {
 				)
 			),
 		]).then(
-			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, harnesses, drive, cases]) => {
+			([chat, search, searchProviders, embeddingId, modelProviders, database, databases, sync, storage, media, mcp, traffic, updates, memory, taskModel, account, harnesses, drive, compact, browser, cases]) => {
 				if (!active) return;
 				const next: Destination[] = [];
 				const retention = (id: string): string | undefined =>
