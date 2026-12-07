@@ -35,6 +35,7 @@ function renderWatch() {
 }
 
 $('toggle').addEventListener('click', () => {
+	window.sfx(running ? 'tap' : 'select')
 	if (running) {
 		elapsed = now()
 		running = false
