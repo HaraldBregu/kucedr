@@ -93,7 +93,7 @@ Since 2026-12-02 the order follows the product mission's three points, in four s
    and high rows of [area 26](FIXES.md). First come the places where `dev` is less private than
    v1.2.0: updates without an identifier (5.5), link previews only after a click (the 3.30
    change), a quiet start (1.15) and a cache key derived on the machine (2.18). Then the rest of
-   the privacy step (13.16, 22.5), the cryptography step (1.16, 21.14, 13.3, 1.3,
+   the privacy step (13.16, 22.5), the cryptography step (1.16, 21.14, 1.3,
    21.15, 21.19) and the performance step (2.9, 2.7, the first part of 2.10, 2.12, 2.13, the first
    part of 15.6, 2.17, 2.21).
 2. **The release.** Signed, notarised and fused builds (6.1, 21.8); a run against a real Tor and a
