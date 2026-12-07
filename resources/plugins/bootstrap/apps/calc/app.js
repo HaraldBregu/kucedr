@@ -79,6 +79,12 @@ function press(key) {
 		fresh = false
 	} else return
 	render()
+	if (entry === 'Error') {
+		window.sfx('error')
+		$('value').classList.remove('shake')
+		void $('value').offsetWidth
+		$('value').classList.add('shake')
+	} else window.sfx(key === '=' ? 'ok' : 'tap')
 }
 
 $('keys').addEventListener('click', (event) => {
