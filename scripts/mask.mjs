@@ -100,9 +100,9 @@ try {
 		let chat;
 		for (let tries = 0; tries < 40 && !chat; tries++) {
 			await new Promise((resolve) => setTimeout(resolve, 500));
-			chat = app.windows().find((window) => /#\/home$/.test(window.url()));
+			chat = app.windows().find((window) => /#\/?home$/.test(window.url()));
 		}
-		if (!chat) throw new Error('Home did not open after setup.');
+		if (!chat) throw new Error(`Home did not open after setup: ${JSON.stringify(app.windows().map((window) => window.url()))}`);
 		const editor = chat.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill(message);
 		await editor.press('Enter');
