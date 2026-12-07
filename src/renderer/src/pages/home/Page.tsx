@@ -20,8 +20,7 @@ import {
 	Library,
 	Mic,
 	MonitorUp,
-	ChevronsLeft,
-	ChevronsRight,
+	Info,
 	Plus,
 	SquareTerminal,
 	TableIcon,
@@ -1074,10 +1073,14 @@ function PageContent(): ReactElement {
 			</PopoverContent>
 		</Popover>
 	) : undefined;
-	const sourcesLabel = sidePanel ? t('chat.sources.hide') : t('chat.sources.show');
+	const infoShown = sidePanel && !showCoding;
+	const sourcesLabel = infoShown ? t('chat.sources.hide') : t('chat.sources.show');
 	const sourcesButton = (
-		<Toggle size="sm" className="rounded-full" aria-label={sourcesLabel} aria-controls="chat-information" pressed={sidePanel} onPressedChange={(pressed) => setLinksHidden(!pressed)}>
-			{sidePanel ? <ChevronsRight className="size-4" strokeWidth={1.8} /> : <ChevronsLeft className="size-4" strokeWidth={1.8} />}
+		<Toggle size="sm" className="rounded-full" aria-label={sourcesLabel} aria-controls="chat-information" pressed={infoShown} onPressedChange={(pressed) => {
+			setCodingView(false);
+			setLinksHidden(!pressed);
+		}}>
+			<Info className="size-4" strokeWidth={1.8} />
 		</Toggle>
 	);
 	const codingLabel = sidePanel && showCoding ? t('chat.coding.hide') : t('chat.coding.show');
@@ -1089,7 +1092,7 @@ function PageContent(): ReactElement {
 			pressed={sidePanel && showCoding}
 			onPressedChange={(pressed) => {
 				setCodingView(pressed);
-				setLinksHidden(false);
+				setLinksHidden(!pressed);
 			}}
 		>
 			<SquareTerminal className="size-4" strokeWidth={1.8} />
@@ -1097,12 +1100,12 @@ function PageContent(): ReactElement {
 	);
 	const panelButtons = (
 		<>
-			{!sources || browserCovers ? null : (
+			{sources && !browserCovers && (links.length > 0 || replies.length > 0) ? (
 				<Tooltip>
 					<TooltipTrigger render={sourcesButton} />
 					<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
 				</Tooltip>
-			)}
+			) : null}
 			{sources && !browserCovers && codingSessions.length > 0 ? (
 				<Tooltip>
 					<TooltipTrigger render={codingButton} />
