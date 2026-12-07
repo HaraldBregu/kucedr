@@ -135,12 +135,16 @@ const runCline: SdkAdapter = async (run, io) => {
 		requestToolApproval: async (request) => {
 			if (READ_ONLY.includes(request.toolName)) return { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;
-			const summary = Array.isArray(input.commands)
-				? input.commands.join(' && ')
-				: (input.path ?? input.input ?? request.toolName);
-			const approved = await io.approve(request.toolName, {
-				command: typeof summary === 'string' ? summary : JSON.stringify(summary).slice(0, 200),
-			});
+			const commands = input.commands;
+			const summary =
+				Array.isArray(commands) && commands.every((item) => typeof item === 'string')
+					? commands.join(' && ')
+					: typeof input.path === 'string'
+						? input.path
+						: typeof input.input === 'string'
+							? input.input
+							: JSON.stringify(request.input);
+			const approved = await io.approve(request.toolName, { command: summary });
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
 		consumePendingUserMessage: () => steering.shift(),
