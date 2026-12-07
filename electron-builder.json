@@ -39,6 +39,8 @@
 	},
 	"asarUnpack": [
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
+		"node_modules/@anthropic-ai/claude-agent-sdk-*/**/*",
+		"node_modules/@openai/codex-*/vendor/**/*",
 		"node_modules/@silvia-odwyer/photon-node/**/*",
 		"node_modules/node-pty/**/*",
 		"node_modules/@trycua/**/*",
