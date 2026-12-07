@@ -1112,6 +1112,7 @@ function PageContent(): ReactElement {
 					<TooltipContent side="bottom">{codingLabel}</TooltipContent>
 				</Tooltip>
 			) : null}
+			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
 		</>
 	);
 
@@ -1167,7 +1168,6 @@ function PageContent(): ReactElement {
 							) : null}
 							<div className="flex flex-col items-center gap-1">
 								{sidePanel ? null : panelButtons}
-								{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
 							</div>
 						</div>
 					)}
