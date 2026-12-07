@@ -1,0 +1,109 @@
+const $ = (id) => document.getElementById(id)
+const pad = (number) => String(number).padStart(2, '0')
+const city = (zone) => zone.split('/').pop().replace(/_/g, ' ')
+
+let started = 0
+let elapsed = 0
+let running = false
+let frame = 0
+let laps = []
+let zones = [Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC']
+
+const now = () => elapsed + (running ? performance.now() - started : 0)
+
+function format(ms) {
+	const centis = Math.floor(ms / 10)
+	const seconds = Math.floor(centis / 100)
+	const hours = Math.floor(seconds / 3600)
+	const time = `${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}.${pad(centis % 100)}`
+	return hours ? `${hours}:${time}` : time
+}
+
+function tick() {
+	$('elapsed').textContent = format(now())
+	if (running) frame = requestAnimationFrame(tick)
+}
+
+function renderWatch() {
+	tick()
+	$('toggle').textContent = running ? 'Stop' : 'Start'
+	$('lap').textContent = running ? 'Lap' : 'Reset'
+	$('laps').innerHTML = laps
+		.map((total, index) => `<li><span>Lap ${index + 1}</span><span>${format(total - (laps[index - 1] ?? 0))}</span><span>${format(total)}</span></li>`)
+		.reverse()
+		.join('')
+}
+
+$('toggle').addEventListener('click', () => {
+	if (running) {
+		elapsed = now()
+		running = false
+		cancelAnimationFrame(frame)
+	} else {
+		started = performance.now()
+		running = true
+	}
+	renderWatch()
+})
+
+$('lap').addEventListener('click', () => {
+	if (running) {
+		laps.push(now())
+	} else {
+		elapsed = 0
+		laps = []
+	}
+	renderWatch()
+})
+
+function renderWorld() {
+	const date = new Date()
+	$('zones').innerHTML = zones
+		.map((zone) => {
+			const time = new Intl.DateTimeFormat([], { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(date)
+			const detail = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', timeZoneName: 'shortOffset' }).format(date)
+			return `<li><div class="place"><strong>${city(zone)}</strong><span>${detail}</span></div><span class="time">${time}</span><button class="remove" data-zone="${zone}" aria-label="Remove ${city(zone)}"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button></li>`
+		})
+		.join('')
+}
+
+function saveZones() {
+	window.store.set('zones', zones)
+	renderWorld()
+}
+
+$('zone').innerHTML = Intl.supportedValuesOf('timeZone')
+	.map((zone) => `<option value="${zone}">${zone.replace(/_/g, ' ')}</option>`)
+	.join('')
+
+$('add').addEventListener('submit', (event) => {
+	event.preventDefault()
+	if (!zones.includes($('zone').value)) zones.push($('zone').value)
+	saveZones()
+})
+
+$('zones').addEventListener('click', (event) => {
+	const button = event.target.closest('[data-zone]')
+	if (!button) return
+	zones = zones.filter((zone) => zone !== button.dataset.zone)
+	saveZones()
+})
+
+document.querySelector('.tabs').addEventListener('click', (event) => {
+	const tab = event.target.closest('[role=tab]')
+	if (!tab) return
+	for (const other of document.querySelectorAll('[role=tab]')) {
+		other.setAttribute('aria-selected', other === tab)
+		$(other.getAttribute('aria-controls')).hidden = other !== tab
+	}
+})
+
+$('close').addEventListener('click', () => window.win?.close())
+
+renderWatch()
+renderWorld()
+setInterval(renderWorld, 1000)
+window.store.get('zones').then((saved) => {
+	if (saved) zones = saved
+	renderWorld()
+})
