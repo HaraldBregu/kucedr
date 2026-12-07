@@ -66,6 +66,7 @@ export interface CodingStart {
 	readonly folder: string;
 	readonly task: string;
 	readonly review?: boolean;
+	readonly effort?: CodingThinkingLevel;
 	readonly workspaceId?: string;
 }
 
