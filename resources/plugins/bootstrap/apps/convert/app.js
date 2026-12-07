@@ -101,6 +101,13 @@ for (const id of Object.keys(PARSE)) {
 		if (rgb) showColour(rgb, id)
 		else $(id).setAttribute('aria-invalid', 'true')
 	})
+	$(id).addEventListener('change', () => {
+		if (!$(id).hasAttribute('aria-invalid')) return
+		window.sfx('error')
+		$(id).classList.remove('shake')
+		void $(id).offsetWidth
+		$(id).classList.add('shake')
+	})
 }
 showColour(PARSE.hex($('picker').value))
 
