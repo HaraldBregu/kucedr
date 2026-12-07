@@ -32,7 +32,10 @@ function pickCategory() {
 }
 
 $('category').innerHTML = options(Object.keys(UNITS))
-$('category').addEventListener('change', pickCategory)
+$('category').addEventListener('change', () => {
+	window.sfx('tap')
+	pickCategory()
+})
 $('from-value').addEventListener('input', () => update('from'))
 $('to-value').addEventListener('input', () => update('to'))
 $('from-unit').addEventListener('change', () => update('from'))
