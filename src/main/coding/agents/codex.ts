@@ -169,4 +169,4 @@ const runCodex: SdkAdapter = async (run, io) => {
 	return output;
 };
 
-export default { run: runCodex } satisfies AgentModule;
+export default { run: runCodex, login, logout, catalog } satisfies AgentModule;

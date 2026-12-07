@@ -54,10 +54,9 @@ const AGENTS: readonly CodingAgent[] = [
 		id: 'codex',
 		title: 'Codex',
 		description:
-			'Codex by OpenAI, run through the Codex SDK in its sandbox. Save an OpenAI API key in Settings > Coding.',
+			'Codex by OpenAI, run through the Codex SDK in its sandbox. Sign in with a ChatGPT account or an OpenAI API key in Settings > Coding.',
 		entry: 'codex',
-		setup: 'key',
-		apiKeyUrl: 'https://platform.openai.com/api-keys',
+		authentication: 'oauth2',
 	},
 ];
 
