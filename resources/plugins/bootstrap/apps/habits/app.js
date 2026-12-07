@@ -64,14 +64,20 @@ $('list').addEventListener('click', (event) => {
 	if (!button) return
 	if (button.dataset.remove) {
 		habits = habits.filter((habit) => habit.id !== button.dataset.remove)
+		window.sfx('place')
 		save()
 		return
 	}
 	const habit = habits.find((item) => item.id === button.dataset.id)
 	const { day } = button.dataset
-	habit.days = habit.days.includes(day) ? habit.days.filter((item) => item !== day) : [...habit.days, day]
+	const ticked = !habit.days.includes(day)
+	habit.days = ticked ? [...habit.days, day] : habit.days.filter((item) => item !== day)
+	const count = streak(habit.days)
+	window.sfx(!ticked ? 'tap' : count && count % 7 === 0 ? 'win' : 'select')
 	save()
-	document.querySelector(`[data-id="${habit.id}"][data-day="${day}"]`).focus()
+	const cell = document.querySelector(`[data-id="${habit.id}"][data-day="${day}"]`)
+	cell.focus()
+	if (ticked) cell.classList.add('pop')
 })
 
 $('close').addEventListener('click', () => window.win?.close())
