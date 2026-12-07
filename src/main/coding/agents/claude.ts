@@ -29,6 +29,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 	if (!run.apiKey) throw new Error('Save an Anthropic API key for Claude in Settings > Coding.');
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
+	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
 	let saved = false;
 	for await (const message of query({
