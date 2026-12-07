@@ -25,7 +25,7 @@ and a cache key derived on the machine (2.18).
 
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
-| 13.16 | [Pane hygiene](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Privacy | S |
+| 13.16 | [Pane hygiene](SHIELD.md): a capture on Windows and Linux showing no spellcheck dictionary request (checked in the built app on macOS on all four routes 2026-12-07) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md): a background run in the built app that uses the browser (the sandbox and Autofill flags were built 2026-12-03, not run in the app) | Privacy | S |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
 | 22.5 | [Clean-install network check](QUALITY.md): its first run on a packaged build on macOS, Windows and Linux, and a release that carries the three reports (the script and the pipeline step were built 2026-12-03, not run on a packaged build) | Privacy | S–M |
@@ -215,7 +215,7 @@ pane width remembered (3.32).
 | 13.20 | [DNS hints kept on the tab's route](SHIELD.md) | All; the fix only if gate 4 shows a leak (added the afternoon of 2026-12-02) | S, then M |
 | 13.12 | [Dangerous site blocking](SHIELD.md) | The phishing list; waits on a source whose licence allows bundling | S |
 | 13.13 | [Site permission prompts](SHIELD.md) | Remembered answers per site | M |
-| 13.16 | [Pane hygiene](SHIELD.md) | The check in the built app on every route (a probe page with a service worker, plus a DOM scan), and a capture on Windows and Linux showing no spellcheck dictionary request. Outside Tor tabs `navigator.userAgentData.getHighEntropyValues` still returns Chromium's full version. The code was built 2026-12-03, not run in the app | S |
+| 13.16 | [Pane hygiene](SHIELD.md) | A capture on Windows and Linux showing no spellcheck dictionary request. Checked 2026-12-07 in the built app on macOS on all four routes: no page, worker, service worker, header or DOM showed Kucedr or Electron; the full Chromium version in `getHighEntropyValues` is what Chrome also reports and was left | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md) | The binary: Chrome for Testing or the headless shell, picked after a capture of each. Of the flags (the sandbox and Autofill server queries off, built 2026-12-03, not run in the app): a background run in the built app that uses the browser, and a capture showing no request to the Autofill server; Linux not run, and on Windows background Chrome does not start until 26.108 | M |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md) | A capture of a Coder run in the built app showing no analytics or Sentry host; the opt-out variables and the three Codex settings were built 2026-12-03, not run in the app | S |
 | 13.19 | [The agent follows the tab's route](SHIELD.md) | All | M |
