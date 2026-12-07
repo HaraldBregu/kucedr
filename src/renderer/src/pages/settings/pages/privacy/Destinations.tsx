@@ -221,10 +221,11 @@ export function Destinations(): React.JSX.Element {
 					name: t('settings.privacy.destinations.browsingName', { engine: engineHost(browser.search) }),
 					description: t('settings.privacy.destinations.browsingDescription'),
 				});
-				if (harnesses.some((harness) => harness.id === 'codex')) {
+				for (const agent of agents) {
+					if (!agent.accounts.length) continue;
 					next.push({
-						title: t('settings.privacy.destinations.coding'),
-						name: 'chatgpt.com, auth.openai.com',
+						title: t('settings.privacy.destinations.coding', { name: agent.name }),
+						name: agent.accounts.map((item) => item.name).join(', '),
 						description: t('settings.privacy.destinations.codingDescription'),
 					});
 				}
