@@ -1163,18 +1163,7 @@ function PageContent(): ReactElement {
 								</Tooltip>
 							) : null}
 							<div className="flex flex-col items-center gap-1">
-								{!sources || browserCovers ? null : (
-									<Tooltip>
-										<TooltipTrigger render={sourcesButton} />
-										<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
-									</Tooltip>
-								)}
-								{sources && !browserCovers && codingSessions.length > 0 ? (
-									<Tooltip>
-										<TooltipTrigger render={codingButton} />
-										<TooltipContent side="left">{codingLabel}</TooltipContent>
-									</Tooltip>
-								) : null}
+								{sidePanel ? null : panelButtons}
 								{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
 							</div>
 						</div>
