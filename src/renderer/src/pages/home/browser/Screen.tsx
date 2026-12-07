@@ -62,6 +62,11 @@ export function BrowserScreen({
 		sync();
 		return () => {
 			cancelAnimationFrame(frame);
+			resized.disconnect();
+			mutated.disconnect();
+			window.removeEventListener('resize', queue);
+			for (const type of ['scroll', 'transitionend', 'animationend'])
+				document.removeEventListener(type, queue, { capture: true });
 			window.browserPane.view(null);
 		};
 	}, [targetId, error, suppressed, blocked]);
