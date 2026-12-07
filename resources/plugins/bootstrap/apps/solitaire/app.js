@@ -65,7 +65,7 @@ function flip() {
 
 function move(from, i, to) {
 	const card = piles[from][i];
-	if (from === to || !card?.up || !fits(card, to) || (to < 6 && i !== piles[from].length - 1)) return false;
+	if (from === to || !card?.up || !fits(card, to) || ((from < 6 || to < 6) && i !== piles[from].length - 1)) return false;
 	save();
 	piles[to].push(...piles[from].splice(i));
 	if (from >= 6 && piles[from].length) last(from).up = true;
