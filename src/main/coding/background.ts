@@ -128,7 +128,11 @@ export class CodingSessions {
 					mode: 'agent',
 					input: request.task,
 					workingDirectory: folder,
-					settings: { ...settings, toolMode: request.review ? 'read-only' : settings.toolMode === 'auto' ? 'auto' : 'coding' },
+					settings: {
+						...settings,
+						toolMode: request.review ? 'read-only' : settings.toolMode === 'auto' ? 'auto' : 'coding',
+						thinkingLevel: request.effort ?? settings.thinkingLevel,
+					},
 				},
 			})
 		);
