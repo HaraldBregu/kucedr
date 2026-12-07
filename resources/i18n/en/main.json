@@ -2868,6 +2868,7 @@
 			"perReply": "Speed per reply (taller is faster)"
 		},
 		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews", "search": "Search sources" },
+		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
