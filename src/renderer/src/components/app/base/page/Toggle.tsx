@@ -25,7 +25,7 @@ export function Toggle({ showTitle = false, middleContent }: { showTitle?: boole
 	</>;
 	return (
 		<div className={`flex items-center ${middleContent ? 'gap-2' : '-space-x-2'} ${showTitle ? 'w-full' : ''}`}>
-		<div className={`${showTitle || middleContent ? '' : 'mr-2'} flex items-center gap-1`}>
+		<div className={`${showTitle || middleContent ? '' : 'mr-2'} flex items-center gap-0.5`}>
 		<Button type="button" variant="ghost" size="icon" data-slot="split-pane-toggle"
 			aria-label="Toggle Sidebar" aria-controls="split-pane-sidebar"
 			aria-expanded={isMobile ? state.sidebarOpenMobile : state.sidebarOpen}
