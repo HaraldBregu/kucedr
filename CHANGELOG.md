@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.3] - 2026-12-07
+
+### Security
+
+- Hardened how the agent's sandboxed commands, skill files and workspace files are handled.
+- Hardened the packaged app against code injection by other local programs.
+
 ## [1.2.0] - 2026-10-12
 
 Changes since [v1.0.2] (2026-07-26). Version 1.1.0 was never tagged; its changes ship here.
