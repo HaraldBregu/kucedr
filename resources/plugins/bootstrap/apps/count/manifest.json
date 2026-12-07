@@ -1,0 +1,23 @@
+{
+	"title": "Count",
+	"description": "Count the friendly things and tap the right number, then try adding.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "kids",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 600,
+		"height": 520,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}

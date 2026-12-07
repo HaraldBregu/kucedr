@@ -1,0 +1,23 @@
+{
+	"title": "Paint",
+	"description": "Paint, stamp and doodle on a big canvas with bright colours.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "kids",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 680,
+		"height": 540,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}

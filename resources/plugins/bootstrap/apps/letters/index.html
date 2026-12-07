@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Letters</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <span id="level" class="level" aria-label="Level"></span>
+      <span id="stars" class="stars" aria-label="Stars"></span>
+      <button id="mute" class="round" aria-label="Mute"></button>
+      <button id="close" class="round" aria-label="Close">×</button>
+    </header>
+    <section class="board">
+      <span id="picture" class="picture"></span>
+      <span id="shown" class="shown"></span>
+    </section>
+    <footer>
+      <button id="say" class="say" aria-label="Repeat">🔈</button>
+      <div id="choices" class="choices"></div>
+    </footer>
+  </main>
+  <script src="store.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

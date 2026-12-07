@@ -1,0 +1,23 @@
+{
+	"title": "Pattern",
+	"description": "Find what comes next in a row of fruits, animals and colours.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "kids",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 680,
+		"height": 480,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}

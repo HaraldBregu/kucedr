@@ -39,18 +39,19 @@ function say(text) {
 function confetti() {
 	for (let i = 0; i < 40; i++) {
 		const bit = document.createElement('i')
-		bit.className = 'confetti'
+		bit.className = 'bit'
 		bit.style.left = `${Math.random() * 100}%`
 		bit.style.background = COLOURS[i % COLOURS.length]
-		bit.style.animationDelay = `${Math.random() * 0.4}s`
+		bit.style.animationDelay = `${Math.random() * 0.3}s`
+		bit.style.setProperty('--x', `${Math.random() * 160 - 80}px`)
 		$('slots').parentElement.append(bit)
-		setTimeout(() => bit.remove(), 2000)
+		setTimeout(() => bit.remove(), 1800)
 	}
 }
 
 function show() {
 	const filled = stars % 5
-	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < filled ? 'on' : ''}">★</span>`).join('')
+	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < filled ? 'on' : ''}">⭐</span>`).join('')
 	$('level').textContent = level()
 	if (filled) play($('stars').children[filled - 1], 'bounce')
 }

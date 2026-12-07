@@ -14,7 +14,7 @@ let disarm
 
 const point = (event) => {
 	const rect = canvas.getBoundingClientRect()
-	return [event.clientX - rect.left, event.clientY - rect.top]
+	return [event.clientX - rect.left - canvas.clientLeft, event.clientY - rect.top - canvas.clientTop]
 }
 
 function line(from, to) {
@@ -42,8 +42,8 @@ function save() {
 }
 
 function select(value) {
-	if (STAMPS.includes(value) || value === 'eraser' || COLOURS.includes(value)) tool = value
-	else size = value
+	if (typeof value === 'number') size = value
+	else tool = value
 	for (const button of document.querySelectorAll('[data-tool]')) button.setAttribute('aria-pressed', button.dataset.tool === tool)
 	for (const button of document.querySelectorAll('[data-size]')) button.setAttribute('aria-pressed', Number(button.dataset.size) === size)
 }
@@ -52,10 +52,6 @@ function button(parent, value, label) {
 	const element = document.createElement('button')
 	element.dataset.tool = value
 	element.setAttribute('aria-label', label)
-	element.onclick = () => {
-		sfx('select')
-		select(value)
-	}
 	parent.append(element)
 	return element
 }
@@ -111,15 +107,11 @@ $('clear').onclick = () => {
 
 for (const colour of COLOURS) button($('colours'), colour, 'Colour').style.background = colour
 for (const stamp of STAMPS) button($('stamps'), stamp, 'Stamp').textContent = stamp
-for (const element of document.querySelectorAll('[data-size]')) {
+for (const element of document.querySelectorAll('[data-tool], [data-size]')) {
 	element.onclick = () => {
-		sfx('tap')
-		select(Number(element.dataset.size))
+		sfx('select')
+		select(element.dataset.tool ?? Number(element.dataset.size))
 	}
-}
-document.querySelector('[data-tool=eraser]').onclick = () => {
-	sfx('select')
-	select('eraser')
 }
 $('close').onclick = () => window.win?.close()
 
