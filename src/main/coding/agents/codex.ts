@@ -117,7 +117,11 @@ const runCodex: SdkAdapter = async (run, io) => {
 	const options = {
 		workingDirectory: run.cwd,
 		skipGitRepoCheck: true,
-		sandboxMode: run.readOnly ? ('read-only' as const) : ('workspace-write' as const),
+		sandboxMode: run.readOnly
+			? ('read-only' as const)
+			: run.fullAccess
+				? ('danger-full-access' as const)
+				: ('workspace-write' as const),
 		approvalPolicy: 'never' as const,
 		...(run.modelId ? { model: run.modelId } : {}),
 		modelReasoningEffort: run.thinking === 'off' ? ('minimal' as const) : run.thinking,
