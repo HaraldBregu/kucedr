@@ -142,7 +142,7 @@ const StartPage: React.FC = () => {
 	return (
 		<main className="landing grid h-full min-h-0 grid-cols-[360px_minmax(0,1fr)] bg-background p-2 text-foreground">
 			<aside
-				className="landing-art flex flex-col items-center rounded-xl px-6 pt-3 pb-4 text-center text-white"
+				className="landing-art flex flex-col items-center px-6 pt-3 pb-4 text-center text-white"
 				style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
 			>
 				<div className="my-auto flex flex-col items-center">

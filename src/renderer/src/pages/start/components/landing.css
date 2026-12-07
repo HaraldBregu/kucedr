@@ -1,9 +1,14 @@
 @reference '../../../index.css';
 
 .landing {
+	--landing-window-radius: var(--app-window-radius);
 	--primary: #087f5b;
 	--primary-foreground: #ffffff;
 	--ring: var(--primary);
+}
+
+.native-window-corners .landing {
+	--landing-window-radius: 16px;
 }
 
 .dark .landing {
@@ -12,6 +17,7 @@
 }
 
 .landing-art {
+	border-radius: calc(var(--landing-window-radius) - 0.5rem);
 	background: linear-gradient(160deg, #0b6e4f 0%, #0b1411 100%);
 }
 
