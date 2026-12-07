@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Clock</title>
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<div class="tabs" role="tablist">
+					<button role="tab" id="watch-tab" aria-controls="watch" aria-selected="true">Stopwatch</button>
+					<button role="tab" id="world-tab" aria-controls="world" aria-selected="false">World</button>
+				</div>
+				<button id="close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+			</header>
+			<section id="watch" role="tabpanel" aria-labelledby="watch-tab">
+				<output id="elapsed">00:00.00</output>
+				<div class="controls">
+					<button id="lap" class="secondary">Reset</button>
+					<button id="toggle" class="primary">Start</button>
+				</div>
+				<ol id="laps" aria-label="Laps"></ol>
+			</section>
+			<section id="world" role="tabpanel" aria-labelledby="world-tab" hidden>
+				<form id="add">
+					<select id="zone" aria-label="Time zone"></select>
+					<button class="primary">Add</button>
+				</form>
+				<ul id="zones"></ul>
+			</section>
+		</main>
+		<script src="store.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
