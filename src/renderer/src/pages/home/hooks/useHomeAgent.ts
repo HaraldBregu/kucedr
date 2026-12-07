@@ -205,6 +205,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return false;
 			}
 
+			let resolvedSessionId = sessionId;
+			const isCurrentSession = (): boolean =>
+				currentSessionIdRef.current === resolvedSessionId ||
+				(requestIdRef.current === requestId && currentSessionIdRef.current === sessionId);
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
 				if (requestIdRef.current !== requestId) return false;
