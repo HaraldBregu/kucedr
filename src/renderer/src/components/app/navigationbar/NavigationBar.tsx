@@ -24,7 +24,6 @@ import { playSound } from '@/lib/sounds/play';
 import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { ActivityButton } from './ActivityButton';
-import { AnonymousButton } from './AnonymousButton';
 import { PrivacyButton } from './PrivacyButton';
 
 // Synchronous platform check — no hooks, no async, no state.
@@ -219,7 +218,6 @@ export const NavigationBar = React.memo(function NavigationBar({
 				>
 					<ActivityButton />
 					<PrivacyButton />
-					<AnonymousButton />
 					{rightContent && (
 						<div className="flex h-full items-center">
 							{rightContent}

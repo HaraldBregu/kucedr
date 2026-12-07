@@ -140,9 +140,8 @@ export const app: AppApi = {
 	getNotificationsEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getNotificationsEnabled);
 	},
-	setAnonymousMode: (enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, enabled),
-	getAnonymousMode: () => typedInvokeUnwrap(AppChannels.getAnonymousMode),
-	onAnonymousModeChanged: (callback) => typedOn(AppChannels.anonymousModeChanged, callback),
+	setAnonymousMode: (sessionId, enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, sessionId, enabled),
+	getAnonymousMode: (sessionId) => typedInvokeUnwrap(AppChannels.getAnonymousMode, sessionId),
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),
 	getChatTextSize: () => typedInvokeUnwrap(AppChannels.getChatTextSize),
 	onChatTextSizeChanged: (callback) => typedOn(AppChannels.chatTextSizeChanged, callback),

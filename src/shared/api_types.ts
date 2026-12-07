@@ -715,9 +715,8 @@ export interface AppApi extends AppStorageApi {
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	setNotificationsEnabled: (enabled: boolean) => Promise<void>;
 	getNotificationsEnabled: () => Promise<boolean>;
-	setAnonymousMode: (enabled: boolean) => Promise<void>;
-	getAnonymousMode: () => Promise<boolean>;
-	onAnonymousModeChanged: (callback: (enabled: boolean) => void) => () => void;
+	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
+	getAnonymousMode: (sessionId: string) => Promise<boolean>;
 	setChatTextSize: (size: import('./app_types').ChatTextSize) => Promise<void>;
 	getChatTextSize: () => Promise<import('./app_types').ChatTextSize>;
 	onChatTextSizeChanged: (

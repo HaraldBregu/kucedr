@@ -19,6 +19,9 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { copyFile, cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
+import { isAnonymous } from '../agent/session/session_is_anonymous';
+import { isUuid } from '../agent/session/session_is_uuid';
+import { setAnonymous } from '../agent/session/session_set_anonymous';
 import { userDataLocation } from '../shared/user_data_location';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
@@ -52,8 +55,6 @@ import {
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
 	setNotificationsEnabled as setStoredNotificationsEnabled,
-	getAnonymousMode as getStoredAnonymousMode,
-	setAnonymousMode as setStoredAnonymousMode,
 	getKeepLess,
 	setKeepLess,
 	getUpdateChannel as getStoredUpdateChannel,
@@ -783,16 +784,16 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.setAnonymousMode,
-			wrapTrustedHandler((enabled: boolean) => {
-				setStoredAnonymousMode(enabled);
-				eventBus.broadcast(AppChannels.anonymousModeChanged, enabled);
+			wrapTrustedHandler((sessionId: string, enabled: boolean) => {
+				if (!isUuid(sessionId) || typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
+				setAnonymous(sessionId, currentWorkspace().sessions, enabled);
 			}, AppChannels.setAnonymousMode)
 		);
 
 		ipcMain.handle(
 			AppChannels.getAnonymousMode,
-			wrapSimpleHandler(() => {
-				return getStoredAnonymousMode();
+			wrapSimpleHandler((sessionId: string) => {
+				return isUuid(sessionId) && isAnonymous(currentWorkspace().sessions, sessionId);
 			}, AppChannels.getAnonymousMode)
 		);
 

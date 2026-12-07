@@ -77,7 +77,7 @@ import {
 } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatMode, type ChatMode } from '@/contexts/chat-mode';
-import { useChatSession } from '@/contexts/chat-session';
+import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
@@ -90,6 +90,7 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
+import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
 import { useActivity } from '@/hooks/activity';
 import { ImageViewer } from '@/components/image-viewer';
@@ -1125,8 +1126,8 @@ function PageContent(): ReactElement {
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					<UpdatesOffer />
 					<EncryptedNotice />
-					{(!showEmptyConversation || (browserAlive && !browserOpen)) && (
-						<div className={cn('absolute right-2 top-6 z-40 flex items-center gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
+					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
+						<div className={cn('absolute right-2 top-6 z-40 flex items-start gap-1 sm:right-3', sidePanel && 'right-71 sm:right-71')}>
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
@@ -1146,20 +1147,21 @@ function PageContent(): ReactElement {
 									<TooltipContent side="bottom">Show browser</TooltipContent>
 								</Tooltip>
 							) : null}
-							{!sources || browserCovers ? null : (
 							<div className="flex flex-col items-center gap-1">
-								<Tooltip>
-									<TooltipTrigger render={sourcesButton} />
-									<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
-								</Tooltip>
-								{codingSessions.length > 0 ? (
+								{!sources || browserCovers ? null : (
+									<Tooltip>
+										<TooltipTrigger render={sourcesButton} />
+										<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
+									</Tooltip>
+								)}
+								{sources && !browserCovers && codingSessions.length > 0 ? (
 									<Tooltip>
 										<TooltipTrigger render={codingButton} />
 										<TooltipContent side="left">{codingLabel}</TooltipContent>
 									</Tooltip>
 								) : null}
+								{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
 							</div>
-							)}
 						</div>
 					)}
 					{showEmptyConversation ? (

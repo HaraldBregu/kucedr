@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { seal } from '../../vault/seal';
-import { getAnonymousMode } from '../../settings_store';
 import type { SessionState } from './session_types';
 import { infoFile } from './session_info_file';
+import { pendingAnonymous } from './session_pending_anonymous';
 import { messagesBackupFilePath } from './session_messages_backup_file_path';
 import { messagesFilePath } from './session_messages_file_path';
 import { runFilePath } from './session_run_file_path';
@@ -20,7 +20,7 @@ export function ensureSession(state: SessionState): void {
 				`${JSON.stringify({
 					type: state.category,
 					workspace: state.workspace,
-					...(state.category === 'main' && getAnonymousMode() ? { anonymous: true } : {}),
+					...(state.category === 'main' && pendingAnonymous.has(state.id) ? { anonymous: true } : {}),
 				})}\n`
 			)
 		);

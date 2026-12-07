@@ -769,11 +769,11 @@ export interface AppInvokeChannelMap {
 		result: boolean;
 	};
 	[AppChannels.setAnonymousMode]: {
-		args: [enabled: boolean];
+		args: [sessionId: string, enabled: boolean];
 		result: void;
 	};
 	[AppChannels.getAnonymousMode]: {
-		args: [];
+		args: [sessionId: string];
 		result: boolean;
 	};
 	[AppChannels.setUpdateChannel]: {
@@ -1715,7 +1715,6 @@ export interface AppEventChannelMap {
 	[AppChannels.updateAvailable]: { data: string | null };
 	[AppChannels.privacyChanged]: { data: import('./privacy').PrivacyState };
 	[AppChannels.keepAwakeChanged]: { data: boolean };
-	[AppChannels.anonymousModeChanged]: { data: boolean };
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };

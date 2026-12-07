@@ -53,7 +53,6 @@ export type AppSettingsState = {
 	agentCursor: boolean;
 	reopenTabs: boolean;
 	computerUse: boolean;
-	anonymousMode: boolean;
 	keepLess: boolean;
 	updateChannel: UpdateChannel;
 	updatesAsked: boolean;
@@ -83,7 +82,6 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
-	anonymousMode: false,
 	keepLess: false,
 	updateChannel: 'stable',
 	updatesAsked: false,
@@ -238,15 +236,6 @@ export function getComputerUse(): boolean {
 export function setComputerUse(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid computer use setting.');
 	store.set('computerUse', enabled);
-}
-
-export function getAnonymousMode(): boolean {
-	return store.get('anonymousMode');
-}
-
-export function setAnonymousMode(enabled: boolean): void {
-	if (typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
-	store.set('anonymousMode', enabled);
 }
 
 export function getKeepLess(): boolean {

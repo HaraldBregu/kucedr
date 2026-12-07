@@ -2,7 +2,7 @@ import path from 'node:path';
 import { paneTabs } from '../agent/tools/web/browser/pane';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
-import { getAnonymousMode } from '../settings_store';
+import { isAnonymous } from '../agent/session/session_is_anonymous';
 
 const ENTRY_LIMIT = 50;
 const TAB_LIMIT = 100;
@@ -13,7 +13,7 @@ let timer: NodeJS.Timeout | undefined;
 let closed = false;
 
 export function saveTabs(final = false): void {
-	if (closed || getAnonymousMode()) return;
+	if (closed) return;
 	const write = (): void => {
 		timer = undefined;
 		const saved = new Map<
@@ -30,7 +30,7 @@ export function saveTabs(final = false): void {
 		for (const tab of [...paneTabs.values()].sort((a, b) => a.position - b.position)) {
 			const contents = tab.view.webContents;
 			// Private, Tor and proxy tabs leave nothing behind, so they are not restored.
-			if (tab.chat === undefined || tab.route !== 'direct' || contents.isDestroyed()) continue;
+			if (tab.chat === undefined || tab.route !== 'direct' || contents.isDestroyed() || isAnonymous(tab.workspace.sessions, tab.chat)) continue;
 			const all = tab.pending ?? {
 				entries: contents.navigationHistory.getAllEntries(),
 				index: contents.navigationHistory.getActiveIndex(),

@@ -1,6 +1,7 @@
 import { promptMemory } from '../../memory/prompt';
 import type { MemoryService } from '../../../shared/memory_types';
-import { getAnonymousMode, getResolvedProvider } from '../../settings_store';
+import { getResolvedProvider } from '../../settings_store';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { getModelOptions, getRunBudget, getToolConfiguration } from '../agent_store';
 import { getAgentProfileModel } from '../agent_profiles';
 import {
@@ -215,7 +216,7 @@ async function* loop(
 	const restricted = extension?.restricted === true;
 	const ask = input.type !== 'background' && extension?.ask !== false;
 	let mcpServerHint: string | undefined;
-	const anonymous = session.category === 'main' && getAnonymousMode();
+	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bootstrap =
 		!anonymous &&
 		!options.tools &&
