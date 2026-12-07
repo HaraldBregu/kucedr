@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import matter from 'gray-matter';
+import { frontMatter } from './skills_front_matter';
 import type { SkillValidationIssue, SkillValidationResult } from '../../../shared/skills_types';
 import { SKILL_FILE, SKILL_MAX_BYTES } from './skills_limits';
 
