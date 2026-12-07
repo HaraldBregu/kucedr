@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Tiles</title>
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<strong>Tiles</strong>
+				<span id="stats" class="muted"></span>
+				<button id="hint">Hint</button>
+				<button id="shuffle">Shuffle</button>
+				<button id="undo">Undo</button>
+				<button id="new">New game</button>
+				<button class="close" aria-label="Close" onclick="window.win?.close()">×</button>
+			</header>
+			<div id="board"></div>
+			<p id="msg" hidden></p>
+		</main>
+		<script src="store.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
