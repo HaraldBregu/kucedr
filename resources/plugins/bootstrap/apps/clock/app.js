@@ -86,7 +86,10 @@ $('zone').innerHTML = Intl.supportedValuesOf('timeZone')
 
 $('add').addEventListener('submit', (event) => {
 	event.preventDefault()
-	if (!zones.includes($('zone').value)) zones.push($('zone').value)
+	if (!zones.includes($('zone').value)) {
+		zones.push($('zone').value)
+		window.sfx('ok')
+	}
 	saveZones()
 })
 
