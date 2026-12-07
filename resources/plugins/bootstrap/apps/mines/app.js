@@ -39,7 +39,7 @@ function finish(won) {
 	if (!won) return ($('status').textContent = 'Boom. Try again.');
 	const t = elapsed();
 	$('status').textContent = `Cleared in ${t}s`;
-	if (!best[size] || t < best[size]) {
+	if (!(best[size] <= t)) {
 		best[size] = t;
 		window.store.set('best', best);
 	}
@@ -102,7 +102,7 @@ function draw() {
 		}
 	});
 	$('left').textContent = mines - cells.filter((cell) => cell.flag).length;
-	$('best').textContent = best[size] ? `${best[size]}s` : '–';
+	$('best').textContent = size in best ? `${best[size]}s` : '–';
 }
 
 function newGame() {

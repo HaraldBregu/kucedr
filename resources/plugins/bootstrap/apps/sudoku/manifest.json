@@ -1,0 +1,23 @@
+{
+	"title": "Sudoku",
+	"description": "Fill the nine-by-nine grid so every row, column and box holds 1 to 9.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 420,
+		"height": 620,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}

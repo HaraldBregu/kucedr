@@ -98,9 +98,7 @@ function fire() {
 	upcoming = present();
 }
 
-function aim(delta) {
-	angle = Math.max(0.15, Math.min(Math.PI - 0.15, angle + delta));
-}
+const clamp = (a) => Math.max(0.15, Math.min(Math.PI - 0.15, a));
 
 const hits = () =>
 	grid.some((row, r) => row.some((v, c) => v !== null && Math.hypot(cx(r, c) - shot.x, cy(r) - shot.y) < D - 4));
@@ -150,8 +148,8 @@ function land() {
 }
 
 function update() {
-	if (keys.ArrowLeft) aim(0.03);
-	if (keys.ArrowRight) aim(-0.03);
+	if (keys.ArrowLeft) angle = clamp(angle + 0.03);
+	if (keys.ArrowRight) angle = clamp(angle - 0.03);
 	if (!shot || over) return;
 	for (let step = 0; step < 4; step++) {
 		shot.x += shot.vx / 4;
@@ -221,8 +219,7 @@ canvas.addEventListener('pointermove', (e) => {
 	const x = ((e.clientX - rect.left) * W) / rect.width;
 	const y = ((e.clientY - rect.top) * H) / rect.height;
 	const a = Math.atan2(SY - y, x - SX);
-	angle = 0;
-	aim(a < 0 ? (x < SX ? Math.PI : 0) : a);
+	angle = clamp(a < 0 ? (x < SX ? Math.PI : 0) : a);
 });
 canvas.addEventListener('pointerdown', fire);
 document.getElementById('new').addEventListener('click', newGame);

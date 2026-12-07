@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
 const tilesEl = $('tiles');
 
-let tiles, score, best = 0, won, over, nextId = 0;
+let tiles, score, best = 0, won, over;
 
 function at(r, c) {
 	return tiles.find((t) => t.r === r && t.c === c);
@@ -17,7 +17,7 @@ function spawn() {
 	const el = document.createElement('div');
 	el.className = 'tile new';
 	tilesEl.append(el);
-	tiles.push({ id: nextId++, v: Math.random() < 0.9 ? 2 : 4, r, c, el });
+	tiles.push({ v: Math.random() < 0.9 ? 2 : 4, r, c, el });
 }
 
 function canMove() {
@@ -67,7 +67,7 @@ function move(dr, dc) {
 				t.r = next.r;
 				t.c = next.c;
 				t.el.classList.add('gone');
-				paint({ ...t, v: t.v });
+				paint(t);
 				setTimeout(() => t.el.remove(), 110);
 				moved = true;
 			} else if (nr !== r || nc !== c) {

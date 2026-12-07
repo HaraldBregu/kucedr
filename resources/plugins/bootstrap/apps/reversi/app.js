@@ -71,7 +71,7 @@ function advance(next) {
 		pending = setTimeout(() => {
 			play(pick(), -1);
 			advance(1);
-		}, 500);
+		}, next === 1 ? 1200 : 500);
 }
 
 function place(i) {
@@ -114,10 +114,10 @@ for (let i = 0; i < 64; i++) {
 
 boardEl.addEventListener('pointerdown', () => boardEl.classList.remove('kb'));
 document.addEventListener('keydown', (e) => {
-	const moves = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
-	if (e.key in moves) {
-		const next = cursor + moves[e.key];
-		const sameRow = Math.abs(moves[e.key]) !== 1 || Math.floor(next / 8) === Math.floor(cursor / 8);
+	const steps = { ArrowUp: -8, ArrowDown: 8, ArrowLeft: -1, ArrowRight: 1 };
+	if (e.key in steps) {
+		const next = cursor + steps[e.key];
+		const sameRow = Math.abs(steps[e.key]) !== 1 || Math.floor(next / 8) === Math.floor(cursor / 8);
 		if (next >= 0 && next < 64 && sameRow) cursor = next;
 		boardEl.classList.add('kb');
 		draw();

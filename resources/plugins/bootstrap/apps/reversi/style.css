@@ -27,7 +27,6 @@ footer{text-align:center;font-size:11px;color:#5f5f65}
 .kb .cursor{outline:2px solid var(--accent);outline-offset:-2px}
 .cell.last{background:#26352e}
 .disc{display:block;width:34px;height:34px;border-radius:50%;transition:background .2s}
-.cell .disc{grid-area:1/1}
-.cell.hint::after{grid-area:1/1}
+.cell i,.cell::after{grid-area:1/1}
 .disc.dark{background:#0a0a0b;box-shadow:inset 0 0 0 2px #3a3a40}
 .disc.light{background:#e6e6ea}

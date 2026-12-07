@@ -10,7 +10,8 @@ header{display:flex;align-items:center}
 h1{margin:0;font-size:15px;font-weight:600}
 .close{margin-left:auto;width:28px;height:28px;border-radius:50%;background:#222225;display:grid;place-items:center;color:var(--muted)}
 .close svg{width:12px;height:12px}
-ol{flex:1;min-height:0;margin:0;padding:0;list-style:none;overflow-y:auto;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;user-select:text}
+ol{flex:1;min-height:0;margin:0;padding:0;list-style:none;overflow-y:auto;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;user-select:text}
+ol li:first-child{margin-top:auto}
 ol li:last-child{color:#c9c9cd}
 .display{display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:0 4px}
 #expression{min-height:18px;font-size:14px;color:var(--muted)}

@@ -20,8 +20,8 @@ h1{margin:0;font-size:15px;font-weight:600;color:var(--accent)}
 .round svg{width:18px;height:18px}
 .primary{height:40px;min-width:110px;padding:0 24px;border-radius:999px;background:#fff;color:#000;font-size:14px;font-weight:600}
 .lengths{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.lengths div{background:#161618;border:1px solid var(--line);border-radius:16px;padding:8px 10px;display:flex;align-items:center;gap:6px;font-size:13px}
-.lengths span{flex:1;color:var(--muted)}
-.lengths button{width:24px;height:24px;border-radius:50%;background:#222225}
+.lengths div{background:#161618;border:1px solid var(--line);border-radius:16px;padding:6px 8px;display:flex;align-items:center;gap:4px;font-size:13px}
+.lengths span{flex:1;font-size:12px;color:var(--muted)}
+.lengths button{width:22px;height:22px;border-radius:50%;background:#222225}
 .lengths output{min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
 .muted{margin:0;color:var(--muted);font-size:13px}

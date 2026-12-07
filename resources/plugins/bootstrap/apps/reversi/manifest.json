@@ -1,0 +1,23 @@
+{
+	"title": "Reversi",
+	"description": "Outflank the computer on an eight-by-eight board and flip its discs to your colour.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 440,
+		"height": 610,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
