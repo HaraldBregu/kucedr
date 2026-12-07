@@ -134,4 +134,4 @@ try {
 
 console.table(checks);
 console.log(JSON.stringify(checks));
-if (Object.values(checks).some((ok) => !ok)) process.exitCode = 1;
+process.exit(Object.values(checks).some((ok) => !ok) ? 1 : 0);
