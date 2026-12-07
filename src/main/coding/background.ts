@@ -75,7 +75,15 @@ export class CodingSessions {
 	onApproval?: (approval: CodingActivityApproval) => void;
 	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
 
-	constructor(private readonly coder: Coder) {}
+	constructor(
+		private readonly coder: Coder,
+		private readonly file = path.join(codingSessionsLocation(), 'activity.json')
+	) {}
+
+	// Read on first use, not at startup: the vault key can only be read once the app is ready.
+	private get live(): Map<string, Live> {
+		return (this.loaded ??= this.load());
+	}
 
 	agents() {
 		return this.coder.signedInHarnesses().map((harness) => ({
