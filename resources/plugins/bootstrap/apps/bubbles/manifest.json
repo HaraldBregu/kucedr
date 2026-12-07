@@ -1,0 +1,23 @@
+{
+	"title": "Bubbles",
+	"description": "Aim, bounce and pop groups of three or more matching bubbles.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "games",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 400,
+		"height": 640,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
