@@ -326,6 +326,7 @@ export class Coder {
 				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
+					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') return { approved: true };
 					const requestId = randomUUID();
 					const response = await new Promise<CoderInteractionResponse>((resolve) => {
 						const abort = (): void => {
