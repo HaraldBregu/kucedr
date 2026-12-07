@@ -261,7 +261,6 @@ export class Coder {
 			projectId: request.projectId,
 		};
 		this.runs.set(runId, run);
-		const timeout = setTimeout(() => run.controller.abort(), 30 * 60 * 1000);
 		let session: CoderSession | undefined;
 		let eventContext = { runId, projectId: request.projectId, sessionId: id };
 		const publish = (event: HarnessEvent): void => {
