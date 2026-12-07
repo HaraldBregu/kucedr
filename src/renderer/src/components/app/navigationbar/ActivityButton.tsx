@@ -122,9 +122,11 @@ export function ActivityButton(): React.JSX.Element {
 									</p>
 								)}
 								<div className="mt-1 flex gap-2">
-									<Button type="button" variant="outline" size="sm" onClick={() => openChat(session)}>
-										{t('activity.openChat')}
-									</Button>
+									{session.chatId && (
+										<Button type="button" variant="outline" size="sm" onClick={() => openChat(session)}>
+											{t('activity.openChat')}
+										</Button>
+									)}
 									{live(session) && (
 										<Button type="button" variant="outline" size="sm" onClick={() => void window.coder.stopActivity(session.id)}>
 											{t('activity.stop')}
