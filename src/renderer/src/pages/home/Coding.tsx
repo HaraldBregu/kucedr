@@ -11,17 +11,44 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 	const { t } = useTranslation();
 	return (
 		<Card id="chat-information" aria-label={t('chat.coding.title')} className="no-scrollbar max-h-full min-h-0 gap-0 overflow-y-auto border border-border py-0 shadow-sm ring-0">
-			{sessions.map((session, index) => (
+			{sessions.map((session, index) => {
+				const running = session.status === 'running' || session.status === 'waiting';
+				const resumable = session.status === 'cancelled' || session.status === 'failed';
+				const control = t(running ? 'chat.coding.pause' : 'chat.coding.resume');
+				return (
 				<Collapsible key={session.id} defaultOpen={index === 0} className="flex shrink-0 flex-col">
-					<CollapsibleTrigger render={<Button variant="ghost" className="group h-auto w-full shrink-0 items-start justify-between gap-2 rounded-none px-4 py-3 text-left text-sm font-normal hover:bg-transparent aria-expanded:bg-transparent" />}>
-						<span className="flex min-w-0 flex-col gap-0.5">
-							<span className="line-clamp-2 whitespace-normal break-words">{session.task}</span>
-							<span className="text-xs text-muted-foreground">
-								{[session.harness, t(`activity.status.${session.status}`)].filter(Boolean).join(' · ')}
+					<div className="flex items-start">
+						<CollapsibleTrigger render={<Button variant="ghost" className="group h-auto min-w-0 flex-1 items-start justify-between gap-2 rounded-none py-3 pr-2 pl-4 text-left text-sm font-normal hover:bg-transparent aria-expanded:bg-transparent" />}>
+							<span className="flex min-w-0 flex-col gap-0.5">
+								<span className="line-clamp-2 whitespace-normal break-words">{session.task}</span>
+								<span className="text-xs text-muted-foreground">
+									{[session.harness, t(`activity.status.${session.status}`)].filter(Boolean).join(' · ')}
+								</span>
 							</span>
-						</span>
-						<ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-open:rotate-180" aria-hidden />
-					</CollapsibleTrigger>
+							<ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-open:rotate-180" aria-hidden />
+						</CollapsibleTrigger>
+						{running || resumable ? (
+							<Tooltip>
+								<TooltipTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											className="mt-2.5 mr-2 shrink-0 rounded-full text-muted-foreground"
+											aria-label={control}
+											onClick={() =>
+												void (running ? window.coder.stopActivity(session.id) : window.coder.resumeActivity(session.id)).catch(() => undefined)
+											}
+										>
+											{running ? <Pause className="size-4" /> : <Play className="size-4" />}
+										</Button>
+									}
+								/>
+								<TooltipContent side="left">{control}</TooltipContent>
+							</Tooltip>
+						) : null}
+					</div>
 					<CollapsibleContent>
 						<Transcript session={session} />
 					</CollapsibleContent>
