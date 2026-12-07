@@ -45,7 +45,12 @@ const runClaude: SdkAdapter = async (run, io) => {
 				ANTHROPIC_API_KEY: run.apiKey,
 				CLAUDE_CONFIG_DIR: path.join(run.home, 'config'),
 				CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr',
+				// Commands the agent runs, a repo's test script among them, do not see the API key.
+				CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1',
 			},
+			// A cloned repo's .claude/settings.json would otherwise run its hooks at every turn and
+			// allow tools past Kucedr's approval.
+			settingSources: [],
 			includePartialMessages: true,
 			permissionMode: 'default',
 			...(run.readOnly ? { tools: READ_ONLY } : {}),
