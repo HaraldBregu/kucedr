@@ -1,0 +1,25 @@
+:root{color-scheme:light;font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--ink:#4a3423;--line:#f1ddb6;--sky:#4cb8f0;--plum:#b07ce8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+.card{position:relative;height:100%;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:28px;background:#fff6e0;overflow:hidden;-webkit-app-region:drag}
+button{-webkit-app-region:no-drag;font:inherit;color:inherit;border:0;cursor:pointer;background:none;transition:transform .12s}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+header{display:flex;align-items:center;gap:8px}
+.level{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--plum)}
+.stars{flex:1;display:flex;gap:4px;font-size:26px}
+.stars span{filter:grayscale(1);opacity:.3}
+.stars .on{filter:none;opacity:1}
+.round{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1;background:#fff;border:2px solid var(--line)}
+.board{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:12px;border-radius:24px;background:#fff;border:2px solid var(--line)}
+.board span{width:60px;height:60px;display:grid;place-items:center;font-size:42px;line-height:1}
+.board .ask{border-radius:18px;border:3px dashed var(--plum);color:var(--plum);font-size:36px;font-weight:800}
+.choices{display:flex;justify-content:center;gap:20px;padding-bottom:8px}
+.choices button{width:112px;height:112px;border-radius:28px;font-size:60px;background:#fff;border:3px solid var(--line);box-shadow:0 6px 0 rgb(0 0 0/.15)}
+.bit{position:absolute;top:-16px;width:10px;height:14px;border-radius:3px;pointer-events:none;animation:fall 1.4s ease-in forwards}
+.bounce{animation:bounce .5s}
+.wobble{animation:wobble .4s}
+@keyframes bounce{40%{transform:translateY(-18px) scale(1.08)}70%{transform:translateY(0) scale(.96)}}
+@keyframes wobble{20%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+@keyframes fall{to{transform:translate(var(--x),560px) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}
