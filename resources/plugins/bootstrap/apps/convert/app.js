@@ -114,6 +114,7 @@ showColour(PARSE.hex($('picker').value))
 document.querySelector('.tabs').addEventListener('click', (event) => {
 	const tab = event.target.closest('[role=tab]')
 	if (!tab) return
+	window.sfx('tap')
 	for (const other of document.querySelectorAll('[role=tab]')) {
 		other.setAttribute('aria-selected', other === tab)
 		$(other.getAttribute('aria-controls')).hidden = other !== tab
