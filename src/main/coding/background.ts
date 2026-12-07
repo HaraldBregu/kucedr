@@ -170,6 +170,7 @@ export class CodingSessions {
 			if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
 			this.live.delete(entry.id);
 		}
+		this.save();
 		this.onChange?.();
 	}
 
