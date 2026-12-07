@@ -299,6 +299,7 @@ export class CodingSessions {
 				current.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
 		).finally(() => {
+			this.save();
 			this.onChange?.();
 			// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
 			setTimeout(() => {
