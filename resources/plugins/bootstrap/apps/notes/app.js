@@ -170,8 +170,8 @@ addEventListener('beforeunload', () => {
 workspace.onWorkspaceChanged(guard(refresh))
 
 guard(async () => {
-	const [open, last] = await Promise.all([store.get('sidebar'), store.get('note')])
-	if (open === false) sidebar(false)
+	const [shown, last] = await Promise.all([store.get('sidebar'), store.get('note')])
+	if (shown === false) sidebar(false)
 	await list()
-	await openNote(notes?.some((note) => note.path === last) ? last : notes?.[0]?.path ?? null)
+	await open(notes?.some((note) => note.path === last) ? last : notes?.[0]?.path ?? null)
 })()
