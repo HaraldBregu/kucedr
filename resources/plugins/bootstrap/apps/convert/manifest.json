@@ -1,0 +1,23 @@
+{
+	"title": "Convert",
+	"description": "Convert length, mass, temperature, data and time units, and colours between hex, RGB and HSL.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "utility",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 340,
+		"height": 400,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
