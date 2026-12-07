@@ -1,7 +1,7 @@
 :root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--accent:#a9a2ff;--muted:#9a9aa0;--line:#2a2a2d}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:transparent;color:#fff;overflow:hidden;user-select:none}
-.app{height:100%;background:#0a0a0b;border-radius:28px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px;-webkit-app-region:drag}
+html,body{height:100%;margin:0;background:#0a0a0b;color:#fff;overflow:hidden;user-select:none}
+.app{height:100%;background:#0a0a0b;padding:8px 20px 20px;display:flex;flex-direction:column;gap:16px;-webkit-app-region:drag}
 button,select,ol,ul{-webkit-app-region:no-drag;font:inherit;color:inherit}
 button{border:0;cursor:pointer;transition:transform .1s}
 button:active{transform:scale(.94)}
@@ -11,10 +11,8 @@ header{display:flex;align-items:center}
 .tabs{display:flex;padding:4px;border-radius:999px;background:#161618;border:1px solid var(--line)}
 .tabs button{height:30px;padding:0 16px;border-radius:999px;background:none;font-size:13px;font-weight:600;color:var(--muted)}
 .tabs [aria-selected=true]{background:#fff;color:#000}
-#mute,.close{width:28px;height:28px;border-radius:50%;background:#222225;display:grid;place-items:center;color:var(--muted)}
+#mute{width:28px;height:28px;border-radius:50%;background:#222225;display:grid;place-items:center;color:var(--muted)}
 #mute{margin-left:auto;font-size:13px}
-.close{margin-left:8px}
-.close svg{width:12px;height:12px}
 section{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
 section[hidden]{display:none}
 #elapsed{text-align:center;font-size:52px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;padding:10px 0 2px}
@@ -38,3 +36,4 @@ ul li{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:1
 ol li.flash{animation:flash .6s ease-out}
 @keyframes flash{from{background:#a9a2ff33}}
 @media(prefers-reduced-motion:reduce){button{transition:none}ol li.flash{animation:none}}
+header{padding-left:68px}

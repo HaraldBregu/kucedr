@@ -140,7 +140,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('new').addEventListener('click', newGame);
-$('close').addEventListener('click', () => window.win?.close());
 
 window.store.get('record').then((value) => {
 	if (value) record = value;

@@ -80,7 +80,6 @@ document.querySelector('.lengths').addEventListener('click', (event) => {
 	render()
 })
 
-$('close').addEventListener('click', () => window.win?.close())
 
 render()
 Promise.all([window.store.get('lengths'), window.store.get('done')]).then(([savedLengths, savedDone]) => {

@@ -5,15 +5,14 @@
 		<title>Tetris</title>
 		<style>
 			:root { color-scheme: dark; }
-			html, body { margin: 0; height: 100%; background: transparent; color: #888; font: 11px ui-monospace, Menlo, monospace; overflow: hidden; user-select: none; }
-			.app { height: 100%; background: #0a0a0b; border-radius: 28px; padding: 16px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; -webkit-app-region: drag; }
-			header { align-self: stretch; display: flex; align-items: center; gap: 8px; }
+			html, body { margin: 0; height: 100%; background: #0a0a0b; color: #888; font: 11px ui-monospace, Menlo, monospace; overflow: hidden; user-select: none; }
+			.app { height: 100%; background: #0a0a0b; padding: 8px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; -webkit-app-region: drag; }
+			header { padding-left: 68px; align-self: stretch; display: flex; align-items: center; gap: 8px; }
 			header strong { margin-right: auto; color: #fff; font: 600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 			button, canvas { -webkit-app-region: no-drag; }
 			.round { width: 32px; height: 32px; padding: 0; border-radius: 999px; border: 1px solid #2a2a2d; background: #161618; color: #fff; font: 14px -apple-system, BlinkMacSystemFont, sans-serif; cursor: pointer; transition: transform .12s; }
 			.round:hover { background: #1f1f22; }
 			.round:active { transform: scale(.94); }
-			.close { font-size: 18px; }
 			canvas { border-radius: 12px; image-rendering: pixelated; outline: none; }
 			p { margin: 0; text-align: center; }
 			@media (prefers-reduced-motion: reduce) { .round { transition: none; } .round:active { transform: none; } }
@@ -24,7 +23,6 @@
 			<header>
 				<strong>Tetris</strong>
 				<button id="mute" class="round" aria-label="Mute">🔊</button>
-				<button class="round close" aria-label="Close" onclick="window.win?.close()">×</button>
 			</header>
 			<canvas id="board" width="376" height="480" tabindex="0"></canvas>
 			<p>← → move · ↑ / X rotate · Z rotate back · ↓ soft drop · Space hard drop · P pause · M mute</p>

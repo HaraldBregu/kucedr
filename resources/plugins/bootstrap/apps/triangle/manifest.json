@@ -20,6 +20,6 @@
 		"transparent": false,
 		"alwaysOnTop": false,
 		"type": "normal",
-		"titleBarStyle": "default"
+		"titleBarStyle": "hidden"
 	}
 }

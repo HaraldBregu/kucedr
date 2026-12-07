@@ -30,7 +30,7 @@ Example (`bootstrap/apps/notes/manifest.json`):
 	"description": "…",
 	"mode": "window",
 	"metadata": { "version": "1.0.0", "category": "productivity", "entry": "index.html", "image": "icon.svg" },
-	"window": { "width": 380, "height": 440, "resizable": false, "frame": false, "transparent": true }
+	"window": { "width": 820, "height": 560, "resizable": true, "frame": true, "transparent": false, "titleBarStyle": "hidden" }
 }
 ```
 

@@ -101,7 +101,6 @@ document.addEventListener('keydown', (event) => {
 	press(key)
 })
 
-$('close').addEventListener('click', () => window.win?.close())
 
 render()
 window.store.get('history').then((saved) => {

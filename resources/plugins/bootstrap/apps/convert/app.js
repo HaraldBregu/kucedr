@@ -121,4 +121,3 @@ document.querySelector('.tabs').addEventListener('click', (event) => {
 	}
 })
 
-$('close').addEventListener('click', () => window.win?.close())

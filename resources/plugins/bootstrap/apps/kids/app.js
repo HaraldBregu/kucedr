@@ -30,7 +30,6 @@ document.querySelector('.langs').addEventListener('click', (event) => {
 	store.set('lang', lang)
 	render()
 })
-document.getElementById('close').onclick = () => window.win?.close()
 
 render()
 if (!hashLang) store.get('lang').then((saved) => {

@@ -80,7 +80,6 @@ $('list').addEventListener('click', (event) => {
 	if (ticked) cell.classList.add('pop')
 })
 
-$('close').addEventListener('click', () => window.win?.close())
 
 render()
 window.store.get('habits').then((saved) => {

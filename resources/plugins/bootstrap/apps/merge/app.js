@@ -140,7 +140,6 @@ window.addEventListener('pointerup', (e) => {
 boardEl.prepend(...Array.from({ length: 16 }, () => Object.assign(document.createElement('div'), { className: 'slot' })));
 $('again').addEventListener('click', () => (over ? newGame() : ($('overlay').hidden = true)));
 $('new').addEventListener('click', newGame);
-$('close').addEventListener('click', () => window.win?.close());
 
 window.store.get('best').then((value) => {
 	best = Math.max(best, value ?? 0);

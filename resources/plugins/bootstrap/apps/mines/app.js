@@ -167,7 +167,6 @@ tabs.forEach((tab) =>
 	}),
 );
 $('new').addEventListener('click', newGame);
-$('close').addEventListener('click', () => window.win?.close());
 
 window.store.get('best').then((value) => {
 	best = value ?? {};

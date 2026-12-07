@@ -6,6 +6,7 @@ let notes = null
 let current = null
 let loaded = ''
 let dirty = false
+let renaming = false
 let timer
 
 const label = (path) => path.split('/').pop().replace(/\.md$/, '')
@@ -37,6 +38,7 @@ async function list() {
 }
 
 function render() {
+	if (renaming) return
 	$('list').replaceChildren(...(notes ?? []).map((note) => {
 		const item = document.createElement('li')
 		item.role = 'option'
@@ -45,7 +47,9 @@ function render() {
 		item.append(document.createElement('strong'), document.createElement('small'))
 		item.firstChild.textContent = label(note.path)
 		item.lastChild.textContent = when(note.updatedAt)
-		item.onclick = guard(() => open(note.path))
+		item.onclick = () => {
+			if (note.path !== current) guard(() => open(note.path))()
+		}
 		item.ondblclick = () => rename(item, note.path)
 		item.onkeydown = (event) => {
 			if (event.key === 'Enter') guard(() => open(note.path))()
@@ -53,7 +57,7 @@ function render() {
 		return item
 	}))
 	$('layout').classList.toggle('blank', !current)
-	editor.setEditable(!!current)
+	editor.setEditable(!!current, false)
 }
 
 async function save() {
@@ -103,10 +107,12 @@ function rename(item, path) {
 	input.setAttribute('aria-label', 'Note name')
 	item.firstChild.replaceWith(input)
 	input.select()
+	renaming = true
 	let done = false
 	const finish = async (commit) => {
 		if (done) return
 		done = true
+		renaming = false
 		const name = input.value.trim()
 		if (!commit || !name || name === label(path)) return render()
 		await save()
