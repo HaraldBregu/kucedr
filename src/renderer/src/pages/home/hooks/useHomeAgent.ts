@@ -205,10 +205,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				return false;
 			}
 
-			let resolvedSessionId = sessionId;
-			const isCurrentSession = (): boolean =>
-				currentSessionIdRef.current === resolvedSessionId ||
-				(requestIdRef.current === requestId && currentSessionIdRef.current === sessionId);
 			try {
 				const inputFiles = files.length > 0 ? await filesToAgentInput(files) : [];
 				if (requestIdRef.current !== requestId) return false;
@@ -247,6 +243,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					...(inputFiles.length > 0 ? { files: inputFiles } : {}),
 				};
 				let response = '';
+				let resolvedSessionId = sessionId;
+				const isCurrentSession = (): boolean =>
+					currentSessionIdRef.current === resolvedSessionId ||
+					(requestIdRef.current === requestId && currentSessionIdRef.current === sessionId);
 				let thinkingSoundPlayed = false;
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
@@ -310,8 +310,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
 				requestActiveRef.current = false;
 				if (requestIdRef.current === requestId) restoreFollowUps();
-				console.warn('DEBUG send failed', JSON.stringify({ sessionId, resolvedSessionId, current: currentSessionIdRef.current, requestId, latest: requestIdRef.current, message: String(error) }));
-				if (isCurrentSession()) {
+				if (currentSessionIdRef.current === sessionId) {
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
 					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
