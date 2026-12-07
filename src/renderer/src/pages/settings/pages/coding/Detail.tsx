@@ -12,6 +12,7 @@ import {
 	SettingsSection,
 } from '../../components';
 import { CodingAccount } from './Account';
+import { CodingApproval } from './Approval';
 import { CodingAvatar } from './Avatar';
 import { CodingModel } from './Model';
 
