@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Calc</title>
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<h1>Calc</h1>
+				<button id="close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+			</header>
+			<ol id="tape" aria-label="History"></ol>
+			<div class="display">
+				<span id="expression"></span>
+				<output id="value" aria-live="polite">0</output>
+			</div>
+			<div id="keys" class="keys">
+				<button data-key="Escape" class="fn">AC</button>
+				<button data-key="±" class="fn" aria-label="Toggle sign">±</button>
+				<button data-key="%" class="fn" aria-label="Percent">%</button>
+				<button data-key="÷" class="op" aria-label="Divide">÷</button>
+				<button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+				<button data-key="×" class="op" aria-label="Multiply">×</button>
+				<button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+				<button data-key="−" class="op" aria-label="Subtract">−</button>
+				<button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+				<button data-key="+" class="op" aria-label="Add">+</button>
+				<button data-key="Backspace" aria-label="Backspace">⌫</button>
+				<button data-key="0">0</button>
+				<button data-key="." aria-label="Decimal point">.</button>
+				<button data-key="=" class="op" aria-label="Equals">=</button>
+			</div>
+		</main>
+		<script src="store.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
