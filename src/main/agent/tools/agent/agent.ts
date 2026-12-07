@@ -54,6 +54,7 @@ export function agentTool(sessions: CodingSessions): Tool {
 			'Keep small edits, single-file changes and reading code on your own file tools. ' +
 			'start returns at once with a session id: tell the user the session is running and carry on. Use wait: true only for short jobs whose result you need in this reply. ' +
 			'Check with status (never poll it in a loop), continue an idle session with send, end it with stop. ' +
+			'Sessions belong to the workspace, not the chat: sessions lists every coding session in this workspace, including ones started from other or deleted chats, and any of them can be continued here. ' +
 			'Status waiting means the coding agent is waiting for the user to allow a command or change from the Activity button in the top bar: tell the user. ' +
 			'Results list changed files, declined requests and questions: report those to the user, and pass their answers to questions with send.',
 		timeoutMs: 540_000,
