@@ -69,7 +69,7 @@ export interface CodingStart {
 
 // Coding-agent sessions the chat agent starts and manages in the background.
 export class CodingSessions {
-	private readonly live = new Map<string, Live>();
+	private loaded?: Map<string, Live>;
 	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
