@@ -160,8 +160,8 @@ export class CodingSessions {
 		return this.summary(entry);
 	}
 
-	stop(chatId: string, id: string): CodingSessionSummary {
-		const entry = this.owned(chatId, id);
+	stop(workspaceId: string, id: string): CodingSessionSummary {
+		const entry = this.owned(workspaceId, id);
 		entry.stopped = true;
 		if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
 		return this.summary(entry, false);
