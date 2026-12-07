@@ -41,13 +41,6 @@ const AGENTS: readonly CodingAgent[] = [
 		entry: 'pi',
 		authentication: 'oauth2',
 	},
-	{
-		id: 'hermes',
-		title: 'Hermes',
-		description:
-			'Hermes Agent by Nous Research, run over ACP. Install it and set up its model with `hermes acp --setup`.',
-		entry: 'hermes',
-	},
 ];
 
 export function codingHarnesses(): CodingHarnessEntry[] {

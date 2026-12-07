@@ -12,7 +12,6 @@ const steering = new Set<(text: string) => void>();
 const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
 	cline: () => import('../agents/cline'),
 	pi: () => import('../agents/pi'),
-	hermes: () => import('../agents/hermes'),
 };
 const load = async (entry: string): Promise<AgentModule> => (await AGENTS[entry]()).default;
 const finish = (work: Promise<unknown>): void =>
