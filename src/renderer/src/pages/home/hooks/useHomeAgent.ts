@@ -243,10 +243,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					...(inputFiles.length > 0 ? { files: inputFiles } : {}),
 				};
 				let response = '';
-				let resolvedSessionId = sessionId;
-				const isCurrentSession = (): boolean =>
-					currentSessionIdRef.current === resolvedSessionId ||
-					(requestIdRef.current === requestId && currentSessionIdRef.current === sessionId);
 				let thinkingSoundPlayed = false;
 				let responseSoundPlayed = false;
 				const onEvent = (event: AgentResponseEvent): void => {
