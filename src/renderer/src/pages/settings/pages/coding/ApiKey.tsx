@@ -52,7 +52,9 @@ export function CodingApiKey({
 							<DialogDescription>{t('settings.coding.apiKeyDescription', { name: harness.name })}</DialogDescription>
 						</DialogHeader>
 						<CodingSavedKeys
-							saved={saved}
+							saved={saved.filter(
+								(account) => !harness.providers || harness.providers.includes(account.id)
+							)}
 							onPick={(provider) => {
 								onSave(harness, '', provider);
 								setKey('');

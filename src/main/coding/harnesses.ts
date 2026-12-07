@@ -48,6 +48,7 @@ const AGENTS: readonly CodingAgent[] = [
 			'Claude Code by Anthropic, run through the Claude Agent SDK. Save an Anthropic API key in Settings > Coding.',
 		entry: 'claude',
 		setup: 'key',
+		providers: ['anthropic'],
 		apiKeyUrl: 'https://platform.claude.com/settings/keys',
 	},
 	{
@@ -69,6 +70,7 @@ export function codingHarnesses(): CodingHarnessEntry[] {
 			provider: { id: agent.id, name: agent.title },
 			...(agent.setup ? { setup: agent.setup } : {}),
 			...(agent.apiKeyUrl ? { apiKeyUrl: agent.apiKeyUrl } : {}),
+			...(agent.providers ? { providers: agent.providers } : {}),
 		},
 		protocol: 'sdk',
 		agent,
