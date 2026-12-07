@@ -48,6 +48,7 @@ $('toggle').addEventListener('click', () => {
 })
 
 $('lap').addEventListener('click', () => {
+	window.sfx('tap')
 	if (running) {
 		laps.push(now())
 	} else {
@@ -55,6 +56,7 @@ $('lap').addEventListener('click', () => {
 		laps = []
 	}
 	renderWatch()
+	if (running) $('laps').firstElementChild.classList.add('flash')
 })
 
 function tickWorld() {
