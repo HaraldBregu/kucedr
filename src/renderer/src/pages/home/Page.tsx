@@ -1147,10 +1147,18 @@ function PageContent(): ReactElement {
 								</Tooltip>
 							) : null}
 							{!sources || browserCovers ? null : (
-							<Tooltip>
-								<TooltipTrigger render={sourcesButton} />
-								<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
-							</Tooltip>
+							<div className="flex flex-col items-center gap-1">
+								<Tooltip>
+									<TooltipTrigger render={sourcesButton} />
+									<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
+								</Tooltip>
+								{codingSessions.length > 0 ? (
+									<Tooltip>
+										<TooltipTrigger render={codingButton} />
+										<TooltipContent side="left">{codingLabel}</TooltipContent>
+									</Tooltip>
+								) : null}
+							</div>
 							)}
 						</div>
 					)}
