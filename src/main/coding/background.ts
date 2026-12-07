@@ -396,8 +396,8 @@ function describe(input: unknown): string {
 	if (input && typeof input === 'object') {
 		const value = input as Record<string, unknown>;
 		const command = value.command ?? value.reason ?? value.path;
-		if (typeof command === 'string') return command.slice(0, 200);
-		if (Array.isArray(command)) return command.join(' ').slice(0, 200);
+		if (typeof command === 'string') return command;
+		if (Array.isArray(command)) return command.join(' ');
 	}
-	return JSON.stringify(input ?? {}).slice(0, 200);
+	return JSON.stringify(input ?? {});
 }
