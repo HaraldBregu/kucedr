@@ -364,9 +364,31 @@ export class CodingSessions {
 		this.onChange?.();
 	}
 
-	private prune(): void {
-		const finished = [...this.live.values()].filter((entry) => !this.active(entry));
-		for (const entry of finished.slice(0, -MAX_FINISHED)) this.live.delete(entry.id);
+	// A run still going when the app closed is cancelled; its session can be continued with send.
+	private load(): Map<string, Live> {
+		const live = new Map<string, Live>();
+		if (!existsSync(this.file)) return live;
+		for (const saved of JSON.parse(readSealed(this.file)) as Saved[])
+			live.set(saved.id, {
+				...saved,
+				status: saved.status === 'running' || saved.status === 'waiting' ? 'cancelled' : saved.status,
+				changedFiles: new Set(saved.changedFiles),
+				turn: Promise.resolve(),
+				attention: new Set(),
+				reported: true,
+			});
+		return live;
+	}
+
+	// ponytail: one file for every session, rewritten when a turn starts or ends; split it per session if it grows large.
+	private save(): void {
+		const saved: Saved[] = [...this.live.values()].map(
+			({ turn: _turn, attention: _attention, reported: _reported, ...entry }) => ({
+				...entry,
+				changedFiles: [...entry.changedFiles],
+			})
+		);
+		writeFileAtomic(this.file, seal(JSON.stringify(saved)));
 	}
 
 	private summary(entry: Live, drain = true): CodingSessionSummary {
