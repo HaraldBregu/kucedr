@@ -1078,6 +1078,23 @@ function PageContent(): ReactElement {
 			{sidePanel ? <ChevronsRight className="size-4" strokeWidth={1.8} /> : <ChevronsLeft className="size-4" strokeWidth={1.8} />}
 		</Button>
 	);
+	const codingLabel = sidePanel && showCoding ? t('chat.coding.hide') : t('chat.coding.show');
+	const codingButton = (
+		<Button
+			type="button"
+			variant={sidePanel && showCoding ? 'secondary' : 'ghost'}
+			size="icon"
+			className="rounded-full"
+			aria-label={codingLabel}
+			aria-pressed={sidePanel && showCoding}
+			onClick={() => {
+				setCodingView(!(sidePanel && showCoding));
+				setLinksHidden(false);
+			}}
+		>
+			<SquareTerminal className="size-4" strokeWidth={1.8} />
+		</Button>
+	);
 
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
