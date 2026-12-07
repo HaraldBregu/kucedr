@@ -10,7 +10,6 @@ const stats = document.getElementById('stats');
 const msg = document.getElementById('msg');
 const drawButton = document.getElementById('draw');
 
-// piles: 0 stock, 1 waste, 2-5 foundations, 6-12 tableau
 let piles = [];
 let past = [];
 let moves = 0;
