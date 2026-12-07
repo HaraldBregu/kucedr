@@ -428,7 +428,10 @@ export class Coder {
 				(event) =>
 					new Promise<string>((resolve) => {
 						this.answers.set(ownerId, resolve);
-						const keys = event.secret ? this.savedKeys() : [];
+						const providers = this.entry(selected).agent?.providers;
+						const keys = event.secret
+							? this.savedKeys().filter((key) => !providers || providers.includes(key.id))
+							: [];
 						const saved = [
 							...keys.filter((key) => key.id === event.provider),
 							...keys.filter((key) => key.id !== event.provider),
