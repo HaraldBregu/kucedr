@@ -44,6 +44,8 @@ export function Destinations(): React.JSX.Element {
 			window.auth.getState(),
 			window.coding.listHarnesses(),
 			window.drive.status(),
+			window.agent.getCompactModel(),
+			window.browserPane.library(),
 			window.workspaces.list().then((state) =>
 				Promise.all(
 					state.workspaces
