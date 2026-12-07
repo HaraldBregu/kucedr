@@ -45,15 +45,20 @@ export function ModeBackground({
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
 		const query = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const onMotion = (): void => setReduced(query.matches);
-		const onVisibility = (): void => setVisible(document.visibilityState === 'visible');
+		const onVisibility = (): void =>
+			setVisible(document.visibilityState === 'visible' && document.hasFocus());
 		query.addEventListener('change', onMotion);
 		document.addEventListener('visibilitychange', onVisibility);
+		window.addEventListener('focus', onVisibility);
+		window.addEventListener('blur', onVisibility);
 		return () => {
 			live = false;
 			unsubscribe();
 			observer.disconnect();
 			query.removeEventListener('change', onMotion);
 			document.removeEventListener('visibilitychange', onVisibility);
+			window.removeEventListener('focus', onVisibility);
+			window.removeEventListener('blur', onVisibility);
 		};
 	}, []);
 
