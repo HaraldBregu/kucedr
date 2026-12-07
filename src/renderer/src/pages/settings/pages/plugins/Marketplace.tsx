@@ -45,7 +45,6 @@ export default function MarketplacePage(): React.JSX.Element {
 		setError('');
 		try {
 			await window.plugins.installCatalog(id);
-			if (!plugin?.update) await window.plugins.setEnabled(id, true);
 			navigate(`/settings/plugins/${id}`, { replace: true });
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
