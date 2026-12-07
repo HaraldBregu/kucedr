@@ -58,11 +58,13 @@ function pause() {
 }
 
 $('toggle').addEventListener('click', () => {
+	window.sfx(timer ? 'tap' : 'select')
 	timer ? pause() : start()
 	render()
 })
 
 $('reset').addEventListener('click', () => {
+	window.sfx('tap')
 	pause()
 	left = lengths[phase] * 60
 	render()
