@@ -1,9 +1,7 @@
 import { _electron as electron } from '@playwright/test';
 import childProcess from 'node:child_process';
-import { lookup } from 'node:dns/promises';
 import { createServer } from 'node:http';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { isIP } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -67,12 +65,16 @@ try {
 	const spawn = childProcess.spawn;
 	childProcess.spawn = (...args) => {
 		const child = spawn(...args);
+		let previous = '';
 		createInterface({ input: child.stderr }).on('line', (line) => {
 			const host =
 				line.match(/^NET \d+: connect: find host (\S+)/)?.[1] ??
-				line.match(/^NET \d+: connect(?:\/multiple)?: attempting to connect to (.+):\d+ \(addressType/)?.[1];
+				(previous.includes('only one address found')
+					? undefined
+					: line.match(/^NET \d+: connect: attempting to connect to (.+):\d+ \(addressType/)?.[1]);
 			if (host) records.push({ time: Date.now(), source: 'node', host });
 			if (line.includes(`:${PORT} (addressType`)) nodeControl = true;
+			if (line.startsWith('NET ')) previous = line;
 		});
 		return child;
 	};
@@ -167,17 +169,12 @@ const connections = [...counts].map(([key, count]) => {
 	const [phase, source, host] = JSON.parse(key);
 	return { phase, source, host, count };
 });
-const names = [...new Set(connections.map((entry) => entry.host).filter((host) => !isIP(host)))];
-const resolved = new Set(
-	(await Promise.all(names.map((name) => lookup(name, { all: true }).catch(() => [])))).flat().map((entry) => entry.address)
-);
 const remote = [
 	...new Set(
 		connections
 			.filter(
 				({ phase, host }) =>
 					!/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) &&
-					!resolved.has(host) &&
 					!ALLOWED[phase]?.includes(host)
 			)
 			.map(({ phase, host }) => `${phase}: ${host}`)
@@ -197,7 +194,7 @@ const report = {
 	date: new Date().toISOString(),
 	idleMinutes,
 	method:
-		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. An address counts as the host name it was looked up for when a recorded name resolves to it after the run. Programs the app starts are not observed.",
+		"Hosts recorded inside the app: Chromium's net log (--log-net-log) for windows, sessions and Electron's net module, and NODE_DEBUG=net for the main process's Node sockets. An address is recorded only for a connection made to it directly; one reached through a name lookup counts as that name. Programs the app starts are not observed.",
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
