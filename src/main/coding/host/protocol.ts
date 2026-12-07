@@ -24,6 +24,7 @@ export interface HostRun {
 	readonly home: string;
 	readonly sessionId?: string;
 	readonly readOnly: boolean;
+	readonly fullAccess: boolean;
 	readonly thinking: CodingThinkingLevel;
 	readonly modelId?: string;
 	readonly model?: HostModel;
