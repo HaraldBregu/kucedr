@@ -280,7 +280,7 @@ export class CodingSessions {
 					stopped: false,
 				});
 				this.live.set(current.id, current);
-				this.prune();
+				this.save();
 				started(current);
 			}
 			if (current?.runId === runId) this.record(current, event);
