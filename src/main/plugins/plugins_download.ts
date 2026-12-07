@@ -9,6 +9,7 @@ export interface DownloadOptions {
 	readonly signal?: AbortSignal;
 	readonly onProgress?: (received: number, total?: number) => void;
 	readonly path?: string;
+	readonly expected?: ExpectedPlugin;
 }
 
 export async function downloadPlugin(
