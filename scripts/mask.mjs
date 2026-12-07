@@ -96,26 +96,31 @@ try {
 			},
 			[canaries.storedKey, TERM]
 		);
-		await page.reload();
-		await page.waitForURL(/#\/home$/);
-		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
+		await page.reload().catch(() => undefined);
+		let chat;
+		for (let tries = 0; tries < 40 && !chat; tries++) {
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			chat = app.windows().find((window) => /#\/home$/.test(window.url()));
+		}
+		if (!chat) throw new Error('Home did not open after setup.');
+		const editor = chat.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill(message);
 		await editor.press('Enter');
-		const reply = page.locator('[data-chat-response]').last();
+		const reply = chat.locator('[data-chat-response]').last();
 		await reply.getByText(END).waitFor({ timeout: 60_000 });
 		const shown = await reply.innerText();
 		const first = bodies.join('\n');
 		checks.messageSentMasked = first.includes('password=[SECRET_');
 		for (const [name, canary] of Object.entries(canaries))
 			checks[`${name}NotSent`] = !first.includes(JSON.stringify(canary).slice(1, -1));
-		checks.userTurnShowsValue = await page.locator('[data-chat-turn]').getByText(PASSWORD).first().isVisible();
+		checks.userTurnShowsValue = await chat.locator('[data-chat-turn]').getByText(PASSWORD).first().isVisible();
 		checks.replyRestored = shown.includes(`password=${PASSWORD}`) && !/\[[A-Z_]+_\d+\]/.test(shown);
-		checks.badgeShown = await page
+		checks.badgeShown = await chat
 			.getByText(/Hidden from the model|Nascosto al modello/)
 			.first()
 			.isVisible();
 		const before = bodies.length;
-		const answer = await page.evaluate(([text, sessionId]) => window.agent.send(text, { sessionId }), [restated, randomUUID()]);
+		const answer = await chat.evaluate(([text, sessionId]) => window.agent.send(text, { sessionId }), [restated, randomUUID()]);
 		const second = bodies.slice(before).join('\n');
 		checks.restatedSentMasked = second.includes('Restated canary: [SECRET_');
 		checks.restatedNotSent = !second.includes(PASSWORD);
