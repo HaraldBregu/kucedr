@@ -7,7 +7,7 @@ let elapsed = 0
 let running = false
 let frame = 0
 let laps = []
-let zones = [Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC']
+let zones = [...new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC'])]
 
 const now = () => elapsed + (running ? performance.now() - started : 0)
 
