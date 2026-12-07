@@ -133,10 +133,12 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				.settings.browser;
 
 		// In-field password suggestions and offer-to-save: poll the visible tab's own focus while
-		// the agent is not driving it, so the list follows the user, not the agent.
+		// the agent is not driving it, so the list follows the user, not the agent. Only the focused
+		// window can have a user typing in it.
 		setInterval(() => {
+			const focused = BrowserWindow.getFocusedWindow();
 			for (const tab of new Set(paneShown.values()))
-				if (tab.route === 'direct' && !tab.view.webContents.isDestroyed() && !(tab.chat && acting.has(tab.chat)))
+				if (tab.route === 'direct' && tab.host === focused && !tab.view.webContents.isDestroyed() && !(tab.chat && acting.has(tab.chat)))
 					void workspaceScope.run(tab.workspace, () => pollAutofill(tab));
 		}, 250).unref();
 
