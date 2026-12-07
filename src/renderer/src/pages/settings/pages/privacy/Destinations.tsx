@@ -196,7 +196,7 @@ export function Destinations(): React.JSX.Element {
 				});
 				next.push({
 					title: t('settings.privacy.destinations.catalogue'),
-					name: 'kucedr.github.io, github.com',
+					name: 'raw.githubusercontent.com, github.com, release-assets.githubusercontent.com',
 					description: t('settings.privacy.destinations.catalogueDescription'),
 				});
 				if (account.status !== 'unconfigured') {
