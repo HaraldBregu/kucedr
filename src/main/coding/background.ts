@@ -138,10 +138,12 @@ export class CodingSessions {
 		);
 	}
 
-	async send(chatId: string, id: string, text: string): Promise<CodingSessionSummary> {
-		const entry = this.owned(chatId, id);
+	// Sessions belong to their workspace: any chat in it can use one, and the last chat to do so gets its report.
+	async send(chatId: string, workspaceId: string, id: string, text: string): Promise<CodingSessionSummary> {
+		const entry = this.owned(workspaceId, id);
 		if (this.active(entry))
 			throw new Error('This harness cannot be steered. Stop the session first, then send.');
+		entry.chatId = chatId;
 		return this.summary(
 			await this.run(chatId, entry.workspaceId, {
 				task: entry.task,
