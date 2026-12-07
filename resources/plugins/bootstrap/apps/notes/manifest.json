@@ -1,0 +1,23 @@
+{
+	"title": "Notes",
+	"description": "Sticky notes saved as Markdown files in your workspace notes folder.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "productivity",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 380,
+		"height": 440,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
