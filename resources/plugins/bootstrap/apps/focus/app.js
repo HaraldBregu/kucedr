@@ -73,6 +73,7 @@ $('reset').addEventListener('click', () => {
 document.querySelector('.lengths').addEventListener('click', (event) => {
 	const { length, step } = event.target.dataset
 	if (!length) return
+	window.sfx('tap')
 	lengths[length] = Math.min(90, Math.max(1, lengths[length] + Number(step)))
 	if (!timer && length === phase) left = lengths[phase] * 60
 	window.store.set('lengths', lengths)
