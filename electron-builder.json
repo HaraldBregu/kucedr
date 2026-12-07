@@ -30,6 +30,14 @@
 	],
 	"publish": null,
 	"asar": true,
+	"electronFuses": {
+		"enableCookieEncryption": true,
+		"enableNodeOptionsEnvironmentVariable": false,
+		"enableNodeCliInspectArguments": false,
+		"enableEmbeddedAsarIntegrityValidation": true,
+		"onlyLoadAppFromAsar": true,
+		"resetAdHocDarwinSignature": true
+	},
 	"asarUnpack": [
 		"node_modules/@openai/codex*/**/*",
 		"node_modules/@anthropic-ai/sandbox-runtime/vendor/**/*",
