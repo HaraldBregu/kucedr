@@ -13,6 +13,7 @@
 					<button role="tab" id="units-tab" aria-controls="units" aria-selected="true">Units</button>
 					<button role="tab" id="colour-tab" aria-controls="colour" aria-selected="false">Colour</button>
 				</div>
+				<button id="mute" aria-label="Mute"></button>
 				<button id="close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
 			</header>
 			<section id="units" role="tabpanel" aria-labelledby="units-tab">
@@ -27,6 +28,8 @@
 				<label>HSL<input id="hsl" spellcheck="false"></label>
 			</section>
 		</main>
+		<script src="store.js"></script>
+		<script src="sound.js"></script>
 		<script src="app.js"></script>
 	</body>
 </html>

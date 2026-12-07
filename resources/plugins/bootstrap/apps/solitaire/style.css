@@ -9,7 +9,10 @@ button:focus-visible{outline:2px solid #a9a2ff;outline-offset:2px}
 header{display:flex;align-items:center;gap:8px}
 header strong{font-size:15px;font-weight:600}
 .muted{color:var(--muted);font-size:13px;margin:0 auto 0 6px}
-.close{width:32px;padding:0;font-size:18px;line-height:1}
+.close,.round{width:32px;padding:0;font-size:18px;line-height:1}
+.round{font-size:14px}
+button{transition:transform .12s}
+button:active{transform:scale(.94)}
 
 #board{position:relative;flex:1}
 .slot,.card{position:absolute;width:86px;height:120px;border-radius:10px}
@@ -23,3 +26,7 @@ header strong{font-size:15px;font-weight:600}
 .card b{position:absolute;inset:0;display:grid;place-items:center;padding-top:14px;font-size:38px;font-weight:400}
 .card.drag{z-index:100;cursor:grabbing}
 #msg{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:14px;font-weight:600}
+.card.back{transition:transform .18s ease-out}
+.card.glow{animation:glow .6s ease-out}
+@keyframes glow{from{box-shadow:0 0 0 3px #8fd9b6,0 0 18px #8fd9b6}}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}.card.back{transition:none}.card.glow{animation:none}}

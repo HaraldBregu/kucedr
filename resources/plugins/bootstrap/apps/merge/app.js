@@ -76,12 +76,14 @@ function move(dr, dc) {
 				moved = true;
 			}
 		}
-	if (!moved) return;
+	if (!moved) return window.sfx('error');
 	tiles.forEach((t) => t.el.classList.remove('new', 'pop'));
 	merged.forEach((t) => {
 		void t.el.offsetWidth;
 		t.el.classList.add('pop');
 	});
+	if (merged.size) window.sfx('pop', Math.log2(Math.max(...[...merged].map((t) => t.v))) - 1);
+	else window.sfx('move');
 	spawn();
 	render();
 	if (score > best) {
@@ -90,9 +92,11 @@ function move(dr, dc) {
 	}
 	if (!won && tiles.some((t) => t.v >= TARGET)) {
 		won = true;
+		window.sfx('win');
 		show(`You reached ${TARGET}`, 'Keep going');
 	} else if (!canMove()) {
 		over = true;
+		window.sfx('lose');
 		show('No moves left', 'Try again');
 	}
 }

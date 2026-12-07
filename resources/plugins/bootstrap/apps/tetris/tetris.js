@@ -14,6 +14,7 @@ const SHAPES = [
 const POINTS = [0, 100, 300, 500, 800];
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
+const muteButton = document.getElementById('mute');
 const sprites = new Image();
 sprites.src = 'sprites.svg';
 
@@ -182,6 +183,12 @@ function draw(t) {
 	}
 }
 
+function mute() {
+	toggleMute();
+	muteButton.textContent = master.gain.value ? '🔊' : '🔇';
+	muteButton.setAttribute('aria-label', master.gain.value ? 'Mute' : 'Unmute');
+}
+
 function speed() {
 	return Math.max(80, 800 - (level - 1) * 70);
 }
@@ -203,7 +210,7 @@ document.addEventListener('keydown', (e) => {
 	audio.resume();
 	const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 	if (key === 'Enter' && (!started || over)) reset();
-	else if (key === 'm') toggleMute();
+	else if (key === 'm') mute();
 	else if (!started || over) return;
 	else if (key === 'p') {
 		paused = !paused;
@@ -222,6 +229,12 @@ document.addEventListener('keydown', (e) => {
 		lock();
 	} else if (!['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(key)) return;
 	e.preventDefault();
+});
+
+muteButton.addEventListener('click', () => {
+	audio.resume();
+	mute();
+	canvas.focus();
 });
 
 canvas.focus();

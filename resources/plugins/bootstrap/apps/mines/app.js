@@ -36,7 +36,11 @@ function finish(won) {
 	over = true;
 	clearInterval(timer);
 	cells.forEach((cell) => cell.mine && (won ? (cell.flag = true) : (cell.shown = !cell.flag)));
-	if (!won) return ($('status').textContent = 'Boom. Try again.');
+	window.sfx(won ? 'win' : 'lose');
+	if (!won) {
+		boardEl.classList.add('shake');
+		return ($('status').textContent = 'Boom. Try again.');
+	}
 	const t = elapsed();
 	$('status').textContent = `Cleared in ${t}s`;
 	if (!(best[size] <= t)) {
@@ -51,6 +55,7 @@ function reveal(i) {
 		const j = stack.pop(), cell = cells[j];
 		if (cell.open || cell.flag) continue;
 		cell.open = true;
+		cell.d = Math.min(12, Math.max(Math.abs(Math.floor(j / cols) - Math.floor(i / cols)), Math.abs((j % cols) - (i % cols))));
 		if (cell.mine) {
 			cell.hit = true;
 			return finish(false);
@@ -75,13 +80,17 @@ function open(i) {
 		startedAt = Date.now();
 		timer = setInterval(() => ($('time').textContent = elapsed()), 250);
 	}
+	const before = opened;
 	cells[i].open ? chord(i) : reveal(i);
+	const n = opened - before;
+	if (!over && n) n > 1 ? window.sfx('pop', Math.ceil(Math.log2(n)) * 2) : window.sfx('tap');
 	draw();
 }
 
 function flag(i) {
 	if (over || cells[i].open) return;
 	cells[i].flag = !cells[i].flag;
+	window.sfx('place');
 	draw();
 }
 
@@ -98,6 +107,7 @@ function draw() {
 		else if (cell.hit || cell.shown) el.classList.add('open', 'mine');
 		else if (cell.open) {
 			el.classList.add('open', `n${cell.n}`);
+			el.style.setProperty('--d', cell.d);
 			if (cell.n) el.textContent = cell.n;
 		}
 	});
@@ -113,6 +123,7 @@ function newGame() {
 	clearInterval(timer);
 	$('time').textContent = '0';
 	$('status').textContent = '';
+	boardEl.classList.remove('shake');
 	tabs.forEach((tab) => tab.setAttribute('aria-selected', tab.dataset.size === size));
 	const stage = boardEl.parentElement;
 	const s = Math.min(36, Math.floor((stage.clientWidth - 18) / cols) - 2, Math.floor((stage.clientHeight - 18) / rows) - 2);

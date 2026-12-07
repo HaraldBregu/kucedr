@@ -1,7 +1,7 @@
 {
 	"title": "Tetris",
 	"description": "Stack falling tetrominoes, clear lines and level up to chiptune music.",
-	"mode": "extension",
+	"mode": "window",
 	"metadata": {
 		"version": "1.0.0",
 		"category": "games",
@@ -11,13 +11,11 @@
 	},
 	"window": {
 		"width": 420,
-		"height": 560,
-		"minWidth": 320,
-		"minHeight": 440,
-		"resizable": true,
+		"height": 620,
+		"resizable": false,
 		"maximizable": false,
-		"frame": true,
-		"transparent": false,
+		"frame": false,
+		"transparent": true,
 		"alwaysOnTop": false,
 		"type": "normal",
 		"titleBarStyle": "default"

@@ -31,6 +31,8 @@ const near = (t, dx, dz) =>
 	tiles.some((o) => !o.gone && o.z === t.z + dz && Math.abs(o.x - t.x - dx) < (dz ? 2 : 1) && Math.abs(o.y - t.y) < 2);
 const free = (t) => !t.gone && !near(t, 0, 1) && (!near(t, -2, 0) || !near(t, 2, 0));
 
+const tileEl = (t) => board.querySelector(`.tile[data-i="${tiles.indexOf(t)}"]`);
+
 function pair() {
 	const open = tiles.filter(free);
 	for (const a of open) {
@@ -74,6 +76,7 @@ function save() {
 function undo() {
 	const snap = past.pop();
 	if (!snap) return;
+	window.sfx('tap');
 	tiles.forEach((t, i) => ([t.s, t.gone] = snap[i]));
 	picked = null;
 	render();
@@ -82,6 +85,7 @@ function undo() {
 function reshuffle() {
 	const rest = tiles.filter((t) => !t.gone);
 	if (!rest.length) return;
+	window.sfx('tap');
 	save();
 	if (!assign(rest, rest.map((t) => t.s).sort().filter((_, i) => i % 2 === 0))) past.pop();
 	picked = null;
@@ -90,6 +94,7 @@ function reshuffle() {
 
 function hint() {
 	const found = pair();
+	window.sfx('tap');
 	if (found) render(found);
 }
 
@@ -115,18 +120,33 @@ function render(hinted = []) {
 board.addEventListener('click', (e) => {
 	const t = tiles[e.target.closest('.tile')?.dataset.i];
 	if (!t || !free(t)) return;
-	if (!picked || picked === t || picked.s !== t.s) {
-		picked = picked === t ? null : t;
+	if (!picked || picked === t) {
+		window.sfx(picked ? 'tap' : 'select');
+		picked = picked ? null : t;
 		return render();
 	}
-	save();
-	t.gone = picked.gone = true;
+	const both = [picked, t];
 	picked = null;
-	if (tiles.every((o) => o.gone)) {
+	if (both[0].s !== t.s) {
+		window.sfx('error');
+		render();
+		return both.forEach((o) => tileEl(o).classList.add('shake'));
+	}
+	const ghosts = both.map(tileEl);
+	save();
+	t.gone = both[0].gone = true;
+	const left = tiles.filter((o) => !o.gone).length;
+	if (!left) {
 		wins++;
 		window.store.set('wins', wins);
-	}
+		window.sfx('win');
+	} else if (!pair()) window.sfx('lose');
+	else window.sfx('pop', Math.floor((tiles.length - left) / 7));
 	render();
+	ghosts.forEach((el) => {
+		el.className = 'tile out';
+		board.append(el);
+	});
 });
 
 document.getElementById('hint').addEventListener('click', hint);

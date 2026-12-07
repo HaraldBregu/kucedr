@@ -9,5 +9,8 @@ button:focus-visible{outline:2px solid #a9a2ff;outline-offset:2px}
 header{align-self:stretch;display:flex;align-items:center;gap:8px}
 header strong{font-size:15px;font-weight:600}
 .muted{color:var(--muted);font-size:13px;margin:0 auto 0 6px}
-.close{width:32px;padding:0;font-size:18px;line-height:1}
+.close,.round{width:32px;padding:0;font-size:18px;line-height:1}
+.round{font-size:14px}
+button{transition:transform .12s}
+button:active{transform:scale(.94)}
 canvas{background:var(--surface);border-radius:16px;cursor:crosshair;touch-action:none}

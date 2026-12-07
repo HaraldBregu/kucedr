@@ -15,3 +15,8 @@ textarea:disabled{opacity:.5}
 footer{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 6px}
 footer button{color:var(--muted);font-size:12px}
 footer button:hover{color:#ff7a6b}
+button{transition:transform .12s}
+button:active{transform:scale(.94)}
+#status.flash{animation:flash .6s}
+@keyframes flash{from{color:var(--accent)}}
+@media(prefers-reduced-motion:reduce){button{transition:none}#status.flash{animation:none}}

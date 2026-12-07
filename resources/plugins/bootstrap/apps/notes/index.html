@@ -11,6 +11,7 @@
     <header>
       <div id="tabs" class="tabs" role="tablist" aria-label="Notes"></div>
       <button id="add" class="round" aria-label="New note">+</button>
+      <button id="mute" class="round" aria-label="Mute"></button>
       <button id="close" class="round" aria-label="Close">×</button>
     </header>
     <textarea id="text" aria-label="Note text" placeholder="Write something…" spellcheck="false"></textarea>
@@ -19,6 +20,8 @@
       <button id="remove" aria-label="Delete note">Delete</button>
     </footer>
   </main>
+  <script src="store.js"></script>
+  <script src="sound.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

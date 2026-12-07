@@ -4,7 +4,7 @@ const NEAR_CORNERS = [1, 8, 9, 6, 14, 15, 48, 49, 57, 54, 55, 62];
 const $ = (id) => document.getElementById(id);
 const boardEl = $('board');
 
-let board, turn, cursor = 27, last = -1, pending;
+let board, turn, cursor = 27, last = -1, flipped = [], pending;
 let record = { win: 0, loss: 0, draw: 0 };
 const els = [];
 
@@ -42,15 +42,24 @@ function count(p) {
 }
 
 function play(i, p) {
-	flips(board, i, p).forEach((j) => (board[j] = p));
+	flipped = flips(board, i, p);
+	flipped.forEach((j) => (board[j] = p));
 	board[i] = p;
 	last = i;
+	window.sfx(p === 1 ? 'place' : 'move');
+	window.sfx('pop', flipped.length);
+	els.forEach((el) => {
+		el.classList.remove('last');
+		el.firstChild.classList.remove('flip');
+	});
+	void boardEl.offsetWidth;
 }
 
 function end() {
 	const you = count(1), cpu = count(-1);
 	const result = you > cpu ? 'win' : you < cpu ? 'loss' : 'draw';
 	record[result]++;
+	window.sfx({ win: 'win', loss: 'lose', draw: 'ok' }[result]);
 	window.store.set('record', record);
 	return { win: `You win ${you}–${cpu}`, loss: `Computer wins ${cpu}–${you}`, draw: `Draw ${you}–${cpu}` }[result];
 }
@@ -75,7 +84,8 @@ function advance(next) {
 }
 
 function place(i) {
-	if (turn !== 1 || !flips(board, i, 1).length) return;
+	if (turn !== 1) return;
+	if (!flips(board, i, 1).length) return window.sfx('error');
 	play(i, 1);
 	advance(-1);
 }
@@ -89,6 +99,7 @@ function draw() {
 		if (i === cursor) el.classList.add('cursor');
 		if (i === last) el.classList.add('last');
 		el.firstChild.className = v === 1 ? 'disc dark' : v === -1 ? 'disc light' : '';
+		if (flipped.includes(i)) el.firstChild.classList.add('flip');
 	});
 	$('you').textContent = count(1);
 	$('cpu').textContent = count(-1);
@@ -101,6 +112,7 @@ function newGame() {
 	board[27] = board[36] = -1;
 	board[28] = board[35] = 1;
 	last = -1;
+	flipped = [];
 	advance(1);
 }
 

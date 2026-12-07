@@ -4,12 +4,13 @@ html,body{height:100%;margin:0;background:transparent;color:#fff;overflow:hidden
 .app{height:100%;background:#0a0a0b;border-radius:28px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;-webkit-app-region:drag}
 button,.board{-webkit-app-region:no-drag}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:active{transform:scale(.94)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 header{display:flex;align-items:center;gap:10px}
 h1{margin:0 auto 0 4px;font-size:15px;font-weight:600}
 .pill{height:30px;padding:0 14px;border-radius:999px;background:#fff;color:#000;font-size:12px;font-weight:600}
-.round{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#222225;border:1px solid var(--line)}
+.round{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#222225;border:1px solid var(--line)}
 .round svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
 .scores{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -33,3 +34,4 @@ footer{text-align:center;font-size:11px;color:#5f5f65}
 .overlay{position:absolute;inset:0;border-radius:22px;background:#0a0a0bcc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:2}
 .overlay[hidden]{display:none}
 .overlay strong{font-size:22px;font-weight:600}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

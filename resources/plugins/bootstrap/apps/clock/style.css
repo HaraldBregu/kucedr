@@ -3,14 +3,17 @@
 html,body{height:100%;margin:0;background:transparent;color:#fff;overflow:hidden;user-select:none}
 .app{height:100%;background:#0a0a0b;border-radius:28px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:16px;-webkit-app-region:drag}
 button,select,ol,ul{-webkit-app-region:no-drag;font:inherit;color:inherit}
-button{border:0;cursor:pointer}
+button{border:0;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.94)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 header{display:flex;align-items:center}
 .tabs{display:flex;padding:4px;border-radius:999px;background:#161618;border:1px solid var(--line)}
 .tabs button{height:30px;padding:0 16px;border-radius:999px;background:none;font-size:13px;font-weight:600;color:var(--muted)}
 .tabs [aria-selected=true]{background:#fff;color:#000}
-.close{margin-left:auto;width:28px;height:28px;border-radius:50%;background:#222225;display:grid;place-items:center;color:var(--muted)}
+#mute,.close{width:28px;height:28px;border-radius:50%;background:#222225;display:grid;place-items:center;color:var(--muted)}
+#mute{margin-left:auto;font-size:13px}
+.close{margin-left:8px}
 .close svg{width:12px;height:12px}
 section{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
 section[hidden]{display:none}
@@ -32,3 +35,6 @@ ul li{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:1
 .time{font-size:26px;font-weight:300;font-variant-numeric:tabular-nums}
 .remove{width:24px;height:24px;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center}
 .remove svg{width:10px;height:10px}
+ol li.flash{animation:flash .6s ease-out}
+@keyframes flash{from{background:#a9a2ff33}}
+@media(prefers-reduced-motion:reduce){button{transition:none}ol li.flash{animation:none}}

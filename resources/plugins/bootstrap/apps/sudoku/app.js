@@ -5,6 +5,14 @@ const PEERS = Array.from({ length: 81 }, (_, i) => {
 	out.delete(i);
 	return [...out];
 });
+const UNITS = Array.from({ length: 27 }, (_, u) =>
+	Array.from({ length: 9 }, (_, k) => {
+		if (u < 9) return u * 9 + k;
+		if (u < 18) return k * 9 + u - 9;
+		const b = u - 18;
+		return (Math.floor(b / 3) * 3 + Math.floor(k / 3)) * 9 + (b % 3) * 3 + (k % 3);
+	}),
+);
 
 function shuffle(list) {
 	for (let i = list.length - 1; i > 0; i--) {
@@ -68,6 +76,7 @@ const tabs = [...document.querySelectorAll('[data-level]')];
 
 let level = 'easy';
 let puzzle, solution, values, notes, sel, pencil = false, done, timer, startedAt;
+let fx = {};
 let best = {};
 const els = [];
 
@@ -92,21 +101,37 @@ function draw() {
 		if (value) el.textContent = value;
 		else el.innerHTML = notes[i] ? [...Array(9)].map((_, n) => `<i>${notes[i] & (1 << n) ? n + 1 : ''}</i>`).join('') : '';
 		el.classList.toggle('notes', !value && !!notes[i]);
+		if (fx[i]) el.classList.add(fx[i]);
 	});
 	$('pencil').setAttribute('aria-pressed', pencil);
 	$('best').textContent = best[level] ? clock(best[level]) : '–';
 }
 
 function input(n) {
-	if (done || puzzle[sel]) return;
+	if (done) return;
+	if (puzzle[sel]) return window.sfx('error');
+	fx = {};
+	els.forEach((el) => el.classList.remove('shake', 'flash'));
+	void boardEl.offsetWidth;
+	let sound = 'tap';
 	if (pencil && n) {
 		if (!values[sel]) notes[sel] ^= 1 << (n - 1);
+		sound = 'select';
 	} else {
 		values[sel] = values[sel] === n ? 0 : n;
 		if (!n) notes[sel] = 0;
 		if (values[sel]) PEERS[sel].forEach((j) => (notes[j] &= ~(1 << (n - 1))));
+		const full = UNITS.filter((unit) => unit.includes(sel) && unit.every((j) => values[j]) && new Set(unit.map((j) => values[j])).size === 9);
+		if (values[sel] && PEERS[sel].some((j) => values[j] === values[sel])) {
+			fx[sel] = 'shake';
+			sound = 'error';
+		} else if (full.length) {
+			full.flat().forEach((j) => (fx[j] = 'flash'));
+			sound = 'ok';
+		}
 	}
 	if (values.every((value, i) => value === solution[i])) {
+		sound = 'win';
 		done = true;
 		clearInterval(timer);
 		const t = elapsed();
@@ -116,6 +141,7 @@ function input(n) {
 			window.store.set('best', best);
 		}
 	}
+	window.sfx(sound);
 	draw();
 }
 
@@ -123,6 +149,7 @@ function newGame() {
 	({ puzzle, solution } = generate(level));
 	values = [...puzzle];
 	notes = Array(81).fill(0);
+	fx = {};
 	sel = puzzle.indexOf(0);
 	done = false;
 	clearInterval(timer);

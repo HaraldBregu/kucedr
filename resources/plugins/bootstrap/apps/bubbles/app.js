@@ -33,12 +33,24 @@ let current = 0;
 let upcoming = 0;
 let over = false;
 let next = 0;
+let sparks = [];
+let shake = 0;
 const keys = {};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const cx = (r, c) => R + c * D + (r % 2) * R;
 const cy = (r) => ceiling + R + r * ROW;
 const random = () => Math.floor(Math.random() * COLORS.length);
 const key = (r, c) => `${r},${c}`;
+
+function burst(x, y, c) {
+	if (calm) return;
+	for (let i = 0; i < 6; i++) {
+		const a = Math.random() * Math.PI * 2;
+		const v = 1 + Math.random() * 3;
+		sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, life: 30 });
+	}
+}
 
 function around(r, c) {
 	const o = r % 2;
@@ -96,6 +108,7 @@ function fire() {
 	shot = { x: SX, y: SY, vx: Math.cos(angle) * SPEED, vy: -Math.sin(angle) * SPEED, c: current };
 	current = upcoming;
 	upcoming = present();
+	window.sfx('tap');
 }
 
 const clamp = (a) => Math.max(0.15, Math.min(Math.PI - 0.15, a));
@@ -116,29 +129,42 @@ function land() {
 	const [r, c] = spot;
 	grid[r][c] = shot.c;
 	shot = null;
+	window.sfx('place');
 	const group = flood([[r, c]], (a, b) => grid[a][b] === grid[r][c]);
 	if (group.length >= 3) {
-		group.forEach(([a, b]) => (grid[a][b] = null));
+		group.forEach(([a, b]) => {
+			burst(cx(a, b), cy(a), grid[a][b]);
+			grid[a][b] = null;
+		});
+		window.sfx('pop', group.length);
 		const roots = grid[0].map((v, b) => [0, b]).filter(([, b]) => grid[0][b] !== null);
 		const held = new Set(flood(roots, (a, b) => grid[a][b] !== null).map(([a, b]) => key(a, b)));
 		let dropped = 0;
 		grid.forEach((row, a) =>
 			row.forEach((v, b) => {
 				if (v === null || held.has(key(a, b))) return;
+				burst(cx(a, b), cy(a), v);
 				row[b] = null;
 				dropped++;
 			}),
 		);
 		score += group.length * 10 + dropped * 20;
+		if (dropped) window.sfx('ok');
 	}
-	if (++shots % EVERY === 0) ceiling += ROW;
+	if (++shots % EVERY === 0) {
+		ceiling += ROW;
+		shake = calm ? 0 : 12;
+		window.sfx('move');
+	}
 	if (grid.flat().every((v) => v === null)) {
 		score += 500;
 		fill();
+		window.sfx('win');
 	}
 	if (!grid.flat().includes(current)) current = present();
 	if (grid.some((row, a) => row.some((v) => v !== null && cy(a) + R > LINE))) {
 		over = true;
+		window.sfx('lose');
 		if (score > best) {
 			best = score;
 			window.store.set('best', best);
@@ -148,6 +174,13 @@ function land() {
 }
 
 function update() {
+	sparks = sparks.filter((p) => p.life-- > 0);
+	sparks.forEach((p) => {
+		p.x += p.vx;
+		p.y += p.vy;
+		p.vy += 0.15;
+	});
+	if (shake) shake--;
 	if (keys.ArrowLeft) angle = clamp(angle + 0.03);
 	if (keys.ArrowRight) angle = clamp(angle - 0.03);
 	if (!shot || over) return;
@@ -175,6 +208,8 @@ function ball(x, y, c, s = 1) {
 
 function draw() {
 	ctx.clearRect(0, 0, W, H);
+	ctx.save();
+	ctx.translate((Math.random() - 0.5) * shake * 0.6, (Math.random() - 0.5) * shake * 0.6);
 	ctx.fillStyle = '#222225';
 	ctx.fillRect(0, 0, W, ceiling);
 	grid.forEach((row, r) => row.forEach((v, c) => v !== null && ball(cx(r, c), cy(r), v)));
@@ -194,6 +229,15 @@ function draw() {
 	ball(SX, SY, current);
 	ball(SX - 64, SY + 8, upcoming, 0.7);
 	if (shot) ball(shot.x, shot.y, shot.c);
+	sparks.forEach((p) => {
+		ctx.globalAlpha = p.life / 30;
+		ctx.fillStyle = COLORS[p.c];
+		ctx.beginPath();
+		ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+		ctx.fill();
+	});
+	ctx.globalAlpha = 1;
+	ctx.restore();
 	if (!over) return;
 	ctx.fillStyle = '#0a0a0bcc';
 	ctx.fillRect(0, 0, W, H);

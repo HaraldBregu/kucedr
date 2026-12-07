@@ -26,7 +26,10 @@ function render() {
 		tab.textContent = label(path)
 		tab.title = label(path)
 		tab.setAttribute('aria-selected', path === current)
-		tab.onclick = () => open(path)
+		tab.onclick = () => {
+			sfx('tap')
+			open(path)
+		}
 		$('tabs').append(tab)
 	}
 	text.disabled = !current
@@ -41,6 +44,7 @@ async function save() {
 	await workspace.writeWorkspaceFile(current, content)
 	saved = content
 	status('Saved')
+	flash()
 }
 
 async function open(path) {
@@ -58,6 +62,7 @@ async function add() {
 	let n = 1
 	while (notes?.includes(`${DIR}/Note ${n}.md`)) n += 1
 	const path = await workspace.createWorkspaceFile(DIR, `Note ${n}.md`)
+	sfx('ok')
 	await list()
 	await open(path)
 }
@@ -67,6 +72,7 @@ async function remove() {
 	current = null
 	saved = ''
 	await workspace.deleteWorkspaceFile(path)
+	sfx('place')
 	await list()
 	await open(notes?.[0] ?? null)
 }
@@ -79,7 +85,16 @@ async function refresh() {
 	if (content !== saved) text.value = saved = content
 }
 
-const guard = (action) => () => action().catch((error) => status(error.message))
+function flash() {
+	$('status').classList.remove('flash')
+	void $('status').offsetWidth
+	$('status').classList.add('flash')
+}
+
+const guard = (action) => () => action().catch((error) => {
+	sfx('error')
+	status(error.message)
+})
 
 text.addEventListener('input', () => {
 	status('Editing…')
