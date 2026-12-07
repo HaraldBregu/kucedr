@@ -2868,7 +2868,7 @@
 			"perReply": "Velocità per risposta (più alta è più veloce)"
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
-		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato" },
+		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
