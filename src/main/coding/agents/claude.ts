@@ -6,6 +6,7 @@ import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 
 const READ_ONLY = ['Read', 'Grep', 'Glob'];
+const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 // ponytail: glibc binary only, musl Linux falls back to the SDK's own lookup and its error.
 const executable = (): string =>
