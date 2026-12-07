@@ -232,6 +232,8 @@ const runPi: SdkAdapter = async (run, io) => {
 	try {
 		await session.prompt(run.input);
 		if (io.signal.aborted) throw new Error('Pi run cancelled.');
+		const last = session.messages.at(-1);
+		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
 		return session.getLastAssistantText() ?? '';
 	} finally {
 		session.dispose();
