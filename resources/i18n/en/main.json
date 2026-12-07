@@ -1310,12 +1310,23 @@
 			"modelTitle": "Model",
 			"modelHint": "The model this agent uses for new sessions.",
 			"noAgentModels": "Sign in to choose one of its models.",
-			"askChanges": "Ask before changes",
-			"askChangesDescription": "Turn off to let this agent edit files and run commands without asking. Applies to new sessions.",
+			"effort": "Effort",
+			"effortDescription": "How long this agent thinks by default in new sessions. The main agent can ask for another effort when it starts a session.",
+			"effortLevels": {
+				"off": "Off",
+				"minimal": "Minimal",
+				"low": "Low",
+				"medium": "Medium",
+				"high": "High",
+				"xhigh": "Extra high",
+				"max": "Max"
+			},
+			"fullAccess": "Full access",
+			"fullAccessDescription": "This agent changes files, runs commands and uses the network without asking, outside the project folder too. Applies to new sessions.",
 			"notFound": "This coding agent is not installed.",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
-			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar. Each agent's page can turn this off."
+			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar. Each agent's page can give it full access instead."
 		},
 		"privacy": {
 			"title": "Privacy",

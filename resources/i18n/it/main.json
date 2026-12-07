@@ -1310,12 +1310,23 @@
 			"modelTitle": "Modello",
 			"modelHint": "Il modello che questo agente usa per le nuove sessioni.",
 			"noAgentModels": "Accedi per scegliere uno dei suoi modelli.",
-			"askChanges": "Chiedi prima delle modifiche",
-			"askChangesDescription": "Disattiva per lasciare che questo agente modifichi file ed esegua comandi senza chiedere. Vale per le nuove sessioni.",
+			"effort": "Impegno",
+			"effortDescription": "Quanto ragiona questo agente di default nelle nuove sessioni. L'agente principale può chiederne un altro quando avvia una sessione.",
+			"effortLevels": {
+				"off": "Disattivato",
+				"minimal": "Minimo",
+				"low": "Basso",
+				"medium": "Medio",
+				"high": "Alto",
+				"xhigh": "Molto alto",
+				"max": "Massimo"
+			},
+			"fullAccess": "Accesso completo",
+			"fullAccessDescription": "Questo agente modifica file, esegue comandi e usa la rete senza chiedere, anche fuori dalla cartella del progetto. Vale per le nuove sessioni.",
 			"notFound": "Questo agente di programmazione non è installato.",
 			"approvals": "Approvazioni",
 			"ask": "Chiedi prima di agire",
-			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta sotto il pulsante Attività nella barra in alto. Puoi disattivarlo nella pagina di ogni agente."
+			"askDescription": "Un agente di coding chiede prima di eseguire un comando o modificare un file che non può modificare da solo. La richiesta ti aspetta sotto il pulsante Attività nella barra in alto. Nella pagina di ogni agente puoi invece dargli accesso completo."
 		},
 		"privacy": {
 			"title": "Privacy",
