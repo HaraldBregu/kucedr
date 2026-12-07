@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Habits</title>
+		<link rel="stylesheet" href="style.css">
+	</head>
+	<body>
+		<main class="app">
+			<header>
+				<h1>Habits</h1>
+				<button id="close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+			</header>
+			<form id="add">
+				<input id="name" placeholder="New habit" aria-label="New habit" maxlength="40" autocomplete="off">
+				<button class="primary">Add</button>
+			</form>
+			<div id="days" class="grid head" aria-hidden="true"></div>
+			<ul id="list"></ul>
+			<p id="empty" class="muted">No habits yet. Add one above.</p>
+		</main>
+		<script src="store.js"></script>
+		<script src="app.js"></script>
+	</body>
+</html>
