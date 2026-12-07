@@ -130,6 +130,7 @@ export const CodingChannels = {
 	activityChanged: 'coding:activity:changed',
 	activityRespond: 'coding:activity:respond',
 	activityStop: 'coding:activity:stop',
+	activityResume: 'coding:activity:resume',
 	activityLog: 'coding:activity:log',
 } as const;
 
