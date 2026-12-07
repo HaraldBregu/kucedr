@@ -22,17 +22,19 @@ Each `apps/<app-id>/` folder is one HTML app. The folder name is the app id.
 
 Instead of `manifest.json`, an app folder can have a `package.json`. `name`, `description`, `version`, the first `keywords` entry (category, default `utility`), `main` or `exports` (entry), and `kucedr.window` / `kucedr.mode` are mapped to the same shape.
 
-Example (`bootstrap/apps/taxes/manifest.json`):
+Example (`bootstrap/apps/notes/manifest.json`):
 
 ```json
 {
-	"title": "Taxes",
+	"title": "Notes",
 	"description": "…",
 	"mode": "window",
 	"metadata": { "version": "1.0.0", "category": "productivity", "entry": "index.html", "image": "icon.svg" },
-	"window": { "width": 700, "height": 630, "resizable": true, "titleBarStyle": "hidden" }
+	"window": { "width": 380, "height": 440, "resizable": false, "frame": false, "transparent": true }
 }
 ```
+
+The bundled `notes` app may also use the workspace file API (`window.agent.*Workspace*`); `assertWorkspace()` (`src/main/ipc/core/agent_renderer.ts`) refuses it to every other app.
 
 ## Loading
 
