@@ -14,8 +14,8 @@ form{display:flex;gap:8px}
 input{flex:1;min-width:0;height:40px;padding:0 14px;border-radius:999px;background:#161618;border:1px solid var(--line);color:#fff;user-select:text}
 .primary{height:40px;padding:0 20px;border-radius:999px;background:#fff;color:#000;font-size:14px;font-weight:600}
 .grid{display:grid;grid-template-columns:1fr repeat(7,24px) 34px 24px;align-items:center;gap:6px}
-.head{padding:0 12px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
-.head span:last-child{color:#fff}
+.head{padding:0 13px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+.head span:nth-child(8){color:#fff}
 ul{flex:1;margin:0;padding:0;list-style:none;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 li{padding:10px 12px;border-radius:16px;background:#161618;border:1px solid var(--line)}
 .name{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
