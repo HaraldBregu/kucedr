@@ -199,4 +199,4 @@ await mkdir('dist', { recursive: true });
 await writeFile(path.join('dist', `network-${process.platform}.json`), JSON.stringify(report, null, '\t'));
 console.table(connections);
 console.log(JSON.stringify(report));
-if (!passed) process.exitCode = 1;
+process.exit(passed ? 0 : 1);
