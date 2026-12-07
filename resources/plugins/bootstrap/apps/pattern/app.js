@@ -4,13 +4,13 @@ const COLOURS = ['#ff7b6b', '#4cb8f0', '#5cc46c', '#ffc93c', '#b07ce8']
 const PRAISE = ['Bravo!', 'Super!', 'Wow!']
 const UNITS = [['AB'], ['AB', 'AAB', 'ABB'], ['ABC', 'AAB', 'ABB'], ['ABC', 'AABB', 'ABAC', 'ABCB']]
 
+let level = 0
 let stars = 0
 let answer = ''
 let busy = false
 
 const shuffle = (list) => [...list].sort(() => Math.random() - 0.5)
 const random = (n) => Math.floor(Math.random() * n)
-const level = () => Math.floor(stars / 5) + 1
 
 function play(element, name) {
 	element.classList.remove(name)
@@ -39,25 +39,29 @@ function confetti() {
 	}
 }
 
-function show() {
-	const filled = stars % 5
-	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < filled ? 'on' : ''}">⭐</span>`).join('')
-	$('level').textContent = level()
-	if (filled) play($('stars').children[filled - 1], 'bounce')
+function show(fresh) {
+	$('level').textContent = level + 1
+	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < stars ? 'on' : ''}${fresh && i === stars - 1 ? ' new' : ''}">⭐</span>`).join('')
 }
 
 function reward() {
 	stars += 1
-	store.set('stars', stars)
-	show()
+	show(true)
 	say(PRAISE[random(PRAISE.length)])
-	if (stars % 5) return sfx('ok')
-	sfx('win')
-	confetti()
+	if (stars < 5) sfx('ok')
+	else {
+		stars = 0
+		level += 1
+		sfx('win')
+		confetti()
+	}
+	store.set('level', level)
+	store.set('stars', stars)
 }
 
 function round() {
-	const options = UNITS[Math.min(level(), UNITS.length) - 1]
+	show()
+	const options = UNITS[Math.min(level, UNITS.length - 1)]
 	const unit = options[random(options.length)]
 	const things = shuffle(THINGS)
 	const items = [...unit].map((letter) => things['ABC'.indexOf(letter)])
@@ -97,8 +101,8 @@ function choose(button, item) {
 
 $('close').onclick = () => window.win?.close()
 
-store.get('stars').then((value) => {
-	stars = Number(value) || 0
-	show()
+Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+	level = Number(savedLevel) || 0
+	stars = Number(savedStars) || 0
 	round()
 })

@@ -11,11 +11,12 @@ const SHAPES = {
 	diamond: 'M50 4l40 46-40 46-40-46z',
 }
 
+let level = 0
 let stars = 0
 let left = 0
 
 const shuffle = (list) => [...list].sort(() => Math.random() - 0.5)
-const level = () => Math.floor(stars / 5) + 1
+const random = (n) => Math.floor(Math.random() * n)
 
 function svg(shape, colour, outline) {
 	const paint = outline ? `fill="${colour}" fill-opacity=".15" stroke="${colour}" stroke-width="4" stroke-dasharray="8 6"` : `fill="${colour}"`
@@ -37,38 +38,42 @@ function say(text) {
 }
 
 function confetti() {
-	for (let i = 0; i < 40; i++) {
+	for (let i = 0; i < 30; i++) {
 		const bit = document.createElement('i')
 		bit.className = 'bit'
 		bit.style.left = `${Math.random() * 100}%`
 		bit.style.background = COLOURS[i % COLOURS.length]
 		bit.style.animationDelay = `${Math.random() * 0.3}s`
 		bit.style.setProperty('--x', `${Math.random() * 160 - 80}px`)
-		$('slots').parentElement.append(bit)
+		document.querySelector('main').append(bit)
 		setTimeout(() => bit.remove(), 1800)
 	}
 }
 
-function show() {
-	const filled = stars % 5
-	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < filled ? 'on' : ''}">⭐</span>`).join('')
-	$('level').textContent = level()
-	if (filled) play($('stars').children[filled - 1], 'bounce')
+function show(fresh) {
+	$('level').textContent = level + 1
+	$('stars').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < stars ? 'on' : ''}${fresh && i === stars - 1 ? ' new' : ''}">⭐</span>`).join('')
 }
 
 function reward() {
 	stars += 1
+	show(true)
+	say(PRAISE[random(PRAISE.length)])
+	if (stars < 5) sfx('ok')
+	else {
+		stars = 0
+		level += 1
+		sfx('win')
+		confetti()
+	}
+	store.set('level', level)
 	store.set('stars', stars)
-	show()
-	say(PRAISE[Math.floor(Math.random() * PRAISE.length)])
-	if (stars % 5) return sfx('ok')
-	sfx('win')
-	confetti()
 }
 
 function round() {
-	const byColour = level() >= 3
-	const count = level() === 1 ? 3 : 4
+	show()
+	const byColour = level >= 2
+	const count = level === 0 ? 3 : 4
 	const shape = shuffle(Object.keys(SHAPES))[0]
 	const colours = shuffle(COLOURS)
 	const items = byColour
@@ -132,8 +137,8 @@ function drop(piece, x, y) {
 
 $('close').onclick = () => window.win?.close()
 
-store.get('stars').then((value) => {
-	stars = Number(value) || 0
-	show()
+Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+	level = Number(savedLevel) || 0
+	stars = Number(savedStars) || 0
 	round()
 })

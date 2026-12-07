@@ -10,7 +10,7 @@
 		"author": "Harald Bregu"
 	},
 	"window": {
-		"width": 640,
+		"width": 600,
 		"height": 520,
 		"resizable": false,
 		"maximizable": false,
