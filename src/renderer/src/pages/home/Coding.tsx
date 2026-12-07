@@ -53,7 +53,8 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 						<Transcript session={session} />
 					</CollapsibleContent>
 				</Collapsible>
-			))}
+				);
+			})}
 		</Card>
 	);
 }
