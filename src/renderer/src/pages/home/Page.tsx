@@ -1075,26 +1075,40 @@ function PageContent(): ReactElement {
 	) : undefined;
 	const sourcesLabel = sidePanel ? t('chat.sources.hide') : t('chat.sources.show');
 	const sourcesButton = (
-		<Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={sourcesLabel} aria-expanded={sidePanel} aria-controls="chat-information" onClick={() => setLinksHidden(sidePanel)}>
+		<Toggle size="sm" className="rounded-full" aria-label={sourcesLabel} aria-controls="chat-information" pressed={sidePanel} onPressedChange={(pressed) => setLinksHidden(!pressed)}>
 			{sidePanel ? <ChevronsRight className="size-4" strokeWidth={1.8} /> : <ChevronsLeft className="size-4" strokeWidth={1.8} />}
-		</Button>
+		</Toggle>
 	);
 	const codingLabel = sidePanel && showCoding ? t('chat.coding.hide') : t('chat.coding.show');
 	const codingButton = (
-		<Button
-			type="button"
-			variant={sidePanel && showCoding ? 'secondary' : 'ghost'}
-			size="icon"
+		<Toggle
+			size="sm"
 			className="rounded-full"
 			aria-label={codingLabel}
-			aria-pressed={sidePanel && showCoding}
-			onClick={() => {
-				setCodingView(!(sidePanel && showCoding));
+			pressed={sidePanel && showCoding}
+			onPressedChange={(pressed) => {
+				setCodingView(pressed);
 				setLinksHidden(false);
 			}}
 		>
 			<SquareTerminal className="size-4" strokeWidth={1.8} />
-		</Button>
+		</Toggle>
+	);
+	const panelButtons = (
+		<>
+			{!sources || browserCovers ? null : (
+				<Tooltip>
+					<TooltipTrigger render={sourcesButton} />
+					<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
+				</Tooltip>
+			)}
+			{sources && !browserCovers && codingSessions.length > 0 ? (
+				<Tooltip>
+					<TooltipTrigger render={codingButton} />
+					<TooltipContent side="bottom">{codingLabel}</TooltipContent>
+				</Tooltip>
+			) : null}
+		</>
 	);
 
 	return (
