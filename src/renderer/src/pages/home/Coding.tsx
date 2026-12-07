@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pause, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CodingActivitySession } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
