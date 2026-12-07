@@ -367,7 +367,6 @@ export class Coder {
 			throw error;
 		} finally {
 			run.controller.abort();
-			clearTimeout(timeout);
 			this.runs.delete(runId);
 			if (session) {
 				const snapshot = this.sessions.snapshot(session);
