@@ -110,7 +110,8 @@ const catalog: AgentModule['catalog'] = async (home) => {
 };
 
 // Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. Codex
-// asks nobody before a change: it works inside its sandbox, which a read-only session limits to reading.
+// asks nobody before a change: it works inside its sandbox, which a read-only session limits to reading
+// and a full-access session lifts.
 const runCodex: SdkAdapter = async (run, io) => {
 	const { executable, env } = await program(run.home);
 	const codex = new Codex({ codexPathOverride: executable, env });
