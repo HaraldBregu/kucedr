@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const INK = '#3b3355'
 const COLOURS = ['#ff595e', '#ff9f1c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff70a6']
-const PRAISE = ['Bravo!', 'Super!', 'Wow!']
 const SHAPES = {
 	circle: 'M50 8a42 42 0 1 1 0 84a42 42 0 1 1 0-84z',
 	square: 'M22 10h56a12 12 0 0 1 12 12v56a12 12 0 0 1-12 12H22a12 12 0 0 1-12-12V22a12 12 0 0 1 12-12z',
@@ -29,13 +28,6 @@ function play(element, name) {
 	element.classList.add(name)
 }
 
-function say(text) {
-	if (!window.speechSynthesis || $('mute').getAttribute('aria-pressed') === 'true') return
-	const utterance = new SpeechSynthesisUtterance(text)
-	utterance.lang = navigator.language
-	speechSynthesis.cancel()
-	speechSynthesis.speak(utterance)
-}
 
 function confetti() {
 	for (let i = 0; i < 30; i++) {
@@ -58,7 +50,7 @@ function show(fresh) {
 function reward() {
 	stars += 1
 	show(true)
-	say(PRAISE[random(PRAISE.length)])
+	say(praise())
 	if (stars < 5) sfx('ok')
 	else {
 		stars = 0
@@ -66,8 +58,8 @@ function reward() {
 		sfx('win')
 		confetti()
 	}
-	store.set('level', level)
-	store.set('stars', stars)
+	store.set('shapes.level', level)
+	store.set('shapes.stars', stars)
 }
 
 function round() {
@@ -135,9 +127,8 @@ function drop(piece, x, y) {
 	setTimeout(round, 1400)
 }
 
-$('close').onclick = () => window.win?.close()
 
-Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+Promise.all([store.get('shapes.level'), store.get('shapes.stars')]).then(([savedLevel, savedStars]) => {
 	level = Number(savedLevel) || 0
 	stars = Number(savedStars) || 0
 	round()

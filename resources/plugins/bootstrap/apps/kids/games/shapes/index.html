@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Count</title>
+  <title>Shapes</title>
+  <link rel="stylesheet" href="../../base.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,16 +13,14 @@
       <span id="level" class="level" aria-label="Level"></span>
       <span id="stars" class="stars" aria-label="Stars"></span>
       <button id="mute" class="round" aria-label="Mute"></button>
-      <button id="close" class="round" aria-label="Close">×</button>
+      <button id="home" class="round" aria-label="Home">🏠</button>
     </header>
-    <section id="board" class="board"></section>
-    <footer>
-      <button id="say" class="say" aria-label="Repeat">🔈</button>
-      <div id="choices" class="choices"></div>
-    </footer>
+    <section id="slots" class="board"></section>
+    <section id="pieces" class="row"></section>
   </main>
-  <script src="store.js"></script>
-  <script src="sound.js"></script>
+  <script src="../../store.js"></script>
+  <script src="../../sound.js"></script>
+  <script src="../../kids.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -52,8 +52,8 @@ function award(count) {
 			confetti()
 		}, 300)
 	}
-	store.set('level', level)
-	store.set('stars', stars)
+	store.set('pairs.level', level)
+	store.set('pairs.stars', stars)
 }
 
 function next() {
@@ -108,9 +108,8 @@ function flip(card, animal) {
 	setTimeout(next, 2400)
 }
 
-$('close').onclick = () => window.win?.close()
 
-Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+Promise.all([store.get('pairs.level'), store.get('pairs.stars')]).then(([savedLevel, savedStars]) => {
 	level = Math.min(Number(savedLevel) || 0, LEVELS - 1)
 	stars = Number(savedStars) || 0
 	next()

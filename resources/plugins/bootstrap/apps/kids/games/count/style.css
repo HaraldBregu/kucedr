@@ -1,0 +1,5 @@
+.board{flex:1;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:24px;background:#fff;border:2px solid var(--line)}
+.group{position:relative;flex:1;align-self:stretch}
+.group span{position:absolute;transform:translate(-50%,-50%);font-size:52px;line-height:1}
+.board:has(b) .group span{font-size:44px}
+.board b{font-size:64px;color:var(--plum)}

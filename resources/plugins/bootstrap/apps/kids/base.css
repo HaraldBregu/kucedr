@@ -26,9 +26,4 @@ footer{display:flex;justify-content:center;align-items:center;gap:20px}
 @keyframes bounce{40%{transform:translateY(-18px) scale(1.08)}70%{transform:translateY(0) scale(.96)}}
 @keyframes wobble{20%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
 @keyframes fall{to{transform:translate(var(--x),560px) rotate(720deg)}}
-.board{flex:1;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:24px;background:#fff;border:2px solid var(--line)}
-.group{position:relative;flex:1;align-self:stretch}
-.group span{position:absolute;transform:translate(-50%,-50%);font-size:52px;line-height:1}
-.board:has(b) .group span{font-size:44px}
-.board b{font-size:64px;color:var(--plum)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}

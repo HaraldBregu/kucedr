@@ -113,7 +113,6 @@ for (const element of document.querySelectorAll('[data-tool], [data-size]')) {
 		select(element.dataset.tool ?? Number(element.dataset.size))
 	}
 }
-$('close').onclick = () => window.win?.close()
 
 canvas.width = canvas.clientWidth * devicePixelRatio
 canvas.height = canvas.clientHeight * devicePixelRatio

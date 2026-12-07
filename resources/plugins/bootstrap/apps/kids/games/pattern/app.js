@@ -1,7 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const THINGS = ['🍎', '🍌', '🍇', '🐶', '🐱', '🐸', '⭐', '🌙', '🔴', '🔵', '🟡', '🟢']
 const COLOURS = ['#ff7b6b', '#4cb8f0', '#5cc46c', '#ffc93c', '#b07ce8']
-const PRAISE = ['Bravo!', 'Super!', 'Wow!']
 const UNITS = [['AB'], ['AB', 'AAB', 'ABB'], ['ABC', 'AAB', 'ABB'], ['ABC', 'AABB', 'ABAC', 'ABCB']]
 
 let level = 0
@@ -18,13 +17,6 @@ function play(element, name) {
 	element.classList.add(name)
 }
 
-function say(text) {
-	if (!window.speechSynthesis || $('mute').getAttribute('aria-pressed') === 'true') return
-	const utterance = new SpeechSynthesisUtterance(text)
-	utterance.lang = navigator.language
-	speechSynthesis.cancel()
-	speechSynthesis.speak(utterance)
-}
 
 function confetti() {
 	for (let i = 0; i < 30; i++) {
@@ -47,7 +39,7 @@ function show(fresh) {
 function reward() {
 	stars += 1
 	show(true)
-	say(PRAISE[random(PRAISE.length)])
+	say(praise())
 	if (stars < 5) sfx('ok')
 	else {
 		stars = 0
@@ -55,8 +47,8 @@ function reward() {
 		sfx('win')
 		confetti()
 	}
-	store.set('level', level)
-	store.set('stars', stars)
+	store.set('pattern.level', level)
+	store.set('pattern.stars', stars)
 }
 
 function round() {
@@ -99,9 +91,8 @@ function choose(button, item) {
 	setTimeout(round, 1400)
 }
 
-$('close').onclick = () => window.win?.close()
 
-Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+Promise.all([store.get('pattern.level'), store.get('pattern.stars')]).then(([savedLevel, savedStars]) => {
 	level = Number(savedLevel) || 0
 	stars = Number(savedStars) || 0
 	round()

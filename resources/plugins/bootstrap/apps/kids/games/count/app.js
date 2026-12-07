@@ -12,14 +12,6 @@ let busy = false
 const random = (n) => Math.floor(Math.random() * n)
 const shuffle = (list) => list.map((item) => [Math.random(), item]).sort((a, b) => a[0] - b[0]).map(([, item]) => item)
 
-function say(text) {
-	if (!window.speechSynthesis || !text) return
-	speechSynthesis.cancel()
-	const utterance = new SpeechSynthesisUtterance(text)
-	utterance.lang = navigator.language
-	utterance.rate = 0.85
-	speechSynthesis.speak(utterance)
-}
 
 function play(element, name) {
 	element.classList.remove(name)
@@ -61,8 +53,8 @@ function award(count) {
 			confetti()
 		}, 300)
 	}
-	store.set('level', level)
-	store.set('stars', stars)
+	store.set('count.level', level)
+	store.set('count.stars', stars)
 }
 
 function group(count, thing, cols, rows) {
@@ -125,9 +117,8 @@ function pick(button, value) {
 }
 
 $('say').onclick = () => say(prompt)
-$('close').onclick = () => window.win?.close()
 
-Promise.all([store.get('level'), store.get('stars')]).then(([savedLevel, savedStars]) => {
+Promise.all([store.get('count.level'), store.get('count.stars')]).then(([savedLevel, savedStars]) => {
 	level = Math.min(Number(savedLevel) || 0, LEVELS - 1)
 	stars = Number(savedStars) || 0
 	next()

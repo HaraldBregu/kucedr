@@ -1,0 +1,4 @@
+.board{flex:1;display:flex;align-items:center;justify-content:center;gap:32px;border-radius:24px;background:#fff;border:2px solid var(--line)}
+.picture,.shown{font-size:120px;line-height:1}
+.shown{font-weight:800;color:var(--plum)}
+.shown:empty{display:none}
