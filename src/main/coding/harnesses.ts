@@ -41,6 +41,24 @@ const AGENTS: readonly CodingAgent[] = [
 		entry: 'pi',
 		authentication: 'oauth2',
 	},
+	{
+		id: 'claude',
+		title: 'Claude',
+		description:
+			'Claude Code by Anthropic, run through the Claude Agent SDK. Save an Anthropic API key in Settings > Coding.',
+		entry: 'claude',
+		setup: 'key',
+		apiKeyUrl: 'https://platform.claude.com/settings/keys',
+	},
+	{
+		id: 'codex',
+		title: 'Codex',
+		description:
+			'Codex by OpenAI, run through the Codex SDK in its sandbox. Save an OpenAI API key in Settings > Coding.',
+		entry: 'codex',
+		setup: 'key',
+		apiKeyUrl: 'https://platform.openai.com/api-keys',
+	},
 ];
 
 export function codingHarnesses(): CodingHarnessEntry[] {
