@@ -23,6 +23,7 @@ import {
 	ChevronsLeft,
 	ChevronsRight,
 	Plus,
+	SquareTerminal,
 	TableIcon,
 	X,
 } from 'lucide-react';
