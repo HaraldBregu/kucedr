@@ -118,8 +118,11 @@ function newGame() {
 	const s = Math.min(36, Math.floor((stage.clientWidth - 18) / cols) - 2, Math.floor((stage.clientHeight - 18) / rows) - 2);
 	boardEl.style.setProperty('--s', `${s}px`);
 	boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--s))`;
-	els = cells.map((_, i) => Object.assign(document.createElement('div'), { dataset: { i } }));
-	els.forEach((el, i) => (el.dataset.i = i));
+	els = cells.map((_, i) => {
+		const el = document.createElement('div');
+		el.dataset.i = i;
+		return el;
+	});
 	boardEl.replaceChildren(...els);
 	draw();
 }
