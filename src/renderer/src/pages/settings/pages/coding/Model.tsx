@@ -79,7 +79,10 @@ export function CodingModel({
 											if (!settings) return;
 											const [providerId, ...rest] = model.value.split('/');
 											void window.coder
-												.saveSettings({ ...settings, providerId, modelId: rest.join('/') })
+												.getSettings(harness)
+												.then((current) =>
+													window.coder.saveSettings({ ...current, providerId, modelId: rest.join('/') })
+												)
 												.then(setSettings);
 										}}
 									>
