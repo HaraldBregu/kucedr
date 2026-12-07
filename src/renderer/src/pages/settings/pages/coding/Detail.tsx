@@ -14,6 +14,7 @@ import {
 import { CodingAccount } from './Account';
 import { CodingApproval } from './Approval';
 import { CodingAvatar } from './Avatar';
+import { CodingEffort } from './Effort';
 import { CodingModel } from './Model';
 
 export default function CodingDetailPage(): React.JSX.Element {
