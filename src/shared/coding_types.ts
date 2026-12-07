@@ -10,7 +10,7 @@ export const CODING_THINKING_LEVELS = [
 	'xhigh',
 	'max',
 ] as const;
-export const CODING_TOOL_MODES = ['read-only', 'coding'] as const;
+export const CODING_TOOL_MODES = ['read-only', 'coding', 'auto'] as const;
 
 export type CodingThinkingLevel = (typeof CODING_THINKING_LEVELS)[number];
 export type CodingToolMode = (typeof CODING_TOOL_MODES)[number];

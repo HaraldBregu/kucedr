@@ -113,7 +113,7 @@ export class CodingSessions {
 					mode: 'agent',
 					input: request.task,
 					workingDirectory: folder,
-					settings: { ...settings, toolMode: request.review ? 'read-only' : 'coding' },
+					settings: { ...settings, toolMode: request.review ? 'read-only' : settings.toolMode === 'auto' ? 'auto' : 'coding' },
 				},
 			})
 		);

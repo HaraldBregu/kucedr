@@ -20,7 +20,7 @@ export function CodingApproval({ harness }: { readonly harness: string }): React
 					.then((settings) => window.coder.saveSettings({ ...settings, toolMode: checked ? 'coding' : 'auto' }))
 					.catch(() => setAsk(!checked));
 			}}
-			aria-label={t('settings.coding.ask')}
+			aria-label={t('settings.coding.askChanges')}
 		/>
 	);
 }

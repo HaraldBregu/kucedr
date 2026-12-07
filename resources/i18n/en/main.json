@@ -1310,10 +1310,12 @@
 			"modelTitle": "Model",
 			"modelHint": "The model this agent uses for new sessions.",
 			"noAgentModels": "Sign in to choose one of its models.",
+			"askChanges": "Ask before changes",
+			"askChangesDescription": "Turn off to let this agent edit files and run commands without asking. Applies to new sessions.",
 			"notFound": "This coding agent is not installed.",
 			"approvals": "Approvals",
 			"ask": "Ask before acting",
-			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar."
+			"askDescription": "A coding agent asks before it runs a command or changes a file it may not change on its own. The request waits for you under the Activity button in the top bar. Each agent's page can turn this off."
 		},
 		"privacy": {
 			"title": "Privacy",
