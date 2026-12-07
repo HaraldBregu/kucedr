@@ -1,15 +1,13 @@
 {
 	"appTitle": "Kucedr",
 	"start": {
-		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin", "restore": "Ripristino" },
+		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin" },
 		"steps": {
-			"modelProvider": { "title": "Connetti un modello", "description": "Scegli un provider per il modello di chat. Potrai aggiungerne altri in Impostazioni." },
-			"chat": { "title": "Configura la chat", "description": "Scegli il modello e gli strumenti per la chat. Potrai modificarli in qualsiasi momento nelle Impostazioni." },
-			"extras": { "title": "Aggiungi plugin", "description": "Installa plugin per dare a Kucedr nuovi strumenti, oppure esplorali più tardi nelle Impostazioni." },
-			"restore": { "title": "Ripristina da backup", "description": "Hai già un backup di Kucedr in un bucket S3? Collegalo e ripristina i tuoi file, oppure salta per iniziare da zero. Impostazioni, chiavi dei provider e credenziali di archiviazione non fanno mai parte del backup, quindi le configurerai di nuovo nei passaggi successivi.", "folders": "Scegli le cartelle locali in cui ripristinare. Ogni cartella deve avere lo stesso nome della cartella di cui hai eseguito il backup.", "empty": "Aggiungi le cartelle da ripristinare." }
+			"modelProvider": { "title": "Connetti un modello", "description": "Aggiungi una chiave API per almeno un provider di modelli di chat, oppure avvia un modello locale. Potrai aggiungerne altri in Impostazioni." },
+			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat e l'harness per il coding. Potrai modificarli in qualsiasi momento nelle Impostazioni." },
+			"extras": { "title": "Aggiungi plugin", "description": "Installa plugin per dare a Kucedr nuovi strumenti, oppure esplorali più tardi nelle Impostazioni." }
 		},
-		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…",
-		"skip": "Salta"
+		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…"
 	},
 	"command": {
 		"label": "Ricerca pagine",

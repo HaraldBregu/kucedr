@@ -1,17 +1,15 @@
-import React, { useReducer, useState } from 'react';
+import React, { useReducer } from 'react';
 import { AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding } from '@/contexts/useOnboarding';
-import { providers } from '@/lib/providers';
+import { providerIdsFor, providers } from '@/lib/providers';
 import { SetupChatStep } from './components/SetupChatStep';
 import { SetupProviderStep } from './components/SetupProviderStep';
 import { SetupStepProgress } from './components/SetupStepProgress';
 import { SetupPluginsStep } from './components/SetupPluginsStep';
-import { SetupRestoreStep } from './components/SetupRestoreStep';
 import {
-	actionableProviderCatalog,
 	getErrorMessage,
 	getSelectedServiceModel,
 	SETUP_STEPS,
@@ -20,7 +18,6 @@ import {
 import { useSetupModelServices } from './hooks/useSetupModelServices';
 import { createInitialSetupState, setupReducer } from './state/setupReducer';
 import type { OnboardingStep } from './setupTypes';
-import type { StorageOperationStatus } from '@shared/storage_types';
 import { AuthStep } from './components/AuthStep';
 import { LandingStep } from './components/LandingStep';
 import './components/landing.css';
@@ -30,7 +27,6 @@ const StartPage: React.FC = () => {
 	const { state: authState, localOnly, requireSignIn, skipSignIn } = useAuth();
 	const { phase, start, restart, refreshConfiguration } = useOnboarding();
 	const [state, dispatch] = useReducer(setupReducer, undefined, createInitialSetupState);
-	const [restoreStatus, setRestoreStatus] = useState<StorageOperationStatus>();
 	const { step, serviceStates, loadingModels, savingConfig, errorMessage } = state;
 	const { handleServiceChange, handleSaveModels } = useSetupModelServices(state, dispatch);
 	const stepIndex = SETUP_STEPS.indexOf(step);
@@ -39,7 +35,6 @@ const StartPage: React.FC = () => {
 		!loadingModels &&
 		!savingConfig;
 	const isBusy = savingConfig || loadingModels;
-	const restoring = step === 'restore' && restoreStatus?.state === 'running';
 	const currentStep: OnboardingStep =
 		phase === 'auth' ? 'auth' : phase === 'setup' ? step : 'landing';
 
@@ -58,11 +53,9 @@ const StartPage: React.FC = () => {
 		void window.provider
 			.list('models')
 			.then(async (storedProviders) => {
-				const modelProviderIds = new Set(
-					actionableProviderCatalog().map((provider) => provider.id)
-				);
+				const llmProviderIds = new Set(providerIdsFor('llm'));
 				const hasSavedKey = storedProviders.some(
-					(provider) => modelProviderIds.has(provider.id) && provider.saved
+					(provider) => llmProviderIds.has(provider.id) && provider.saved
 				);
 				const keylessModels = hasSavedKey
 					? []
@@ -73,12 +66,15 @@ const StartPage: React.FC = () => {
 									window.provider.listModels(provider.id, true).catch(() => [])
 								)
 						);
-				if (hasSavedKey || keylessModels.some((models) => models.length > 0)) {
+				if (
+					hasSavedKey ||
+					keylessModels.some((models) => models.some((model) => (model.type ?? 'llm') === 'llm'))
+				) {
 					dispatch({ type: 'GO_TO_STEP', step: 'chat' });
 				} else {
 					dispatch({
 						type: 'SET_ERROR',
-						message: 'Add a model provider API key or run a local model to continue.',
+						message: 'Add an API key for a chat model provider or run a local model to continue.',
 					});
 				}
 			})
@@ -104,10 +100,6 @@ const StartPage: React.FC = () => {
 	}
 
 	function handlePrimaryAction(): void {
-		if (step === 'restore') {
-			dispatch({ type: 'GO_TO_STEP', step: 'extras' });
-			return;
-		}
 		if (step === 'extras') {
 			dispatch({ type: 'GO_TO_STEP', step: 'modelProvider' });
 			return;
@@ -131,7 +123,6 @@ const StartPage: React.FC = () => {
 		}
 
 		if (step === 'extras') return <SetupPluginsStep />;
-		if (step === 'restore') return <SetupRestoreStep onStatusChange={setRestoreStatus} />;
 
 		const AssistantStep = SetupChatStep;
 		return (
@@ -194,22 +185,20 @@ const StartPage: React.FC = () => {
 					) : null}
 					{phase === 'setup' ? (
 						<>
-							<Button type="button" variant="outline" size="sm" disabled={isBusy || restoring} onClick={handleBack}>
+							<Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={handleBack}>
 								{t('start.back')}
 							</Button>
 							<Button
 								type="button"
 								size="sm"
-								disabled={isBusy || restoring || (step === 'chat' && !canContinueModels)}
+								disabled={isBusy || (step === 'chat' && !canContinueModels)}
 								onClick={handlePrimaryAction}
 							>
 								{isBusy
 									? t('start.saving')
 									: step === 'chat'
 										? t('start.finish')
-										: step === 'restore' && !restoreStatus
-											? t('start.skip')
-											: t('start.continue')}
+										: t('start.continue')}
 								{isBusy ? (
 									<LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
 								) : (

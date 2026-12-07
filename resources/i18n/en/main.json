@@ -1,15 +1,13 @@
 {
 	"appTitle": "Kucedr",
 	"start": {
-		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins", "restore": "Restore" },
+		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins" },
 		"steps": {
-			"modelProvider": { "title": "Connect a model", "description": "Choose a provider for your chat model. You can add more providers later in Settings." },
-			"chat": { "title": "Set up your chat", "description": "Choose your chat model and tools. You can change these choices anytime in Settings." },
-			"extras": { "title": "Add plugins", "description": "Install plugins to give Kucedr new tools, or skip and explore them later in Settings." },
-			"restore": { "title": "Restore from backup", "description": "Already backed up Kucedr to an S3 bucket? Connect it and restore your files, or skip to start fresh. Settings, provider keys and storage credentials are never part of a backup, so you set them up again in the next steps.", "folders": "Choose the local folders to restore into. Each folder must have the same name as the folder you backed up.", "empty": "Add the folders to restore." }
+			"modelProvider": { "title": "Connect a model", "description": "Add an API key for at least one chat model provider, or run a local model. You can add more providers later in Settings." },
+			"chat": { "title": "Set up your chat", "description": "Choose your chat model and coding harness. You can change these choices anytime in Settings." },
+			"extras": { "title": "Add plugins", "description": "Install plugins to give Kucedr new tools, or skip and explore them later in Settings." }
 		},
-		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…",
-		"skip": "Skip"
+		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…"
 	},
 	"command": {
 		"label": "Route search",

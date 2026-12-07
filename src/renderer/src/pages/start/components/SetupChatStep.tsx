@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
-import { SetupMediaTools } from './SetupMediaTools';
+import { SetupCoding } from './SetupCoding';
 import { SetupStepHeader } from './SetupStepHeader';
 import { SetupService, type SetupAssistantProps } from './SetupService';
 import { MODEL_SERVICE_DEFINITIONS, STEP_COPY } from '../setupConstants';
@@ -65,12 +65,7 @@ export function SetupChatStep({
 						</CardContent>
 					</Card>
 				</section>
-				<SetupMediaTools
-					serviceStates={serviceStates}
-					loadingModels={loadingModels}
-					savingConfig={savingConfig}
-					onServiceChange={onServiceChange}
-				/>
+				<SetupCoding />
 			</div>
 		</div>
 	);

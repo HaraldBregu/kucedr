@@ -175,7 +175,7 @@ export const MODEL_SERVICE_DEFINITIONS: readonly ModelServiceDefinition[] = [
 	},
 ];
 
-export const SETUP_STEPS: readonly SetupStep[] = ['restore', 'extras', 'modelProvider', 'chat'];
+export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'chat'];
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['landing', 'auth', ...SETUP_STEPS];
 
@@ -185,7 +185,6 @@ export const ONBOARDING_STEP_TITLES: Record<OnboardingStep, string> = {
 	modelProvider: 'start.progress.model',
 	chat: 'start.progress.chat',
 	extras: 'start.progress.extras',
-	restore: 'start.progress.restore',
 };
 
 export const STEP_COPY: Record<SetupStep, { title: string; description: string }> = {
@@ -200,10 +199,6 @@ export const STEP_COPY: Record<SetupStep, { title: string; description: string }
 	extras: {
 		title: 'start.steps.extras.title',
 		description: 'start.steps.extras.description',
-	},
-	restore: {
-		title: 'start.steps.restore.title',
-		description: 'start.steps.restore.description',
 	},
 };
 
