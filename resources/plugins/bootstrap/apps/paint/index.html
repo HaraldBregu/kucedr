@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paint</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <button class="tool" data-size="6" aria-label="Thin brush"><i style="width:8px;height:8px"></i></button>
+      <button class="tool" data-size="16" aria-label="Medium brush"><i style="width:16px;height:16px"></i></button>
+      <button class="tool" data-size="32" aria-label="Thick brush"><i style="width:26px;height:26px"></i></button>
+      <button class="tool" data-tool="eraser" aria-label="Eraser">🧽</button>
+      <button id="undo" class="tool" aria-label="Undo">↩️</button>
+      <button id="clear" class="tool" aria-label="Clear">🗑️</button>
+      <span class="space"></span>
+      <button id="mute" class="round" aria-label="Mute"></button>
+      <button id="close" class="round" aria-label="Close">×</button>
+    </header>
+    <section class="body">
+      <canvas id="canvas"></canvas>
+      <div id="stamps" class="stamps"></div>
+    </section>
+    <footer id="colours" class="colours"></footer>
+  </main>
+  <script src="store.js"></script>
+  <script src="sound.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
