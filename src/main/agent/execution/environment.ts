@@ -13,7 +13,9 @@ export function commandEnvironment(input: Record<string, string> = {}, inherited
 		if (INHERITED.test(key) && !BOOTSTRAP.test(key)) result[key] = value;
 	}
 	for (const [key, value] of Object.entries(input)) {
-		if (BOOTSTRAP.test(key)) throw new Error(`Command environment cannot override bootstrap variable ${key}.`);
+		if (!NAME.test(key)) throw new Error(`Command environment variable name ${key} is not allowed.`);
+		if (BOOTSTRAP.test(key) || LAUNCHER.test(key))
+			throw new Error(`Command environment cannot override bootstrap variable ${key}.`);
 		result[key] = value;
 	}
 	return result;
