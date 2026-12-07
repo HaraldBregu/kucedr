@@ -325,6 +325,16 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			}, WindowChannels.confirmDelete)
 		);
 
+		ipcMain.handle(
+			WindowChannels.confirmSwitch,
+			wrapIpcHandler(async (event, message: string, detail: string) => {
+				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', 'Switch'], defaultId: 1, cancelId: 0 };
+				const win = BrowserWindow.fromWebContents(event.sender);
+				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+				return result.response === 1;
+			}, WindowChannels.confirmSwitch)
+		);
+
 		logger.info('WindowIpc', `Registered ${this.name} module`);
 	}
 }

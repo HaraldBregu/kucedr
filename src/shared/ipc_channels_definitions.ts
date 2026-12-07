@@ -621,6 +621,7 @@ export const WindowChannels = {
 	showContextMenu: 'window:context-menu:show',
 	confirmSignOut: 'window:confirm-sign-out',
 	confirmDelete: 'window:confirm-delete',
+	confirmSwitch: 'window:confirm-switch',
 	openMain: 'window:open-main',
 	openStart: 'window:open-start',
 } as const;

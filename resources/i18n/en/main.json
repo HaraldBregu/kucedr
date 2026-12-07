@@ -3659,6 +3659,8 @@
 		"deny": "Deny",
 		"stop": "Stop",
 		"openChat": "Open chat",
+		"switchTitle": "Switch to {{name}}?",
+		"switchDetail": "This chat belongs to another workspace. Kucedr will switch to it and open the chat.",
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting for you",

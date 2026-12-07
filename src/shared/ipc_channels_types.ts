@@ -1467,6 +1467,7 @@ export interface WindowInvokeChannelMap {
 	};
 	[WindowChannels.confirmSignOut]: { args: []; result: boolean };
 	[WindowChannels.confirmDelete]: { args: [message: string, detail: string]; result: boolean };
+	[WindowChannels.confirmSwitch]: { args: [message: string, detail: string]; result: boolean };
 }
 
 export interface WindowSendChannelMap {

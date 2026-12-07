@@ -3659,6 +3659,8 @@
 		"deny": "Rifiuta",
 		"stop": "Ferma",
 		"openChat": "Apri chat",
+		"switchTitle": "Passare a {{name}}?",
+		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
 		"status": {
 			"running": "In corso",
 			"waiting": "Aspetta te",

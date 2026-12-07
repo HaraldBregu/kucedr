@@ -10,6 +10,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
 import { cn } from '@/lib/utils';
+import { useSpaces } from '@/spaces/context';
+import { scoped } from '@/spaces/scoped';
 import { ActivityStatus } from './ActivityStatus';
 
 // Background work: spins while a coding agent runs, and holds its requests and sessions.
@@ -17,6 +19,7 @@ export function ActivityButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { setSessionId } = useChatSession();
+	const { current, workspaces, select } = useSpaces();
 	const { sessions, approvals } = useActivity();
 	const [open, setOpen] = useState(false);
 	const title = t('activity.title');
@@ -29,8 +32,16 @@ export function ActivityButton(): React.JSX.Element {
 		return () => window.removeEventListener('kucedr:open-activity', show);
 	}, []);
 
-	const openChat = (session: CodingActivitySession): void => {
+	const openChat = async (session: CodingActivitySession): Promise<void> => {
 		setOpen(false);
+		if (session.workspaceId !== current) {
+			const name = workspaces.find((item) => item.id === session.workspaceId)?.name ?? session.workspaceId;
+			if (!(await window.win.confirmSwitch(t('activity.switchTitle', { name }), t('activity.switchDetail')))) return;
+			localStorage.setItem(scoped('chat-session-id', session.workspaceId), session.chatId);
+			navigate('/home');
+			void select(session.workspaceId);
+			return;
+		}
 		setSessionId(session.chatId);
 		navigate('/home');
 		window.dispatchEvent(new Event('kucedr:show-chat'));
@@ -123,7 +134,7 @@ export function ActivityButton(): React.JSX.Element {
 								)}
 								<div className="mt-1 flex gap-2">
 									{session.chatId && (
-										<Button type="button" variant="outline" size="sm" onClick={() => openChat(session)}>
+										<Button type="button" variant="outline" size="sm" onClick={() => void openChat(session)}>
 											{t('activity.openChat')}
 										</Button>
 									)}
