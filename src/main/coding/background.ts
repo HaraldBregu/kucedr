@@ -7,6 +7,7 @@ import type {
 	CodingActivityApproval,
 	CodingActivityStatus,
 	CodingResponseEvent,
+	CodingThinkingLevel,
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
