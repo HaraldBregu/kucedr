@@ -1,0 +1,27 @@
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--ink:#3b3355;--line:#f0dcb4;--accent:#ff9f1c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+.card{position:relative;height:100%;display:flex;flex-direction:column;gap:16px;padding:16px;border-radius:28px;background:#fff7e6;overflow:hidden;-webkit-app-region:drag}
+button,.piece{-webkit-app-region:no-drag}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;transition:transform .12s}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:8px}
+.stars{flex:1;display:flex;gap:4px;font-size:30px;color:#eadfc8}
+.stars .on{color:#ffca3a}
+.level{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:800;background:var(--accent);color:#fff}
+.round{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;line-height:1;background:#fff;border:2px solid var(--line)}
+.row{flex:1;display:flex;align-items:center;justify-content:space-around}
+.slot,.piece{width:120px;height:120px}
+.slot{padding:10px;border-radius:28px;background:#fff}
+.piece{position:relative;padding:10px;touch-action:none;cursor:grab;transition:transform .25s;filter:drop-shadow(0 4px 0 #3b335522)}
+.piece.lift{z-index:1;cursor:grabbing;transition:none}
+.piece.done{visibility:hidden}
+svg{display:block;width:100%;height:100%}
+.confetti{position:absolute;top:-16px;width:10px;height:16px;border-radius:3px;pointer-events:none;animation:fall 1.6s ease-in forwards}
+.bounce{animation:bounce .5s}
+.wobble{animation:wobble .4s}
+@keyframes fall{to{transform:translateY(600px) rotate(720deg)}}
+@keyframes bounce{40%{transform:scale(1.25)}}
+@keyframes wobble{25%{transform:translateX(-8px) rotate(-4deg)}75%{transform:translateX(8px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.confetti{display:none}}
