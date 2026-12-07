@@ -65,19 +65,20 @@ export function agentTool(sessions: CodingSessions): Tool {
 		},
 		execute: async (input, signal) => {
 			const chatId = chat();
+			const workspaceId = currentWorkspace().id;
 			const session = (): string => {
 				if (!input.session) throw new Error(`agent ${input.action}: session is required.`);
 				return input.session;
 			};
 			const wait = async <T>(summary: T & { session: string }) => {
 				if (!input.wait) return summary;
-				return sessions.status(chatId, summary.session, true, signal);
+				return sessions.status(chatId, workspaceId, summary.session, true, signal);
 			};
 			switch (input.action) {
 				case 'agents':
 					return sessions.agents();
 				case 'sessions':
-					return sessions.list(chatId);
+					return sessions.list(workspaceId);
 				case 'start':
 					if (!input.task) throw new Error('agent start: task is required.');
 					return wait(
