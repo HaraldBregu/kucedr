@@ -35,6 +35,10 @@
 	"asar": true,
 	"electronFuses": {
 		"enableCookieEncryption": true,
+		"enableNodeOptionsEnvironmentVariable": false,
+		"enableNodeCliInspectArguments": false,
+		"enableEmbeddedAsarIntegrityValidation": true,
+		"onlyLoadAppFromAsar": true,
 		"resetAdHocDarwinSignature": true
 	},
 	"asarUnpack": [
