@@ -1,0 +1,23 @@
+{
+	"title": "Kids",
+	"description": "Six playful games for ages 5 to 7, spoken in Italian or English: counting, letters, pairs, shapes, painting and patterns.",
+	"mode": "window",
+	"metadata": {
+		"version": "1.0.0",
+		"category": "kids",
+		"entry": "index.html",
+		"image": "icon.svg",
+		"author": "Harald Bregu"
+	},
+	"window": {
+		"width": 600,
+		"height": 520,
+		"resizable": false,
+		"maximizable": false,
+		"frame": false,
+		"transparent": true,
+		"alwaysOnTop": false,
+		"type": "normal",
+		"titleBarStyle": "default"
+	}
+}
