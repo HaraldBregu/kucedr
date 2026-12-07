@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { cn } from '@/lib/utils';
+import { Zoomable } from './Zoomable';
 
 export function ImageGallery({
 	paths,
@@ -18,12 +19,14 @@ export function ImageGallery({
 	if (paths.length === 1) {
 		return (
 			<div className="w-1/2 overflow-hidden rounded-lg border border-border/50 bg-muted">
-				<img
-					src={toSource(selectedPath)}
-					alt="Generated image"
-					className="block h-auto max-h-[70vh] w-full object-contain"
-					onContextMenu={() => onContextMenu(selectedPath)}
-				/>
+				<Zoomable key={selectedPath}>
+					<img
+						src={toSource(selectedPath)}
+						alt="Generated image"
+						className="block h-auto max-h-[70vh] w-full object-contain"
+						onContextMenu={() => onContextMenu(selectedPath)}
+					/>
+				</Zoomable>
 			</div>
 		);
 	}
@@ -31,12 +34,14 @@ export function ImageGallery({
 	return (
 		<div className="flex w-full min-w-0 items-start gap-2" aria-label="Generated images">
 			<div className="min-w-0 basis-1/2 overflow-hidden rounded-lg border border-border/50 bg-muted">
-				<img
-					src={toSource(selectedPath)}
-					alt={`Generated image ${index + 1} of ${paths.length}`}
-					className="block h-auto max-h-[70vh] w-full object-contain"
-					onContextMenu={() => onContextMenu(selectedPath)}
-				/>
+				<Zoomable key={selectedPath}>
+					<img
+						src={toSource(selectedPath)}
+						alt={`Generated image ${index + 1} of ${paths.length}`}
+						className="block h-auto max-h-[70vh] w-full object-contain"
+						onContextMenu={() => onContextMenu(selectedPath)}
+					/>
+				</Zoomable>
 			</div>
 			<div className="flex min-w-0 basis-1/2 flex-col items-start gap-2" aria-label="Choose generated image">
 				{paths.map((path, pathIndex) => (
