@@ -4,6 +4,7 @@ import type { CodingActivitySession } from '@shared/coding_types';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Transcript } from './components/Transcript';
 
 // The coding-agent sessions linked to this chat, newest first, each with its full transcript.
