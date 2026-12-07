@@ -25,7 +25,6 @@ and a cache key derived on the machine (2.18).
 
 | # | Item | Pillar | Size |
 | --- | --- | --- | --- |
-| 1.1 | [The compaction and voice models in the Privacy centre](PRIVACY.md) | Privacy | S |
 | 13.16 | [Pane hygiene](SHIELD.md): its check in the built app (built 2026-12-03, not run in the app) | Privacy | S |
 | 13.17 | [Background Chrome sandboxed](SHIELD.md): a background run in the built app that uses the browser (the sandbox and Autofill flags were built 2026-12-03, not run in the app) | Privacy | S |
 | 13.18 | [Telemetry opt-outs for programs Kucedr starts](SHIELD.md): the capture of a Coder run (the opt-outs and the Codex settings were built 2026-12-03, not run in the app) | Privacy | S |
@@ -127,7 +126,6 @@ pane width remembered (3.32).
 
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
-| 1.1 | Privacy centre | The compaction model and the voice profile's chat model in the recipient view; the account and search-engine rows read from the build and the browser library instead of fixed text. Kucedr's own connections, the memory and task models and a case's services were added 2026-12-03 with a test, not run in the app | S |
 | 1.3 | Encrypted data at rest | The plain files listed in the area file (the knowledge index, media library, Chromium partitions, logs and others), conversion of a sealed case's memory and log, a notice when no keystore exists, exports that open each chat's run record and the task prompts, and a run in the app of what was built 2026-12-03 (the vault on for upgraded installs with its notice, a conversion stopped partway finished at the next start, attachments and the picked-files list sealed, addresses converted). Staged attachment copies and picked paths of a paste never sent and of a cleared chat are not removed. The start-up conversion runs before the window opens, and a file that can never be read makes every start try again (26.35, 26.74). `tests/unit/renderer/home-attachments.test.tsx` needs `dropPromptFile` in its mock | L |
 | 1.4 | App lock | One run of Windows Hello on a Windows machine: the PowerShell bridge was rewritten 2026-11-30 after a read found it could never report a result, and has not been run | S |
 | 1.5 | Encrypted backup | A passphrase required for new backups; the raw vault key sent only to the bundled script (added 2026-12-02) | S |

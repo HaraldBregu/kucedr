@@ -19,6 +19,7 @@ export interface AuthState {
 	user?: AuthUser;
 	email?: string;
 	persistence: 'encrypted' | 'memory';
+	host?: string;
 }
 
 export interface AuthCredentials {

@@ -20,6 +20,7 @@ export type AccountSessionEvent = 'session' | 'recovery';
 
 export interface AccountProvider {
 	readonly persistence: 'encrypted' | 'memory';
+	readonly host?: string;
 	subscribe(
 		listener: (event: AccountSessionEvent, session: AccountSession | null) => void
 	): () => void;

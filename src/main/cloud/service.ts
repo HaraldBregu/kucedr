@@ -58,7 +58,8 @@ export class AuthService {
 	}
 
 	getState(): AuthState {
-		return structuredClone(this.state);
+		const host = this.provider?.host;
+		return structuredClone(host ? { ...this.state, host } : this.state);
 	}
 
 	getAccessToken(): string | null {

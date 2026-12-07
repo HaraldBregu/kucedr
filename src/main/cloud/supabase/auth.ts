@@ -27,6 +27,10 @@ export class SupabaseAccountProvider implements AccountProvider {
 		return this.storage.persistence;
 	}
 
+	get host(): string {
+		return new URL(this.config.url).host;
+	}
+
 	subscribe(
 		listener: (event: AccountSessionEvent, session: AccountSession | null) => void
 	): () => void {
