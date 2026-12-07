@@ -11,6 +11,11 @@ const CASE_HOSTS = {
 	virustotal: 'www.virustotal.com',
 } as const;
 
+const engineHost = (search: string): string => {
+	const address = search.replace('%s', '');
+	return URL.canParse(address) ? new URL(address).host : search;
+};
+
 interface Destination {
 	title: string;
 	name: string;
