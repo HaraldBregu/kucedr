@@ -620,8 +620,11 @@ function PageContent(): ReactElement {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
 	}, [chatSessionId]);
 	const replies = useMemo(() => visibleMessages.filter((message): message is AgentMessage => message.type === 'agent' && message.state === 'completed' && message.startedAtMs !== undefined && message.completedAtMs !== undefined), [visibleMessages]);
-	const sources = (links.length > 0 || replies.length > 0) && !showEmptyConversation;
+	const activity = useActivity();
+	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
+	const sources = (links.length > 0 || replies.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const sidePanel = sources && !linksHidden && !browserCovers;
+	const showCoding = codingSessions.length > 0 && (codingView || (links.length === 0 && replies.length === 0));
 	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
