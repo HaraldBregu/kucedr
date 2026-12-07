@@ -1,40 +1,119 @@
+import { spawn } from 'node:child_process';
 import { mkdir, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { Codex, type ThreadItem } from '@openai/codex-sdk';
-import type { AgentModule, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 
-// The bundled codex program and the helpers it expects on PATH, outside the asar archive once packaged.
-const program = async (): Promise<{ executable: string; helpers: string }> => {
+const CHATGPT = 'ChatGPT account';
+const API_KEY = 'OpenAI API key';
+
+// The bundled codex program, outside the asar archive once packaged, with its sign-in under Kucedr's
+// data and the helpers it expects on PATH.
+const program = async (home: string): Promise<{ executable: string; env: Record<string, string> }> => {
 	const vendor = path.join(
 		path.dirname(createRequire(import.meta.url).resolve(`@openai/codex-${process.platform}-${process.arch}/package.json`)),
 		'vendor'
 	);
 	const [triple] = await readdir(vendor);
 	const root = unpacked(path.join(vendor, triple));
-	return {
-		executable: path.join(root, 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex'),
-		helpers: path.join(root, 'codex-path'),
-	};
-};
-
-// Codex runs with the OpenAI API key saved in Settings > Coding and keeps its threads under Kucedr's
-// data. Codex asks nobody before a change: it works inside its sandbox, which a read-only session
-// limits to reading.
-const runCodex: SdkAdapter = async (run, io) => {
-	if (!run.apiKey) throw new Error('Save an OpenAI API key for Codex in Settings > Coding.');
-	const home = path.join(run.home, 'codex');
-	await mkdir(home, { recursive: true });
-	const { executable, helpers } = await program();
+	const codexHome = path.join(home, 'codex');
+	await mkdir(codexHome, { recursive: true });
 	const env = Object.fromEntries(
 		Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
 	);
-	const codex = new Codex({
-		apiKey: run.apiKey,
-		codexPathOverride: executable,
-		env: { ...env, CODEX_HOME: home, PATH: [helpers, env.PATH].filter(Boolean).join(path.delimiter) },
+	return {
+		executable: path.join(root, 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex'),
+		env: {
+			...env,
+			CODEX_HOME: codexHome,
+			PATH: [path.join(root, 'codex-path'), env.PATH].filter(Boolean).join(path.delimiter),
+		},
+	};
+};
+
+// Runs one codex command, such as `login status`, and hands its plain-text output to `watch` as it grows.
+const cli = async (
+	home: string,
+	args: string[],
+	options: { signal?: AbortSignal; input?: string; watch?: (output: string) => void } = {}
+): Promise<{ code: number | null; output: string }> => {
+	const { executable, env } = await program(home);
+	return new Promise((resolve, reject) => {
+		const child = spawn(executable, args, { env, windowsHide: true, ...(options.signal ? { signal: options.signal } : {}) });
+		let output = '';
+		const read = (data: Buffer): void => {
+			output += stripVTControlCharacters(data.toString());
+			options.watch?.(output);
+		};
+		child.stdout.on('data', read);
+		child.stderr.on('data', read);
+		child.on('error', reject);
+		child.on('close', (code) => resolve({ code, output }));
+		child.stdin.end(options.input ?? '');
 	});
+};
+
+const ask = async (io: HostIO, question: string, options?: string[]): Promise<string> => {
+	const response = await io.ask({
+		toolName: 'login',
+		input: question,
+		kind: 'input',
+		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'openai' }) }],
+	});
+	const answer = response.answers?.answer;
+	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	return answer;
+};
+
+// Signs Codex in with a ChatGPT account, through a code entered on OpenAI's site, or with an OpenAI
+// API key. Codex keeps either in its auth.json under Kucedr's data.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const way = await ask(io, 'Sign in to Codex with', [CHATGPT, API_KEY]);
+	if (way === API_KEY) {
+		const key = await ask(io, 'Paste your OpenAI API key.');
+		const { code, output } = await cli(home, ['login', '--with-api-key'], { signal: io.signal, input: key });
+		if (code !== 0) throw new Error(output.trim() || 'Codex could not save the API key.');
+		return { configured: true, type: 'api_key', source: 'openai' };
+	}
+	let shown = false;
+	const { code, output } = await cli(home, ['login', '--device-auth'], {
+		signal: io.signal,
+		watch: (text) => {
+			const url = text.match(/https:\/\/\S+/)?.[0];
+			const userCode = text.match(/\b[A-Z0-9]{4}-[A-Z0-9]{4,}\b/)?.[0];
+			if (shown || !url || !userCode) return;
+			shown = true;
+			io.auth({ type: 'device-code', userCode, verificationUri: url, expiresInSeconds: 900 });
+		},
+	});
+	if (code !== 0) throw new Error(output.trim().split('\n').at(-1) || 'Codex sign-in failed.');
+	return { configured: true, type: 'oauth', source: 'chatgpt' };
+};
+
+const logout: AgentModule['logout'] = async (home) => {
+	await cli(home, ['logout']);
+};
+
+// Codex picks its own default model, so only the sign-in is listed.
+const catalog: AgentModule['catalog'] = async (home) => {
+	const { code, output } = await cli(home, ['login', 'status']);
+	if (code !== 0) return { models: [] };
+	const apiKey = /api key/i.test(output);
+	return {
+		account: apiKey ? 'api_key' : 'oauth',
+		accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
+		models: [],
+	};
+};
+
+// Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. Codex
+// asks nobody before a change: it works inside its sandbox, which a read-only session limits to reading.
+const runCodex: SdkAdapter = async (run, io) => {
+	const { executable, env } = await program(run.home);
+	const codex = new Codex({ codexPathOverride: executable, env });
 	const options = {
 		workingDirectory: run.cwd,
 		skipGitRepoCheck: true,
