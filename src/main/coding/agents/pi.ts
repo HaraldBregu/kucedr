@@ -166,12 +166,15 @@ const runPi: SdkAdapter = async (run, io) => {
 			return approved ? undefined : { block: true, reason: 'The user declined this.' };
 		});
 	};
-	const settingsManager = SettingsManager.inMemory();
+	// A cloned repo's .pi/ settings and extensions are not trusted: an extension is code that would
+	// run in the worker before the model is asked anything. The gate still loads as a factory.
+	const settingsManager = SettingsManager.inMemory({}, { projectTrusted: false });
 	const resourceLoader = new DefaultResourceLoader({
 		cwd: run.cwd,
 		agentDir,
 		settingsManager,
 		extensionFactories: [gate],
+		noExtensions: true,
 		noSkills: true,
 		noPromptTemplates: true,
 		noThemes: true,
