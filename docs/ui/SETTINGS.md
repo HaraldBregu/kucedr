@@ -36,12 +36,14 @@ workspace below the application title bar.
 
 The visible sidebar is grouped as follows:
 
-| Group      | Destinations                                              |
-| ---------- | --------------------------------------------------------- |
-| General    | Account, Settings, Storage, Providers, Library, Workspace |
-| Assistant  | Agent, Voice, Tasks, Health, Skills, MCP                  |
-| Brain      | Memory, Knowledge                                         |
-| Extensions | Plugins, Apps                    |
+| Group      | Destinations                                                         |
+| ---------- | -------------------------------------------------------------------- |
+| (untitled) | Account, Usage, Privacy                                              |
+| App        | General, Shortcuts, Workspaces                                       |
+| Agents     | Chat, Voice, Editor, Coding, Tasks                                   |
+| Brain      | Memory, Knowledge, Library, Storage                                  |
+| Access     | Permissions, Computer, Browser                                       |
+| Extensions | Plugins, Models, Skills, MCP, Modes, Scripts, Services, Apps         |
 
 The `/settings` route redirects to `/settings/general`. The username link, title-bar user button,
 Settings route-search item, and `Cmd+,` shortcut also open Settings directly.

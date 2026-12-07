@@ -13,55 +13,50 @@ import {
 import { AGENTS } from '@/lib/compat';
 import { Group } from './Group';
 
+const byPath = (paths: readonly string[]): SettingsNavigationItem[] =>
+	paths.flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path));
+
 const SETTINGS_SIDEBAR_GROUPS = [
 	{
-		id: 'general',
-		items: [
-			'/settings/account',
-			'/settings/general',
-			'/settings/computer',
-			'/settings/shortcuts',
-			'/settings/cloud',
-			'/settings/library',
-			'/settings/browser',
-			'/settings/privacy',
-			'/settings/usage',
-			'/settings/workspaces',
-		].flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)),
+		id: 'account',
+		items: byPath(['/settings/account', '/settings/usage', '/settings/privacy']),
+	},
+	{
+		id: 'app',
+		titleKey: 'settings.overview.groups.app',
+		items: byPath(['/settings/general', '/settings/shortcuts', '/settings/workspaces']),
 	},
 	{
 		id: 'assistant',
 		titleKey: 'settings.overview.groups.assistant',
 		items: [
 			...SETTINGS_MODEL_SERVICE_ITEMS.filter((item) => item.id === AGENTS.assistant),
-			...SETTINGS_NAVIGATION.filter((item) =>
-				[
-					'/settings/editor',
-					'/settings/voice',
-					'/settings/tasks',
-					'/settings/coding',
-				].includes(item.path)
-			),
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/memory'),
-			...SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/knowledge'),
+			...byPath(['/settings/voice', '/settings/editor', '/settings/coding', '/settings/tasks']),
 		],
 	},
 	{
-		id: 'plugins',
-		items: SETTINGS_NAVIGATION.filter((item) => item.path === '/settings/plugins'),
+		id: 'brain',
+		titleKey: 'settings.overview.groups.brain',
+		items: byPath(['/settings/memory', '/settings/knowledge', '/settings/library', '/settings/cloud']),
+	},
+	{
+		id: 'access',
+		titleKey: 'settings.overview.groups.access',
+		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser']),
 	},
 	{
 		id: 'extensions',
 		titleKey: 'settings.overview.groups.extensions',
-		items: [
-			'/settings/apps',
+		items: byPath([
+			'/settings/plugins',
 			'/settings/models',
 			'/settings/skills',
 			'/settings/mcp',
-			'/settings/services',
-			'/settings/scripts',
 			'/settings/modes',
-		].flatMap((path) => SETTINGS_NAVIGATION.filter((item) => item.path === path)),
+			'/settings/scripts',
+			'/settings/services',
+			'/settings/apps',
+		]),
 	},
 ] as const;
 
