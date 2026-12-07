@@ -56,15 +56,20 @@ $('lap').addEventListener('click', () => {
 	renderWatch()
 })
 
-function renderWorld() {
+function tickWorld() {
 	const date = new Date()
+	for (const item of $('zones').children) {
+		const timeZone = item.dataset.zone
+		item.querySelector('.time').textContent = new Intl.DateTimeFormat([], { timeZone, hour: '2-digit', minute: '2-digit' }).format(date)
+		item.querySelector('.place span').textContent = new Intl.DateTimeFormat('en-GB', { timeZone, weekday: 'short', timeZoneName: 'shortOffset' }).format(date)
+	}
+}
+
+function renderWorld() {
 	$('zones').innerHTML = zones
-		.map((zone) => {
-			const time = new Intl.DateTimeFormat([], { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(date)
-			const detail = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short', timeZoneName: 'shortOffset' }).format(date)
-			return `<li><div class="place"><strong>${city(zone)}</strong><span>${detail}</span></div><span class="time">${time}</span><button class="remove" data-zone="${zone}" aria-label="Remove ${city(zone)}"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button></li>`
-		})
+		.map((zone) => `<li data-zone="${zone}"><div class="place"><strong>${city(zone)}</strong><span></span></div><span class="time"></span><button class="remove" data-zone="${zone}" aria-label="Remove ${city(zone)}"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button></li>`)
 		.join('')
+	tickWorld()
 }
 
 function saveZones() {
