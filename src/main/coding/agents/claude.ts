@@ -79,15 +79,20 @@ const runClaude: SdkAdapter = async (run, io) => {
 		} else if (message.type === 'user' && Array.isArray(message.message.content)) {
 			for (const block of message.message.content) {
 				if (block.type !== 'tool_result') continue;
+				const toolName = tools.get(block.tool_use_id);
+				if (!toolName) continue;
 				const failed = block.is_error === true;
-				if (!paths.has(block.tool_use_id) && message.tool_use_result === undefined) continue;
-				io.emit({
-					type: 'tool-end',
-					toolCallId: block.tool_use_id,
-					toolName: 'tool',
-					isError: failed,
-					...(paths.has(block.tool_use_id) && !failed ? { paths: [paths.get(block.tool_use_id)!] } : {}),
-				});
+				const file = paths.get(block.tool_use_id);
+				if (toolName === 'Bash')
+					io.emit({ type: 'command-end', commandId: block.tool_use_id, exitCode: failed ? 1 : 0, cancelled: false, truncated: false });
+				else
+					io.emit({
+						type: 'tool-end',
+						toolCallId: block.tool_use_id,
+						toolName,
+						isError: failed,
+						...(EDITS.includes(toolName) && file && !failed ? { paths: [file] } : {}),
+					});
 			}
 		} else if (message.type === 'result') {
 			if (io.signal.aborted) throw new Error('Claude run cancelled.');
