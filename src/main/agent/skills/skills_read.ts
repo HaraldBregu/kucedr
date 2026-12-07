@@ -23,7 +23,7 @@ export function readSkill(
 		canonicalSkillPath = fs.realpathSync(path.join(folder, SKILL_FILE));
 		source = fs.readFileSync(canonicalSkillPath, 'utf8');
 		if (Buffer.byteLength(source, 'utf8') > SKILL_MAX_BYTES) return undefined;
-		fm = matter(source).data as Record<string, unknown>;
+		fm = frontMatter(source);
 	} catch {
 		return undefined;
 	}
