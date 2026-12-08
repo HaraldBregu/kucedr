@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pluginVersionSchema } from '../../shared/plugin_manifest';
-import type { CatalogPlugin } from '../../shared/plugin_types';
+import { PLUGIN_KINDS, type CatalogPlugin, type PluginKind } from '../../shared/plugin_types';
 
 export const PLUGINS_CATALOG_URL =
 	'https://raw.githubusercontent.com/Kucedr/plugins-registry/main/index.json';
@@ -24,6 +24,8 @@ const registrySchema = z.object({
 				.regex(/^sha512-[A-Za-z0-9+/]{86}==$/)
 				.optional(),
 			tags: z.array(z.string()).default([]),
+			/** The kinds of contribution the release asset holds, listed when the index is built. */
+			contains: z.array(z.string()).default([]),
 		})
 	),
 });
@@ -60,7 +62,9 @@ async function readEntry(
 		...(iconDark && { iconDark: `${base}assets/${iconDark}` }),
 		url: `https://github.com/${owner}/${repo}/releases/download/${ref}/${entry.id}-${rest.version}.tgz`,
 		...(entry.integrity && { integrity: entry.integrity }),
-		contains: [],
+		contains: entry.contains.filter((kind): kind is PluginKind =>
+			(PLUGIN_KINDS as readonly string[]).includes(kind)
+		),
 	};
 }
 
