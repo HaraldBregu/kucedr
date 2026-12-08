@@ -449,10 +449,11 @@ are gone.
 - **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
   `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
 - Checked 2026-12-08 outside the app against the real programs: Codex (models, turn, resume, command
-  output, `turn/steer` and `turn/interrupt` on a running turn, thread delete), Pi (turn with an
-  approval, steer, stop without a leftover process, read only, resume, delete), Claude against its
-  real CLI with an invalid key only (streamed turns, session states, end of run), Cline only for
-  loading and refusing without a sign-in.
+  output, `turn/steer` and `turn/interrupt` on a running turn, thread delete; a steered turn on a live
+  model was not possible, the account had reached its usage limit), Pi (turn with an approval, steer
+  taken mid-turn and refused after the end, stop without a leftover process, read only, resume,
+  delete), Claude against its real CLI with an invalid key only (streamed turns, session states, end
+  of run, late correction refused), Cline only for loading and refusing without a sign-in.
 
 ## Known limitations
 
