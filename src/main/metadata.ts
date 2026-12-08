@@ -6,7 +6,7 @@ export function metadata(html: string, pageUrl: URL): UrlMetadata {
 	const title =
 		metaContent(html, 'og:title') ||
 		metaContent(html, 'twitter:title') ||
-		html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ||
+		html.match(/<title[^<>]*>([^<]*)<\/title>/i)?.[1]?.trim() ||
 		pageUrl.hostname;
 	const description =
 		metaContent(html, 'og:description') ||
