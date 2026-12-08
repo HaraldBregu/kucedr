@@ -650,9 +650,9 @@ describe('run stream system prompt', () => {
 				code: 'ENOENT',
 			});
 
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			await fs.rm(path.join(root, 'BOOTSTRAP.md'));
 			runModelTurnMock.mockClear();
 			for await (const event of stream(
