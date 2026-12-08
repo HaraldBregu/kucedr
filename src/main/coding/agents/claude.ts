@@ -147,7 +147,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
-	})) {
+	}))) {
 		if (!saved && 'session_id' in message && message.session_id) {
 			saved = true;
 			io.saveSession(message.session_id);
