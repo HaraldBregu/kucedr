@@ -181,6 +181,10 @@ it('opens the tray menu on a left click', async () => {
 		isAppVisible: () => false,
 		isPersonaActive: () => false,
 		isPersonaVisible: () => false,
+		isComputerUseEnabled: () => false,
+		onComputerUseChange: jest.fn(),
+		isComputerHeld: () => false,
+		onStopComputerUse: jest.fn(),
 	});
 
 	tray.create();
