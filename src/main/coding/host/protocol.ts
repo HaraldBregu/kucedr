@@ -47,7 +47,7 @@ export type ToHost =
 	| HostRun
 	| HostCall
 	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }
-	| { readonly type: 'steer'; readonly text: string }
+	| { readonly type: 'steer'; readonly id: string; readonly text: string }
 	| { readonly type: 'abort' };
 
 export type FromHost =
@@ -55,6 +55,7 @@ export type FromHost =
 	| { readonly type: 'auth'; readonly event: CodingAuthEvent }
 	| { readonly type: 'session'; readonly id: string }
 	| { readonly type: 'approve'; readonly requestId: string; readonly request: CoderInteraction }
+	| { readonly type: 'steered'; readonly id: string; readonly taken: boolean }
 	| { readonly type: 'done'; readonly output: unknown }
 	| { readonly type: 'error'; readonly message: string };
 
