@@ -156,17 +156,15 @@ describe('buildSystemPrompt', () => {
 });
 
 describe('addSkillPrompt', () => {
-	it('adds only the explicit-use rules when skill tools are available', () => {
-		const prompt = addSkillPrompt('base', true);
+	it('adds the skill rules and descriptions when skills are available', () => {
+		const prompt = addSkillPrompt('base', [{ name: 'writer', description: 'Write documents' }]);
 
 		expect(prompt).not.toContain('<skill_content');
 		expect(prompt).toContain(
-			'Call those tools only when the user explicitly asks to list, load, or use skills.'
+			'When a request matches a skill description below, call `load_skill` with its name before starting the task'
 		);
-		expect(prompt).toContain(
-			'A request merely matching a skill description is not authorization to call a skill tool.'
-		);
-		expect(addSkillPrompt('base', false)).toBe('base');
+		expect(prompt).toContain('- `writer` — Write documents');
+		expect(addSkillPrompt('base', [])).toBe('base');
 	});
 });
 
