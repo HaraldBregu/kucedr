@@ -1,10 +1,7 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import {
 	parseProviderManifest,
 	validateProviderManifest,
 } from '../../../../src/shared/providers/validation';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
 
 describe('provider manifest validation', () => {
 	it('rejects invalid model types and accepts capability sections', () => {
