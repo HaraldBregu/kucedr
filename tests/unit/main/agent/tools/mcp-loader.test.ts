@@ -171,7 +171,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		resolveConnection?.({ id: 'safe' });
 		await expect(execution).rejects.toThrow('MCP run has ended');
 		await closing;
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 		expect(callToolMock).not.toHaveBeenCalled();
 	});
 
