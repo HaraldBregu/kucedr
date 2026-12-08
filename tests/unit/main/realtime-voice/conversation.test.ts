@@ -47,7 +47,7 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 			JSON.parse(
 				fs.readFileSync(path.join(temporaryRoot, 'sessions', voiceSessionId!, 'info.json'), 'utf8')
 			)
-		).toEqual({ type: 'voice' });
+		).toEqual({ type: 'voice', workspace: 'default' });
 		conversation.beginUserTurn('user-1');
 		conversation.addAssistantTranscript('First answer.');
 		expect(loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions)).toEqual([
