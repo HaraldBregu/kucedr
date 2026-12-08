@@ -109,7 +109,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 			timeout: DEFAULT_TIMEOUT_MS,
 			chromiumSandbox: true,
 			args: [
-				`--host-resolver-rules=${ONION_RULES}, ${sinkhole()}`,
+				`--host-resolver-rules=${ONION_RULES}`,
 				`--webrtc-ip-handling-policy=${webrtc(false)}`,
 				`--disable-features=${DISABLED_FEATURES.join(',')}`,
 			],
