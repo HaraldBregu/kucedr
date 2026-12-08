@@ -484,6 +484,8 @@ export class CodingSessions {
 			session: entry.id,
 			status: entry.status,
 			harness: entry.harness,
+			...(entry.model ? { model: entry.model } : {}),
+			...(entry.effort ? { effort: entry.effort } : {}),
 			folder: entry.folder,
 			task: entry.task,
 			text: entry.text,
