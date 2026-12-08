@@ -119,6 +119,11 @@ export function agentTool(sessions: CodingSessions): Tool {
 					return wait(await sessions.send(chatId, workspaceId, session(), input.text));
 				case 'stop':
 					return sessions.stop(workspaceId, session());
+				case 'log':
+					return sessions.history(workspaceId, session());
+				case 'delete':
+					await sessions.delete(workspaceId, session());
+					return { session: session(), deleted: true };
 			}
 		},
 	});
