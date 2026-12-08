@@ -58,10 +58,12 @@ import {
 	agentProfileStorePath,
 	getAgentProfileDocument,
 	getAgentProfileModel,
+	normalizeAgentProfiles,
 	setAgentProfileModel,
 } from '../../../../src/main/agent/agent_profiles';
 
 it('creates clean independent agent profile stores without migration metadata', () => {
+	normalizeAgentProfiles();
 	expect(getProviderId()).toBeUndefined();
 	expect(getAgentProfileModel('chat', 'textToText')).toEqual({
 		providerId: '',
