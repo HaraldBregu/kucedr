@@ -181,7 +181,7 @@ export class SdkHarness implements CodingHarness {
 		} finally {
 			signal?.removeEventListener('abort', abort);
 			clearTimeout(stopTimer);
-			child.kill();
+			await end();
 		}
 	}
 }
