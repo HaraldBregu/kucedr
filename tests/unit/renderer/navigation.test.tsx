@@ -260,7 +260,7 @@ it('renders settings navigation beside the workspace and marks the current secti
 	expect(currentSection).toHaveAttribute('data-active');
 });
 
-it('keeps Apps in the main sidebar list and Plugins in the footer', () => {
+it('keeps Apps and Plugins in the main sidebar list', () => {
 	render(
 		<MemoryRouter initialEntries={['/settings/plugins']}>
 			<Routes>
