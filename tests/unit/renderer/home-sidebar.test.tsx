@@ -20,6 +20,8 @@ jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string): string => key }),
 }));
 
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
+
 const listSessions = jest.fn();
 const renameSession = jest.fn();
 const deleteSession = jest.fn();
