@@ -1,5 +1,7 @@
+import { statSync } from 'node:fs';
 import path from 'node:path';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { AgentMediaModelSettings } from '../../shared/agent_types';
 import {
 	AGENT_PROFILE_MODEL_KEYS,
@@ -68,7 +70,7 @@ const storedModelKey = (
 const stores = Object.fromEntries(
 	AGENT_TOOL_PROFILE_IDS.map((profileId) => [
 		profileId,
-		new Store<Partial<AgentProfileStore>>({
+		openStore<Partial<AgentProfileStore>>({
 			name: profileStoreName(profileId),
 			cwd: settingsDirectory,
 			accessPropertiesByDotNotation: false,
@@ -109,7 +111,21 @@ function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 	return { ...DEFAULT_TOOL };
 }
 
+const parsed = new Map<AgentToolProfileId, { stamp: string; profile: AgentProfileStore }>();
+
 function read(profileId: AgentToolProfileId): AgentProfileStore {
+	if (profileId === 'tasks') return parse(profileId);
+	const stat = statSync(profileStore(profileId).path, { throwIfNoEntry: false });
+	const stamp = `${stat?.mtimeMs}:${stat?.size}`;
+	let cached = parsed.get(profileId);
+	if (cached?.stamp !== stamp) {
+		cached = { stamp, profile: parse(profileId) };
+		parsed.set(profileId, cached);
+	}
+	return structuredClone(cached.profile);
+}
+
+function parse(profileId: AgentToolProfileId): AgentProfileStore {
 	const stored = profileStore(profileId).store;
 	const fallback = defaults();
 	return {
