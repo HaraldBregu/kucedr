@@ -5,8 +5,12 @@ import { infoFile } from './session_info_file';
 import { isRecord } from './session_is_record';
 import { messagesTitle } from './session_title';
 
+const stored = new Map<string, string>();
+
 export function storeTitle(root: string, sessionId: string, messages: readonly Message[]): void {
 	const filePath = infoFile(root, sessionId);
+	const autoTitle = messagesTitle(messages);
+	if (stored.get(filePath) === autoTitle) return;
 	let info: unknown;
 	try {
 		info = JSON.parse(readSealed(filePath));
@@ -14,7 +18,8 @@ export function storeTitle(root: string, sessionId: string, messages: readonly M
 		return;
 	}
 	if (!isRecord(info)) return;
-	const autoTitle = messagesTitle(messages);
-	if ((typeof info.autoTitle === 'string' ? info.autoTitle : '') === autoTitle) return;
-	atomicWriteFile(filePath, `${JSON.stringify({ ...info, autoTitle }, null, '\t')}\n`);
+	if ((typeof info.autoTitle === 'string' ? info.autoTitle : '') !== autoTitle) {
+		atomicWriteFile(filePath, `${JSON.stringify({ ...info, autoTitle }, null, '\t')}\n`);
+	}
+	stored.set(filePath, autoTitle);
 }
