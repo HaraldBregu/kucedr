@@ -9,6 +9,7 @@ import { pluginServerDisabled } from './mcp_plugin_disabled';
 import { mergeMcpRecord } from './mcp_record_merge';
 import { mcpCatalogIdentity } from './mcp_catalog_identity';
 import { clearMcpToolCatalog } from './mcp_catalog_clear';
+import { disabledPluginServer } from './mcp_disabled_plugin_server';
 
 export function getMcpServers(): McpSettings {
 	const servers: McpSettings = {};
