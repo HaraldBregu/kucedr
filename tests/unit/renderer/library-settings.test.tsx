@@ -448,8 +448,10 @@ it('deletes a folder through the list context menu after warning about its conte
 	const row = await screen.findByRole('row', { name: /Projects/ });
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(row);
+	const dialog = await screen.findByRole('dialog');
+	expect(within(dialog).getByText('settings.library.confirmDeleteFolder')).toBeInTheDocument();
+	fireEvent.click(within(dialog).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
-	expect(window.confirm).toHaveBeenCalledWith('settings.library.confirmDeleteFolder');
 	expect(showContextMenu).toHaveBeenCalledWith(
 		expect.arrayContaining([expect.objectContaining({ id: 'delete' })])
 	);
