@@ -356,7 +356,7 @@ export class ExecSandbox {
 			args: [cliPath, '--settings', settingsPath, '-c', command],
 			env: {
 				ELECTRON_RUN_AS_NODE: '1',
-				HOME: this.temporaryDirectory,
+				HOME: home,
 				TMPDIR: this.temporaryDirectory,
 				TMP: this.temporaryDirectory,
 				TEMP: this.temporaryDirectory,
