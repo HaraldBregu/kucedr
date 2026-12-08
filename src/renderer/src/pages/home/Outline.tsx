@@ -9,15 +9,23 @@ export function ChatOutline({ messages }: { readonly messages: readonly HomeChat
 	const [active, setActive] = useState<string>();
 	const [hovered, setHovered] = useState<number | null>(null);
 	const clicked = useRef<string | null>(null);
-	const turns = useMemo(() => messages.flatMap((message, index) => {
-		if (message.role !== 'user' || (!message.content.trim() && !message.attachments?.length)) return [];
-		const next = messages.findIndex((entry, offset) => offset > index && entry.role === 'user');
-		return [{
-			id: message.id,
-			title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || 'Attachments',
-			response: messages.slice(index + 1, next < 0 ? undefined : next).filter((entry) => entry.role === 'agent').map((entry) => entry.content).join('\n').trim(),
-		}];
-	}), [messages]);
+	const turns = useMemo(() => {
+		const found: { id: string; title: string; responses: string[] }[] = [];
+		let current: (typeof found)[number] | undefined;
+		for (const message of messages) {
+			if (message.role === 'agent') current?.responses.push(message.content);
+			if (message.role !== 'user') continue;
+			current = undefined;
+			if (!message.content.trim() && !message.attachments?.length) continue;
+			current = {
+				id: message.id,
+				title: message.content.trim() || message.attachments?.map((attachment) => attachment.name).join(', ') || 'Attachments',
+				responses: [],
+			};
+			found.push(current);
+		}
+		return found.map(({ responses, ...turn }) => ({ ...turn, response: responses.join('\n').trim() }));
+	}, [messages]);
 	const first = turns[0]?.id;
 	const ids = turns.map((turn) => turn.id).join();
 	useEffect(() => {
