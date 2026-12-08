@@ -57,6 +57,7 @@ const LISTED: Record<string, string> = {
 	'src/main/plugins/plugins_download.ts': 'catalogue',
 	'src/main/privacy/websocket.ts': 'media',
 	'src/main/search/': 'search',
+	'src/main/coding/': 'coding',
 };
 
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
