@@ -245,6 +245,38 @@ export class CodingSessions {
 		return this.coder.getSession(entry.projectId, id);
 	}
 
+	// The session's latest messages, commands and tool calls, shortened for the chat agent.
+	async history(workspaceId: string, id: string) {
+		const entry = this.owned(workspaceId, id);
+		const { blocks } = await this.coder.getSession(entry.projectId, id);
+		return {
+			session: id,
+			status: entry.status,
+			omitted: Math.max(0, blocks.length - MAX_HISTORY),
+			blocks: blocks.slice(-MAX_HISTORY).map((block) => {
+				if (block.type === 'message') return { [block.role]: clip(block.content, 4000) };
+				if (block.type === 'command')
+					return {
+						command: block.command,
+						status: block.status,
+						...(block.exitCode !== undefined ? { exitCode: block.exitCode } : {}),
+						...(block.output ? { output: clip(block.output, 2000) } : {}),
+					};
+				return { tool: block.toolName, status: block.status };
+			}),
+		};
+	}
+
+	// Removes a finished session with its log and the agent's own copy of the conversation.
+	async delete(workspaceId: string, id: string): Promise<void> {
+		const entry = this.owned(workspaceId, id);
+		if (this.active(entry)) throw new Error('Stop the session first, then delete it.');
+		await this.coder.deleteSession(entry.projectId, id);
+		this.live.delete(id);
+		this.save();
+		this.onChange?.();
+	}
+
 	// Pause: ends the current turn without waking the chat; resume continues the same session.
 	stopSession(id: string): boolean {
 		const entry = this.live.get(id);
