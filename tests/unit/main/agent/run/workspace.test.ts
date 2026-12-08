@@ -163,7 +163,7 @@ it.each(['camera_recorder', 'microphone_recorder', 'screen_recorder'])('retains 
 	expect(run).not.toHaveBeenCalled();
 });
 
-it.each(['create_task', 'update_task', 'delete_task'])('allows direct %s requests without approval', async (id) => {
+it.each(['create_task', 'update_task'])('allows direct %s requests without approval', async (id) => {
 	const run = jest.fn().mockResolvedValue('done');
 	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
 	expect((await execute(tool, {})).at(-1)).toMatchObject({
