@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { writeFileAtomic } from '../browser/write';
 import { appManifestPath } from './app_manifest';
 import { readAppManifest } from './app_read';
 import type {
@@ -19,6 +19,6 @@ export function writeAppWindowSettings(
 	const { window: _window, ...withoutWindow } = manifest;
 	const next =
 		Object.keys(settings).length === 0 ? withoutWindow : { ...withoutWindow, window: settings };
-	writeFileSync(appManifestPath(id, appLocation), `${JSON.stringify(next, null, '\t')}\n`);
+	writeFileAtomic(appManifestPath(id, appLocation), `${JSON.stringify(next, null, '\t')}\n`);
 	return resolveAppWindowSettings(settings);
 }

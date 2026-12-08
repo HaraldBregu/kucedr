@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { sealLine } from '../vault/seal_line';
 import { unsealLine } from '../vault/unseal_line';
@@ -30,7 +30,9 @@ export function entryHash(entry: Record<string, unknown>): string {
 export function readCaseLog(workspace: Workspace): CaseEntry[] {
 	const file = caseLogFile(workspace);
 	if (!file || !existsSync(file)) return [];
-	return readFileSync(file, 'utf8')
+	const content = readFileSync(file, 'utf8');
+	return content
+		.slice(0, content.lastIndexOf('\n') + 1)
 		.split('\n')
 		.filter(Boolean)
 		.map((line) => JSON.parse(unsealLine(line)) as CaseEntry);
@@ -53,6 +55,11 @@ export function logCase(kind: string, fields: Record<string, unknown>, workspace
 	if (!file) return;
 	let head = heads.get(file);
 	if (!head) {
+		if (existsSync(file)) {
+			const content = readFileSync(file);
+			const end = content.lastIndexOf(0x0a) + 1;
+			if (end < content.length) truncateSync(file, end);
+		}
 		const last = workspace ? readCaseLog(workspace).at(-1) : undefined;
 		head = last ? { seq: last.seq, hash: last.hash } : { seq: 0, hash: GENESIS };
 	}

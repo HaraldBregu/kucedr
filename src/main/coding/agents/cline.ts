@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
 	Agent,
@@ -102,7 +102,9 @@ const runCline: SdkAdapter = async (run, io) => {
 	const sessionId = run.sessionId ?? randomUUID();
 	const file = path.join(run.home, 'sessions', `${sessionId.replace(/[^\w-]/g, '')}.json`);
 	const history = run.sessionId
-		? (JSON.parse(await readFile(file, 'utf8').catch(() => '[]')) as AgentMessage[])
+		? await readFile(file, 'utf8')
+				.then((content) => JSON.parse(content) as AgentMessage[])
+				.catch(() => [])
 		: [];
 	const tools = createDefaultTools({
 		executors: createDefaultExecutors(),
@@ -195,7 +197,8 @@ const runCline: SdkAdapter = async (run, io) => {
 	});
 	const result = await agent.run(run.input);
 	await mkdir(path.dirname(file), { recursive: true });
-	await writeFile(file, JSON.stringify(result.messages), { mode: 0o600 });
+	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
+	await rename(`${file}.tmp`, file);
 	if (io.signal.aborted || result.status === 'aborted') throw new Error('Cline run cancelled.');
 	if (result.error) throw result.error;
 	return result.outputText;

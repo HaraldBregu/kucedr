@@ -265,7 +265,13 @@ export class Coder {
 		let eventContext = { runId, projectId: request.projectId, sessionId: id };
 		const publish = (event: HarnessEvent): void => {
 			const value = { ...event, ...eventContext } as CodingResponseEvent;
-			if (session) this.sessions.append(id, value);
+			if (session) {
+				try {
+					this.sessions.append(id, value);
+				} catch (error) {
+					console.error('[coding] Could not record the session event', error);
+				}
+			}
 			if (
 				!run.controller.signal.aborted ||
 				event.type === 'status' ||

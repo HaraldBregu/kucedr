@@ -161,7 +161,10 @@ export class SdkHarness implements CodingHarness {
 							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
 					} else if (!context) return;
 					else if (reply.type === 'event') context.emit(reply.event);
-					else if (reply.type === 'session') void context.saveSession(reply.id);
+					else if (reply.type === 'session')
+						void context
+							.saveSession(reply.id)
+							.catch((error: unknown) => console.error('[coding] Could not save the session', error));
 					else if (reply.type === 'approve')
 						void context
 							.approve(reply.request)

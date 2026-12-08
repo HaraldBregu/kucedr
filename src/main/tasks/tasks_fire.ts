@@ -24,7 +24,6 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
-		update(scheduleId, { lastRun: { at: new Date().toISOString() } });
 		const before = schedule.sessionIds.at(-1);
 		const settle = (error?: string): void => {
 			if (!exists(scheduleId)) return;
@@ -41,7 +40,10 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 			});
 		};
 		void Promise.resolve()
-			.then(() => run(schedule, controller.signal))
+			.then(() => {
+				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
+				return run(schedule, controller.signal);
+			})
 			.then(
 				() => settle(),
 				(error) => {
