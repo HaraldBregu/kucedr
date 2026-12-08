@@ -330,6 +330,9 @@ export class Coder {
 					session = { ...session!, nativeSessionId };
 					this.sessions.save(session);
 				},
+				onSteer: (steer) => {
+					run.steer = steer;
+				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
 					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') return { approved: true };
