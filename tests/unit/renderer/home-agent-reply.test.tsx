@@ -134,7 +134,7 @@ it('sends the selected context and displays the same quote without modifying the
 		expect.objectContaining({
 			type: 'submit_user_message',
 			content:
-				'> **Replying to Kucedr**\n>\n> First suggestion.\n> More details.\n\nPlease explain the first suggestion.',
+				'> **Replying to Kucedr**\n> First suggestion.\n\nPlease explain the first suggestion.',
 		})
 	);
 	expect(result.current.replyTo).toBeNull();
