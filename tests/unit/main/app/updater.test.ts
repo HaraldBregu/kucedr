@@ -67,7 +67,7 @@ describe('updater', () => {
 		mockAutoUpdater.checkForUpdates.mockRejectedValue(error);
 
 		updater.startUpdater(eventBus, logger);
-		await Promise.resolve();
+		await jest.advanceTimersByTimeAsync(0);
 
 		expect(warn).toHaveBeenCalledWith('Updater', 'Update check failed', error);
 	});
