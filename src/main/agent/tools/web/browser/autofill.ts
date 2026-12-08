@@ -187,7 +187,7 @@ const SCRIPT = `((payloadJson) => {
 		};
 		af.move = (d) => {
 			const count = af.items.length + (af.mode === 'login' ? 1 : 0);
-			af.active = (af.active + d + count) % count;
+			af.active = af.active < 0 ? (d > 0 ? 0 : count - 1) : (af.active + d + count) % count;
 			af.render();
 		};
 		af.choose = (i) => {
