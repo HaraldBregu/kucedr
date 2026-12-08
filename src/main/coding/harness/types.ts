@@ -45,6 +45,8 @@ export interface HarnessContext {
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;
 	readonly saveSession: (id: string) => Promise<void>;
+	/** The harness hands over how it takes a correction while its turn runs. */
+	readonly onSteer: (steer: (text: string) => void) => void;
 }
 
 export interface CodingHarness {
