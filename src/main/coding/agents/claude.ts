@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { query } from '@anthropic-ai/claude-agent-sdk';
+import { deleteSession, query, type SDKResultMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingModel } from '../../../shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
@@ -17,6 +19,8 @@ const executable = (): string =>
 		)
 	);
 
+const config = (home: string): string => path.join(home, 'config');
+
 // Every Claude model the API key can use.
 const catalog: AgentModule['catalog'] = async (_home, apiKey) => {
 	const models: CodingModel[] = [];
@@ -25,17 +29,58 @@ const catalog: AgentModule['catalog'] = async (_home, apiKey) => {
 	return { account: 'api_key', models };
 };
 
-// Claude Code runs with the API key saved in Settings > Coding. Its settings and sessions stay under
-// Kucedr's data, and every tool that changes or runs something asks Kucedr first.
+// The project's CLAUDE.md files, from the folder up to the home folder, read as text: loading them
+// through Claude's project settings would also run the repo's hooks and honor its permission rules.
+const memory = async (cwd: string): Promise<string> => {
+	const parts: string[] = [];
+	const home = homedir();
+	for (let folder = cwd; folder !== home && folder !== path.dirname(folder); folder = path.dirname(folder))
+		for (const file of [path.join(folder, 'CLAUDE.md'), path.join(folder, '.claude', 'CLAUDE.md')]) {
+			const text = (await readFile(file, 'utf8').catch(() => '')).trim();
+			if (text) parts.unshift(`Contents of ${file} (project instructions, checked into the codebase):\n\n${text}`);
+		}
+	return parts.join('\n\n');
+};
+
+const user = (text: string): SDKUserMessage => ({
+	type: 'user',
+	message: { role: 'user', content: text },
+	parent_tool_use_id: null,
+});
+
+// Claude runs with the API key saved in Settings > Coding. Its settings and sessions stay under
+// Kucedr's data, and every tool that changes or runs something asks Kucedr first. The prompt and any
+// correction go in as a stream, so a correction reaches the turn that is running.
 const runClaude: SdkAdapter = async (run, io) => {
 	if (!run.apiKey) throw new Error('Save an Anthropic API key for Claude in Settings > Coding.');
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
+	const inbox = [run.input];
+	let open = true;
+	let wake: (() => void) | undefined;
+	const close = (): void => {
+		open = false;
+		wake?.();
+	};
+	io.onSteer((text) => {
+		inbox.push(text);
+		wake?.();
+	});
+	async function* prompt(): AsyncGenerator<SDKUserMessage> {
+		for (;;) {
+			while (inbox.length) yield user(inbox.shift()!);
+			if (!open) return;
+			await new Promise<void>((resolve) => (wake = resolve));
+		}
+	}
+	const append = await memory(run.cwd);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
 	let saved = false;
+	let states = false;
+	let result: SDKResultMessage | undefined;
 	for await (const message of query({
-		prompt: run.input,
+		prompt: prompt(),
 		options: {
 			cwd: run.cwd,
 			abortController,
@@ -43,11 +88,15 @@ const runClaude: SdkAdapter = async (run, io) => {
 			env: {
 				...process.env,
 				ANTHROPIC_API_KEY: run.apiKey,
-				CLAUDE_CONFIG_DIR: path.join(run.home, 'config'),
+				CLAUDE_CONFIG_DIR: config(run.home),
 				CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr',
+				// Says when every message, corrections included, has been handled.
+				CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
 				// Commands the agent runs, a repo's test script among them, do not see the API key.
 				CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1',
 			},
+			// Claude's own coding instructions; without a preset the SDK sends an empty system prompt.
+			systemPrompt: { type: 'preset', preset: 'claude_code', ...(append ? { append } : {}) },
 			// A cloned repo's .claude/settings.json would otherwise run its hooks at every turn and
 			// allow tools past Kucedr's approval.
 			settingSources: [],
@@ -59,6 +108,27 @@ const runClaude: SdkAdapter = async (run, io) => {
 			...(run.sessionId ? { resume: run.sessionId } : {}),
 			canUseTool: async (toolName, input) => {
 				if (READ_ONLY.includes(toolName)) return { behavior: 'allow', updatedInput: input };
+				// Questions go to the chat agent, which asks the user and answers in a later message.
+				if (toolName === 'AskUserQuestion') {
+					const questions = (Array.isArray(input.questions) ? input.questions : []) as {
+						question?: unknown;
+						options?: { label?: unknown }[];
+					}[];
+					await io.ask({
+						toolName,
+						input,
+						kind: 'input',
+						questions: questions.map((item, index) => ({
+							id: String(index),
+							question: String(item.question ?? ''),
+							...(Array.isArray(item.options) ? { options: item.options.map((option) => String(option.label ?? '')) } : {}),
+						})),
+					});
+					return {
+						behavior: 'deny',
+						message: 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.',
+					};
+				}
 				if (run.readOnly) return { behavior: 'deny', message: 'This session is read only.' };
 				const command = input.command ?? input.file_path ?? input.path ?? toolName;
 				const approved = await io.approve(toolName, { command: typeof command === 'string' ? command : toolName });
@@ -69,6 +139,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 		if (!saved && 'session_id' in message && message.session_id) {
 			saved = true;
 			io.saveSession(message.session_id);
+		}
+		if (message.type === 'system' && message.subtype === 'session_state_changed') {
+			states = true;
+			if (message.state === 'idle' && result) close();
 		}
 		if ('parent_tool_use_id' in message && message.parent_tool_use_id) continue;
 		if (message.type === 'stream_event' && message.event.type === 'content_block_delta') {
@@ -92,9 +166,14 @@ const runClaude: SdkAdapter = async (run, io) => {
 				if (!toolName) continue;
 				const failed = block.is_error === true;
 				const file = paths.get(block.tool_use_id);
-				if (toolName === 'Bash')
+				if (toolName === 'Bash') {
+					const output =
+						typeof block.content === 'string'
+							? block.content
+							: (block.content ?? []).map((part) => (part.type === 'text' ? part.text : '')).join('');
+					if (output) io.emit({ type: 'command-output', commandId: block.tool_use_id, delta: output });
 					io.emit({ type: 'command-end', commandId: block.tool_use_id, exitCode: failed ? 1 : 0, cancelled: false, truncated: false });
-				else
+				} else
 					io.emit({
 						type: 'tool-end',
 						toolCallId: block.tool_use_id,
@@ -104,13 +183,20 @@ const runClaude: SdkAdapter = async (run, io) => {
 					});
 			}
 		} else if (message.type === 'result') {
-			if (io.signal.aborted) throw new Error('Claude run cancelled.');
-			if (message.subtype === 'success' && !message.is_error) return message.result;
-			if (message.subtype === 'success') throw new Error(message.result);
-			throw new Error(message.errors?.join('\n') || `Claude stopped: ${message.subtype}.`);
+			result = message;
+			// A Claude that reports no session states ends with its first result.
+			if (!states) close();
 		}
 	}
-	throw new Error('Claude run cancelled.');
+	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
+	if (result.subtype === 'success' && !result.is_error) return result.result;
+	if (result.subtype === 'success') throw new Error(result.result);
+	throw new Error(result.errors?.join('\n') || `Claude stopped: ${result.subtype}.`);
 };
 
-export default { run: runClaude, catalog } satisfies AgentModule;
+const removeSession: AgentModule['deleteSession'] = async (home, id) => {
+	process.env.CLAUDE_CONFIG_DIR = config(home);
+	await deleteSession(id);
+};
+
+export default { run: runClaude, catalog, deleteSession: removeSession } satisfies AgentModule;
