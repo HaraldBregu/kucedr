@@ -142,24 +142,28 @@ it('starts, hides, and shows the Voice Agent without ending its conversation', (
 		isAppVisible: () => false,
 		isPersonaActive: () => active,
 		isPersonaVisible: () => visible,
+		isComputerUseEnabled: () => false,
+		onComputerUseChange: jest.fn(),
+		isComputerHeld: () => false,
+		onStopComputerUse: jest.fn(),
 	});
 
 	tray.create();
 	let template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	let personaItem = template.find((entry) => entry.label === 'Start Voice Agent');
-	expect(personaItem).toMatchObject({ enabled: true });
+	let personaItem = template.find((entry) => entry.label === 'Voice');
+	expect(personaItem).toMatchObject({ checked: false });
 	personaItem?.click?.();
 
 	tray.updateContextMenu();
 	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	personaItem = template.find((entry) => entry.label === 'Hide Voice Agent');
-	expect(personaItem).toMatchObject({ enabled: true });
+	personaItem = template.find((entry) => entry.label === 'Voice');
+	expect(personaItem).toMatchObject({ checked: true });
 	personaItem?.click?.();
 
 	tray.updateContextMenu();
 	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	personaItem = template.find((entry) => entry.label === 'Show Voice Agent');
-	expect(personaItem).toMatchObject({ enabled: true });
+	personaItem = template.find((entry) => entry.label === 'Voice');
+	expect(personaItem).toMatchObject({ checked: false });
 	personaItem?.click?.();
 	expect(startPersona).toHaveBeenCalledTimes(1);
 	expect(hidePersona).toHaveBeenCalledTimes(1);
