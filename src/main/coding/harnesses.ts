@@ -45,7 +45,7 @@ const AGENTS: readonly CodingAgent[] = [
 		id: 'claude',
 		title: 'Claude',
 		description:
-			'Claude Code by Anthropic, run through the Claude Agent SDK. Save an Anthropic API key in Settings > Coding.',
+			'Claude Agent by Anthropic, run through the Claude Agent SDK. Save an Anthropic API key in Settings > Coding.',
 		entry: 'claude',
 		setup: 'key',
 		providers: ['anthropic'],
