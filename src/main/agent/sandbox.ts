@@ -269,7 +269,7 @@ export class ExecSandbox {
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, realPath(this.temporaryDirectory)])),
 		];
-		const denyRead = [...explicitReadDenies, ...guarded.read, ...credentialRoots()];
+		const denyRead = [...explicitReadDenies, ...guarded.read, ...credentialRoots(), ...privateKeys()];
 		const allowRead: string[] = [];
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
