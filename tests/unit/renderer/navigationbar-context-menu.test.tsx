@@ -32,6 +32,13 @@ beforeEach(() => {
 			onMaximizeChange: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'coder', {
+		configurable: true,
+		value: {
+			activity: jest.fn().mockResolvedValue({ sessions: [], approvals: [] }),
+			onActivityChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('hides application navigation during onboarding', () => {
