@@ -20,15 +20,15 @@ it('creates soul and user profiles only through update tools', async () => {
 		const workspace = workspacePath(config);
 		const bootstrap = path.join(workspace, 'BOOTSTRAP.md');
 		for (const [name, get, update, settings] of [
-			['soul', getSoulTool, updateSoulTool, { tone: 'Calm', boundaries: 'Respect privacy' }],
-			['user', getUserTool, updateUserTool, { name: 'Alice', timezone: 'Europe/Rome' }],
+			['soul', getSoulTool, updateSoulTool, { content: '- **Tone:** Calm\n- **Boundaries:** Respect privacy' }],
+			['user', getUserTool, updateUserTool, { content: '- **Name:** Alice\n- **Timezone:** Europe/Rome' }],
 		] as const) {
-			const target = path.join(root, name, 'settings.json');
+			const target = path.join(root, 'system', `${name.toUpperCase()}.md`);
 			expect(await get.run({})).toBeNull();
 			await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
 			await update.run(settings);
-			expect(await get.run({})).toEqual(settings);
-			expect(JSON.parse(await readFile(target, 'utf8'))).toEqual(settings);
+			expect(await get.run({})).toEqual(settings.content);
+			expect(await readFile(target, 'utf8')).toBe(`${settings.content}\n`);
 			await expect(readFile(path.join(root, name, `${name.toUpperCase()}.md`))).rejects.toMatchObject({ code: 'ENOENT' });
 			await rm(target);
 			expect(await get.run({})).toBeNull();
