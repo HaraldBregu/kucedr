@@ -21,11 +21,16 @@ function check(url: URL): void {
 }
 
 export async function unfurlUrl(value: string): Promise<UrlMetadata> {
+	const route = workspaceRoute(currentWorkspace().id);
+	if (route === 'tor' || route === 'proxy')
+		throw new Error('Link previews are off in workspaces that connect through Tor or a proxy.');
+	const signal = AbortSignal.timeout(15_000);
 	let url = new URL(value);
 	for (let redirects = 0; redirects <= 5; redirects += 1) {
 		check(url);
 		const result = await publicRequest(url.toString(), {
 			headers: { Accept: 'text/html,application/xhtml+xml' },
+			signal,
 		});
 		const { response } = result;
 		url = result.url;
