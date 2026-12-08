@@ -125,18 +125,12 @@ import type { ContextMenuDescriptor, AppNavigationBarOptions } from './window_ty
 import type { WorkspaceAsset } from './workspace';
 import type { AppStorageApi, AppStoreValue } from './app_store_types';
 import type { SandboxStatus } from './sandbox';
-import type { CoderLayout } from './coder_layout';
 import type {
 	CoderHarness,
 	CodingAuthEvent,
 	CodingAuthStatus,
 	CodingCatalog,
 	CodingHarnessInfo,
-	CodingProject,
-	CodingProjectCreate,
-	CodingProjectFile,
-	CodingProjectInstructions,
-	CodingProjectInstructionsUpdate,
 	CodingSessionSnapshot,
 	CodingSettings,
 } from './coding_types';
@@ -300,39 +294,9 @@ export interface CodingApi {
 	setApiKey: (key: string, runtime?: CoderHarness, provider?: string) => Promise<void>;
 	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
 	listHarnesses: () => Promise<CodingHarnessInfo[]>;
-	pickDirectory: () => Promise<string | undefined>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
-	getLayout: () => Promise<CoderLayout | null>;
-	saveLayout: (layout: CoderLayout) => Promise<CoderLayout>;
 	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
-	listProjects: () => Promise<CodingProject[]>;
-	addProject: (input?: CodingProjectCreate) => Promise<CodingProject | undefined>;
-	updateProject: (projectId: string, input: CodingProjectCreate) => Promise<CodingProject>;
-	openProject: (projectId: string) => Promise<void>;
-	removeProject: (projectId: string) => Promise<boolean>;
-	readProjectFile: (projectId: string, filePath: string) => Promise<string>;
-	listProjectFiles: (projectId: string) => Promise<CodingProjectFile[]>;
-	listMarkdownFiles: (projectId: string) => Promise<string[]>;
-	readMarkdownFile: (projectId: string, fileName: string) => Promise<string>;
-	createMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	deleteMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	saveMarkdownFile: (
-		projectId: string,
-		filePath: string,
-		content: string,
-		expectedContent: string
-	) => Promise<void>;
-	createProjectFile: (projectId: string, filePath: string) => Promise<CodingProjectFile>;
-	getProjectInstructions: (
-		projectId: string,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
-	saveProjectInstructions: (
-		projectId: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
 	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness
