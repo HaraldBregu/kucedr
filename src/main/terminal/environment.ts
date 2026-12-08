@@ -1,7 +1,7 @@
-import { shellEnv } from 'shell-env';
 import type { LoggerService } from '../shared';
+import { readLoginEnvironment } from './login';
 
-type ShellEnvironmentReader = (shell?: string) => Promise<Readonly<Record<string, string>>>;
+type ShellEnvironmentReader = (shell: string) => Promise<Readonly<Record<string, string>>>;
 
 const loginEnvironmentTimeout = 5000;
 // Set by Electron, Node, the dev server or the app itself, not by the user.
