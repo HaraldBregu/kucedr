@@ -5,7 +5,7 @@ import { readAppManifestFromDirectory } from './app_read';
 import { appsRoot } from './app_root';
 import { debugAppPaths } from './app_debug_paths';
 import type { App } from './app_types';
-import { pluginDirs } from '../plugins/plugins_dirs';
+import { pluginApps } from './app_plugins';
 
 export function listApps(appLocation?: string): App[] {
 	const root = appsRoot(appLocation);
