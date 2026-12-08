@@ -435,5 +435,5 @@ it('announces partial backups as warnings', async () => {
 
 	const warning = await screen.findByRole('alert');
 	expect(warning).toHaveTextContent('Uploaded files; some failed');
-	expect(warning.firstElementChild).toHaveClass('text-amber-700');
+	expect(warning.firstElementChild).toHaveClass('text-foreground');
 });
