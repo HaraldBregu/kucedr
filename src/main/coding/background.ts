@@ -119,14 +119,15 @@ export class CodingSessions {
 
 	async start(chatId: string, request: CodingStart): Promise<CodingSessionSummary> {
 		const folder = this.folder(request.folder);
+		const agent = this.agent(request.name, request.type);
+		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
+			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
+		// Checked after the last wait, so two starts in one folder cannot both get through.
 		const running = [...this.live.values()].find(
 			(entry) => this.active(entry) && entry.folder === folder
 		);
 		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
-		const agent = this.agent(request.name, request.type);
 		const settings = this.coder.getSettings(agent.id);
-		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
-			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
