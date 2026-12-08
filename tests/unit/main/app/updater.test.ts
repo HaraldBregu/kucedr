@@ -45,10 +45,10 @@ describe('updater', () => {
 		expect(mockAutoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
 	});
 
-	it('checks again every 4 hours', () => {
+	it('checks again every 4 hours', async () => {
 		updater.startUpdater(eventBus, logger);
 
-		jest.advanceTimersByTime(4 * 60 * 60 * 1000);
+		await jest.advanceTimersByTimeAsync(4 * 60 * 60 * 1000);
 
 		expect(mockAutoUpdater.checkForUpdates).toHaveBeenCalledTimes(2);
 	});
