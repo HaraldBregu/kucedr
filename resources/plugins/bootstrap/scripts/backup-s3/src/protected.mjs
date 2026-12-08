@@ -10,12 +10,14 @@ function realPath(target) {
 		missing.unshift(path.basename(existing));
 		existing = parent;
 	}
-	return path.resolve(fs.realpathSync(existing), ...missing);
+	return path.resolve(fs.realpathSync.native(existing), ...missing);
 }
 
 export function isProtected(value, protectedRoot) {
-	const resolved = realPath(value);
-	const root = realPath(protectedRoot);
+	const fold = (target) =>
+		process.platform === 'darwin' || process.platform === 'win32' ? target.toUpperCase().toLowerCase() : target;
+	const resolved = fold(realPath(value));
+	const root = fold(realPath(protectedRoot));
 	const workspace = path.relative(path.join(root, 'workspaces'), resolved).split(path.sep);
 	// Coding harness homes hold sign-ins such as Codex's; only Kucedr's own coder files are kept.
 	const inCoder = path.relative(path.join(root, 'coder'), resolved);
