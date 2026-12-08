@@ -67,10 +67,6 @@ beforeEach(() => {
 	setEnabled.mockReset().mockResolvedValue({ ...task, enabled: false });
 	openSessionFolder.mockReset().mockResolvedValue(undefined);
 	deleteSession.mockReset().mockResolvedValue(undefined);
-	Object.defineProperty(window, 'confirm', {
-		configurable: true,
-		value: jest.fn(() => true),
-	});
 	Object.defineProperty(window, 'tasks', {
 		configurable: true,
 		value: {
