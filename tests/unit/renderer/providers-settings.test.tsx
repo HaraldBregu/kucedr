@@ -208,7 +208,7 @@ describe('Providers settings', () => {
 		);
 
 		expect(container.firstElementChild).toHaveClass('p-0', 'sm:p-0');
-		expect(screen.getByRole('heading', { name: 'Custom provider' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Custom provider' })).not.toBeInTheDocument();
 	});
 
 	it('shows provider connections without object storage', async () => {
