@@ -65,6 +65,7 @@ export function setLock(update: LockUpdate): LockState {
 	const {
 		enabled,
 		passphrase,
+		current,
 		touchId = config.touchId,
 		hello = config.hello,
 		idleMinutes = config.idleMinutes,
@@ -75,6 +76,12 @@ export function setLock(update: LockUpdate): LockState {
 		!LOCK_IDLE_MINUTES.includes(idleMinutes)
 	) {
 		throw new Error('Invalid app lock setting.');
+	}
+	if (
+		config.enabled &&
+		(!enabled || passphrase !== undefined || (idleMinutes || Infinity) > (config.idleMinutes || Infinity))
+	) {
+		checkPassphrase(current ?? '');
 	}
 	let { salt, hash } = config;
 	if (passphrase !== undefined) {
