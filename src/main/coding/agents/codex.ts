@@ -172,69 +172,184 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	}
 };
 
-// Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. Codex
-// asks nobody before a change: it works inside its sandbox, which a read-only session limits to reading
-// and a full-access session lifts.
+// Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. It works
+// inside its sandbox and asks Kucedr before it needs more, such as the network or a write outside the
+// folder; a read-only session never asks and cannot write, a full-access session lifts the sandbox.
 const runCodex: SdkAdapter = async (run, io) => {
-	const { executable, env } = await program(run.home);
-	const codex = new Codex({ codexPathOverride: executable, env });
-	const options = {
-		workingDirectory: run.cwd,
-		skipGitRepoCheck: true,
-		sandboxMode: run.readOnly
-			? ('read-only' as const)
-			: run.fullAccess
-				? ('danger-full-access' as const)
-				: ('workspace-write' as const),
-		approvalPolicy: 'never' as const,
-		...(run.modelId ? { model: run.modelId } : {}),
-		modelReasoningEffort: run.thinking === 'off' ? ('minimal' as const) : run.thinking,
+	const connection = await server(run.home, run.cwd);
+	const cancelled = (): Error => new Error('Codex run cancelled.');
+	let finish!: () => void;
+	let fail!: (error: Error) => void;
+	const done = new Promise<void>((resolve, reject) => {
+		finish = resolve;
+		fail = reject;
+	});
+	void done.catch(() => undefined);
+	let threadId = '';
+	let turnId: string | undefined;
+	const abort = (): void => {
+		if (!turnId) return fail(cancelled());
+		void connection.request('turn/interrupt', { threadId, turnId }).catch(() => undefined);
+		setTimeout(() => fail(cancelled()), 2000).unref();
 	};
-	const thread = run.sessionId ? codex.resumeThread(run.sessionId, options) : codex.startThread(options);
-	const { events } = await thread.runStreamed(run.input, { signal: io.signal });
-	let output = '';
-	const start = (item: ThreadItem): void => {
-		if (item.type === 'command_execution') io.emit({ type: 'command-start', commandId: item.id, command: item.command });
-		else if (item.type === 'mcp_tool_call') io.emit({ type: 'tool-start', toolCallId: item.id, toolName: item.tool });
-		else if (item.type === 'web_search') io.emit({ type: 'tool-start', toolCallId: item.id, toolName: 'web_search' });
-	};
-	for await (const event of events) {
-		if (event.type === 'thread.started') io.saveSession(event.thread_id);
-		else if (event.type === 'item.started') start(event.item);
-		else if (event.type === 'item.completed') {
-			const { item } = event;
-			if (item.type === 'agent_message') {
-				output = item.text;
-				io.emit({ type: 'text-delta', delta: item.text });
-			} else if (item.type === 'reasoning') io.emit({ type: 'thinking-delta', delta: item.text });
-			else if (item.type === 'command_execution')
-				io.emit({
-					type: 'command-end',
-					commandId: item.id,
-					exitCode: item.exit_code ?? (item.status === 'failed' ? 1 : 0),
-					cancelled: false,
-					truncated: false,
+	io.signal.addEventListener('abort', abort, { once: true });
+	try {
+		const options = {
+			cwd: run.cwd,
+			...(run.modelId ? { model: run.modelId } : {}),
+			approvalPolicy: run.readOnly || run.fullAccess ? 'never' : 'on-request',
+			approvalsReviewer: 'user',
+			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
+		};
+		const opened = await connection.request<{ thread: { id: string }; model: string }>(
+			run.sessionId ? 'thread/resume' : 'thread/start',
+			run.sessionId ? { threadId: run.sessionId, ...options } : options
+		);
+		threadId = opened.thread.id;
+		io.saveSession(threadId);
+		const supported =
+			(await models(connection).catch(() => []))
+				.find((model) => model.model === opened.model)
+				?.supportedReasoningEfforts.map((item) => item.reasoningEffort) ?? [];
+		const level = effort(run.thinking === 'off' ? 'none' : run.thinking, supported);
+		io.signal.throwIfAborted();
+
+		let output = '';
+		let spoken = false;
+		let active = false;
+		let steering = 0;
+		const queued: string[] = [];
+		const streamed = new Set<string>();
+		const changes = new Map<string, string[]>();
+		const input = (text: string): Params[] => [{ type: 'text', text, text_elements: [] }];
+		const start = (text: string): void => {
+			active = true;
+			void connection
+				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
+				.then(({ turn }) => (turnId ??= turn.id), fail);
+		};
+		// A correction that missed the running turn starts the next one; the run ends when none is left.
+		const next = (): void => {
+			if (active || steering) return;
+			if (queued.length) start(queued.splice(0).join('\n\n'));
+			else finish();
+		};
+		io.onSteer((text) => {
+			if (!active || !turnId) return void queued.push(text);
+			steering++;
+			void connection
+				.request('turn/steer', { threadId, expectedTurnId: turnId, input: input(text) })
+				.catch(() => queued.push(text))
+				.finally(() => {
+					steering--;
+					next();
 				});
-			else if (item.type === 'file_change') {
-				io.emit({ type: 'tool-start', toolCallId: item.id, toolName: 'apply_patch' });
-				io.emit({
-					type: 'tool-end',
-					toolCallId: item.id,
-					toolName: 'apply_patch',
-					isError: item.status === 'failed',
-					...(item.status === 'completed' ? { paths: item.changes.map((change) => path.resolve(run.cwd, change.path)) } : {}),
+		});
+		const item = (started: boolean, value: Params): void => {
+			const id = String(value.id);
+			if (value.type === 'agentMessage') {
+				if (started && spoken) io.emit({ type: 'text-delta', delta: '\n\n' });
+				spoken = true;
+				if (started) return;
+				output = String(value.text ?? '');
+				if (!streamed.has(id) && output) io.emit({ type: 'text-delta', delta: output });
+			} else if (value.type === 'commandExecution') {
+				if (started) io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
+				else
+					io.emit({
+						type: 'command-end',
+						commandId: id,
+						...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
+						cancelled: value.status === 'declined',
+						truncated: false,
+					});
+			} else if (value.type === 'fileChange') {
+				const paths = ((value.changes ?? []) as { path: string }[]).map((change) => path.resolve(run.cwd, change.path));
+				if (started) {
+					changes.set(id, paths);
+					io.emit({ type: 'tool-start', toolCallId: id, toolName: 'apply_patch' });
+				} else
+					io.emit({
+						type: 'tool-end',
+						toolCallId: id,
+						toolName: 'apply_patch',
+						isError: value.status !== 'completed',
+						...(value.status === 'completed' ? { paths } : {}),
+					});
+			} else if (['mcpToolCall', 'dynamicToolCall', 'webSearch', 'imageView', 'imageGeneration'].includes(String(value.type))) {
+				const toolName = String(value.tool ?? value.type);
+				if (started) io.emit({ type: 'tool-start', toolCallId: id, toolName });
+				else io.emit({ type: 'tool-end', toolCallId: id, toolName, isError: value.status === 'failed' || Boolean(value.error) });
+			}
+		};
+		connection.onNotification = (method, params) => {
+			if (params.threadId !== threadId) return;
+			if (method === 'turn/started') turnId = String((params.turn as Params).id);
+			else if (method === 'item/agentMessage/delta') {
+				streamed.add(String(params.itemId));
+				io.emit({ type: 'text-delta', delta: String(params.delta ?? '') });
+			} else if (method === 'item/reasoning/summaryTextDelta')
+				io.emit({ type: 'thinking-delta', delta: String(params.delta ?? '') });
+			else if (method === 'item/commandExecution/outputDelta')
+				io.emit({ type: 'command-output', commandId: String(params.itemId), delta: String(params.delta ?? '') });
+			else if (method === 'item/started' || method === 'item/completed') item(method === 'item/started', params.item as Params);
+			else if (method === 'turn/completed') {
+				const turn = params.turn as { status: string; error?: { message?: string } | null };
+				active = false;
+				turnId = undefined;
+				if (io.signal.aborted || turn.status === 'interrupted') fail(cancelled());
+				else if (turn.status === 'failed') fail(new Error(turn.error?.message ?? 'Codex run failed.'));
+				else next();
+			}
+		};
+		connection.onRequest = async (method, params) => {
+			if (method === 'item/commandExecution/requestApproval') {
+				const approved = await io.approve('command', {
+					command: String(params.command ?? ''),
+					...(params.reason ? { reason: String(params.reason) } : {}),
 				});
-			} else if (item.type === 'mcp_tool_call' || item.type === 'web_search')
-				io.emit({
-					type: 'tool-end',
-					toolCallId: item.id,
-					toolName: item.type === 'mcp_tool_call' ? item.tool : 'web_search',
-					isError: item.type === 'mcp_tool_call' && item.status === 'failed',
+				return { decision: approved ? 'accept' : 'decline' };
+			}
+			if (method === 'item/fileChange/requestApproval') {
+				const files = (changes.get(String(params.itemId)) ?? []).map((file) => path.relative(run.cwd, file));
+				const approved = await io.approve('edit', { path: files.join(', ') || String(params.reason ?? 'a file change') });
+				return { decision: approved ? 'accept' : 'decline' };
+			}
+			if (method === 'item/permissions/requestApproval') {
+				const approved = await io.approve('permissions', { reason: String(params.reason ?? 'more access') });
+				return { permissions: approved ? params.permissions : {}, scope: 'turn' };
+			}
+			if (method === 'item/tool/requestUserInput') {
+				const questions = (params.questions ?? []) as { id: string; question: string; options?: { label: string }[] | null }[];
+				const response = await io.ask({
+					toolName: 'request_user_input',
+					input: params,
+					kind: 'input',
+					questions: questions.map((question) => ({
+						id: question.id,
+						question: question.question,
+						...(question.options ? { options: question.options.map((option) => option.label) } : {}),
+					})),
 				});
-		} else if (event.type === 'turn.failed') throw new Error(event.error.message);
+				return {
+					answers: Object.fromEntries(Object.entries(response.answers ?? {}).map(([id, answer]) => [id, { answers: [answer] }])),
+				};
+			}
+			if (method === 'mcpServer/elicitation/request') return { action: 'decline', content: null, _meta: null };
+			throw new Error(`Kucedr does not answer ${method}.`);
+		};
+		start(run.input);
+		await Promise.race([
+			done,
+			connection.closed.then((error) => {
+				throw io.signal.aborted ? cancelled() : error;
+			}),
+		]);
+		return output;
+	} finally {
+		io.signal.removeEventListener('abort', abort);
+		connection.close();
 	}
-	if (io.signal.aborted) throw new Error('Codex run cancelled.');
-	return output;
 };
 
-export default { run: runCodex, login, logout, catalog } satisfies AgentModule;
+export default { run: runCodex, login, logout, catalog, deleteSession } satisfies AgentModule;
