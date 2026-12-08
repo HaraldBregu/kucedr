@@ -47,6 +47,7 @@ beforeEach(() => {
 				.mockResolvedValue(
 					'<!doctype html><html><head></head><body><div id="chart"></div><script>document.querySelector("#chart").textContent="Sales";</script></body></html>'
 				),
+			frame: jest.fn(async (html: string) => html),
 		},
 	});
 });
