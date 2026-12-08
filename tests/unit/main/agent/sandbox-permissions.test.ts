@@ -160,7 +160,7 @@ describe('ExecSandbox permissions', () => {
 			]),
 		});
 		expect(wrapped.args).toEqual(
-			expect.arrayContaining(['--settings', expect.stringContaining('plan-command.json'), '-c', 'git status'])
+			expect.arrayContaining(['--settings', expect.stringContaining('settings.json'), '-c', 'git status'])
 		);
 		expect(wrapWithSandboxArgv).not.toHaveBeenCalledWith(
 			expect.anything(),
