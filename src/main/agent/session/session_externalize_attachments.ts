@@ -6,6 +6,8 @@ import type { Message } from '../types';
 import { sessionPath } from './session_session_path';
 import type { SessionState } from './session_types';
 
+const stored = new WeakMap<object, { directory: string; id: string; bytes: number }>();
+
 export function externalizeAttachments(messages: Message[], state: SessionState): Message[] {
 	return messages.map((message) => ({
 		...message,
@@ -18,9 +20,14 @@ export function externalizeAttachments(messages: Message[], state: SessionState)
 							typeof block.base64 !== 'string'
 						)
 							return block;
+						const { base64: _base64, ...metadata } = block;
+						const directory = sessionPath(state.sessionsPath, state.folderName, 'attachments');
+						const known = stored.get(block);
+						if (known?.directory === directory) {
+							return { ...metadata, attachment: { id: known.id, bytes: known.bytes } };
+						}
 						const bytes = Buffer.from(block.base64, 'base64');
 						const id = createHash('sha256').update(bytes).digest('hex');
-						const directory = sessionPath(state.sessionsPath, state.folderName, 'attachments');
 						const filePath = sessionPath(
 							state.sessionsPath,
 							state.folderName,
@@ -29,8 +36,8 @@ export function externalizeAttachments(messages: Message[], state: SessionState)
 						);
 						mkdirSync(directory, { recursive: true });
 						if (existsSync(filePath)) {
-							const stored = unseal(readFileSync(filePath));
-							if (stored.length !== bytes.length || !stored.equals(bytes)) {
+							const current = unseal(readFileSync(filePath));
+							if (current.length !== bytes.length || !current.equals(bytes)) {
 								throw new Error(`Attachment blob checksum mismatch: ${id}`);
 							}
 						} else {
@@ -47,7 +54,7 @@ export function externalizeAttachments(messages: Message[], state: SessionState)
 								if (existsSync(temporaryPath)) rmSync(temporaryPath, { force: true });
 							}
 						}
-						const { base64: _base64, ...metadata } = block;
+						stored.set(block, { directory, id, bytes: bytes.length });
 						return {
 							...metadata,
 							attachment: { id, bytes: bytes.length },
