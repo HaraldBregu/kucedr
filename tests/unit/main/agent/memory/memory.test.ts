@@ -210,6 +210,11 @@ it('pauses automatic triggers when disabled and permits manual refresh', async (
 it('automatically generates memory from only the changed session snapshot', async () => {
 	const h = setup();
 	await h.memory.start();
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	await h.memory.capture('chat', [], h.sessions[0].route);
+	jest.advanceTimersByTime(120_000);
+	jest.useRealTimers();
+	while (h.memory.status().running) await new Promise((resolve) => setImmediate(resolve));
 	h.sessions.push({
 		id: 'other',
 		route: h.sessions[0].route,
