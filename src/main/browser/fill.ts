@@ -60,7 +60,10 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 			return true;
 		})()`
 	)) as boolean;
-	if (focused) await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
+	if (focused) {
+		if (which === 'password') tab.filled = true;
+		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
+	}
 	return focused;
 }
 
