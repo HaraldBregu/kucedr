@@ -11,6 +11,7 @@ import { getWindowSize, setWindowSize } from '../../../../src/main/settings_stor
 
 const appRegistry = {
 	resolve: jest.fn(() => 'workspace'),
+	has: jest.fn(() => false),
 } as unknown as AppRegistry;
 
 beforeEach(() => {
