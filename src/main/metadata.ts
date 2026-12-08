@@ -1,5 +1,6 @@
 import type { UrlMetadata } from '../shared/app_types';
 import { metaContent } from './meta';
+import { tags } from './tags';
 
 export function metadata(html: string, pageUrl: URL): UrlMetadata {
 	const title =
