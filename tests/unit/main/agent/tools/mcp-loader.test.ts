@@ -26,6 +26,8 @@ const schema = { type: 'object', properties: {} };
 const catalog = (...names: string[]) => names.map((name) => ({ name, inputSchema: schema }));
 
 describe('loadMcpTools from persisted catalog', () => {
+	afterEach(() => mcpPool.closeAll());
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		getMcpServersMock.mockReturnValue({
