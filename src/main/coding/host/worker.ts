@@ -8,6 +8,8 @@ const send = (message: FromHost): void => process.parentPort.postMessage(message
 const controller = new AbortController();
 const approvals = new Map<string, (response: CoderInteractionResponse) => void>();
 const steering = new Set<(text: string) => void>();
+// A correction can arrive before the agent is ready to take one; it waits here until then.
+const early: string[] = [];
 
 const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
 	cline: () => import('../agents/cline'),
