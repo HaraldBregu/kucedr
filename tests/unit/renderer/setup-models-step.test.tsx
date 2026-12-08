@@ -1,5 +1,4 @@
-import { render, screen, within, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { SetupChatStep } from '../../../src/renderer/src/pages/start/components/SetupChatStep';
 import type { ModelServiceStateMap } from '../../../src/renderer/src/pages/start/setupTypes';
 
