@@ -111,6 +111,13 @@ beforeEach(() => {
 		configurable: true,
 		value: { signOut },
 	});
+	Object.defineProperty(window, 'coder', {
+		configurable: true,
+		value: {
+			activity: jest.fn().mockResolvedValue({ sessions: [], approvals: [] }),
+			onActivityChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('loads chat history, marks the latest default session, and switches sessions', async () => {
