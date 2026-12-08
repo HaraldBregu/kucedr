@@ -416,6 +416,41 @@ Each has a recommendation, used above unless changed:
   candidate for steering Claude (20.9).
 - Not built: Pi's own RPC mode for steering, `authenticate` for agent sign-in methods, and steering.
 
+## Session control built 2026-12-08
+
+The harnesses are now Codex, Claude, Pi and Cline, each run through its own SDK or protocol in a
+utility process per turn ([agents](../src/main/coding/agents)). The ACP adapter and the Codex SDK
+are gone.
+
+- **Only through the `agent` tool.** The IPC that ran a harness turn or changed its sessions outside
+  the tool is removed (`coding:send`, `coding:cancel`, `coding:response`, `coder:interaction:respond`,
+  `coder:sessions:settings`, `coding:sessions:*`). Settings > Coding keeps sign-in, model, effort and
+  full access; Activity keeps Allow, Deny, Stop and resume.
+- **Actions:** `agents`, `models`, `start` (with `model` and `effort`), `status`, `send`, `stop`,
+  `sessions`, `log` and `delete`. A `model` is checked against the agent's `models` before start.
+- **Steer:** `send` on a running session hands the text to the turn: Codex `turn/steer`, Claude
+  streaming input, Pi `steer`, Cline's pending user message. A correction that arrives as the turn
+  ends runs as a follow-up turn. The session log shows it as a user message.
+- **Codex** runs over its bundled `codex app-server`. Ask: `workspace-write` sandbox with
+  `on-request` approvals, which come to Activity (commands, file changes, more permissions); the
+  model decides when it needs one. Read only: `read-only` sandbox, never asks. Full access:
+  `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+  is mapped to the nearest level the model supports, and the model list comes from `model/list`.
+- **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
+  sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
+  Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
+  and declined. Following Anthropic's branding rules, it is described as Claude Agent, not Claude Code.
+- **Cline** has no `ask_question` tool: it asks in its reply, which the chat agent reads.
+- **Stop** ends the turn and every process the harness started (`harness/tree.ts`); so does the end
+  of every turn.
+- **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
+  `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
+- Checked 2026-12-08 outside the app against the real programs: Codex (models, turn, resume, command
+  output, `turn/steer` and `turn/interrupt` on a running turn, thread delete), Pi (turn with an
+  approval, steer, stop without a leftover process, read only, resume, delete), Claude against its
+  real CLI with an invalid key only (streamed turns, session states, end of run), Cline only for
+  loading and refusing without a sign-in.
+
 ## Known limitations
 
 - Until step 1, harnesses run with their own sandbox only (Codex: `workspace-write`).
