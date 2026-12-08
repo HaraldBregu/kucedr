@@ -71,7 +71,8 @@ it('confirms and deletes every stored chat from the header actions', async () =>
 	await openActions(user);
 	await user.click(screen.getByRole('menuitem', { name: 'settings.chatHistory.delete' }));
 
-	expect(window.confirm).toHaveBeenCalledWith('settings.chatHistory.confirmDelete');
+	expect(await screen.findByText('settings.chatHistory.confirmDelete')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(agentApi.deleteSession).toHaveBeenCalledWith('session-1'));
 	expect(agentApi.deleteSession).toHaveBeenCalledWith('session-2');
 });
