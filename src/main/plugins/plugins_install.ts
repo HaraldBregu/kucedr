@@ -3,6 +3,8 @@ import { cp, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { PluginInfo } from '../../shared/plugin_types';
+import { isAppId } from '../apps/app_id';
+import { pluginApps } from '../apps/app_plugins';
 import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
 import { pluginsRoot } from './plugins_root';
