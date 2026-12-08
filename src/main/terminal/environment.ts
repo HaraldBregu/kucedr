@@ -15,7 +15,7 @@ export class EnvironmentManager {
 		private readonly logger: Pick<LoggerService, 'warn'>,
 		private readonly platform: NodeJS.Platform = process.platform,
 		private readonly environment: NodeJS.ProcessEnv = process.env,
-		private readonly readShellEnvironment: ShellEnvironmentReader = shellEnv
+		private readonly readShellEnvironment: ShellEnvironmentReader = readLoginEnvironment
 	) {}
 
 	async get(shell: string): Promise<Record<string, string>> {
