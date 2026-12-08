@@ -301,6 +301,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmSignOut,
 			wrapIpcHandler(async (event) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win
 					? await dialog.showMessageBox(win, {
@@ -328,6 +329,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmDelete,
 			wrapIpcHandler(async (event, message: string, detail: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const options = { type: 'warning' as const, message, detail, buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
@@ -338,6 +340,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmSwitch,
 			wrapIpcHandler(async (event, message: string, detail: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', 'Switch'], defaultId: 1, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
