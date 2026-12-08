@@ -160,17 +160,19 @@ export class CodingSessions {
 	}
 
 	// Sessions belong to their workspace: any chat in it can use one, and the last chat to do so gets its report.
-	// A running session takes the text as a correction to its current turn; an idle one starts its next turn.
+	// A running session takes the text as a correction to its current turn; an idle one starts its next turn,
+	// and so does a turn that was ending and could not take it.
 	async send(chatId: string, workspaceId: string, id: string, text: string): Promise<CodingSessionSummary> {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
-		if (this.active(entry)) {
-			if (!this.coder.steer(entry.runId, text, OWNER))
-				throw new Error('The session is stopping. Send again once its status is no longer running.');
-			entry.lastEvent = `steered: ${text}`;
-			entry.events.push(entry.lastEvent);
-			this.onChange?.();
-			return this.summary(entry);
+		while (this.active(entry)) {
+			if (await this.coder.steer(entry.runId, text, OWNER)) {
+				entry.lastEvent = `steered: ${text}`;
+				entry.events.push(entry.lastEvent);
+				this.onChange?.();
+				return this.summary(entry);
+			}
+			await entry.turn;
 		}
 		return this.summary(
 			await this.run(chatId, entry.workspaceId, {
