@@ -67,7 +67,9 @@ export function agentTool(sessions: CodingSessions): Tool {
 			'Use a coding agent for multi-file or multi-step changes in a code repository, or running and fixing tests or builds, or when the user names an agent. ' +
 			'Keep small edits, single-file changes and reading code on your own file tools. ' +
 			'start returns at once with a session id: tell the user the session is running and carry on. Use wait: true only for short jobs whose result you need in this reply. ' +
-			'Check with status (never poll it in a loop), continue an idle session with send, end it with stop. ' +
+			'To run a specific model, list them with models and pass its id to start. ' +
+			'Check with status (never poll it in a loop). send steers a running session (the agent takes the correction in its current turn) or starts the next turn of an idle one. stop ends the current turn; the session can continue with send. ' +
+			'log shows the session\'s latest messages, commands and outputs. delete removes a session that is not running, with its log. ' +
 			'Sessions belong to the workspace, not the chat: sessions lists every coding session in this workspace, including ones started from other or deleted chats, and any of them can be continued here. ' +
 			'Status waiting means the coding agent is waiting for the user to allow a command or change from the Activity button in the top bar: tell the user. ' +
 			'Results list changed files, declined requests and questions: report those to the user, and pass their answers to questions with send.',
