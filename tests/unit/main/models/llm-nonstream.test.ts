@@ -1,6 +1,72 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import type { LlmEvent, LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'gpt-5.4',
+						name: 'GPT-5.4',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+						metadata: { protocol: 'responses', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/anthropic',
+			plugin: { id: 'anthropic', name: 'Anthropic' },
+			manifest: {
+				providerId: 'anthropic',
+				providerName: 'Anthropic',
+				models: [
+					{
+						id: 'claude-sonnet-4-6',
+						name: 'Claude Sonnet 4.6',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.anthropic.com',
+						location: 'remote',
+						metadata: { protocol: 'messages', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/openrouter',
+			plugin: { id: 'openrouter', name: 'OpenRouter' },
+			manifest: {
+				providerId: 'openrouter',
+				providerName: 'OpenRouter',
+				models: [
+					{
+						id: 'openrouter/auto',
+						name: 'Auto Router',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://openrouter.ai/api/v1',
+						location: 'remote',
+						metadata: {
+							protocol: 'chat-completions',
+							costUsdPath: 'usage.cost',
+							promptAttachments: [],
+						},
+					},
+				],
+			},
+		},
+	],
+}));
+
 const request = (
 	providerId: string,
 	content: LlmRequest['messages'][number]['content'] = 'hello',
