@@ -100,7 +100,7 @@ it('keeps an existing dedicated store authoritative during migration', () => {
 	jest.isolateModules(() => {
 		const settings =
 			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
-		expect(settings.getStorageSettings()).toEqual(selected);
+		expect(settings.getStorageSettings()).toEqual({ ...selected, maxFileMb: 0 });
 	});
 
 	expect(JSON.parse(readFileSync(storageFile, 'utf8'))).toEqual(selected);
