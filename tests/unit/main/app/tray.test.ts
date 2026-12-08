@@ -19,11 +19,8 @@ jest.mock('electron', () => ({
 
 jest.mock('../../../../src/main/i18n', () => ({
 	loadTranslations: () => ({
-		showChat: 'Show Chat Agent',
-		hideChat: 'Hide Chat Agent',
-		startPersona: 'Start Voice Agent',
-		hidePersona: 'Hide Voice Agent',
-		showPersona: 'Show Voice Agent',
+		chat: 'Chat',
+		voice: 'Voice',
 		microphone: 'Microphone',
 		microphoneDefault: 'System default',
 		quit: 'Quit',
