@@ -9,10 +9,19 @@ import { currentWorkspace } from '../../../workspaces/current';
 
 const inputSchema = z.object({
 	action: z
-		.enum(['agents', 'start', 'status', 'send', 'stop', 'sessions'])
-		.describe('agents|start|status|send|stop|sessions'),
-	name: z.string().optional().describe('start: the agent name from `agents`. Defaults to the default agent.'),
+		.enum(['agents', 'models', 'start', 'status', 'send', 'stop', 'sessions', 'log', 'delete'])
+		.describe('agents|models|start|status|send|stop|sessions|log|delete'),
+	name: z
+		.string()
+		.optional()
+		.describe('start/models: the agent name from `agents`. Defaults to the default agent.'),
 	type: z.string().optional().describe('start: the agent type from `agents`, such as coding.'),
+	model: z
+		.string()
+		.trim()
+		.min(1)
+		.optional()
+		.describe("start: a model id from `models`. Defaults to the agent's model in Settings > Coding."),
 	folder: z
 		.string()
 		.optional()
