@@ -482,12 +482,14 @@ describe('run stream system prompt', () => {
 
 	it('composes runtime context without duplicating the model tool schemas', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-prompt-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
 			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
 			const read = jest.fn(async () => memory);
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			const session = createSessionState();
 			session.id = '11111111-1111-4111-8111-111111111111';
 			session.folderName = session.id;
