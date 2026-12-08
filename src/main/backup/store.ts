@@ -8,6 +8,7 @@ import { normalizeStorageSettings } from './normalize';
 import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
 import { DEFAULT_SYNC_CRON_EXPRESSION } from './types';
+import { isValidJson } from './valid';
 
 const defaults: StorageSyncSettings = {
 	paths: [],
