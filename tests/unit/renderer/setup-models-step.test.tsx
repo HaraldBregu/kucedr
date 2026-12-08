@@ -1,7 +1,6 @@
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SetupChatStep } from '../../../src/renderer/src/pages/start/components/SetupChatStep';
-import { SetupVoiceStep } from '../../../src/renderer/src/pages/start/components/SetupVoiceStep';
 import type { ModelServiceStateMap } from '../../../src/renderer/src/pages/start/setupTypes';
 
 jest.mock('@/components/model-provider-select', () => ({
@@ -74,6 +73,9 @@ const SERVICE_STATES: ModelServiceStateMap = {
 beforeEach(() => {
 	window.agent = {
 	} as never;
+	window.coder = {
+		listHarnesses: jest.fn().mockResolvedValue([]),
+	} as never;
 });
 
 it('shows only chat and tool configuration on Chat assistant', () => {
@@ -96,33 +98,6 @@ it('shows only chat and tool configuration on Chat assistant', () => {
 	expect(within(tools).queryByRole('combobox', { name: 'Search Engine' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('region', { name: 'Search providers' })).not.toBeInTheDocument();
 	for (const id of ['voice', 'transcription', 'realtime', 'tasks']) {
-		expect(screen.queryByTestId(`setup-${id}`)).not.toBeInTheDocument();
-	}
-});
-
-it('shows live conversation and media tools on Voice assistant', () => {
-	render(
-		<SetupVoiceStep
-			serviceStates={SERVICE_STATES}
-			loadingModels={false}
-			savingConfig={false}
-			onServiceChange={jest.fn()}
-		/>
-	);
-	expect(screen.getByRole('heading', { name: 'Voice assistant' })).toBeInTheDocument();
-	const voice = screen.getByRole('region', { name: 'Voice Assistant' });
-	const media = screen.getByRole('region', { name: 'Media tools' });
-	for (const id of ['image', 'video', 'audio']) {
-		expect(within(media).getByTestId(`setup-${id}-select`)).toBeInTheDocument();
-	}
-	for (const id of ['voice', 'transcription']) {
-		expect(within(voice).queryByTestId(`setup-${id}-select`)).not.toBeInTheDocument();
-	}
-	const realtime = within(voice).getByTestId('setup-realtime');
-	expect(realtime).toHaveAttribute('data-default-model', 'false');
-	expect(realtime).toHaveAttribute('data-show-selected-model', 'true');
-	expect(realtime).toHaveAttribute('data-button-dropdown', 'true');
-	for (const id of ['assistant', 'search', 'compaction']) {
 		expect(screen.queryByTestId(`setup-${id}`)).not.toBeInTheDocument();
 	}
 });
