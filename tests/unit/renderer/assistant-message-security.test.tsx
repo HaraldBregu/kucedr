@@ -71,11 +71,11 @@ function message(content: string, tools: AgentMessage['tools'] = []): AgentMessa
 	};
 }
 
-it('shows the active Churning label with its timer', () => {
+it('shows the active Thinking label with its timer', () => {
 	const thinking = { ...message(''), state: 'thinking' as const };
 	render(<AssistantMessage message={thinking} isStreaming />);
 
-	expect(screen.getByText('Churning')).toBeInTheDocument();
+	expect(screen.getByText('Thinking')).toBeInTheDocument();
 	expect(screen.getByRole('timer')).toBeInTheDocument();
 });
 
