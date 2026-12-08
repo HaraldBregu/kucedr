@@ -131,7 +131,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
 	it('preserves read-only annotations and approval gates', async () => {
