@@ -102,9 +102,15 @@ export class CodingSessions {
 			name: harness.id,
 			type: harness.type,
 			title: harness.name,
-			canSteer: false,
+			canSteer: true,
 			canReview: true,
 		}));
+	}
+
+	// The models a signed-in agent can run, for start's model field.
+	async models(name?: string) {
+		const catalog = await this.coder.listModels(this.agent(name).id);
+		return catalog.providers.flatMap((provider) => provider.models.map(({ id, name: title }) => ({ id, name: title })));
 	}
 
 	available(): boolean {
