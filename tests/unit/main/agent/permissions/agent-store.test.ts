@@ -1,10 +1,11 @@
 const mockStoreNames: string[] = [];
 
 jest.mock('electron-store', () =>
-	jest.fn().mockImplementation((options: { name?: string; defaults?: unknown }) => {
+	jest.fn().mockImplementation((options: { name?: string; cwd?: string; defaults?: unknown }) => {
 		mockStoreNames.push(options.name ?? 'config');
 		let backing = structuredClone(options.defaults ?? {}) as Record<string, unknown>;
 		return {
+			path: `${options.cwd}/${options.name}.json`,
 			get: (key: string) => backing[key],
 			set: (key: string, value: unknown) => {
 				backing[key] = value;
