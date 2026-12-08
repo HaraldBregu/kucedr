@@ -72,7 +72,7 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const other = await buildWorkspaceContext(config, 'core');
 		expect(other).not.toContain('## Tools available in this runtime');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateIdentity({ name: 'Nova', role: 'Planner' });
+		await updateProfile('IDENTITY.md', '- **Name:** Nova\n- **Role:** Planner');
 		const renamed = await buildWorkspaceContext(config, 'full');
 		expect(renamed).toContain('- **Name:** Nova\n- **Role:** Planner');
 		expect(renamed).not.toContain('- **Name:** Kucedr');
