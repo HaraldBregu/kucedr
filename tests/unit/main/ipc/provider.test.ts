@@ -33,8 +33,29 @@ jest.mock('../../../../src/main/providers/providers_store', () => ({
 jest.mock('../../../../src/main/models', () => ({
 	loadProviders: () => [
 		{ id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
-		{ id: 'openrouter', name: 'OpenRouter', modelsUrl: 'https://openrouter.ai/api/v1/models', discoveryInputs: require('../../../../resources/plugins/openrouter/models/remote/manifest.json').metadata.discoveryInputs },
+		{
+			id: 'openrouter',
+			name: 'OpenRouter',
+			modelsUrl: 'https://openrouter.ai/api/v1/models',
+			discoveryInputs: {
+				temperature: { type: 'number', minimum: 0, maximum: 2 },
+				top_p: { type: 'number', minimum: 0, maximum: 1 },
+				seed: { type: 'integer' },
+				reasoning: {
+					type: 'object',
+					exclusive: true,
+					properties: {
+						effort: {
+							type: 'string',
+							enum: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+						},
+						max_tokens: { type: 'integer', minimum: 0 },
+					},
+				},
+			},
+		},
 	],
+	discoveryModels: () => [],
 	loadVectorDatabases: () => [
 		{
 			id: 'pinecone',
