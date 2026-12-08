@@ -156,9 +156,13 @@ const runCline: SdkAdapter = async (run, io) => {
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);
+	// Cline takes corrections until its last turn ends; the chat agent's next one starts a new turn.
+	let accepting = true;
 	io.onSteer((text) => {
+		if (!accepting) return false;
 		steering.push(text);
 		agent.notifyPendingUserMessage();
+		return true;
 	});
 	io.signal.addEventListener('abort', () => agent.abort(new Error('Cline run cancelled.')), { once: true });
 	const paths = (input: unknown): string[] => {
@@ -217,6 +221,7 @@ const runCline: SdkAdapter = async (run, io) => {
 	// A correction that came as the turn ended was never picked up; it starts the next turn.
 	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
 		result = await agent.continue(steering.splice(0).join('\n\n'));
+	accepting = false;
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);

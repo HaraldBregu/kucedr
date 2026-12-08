@@ -7,9 +7,13 @@ import type { AgentModule, FromHost, HostCall, HostIO, ToHost } from './protocol
 const send = (message: FromHost): void => process.parentPort.postMessage(message);
 const controller = new AbortController();
 const approvals = new Map<string, (response: CoderInteractionResponse) => void>();
-const steering = new Set<(text: string) => void>();
+const steering = new Set<(text: string) => boolean>();
 // A correction can arrive before the agent is ready to take one; it waits here until then.
-const early: string[] = [];
+const early: { id: string; text: string }[] = [];
+let settled = false;
+// Tells the host whether the agent took the correction; once the turn has ended, none is taken.
+const steer = (id: string, text: string): void =>
+	send({ type: 'steered', id, taken: !settled && [...steering].some((listener) => listener(text)) });
 
 const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
 	cline: () => import('../agents/cline'),
@@ -19,10 +23,15 @@ const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
 };
 const load = async (entry: string): Promise<AgentModule> => (await AGENTS[entry]()).default;
 const finish = (work: Promise<unknown>): void =>
-	void work.then(
-		(output) => send({ type: 'done', output }),
-		(error: unknown) => send({ type: 'error', message: error instanceof Error ? error.message : String(error) })
-	);
+	void work
+		.finally(() => {
+			settled = true;
+			for (const { id, text } of early.splice(0)) steer(id, text);
+		})
+		.then(
+			(output) => send({ type: 'done', output }),
+			(error: unknown) => send({ type: 'error', message: error instanceof Error ? error.message : String(error) })
+		);
 
 const io: HostIO = {
 	signal: controller.signal,
@@ -39,7 +48,7 @@ const io: HostIO = {
 	approve: async (toolName, input) => (await io.ask({ toolName, input })).approved,
 	onSteer: (listener) => {
 		steering.add(listener);
-		for (const text of early.splice(0)) listener(text);
+		for (const { id, text } of early.splice(0)) steer(id, text);
 	},
 };
 
@@ -65,8 +74,8 @@ process.parentPort.on('message', ({ data }) => {
 		approvals.get(message.requestId)?.(message.response);
 		approvals.delete(message.requestId);
 	} else if (message.type === 'steer') {
-		if (!steering.size) early.push(message.text);
-		for (const listener of steering) listener(message.text);
+		if (steering.size || settled) steer(message.id, message.text);
+		else early.push(message);
 	} else if (message.type === 'abort') controller.abort();
 	else if (message.type === 'run') {
 		Object.assign(process.env, message.env);

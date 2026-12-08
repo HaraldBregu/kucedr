@@ -51,8 +51,8 @@ interface ActiveRun {
 	controller: AbortController;
 	sessionId: string;
 	projectId: string;
-	steer?: (text: string) => void;
-	queued?: string[];
+	steer?: (text: string) => Promise<boolean>;
+	queued?: { text: string; taken: (value: boolean) => void }[];
 }
 interface PendingInteraction {
 	runId: string;
@@ -300,7 +300,7 @@ export class Coder {
 				},
 				onSteer: (steer) => {
 					run.steer = steer;
-					for (const text of run.queued?.splice(0) ?? []) steer(text);
+					for (const { text, taken } of run.queued?.splice(0) ?? []) void steer(text).then(taken);
 				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
@@ -347,6 +347,7 @@ export class Coder {
 		} finally {
 			run.controller.abort();
 			this.runs.delete(runId);
+			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
 			if (session) {
 				const snapshot = this.sessions.snapshot(session);
 				this.sessions.save({
@@ -384,19 +385,21 @@ export class Coder {
 		run.controller.abort();
 		return true;
 	}
-	// Hands a correction to a running turn; the session log keeps it as the user's next message.
-	steer(runId: string, text: string, ownerId: number): boolean {
+	// Hands a correction to a running turn and says whether the turn took it; the session log keeps
+	// a taken one as the user's next message.
+	async steer(runId: string, text: string, ownerId: number): Promise<boolean> {
 		const run = this.runs.get(runId);
 		if (!run || run.ownerId !== ownerId || run.controller.signal.aborted) return false;
-		this.sessions.append(run.sessionId, {
-			type: 'prompt',
-			runId: `${runId}:${randomUUID()}`,
-			input: text,
-			mode: 'agent',
-		});
-		if (run.steer) run.steer(text);
-		else (run.queued ??= []).push(text);
-		return true;
+		const taken = await (run.steer?.(text) ??
+			new Promise<boolean>((resolve) => (run.queued ??= []).push({ text, taken: resolve })));
+		if (taken)
+			this.sessions.append(run.sessionId, {
+				type: 'prompt',
+				runId: `${runId}:${randomUUID()}`,
+				input: text,
+				mode: 'agent',
+			});
+		return taken;
 	}
 	cancelWindow(ownerId: number): void {
 		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);

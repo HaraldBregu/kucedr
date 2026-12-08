@@ -180,9 +180,17 @@ const runCodex: SdkAdapter = async (run, io) => {
 	const cancelled = (): Error => new Error('Codex run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
+	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
+	let closed = false;
 	const done = new Promise<void>((resolve, reject) => {
-		finish = resolve;
-		fail = reject;
+		finish = () => {
+			closed = true;
+			resolve();
+		};
+		fail = (error) => {
+			closed = true;
+			reject(error);
+		};
 	});
 	void done.catch(() => undefined);
 	let threadId = '';
@@ -206,7 +214,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 			run.sessionId ? { threadId: run.sessionId, ...options } : options
 		);
 		threadId = opened.thread.id;
-		io.saveSession(threadId);
+		// A new thread is written to disk with its first turn; until then it cannot be resumed.
+		let saved = Boolean(run.sessionId);
 		const supported =
 			(await models(connection).catch(() => []))
 				.find((model) => model.model === opened.model)
@@ -242,6 +251,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const begin = (id: string): void => {
 			if (!active || turnId === id) return;
 			turnId = id;
+			if (!saved) io.saveSession(threadId);
+			saved = true;
 			for (const text of queued.splice(0)) steer(text);
 		};
 		const start = (text: string): void => {
@@ -250,7 +261,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
 				.then(({ turn }) => begin(turn.id), fail);
 		};
-		io.onSteer((text) => (active && turnId ? steer(text) : void queued.push(text)));
+		io.onSteer((text) => {
+			if (closed) return false;
+			if (active && turnId) steer(text);
+			else queued.push(text);
+			return true;
+		});
 		const item = (started: boolean, value: Params): void => {
 			const id = String(value.id);
 			if (value.type === 'agentMessage') {
