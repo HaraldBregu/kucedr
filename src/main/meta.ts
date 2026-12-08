@@ -1,8 +1,10 @@
+import { tags } from './tags';
+
 export function metaContent(html: string, key: string): string {
-	const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const patterns = [
-		new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["'][^>]*>`, 'i'),
-		new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["'][^>]*>`, 'i'),
-	];
-	return patterns.map((pattern) => html.match(pattern)?.[1]?.trim()).find(Boolean) ?? '';
+	for (const tag of tags(html, 'meta')) {
+		const names = [tag.get('property'), tag.get('name')].map((value) => value?.toLowerCase());
+		const content = tag.get('content')?.trim();
+		if (content && names.includes(key.toLowerCase())) return content;
+	}
+	return '';
 }
