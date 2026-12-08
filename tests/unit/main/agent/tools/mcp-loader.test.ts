@@ -20,6 +20,7 @@ import {
 	MCP_MAX_SCHEMA_BYTES,
 	MCP_MAX_TOOLS,
 } from '../../../../../src/main/agent/tools/mcp/limits';
+import { mcpPool } from '../../../../../src/main/agent/tools/mcp/pool';
 
 const schema = { type: 'object', properties: {} };
 const catalog = (...names: string[]) => names.map((name) => ({ name, inputSchema: schema }));
