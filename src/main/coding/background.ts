@@ -335,6 +335,8 @@ export class CodingSessions {
 						this.coder.listHarnesses().find((item) => item.id === request.settings?.runtime)?.name ??
 						request.settings?.runtime ??
 						'',
+					...(request.settings?.modelId ? { model: request.settings.modelId } : {}),
+					...(request.settings ? { effort: request.settings.thinkingLevel } : {}),
 					folder: request.workingDirectory ?? '',
 					task,
 					projectId: event.projectId,
