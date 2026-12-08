@@ -266,7 +266,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		case 'act': {
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
 			const tab = await current();
-			const result = await act(tab, { ...params, kind: params.kind }, signal);
+			const result = await act(tab, { ...params, kind: params.kind }, signal).finally(() => dismissAutofill(tab));
 			return JSON.stringify({ result, ...(tab.route === 'direct' ? {} : { route: tab.route }) });
 		}
 		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
