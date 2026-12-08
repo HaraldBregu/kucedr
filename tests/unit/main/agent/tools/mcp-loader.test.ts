@@ -12,6 +12,7 @@ jest.mock('../../../../../src/main/mcp', () => ({
 	callTool: (...args: unknown[]) => callToolMock(...args),
 	getMcpServers: () => getMcpServersMock(),
 	getMcpToolCatalog: (id: string) => getMcpToolCatalogMock(id),
+	startMcpCatalogBackfill: async () => undefined,
 }));
 
 import { loadMcpTools } from '../../../../../src/main/agent/tools/mcp/loader';
