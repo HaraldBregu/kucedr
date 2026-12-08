@@ -77,8 +77,8 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		expect(renamed).toContain('- **Name:** Nova\n- **Role:** Planner');
 		expect(renamed).not.toContain('- **Name:** Kucedr');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateSoul({ tone: 'Warm', interactionStyle: 'Answer briefly' });
-		await updateUser({ name: 'Alice', preferredName: 'Allie' });
+		await updateProfile('SOUL.md', '- **Tone:** Warm\n- **Interaction style:** Answer briefly');
+		await updateProfile('USER.md', '- **Name:** Alice\n- **What to call them:** Allie');
 		const revised = await buildWorkspaceContext(config, 'full');
 		expect(revised).toContain('- **Tone:** Warm\n- **Interaction style:** Answer briefly');
 		expect(revised).toContain('- **Name:** Alice\n- **What to call them:** Allie');
