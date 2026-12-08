@@ -474,6 +474,7 @@ it('deletes a folder through its collection tile context menu', async () => {
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'Projects' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
 });
 
