@@ -132,12 +132,17 @@ export class SdkHarness implements CodingHarness {
 			env: { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS },
 		});
 		const post = (next: ToHost): void => void child.postMessage(next);
+		const end = async (): Promise<void> => {
+			if (child.pid) await killTree(child.pid);
+			child.kill();
+		};
 		let stopTimer: NodeJS.Timeout | undefined;
 		const abort = (): void => {
 			post({ type: 'abort' });
-			stopTimer = setTimeout(() => child.kill(), 3000);
+			stopTimer = setTimeout(() => void end(), 3000);
 		};
 		signal?.addEventListener('abort', abort, { once: true });
+		context?.onSteer((text) => post({ type: 'steer', text }));
 		try {
 			return await new Promise<unknown>((resolve, reject) => {
 				child.on('exit', (code) => reject(new Error(`${this.options.name} stopped (${code}).`)));
