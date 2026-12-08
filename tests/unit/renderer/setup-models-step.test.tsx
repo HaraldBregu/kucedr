@@ -28,37 +28,6 @@ jest.mock('@/components/model-provider-select', () => ({
 	toModelProviderGroups: () => [],
 }));
 
-jest.mock('../../../src/renderer/src/pages/settings/pages/assistant/voice', () => ({
-	__esModule: true,
-	default: ({
-		buttonClassName,
-		buttonDropdown,
-		icon,
-		selectDefaultModel,
-		showSelectedModel,
-		showFieldLabel,
-	}: {
-		buttonClassName?: string;
-		buttonDropdown?: boolean;
-		icon?: unknown;
-		selectDefaultModel?: boolean;
-		showSelectedModel?: boolean;
-		showFieldLabel?: boolean;
-	}) => (
-		<div
-			data-default-model={String(selectDefaultModel)}
-			data-button-dropdown={String(buttonDropdown)}
-			data-button-class-name={buttonClassName}
-			data-has-icon={String(Boolean(icon))}
-			data-show-selected-model={String(showSelectedModel)}
-			data-show-field-label={String(showFieldLabel)}
-			data-testid="setup-realtime"
-		>
-			Realtime conversation
-		</div>
-	),
-}));
-
 const EMPTY_SERVICE = { providerId: '', modelId: '', modelGroups: [] };
 const SERVICE_STATES: ModelServiceStateMap = {
 	assistant: EMPTY_SERVICE,
