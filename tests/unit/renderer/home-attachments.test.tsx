@@ -233,7 +233,10 @@ describe('Home prompt attachments', () => {
 			configurable: true,
 			value: {
 				readPromptFile: jest.fn(async () => new Uint8Array([112, 110, 103])),
+				dropPromptFile: jest.fn(async () => undefined),
 				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),
+				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
+				listWorkspaceFiles: jest.fn(async () => []),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
