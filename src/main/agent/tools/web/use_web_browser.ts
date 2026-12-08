@@ -403,7 +403,7 @@ export const useWebBrowserTool = tool({
 			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
 	access: ({ action, directory }) =>
-		action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
+		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {
 		signal?.throwIfAborted();
 		if (!browserSessions.getStore()) return observe(() => run(params, signal));
