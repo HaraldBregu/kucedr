@@ -37,7 +37,10 @@ const io: HostIO = {
 			send({ type: 'approve', requestId, request });
 		}),
 	approve: async (toolName, input) => (await io.ask({ toolName, input })).approved,
-	onSteer: (listener) => void steering.add(listener),
+	onSteer: (listener) => {
+		steering.add(listener);
+		for (const text of early.splice(0)) listener(text);
+	},
 };
 
 const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => {
