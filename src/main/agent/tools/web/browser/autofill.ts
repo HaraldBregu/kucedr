@@ -408,7 +408,7 @@ async function install(tab: BrowserTab, frame: FrameWorld | undefined): Promise<
 async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promise<State | null> {
 	const key = frame?.key ?? 'top';
 	const state = await install(tab, frame);
-	if (!state) return null;
+	if (!state || (tab.chat && acting.has(tab.chat))) return state;
 	if (state.pick === 'manage') {
 		tab.host?.webContents.send(BrowserChannels.managePasswords, null);
 		return state;
