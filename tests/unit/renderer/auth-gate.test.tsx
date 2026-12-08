@@ -4,9 +4,10 @@ import React from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { AuthApi, AuthState } from '../../../src/shared/auth_types';
 import { StartupGate } from '../../../src/renderer/src/auth/Gate';
-import { AuthProvider, useAuth } from '../../../src/renderer/src/contexts/AuthContext';
+import { AuthProvider } from '../../../src/renderer/src/contexts/AuthContext';
 import { OnboardingProvider } from '../../../src/renderer/src/contexts/OnboardingProvider';
 import { useOnboarding } from '../../../src/renderer/src/contexts/useOnboarding';
+import * as providers from '../../../src/renderer/src/lib/providers';
 import * as setupState from '../../../src/renderer/src/pages/start/state/setupReducer';
 import * as setupServices from '../../../src/renderer/src/pages/start/hooks/useSetupModelServices';
 import StartPage from '../../../src/renderer/src/pages/start/StartPage';
@@ -27,10 +28,6 @@ jest.mock('../../../src/renderer/src/pages/start/components/SetupChatStep', () =
 	SetupChatStep: () => <h1>Chat assistant</h1>,
 }));
 
-jest.mock('../../../src/renderer/src/pages/start/components/SetupVoiceStep', () => ({
-	SetupVoiceStep: () => <h1>Voice assistant</h1>,
-}));
-
 function Location(): React.JSX.Element {
 	const location = useLocation();
 	return <output aria-label="Current route">{location.pathname}</output>;
@@ -41,15 +38,6 @@ function RefreshConfiguration(): React.JSX.Element {
 	return (
 		<button type="button" onClick={() => void refreshConfiguration()}>
 			Refresh configuration
-		</button>
-	);
-}
-
-function SkipAuthentication(): React.JSX.Element {
-	const { skipSignIn } = useAuth();
-	return (
-		<button type="button" onClick={skipSignIn}>
-			Skip
 		</button>
 	);
 }
@@ -96,7 +84,6 @@ function renderFlow(path: string): ReturnType<typeof render> {
 										<Location />
 										<StartPage />
 										<RefreshConfiguration />
-										<SkipAuthentication />
 									</>
 								}
 							/>
@@ -133,22 +120,21 @@ beforeEach(() => {
 	Object.defineProperty(globalThis, '__APP_VERSION__', { configurable: true, value: '1.1.0' });
 	localStorage.clear();
 	sessionStorage.clear();
+	window.models = { text: { getProviderId: jest.fn(async () => undefined) } } as never;
 	window.agent = {
-		getProvider: jest.fn(async () => undefined),
 		getModelId: jest.fn(async () => ''),
 	} as never;
+	window.win = { openStart: jest.fn(), openMain: jest.fn() } as never;
 });
 
 it.each(['/auth', '/setup', '/config', '/home'])(
-	'funnels %s through the single start page',
+	'funnels %s through the start window',
 	async (path) => {
 		window.auth = authApi({ status: 'signedOut', persistence: 'encrypted' });
 		renderFlow(path);
 
-		expect(
-			await screen.findByRole('heading', { name: 'One personal assistant. Unlimited tools.' })
-		).toBeInTheDocument();
-		expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
+		await waitFor(() => expect(window.win.openStart).toHaveBeenCalled());
+		expect(screen.queryByLabelText('Current route')).not.toBeInTheDocument();
 	}
 );
 
@@ -161,13 +147,13 @@ it.each(['/home', '/settings/account'])(
 			persistence: 'encrypted',
 			user: { id: 'user-id', email: 'user@example.test' },
 		});
+		window.models = { text: { getProviderId: jest.fn(async () => 'provider') } } as never;
 		window.agent = {
-			getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
 			getModelId: jest.fn(async () => 'model'),
 		} as never;
 		renderFlow(path);
 
-		await waitFor(() => expect(window.agent.getProvider).toHaveBeenCalled());
+		await waitFor(() => expect(window.models.text.getProviderId).toHaveBeenCalled());
 		expect(screen.getByLabelText('Current route')).toHaveTextContent(path);
 		expect(
 			screen.queryByRole('heading', { name: 'One personal assistant. Unlimited tools.' })
@@ -183,14 +169,14 @@ it.each(['/home', '/settings/account'])(
 			persistence: 'encrypted',
 			user: { id: 'user-id', email: 'user@example.test' },
 		});
+		window.models = { text: { getProviderId: jest.fn(async () => 'provider') } } as never;
 		window.agent = {
-			getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
 			getModelId: jest.fn(async () => 'model'),
 		} as never;
 
 		renderFlow(path);
 
-		await waitFor(() => expect(window.agent.getProvider).toHaveBeenCalled());
+		await waitFor(() => expect(window.models.text.getProviderId).toHaveBeenCalled());
 		expect(screen.getByLabelText('Current route')).toHaveTextContent(path);
 		expect(
 			screen.queryByRole('heading', { name: 'One personal assistant. Unlimited tools.' })
@@ -201,20 +187,20 @@ it.each(['/home', '/settings/account'])(
 it('preserves home when a skipped local-only session is refreshed', async () => {
 	const user = userEvent.setup();
 	window.auth = authApi({ status: 'signedOut', persistence: 'encrypted' });
+	window.models = { text: { getProviderId: jest.fn(async () => 'provider') } } as never;
 	window.agent = {
-		getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
 		getModelId: jest.fn(async () => 'model'),
 	} as never;
 	const firstRender = renderFlow('/start');
 
 	await user.click(await screen.findByRole('button', { name: 'Get started' }));
 	await user.click(await screen.findByRole('button', { name: 'Skip' }));
-	await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
+	await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 	firstRender.unmount();
 
 	renderFlow('/home');
 	expect(await screen.findByLabelText('Current route')).toHaveTextContent('/home');
-	expect(window.agent.getProvider.mock.calls.length).toBeGreaterThan(1);
+	expect(window.models.text.getProviderId.mock.calls.length).toBeGreaterThan(1);
 	expect(
 		screen.queryByRole('heading', { name: 'One personal assistant. Unlimited tools.' })
 	).not.toBeInTheDocument();
@@ -225,17 +211,16 @@ it('moves from landing to auth without a back action or bottom navigation', asyn
 	window.auth = authApi({ status: 'signedOut', persistence: 'encrypted' });
 	renderFlow('/start');
 
-	expect(screen.getByText('Version 1.1.0')).toBeInTheDocument();
-	expect(document.querySelector('footer')).not.toBeInTheDocument();
+	expect(await screen.findByText('Version 1.1.0')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'start.continue' })).not.toBeInTheDocument();
 	await user.click(await screen.findByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
-	expect(screen.queryByText('Version 1.1.0')).not.toBeInTheDocument();
-	expect(document.querySelector('footer')).not.toBeInTheDocument();
-	expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'start.continue' })).not.toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'start.back' })).not.toBeInTheDocument();
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
-it('keeps the landing step disabled until the session resolves', async () => {
+it('keeps the landing step hidden until the session resolves', async () => {
 	let resolveState: ((state: AuthState) => void) | undefined;
 	window.auth = {
 		...authApi({ status: 'loading', persistence: 'memory' }),
@@ -248,8 +233,8 @@ it('keeps the landing step disabled until the session resolves', async () => {
 	};
 	renderFlow('/start');
 
-	expect(screen.getByRole('button', { name: 'Checking your session…' })).toBeDisabled();
-	expect(window.agent.getProvider).not.toHaveBeenCalled();
+	expect(screen.getByLabelText('Loading application')).toBeInTheDocument();
+	expect(window.models.text.getProviderId).not.toHaveBeenCalled();
 	resolveState?.({ status: 'signedOut', persistence: 'memory' });
 	expect(await screen.findByRole('button', { name: 'Get started' })).toBeEnabled();
 });
@@ -260,13 +245,13 @@ it('takes a restored configured signed-in user directly to home', async () => {
 		persistence: 'encrypted',
 		user: { id: 'user-id', email: 'user@example.test' },
 	});
+	window.models = { text: { getProviderId: jest.fn(async () => 'provider') } } as never;
 	window.agent = {
-		getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
 		getModelId: jest.fn(async () => 'model'),
 	} as never;
 	renderFlow('/start');
 
-	await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
+	await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 });
 
 it('shows Welcome before setup for a restored unconfigured signed-in user', async () => {
@@ -282,41 +267,22 @@ it('shows Welcome before setup for a restored unconfigured signed-in user', asyn
 	expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
-	expect(screen.queryByText('Version 1.1.0')).not.toBeInTheDocument();
-	expect(within(document.querySelector('footer')!).getByRole('status')).toHaveTextContent('Plugins · 1 of 4');
+	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.extras · 3 of 5');
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
 it('takes skipped sign-in to home when configuration is complete', async () => {
 	const user = userEvent.setup();
 	window.auth = authApi({ status: 'signedOut', persistence: 'encrypted' });
+	window.models = { text: { getProviderId: jest.fn(async () => 'provider') } } as never;
 	window.agent = {
-		getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
 		getModelId: jest.fn(async () => 'model'),
 	} as never;
 	renderFlow('/start');
 
 	await user.click(await screen.findByRole('button', { name: 'Get started' }));
 	await user.click(await screen.findByRole('button', { name: 'Skip' }));
-	await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
-});
-
-it('returns skipped sign-in to the app route a link opened', async () => {
-	const user = userEvent.setup();
-	window.auth = authApi({ status: 'signedOut', persistence: 'encrypted' });
-	window.agent = {
-		getProvider: jest.fn(async () => ({ id: 'provider' }) as never),
-		getModelId: jest.fn(async () => 'model'),
-	} as never;
-	renderFlow('/settings/plugins/marketplace/brave');
-
-	await user.click(await screen.findByRole('button', { name: 'Get started' }));
-	await user.click(await screen.findByRole('button', { name: 'Skip' }));
-	await waitFor(() =>
-		expect(screen.getByLabelText('Current route')).toHaveTextContent(
-			'/settings/plugins/marketplace/brave'
-		)
-	);
+	await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 });
 
 it('takes skipped sign-in to setup in place when configuration is incomplete', async () => {
@@ -339,21 +305,22 @@ it('keeps a configured user in the app after signing out', async () => {
 		persistence: 'encrypted',
 		user: { id: 'user-id', email: 'user@example.test' },
 	});
+	window.models = {
+		text: {
+			getProviderId: jest.fn().mockResolvedValueOnce('provider').mockReturnValue(pendingSetupCheck),
+		},
+	} as never;
 	window.agent = {
-		getProvider: jest
-			.fn()
-			.mockResolvedValueOnce({ id: 'provider' } as never)
-			.mockReturnValue(pendingSetupCheck),
 		getModelId: jest.fn().mockResolvedValueOnce('model').mockReturnValue(pendingSetupCheck),
 	} as never;
-	renderFlow('/start');
+	renderFlow('/home');
 
 	await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
 	await user.click(screen.getByRole('link', { name: 'Account settings' }));
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/settings/account');
 
 	await user.click(screen.getByRole('button', { name: 'Sign out' }));
-	await waitFor(() => expect(window.agent.getProvider).toHaveBeenCalledTimes(2));
+	await waitFor(() => expect(window.models.text.getProviderId).toHaveBeenCalledTimes(2));
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/settings/account');
 	expect(screen.queryByRole('heading', { name: 'Sign in to Kucedr' })).not.toBeInTheDocument();
 });
@@ -385,8 +352,10 @@ it('leaves setup for home after configuration is refreshed', async () => {
 		persistence: 'encrypted',
 		user: { id: 'user-id', email: 'user@example.test' },
 	});
+	window.models = {
+		text: { getProviderId: jest.fn(async () => (configured ? 'provider' : undefined)) },
+	} as never;
 	window.agent = {
-		getProvider: jest.fn(async () => (configured ? ({ id: 'provider' } as never) : undefined)),
 		getModelId: jest.fn(async () => (configured ? 'model' : '')),
 	} as never;
 	renderFlow('/start');
@@ -395,10 +364,10 @@ it('leaves setup for home after configuration is refreshed', async () => {
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
 	configured = true;
 	await user.click(screen.getByRole('button', { name: 'Refresh configuration' }));
-	await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
+	await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 });
 
-it('continues through chat and voice, goes back, and saves only on Finish', async () => {
+it('continues to chat, goes back, and saves only on Finish', async () => {
 	const user = userEvent.setup();
 	const provider = { id: 'openai', name: 'OpenAI', baseUrl: '' };
 	const model = { id: 'test-model', name: 'Test model' };
@@ -410,13 +379,14 @@ it('continues through chat and voice, goes back, and saves only on Finish', asyn
 	};
 	const initialSpy = jest.spyOn(setupState, 'createInitialSetupState').mockReturnValue(initial);
 	const save = jest.fn(async () => {
-		window.agent.getProvider = jest.fn(async () => provider);
+		window.models.text.getProviderId = jest.fn(async () => provider.id);
 		window.agent.getModelId = jest.fn(async () => model.id);
 		return true;
 	});
 	const servicesSpy = jest
 		.spyOn(setupServices, 'useSetupModelServices')
 		.mockReturnValue({ handleServiceChange: jest.fn(), handleSaveModels: save });
+	const providersSpy = jest.spyOn(providers, 'providerIdsFor').mockReturnValue(['custom']);
 	window.auth = authApi({
 		status: 'signedIn',
 		persistence: 'memory',
@@ -430,23 +400,21 @@ it('continues through chat and voice, goes back, and saves only on Finish', asyn
 	try {
 		renderFlow('/start');
 		await user.click(await screen.findByRole('button', { name: 'Get started' }));
-		await user.click(screen.getByRole('button', { name: 'Continue' }));
-		await user.click(await screen.findByRole('button', { name: 'Continue' }));
+		await user.click(screen.getByRole('button', { name: 'start.continue' }));
+		await user.click(await screen.findByRole('button', { name: 'start.continue' }));
 		expect(await screen.findByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
-		expect(within(document.querySelector('footer')!).getByRole('status')).toHaveTextContent('Chat assistant · 3 of 4');
-		await user.click(screen.getByRole('button', { name: 'Continue' }));
-		expect(await screen.findByRole('heading', { name: 'Voice assistant' })).toBeInTheDocument();
-		expect(within(document.querySelector('footer')!).getByRole('status')).toHaveTextContent('Voice assistant · 4 of 4');
+		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.chat · 5 of 5');
 		expect(save).not.toHaveBeenCalled();
-		await user.click(screen.getByRole('button', { name: 'Back' }));
-		expect(screen.getByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
-		await user.click(screen.getByRole('button', { name: 'Continue' }));
-		await user.click(screen.getByRole('button', { name: 'Finish' }));
-		await waitFor(() => expect(screen.getByLabelText('Current route')).toHaveTextContent('/home'));
+		await user.click(screen.getByRole('button', { name: 'start.back' }));
+		expect(screen.getByRole('heading', { name: 'start.steps.modelProvider.title' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'start.continue' })).toBeEnabled();
+		await user.click(screen.getByRole('button', { name: 'start.continue' }));
+		await user.click(await screen.findByRole('button', { name: 'start.finish' }));
+		await waitFor(() => expect(window.win.openMain).toHaveBeenCalled());
 		expect(save).toHaveBeenCalledTimes(1);
 	} finally {
 		initialSpy.mockRestore();
 		servicesSpy.mockRestore();
+		providersSpy.mockRestore();
 	}
 });
