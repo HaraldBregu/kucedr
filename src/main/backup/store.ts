@@ -16,6 +16,7 @@ const defaults: StorageSyncSettings = {
 	syncCronExpression: DEFAULT_SYNC_CRON_EXPRESSION,
 };
 
+const settled = isValidJson(path.join(storageLocation(), 'settings.json'));
 const store = openStore<StorageSyncSettings>({
 	name: 'settings',
 	cwd: storageLocation(),
