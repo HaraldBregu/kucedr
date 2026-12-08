@@ -16,7 +16,7 @@ interface Listener {
 }
 
 // Runs a coding agent plugin in a utility process of its own, one process per turn or call:
-// Stop ends the turn by ending the process.
+// Stop ends the turn by ending the process and every process it started.
 export class SdkHarness implements CodingHarness {
 	constructor(private readonly options: HarnessOptions) {}
 
