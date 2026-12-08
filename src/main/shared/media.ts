@@ -17,7 +17,10 @@ export async function saveMedia(
 	const targetDir = mediaDirectory(directory);
 	await fs.mkdir(targetDir, { recursive: true });
 	signal?.throwIfAborted();
-	const filePath = path.join(targetDir, `${prefix}-${Date.now()}-${randomUUID()}.${extension}`);
+	const filePath = path.join(
+		targetDir,
+		`${prefix}-${Date.now()}-${randomUUID()}.${EXTENSION.test(extension) ? extension : 'bin'}`
+	);
 	await fs.writeFile(filePath, Buffer.from(base64, 'base64'), { signal });
 	return filePath;
 }
