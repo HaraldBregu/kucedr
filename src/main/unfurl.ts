@@ -5,6 +5,8 @@ import { publicRequest } from './request';
 import { refuse } from './shield/refuse';
 import { leaks } from './shield/leaks';
 import { hidden } from './mask/hidden';
+import { currentWorkspace } from './workspaces/current';
+import { workspaceRoute } from './workspaces/route';
 
 function check(url: URL): void {
 	refuse(url);
