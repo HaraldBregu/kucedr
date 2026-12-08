@@ -109,7 +109,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<button
 							type="button"
 							aria-current={selectedPath === entry.path ? 'page' : undefined}
-							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium data-[selected]:bg-sidebar-accent"
+							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
 							title={entry.path}
 							data-path={entry.path}
 							data-selected={selection.has(entry.path) || undefined}
