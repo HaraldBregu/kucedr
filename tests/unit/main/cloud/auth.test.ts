@@ -161,6 +161,7 @@ it('restores a persisted session without exposing its tokens in public auth stat
 	expect(service.getState()).toEqual({
 		status: 'signedIn',
 		persistence: 'encrypted',
+		host: 'project.supabase.co',
 		user: { id: 'user-id', email: 'user@example.test' },
 	});
 	expect(JSON.stringify(service.getState())).not.toMatch(/access-secret|refresh-secret/);
