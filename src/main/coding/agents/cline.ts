@@ -205,7 +205,10 @@ const runCline: SdkAdapter = async (run, io) => {
 				});
 		}
 	});
-	const result = await agent.run(run.input);
+	let result = await agent.run(run.input);
+	// A correction that came as the turn ended was never picked up; it starts the next turn.
+	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
+		result = await agent.continue(steering.splice(0).join('\n\n'));
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);
