@@ -107,14 +107,14 @@ describe('agent filesystem prompt', () => {
 
 	it('includes bootstrap until its completion file is removed', async () => {
 		await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# Bootstrap questions');
-		await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-		await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-		await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+		await updateProfile('IDENTITY.md', '# Identity');
+		await updateProfile('SOUL.md', '# Soul');
+		await updateProfile('USER.md', '- **Name:** Alice');
 
 		const bootstrapContext = await buildWorkspaceContext(config);
 		expect(bootstrapContext).toContain('# Agent runtime context');
-		expect(bootstrapContext).toContain('- **Name:** Identity');
-		expect(bootstrapContext).toContain('- **Tone:** # Soul');
+		expect(bootstrapContext).toContain('### IDENTITY\n# Identity');
+		expect(bootstrapContext).toContain('### SOUL\n# Soul');
 		expect(bootstrapContext).toContain('- **Name:** Alice');
 		expect(bootstrapContext).toContain('# Bootstrap questions');
 
