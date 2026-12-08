@@ -222,20 +222,13 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const streamed = new Set<string>();
 		const changes = new Map<string, string[]>();
 		const input = (text: string): Params[] => [{ type: 'text', text, text_elements: [] }];
-		const start = (text: string): void => {
-			active = true;
-			void connection
-				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
-				.then(({ turn }) => (turnId ??= turn.id), fail);
-		};
 		// A correction that missed the running turn starts the next one; the run ends when none is left.
 		const next = (): void => {
 			if (active || steering) return;
 			if (queued.length) start(queued.splice(0).join('\n\n'));
 			else finish();
 		};
-		io.onSteer((text) => {
-			if (!active || !turnId) return void queued.push(text);
+		const steer = (text: string): void => {
 			steering++;
 			void connection
 				.request('turn/steer', { threadId, expectedTurnId: turnId, input: input(text) })
@@ -244,7 +237,20 @@ const runCodex: SdkAdapter = async (run, io) => {
 					steering--;
 					next();
 				});
-		});
+		};
+		// Corrections sent while the turn was starting reach it as soon as its id is known.
+		const begin = (id: string): void => {
+			if (!active || turnId === id) return;
+			turnId = id;
+			for (const text of queued.splice(0)) steer(text);
+		};
+		const start = (text: string): void => {
+			active = true;
+			void connection
+				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
+				.then(({ turn }) => begin(turn.id), fail);
+		};
+		io.onSteer((text) => (active && turnId ? steer(text) : void queued.push(text)));
 		const item = (started: boolean, value: Params): void => {
 			const id = String(value.id);
 			if (value.type === 'agentMessage') {
