@@ -223,8 +223,18 @@ it.each([
 
 		await expect(maintenance).resolves.toBeUndefined();
 		await expect(replacementResponse).resolves.toBe('replacement reply');
-		expect(resolveSessionId).toHaveBeenCalledWith('background', expect.any(String), 'task');
-		expect(resolveStoredSessionId).toHaveBeenCalledWith('background', expect.any(String));
+		expect(resolveSessionId).toHaveBeenCalledWith(
+			'background',
+			expect.any(String),
+			'task',
+			'default'
+		);
+		expect(resolveStoredSessionId).toHaveBeenCalledWith(
+			'background',
+			expect.any(String),
+			'main',
+			'default'
+		);
 		expect(mutate).toHaveBeenCalledWith(
 			expect.any(Object),
 			expect.any(Object),
