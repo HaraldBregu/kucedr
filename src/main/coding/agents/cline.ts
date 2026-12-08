@@ -217,4 +217,8 @@ const runCline: SdkAdapter = async (run, io) => {
 	return result.outputText;
 };
 
-export default { run: runCline, login, logout, catalog } satisfies AgentModule;
+const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
+	await rm(path.join(home, 'sessions', `${id.replace(/[^\w-]/g, '')}.json`), { force: true });
+};
+
+export default { run: runCline, login, logout, catalog, deleteSession } satisfies AgentModule;
