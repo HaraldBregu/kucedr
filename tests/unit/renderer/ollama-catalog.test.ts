@@ -4,6 +4,7 @@ it('lists only models discovered from Ollama', async () => {
 	const provider = {
 		id: 'ollama',
 		name: 'Ollama',
+		authentication: 'none',
 		baseUrl: 'http://localhost:11434/v1',
 		modelsUrl: 'http://localhost:11434/v1/models',
 	};
