@@ -42,6 +42,16 @@ const memory = async (cwd: string): Promise<string> => {
 	return parts.join('\n\n');
 };
 
+// The SDK words a failed turn for its own CLI; the session shows only the reason.
+async function* plain<T>(messages: AsyncIterable<T>): AsyncGenerator<T> {
+	try {
+		yield* messages;
+	} catch (error) {
+		if (error instanceof Error) error.message = error.message.replace(/^Claude Code returned an error result: /, '');
+		throw error;
+	}
+}
+
 const user = (text: string): SDKUserMessage => ({
 	type: 'user',
 	message: { role: 'user', content: text },
