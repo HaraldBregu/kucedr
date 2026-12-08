@@ -22,7 +22,7 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const first = await buildWorkspaceContext(config, 'full');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
 		expect(first).toContain('Missing profile content: identity, soul, user');
-		await updateSoul({ tone: 'Calm and direct', boundaries: 'Respect privacy' });
+		await updateProfile('SOUL.md', '- **Tone:** Calm and direct\n- **Boundaries:** Respect privacy');
 		const partial = await buildWorkspaceContext(config);
 		expect(partial).toContain('Missing profile content: identity, user');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
