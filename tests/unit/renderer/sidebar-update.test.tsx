@@ -10,6 +10,10 @@ jest.mock('react-i18next', () => ({
 	}),
 }));
 
+jest.mock('../../../src/renderer/src/contexts', () => ({
+	useApp: () => ({ theme: 'system', setTheme: jest.fn() }),
+}));
+
 jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({
 	useAuth: () => ({ state: { status: 'signedOut' } }),
 }));
