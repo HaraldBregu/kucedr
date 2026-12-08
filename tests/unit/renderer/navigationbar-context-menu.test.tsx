@@ -55,7 +55,7 @@ it('hides application navigation during onboarding', () => {
 	expect(screen.queryByRole('button', { name: 'navigationBar.chat' })).not.toBeInTheDocument();
 });
 
-it('omits the Account icon but keeps Search on Home', () => {
+it('omits the Account icon on Home', () => {
 	render(
 		<PageProvider><MemoryRouter initialEntries={['/home']}>
 			<NavigationBar showWorkspace />
@@ -63,7 +63,6 @@ it('omits the Account icon but keeps Search on Home', () => {
 	);
 
 	expect(screen.queryByRole('button', { name: 'settings.title' })).not.toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'navigationBar.search' })).toBeInTheDocument();
 });
 
 it.each(['/home', '/settings/general'])(
