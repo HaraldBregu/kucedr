@@ -12,6 +12,7 @@ const secondMessage = { id: 'assistant-two', content: 'Another suggestion.' };
 
 jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 	useHomeAgentContext: () => ({ chatState: { messages: [] }, dispatchChat: mockDispatch }),
+	historyToChatMessages: () => [],
 }));
 
 jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
