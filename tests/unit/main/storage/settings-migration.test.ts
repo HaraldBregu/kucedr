@@ -64,12 +64,13 @@ it('copies existing cloud settings into storage/settings.json and removes the ap
 	jest.isolateModules(() => {
 		const settings =
 			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
-		expect(settings.getStorageSettings()).toEqual(legacy);
+		expect(settings.getStorageSettings()).toEqual({ ...legacy, maxFileMb: 0 });
 	});
 
-	expect(JSON.parse(readFileSync(path.join(root, 'storage', 'settings.json'), 'utf8'))).toEqual(
-		legacy
-	);
+	expect(JSON.parse(readFileSync(path.join(root, 'storage', 'settings.json'), 'utf8'))).toEqual({
+		...legacy,
+		maxFileMb: 0,
+	});
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).toMatchObject({ trayEnabled: false });
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });
