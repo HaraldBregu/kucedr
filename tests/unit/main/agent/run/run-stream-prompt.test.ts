@@ -610,12 +610,16 @@ describe('run stream system prompt', () => {
 			expect(systemPrompt).toContain('### IDENTITY');
 			expect(systemPrompt).toContain('### SOUL');
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
 
 	it('loads a pending bootstrap for a minimal main-agent turn', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-bootstrap-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
 			await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# First-run conversation');
 			const session = createSessionState();
