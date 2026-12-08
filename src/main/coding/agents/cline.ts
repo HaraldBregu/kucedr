@@ -168,9 +168,17 @@ const runCline: SdkAdapter = async (run, io) => {
 			for (const match of value.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) found.push(match[1]);
 		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(run.cwd, item));
 	};
+	// Each turn of the loop starts a new paragraph of the session's text.
+	let spoke = false;
+	let gap = false;
 	agent.subscribe((event) => {
-		if (event.type === 'assistant-text-delta') io.emit({ type: 'text-delta', delta: event.text });
-		else if (event.type === 'assistant-reasoning-delta' && !event.redacted)
+		if (event.type === 'turn-started') gap = spoke;
+		else if (event.type === 'assistant-text-delta') {
+			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+			gap = false;
+			spoke = true;
+			io.emit({ type: 'text-delta', delta: event.text });
+		} else if (event.type === 'assistant-reasoning-delta' && !event.redacted)
 			io.emit({ type: 'thinking-delta', delta: event.text });
 		else if (event.type === 'tool-started') {
 			const { toolCallId, toolName, input } = event.toolCall;
