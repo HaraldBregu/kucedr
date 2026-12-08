@@ -435,7 +435,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			watched.add(id);
 			// ponytail: one native recursive watcher (FSEvents on macOS); chokidar opened a handle per directory and hit EMFILE
 			watch(root, { recursive: true }, (type, file) => {
-				if (!file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
+				if (type === 'change' || !file || file.split(path.sep).some((part) => part === '.git' || part === 'node_modules')) return;
 				const event: WorkspaceChangeEvent = { type, path: file };
 				sendToWorkspace(id, AgentChannels.workspaceChanged, event);
 			}).on('error', () => watched.delete(id));
