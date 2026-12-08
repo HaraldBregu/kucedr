@@ -42,6 +42,8 @@ interface Live {
 	workspaceId: string;
 	harness: string;
 	harnessName: string;
+	model?: string;
+	effort?: CodingThinkingLevel;
 	folder: string;
 	task: string;
 	projectId: string;
