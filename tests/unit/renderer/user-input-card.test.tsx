@@ -88,17 +88,13 @@ it('steps through several questions and submits every answer', async () => {
 	render(<UserInputCard tool={tool} pending={stepped} />);
 
 	expect(screen.getByText('1 of 2')).toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Next' }));
-	expect(screen.getByText(/Choose an answer/i)).toBeInTheDocument();
-	await user.click(screen.getByRole('radio', { name: /Large/i }));
-	await user.click(screen.getByRole('button', { name: 'Next' }));
+	await user.click(screen.getByRole('button', { name: /Large/i }));
 
 	expect(screen.getByText('2 of 2')).toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Back' }));
-	expect(screen.getByRole('radio', { name: /Large/i })).toBeChecked();
-	await user.click(screen.getByRole('button', { name: 'Next' }));
-	await user.click(screen.getByRole('radio', { name: /Casual/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue' }));
+	expect(screen.getByText('1 of 2')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: /Large/i }));
+	await user.click(screen.getByRole('button', { name: /Casual/i }));
 	await waitFor(() =>
 		expect(respondUserInput).toHaveBeenCalledWith(stepped, [
 			{ questionId: 'scope', answer: 'Large' },
