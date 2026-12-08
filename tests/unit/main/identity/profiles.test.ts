@@ -37,20 +37,10 @@ it('creates soul and user profiles only through update tools', async () => {
 				readFile(path.join(workspace, `${name.toUpperCase()}.md`))
 			).rejects.toMatchObject({ code: 'ENOENT' });
 		}
-		await expect(updateSoulTool.run({ tone: '' })).rejects.toThrow();
-		await expect(updateUserTool.run({ name: '' })).rejects.toThrow();
-		const legacySoul = path.join(root, 'soul', 'SOUL.md');
-		const legacyUser = path.join(root, 'user', 'USER.md');
-		await writeFile(legacySoul, '# SOUL.md - Persona\n\nBe concise.');
-		await writeFile(legacyUser, '# USER.md - User Profile\n\n- **Name:** Alice\n- **What to call them:** Al\n\nRemember this.');
-		expect(await getSoulTool.run({})).toEqual({ tone: 'Be concise.' });
-		expect(await getUserTool.run({})).toEqual({ name: 'Alice', preferredName: 'Al', notes: 'Remember this.' });
-		await expect(readFile(path.join(root, 'soul', 'settings.json'))).rejects.toMatchObject({ code: 'ENOENT' });
-		await expect(readFile(path.join(root, 'user', 'settings.json'))).rejects.toMatchObject({ code: 'ENOENT' });
-		await rm(legacySoul);
-		await rm(legacyUser);
+		await expect(updateSoulTool.run({ content: '' })).rejects.toThrow();
+		await expect(updateUserTool.run({ content: '' })).rejects.toThrow();
 		await rm(bootstrap);
-		await updateUserTool.run({ name: 'Alice' });
+		await updateUserTool.run({ content: '- **Name:** Alice' });
 		workspacePath(config);
 		await expect(readFile(bootstrap)).rejects.toMatchObject({ code: 'ENOENT' });
 	} finally {
