@@ -116,7 +116,7 @@ it('shows account session data and switches to local use after sign-out', async 
 	expect(screen.getByText('settings.activity.description')).toBeInTheDocument();
 	expect(container.querySelector('.card-body')).toBeInTheDocument();
 	expect(screen.getByTestId('activity-heatmap')).toHaveAttribute('data-scale', 'linear');
-	expect(screen.getByTestId('activity-heatmap')).toHaveAttribute('data-heatmap-theme', 'light');
+	expect(screen.getByTestId('activity-heatmap')).toHaveAttribute('data-colors', 'var(--chart-1),var(--chart-2),var(--chart-3),var(--chart-4)');
 	expect(screen.getByRole('option', { name: `settings.activity.currentYear (${year})` })).toBeInTheDocument();
 	expect(screen.getByRole('option', { name: `settings.activity.lastYear (${year - 1})` })).toBeInTheDocument();
 	await user.selectOptions(screen.getByRole('combobox', { name: 'settings.activity.range' }), 'lastYear');
