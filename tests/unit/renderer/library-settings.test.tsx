@@ -479,13 +479,13 @@ it('deletes a folder through its collection tile context menu', async () => {
 });
 
 it('keeps the file when deletion is cancelled', async () => {
-	window.confirm = jest.fn(() => false);
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'notes.txt' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 
 	expect(deleteFile).not.toHaveBeenCalled();
 	expect(screen.getByRole('article', { name: 'notes.txt' })).toBeInTheDocument();
