@@ -1,6 +1,6 @@
 import { normalizeStorageSettings } from '../../../../src/main/backup/normalize';
 
-const settings = { paths: [], syncEnabled: false, syncCronExpression: '0 3 * * *' };
+const settings = { paths: [], maxFileMb: 0, syncEnabled: false, syncCronExpression: '0 3 * * *' };
 const providerId = 'a00c674a-c8c8-4d01-930f-ad690b3d0123';
 
 it('preserves the selected storage provider', () => {
