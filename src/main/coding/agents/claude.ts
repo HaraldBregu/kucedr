@@ -78,6 +78,8 @@ const runClaude: SdkAdapter = async (run, io) => {
 	const paths = new Map<string, string>();
 	let saved = false;
 	let states = false;
+	let spoke = false;
+	let gap = false;
 	let result: SDKResultMessage | undefined;
 	for await (const message of query({
 		prompt: prompt(),
