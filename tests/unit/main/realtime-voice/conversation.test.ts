@@ -110,7 +110,7 @@ it('refines an existing final transcript after late user insertion without dupli
 			expect.objectContaining({ role: 'assistant' }),
 			expect.objectContaining({ role: 'user', content: 'Hello, what is two plus two?' }),
 			expect.objectContaining({ role: 'assistant' }),
-		]);
+		], undefined);
 	} finally {
 		conversation.dispose?.();
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
