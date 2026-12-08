@@ -363,7 +363,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.change(picker, {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
