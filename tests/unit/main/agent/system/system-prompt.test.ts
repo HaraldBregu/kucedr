@@ -118,7 +118,6 @@ describe('buildSystemPrompt', () => {
 		const prompt = await buildSystemPrompt(
 			config,
 			[tool('load_script', 'Load script'), tool('run_script', 'Run script')],
-			[],
 			undefined,
 			'minimal'
 		);
