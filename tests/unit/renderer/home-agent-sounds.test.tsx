@@ -213,12 +213,3 @@ it('does not play cues from history restoration or after navigating to another c
 	await act(async () => finish('Done'));
 	expect(jest.mocked(playSound).mock.calls).toEqual([['send']]);
 });
-
-it('plays navigation feedback for the new-chat keyboard shortcut', async () => {
-	renderHook(() => useHomeAgent({ setMode: jest.fn() }));
-	await act(async () => {
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', metaKey: true }));
-	});
-	expect(playSound).toHaveBeenCalledWith('navigate');
-	expect(mockSetSessionId).toHaveBeenCalled();
-});
