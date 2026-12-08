@@ -198,11 +198,19 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.saveSession(sessionManager.getSessionId());
 	const paths = new Map<string, string>();
+	// Each assistant message starts a new paragraph of the session's text.
+	let spoke = false;
+	let gap = false;
 	session.subscribe((event) => {
-		if (event.type === 'message_update') {
+		if (event.type === 'message_start') gap = spoke;
+		else if (event.type === 'message_update') {
 			const delta = event.assistantMessageEvent;
-			if (delta.type === 'text_delta') io.emit({ type: 'text-delta', delta: delta.delta });
-			else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.delta });
+			if (delta.type === 'text_delta') {
+				if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+				gap = false;
+				spoke = true;
+				io.emit({ type: 'text-delta', delta: delta.delta });
+			} else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.delta });
 		} else if (event.type === 'tool_execution_start') {
 			const args = (event.args ?? {}) as Record<string, unknown>;
 			if (typeof args.path === 'string') paths.set(event.toolCallId, path.resolve(run.cwd, args.path));
