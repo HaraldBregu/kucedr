@@ -279,7 +279,7 @@ it('keeps Apps and Plugins in the main sidebar list', () => {
 		.closest('[data-slot="split-pane-group"]');
 	expect(list).not.toBeNull();
 	expect(extensionsGroup).not.toBeNull();
-	expect(list).not.toContainElement(plugins);
+	expect(list).toContainElement(plugins);
 	expect(
 		within(list as HTMLElement).queryByText('settings.overview.groups.extensions')
 	).toBeInTheDocument();
