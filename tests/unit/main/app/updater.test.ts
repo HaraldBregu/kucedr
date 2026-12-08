@@ -10,7 +10,10 @@ const mockAutoUpdater = Object.assign(new EventEmitter(), {
 });
 
 jest.mock('electron-updater', () => ({ autoUpdater: mockAutoUpdater }));
-jest.mock('../../../../src/main/settings_store', () => ({ getUpdateChannel: () => 'stable' }));
+jest.mock('../../../../src/main/settings_store', () => ({
+	getUpdateChannel: () => 'stable',
+	getUpdatesAsked: () => true,
+}));
 
 import * as updater from '../../../../src/main/updater';
 
