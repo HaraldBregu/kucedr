@@ -87,6 +87,10 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 		isAppVisible: () => false,
 		isPersonaActive: () => false,
 		isPersonaVisible: () => false,
+		isComputerUseEnabled: () => false,
+		onComputerUseChange: jest.fn(),
+		isComputerHeld: () => false,
+		onStopComputerUse: jest.fn(),
 		getMicrophoneInputs: async () => [
 			{ id: 'built-in', label: 'Built-in microphone' },
 			{ id: 'usb', label: 'USB microphone' },
