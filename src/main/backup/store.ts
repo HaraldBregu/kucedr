@@ -29,7 +29,7 @@ export const storageSettingsStorePath = store.path;
 
 export function migrateStorageSettings(legacy: unknown): void {
 	if (legacy === undefined) return;
-	if (!existsSync(store.path)) {
+	if (!settled) {
 		if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) {
 			throw new Error('Invalid legacy storage settings.');
 		}
