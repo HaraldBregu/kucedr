@@ -736,9 +736,9 @@ describe('run stream system prompt', () => {
 		try {
 			const workspace = path.join(root, 'workspace');
 			await fs.mkdir(workspace, { recursive: true });
-			await fs.writeFile(path.join(workspace, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(workspace, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(workspace, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			for await (const event of stream(
 				{ location: workspace, workspace: buildWorkspace('default', root, workspace) },
 				createSessionState(),
