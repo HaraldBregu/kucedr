@@ -64,8 +64,10 @@ process.parentPort.on('message', ({ data }) => {
 	if (message.type === 'approval') {
 		approvals.get(message.requestId)?.(message.response);
 		approvals.delete(message.requestId);
-	} else if (message.type === 'steer') for (const listener of steering) listener(message.text);
-	else if (message.type === 'abort') controller.abort();
+	} else if (message.type === 'steer') {
+		if (!steering.size) early.push(message.text);
+		for (const listener of steering) listener(message.text);
+	} else if (message.type === 'abort') controller.abort();
 	else if (message.type === 'run') {
 		Object.assign(process.env, message.env);
 		finish(load(message.entry).then((agent) => agent.run(message, io)));
