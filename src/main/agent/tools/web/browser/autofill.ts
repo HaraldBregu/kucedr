@@ -166,7 +166,7 @@ const SCRIPT = `((payloadJson) => {
 				: af.mode === 'form'
 					? af.all.filter((it) => it.label.toLowerCase().startsWith(text) && it.label.toLowerCase() !== text)
 					: af.all.filter((it) => it.label.toLowerCase().includes(text));
-			af.active = af.items.length ? 0 : -1;
+			af.active = -1;
 			af.show();
 		};
 		af.apply = (items) => {
