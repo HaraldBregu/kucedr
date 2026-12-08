@@ -51,5 +51,6 @@ export async function downloadPlugin(
 	if (checksum && `sha512-${checksum.digest('base64')}` !== integrity) {
 		throw new Error('The downloaded plugin does not match the catalog checksum.');
 	}
-	return installPluginArchive(new Blob(chunks), options.path, options.expected);
+	options.signal?.throwIfAborted();
+	return installPluginArchive(new Blob(chunks), options.path, options.expected, options.signal);
 }

@@ -11,7 +11,8 @@ import { installPlugin, type ExpectedPlugin } from './plugins_install';
 export async function installPluginArchive(
 	archive: Blob,
 	subpath = '',
-	expected?: ExpectedPlugin
+	expected?: ExpectedPlugin,
+	signal?: AbortSignal
 ): Promise<PluginInfo> {
 	// Count before writing anything. The reader stops at the archive's end, so data after it is
 	// never read.
@@ -36,7 +37,7 @@ export async function installPluginArchive(
 			filter: (_entryPath, entry) => entry.type === 'File' || entry.type === 'Directory',
 		});
 		if (existsSync(path.join(temporary, subpath, 'manifest.json')))
-			return await installPlugin(path.join(temporary, subpath), expected);
+			return await installPlugin(path.join(temporary, subpath), expected, signal);
 		// npm tarballs wrap the files in package/; other archives may wrap them in one folder
 		const folders = readdirSync(temporary, { withFileTypes: true }).filter(
 			(entry) => !entry.name.startsWith('.')
@@ -45,7 +46,7 @@ export async function installPluginArchive(
 		if (!wrapper || !existsSync(path.join(temporary, wrapper, subpath, 'manifest.json'))) {
 			throw new Error('The archive has no manifest.json at its root.');
 		}
-		return await installPlugin(path.join(temporary, wrapper, subpath), expected);
+		return await installPlugin(path.join(temporary, wrapper, subpath), expected, signal);
 	} finally {
 		await rm(temporary, { recursive: true, force: true });
 	}

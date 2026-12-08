@@ -7,6 +7,7 @@ import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
 import { pluginsRoot } from './plugins_root';
 import { refreshPlugins } from './plugins_scan';
+import { pluginsStore } from './plugins_store';
 import { validatePluginContents } from './plugins_validate_contents';
 
 /** What a catalogue entry says the archive holds. */
@@ -19,7 +20,11 @@ export interface ExpectedPlugin {
  * Copies a plugin folder into the plugins root; an existing install with the same id is replaced.
  * A new install stays off until the user enables it; an update keeps its on or off state.
  */
-export async function installPlugin(source: string, expected?: ExpectedPlugin): Promise<PluginInfo> {
+export async function installPlugin(
+	source: string,
+	expected?: ExpectedPlugin,
+	signal?: AbortSignal
+): Promise<PluginInfo> {
 	const root = pluginsRoot();
 	await mkdir(root, { recursive: true });
 	const staging = path.join(root, `.install-${randomUUID()}`);
@@ -31,9 +36,15 @@ export async function installPlugin(source: string, expected?: ExpectedPlugin): 
 			throw new Error(`The downloaded plugin is version ${manifest.version}, not the ${expected.version} the catalog lists.`);
 		validatePluginContents(staging, manifest);
 		const destination = path.join(root, manifest.id);
+		signal?.throwIfAborted();
 		if (existsSync(destination)) {
 			backup = path.join(root, `.backup-${randomUUID()}`);
 			await rename(destination, backup);
+		} else {
+			pluginsStore.set(
+				'enabled',
+				pluginsStore.get('enabled').filter((item) => item !== manifest.id)
+			);
 		}
 		try {
 			await rename(staging, destination);
