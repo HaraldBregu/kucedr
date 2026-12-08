@@ -424,7 +424,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['binary'], 'archive.zip', { type: 'application/zip' })] },
 		});
 
-		expect(screen.getByText('archive.zip')).toBeInTheDocument();
+		expect(await screen.findByText('archive.zip')).toBeInTheDocument();
 		expect(screen.getByText('archive.zip').closest('[data-slot="attachment"]')).toHaveAttribute(
 			'data-state',
 			'done'
