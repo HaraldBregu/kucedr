@@ -128,7 +128,6 @@ import type { SandboxStatus } from './sandbox';
 import type { CoderLayout } from './coder_layout';
 import type {
 	CoderHarness,
-	CoderInteractionResponse,
 	CodingAuthEvent,
 	CodingAuthStatus,
 	CodingCatalog,
@@ -138,11 +137,7 @@ import type {
 	CodingProjectFile,
 	CodingProjectInstructions,
 	CodingProjectInstructionsUpdate,
-	CodingResponseEvent,
-	CodingRunRequest,
-	CodingRunResult,
 	CodingSessionSnapshot,
-	CodingSessionSummary,
 	CodingSettings,
 } from './coding_types';
 export type { DataApi } from './data_types';
@@ -306,20 +301,6 @@ export interface CodingApi {
 	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
 	listHarnesses: () => Promise<CodingHarnessInfo[]>;
 	pickDirectory: () => Promise<string | undefined>;
-	start: (
-		request: CodingRunRequest,
-		onEvent?: (event: CodingResponseEvent) => void
-	) => { runId: string; result: Promise<CodingRunResult> };
-	respond: (
-		runId: string,
-		requestId: string,
-		response: CoderInteractionResponse
-	) => Promise<boolean>;
-	saveSessionSettings: (
-		projectId: string,
-		sessionId: string,
-		settings: CodingSettings
-	) => Promise<CodingSessionSummary>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
 	getLayout: () => Promise<CoderLayout | null>;
@@ -352,19 +333,6 @@ export interface CodingApi {
 		update: CodingProjectInstructionsUpdate,
 		runtime?: CoderHarness
 	) => Promise<CodingProjectInstructions>;
-	listSessions: (projectId: string) => Promise<CodingSessionSummary[]>;
-	getSession: (projectId: string, sessionId: string) => Promise<CodingSessionSnapshot>;
-	renameSession: (
-		projectId: string,
-		sessionId: string,
-		title: string
-	) => Promise<CodingSessionSummary>;
-	deleteSession: (projectId: string, sessionId: string) => Promise<boolean>;
-	send: (
-		request: CodingRunRequest,
-		onEvent?: (event: CodingResponseEvent) => void
-	) => Promise<CodingRunResult>;
-	cancel: (runId: string) => Promise<boolean>;
 	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness
