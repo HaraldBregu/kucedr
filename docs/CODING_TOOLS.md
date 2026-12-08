@@ -463,5 +463,4 @@ are gone.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
-- A correction sent in the instant between a turn's last message and its end can be lost.
 - Codex in Ask mode runs commands inside its sandbox without asking; it asks only when it needs more.
