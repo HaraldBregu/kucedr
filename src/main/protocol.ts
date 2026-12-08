@@ -135,7 +135,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const resolvedRoot = await fs.realpath(root);
 			const resolvedTarget = await fs.realpath(target);
 			const relative = path.relative(resolvedRoot, resolvedTarget);
-			if (relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+			if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
 				return new Response(null, { status: 403 });
 			}
 			return await net.fetch(pathToFileURL(resolvedTarget).toString(), {
