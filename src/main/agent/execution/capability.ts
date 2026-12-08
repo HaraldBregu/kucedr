@@ -30,7 +30,6 @@ const WRITE = new Set(['write', 'edit', 'patch', 'undo', 'redo', 'complete_boots
 const PERSIST = new Set([
 	'create_task',
 	'update_task',
-	'delete_task',
 	'remember',
 	'forget',
 ]);
