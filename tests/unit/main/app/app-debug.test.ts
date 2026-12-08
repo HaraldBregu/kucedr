@@ -7,8 +7,8 @@ const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-debug-user-'));
 jest.mock('../../../../src/main/shared/user_data_location', () => ({
 	userDataLocation: () => userData,
 }));
-jest.mock('../../../../src/main/plugins/plugins_dirs', () => ({
-	pluginDirs: () => [],
+jest.mock('../../../../src/main/apps/app_plugins', () => ({
+	pluginApps: () => [],
 }));
 
 import { addDebugApp } from '../../../../src/main/apps/app_debug_add';
