@@ -9,12 +9,14 @@
 	<body>
 		<main class="app">
 			<header>
-				<div class="tabs" role="tablist">
-					<button role="tab" id="watch-tab" aria-controls="watch" aria-selected="true">Stopwatch</button>
-					<button role="tab" id="world-tab" aria-controls="world" aria-selected="false">World</button>
-				</div>
 				<button id="mute" aria-label="Mute"></button>
 			</header>
+			<div class="tabs" role="tablist">
+				<button role="tab" id="watch-tab" aria-controls="watch" aria-selected="true">Stopwatch</button>
+				<button role="tab" id="timer-tab" aria-controls="timer" aria-selected="false">Timer</button>
+				<button role="tab" id="focus-tab" aria-controls="focus" aria-selected="false">Focus</button>
+				<button role="tab" id="world-tab" aria-controls="world" aria-selected="false">World</button>
+			</div>
 			<section id="watch" role="tabpanel" aria-labelledby="watch-tab">
 				<output id="elapsed">00:00.00</output>
 				<div class="controls">
@@ -22,6 +24,41 @@
 					<button id="toggle" class="primary">Start</button>
 				</div>
 				<ol id="laps" aria-label="Laps"></ol>
+			</section>
+			<section id="timer" role="tabpanel" aria-labelledby="timer-tab" hidden>
+				<div id="timer-dial" class="dial">
+					<svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+						<circle cx="60" cy="60" r="54"/>
+						<circle id="timer-arc" class="arc" cx="60" cy="60" r="54" pathLength="100"/>
+					</svg>
+					<div id="timer-set" class="set">
+						<input id="timer-h" type="number" min="0" max="23" value="0" aria-label="Hours">:<input id="timer-m" type="number" min="0" max="59" value="5" aria-label="Minutes">:<input id="timer-s" type="number" min="0" max="59" value="0" aria-label="Seconds">
+					</div>
+					<output id="timer-time" hidden>05:00</output>
+				</div>
+				<div class="controls">
+					<button id="timer-reset" class="round" aria-label="Reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6"/></svg></button>
+					<button id="timer-toggle" class="primary">Start</button>
+				</div>
+			</section>
+			<section id="focus" role="tabpanel" aria-labelledby="focus-tab" hidden>
+				<p id="phase">Focus</p>
+				<div id="focus-dial" class="dial">
+					<svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+						<circle cx="60" cy="60" r="54"/>
+						<circle id="focus-arc" class="arc" cx="60" cy="60" r="54" pathLength="100"/>
+					</svg>
+					<output id="focus-time">25:00</output>
+				</div>
+				<div class="controls">
+					<button id="focus-reset" class="round" aria-label="Reset"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6"/></svg></button>
+					<button id="focus-toggle" class="primary">Start</button>
+				</div>
+				<div class="lengths">
+					<div><span>Focus</span><button data-length="focus" data-step="-1" aria-label="Shorter focus">−</button><output id="focus-length">25</output><button data-length="focus" data-step="1" aria-label="Longer focus">+</button></div>
+					<div><span>Break</span><button data-length="break" data-step="-1" aria-label="Shorter break">−</button><output id="break-length">5</output><button data-length="break" data-step="1" aria-label="Longer break">+</button></div>
+				</div>
+				<p id="count" class="muted">0 focus sessions today</p>
 			</section>
 			<section id="world" role="tabpanel" aria-labelledby="world-tab" hidden>
 				<form id="add">
@@ -34,5 +71,9 @@
 		<script src="store.js"></script>
 		<script src="sound.js"></script>
 		<script src="app.js"></script>
+		<script src="watch.js"></script>
+		<script src="timer.js"></script>
+		<script src="focus.js"></script>
+		<script src="world.js"></script>
 	</body>
 </html>
