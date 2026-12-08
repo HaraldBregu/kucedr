@@ -1,14 +1,29 @@
-import path from 'node:path';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
 import { loadModels } from '../../../../src/main/models';
 import { createEmbedding } from '../../../../src/main/models/embedding/embedding_create';
 
 jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
-	pluginProviders: () => {
-		const directory = path.resolve('resources/plugins/openai');
-		const plugin = readPlugin(directory, 'openai', true);
-		return [{ directory, manifest: plugin.provider, plugin: { id: 'openai', name: plugin.title } }];
-	},
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					['text-embedding-3-small', 'Text Embedding 3 Small'],
+					['text-embedding-3-large', 'Text Embedding 3 Large'],
+				].map(([id, name]) => ({
+					id,
+					name,
+					type: 'embedding-model',
+					authentication: 'api-key',
+					url: 'https://api.openai.com/v1',
+					location: 'remote',
+					metadata: { protocol: 'embeddings', endpoint: '/embeddings' },
+				})),
+			},
+			plugin: { id: 'openai', name: 'OpenAI' },
+		},
+	],
 }));
 jest.mock('../../../../src/main/settings_store', () => ({
 	getProvider: () => ({ apiKey: 'test-key' }),
@@ -18,7 +33,7 @@ jest.mock('../../../../src/main/models/selection', () => ({
 	getModelId: () => undefined,
 }));
 
-it.each(['text-embedding-3-small', 'text-embedding-3-large'])('uses bundled %s embedding contract', async (modelId) => {
+it.each(['text-embedding-3-small', 'text-embedding-3-large'])('uses %s embedding contract', async (modelId) => {
 	const model = loadModels().find((entry) => entry.provider.id === 'openai' && entry.id === modelId);
 	expect(model?.metadata?.protocol).toBe('embeddings');
 	const fetcher = jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({ model: modelId, data: [{ index: 1, embedding: [0.3, 0.4] }, { index: 0, embedding: [0.1, 0.2] }] })));

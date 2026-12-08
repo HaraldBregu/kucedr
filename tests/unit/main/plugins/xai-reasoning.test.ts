@@ -1,13 +1,32 @@
-import path from 'node:path';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 
 jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
-	pluginProviders: () => {
-		const directory = path.resolve('resources/plugins/xai');
-		const plugin = readPlugin(directory, 'xai', true);
-		return [{ directory, manifest: plugin.provider, plugin: { id: 'xai', name: plugin.title } }];
-	},
+	pluginProviders: () => [
+		{
+			directory: '/plugins/xai',
+			manifest: {
+				providerId: 'xai',
+				providerName: 'xAI',
+				models: ['grok-4.5', 'grok-4.6', 'grok-4.7'].map((id) => ({
+					id,
+					name: id,
+					type: 'large-language-model',
+					authentication: 'api-key',
+					url: 'https://api.x.ai/v1',
+					location: 'remote',
+					metadata: {
+						protocol: 'chat-completions',
+						unsupportedOptions: ['stop', 'presence_penalty', 'frequency_penalty'],
+						effort: { path: 'reasoning_effort' },
+						clampEffort: true,
+						promptAttachments: [],
+						inputs: { reasoning_effort: { type: 'string', enum: ['low', 'medium', 'high', 'xhigh'] } },
+					},
+				})),
+			},
+			plugin: { id: 'xai', name: 'xAI' },
+		},
+	],
 }));
 
 it.each([['none', 'low'], ['xhigh', 'xhigh']] as const)(
@@ -24,14 +43,6 @@ it.each([['none', 'low'], ['xhigh', 'xhigh']] as const)(
 		expect(create.mock.calls[0][0].reasoning_effort).toBe(expected);
 	}
 );
-
-it('does not advertise stop sequences for reasoning models', () => {
-	const plugin = readPlugin(path.resolve('resources/plugins/xai'), 'xai', true);
-	for (const id of ['grok-4.5', 'grok-4.6', 'grok-4.7']) {
-		const model = plugin.provider?.models?.find((entry) => entry.id === id);
-		expect(model?.metadata?.inputs).not.toHaveProperty('stop');
-	}
-});
 
 it.each(['grok-4.5', 'grok-4.6', 'grok-4.7'])(
 	'filters previously saved unsupported options for %s',

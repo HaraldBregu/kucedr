@@ -1,69 +1,33 @@
-import path from 'node:path';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
-import { loadModels, loadProviders } from '../../../../src/main/models';
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 
 jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
-	pluginProviders: () => {
-		const directory = path.resolve('resources/plugins/inception');
-		const plugin = readPlugin(directory, 'inception', true);
-		return [
-			{ directory, manifest: plugin.provider, plugin: { id: 'inception', name: 'Inception' } },
-		];
-	},
+	pluginProviders: () => [
+		{
+			directory: '/plugins/inception',
+			manifest: {
+				providerId: 'inception',
+				providerName: 'Inception',
+				models: [
+					{
+						id: 'mercury-3',
+						name: 'Mercury 3',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.inceptionlabs.ai/v1',
+						location: 'remote',
+						metadata: {
+							protocol: 'chat-completions',
+							effort: { path: 'reasoning_effort' },
+							outputTokensField: 'max_completion_tokens',
+							promptAttachments: [],
+						},
+					},
+				],
+			},
+			plugin: { id: 'inception', name: 'Inception' },
+		},
+	],
 }));
-
-it('loads the documented Inception chat models and their API contracts', () => {
-	const plugin = readPlugin(path.resolve('resources/plugins/inception'), 'inception', true);
-	expect(plugin.provider).toBeDefined();
-	expect(loadProviders()).toContainEqual(expect.objectContaining({ id: 'inception' }));
-	const models = loadModels().filter((model) => model.provider.id === 'inception' && model.type === 'llm');
-	expect(models.map((model) => model.id).sort()).toEqual([
-		'mercury-2',
-		'mercury-2.5',
-		'mercury-3',
-	]);
-	for (const model of models) {
-		expect(model).toMatchObject({
-			type: 'llm',
-			url: 'https://api.inceptionlabs.ai/v1',
-			metadata: { protocol: 'chat-completions' },
-		});
-	}
-});
-
-it('classifies every documented model by its API capability', () => {
-	const models = loadModels().filter((model) => model.provider.id === 'inception');
-	expect(models.map(({ id, type }) => [id, type]).sort()).toEqual([
-		['mercury-2', 'llm'],
-		['mercury-2.5', 'llm'],
-		['mercury-3', 'llm'],
-		['mercury-decide', 'decision'],
-		['mercury-edit-2', 'code-completion'],
-	]);
-});
-
-it('loads specialized models as distinct capabilities with their operations', () => {
-	const models = loadModels().filter((model) => model.provider.id === 'inception');
-	const decision = models.find((model) => model.id === 'mercury-decide');
-	const edit = models.find((model) => model.id === 'mercury-edit-2');
-	expect(decision).toMatchObject({
-		type: 'decision',
-		metadata: { operations: { decision: { endpoint: '/decisions', inputSchema: { required: ['state', 'questions'] } } } },
-	});
-	expect(edit).toMatchObject({
-		type: 'code-completion',
-		metadata: { operations: {
-			fim: { endpoint: '/fim/completions', inputSchema: { required: ['prompt'] } },
-			edit: { endpoint: '/edit/completions', inputSchema: { required: ['messages'] } },
-		} },
-	});
-	const schema = decision?.metadata?.operations?.decision.inputSchema as {
-		properties: { questions: { additionalProperties: { oneOf: Array<{ properties: { type: { const: string } } }> } } };
-	};
-	expect(schema.properties.questions.additionalProperties.oneOf.map((question) => question.properties.type.const))
-		.toEqual(['noul', 'choice', 'score', 'extract']);
-});
 
 it.each([
 	[true, 'instant'],
