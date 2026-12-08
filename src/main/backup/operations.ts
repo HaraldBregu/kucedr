@@ -48,7 +48,8 @@ export class StorageOperations {
 	}
 
 	async settle(): Promise<void> {
-		await Promise.allSettled([...this.tasks.values()]);
+		if (this.status?.state !== 'running' || this.status.operation !== 'restore') return;
+		await this.tasks.get(this.status.operationId);
 	}
 
 	private start(
