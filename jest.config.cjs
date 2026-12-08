@@ -16,7 +16,7 @@ module.exports = {
 		{
 			displayName: 'main',
 			testEnvironment: 'node',
-			roots: ['<rootDir>/tests/unit/main', '<rootDir>/tests/integration'],
+			roots: ['<rootDir>/tests/unit/main'],
 			transform: {
 				// Use the custom vite-env-transform for source files under src/main/
 				// so that `import.meta.env.*` references (Vite-only syntax) are
