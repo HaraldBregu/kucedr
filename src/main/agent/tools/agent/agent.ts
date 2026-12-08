@@ -32,8 +32,13 @@ const inputSchema = z.object({
 		.enum(CODING_THINKING_LEVELS)
 		.optional()
 		.describe("start: how long the coding agent thinks. Defaults to the agent's effort in Settings > Coding."),
-	session: z.string().optional().describe('status/send/stop: the session id.'),
-	text: z.string().trim().min(1).optional().describe('send: the next instruction for an idle session.'),
+	session: z.string().optional().describe('status/send/stop/log/delete: the session id.'),
+	text: z
+		.string()
+		.trim()
+		.min(1)
+		.optional()
+		.describe('send: a correction for a running session, or the next instruction for an idle one.'),
 	wait: z
 		.boolean()
 		.optional()
