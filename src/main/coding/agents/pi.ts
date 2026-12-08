@@ -237,6 +237,11 @@ const runPi: SdkAdapter = async (run, io) => {
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
 		await session.prompt(run.input);
+		// A correction that came as the turn ended is still in Pi's queue; it starts the next turn.
+		while (session.pendingMessageCount && !io.signal.aborted) {
+			const { steering, followUp } = session.clearQueue();
+			await session.prompt([...steering, ...followUp].join('\n\n'));
+		}
 		if (io.signal.aborted) throw new Error('Pi run cancelled.');
 		const last = session.messages.at(-1);
 		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
