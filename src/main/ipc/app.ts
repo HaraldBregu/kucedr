@@ -499,7 +499,7 @@ function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 }
 
 function validatedVideoPath(requestedPath: string): string {
-	const roots = [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'video')];
+	const roots = isUncPath(requestedPath) ? [] : [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'video')];
 	for (const root of roots) {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
