@@ -151,6 +151,8 @@ export function createTab(
 		if (/^https?:/i.test(url))
 			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
 		tab.granted = undefined;
+		tab.filled = false;
+		tab.scripted = false;
 		answerPermission(tab, 'dismiss');
 		if (user()) record(url);
 	});
