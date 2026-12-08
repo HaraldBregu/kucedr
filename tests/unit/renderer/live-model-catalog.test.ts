@@ -42,7 +42,11 @@ it('refreshes metadata for duplicate live models while preserving bundled catalo
 			storages: async () => [],
 		},
 		services: { list: async () => [] },
-		provider: { getModelProviders: async () => [provider], listModels },
+		provider: {
+			getModelProviders: async () => [provider],
+			list: async () => [{ id: 'openrouter', saved: true }],
+			listModels,
+		},
 	});
 
 	await loadModels();
