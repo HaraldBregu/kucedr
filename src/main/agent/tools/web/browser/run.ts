@@ -198,7 +198,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			const snapshot = (await tab.view.webContents.executeJavaScript(SNAPSHOT_SCRIPT, true)) as {
 				title: string;
 				text: string;
-				elements: unknown[];
+				elements: { tag: string; text?: string }[];
 				elementsTruncated?: string;
 			};
 			const maxText = params.maxChars ?? SNAPSHOT_MAX_TEXT;
