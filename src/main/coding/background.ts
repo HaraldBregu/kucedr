@@ -71,9 +71,13 @@ export interface CodingStart {
 	readonly folder: string;
 	readonly task: string;
 	readonly review?: boolean;
+	readonly model?: string;
 	readonly effort?: CodingThinkingLevel;
 	readonly workspaceId?: string;
 }
+
+const MAX_HISTORY = 60;
+const clip = (text: string, size: number): string => (text.length > size ? `…${text.slice(-size)}` : text);
 
 // Coding-agent sessions the chat agent starts and manages in the background.
 export class CodingSessions {
