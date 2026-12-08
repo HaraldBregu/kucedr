@@ -432,7 +432,7 @@ async function saveImageAs(imagePath: string, window: BrowserWindow | null): Pro
 }
 
 function validatedAgentImagePath(requestedPath: string): string {
-	const roots = [currentWorkspace().files, currentWorkspace().library];
+	const roots = isUncPath(requestedPath) ? [] : [currentWorkspace().files, currentWorkspace().library];
 	for (const root of roots) {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
