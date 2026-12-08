@@ -45,7 +45,8 @@ export class ExecSandbox {
 	private transition: Promise<void> = Promise.resolve();
 	private readonly children = new Set<ChildProcess>();
 	private readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
-	private readonly readOnlySettings = new Map<string, string>();
+	private readonly readOnlyDirectory = path.join(userDataLocation(), 'readonly');
+	private readonly readOnlyFolders = new Map<string, string>();
 
 	requiredRoots(roots: readonly string[]): string[] {
 		const resolved = roots.map(realPath);
