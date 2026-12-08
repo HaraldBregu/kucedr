@@ -6,6 +6,7 @@ import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
 import type { AgentCatalog, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
+import { killTree } from './tree';
 
 interface Listener {
 	readonly signal?: AbortSignal;
