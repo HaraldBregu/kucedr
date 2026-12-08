@@ -128,7 +128,7 @@ it('configures Supabase to restore sessions from encrypted main-process storage'
 			}),
 		})
 	);
-	expect(service.getState()).toEqual({ status: 'signedOut', persistence: 'encrypted' });
+	expect(service.getState()).toEqual({ status: 'signedOut', persistence: 'encrypted', host: 'project.supabase.co' });
 });
 
 it('restores a persisted session without exposing its tokens in public auth state', async () => {
