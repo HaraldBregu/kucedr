@@ -157,7 +157,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(connectMock).toHaveBeenCalledTimes(2);
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
 	it('closes a connection that completes after the run ends', async () => {
