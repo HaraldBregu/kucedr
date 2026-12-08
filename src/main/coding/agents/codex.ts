@@ -260,9 +260,11 @@ const runCodex: SdkAdapter = async (run, io) => {
 				output = String(value.text ?? '');
 				if (!streamed.has(id) && output) io.emit({ type: 'text-delta', delta: output });
 			} else if (value.type === 'commandExecution') {
-				if (started) io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
-				else
-					io.emit({
+				if (started) return io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
+				// Short commands report their output only when they end.
+				const aggregated = String(value.aggregatedOutput ?? '');
+				if (aggregated && !streamed.has(id)) io.emit({ type: 'command-output', commandId: id, delta: aggregated });
+				io.emit({
 						type: 'command-end',
 						commandId: id,
 						...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
