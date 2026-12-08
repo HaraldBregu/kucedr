@@ -23,9 +23,9 @@ export default defineConfig({
 			{
 				name: 'bootstrap-scripts',
 				buildStart() {
-					const scripts = ['chart', 'backup-s3', 'dither', 'draw', 'organui', 'vector-db'].map((script) =>
-						resolve(__dirname, 'resources/plugins/bootstrap/scripts', script)
-					);
+					const scripts = pkg.workspaces
+						.filter((workspace) => workspace.startsWith('resources/plugins/bootstrap/'))
+						.map((workspace) => resolve(__dirname, workspace));
 					for (const cwd of scripts) {
 						if (!existsSync(cwd)) continue;
 						execFileSync('npm', ['run', 'build'], {
