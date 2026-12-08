@@ -4,9 +4,7 @@ import os from 'node:os';
 import { buildWorkspaceContext } from '../../../../src/main/agent/system/system_build_workspace_context';
 import { workspacePath } from '../../../../src/main/agent/system/system_workspace_path';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
-import { updateSoul } from '../../../../src/main/soul';
-import { updateIdentity } from '../../../../src/main/identity';
-import { updateUser } from '../../../../src/main/user';
+import { updateProfile } from '../../../../src/main/profile';
 import { completeBootstrapTool } from '../../../../src/main/agent/tools/assistant/complete_bootstrap';
 
 it('composes agent context from runtime modules and tools without using AGENTS.md', async () => {
