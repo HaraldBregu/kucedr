@@ -51,6 +51,7 @@ interface ActiveRun {
 	controller: AbortController;
 	sessionId: string;
 	projectId: string;
+	steer?: (text: string) => void;
 }
 interface PendingInteraction {
 	runId: string;
