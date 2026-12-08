@@ -98,7 +98,7 @@ it('uses distinct icons for Library and Knowledge', () => {
 	);
 });
 
-it('places Library below Cloud and omits Workspace from the sidebar', () => {
+it('places Library above Cloud and omits Workspace from the sidebar', () => {
 	render(
 		<MemoryRouter initialEntries={['/settings/general']}>
 			<Routes>
