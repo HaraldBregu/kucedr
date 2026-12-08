@@ -129,10 +129,10 @@ export class ExecSandbox {
 
 	cleanup(commandId?: string): void {
 		if (commandId) {
-			const settings = this.readOnlySettings.get(commandId);
-			if (settings) {
-				this.readOnlySettings.delete(commandId);
-				void fs.unlink(settings).catch(() => undefined);
+			const folder = this.readOnlyFolders.get(commandId);
+			if (folder) {
+				this.readOnlyFolders.delete(commandId);
+				void fs.rm(folder, { recursive: true, force: true }).catch(() => undefined);
 				return;
 			}
 		}
