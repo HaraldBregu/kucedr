@@ -65,6 +65,9 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		{ logger, appRegistry, openVoiceConversation, openMain, openStart }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
+		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
+			event.senderFrame === event.sender.mainFrame && !appRegistry.has(event.sender);
+
 		// --- Send handlers (fire-and-forget) ---
 
 		ipcMain.on(WindowChannels.minimize, (event) => {
@@ -89,13 +92,18 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			if (win) win.close();
 		});
 
-		ipcMain.on(WindowChannels.openMain, () => openMain?.());
+		ipcMain.on(WindowChannels.openMain, (event) => {
+			if (trusted(event)) openMain?.();
+		});
 
-		ipcMain.on(WindowChannels.openStart, () => openStart?.());
+		ipcMain.on(WindowChannels.openStart, (event) => {
+			if (trusted(event)) openStart?.();
+		});
 
 		ipcMain.handle(
 			WindowChannels.openVoiceConversation,
-			wrapIpcHandler((_event, chatSessionId: string) => {
+			wrapIpcHandler((event, chatSessionId: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				if (typeof chatSessionId !== 'string' || !chatSessionId.trim()) {
 					throw new Error('Invalid Voice session id.');
 				}
