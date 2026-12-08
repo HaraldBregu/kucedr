@@ -124,8 +124,19 @@ it('sets a corrupt dedicated file aside and migrates the legacy settings into a 
 	writeFileSync(appFile, original);
 	writeFileSync(storageFile, '{broken');
 
-	expect(() => jest.isolateModules(() => require('../../../../src/main/settings_store'))).toThrow();
-	expect(readFileSync(appFile, 'utf8')).toBe(original);
-	expect(readFileSync(storageFile, 'utf8')).toBe('{broken');
-	expect(existsSync(storageFile)).toBe(true);
+	jest.isolateModules(() => {
+		const settings =
+			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
+		expect(settings.getStorageSettings()).toMatchObject({
+			paths: ['/data/old'],
+			syncCronExpression: '0 3 * * *',
+		});
+	});
+
+	const damaged = readdirSync(path.dirname(storageFile)).filter((name) =>
+		name.startsWith('settings.json.damaged-')
+	);
+	expect(damaged).toHaveLength(1);
+	expect(readFileSync(path.join(path.dirname(storageFile), damaged[0]), 'utf8')).toBe('{broken');
+	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });
