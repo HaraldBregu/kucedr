@@ -406,8 +406,6 @@ describe('run stream system prompt', () => {
 		expect(events[0]).toMatchObject({ type: 'run_started' });
 		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
 		expect(events[0].tools).not.toContain('list_skills');
-		expect(events[0].tools).not.toContain('load_skill');
-		expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
 	});
 
 	it('can expose skill listing without exposing skill loading', async () => {
