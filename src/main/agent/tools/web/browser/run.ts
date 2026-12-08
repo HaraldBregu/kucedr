@@ -101,6 +101,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		tab.passed = undefined;
 		tab.order = ++pane.order;
 		await wake(tab);
+		await dismissAutofill(tab);
 		return tab;
 	};
 	const describe = (tab: BrowserTab): string =>
