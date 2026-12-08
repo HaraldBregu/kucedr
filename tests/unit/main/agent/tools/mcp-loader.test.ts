@@ -160,7 +160,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(closeMock).not.toHaveBeenCalled();
 	});
 
-	it('closes a connection that completes after the run ends', async () => {
+	it('refuses a call whose connection completes after the run ends', async () => {
 		let resolveConnection: ((client: { id: string }) => void) | undefined;
 		connectMock.mockImplementation(
 			() => new Promise((resolve) => { resolveConnection = resolve; })
