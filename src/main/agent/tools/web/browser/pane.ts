@@ -36,6 +36,7 @@ export interface BrowserTab {
 	icon?: string;
 	pointer?: { x: number; y: number };
 	filled?: boolean;
+	scripted?: boolean;
 	host?: BrowserWindow;
 	workspace: Workspace;
 	// Encrypts what the page's private script world reports about a sign-in; known only to main
