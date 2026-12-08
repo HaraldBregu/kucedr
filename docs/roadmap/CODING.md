@@ -1,6 +1,6 @@
 # 20. Coding agents
 
-Part of the [Roadmap](README.md). Status: proposal; 20.1, 20.6, 20.7, 20.11 built and 20.5, 20.8 in part on 2026-12-04. Plan: [Coding agent tools](../CODING_TOOLS.md).
+Part of the [Roadmap](README.md). Status: proposal; 20.1, 20.6, 20.7, 20.11 built and 20.5, 20.8 in part on 2026-12-04; 20.9 built 2026-12-08. Plan: [Coding agent tools](../CODING_TOOLS.md).
 Decided 2026-12-04: no coding page. The main agent starts, checks, steers and stops coding agents
 through one tool, in the background by default; sessions are tracked on the Activity page
 ([3.36](EXPERIENCE.md)) and the user never chats with them. This replaces the
