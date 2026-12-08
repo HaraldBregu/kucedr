@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { readSealed } from '../../vault/read';
 import type { Message } from '../types';
 import { atomicWriteFile } from './session_atomic_write';
@@ -10,7 +11,8 @@ const stored = new Map<string, string>();
 export function storeTitle(root: string, sessionId: string, messages: readonly Message[]): void {
 	const filePath = infoFile(root, sessionId);
 	const autoTitle = messagesTitle(messages);
-	if (stored.get(filePath) === autoTitle) return;
+	const stamp = () => `${statSync(filePath, { throwIfNoEntry: false })?.mtimeMs}:${autoTitle}`;
+	if (stored.get(filePath) === stamp()) return;
 	let info: unknown;
 	try {
 		info = JSON.parse(readSealed(filePath));
@@ -21,5 +23,5 @@ export function storeTitle(root: string, sessionId: string, messages: readonly M
 	if ((typeof info.autoTitle === 'string' ? info.autoTitle : '') !== autoTitle) {
 		atomicWriteFile(filePath, `${JSON.stringify({ ...info, autoTitle }, null, '\t')}\n`);
 	}
-	stored.set(filePath, autoTitle);
+	stored.set(filePath, stamp());
 }
