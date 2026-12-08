@@ -55,7 +55,7 @@ const AGENTS: readonly CodingAgent[] = [
 		id: 'codex',
 		title: 'Codex',
 		description:
-			'Codex by OpenAI, run through the Codex SDK in its sandbox. Sign in with a ChatGPT account or an OpenAI API key in Settings > Coding.',
+			'Codex by OpenAI, run through its app server in its sandbox. Sign in with a ChatGPT account or an OpenAI API key in Settings > Coding.',
 		entry: 'codex',
 		authentication: 'oauth2',
 		providers: ['openai'],
