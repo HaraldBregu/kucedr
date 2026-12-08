@@ -389,6 +389,7 @@ it('shows selection actions and downloads or deletes selected files', async () =
 	await user.click(
 		within(toolbar).getByRole('button', { name: 'settings.library.deleteSelected' })
 	);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 	expect(
 		screen.queryByRole('toolbar', { name: 'settings.library.selectionActions' })
