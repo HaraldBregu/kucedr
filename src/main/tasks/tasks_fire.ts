@@ -24,6 +24,7 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
+		update(scheduleId, { lastRun: { at: new Date().toISOString() } });
 		const before = schedule.sessionIds.at(-1);
 		const settle = (error?: string): void => {
 			if (!exists(scheduleId)) return;
