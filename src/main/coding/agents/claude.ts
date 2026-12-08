@@ -66,20 +66,24 @@ const runClaude: SdkAdapter = async (run, io) => {
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
 	const inbox = [run.input];
-	let open = true;
+	let finished = false;
+	// A message sent since Claude last started working: it may have joined that work or still be on its way.
+	let late = false;
+	let grace: NodeJS.Timeout | undefined;
 	let wake: (() => void) | undefined;
-	const close = (): void => {
-		open = false;
-		wake?.();
-	};
 	io.onSteer((text) => {
+		if (finished) return false;
+		clearTimeout(grace);
 		inbox.push(text);
 		wake?.();
+		return true;
 	});
 	async function* prompt(): AsyncGenerator<SDKUserMessage> {
-		for (;;) {
-			while (inbox.length) yield user(inbox.shift()!);
-			if (!open) return;
+		while (!finished) {
+			while (inbox.length) {
+				late = true;
+				yield user(inbox.shift()!);
+			}
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
@@ -91,7 +95,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 	let spoke = false;
 	let gap = false;
 	let result: SDKResultMessage | undefined;
-	for await (const message of plain(query({
+	const conversation = query({
 		prompt: prompt(),
 		options: {
 			cwd: run.cwd,
@@ -147,14 +151,29 @@ const runClaude: SdkAdapter = async (run, io) => {
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
-	}))) {
+	});
+	// Claude has answered and nothing is waiting: closing the conversation stops the CLI, which would
+	// otherwise wait up to ten minutes for a shell it left running in the background.
+	const finish = (): void => {
+		finished = true;
+		wake?.();
+		conversation.close();
+	};
+	for await (const message of plain(conversation)) {
 		if (!saved && 'session_id' in message && message.session_id) {
 			saved = true;
 			io.saveSession(message.session_id);
 		}
 		if (message.type === 'system' && message.subtype === 'session_state_changed') {
 			states = true;
-			if (message.state === 'idle' && result) close();
+			if (message.state === 'running') {
+				late = false;
+				clearTimeout(grace);
+			} else if (message.state === 'idle' && result && !inbox.length) {
+				// A late message still on its way sets Claude running again within moments.
+				if (late) grace = setTimeout(finish, 2000);
+				else finish();
+			}
 		}
 		if ('parent_tool_use_id' in message && message.parent_tool_use_id) continue;
 		if (message.type === 'stream_event' && message.event.type === 'message_start') gap = spoke;
@@ -203,9 +222,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 		} else if (message.type === 'result') {
 			result = message;
 			// A Claude that reports no session states ends with its first result.
-			if (!states) close();
+			if (!states) finish();
 		}
 	}
+	clearTimeout(grace);
 	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
 	if (result.subtype === 'success' && !result.is_error) return result.result;
 	if (result.subtype === 'success') throw new Error(result.result);
