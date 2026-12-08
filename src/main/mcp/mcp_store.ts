@@ -12,7 +12,9 @@ import { clearMcpToolCatalog } from './mcp_catalog_clear';
 
 export function getMcpServers(): McpSettings {
 	const servers: McpSettings = {};
+	const fromDisabledPlugin = disabledPluginServer();
 	for (const record of getMcpServersState()) {
+		if (fromDisabledPlugin(record)) continue;
 		servers[record.id] = splitRecord(record).data;
 	}
 	const installed = getInstalledMcpServers();
