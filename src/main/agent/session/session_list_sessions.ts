@@ -12,12 +12,19 @@ import { messagesTitle } from './session_title';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 
 const titles = new Map<string, { at: number; title: string }>();
+const infos = new Map<string, { stamp: string; info: Record<string, unknown> }>();
 
 function sessionInfo(filePath: string): Record<string, unknown> {
 	try {
-		if (lstatSync(filePath).isSymbolicLink()) return {};
-		const info = JSON.parse(readSealed(filePath)) as unknown;
-		return isRecord(info) ? info : {};
+		const stats = lstatSync(filePath);
+		if (stats.isSymbolicLink()) return {};
+		const stamp = `${stats.mtimeMs}:${stats.size}`;
+		const cached = infos.get(filePath);
+		if (cached?.stamp === stamp) return cached.info;
+		const parsed = JSON.parse(readSealed(filePath)) as unknown;
+		const info = isRecord(parsed) ? parsed : {};
+		infos.set(filePath, { stamp, info });
+		return info;
 	} catch {
 		return {};
 	}
