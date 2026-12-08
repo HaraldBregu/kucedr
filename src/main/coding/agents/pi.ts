@@ -209,7 +209,10 @@ const runPi: SdkAdapter = async (run, io) => {
 				io.emit({ type: 'command-start', commandId: event.toolCallId, command: String(args.command ?? '') });
 			else io.emit({ type: 'tool-start', toolCallId: event.toolCallId, toolName: event.toolName });
 		} else if (event.type === 'tool_execution_end') {
-			if (event.toolName === 'bash')
+			if (event.toolName === 'bash') {
+				const content = (event.result as { content?: { type: string; text?: string }[] } | undefined)?.content ?? [];
+				const output = content.map((part) => (part.type === 'text' ? (part.text ?? '') : '')).join('');
+				if (output) io.emit({ type: 'command-output', commandId: event.toolCallId, delta: output });
 				io.emit({
 					type: 'command-end',
 					commandId: event.toolCallId,
@@ -217,7 +220,7 @@ const runPi: SdkAdapter = async (run, io) => {
 					cancelled: false,
 					truncated: false,
 				});
-			else {
+			} else {
 				const changed = (event.toolName === 'edit' || event.toolName === 'write') && !event.isError;
 				const file = paths.get(event.toolCallId);
 				io.emit({
