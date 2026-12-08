@@ -319,13 +319,12 @@ it('clears only the chosen chat after confirmation and refreshes its transcript'
 			</ChatSessionContext.Provider>
 		</MemoryRouter>
 	);
-	const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
 	const chat = await screen.findByRole('button', { name: 'Latest chat' });
 	fireEvent.contextMenu(chat);
-	await waitFor(() => expect(confirm).toHaveBeenCalled());
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 	expect(clearMessages).not.toHaveBeenCalled();
-	confirm.mockReturnValue(true);
 	fireEvent.contextMenu(chat);
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.clear' }));
 	await waitFor(() => expect(clearMessages).toHaveBeenCalledWith('session-latest'));
 	expect(refresh).toHaveBeenCalled();
 	expect(screen.getByRole('button', { name: 'Latest chat' })).toBeInTheDocument();
