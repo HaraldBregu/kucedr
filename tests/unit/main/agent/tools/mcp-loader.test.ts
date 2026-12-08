@@ -118,7 +118,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		);
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
 	it('connects once when multiple selected tools on a server execute', async () => {
