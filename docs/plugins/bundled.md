@@ -22,7 +22,7 @@ Model counts are the folders under `models/`.
 
 | Kind | Items |
 |---|---|
-| `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `tetris`, `triangle`, `taxes` |
+| `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `retro` (17 htmlgames.com retro games, embedded online), `tetris`, `triangle`, `taxes` |
 | `skills` | `docx`, `pdf`, `pptx`, `xlsx`, `media`, `data`, `skill-creator`, `plugin-creator`, `mcp-builder`, `deep-research`, `doc-coauthoring`, `code-review`, `webapp-testing`, `frontend-design`, `weekly-review`, `inbox-triage`, `calendar-planning`, `watch`, `tidy`, `meeting`, `briefing`, `redact`, `debug` |
 | `scripts` | `chart`, `maps`, `draw`, `dither`, `organui` (UI); `backup-s3` (STORAGE) |
 | `modes` | `plan`, `goal` (see [modes.md](modes.md)) |
