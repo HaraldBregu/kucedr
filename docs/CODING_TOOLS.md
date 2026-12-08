@@ -440,7 +440,9 @@ are gone.
 - **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
   Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
-  and declined. Following Anthropic's branding rules, it is described as Claude Agent, not Claude Code.
+  and declined. The run ends when Claude reports idle with nothing left to read: the conversation is
+  closed then, because its CLI would otherwise wait up to ten minutes for a background shell. Following
+  Anthropic's branding rules, it is described as Claude Agent, not Claude Code.
 - **Cline** has no `ask_question` tool: it asks in its reply, which the chat agent reads.
 - **Stop** ends the turn and every process the harness started (`harness/tree.ts`); so does the end
   of every turn.
