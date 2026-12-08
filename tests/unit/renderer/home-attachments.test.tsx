@@ -387,7 +387,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
 
-		const card = screen.getByText('diagram.png').closest('[data-slot="attachment"]');
+		const card = (await screen.findByText('diagram.png')).closest('[data-slot="attachment"]');
 		expect(card).toHaveAttribute('data-state', 'done');
 		expect(picker.parentElement).not.toContainElement(card);
 		expect(card?.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
