@@ -3,7 +3,6 @@ import Store, { type Options } from 'electron-store';
 import { aside } from '../browser/aside';
 
 /** Opens a settings store; a file that is not valid JSON is set aside so the app still starts. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function openStore<T extends Record<string, any>>(options: Options<T>): Store<T> {
 	try {
 		return new Store<T>(options);
