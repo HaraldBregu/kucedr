@@ -46,7 +46,7 @@ function trayClickHandler(): () => void {
 	return handler;
 }
 
-it('labels the main-window action as Show Chat Agent or Hide Chat Agent', () => {
+it('checks the Chat item while the main window is visible', () => {
 	let appVisible = false;
 	const tray = new Tray({
 		onToggleChat: () => {
@@ -59,17 +59,21 @@ it('labels the main-window action as Show Chat Agent or Hide Chat Agent', () => 
 		isAppVisible: () => appVisible,
 		isPersonaActive: () => false,
 		isPersonaVisible: () => false,
+		isComputerUseEnabled: () => false,
+		onComputerUseChange: jest.fn(),
+		isComputerHeld: () => false,
+		onStopComputerUse: jest.fn(),
 	});
 
 	tray.create();
 	let template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	const showChat = template.find((entry) => entry.label === 'Show Chat Agent');
-	expect(showChat).toBeDefined();
+	const showChat = template.find((entry) => entry.label === 'Chat');
+	expect(showChat).toMatchObject({ checked: false });
 	showChat?.click?.();
 
 	tray.updateContextMenu();
 	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	expect(template.find((entry) => entry.label === 'Hide Chat Agent')).toBeDefined();
+	expect(template.find((entry) => entry.label === 'Chat')).toMatchObject({ checked: true });
 });
 
 it('lists microphone inputs and checks the persisted selection', async () => {
