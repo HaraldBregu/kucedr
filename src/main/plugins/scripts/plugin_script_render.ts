@@ -12,7 +12,14 @@ export function renderPluginScript(
 ): Promise<string> {
 	const script = pluginScripts().find((candidate) => candidate.name === name);
 	if (!script) return Promise.reject(new Error(`No plugin script named "${name}".`));
-	const key = JSON.stringify([script.directory, name, input, theme]);
+	const key = JSON.stringify([
+		script.directory,
+		script.plugin.version,
+		script.metadata.version,
+		name,
+		input,
+		theme,
+	]);
 	const cached = cache.get(key);
 	if (cached) return cached;
 
