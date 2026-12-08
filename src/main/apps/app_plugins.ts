@@ -14,13 +14,14 @@ export interface PluginApp {
 
 export function pluginApps(): PluginApp[] {
 	const disabled = disabledPlugins();
-	const plugins = scanPlugins().flatMap(({ id, directory, builtIn, manifest }) =>
-		manifest && manifest.contributes.apps.length > 0
-			? [{ id, directory, builtIn, manifest, installed: builtIn ? 0 : statSync(directory).birthtimeMs }]
-			: []
-	);
+	const plugins = scanPlugins().flatMap(({ id, directory, builtIn, manifest }) => {
+		if (!manifest?.contributes.apps.length) return [];
+		const installed = builtIn ? 0 : statSync(directory).birthtimeMs;
+		return [{ id, directory, builtIn, manifest, installed }];
+	});
 	plugins.sort(
-		(left, right) => Number(right.builtIn) - Number(left.builtIn) || left.installed - right.installed
+		(left, right) =>
+			Number(right.builtIn) - Number(left.builtIn) || left.installed - right.installed
 	);
 	return plugins.flatMap(({ id, directory, manifest }) =>
 		manifest.contributes.apps.filter(isAppId).map((app) => ({
