@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Retro</title>
+		<style>
+			:root { color-scheme: dark; }
+			html, body { margin: 0; height: 100%; background: #0a0a0b; color: #fff; font: 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; }
+			body { display: flex; flex-direction: column; }
+			header { height: 40px; padding: 0 12px 0 80px; display: flex; align-items: center; gap: 8px; -webkit-app-region: drag; }
+			header strong { font-size: 15px; }
+			header button { -webkit-app-region: no-drag; }
+			[hidden] { display: none !important; }
+			#games { flex: 1; overflow: auto; padding: 8px 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; align-content: start; }
+			#games button { padding: 0; border: 1px solid #2a2a2d; border-radius: 10px; background: #161618; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-align: left; }
+			#games button:hover { border-color: #555; }
+			#games img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+			#games span { display: block; padding: 8px 10px; }
+			#player { flex: 1; display: flex; }
+			iframe { flex: 1; border: 0; background: #000; }
+			.round { width: 28px; height: 28px; padding: 0; border-radius: 999px; border: 1px solid #2a2a2d; background: #161618; color: #fff; cursor: pointer; }
+		</style>
+	</head>
+	<body>
+		<header>
+			<button id="back" class="round" hidden aria-label="Back to games">←</button>
+			<strong id="title">Retro</strong>
+		</header>
+		<main id="games"></main>
+		<section id="player" hidden>
+			<iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe>
+		</section>
+		<script src="games.js"></script>
+		<script src="retro.js"></script>
+	</body>
+</html>

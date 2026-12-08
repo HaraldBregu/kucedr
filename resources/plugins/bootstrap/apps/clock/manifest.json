@@ -1,6 +1,6 @@
 {
 	"title": "Clock",
-	"description": "A stopwatch with laps and a world clock for the time zones you care about.",
+	"description": "A stopwatch, countdown timer, pomodoro focus timer and world clock in one app.",
 	"mode": "window",
 	"metadata": {
 		"version": "1.0.0",
@@ -11,7 +11,7 @@
 	},
 	"window": {
 		"width": 340,
-		"height": 460,
+		"height": 520,
 		"resizable": false,
 		"maximizable": false,
 		"frame": true,

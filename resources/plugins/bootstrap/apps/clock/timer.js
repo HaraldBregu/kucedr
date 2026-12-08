@@ -58,6 +58,7 @@
 
 	render()
 	window.store.get('timer').then((saved) => {
-		saved?.forEach((value, index) => (fields[index].value = value))
+		saved?.forEach((value, index) => (fields[index].value = pad(value)))
 	})
+	for (const field of fields) field.addEventListener('change', () => (field.value = pad(Math.max(0, Math.floor(Number(field.value)) || 0))))
 })()
