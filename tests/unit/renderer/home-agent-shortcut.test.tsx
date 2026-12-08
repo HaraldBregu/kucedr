@@ -34,7 +34,7 @@ it('creates a new chat session on the new chat shortcut', () => {
 		</ChatSessionContext.Provider>
 	);
 
-	fireEvent.keyDown(window, { key: 'n', ...modifier });
+	fireEvent(window, new Event('kucedr:new-chat'));
 
 	expect(setSessionId).toHaveBeenCalledWith(sessionId);
 	expect(screen.getByRole('textbox', { name: 'Message your assistant' })).toHaveFocus();
