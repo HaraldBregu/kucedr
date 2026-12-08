@@ -78,7 +78,7 @@ beforeEach(() => {
 	} as never;
 });
 
-it('shows only chat and tool configuration on Chat assistant', () => {
+it('shows only chat and coding configuration on Chat assistant', () => {
 	render(
 		<SetupChatStep
 			serviceStates={SERVICE_STATES}
