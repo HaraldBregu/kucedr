@@ -242,15 +242,32 @@ const runPi: SdkAdapter = async (run, io) => {
 			}
 		}
 	});
-	io.onSteer((text) => void session.steer(text).catch(() => undefined));
+	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn.
+	let accepting = true;
+	const later: string[] = [];
+	const steers = new Set<Promise<unknown>>();
+	io.onSteer((text) => {
+		if (!accepting) return false;
+		if (session.isStreaming) {
+			const queued = session.steer(text).catch(() => later.push(text));
+			steers.add(queued);
+			void queued.finally(() => steers.delete(queued));
+		} else later.push(text);
+		return true;
+	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
 		await session.prompt(run.input);
-		// A correction that came as the turn ended is still in Pi's queue; it starts the next turn.
-		while (session.pendingMessageCount && !io.signal.aborted) {
+		// A correction that came as the turn ended is still waiting; it starts the next turn.
+		while (!io.signal.aborted) {
+			await Promise.all(steers);
+			if (steers.size) continue;
 			const { steering, followUp } = session.clearQueue();
-			await session.prompt([...steering, ...followUp].join('\n\n'));
+			const next = [...steering, ...followUp, ...later.splice(0)];
+			if (!next.length) break;
+			await session.prompt(next.join('\n\n'));
 		}
+		accepting = false;
 		if (io.signal.aborted) throw new Error('Pi run cancelled.');
 		const last = session.messages.at(-1);
 		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
