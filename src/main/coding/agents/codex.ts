@@ -265,12 +265,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 				const aggregated = String(value.aggregatedOutput ?? '');
 				if (aggregated && !streamed.has(id)) io.emit({ type: 'command-output', commandId: id, delta: aggregated });
 				io.emit({
-						type: 'command-end',
-						commandId: id,
-						...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
-						cancelled: value.status === 'declined',
-						truncated: false,
-					});
+					type: 'command-end',
+					commandId: id,
+					...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
+					cancelled: value.status === 'declined',
+					truncated: false,
+				});
 			} else if (value.type === 'fileChange') {
 				const paths = ((value.changes ?? []) as { path: string }[]).map((change) => path.resolve(run.cwd, change.path));
 				if (started) {
