@@ -62,7 +62,9 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 							held.set(id, connection);
 							void connection.client.then(() => (diagnostics.connectedServers += 1), () => undefined);
 						}
-						return connection.client;
+						const client = await connection.client;
+						if (closed) throw new Error('MCP run has ended.');
+						return client;
 					},
 					listedTool.name,
 					listedTool.description ?? '',
