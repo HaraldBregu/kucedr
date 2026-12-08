@@ -37,13 +37,11 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 			'`complete_bootstrap` - finish setup after all three profiles have content.'
 		);
 		expect(bootstrap).not.toContain('SOUL.md');
-		await updateIdentity({ name: 'Kucedr', role: 'Assistant', vibe: 'Calm' });
-		await updateUser({
-			name: 'Alice',
-			preferredName: 'Al',
-			timezone: 'Europe/Rome',
-			projects: 'A personal history book Alice chose to share.',
-		});
+		await updateProfile('IDENTITY.md', '- **Name:** Kucedr\n- **Role:** Assistant\n- **Vibe:** Calm');
+		await updateProfile(
+			'USER.md',
+			'- **Name:** Alice\n- **What to call them:** Al\n- **Timezone:** Europe/Rome\n- **Projects:** A personal history book Alice chose to share.'
+		);
 		const complete = await buildWorkspaceContext(config, 'full');
 		expect(complete).not.toContain('## Tools available in this runtime');
 		expect(complete).toContain('### BOOTSTRAP.md');
