@@ -109,7 +109,7 @@ it('keeps an existing dedicated store authoritative during migration', () => {
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });
 
-it('leaves legacy settings untouched when the dedicated file is corrupt', () => {
+it('sets a corrupt dedicated file aside and migrates the legacy settings into a new one', () => {
 	const appFile = path.join(root, 'settings', 'app.json');
 	const storageFile = path.join(root, 'storage', 'settings.json');
 	mkdirSync(path.dirname(appFile), { recursive: true });
