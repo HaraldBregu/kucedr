@@ -8,6 +8,7 @@ import { act, type BrowserAct } from './act';
 import { closeTab } from './close';
 import { createTab } from './create';
 import { cursor } from './cursor';
+import { dismissAutofill } from './dismiss';
 import { locate } from './locate';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
