@@ -76,7 +76,6 @@ beforeEach(() => {
 		value: { getPathForFile: (file: File) => `/tmp/${file.name}` },
 	});
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
-	window.confirm = jest.fn(() => true);
 });
 
 it('shows the view controls and file actions in the header with list selected by default', async () => {
