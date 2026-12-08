@@ -1,7 +1,7 @@
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { withinWorkspace } from './workspaces/within';
 import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from './shared/open_store';
 import type {
 	ResolvedProvider,
 	StoredProvider,
@@ -102,7 +102,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
 
-const store = new Store<AppSettingsState>({
+const store = openStore<AppSettingsState>({
 	name: APP_SETTINGS_STORE_NAME,
 	cwd: settingsDirectory,
 	accessPropertiesByDotNotation: false,

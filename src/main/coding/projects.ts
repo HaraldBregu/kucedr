@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isCodingProjectCreate, type CodingProject, type CodingProjectCreate, type CodingSettings } from '../../shared/coding_types';
 import { agentLocation } from '../shared/agent_location';
@@ -19,7 +20,7 @@ export class CodingProjectStore {
 		initialDirectories: readonly string[] = [],
 		directory = path.join(userDataLocation(), 'coder')
 	) {
-		this.store = new Store<{ projects: StoredCodingProject[] }>({
+		this.store = openStore<{ projects: StoredCodingProject[] }>({
 			name: 'projects',
 			cwd: directory,
 			accessPropertiesByDotNotation: false,

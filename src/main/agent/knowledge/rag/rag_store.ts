@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../../../shared/open_store';
 import cron from 'node-cron';
 import { sanitizeRagConsent } from './sanitize';
 import { supportsVectorDatabase } from '../../../database/vector_adapters';
@@ -43,7 +44,7 @@ function ragStore(): Store<RagConfiguration> {
 	const workspace = currentWorkspace();
 	let store = stores.get(workspace.rag);
 	if (!store) {
-		store = new Store<RagConfiguration>({
+		store = openStore<RagConfiguration>({
 			name: 'settings',
 			cwd: path.resolve(workspace.rag),
 			accessPropertiesByDotNotation: false,

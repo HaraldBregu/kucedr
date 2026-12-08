@@ -1,10 +1,10 @@
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 
-const store = new Store<{ keys: Record<string, string> }>({
+const store = openStore<{ keys: Record<string, string> }>({
 	name: 'vector',
 	cwd: path.resolve(userDataLocation(), 'providers'),
 	accessPropertiesByDotNotation: false,

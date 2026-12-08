@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { storageLocation } from '../storage/local/paths';
@@ -14,7 +14,7 @@ const defaults: StorageSyncSettings = {
 	syncCronExpression: DEFAULT_SYNC_CRON_EXPRESSION,
 };
 
-const store = new Store<StorageSyncSettings>({
+const store = openStore<StorageSyncSettings>({
 	name: 'settings',
 	cwd: storageLocation(),
 	accessPropertiesByDotNotation: false,

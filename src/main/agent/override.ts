@@ -1,4 +1,5 @@
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { AgentMediaModelSettings } from '../../shared/agent_types';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { workspaceScope } from '../workspaces/scope';
@@ -10,7 +11,7 @@ export function chatOverride(): Store<{ llm?: AgentMediaModelSettings }> | undef
 	if (!workspace || workspace.id === DEFAULT_WORKSPACE) return undefined;
 	let store = stores.get(workspace.id);
 	if (!store) {
-		store = new Store<{ llm?: AgentMediaModelSettings }>({
+		store = openStore<{ llm?: AgentMediaModelSettings }>({
 			name: `chat-${workspace.id}`,
 			cwd: workspace.settings,
 			accessPropertiesByDotNotation: false,

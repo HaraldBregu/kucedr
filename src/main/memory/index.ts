@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import type { MemoryService } from '../../shared/memory_types';
 import type { Workspace } from '../workspaces/types';
 import { LlmModel } from '../models/adapters/llm';
@@ -22,7 +22,7 @@ export { memoryPath } from './path';
 
 export function createMemory(workspace: Workspace): MemoryService {
 	const file = memoryPath(workspace);
-	const store = new Store<MemoryState>({
+	const store = openStore<MemoryState>({
 		name: 'settings',
 		cwd: prepareMemorySettings(workspace),
 		accessPropertiesByDotNotation: false,

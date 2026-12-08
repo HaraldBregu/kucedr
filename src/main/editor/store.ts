@@ -1,5 +1,5 @@
 import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { getModelId, getProviderId } from '../agent/agent_store';
 
@@ -7,7 +7,7 @@ type WorkspaceModel = { providerId: string; modelId: string };
 
 type WorkspaceModelOptions = Record<string, Record<string, string>>;
 
-const store = new Store<{ model?: WorkspaceModel; imageModel?: WorkspaceModel; voiceModel?: WorkspaceModel; modelOptions?: WorkspaceModelOptions }>({
+const store = openStore<{ model?: WorkspaceModel; imageModel?: WorkspaceModel; voiceModel?: WorkspaceModel; modelOptions?: WorkspaceModelOptions }>({
 	name: 'editor',
 	cwd: path.resolve(userDataLocation(), 'settings'),
 });

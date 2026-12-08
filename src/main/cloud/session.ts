@@ -1,7 +1,8 @@
 import { chmodSync } from 'node:fs';
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 
@@ -21,7 +22,7 @@ export class AuthSessionStorage implements AuthStorage {
 	private memoryOnly = false;
 
 	constructor(
-		private readonly store: Store<AuthSessionState> = new Store<AuthSessionState>({
+		private readonly store: Store<AuthSessionState> = openStore<AuthSessionState>({
 			name: 'account',
 			cwd: path.resolve(userDataLocation(), 'settings'),
 			accessPropertiesByDotNotation: false,

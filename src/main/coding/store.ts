@@ -1,5 +1,6 @@
 import path from 'node:path';
-import Store from 'electron-store';
+import type Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import {
 	isCodingSettings,
 	type CodingSettings,
@@ -20,7 +21,7 @@ export class CodingStore {
 		directory = path.join(userDataLocation(), 'coder'),
 		private readonly defaults: (runtime?: CoderHarness) => CodingSettings = codingDefaults
 	) {
-		this.store = new Store<StoredSettings>({
+		this.store = openStore<StoredSettings>({
 			name: 'settings',
 			cwd: directory,
 			accessPropertiesByDotNotation: false,

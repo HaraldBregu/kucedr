@@ -1,5 +1,5 @@
 import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 
 interface AccountBindingStore {
@@ -7,7 +7,7 @@ interface AccountBindingStore {
 }
 
 export class DeviceAccountBinding {
-	private readonly store = new Store<AccountBindingStore>({
+	private readonly store = openStore<AccountBindingStore>({
 		name: 'account',
 		cwd: path.resolve(userDataLocation(), 'settings'),
 		accessPropertiesByDotNotation: false,

@@ -1,5 +1,5 @@
 import path from 'node:path';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { openMcpRecord } from './mcp_record_open';
 import { sealMcpRecord } from './mcp_record_seal';
@@ -16,13 +16,13 @@ type LegacyProvidersState = {
 const legacySettingsDirectory = path.resolve(userDataLocation(), 'settings');
 const mcpDirectory = path.resolve(userDataLocation(), 'mcp');
 
-const legacyStore = new Store<LegacyProvidersState>({
+const legacyStore = openStore<LegacyProvidersState>({
 	name: 'providers',
 	cwd: legacySettingsDirectory,
 	accessPropertiesByDotNotation: false,
 });
 
-const store = new Store<McpStoreSchema>({
+const store = openStore<McpStoreSchema>({
 	name: 'settings',
 	cwd: mcpDirectory,
 	accessPropertiesByDotNotation: false,

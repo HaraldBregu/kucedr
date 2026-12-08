@@ -1,7 +1,7 @@
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { pluginsRoot } from './plugins_root';
 
-export const pluginsStore = new Store<{
+export const pluginsStore = openStore<{
 	disabled: string[];
 	enabled: string[];
 	settings: Record<string, Record<string, string>>;

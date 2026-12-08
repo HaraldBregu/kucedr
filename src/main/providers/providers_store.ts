@@ -2,7 +2,7 @@ import { createDecipheriv } from 'node:crypto';
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import Store from 'electron-store';
+import { openStore } from '../shared/open_store';
 import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import type {
@@ -26,7 +26,7 @@ const defaults: ProvidersStoreState = {
 	enabledPlugins: { database: [], storage: [] },
 };
 
-export const providersStore = new Store<ProvidersStoreState>({
+export const providersStore = openStore<ProvidersStoreState>({
 	name: 'settings',
 	cwd: path.resolve(userDataLocation(), 'providers'),
 	accessPropertiesByDotNotation: false,
