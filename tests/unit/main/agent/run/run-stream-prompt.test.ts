@@ -226,7 +226,7 @@ describe('run stream system prompt', () => {
 		);
 		expect(loadSkillDescription).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Available skill routing metadata');
-		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Draft polished documents');
+		expect(runModelTurnMock.mock.calls[0][3]).toContain('Draft polished documents');
 		expect(requiredContext(runModelTurnMock.mock.calls[0])).not.toContain(
 			'EXACT WRITER INSTRUCTIONS'
 		);
