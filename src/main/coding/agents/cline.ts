@@ -116,6 +116,8 @@ const runCline: SdkAdapter = async (run, io) => {
 		enableApplyPatch: !run.readOnly,
 		enableWebFetch: false,
 		enableSkills: false,
+		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
+		enableAskQuestion: false,
 	});
 	const headers = Llms.resolveProviderRequestHeaders({
 		providerId,
