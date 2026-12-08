@@ -2575,7 +2575,7 @@
 			"memory": "Memoria persistente",
 			"memoryDescription": "Fatti e riepiloghi salvati.",
 			"sessions": "Sessioni dell'assistente",
-			"sessionsDescription": "{{count}} sessioni attualmente elencate.",
+			"sessionsDescription": "{{count}} sessioni: chat, conversazioni vocali, esecuzioni delle attività e sottoagenti.",
 			"ragIndex": "Indice locale completo della conoscenza",
 			"ragIndexDescription": "Tutti i namespace, le parti e i vettori locali. I dati remoti sono esclusi.",
 			"ragNamespace": "Namespace locale attivo",

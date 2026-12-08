@@ -2575,7 +2575,7 @@
 			"memory": "Persistent memory",
 			"memoryDescription": "Saved facts and summaries.",
 			"sessions": "Assistant sessions",
-			"sessionsDescription": "{{count}} currently listed session(s).",
+			"sessionsDescription": "{{count}} session(s): chats, voice conversations, task runs and subagents.",
 			"ragIndex": "Full local knowledge index",
 			"ragIndexDescription": "All local namespaces, chunks, and vectors. Remote data is excluded.",
 			"ragNamespace": "Active local namespace",

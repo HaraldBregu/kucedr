@@ -27,7 +27,7 @@ import { readStorageUsage } from './storage_usage';
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
 	config: Config;
-	listSessions(): AgentSessionSummary[];
+	listSessions(category: 'all'): AgentSessionSummary[];
 	deleteSession(sessionId: string): Promise<void>;
 }
 
@@ -47,7 +47,7 @@ export class DataController {
 
 	listScopes(): DataScope[] {
 		const scopes: DataScope[] = [{ kind: 'memory' }];
-		const sessionIds = this.agent.listSessions().map((session) => session.id);
+		const sessionIds = this.agent.listSessions('all').map((session) => session.id);
 		if (sessionIds.length > 0) scopes.push({ kind: 'sessions', sessionIds });
 		const rag = getRagConfiguration();
 		const store = ragVectorStore();
@@ -109,7 +109,7 @@ export class DataController {
 	async exportAll(filePath: string): Promise<DataExportResult> {
 		const archive = new DataArchive();
 		await archive.addFile(memoryPath(this.agent.config.workspace), path.join('memory', MEMORY_FILE));
-		for (const session of this.agent.listSessions()) {
+		for (const session of this.agent.listSessions('all')) {
 			await archive.addTree(
 				sessionPath(this.agent.config.workspace.sessions, session.id),
 				path.join('sessions', session.id)
@@ -248,7 +248,7 @@ export class DataController {
 				path.join('memory', MEMORY_FILE)
 			);
 		} else {
-			const available = new Set(this.agent.listSessions().map((session) => session.id));
+			const available = new Set(this.agent.listSessions('all').map((session) => session.id));
 			for (const sessionId of scope.sessionIds) {
 				if (!available.has(sessionId)) throw new Error(`Assistant session not found: ${sessionId}`);
 				await archive.addTree(
