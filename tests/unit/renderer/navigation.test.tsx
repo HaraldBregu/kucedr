@@ -113,7 +113,7 @@ it('places Library above Cloud and omits Workspace from the sidebar', () => {
 	const links = within(navigation).getAllByRole('link');
 	const paths = links.map((link) => link.getAttribute('href'));
 
-	expect(paths.indexOf('/settings/library')).toBe(paths.indexOf('/settings/cloud') + 1);
+	expect(paths.indexOf('/settings/library')).toBe(paths.indexOf('/settings/cloud') - 1);
 	expect(paths).not.toContain('/workspace');
 	expect(within(navigation).queryByText('settings.overview.groups.data')).not.toBeInTheDocument();
 
