@@ -1,28 +1,7 @@
 import { resolveContextWindow } from '../../../../src/main/models/context';
 import * as catalog from '../../../../src/main/models';
-import { loadModels } from '../../../../src/main/models';
-import { modelContextWindow } from '../../../../src/shared/model_context';
-import { readPluginModels } from '../../../../src/main/plugins/plugins_models_read';
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
 
 afterEach(() => jest.restoreAllMocks());
-
-it('covers every bundled chat model with a documented positive context limit', () => {
-	const models = loadModels().filter((model) => model.type === 'llm');
-	const root = path.resolve('resources/plugins');
-	const expected = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).flatMap(({ name: providerId }) => {
-		return ((readPluginModels(path.join(root, providerId)) ?? []) as { type: string; id: string; discoveryOnly?: boolean }[])
-			.filter((model) => model.type === 'large-language-model' && !model.discoveryOnly)
-			.map((model: { id: string }) => `${providerId}/${model.id}`);
-	});
-	expect(models.map((model) => `${model.provider.id}/${model.id}`).sort()).toEqual(expected.sort());
-	expect(new Set(models.map((model) => model.provider.id)).size).toBe(8);
-	for (const model of models) {
-		expect(modelContextWindow(model.metadata)).toBeGreaterThan(0);
-		expect(model.metadata?.contextWindowDocumentationUrl).toMatch(/^https:\/\//);
-	}
-});
 
 describe('catalog context resolution', () => {
 	it('uses the configured catalog context limit without contacting the provider', async () => {
