@@ -38,7 +38,7 @@ export async function installPlugin(
 		const destination = path.join(root, manifest.id);
 		signal?.throwIfAborted();
 		if (existsSync(destination)) {
-			backup = path.join(root, `.backup-${randomUUID()}`);
+			backup = path.join(root, `.backup-${manifest.id}.${randomUUID()}`);
 			await rename(destination, backup);
 		} else {
 			pluginsStore.set(

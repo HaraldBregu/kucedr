@@ -1,12 +1,13 @@
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { BrowserWindow, dialog, type MessageBoxOptions } from 'electron';
 import { userDataLocation } from '../shared/user_data_location';
+import { restoreHold } from './restore_hold';
 import { same } from './same';
 
 // Folders whose files can run on this computer: plugin code and scripts, connector (MCP) servers
 // and their commands, and skills.
-const CODE: Record<string, string> = { plugins: 'plugins', mcp: 'connector servers', skills: 'skills' };
+export const CODE: Record<string, string> = { plugins: 'plugins', mcp: 'connector servers', skills: 'skills' };
 
 // Restore must not bring code that runs before the user agrees. The code folders are copied aside
 // first; any the restore changed are swapped back at once, and the restored copy is used only if
@@ -14,14 +15,15 @@ const CODE: Record<string, string> = { plugins: 'plugins', mcp: 'connector serve
 // ponytail: copies the code folders on every restore; fine at their usual size.
 export async function holdRestoredCode<T>(restore: () => Promise<T>): Promise<T> {
 	const data = userDataLocation();
-	const hold = path.join(data, 'storage', 'restore-hold');
+	const hold = restoreHold();
 	const before = (name: string): string => path.join(hold, 'before', name);
 	const restored = (name: string): string => path.join(hold, 'restored', name);
 	rmSync(hold, { recursive: true, force: true });
 	mkdirSync(path.join(hold, 'restored'), { recursive: true });
-	for (const name of Object.keys(CODE))
-		if (existsSync(path.join(data, name)))
-			cpSync(path.join(data, name), before(name), { recursive: true, verbatimSymlinks: true });
+	const existing = Object.keys(CODE).filter((name) => existsSync(path.join(data, name)));
+	for (const name of existing)
+		cpSync(path.join(data, name), before(name), { recursive: true, verbatimSymlinks: true });
+	writeFileSync(path.join(hold, 'ready'), JSON.stringify(existing));
 	try {
 		return await restore();
 	} finally {
@@ -31,6 +33,7 @@ export async function holdRestoredCode<T>(restore: () => Promise<T>): Promise<T>
 			if (existsSync(live)) renameSync(live, restored(name));
 			if (existsSync(before(name))) renameSync(before(name), live);
 		}
+		rmSync(path.join(hold, 'ready'), { force: true });
 		if (changed.length) {
 			const options: MessageBoxOptions = {
 				type: 'warning',

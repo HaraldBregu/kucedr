@@ -19,7 +19,9 @@ Folder backup to S3-compatible storage. A backup **service** is a plugin script 
 | `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. |
 | `run.ts` | One scheduled backup and its logging. A schedule runs only with a script, a provider, folders, and `syncEnabled`. |
 | `operations.ts` | `StorageOperations`: one running operation, status revisions, wait/settle (quit waits for a running restore, not a backup). |
-| `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, and protected root (the script's `inputSchema`). |
+| `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, and protected root (the script's `inputSchema`), with the command environment. |
+| `hold.ts` | Holds the restored plugins, connector servers and skills aside until the user chooses them; a `ready` marker lists the folders that existed. |
+| `recover.ts` | At startup, before plugins load, puts back the code folders of a restore that stopped while `ready` was still there. |
 
 Version-history sync (`storage/cloud/*`) uses the same `providerId`.
 

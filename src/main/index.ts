@@ -2,6 +2,8 @@ import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
 import { authLinks } from './cloud/links';
 import { pluginLinks } from './plugins/plugins_link';
+import { recoverRestoredCode } from './backup/recover';
+import { recoverPluginInstalls } from './plugins/plugins_recover';
 import { setStartupProxy } from './privacy/launch';
 import { getPrivacyRoute, isPrivacyEnabled } from './privacy/state';
 import { restrictUserData } from './shared/restrict_user_data';
@@ -52,6 +54,8 @@ if (!app.requestSingleInstanceLock()) {
 			const { installPrivacyTransport } = await import('./privacy/transport');
 			installPrivacyTransport(getPrivacyRoute());
 		}
+		recoverRestoredCode();
+		recoverPluginInstalls();
 		await import('./runtime');
 	})().catch((error: unknown) => {
 		dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
