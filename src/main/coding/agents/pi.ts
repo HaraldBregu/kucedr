@@ -252,4 +252,11 @@ const runPi: SdkAdapter = async (run, io) => {
 	}
 };
 
-export default { run: runPi, login, logout, catalog } satisfies AgentModule;
+// Pi names each session file after its start time and id.
+const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
+	const folder = path.join(home, 'sessions');
+	for (const file of await readdir(folder).catch(() => []))
+		if (file.endsWith(`_${id}.jsonl`)) await rm(path.join(folder, file), { force: true });
+};
+
+export default { run: runPi, login, logout, catalog, deleteSession } satisfies AgentModule;
