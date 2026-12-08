@@ -14,9 +14,9 @@ export function metadata(html: string, pageUrl: URL): UrlMetadata {
 		metaContent(html, 'description');
 	const imageValue = metaContent(html, 'og:image') || metaContent(html, 'twitter:image');
 	const faviconValue =
-		html.match(/<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]+href=["']([^"']+)["']/i)?.[1] ||
-		html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["'][^"']*icon[^"']*["']/i)?.[1] ||
-		'/favicon.ico';
+		tags(html, 'link')
+			.find((tag) => tag.get('rel')?.toLowerCase().includes('icon') && tag.get('href'))
+			?.get('href') || '/favicon.ico';
 	return {
 		title,
 		description,
