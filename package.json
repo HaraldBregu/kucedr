@@ -173,7 +173,6 @@
 		"react-router-dom": "^7.18.1",
 		"remark-breaks": "^4.0.0",
 		"remark-gfm": "^4.0.1",
-		"shell-env": "^4.0.3",
 		"shiki": "^4.6.0",
 		"socks-proxy-agent": "^8.0.5",
 		"tailwind-merge": "^3.4.0",
