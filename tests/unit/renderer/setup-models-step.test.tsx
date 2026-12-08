@@ -87,15 +87,13 @@ it('shows only chat and coding configuration on Chat assistant', () => {
 			onServiceChange={jest.fn()}
 		/>
 	);
-	expect(screen.getByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
+	expect(screen.getByRole('heading', { name: 'start.steps.chat.title' })).toBeInTheDocument();
 	const chat = screen.getByRole('region', { name: 'Chat Assistant' });
 	expect(within(chat).getByTestId('setup-assistant')).toHaveTextContent('Chat model');
 	expect(within(chat).queryByTestId('setup-compaction')).not.toBeInTheDocument();
-	const tools = screen.getByRole('region', { name: 'Media tools' });
-	for (const id of ['image', 'video', 'audio']) {
-		expect(within(tools).getByTestId(`setup-${id}-select`)).toBeInTheDocument();
-	}
-	expect(within(tools).queryByRole('combobox', { name: 'Search Engine' })).not.toBeInTheDocument();
+	const coding = screen.getByRole('region', { name: 'Coding' });
+	expect(within(coding).getByRole('combobox', { name: 'Coding harness' })).toBeInTheDocument();
+	expect(within(coding).queryByRole('combobox', { name: 'Search Engine' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('region', { name: 'Search providers' })).not.toBeInTheDocument();
 	for (const id of ['voice', 'transcription', 'realtime', 'tasks']) {
 		expect(screen.queryByTestId(`setup-${id}`)).not.toBeInTheDocument();
