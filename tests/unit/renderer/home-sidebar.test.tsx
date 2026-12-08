@@ -159,7 +159,7 @@ it('loads chat history, marks the latest default session, and switches sessions'
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]') as HTMLElement;
 	expect(footer).toHaveClass('px-2', 'pt-1', 'pb-3');
 	expect(accountMenu).toHaveClass('h-10', 'p-2');
-	expect(within(accountMenu).getByText('settings.title')).toBeInTheDocument();
+	expect(within(accountMenu).getByText('settings.tabs.account')).toBeInTheDocument();
 });
 
 it.each<[AuthState, string]>([
