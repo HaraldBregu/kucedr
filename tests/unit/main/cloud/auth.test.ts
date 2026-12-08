@@ -228,6 +228,7 @@ it('exchanges a Google callback code for a token-free signed-in state', async ()
 	).resolves.toEqual({
 		status: 'signedIn',
 		persistence: 'encrypted',
+		host: 'project.supabase.co',
 		user: { id: 'google-user-id', email: 'user@gmail.com' },
 	});
 	expect(exchangeCodeForSession).toHaveBeenCalledWith('google-authorization-code');
