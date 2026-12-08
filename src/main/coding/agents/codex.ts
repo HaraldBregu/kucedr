@@ -298,8 +298,10 @@ const runCodex: SdkAdapter = async (run, io) => {
 				io.emit({ type: 'text-delta', delta: String(params.delta ?? '') });
 			} else if (method === 'item/reasoning/summaryTextDelta')
 				io.emit({ type: 'thinking-delta', delta: String(params.delta ?? '') });
-			else if (method === 'item/commandExecution/outputDelta')
+			else if (method === 'item/commandExecution/outputDelta') {
+				streamed.add(String(params.itemId));
 				io.emit({ type: 'command-output', commandId: String(params.itemId), delta: String(params.delta ?? '') });
+			}
 			else if (method === 'item/started' || method === 'item/completed') item(method === 'item/started', params.item as Params);
 			else if (method === 'turn/completed') {
 				const turn = params.turn as { status: string; error?: { message?: string } | null };
