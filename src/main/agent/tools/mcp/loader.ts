@@ -1,15 +1,9 @@
-import {
-	close,
-	connect,
-	getMcpServers,
-	getMcpToolCatalog,
-	startMcpCatalogBackfill,
-	type McpClient,
-} from '../../../mcp';
+import { getMcpServers, getMcpToolCatalog, startMcpCatalogBackfill } from '../../../mcp';
 import type { JSONSchema, McpDiscoveryDiagnostics, Tool } from '../../types';
 import type { DiscoveredMcpTool } from '../../runner/run_discovery';
 import { MCP_MAX_TOOLS } from './limits';
 import { mcpToolName } from './name';
+import { mcpPool, type PooledMcpClient } from './pool';
 import { mcpTool } from './tool';
 
 export async function loadMcpTools(signal?: AbortSignal): Promise<{
@@ -24,7 +18,7 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 	const tools: Tool[] = [];
 	const entries: DiscoveredMcpTool[] = [];
 	const uncataloged: Array<{ serverId: string; serverName: string }> = [];
-	const connections = new Map<string, Promise<McpClient>>();
+	const held = new Map<string, PooledMcpClient>();
 	const servers = Object.entries(getMcpServers()).sort(([left], [right]) =>
 		left.localeCompare(right)
 	);
@@ -61,24 +55,14 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 				const configured = mcpTool(
 					async () => {
 						if (closed) throw new Error('MCP run has ended.');
-						let connection = connections.get(id);
-						if (!connection) {
-							connection = connect(id, data, 30_000, signal)
-								.then(async (client) => {
-									if (closed) {
-										await close(client).catch(() => undefined);
-										throw new Error('MCP run has ended.');
-									}
-									diagnostics.connectedServers += 1;
-									return client;
-								})
-								.catch((error) => {
-									connections.delete(id);
-									throw error;
-								});
-							connections.set(id, connection);
+						let connection = held.get(id);
+						if (!connection || connection.dropped) {
+							if (connection) mcpPool.release(connection);
+							connection = mcpPool.acquire(id, data);
+							held.set(id, connection);
+							void connection.client.then(() => (diagnostics.connectedServers += 1), () => undefined);
 						}
-						return connection;
+						return connection.client;
 					},
 					listedTool.name,
 					listedTool.description ?? '',
@@ -88,9 +72,8 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 					runtimeName,
 					listedTool.annotations?.readOnlyHint === true,
 					async () => {
-						const connection = connections.get(id);
-						connections.delete(id);
-						if (connection) await connection.then(close).catch(() => undefined);
+						const connection = held.get(id);
+						if (connection) mcpPool.drop(connection);
 					}
 				);
 				tools.push(configured);
@@ -112,13 +95,8 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 		close: async () => {
 			if (closed) return;
 			closed = true;
-			const clients = await Promise.allSettled(connections.values());
-			connections.clear();
-			await Promise.allSettled(
-				clients
-					.filter((result): result is PromiseFulfilledResult<McpClient> => result.status === 'fulfilled')
-					.map((result) => close(result.value))
-			);
+			for (const connection of held.values()) mcpPool.release(connection);
+			held.clear();
 		},
 	};
 }

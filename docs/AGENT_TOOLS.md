@@ -8,7 +8,7 @@ One run = one `stream()` call (`runner/run_stream.ts`). Tools are rebuilt on eve
 
 1. **Candidates** (`:217-233`): `builtinTools()` (`run_builtin_tools.ts:46`, about 45 tools). Some are conditional: `search_web`, `query_knowledge`, plugin scripts, and `mdl__*` from model manifests. `undo`/`redo` are bound to this session's file history. Bootstrap runs get 4 setup tools instead. Subagents pass `options.tools`.
 2. **Skills** (`:259-263`): `list_skills`/`load_skill` are added only when a regex finds "skill" in the chat.
-3. **MCP** (`:277`): `loadMcpTools()` reads the persisted catalog. Connections are lazy and closed at the end of the run (`:794`). At most 64 tools.
+3. **MCP** (`:277`): `loadMcpTools()` reads the persisted catalog. Connections are lazy and shared across runs (`tools/mcp/pool.ts`): a run holds each connection it uses until it ends, and a connection closes five idle minutes after the last run lets go, at once when its settings change or it fails, and when the privacy route changes or the app quits. At most 64 tools.
 4. **Subagents** (`:290-310`): `subagent` and `subagents` are built here, around a snapshot of the parent's tools.
 5. **Filter**: `filterEligibleTools` applies allow/deny, mode, settings and profile. It runs 6× per run over the full list (`:244,290,322,354,355`; `run_discovery.ts:37-38`).
 6. **Discovery** (`run_discovery.ts`):

@@ -1,4 +1,5 @@
 import { memories } from './memory/all';
+import { mcpPool } from './agent/tools/mcp/pool';
 import { memoryFor } from './memory/for';
 import { AppState } from './app_state';
 import { EventBus } from './event_bus';
@@ -156,6 +157,7 @@ export async function cleanup(services: MainServices): Promise<void> {
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
 	agentService.destroy();
+	mcpPool.closeAll();
 	codingService.destroy();
 	await realtimeVoiceManager.stopAll();
 	await windowContextManager.destroyAll();
