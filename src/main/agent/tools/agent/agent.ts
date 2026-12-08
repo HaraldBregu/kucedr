@@ -107,6 +107,7 @@ export function agentTool(sessions: CodingSessions): Tool {
 							folder: folderOf(input.folder),
 							task: input.task,
 							review: input.review,
+							model: input.model,
 							effort: input.effort,
 							workspaceId,
 						})
