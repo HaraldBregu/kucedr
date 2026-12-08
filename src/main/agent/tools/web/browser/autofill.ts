@@ -88,7 +88,8 @@ const SCRIPT = `((payloadJson) => {
 		af.fieldName = (el) => {
 			if (!(el instanceof HTMLInputElement) || !['text', 'email', 'tel', 'search', 'url', ''].includes(el.type)) return '';
 			const ac = (el.getAttribute('autocomplete') || '').toLowerCase();
-			if (ac === 'off' || /cc-|one-time-code|password/.test(ac) || af.isLogin(el)) return '';
+			const formOff = (el.form?.getAttribute('autocomplete') || '').toLowerCase() === 'off';
+			if (ac === 'off' || (!ac && formOff) || /cc-|one-time-code|password/.test(ac) || af.isLogin(el)) return '';
 			return (el.name || el.id || '').slice(0, 100);
 		};
 		// Below the field, or above it when there is no room; kept inside the window.
@@ -372,19 +373,26 @@ async function probe(tab: BrowserTab, frame: FrameWorld | undefined, push: strin
 	return JSON.parse(json) as State;
 }
 
+const polling = new WeakSet<BrowserTab>();
+
 export async function pollAutofill(tab: BrowserTab): Promise<void> {
-	if (tab.view.webContents.isDestroyed()) return;
-	const top = await pollWorld(tab, undefined);
-	if (top) tab.scroll = { url: tab.view.webContents.getURL(), y: top.y };
-	// Every secure frame gets its world as soon as it loads, so it sees the user's first focus;
-	// the frames are only asked for that focus while it is inside one of them.
-	const frames = await frameWorlds(tab).catch(() => []);
-	const installed = of(lastSeq, tab);
-	for (const frame of frames) {
-		if (top?.framed) await pollWorld(tab, frame);
-		else if (!installed.has(frame.key)) installed.set(frame.key, (await install(tab, frame))?.seq ?? 0);
+	if (tab.view.webContents.isDestroyed() || polling.has(tab)) return;
+	polling.add(tab);
+	try {
+		const top = await pollWorld(tab, undefined);
+		if (top) tab.scroll = { url: tab.view.webContents.getURL(), y: top.y };
+		// Every secure frame gets its world as soon as it loads, so it sees the user's first focus;
+		// the frames are only asked for that focus while it is inside one of them.
+		const frames = await frameWorlds(tab).catch(() => []);
+		const installed = of(lastSeq, tab);
+		for (const frame of frames) {
+			if (top?.framed) await pollWorld(tab, frame);
+			else if (!installed.has(frame.key)) installed.set(frame.key, (await install(tab, frame))?.seq ?? 0);
+		}
+		for (const key of installed.keys()) if (key !== 'top' && !frames.some((frame) => frame.key === key)) installed.delete(key);
+	} finally {
+		polling.delete(tab);
 	}
-	for (const key of installed.keys()) if (key !== 'top' && !frames.some((frame) => frame.key === key)) installed.delete(key);
 }
 
 // Sets up the world and hands it the capture key, so a sign-in sent right away is still caught.

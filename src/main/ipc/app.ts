@@ -19,6 +19,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { copyFile, cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
+import { memoryFor } from '../memory/for';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import { isUuid } from '../agent/session/session_is_uuid';
 import { setAnonymous } from '../agent/session/session_set_anonymous';
@@ -784,9 +785,10 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.setAnonymousMode,
-			wrapTrustedHandler((sessionId: string, enabled: boolean) => {
+			wrapTrustedHandler(async (sessionId: string, enabled: boolean) => {
 				if (!isUuid(sessionId) || typeof enabled !== 'boolean') throw new Error('Invalid anonymous mode setting.');
 				setAnonymous(sessionId, currentWorkspace().sessions, enabled);
+				if (enabled) await memoryFor(currentWorkspace()).remove(sessionId);
 			}, AppChannels.setAnonymousMode)
 		);
 

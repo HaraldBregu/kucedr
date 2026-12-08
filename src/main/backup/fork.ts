@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { utilityProcess } from 'electron';
 import type { StorageOperation } from '../../shared/storage_types';
-import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
+import { commandEnvironment } from '../agent/execution/environment';
 import { pluginScripts } from '../plugins';
 import { rewriteTaskPrompts } from '../tasks/tasks_rewrite';
 import { userDataLocation } from '../shared/user_data_location';
@@ -43,7 +43,7 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 		{
 			cwd: script.directory,
 			serviceName: `${script.title} (${script.plugin.name})`,
-			env: { ...process.env, ...TELEMETRY_OPT_OUTS },
+			env: commandEnvironment(),
 		}
 	);
 	const reply = await new Promise<{ result?: T; error?: string }>((resolve, reject) => {

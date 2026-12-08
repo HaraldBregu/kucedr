@@ -28,7 +28,14 @@ export function session(settings: MaskSettings = getMask()): {
 			if (added)
 				longest = [...placeholders]
 					.flatMap(([value, placeholder]) =>
-						[...new Set([value, encodeURIComponent(value), encodeURIComponent(value).replaceAll('%20', '+')])].map(
+						[
+							...new Set([
+								value,
+								JSON.stringify(value).slice(1, -1),
+								encodeURIComponent(value),
+								encodeURIComponent(value).replaceAll('%20', '+'),
+							]),
+						].map(
 							(form): [string, string] => [form, placeholder]
 						)
 					)

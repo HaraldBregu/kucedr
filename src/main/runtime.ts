@@ -285,7 +285,7 @@ app.whenReady().then(async () => {
 	} catch (error) {
 		logger.error('Vault', 'Encryption could not be turned on', error);
 	}
-	deleteAnonymousSessions(resolveWorkspace(DEFAULT_WORKSPACE).sessions);
+	deleteAnonymousSessions(resolveWorkspace(DEFAULT_WORKSPACE));
 	// Caches whether Windows Hello is configured so the lock screens can offer it.
 	if (process.platform === 'win32')
 		void checkHelloAvailability().then(() => lockChanged.emit('change', getLock()));

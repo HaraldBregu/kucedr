@@ -83,12 +83,22 @@ export function find(text: string, { personal, terms }: MaskSettings): Array<[ki
 	}
 	for (const match of text.matchAll(TOKENS)) values.push(['SECRET', match[0]]);
 	if (terms.length) {
-		const words = [...terms]
+		const escaped = new Set(
+			terms.map((term) => JSON.stringify(term).slice(1, -1)).filter((form, index) => form !== terms[index]).map((form) => form.toLowerCase())
+		);
+		const unescape = (form: string): string => {
+			try {
+				return JSON.parse(`"${form}"`) as string;
+			} catch {
+				return form;
+			}
+		};
+		const words = [...new Set([...terms, ...escaped])]
 			.sort((a, b) => b.length - a.length)
 			.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 			.join('|');
 		for (const match of text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, 'giu')))
-			values.push(['TERM', match[0]]);
+			values.push(['TERM', escaped.has(match[0].toLowerCase()) ? unescape(match[0]) : match[0]]);
 	}
 	if (personal)
 		for (const [kind, pattern, valid] of PERSONAL)

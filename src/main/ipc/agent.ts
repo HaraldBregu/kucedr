@@ -15,6 +15,7 @@ import { saveAttachment } from '../attachments/save';
 import { staged } from '../attachments/staged';
 import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
+import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import { wrapIpcHandler } from './core/error_handler';
@@ -390,7 +391,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			enabled: getNotificationsEnabled,
 			title: (signal) =>
 				withinWorkspace(signal.workspaceId, () => {
-					if (isLocked()) return app.name;
+					const scoped = currentWorkspace();
+					if (isLocked() || scoped.case || isAnonymous(scoped.sessions, signal.sessionId)) return app.name;
 					const title =
 						signal.category === 'task'
 							? listSchedules().find((schedule) =>

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { find } from '../mask/find';
 import { currentWorkspace } from '../workspaces/current';
 import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
@@ -34,7 +35,11 @@ export function formValues(origin: string, field: string): string[] {
 	return load().forms[origin]?.[field] ?? [];
 }
 
-export function rememberForm(origin: string, entries: readonly (readonly [string, string])[]): void {
+export function rememberForm(origin: string, captured: readonly (readonly [string, string])[]): void {
+	const entries = captured.filter(
+		([, value]) =>
+			!find(value, { personal: true, terms: [] }).some(([kind]) => kind !== 'EMAIL' && kind !== 'PHONE')
+	);
 	if (!entries.length) return;
 	const { file, forms } = load();
 	const site = (forms[origin] ??= {});
