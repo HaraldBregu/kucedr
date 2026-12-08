@@ -9,9 +9,9 @@ import { randomBytes } from 'node:crypto';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { CAPTURE_PREFIX } from './capture';
 import { evaluate, frameWorlds } from './frames';
-import type { BrowserTab, FrameWorld } from './pane';
+import { acting, type BrowserTab, type FrameWorld } from './pane';
 
-const WORLD = 4118;
+export const WORLD = 4118;
 
 function hostOf(url: string): string {
 	try {
