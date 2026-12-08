@@ -10,7 +10,13 @@ export function contextTokens(
 	let estimated = true;
 	let measured = false;
 	let contextWindow: number | undefined;
-	for (const message of messages) {
+	const start = messages.findLastIndex(
+		(message) =>
+			message.role === 'agent' &&
+			message.contextUsage?.providerId === providerId &&
+			message.contextUsage.modelId === modelId
+	);
+	for (const message of messages.slice(Math.max(0, start))) {
 		if (message.id === 'agent-welcome') continue;
 		const context = message.role === 'agent' ? message.contextUsage : undefined;
 		if (
