@@ -12,6 +12,7 @@ export function contextTokens(
 	let contextWindow: number | undefined;
 	const start = messages.findLastIndex(
 		(message) =>
+			message.id !== 'agent-welcome' &&
 			message.role === 'agent' &&
 			message.contextUsage?.providerId === providerId &&
 			message.contextUsage.modelId === modelId
