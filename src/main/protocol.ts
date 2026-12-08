@@ -126,6 +126,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const lexicalRelative = path.relative(root, target);
 			if (
 				!pathname ||
+				lexicalRelative === '..' ||
 				lexicalRelative.startsWith(`..${path.sep}`) ||
 				path.isAbsolute(lexicalRelative)
 			) {
