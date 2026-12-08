@@ -48,11 +48,15 @@ beforeEach(() => {
 				colors: { background: '#ffffff', foreground: '#111111', 'chart-1': '#19635f' },
 			}),
 			onThemeModeChanged: jest.fn(() => () => undefined),
+			hidden: jest.fn().mockResolvedValue([]),
 		},
 	});
 	Object.defineProperty(window, 'scripts', {
 		configurable: true,
-		value: { render: jest.fn().mockResolvedValue('<html><head></head><body>Chart</body></html>') },
+		value: {
+			render: jest.fn().mockResolvedValue('<html><head></head><body>Chart</body></html>'),
+			frame: jest.fn().mockResolvedValue('kucedr-script://frame/chart'),
+		},
 	});
 });
 
