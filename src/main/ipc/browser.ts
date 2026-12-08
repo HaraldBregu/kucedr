@@ -270,13 +270,11 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			}
 		});
 		trusted.command(BrowserChannels.passwordsLock, () => lockPasswords());
-		trusted.command(BrowserChannels.passwordsPrimarySet, (current, next, touch) =>
-			setPrimary(
-				z.string().max(1024).parse(current),
-				z.string().max(1024).nullable().parse(next),
-				z.boolean().parse(touch)
-			)
-		);
+		trusted.command(BrowserChannels.passwordsPrimarySet, async (current, next, touch) => {
+			const typed = z.string().max(1024).parse(current);
+			if (!primaryState().set && userCheck() !== 'none') await verifyUser(typed);
+			setPrimary(typed, z.string().max(1024).nullable().parse(next), z.boolean().parse(touch));
+		});
 		trusted.commandWithEvent(BrowserChannels.passwordsImport, async ({ sender }) => {
 			const window = BrowserWindow.fromWebContents(sender);
 			const options = {
