@@ -123,17 +123,10 @@ export class CodingSessions {
 			(entry) => this.active(entry) && entry.folder === folder
 		);
 		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
-		const signedIn = this.coder.signedInHarnesses();
-		const agent = request.name
-			? signedIn.find((harness) => harness.id === request.name && (!request.type || harness.type === request.type))
-			: (signedIn.find((harness) => harness.id === this.coder.getSettings().runtime) ?? signedIn[0]);
-		if (!agent)
-			throw new Error(
-				request.name
-					? `No signed-in agent named ${request.name}${request.type ? ` of type ${request.type}` : ''}. List them with action agents.`
-					: 'No agent is signed in. Sign in to one in Settings > Coding.'
-			);
+		const agent = this.agent(request.name, request.type);
 		const settings = this.coder.getSettings(agent.id);
+		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
+			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
@@ -144,11 +137,25 @@ export class CodingSessions {
 					workingDirectory: folder,
 					settings: {
 						...settings,
+						modelId: request.model ?? settings.modelId,
 						toolMode: request.review ? 'read-only' : settings.toolMode === 'auto' ? 'auto' : 'coding',
 						thinkingLevel: request.effort ?? settings.thinkingLevel,
 					},
 				},
 			})
+		);
+	}
+
+	private agent(name?: string, type?: string) {
+		const signedIn = this.coder.signedInHarnesses();
+		const agent = name
+			? signedIn.find((harness) => harness.id === name && (!type || harness.type === type))
+			: (signedIn.find((harness) => harness.id === this.coder.getSettings().runtime) ?? signedIn[0]);
+		if (agent) return agent;
+		throw new Error(
+			name
+				? `No signed-in agent named ${name}${type ? ` of type ${type}` : ''}. List them with action agents.`
+				: 'No agent is signed in. Sign in to one in Settings > Coding.'
 		);
 	}
 
