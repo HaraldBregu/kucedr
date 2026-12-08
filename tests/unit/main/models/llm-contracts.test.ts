@@ -5,6 +5,58 @@ import {
 } from '../../../../src/main/models/adapters/llm/llm_shared';
 import type { LlmEvent } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/anthropic',
+			plugin: { id: 'anthropic', name: 'Anthropic' },
+			manifest: {
+				providerId: 'anthropic',
+				providerName: 'Anthropic',
+				models: [
+					{
+						id: 'claude-opus-5-5',
+						name: 'Claude Opus 5.5',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.anthropic.com',
+						location: 'remote',
+						metadata: { protocol: 'messages', promptAttachments: [] },
+					},
+				],
+			},
+		},
+		{
+			directory: '/plugins/openrouter',
+			plugin: { id: 'openrouter', name: 'OpenRouter' },
+			manifest: {
+				providerId: 'openrouter',
+				providerName: 'OpenRouter',
+				models: [
+					{
+						id: 'remote',
+						name: 'Remote',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://openrouter.ai/api/v1',
+						location: 'remote',
+						discoveryOnly: true,
+						metadata: {
+							protocol: 'chat-completions',
+							effort: {
+								path: 'reasoning.effort',
+								unset: ['reasoning.max_tokens', 'reasoning.enabled', 'reasoning_effort'],
+								setWhenPresent: { provider: { require_parameters: true } },
+							},
+							promptAttachments: [],
+						},
+					},
+				],
+			},
+		},
+	],
+}));
+
 it('preserves signed Anthropic thinking when returning tool results', async () => {
 	const thinking = { type: 'thinking', thinking: '', signature: 'signed' };
 	const create = jest.fn().mockReturnValue({
