@@ -185,9 +185,17 @@ const runCline: SdkAdapter = async (run, io) => {
 		} else if (event.type === 'tool-finished') {
 			const { toolCallId, toolName, input } = event.toolCall;
 			const failed = JSON.stringify(event.message.content).includes('"isError":true');
-			if (toolName === 'run_commands')
+			if (toolName === 'run_commands') {
+				const result = event.message.content.find((part) => part.type === 'tool-result');
+				const output = result?.type === 'tool-result' ? result.output : undefined;
+				if (output !== undefined && output !== '')
+					io.emit({
+						type: 'command-output',
+						commandId: toolCallId,
+						delta: typeof output === 'string' ? output : JSON.stringify(output, null, 2),
+					});
 				io.emit({ type: 'command-end', commandId: toolCallId, exitCode: failed ? 1 : 0, cancelled: false, truncated: false });
-			else
+			} else
 				io.emit({
 					type: 'tool-end',
 					toolCallId,
