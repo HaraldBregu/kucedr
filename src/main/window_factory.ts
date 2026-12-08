@@ -81,21 +81,26 @@ export class WindowFactory {
 			return { action: 'deny' };
 		});
 		webContents.on('will-navigate', (event, url) => {
-			const target = new URL(url);
-			if (appId && target.protocol === `${APP_RESOURCE_SCHEME}:` && target.host === appId) {
-				return;
-			}
-			if (target.protocol === 'file:') {
-				if (!fileRoot) {
-					event.preventDefault();
+			try {
+				const target = new URL(url);
+				if (appId && target.protocol === `${APP_RESOURCE_SCHEME}:` && target.host === appId) {
 					return;
 				}
-				const relative = path.relative(fileRoot, fileURLToPath(target));
-				if (relative.startsWith('..') || path.isAbsolute(relative)) event.preventDefault();
+				if (target.protocol === 'file:') {
+					if (!fileRoot) {
+						event.preventDefault();
+						return;
+					}
+					const relative = path.relative(fileRoot, fileURLToPath(target));
+					if (relative.startsWith('..') || path.isAbsolute(relative)) event.preventDefault();
+					return;
+				}
+				const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
+				if (is.dev && rendererUrl && target.origin === new URL(rendererUrl).origin) return;
+			} catch {
+				event.preventDefault();
 				return;
 			}
-			const rendererUrl = process.env['ELECTRON_RENDERER_URL'];
-			if (is.dev && rendererUrl && target.origin === new URL(rendererUrl).origin) return;
 			event.preventDefault();
 			const externalTarget = fileRoot || appId ? externalUrl(url) : null;
 			if (externalTarget) {
