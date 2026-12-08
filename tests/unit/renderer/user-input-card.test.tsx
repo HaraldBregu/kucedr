@@ -62,10 +62,9 @@ it('recovers when the scoped request is stale', async () => {
 	respondUserInput.mockResolvedValue(false);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Small/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue' }));
+	await user.click(screen.getByRole('button', { name: /Small/i }));
 	await waitFor(() => expect(screen.getByText(/no longer active/i)).toBeInTheDocument());
-	expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+	expect(screen.getByRole('button', { name: /Small/i })).toBeEnabled();
 });
 
 it('steps through several questions and submits every answer', async () => {
