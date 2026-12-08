@@ -12,15 +12,18 @@ jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: 
 jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
-let messages: { id: string; role: string; tools?: [] }[] = [
-	{ id: 'agent-welcome', role: 'agent', tools: [] },
+let messages: { id: string; role: string; content: string; tools?: [] }[] = [
+	{ id: 'agent-welcome', role: 'agent', content: '', tools: [] },
 ];
 
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
 	}),
+	initReactI18next: { type: '3rdParty', init: () => undefined },
 }));
+
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
 jest.mock('../../../src/renderer/src/pages/home/hooks', () => ({
 	useHomeAgent: () => ({
