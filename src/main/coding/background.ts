@@ -24,6 +24,8 @@ export interface CodingSessionSummary {
 	readonly session: string;
 	readonly status: CodingActivityStatus;
 	readonly harness: string;
+	readonly model?: string;
+	readonly effort?: CodingThinkingLevel;
 	readonly folder: string;
 	readonly task: string;
 	readonly text: string;
