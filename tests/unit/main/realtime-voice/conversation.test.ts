@@ -28,7 +28,7 @@ it('captures finalized realtime voice turns in their persisted order', () => {
 				role: 'assistant',
 				content: [expect.objectContaining({ text: 'Spoken answer.' })],
 			}),
-		]);
+		], undefined);
 		conversation.dispose?.();
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
