@@ -126,27 +126,29 @@ describe('storage operations', () => {
 	});
 
 	it('settles only after in-flight storage work finishes', async () => {
-		let finishBackup: ((value: { uploaded: string[]; failed: [] }) => void) | undefined;
+		let finishRestore:
+			| ((value: { downloaded: string[]; skipped: []; failed: [] }) => void)
+			| undefined;
 		const dependencies: StorageOperationDependencies = {
-			backup: jest.fn(
+			backup: jest.fn(),
+			restore: jest.fn(
 				() =>
-					new Promise<{ uploaded: string[]; failed: [] }>((resolve) => {
-						finishBackup = resolve;
+					new Promise<{ downloaded: string[]; skipped: []; failed: [] }>((resolve) => {
+						finishRestore = resolve;
 					})
 			),
-			restore: jest.fn(),
 			lock: (operation) => operation(),
 			preventSuspension: () => jest.fn(),
 		};
 		const Operations = await loadOperations();
 		const operations = new Operations(jest.fn(), dependencies);
-		operations.backup('manual');
+		operations.restore();
 		const settled = jest.fn();
 		const settling = operations.settle().then(settled);
 
 		await Promise.resolve();
 		expect(settled).not.toHaveBeenCalled();
-		finishBackup?.({ uploaded: ['one'], failed: [] });
+		finishRestore?.({ downloaded: ['one'], skipped: [], failed: [] });
 		await settling;
 
 		expect(settled).toHaveBeenCalledTimes(1);
