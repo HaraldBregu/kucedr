@@ -212,7 +212,9 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				title: snapshot.title,
 				text: snapshot.text.slice(0, maxText),
 				textTruncated: snapshot.text.length > maxText,
-				elements: snapshot.elements,
+				elements: tab.filled
+					? snapshot.elements.map((element) => (element.tag === 'input' ? { ...element, text: undefined } : element))
+					: snapshot.elements,
 				elementsTruncated: snapshot.elementsTruncated,
 			});
 		}
