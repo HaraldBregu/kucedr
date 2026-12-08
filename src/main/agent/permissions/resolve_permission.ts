@@ -74,7 +74,8 @@ export function resolvePermission({
 	const hosts = [...new Set(access.hosts ?? [])].filter((host) => !hostAllowed(host));
 	const credentials = (access.read ?? []).filter(isCredentialTarget).map(realPath);
 	const config =
-		!access.managed && entries.some(({ kind, target }) => kind === 'write' && isConfigTarget(target));
+		!access.managed &&
+		entries.some(({ kind, target }) => kind === 'write' && isConfigTarget(target));
 	const sensitive =
 		setting === 'ask' || approval || config || access.host === true || credentials.length > 0;
 	if (!sensitive && grants.length === 0 && hosts.length === 0)
