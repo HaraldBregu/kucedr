@@ -55,7 +55,7 @@ beforeEach(() => {
 it('passes every SDK theme token into the bundled chart document', async () => {
 	render(<PluginScriptFrame script={script} input={input} />);
 	const frame = await screen.findByTitle('Chart');
-	const html = frame.getAttribute('srcdoc') ?? '';
+	const html = frame.getAttribute('src') ?? '';
 	const document = new DOMParser().parseFromString(html, 'text/html');
 	const styles = Array.from(document.querySelectorAll('style'))
 		.map((style) => style.textContent)
@@ -72,7 +72,7 @@ it('passes every SDK theme token into the bundled chart document', async () => {
 it('keeps script execution isolated from host APIs and network access', async () => {
 	render(<PluginScriptFrame script={script} input={input} />);
 	const frame = await screen.findByTitle('Chart');
-	const html = frame.getAttribute('srcdoc') ?? '';
+	const html = frame.getAttribute('src') ?? '';
 	const document = new DOMParser().parseFromString(html, 'text/html');
 	const policy = document
 		.querySelector('meta[http-equiv="Content-Security-Policy"]')
@@ -92,9 +92,9 @@ it('updates SDK colors when the palette changes without changing mode', async ()
 	act(() => themeChanged({ ...theme, colors: { ...theme.colors, 'chart-1': '#ff0088' } }));
 
 	await waitFor(() =>
-		expect(screen.getByTitle('Chart').getAttribute('srcdoc')).toContain('#ff0088')
+		expect(screen.getByTitle('Chart').getAttribute('src')).toContain('#ff0088')
 	);
-	expect(screen.getByTitle('Chart').getAttribute('srcdoc')).not.toContain('#19635f');
+	expect(screen.getByTitle('Chart').getAttribute('src')).not.toContain('#19635f');
 });
 
 it('uses SDK dark mode and unsubscribes when the chart leaves chat', async () => {
@@ -113,7 +113,7 @@ it('uses SDK dark mode and unsubscribes when the chart leaves chat', async () =>
 		expect(window.scripts.render).toHaveBeenLastCalledWith('chart', input, 'dark')
 	);
 	await waitFor(() =>
-		expect(screen.getByTitle('Chart').getAttribute('srcdoc')).toContain('#eeeeee')
+		expect(screen.getByTitle('Chart').getAttribute('src')).toContain('#eeeeee')
 	);
 	unmount();
 	expect(unsubscribe).toHaveBeenCalledTimes(1);
