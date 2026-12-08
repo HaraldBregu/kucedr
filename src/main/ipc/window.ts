@@ -181,6 +181,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.setSize,
 			wrapIpcHandler((event, size: WindowSize) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				if (!Object.hasOwn(WINDOW_SIZES, size)) throw new Error('Invalid window size.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) throw new Error('Window unavailable.');
@@ -194,6 +195,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.showContextMenu,
 			wrapIpcHandler((event, items: ContextMenuDescriptor[]) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) return null;
 				const count = (list: ContextMenuDescriptor[]): number =>
