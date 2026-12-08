@@ -91,7 +91,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 	let spoke = false;
 	let gap = false;
 	let result: SDKResultMessage | undefined;
-	for await (const message of query({
+	for await (const message of plain(query({
 		prompt: prompt(),
 		options: {
 			cwd: run.cwd,
