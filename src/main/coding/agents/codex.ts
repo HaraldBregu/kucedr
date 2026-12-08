@@ -3,12 +3,21 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import { Codex, type ThreadItem } from '@openai/codex-sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
+import { rpc, type Params, type Rpc } from './rpc';
 
 const CHATGPT = 'ChatGPT account';
 const API_KEY = 'OpenAI API key';
+// Codex's reasoning levels from least to most; Kucedr's effort maps onto the nearest one a model has.
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+type Model = {
+	readonly model: string;
+	readonly displayName: string;
+	readonly hidden: boolean;
+	readonly supportedReasoningEfforts: readonly { readonly reasoningEffort: string }[];
+};
 
 // The bundled codex program, outside the asar archive once packaged, with its sign-in under Kucedr's
 // data and the helpers it expects on PATH.
