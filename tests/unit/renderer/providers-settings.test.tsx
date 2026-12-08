@@ -44,6 +44,12 @@ jest.mock('../../../src/renderer/src/pages/start/setupConstants', () => ({
 		error instanceof Error ? error.message : fallback,
 }));
 
+jest.mock('../../../src/renderer/src/lib/providers', () => ({
+	mcps: () => [],
+	modelsFor: () => ['openai', 'qwen', 'anthropic', 'deepseek'].map((id) => ({ provider: { id } })),
+	providers: () => [],
+}));
+
 const qwenBaseUrl = {
 	title: 'Workspace URL',
 	pattern: '^https://[^/]+\\.(ap-southeast-1|cn-beijing|cn-hongkong)\\.maas\\.aliyuncs\\.com/',
