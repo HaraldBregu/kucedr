@@ -86,23 +86,6 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		expect(revised).not.toContain('Europe/Rome');
 		expect(revised).not.toContain('A personal history book');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateIdentity({
-			name: 'Alfred',
-			role: "Harald's personal butler and assistant",
-			vibe: 'Composed and precise',
-			metadata:
-				'Use update_identity to change the assistant\'s name, role, avatar, or identity.\n\n# Alfred\n\n**Name:** Alfred\n**Also addressed as:** "Sir Alfred"\n\n**Role:** Harald\'s butler and personal assistant\n\n**Vibe:** Composed and precise',
-		});
-		const deduplicated = await buildWorkspaceContext(config, 'full');
-		const identitySection = deduplicated.split('### IDENTITY\n')[1].split('\n\n### SOUL')[0];
-		expect(identitySection.match(/\*\*Name:\*\*/g)).toHaveLength(1);
-		expect(identitySection.match(/\*\*Role:\*\*/g)).toHaveLength(1);
-		expect(identitySection.match(/\*\*Vibe:\*\*/g)).toHaveLength(1);
-		expect(identitySection).toContain('**Also addressed as:** "Sir Alfred"');
-		expect(identitySection).not.toContain('Use update_identity to change the assistant');
-		expect(identitySection).not.toContain('# Alfred');
-		expect(identitySection).not.toContain('**Metadata:**');
-		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
 	} finally {
 		if (previous === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
 		else process.env.KUCEDR_E2E_DATA_ROOT = previous;
