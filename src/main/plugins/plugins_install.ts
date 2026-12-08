@@ -39,7 +39,8 @@ export async function installPlugin(
 		validatePluginContents(staging, manifest);
 		const apps = pluginApps();
 		for (const id of manifest.contributes.apps) {
-			if (!isAppId(id)) throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
+			if (!isAppId(id))
+				throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
 			const other = apps.find((app) => app.id === id && app.plugin.id !== manifest.id);
 			if (other) throw new Error(`apps/${id} is already provided by ${other.plugin.name}.`);
 		}
