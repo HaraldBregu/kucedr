@@ -248,6 +248,13 @@ describe('Home prompt attachments', () => {
 				]),
 			},
 		});
+		Object.defineProperty(window, 'coder', {
+			configurable: true,
+			value: {
+				activity: jest.fn(async () => ({ sessions: [], approvals: [] })),
+				onActivityChanged: jest.fn(() => () => undefined),
+			},
+		});
 		Object.defineProperty(window, 'library', {
 			configurable: true,
 			value: {
