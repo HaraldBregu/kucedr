@@ -16,7 +16,6 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'agent', { configurable: true, value: agentApi });
-	jest.spyOn(window, 'confirm').mockReturnValue(true);
 	agentApi.listSessions.mockResolvedValue([
 		{ id: 'session-1', title: 'First chat', createdAtMs: 1 },
 		{ id: 'session-2', title: 'Second chat', createdAtMs: 2 },
