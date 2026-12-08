@@ -6,7 +6,7 @@ const NONE = new RegExp(
 	String.raw`(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|opacity\s*:\s*(?:0*\.)?0+%?${END}|font-size\s*:\s*(?:0*\.)?0+[a-z%]*${END}|(?:left|top|right|text-indent|margin-left|margin-top)\s*:\s*-(?:\d{4,}|\d{3,}(?:\.\d+)?(?:r?em|v[wh]|%)))`,
 	'i'
 );
-const ZERO = new RegExp(String.raw`(?:^|;)\s*(?:max-)?(?:width|height)\s*:\s*0*\.?0+[a-z%]*${END}`, 'i');
+const ZERO = new RegExp(String.raw`(?:^|;)\s*(?:max-)?(?:width|height)\s*:\s*(?:0*\.)?0+[a-z%]*${END}`, 'i');
 const CLIP = /(?:^|;)\s*overflow(?:-[xy])?\s*:\s*(?:hidden|clip)/i;
 
 export function stripHidden(html: string): string {
