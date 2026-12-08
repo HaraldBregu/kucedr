@@ -290,7 +290,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		};
 		connection.onNotification = (method, params) => {
 			if (params.threadId !== threadId) return;
-			if (method === 'turn/started') turnId = String((params.turn as Params).id);
+			if (method === 'turn/started') begin(String((params.turn as Params).id));
 			else if (method === 'item/agentMessage/delta') {
 				streamed.add(String(params.itemId));
 				io.emit({ type: 'text-delta', delta: String(params.delta ?? '') });
