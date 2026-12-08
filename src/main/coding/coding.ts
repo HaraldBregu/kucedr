@@ -415,6 +415,19 @@ export class Coder {
 		run.controller.abort();
 		return true;
 	}
+	// Hands a correction to a running turn; the session log keeps it as the user's next message.
+	steer(runId: string, text: string, ownerId: number): boolean {
+		const run = this.runs.get(runId);
+		if (!run || run.ownerId !== ownerId || !run.steer || run.controller.signal.aborted) return false;
+		this.sessions.append(run.sessionId, {
+			type: 'prompt',
+			runId: `${runId}:${randomUUID()}`,
+			input: text,
+			mode: 'agent',
+		});
+		run.steer(text);
+		return true;
+	}
 	cancelWindow(ownerId: number): void {
 		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);
 		this.cancelLogin(ownerId);
