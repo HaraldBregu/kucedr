@@ -11,9 +11,11 @@ jest.mock('electron-store', () => {
 
 		constructor(options: { cwd: string; name: string; defaults: Record<string, unknown> }) {
 			this.path = paths.join(options.cwd, `${options.name}.json`);
-			this.value = fs.existsSync(this.path)
-				? JSON.parse(fs.readFileSync(this.path, 'utf8'))
-				: { ...options.defaults };
+			if (!fs.existsSync(this.path)) {
+				fs.mkdirSync(paths.dirname(this.path), { recursive: true });
+				fs.writeFileSync(this.path, JSON.stringify({ ...options.defaults }));
+			}
+			this.value = JSON.parse(fs.readFileSync(this.path, 'utf8'));
 		}
 
 		get store(): Record<string, unknown> {
