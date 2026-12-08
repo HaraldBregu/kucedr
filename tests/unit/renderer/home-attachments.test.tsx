@@ -281,11 +281,11 @@ describe('Home prompt attachments', () => {
 		useSuggestion.mockClear();
 		replyTo = null;
 		input = '';
-		messages = [{ id: 'agent-welcome', role: 'agent', tools: [] }];
+		messages = [{ id: 'agent-welcome', role: 'agent', content: '', tools: [] }];
 	});
 
 	it('shows the discovery rows only for an empty chat', () => {
-		messages = [{ id: 'user-message', role: 'user' }];
+		messages = [{ id: 'user-message', role: 'user', content: '' }];
 		renderPage();
 		expect(screen.queryByRole('heading', { name: 'Recent chats' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
