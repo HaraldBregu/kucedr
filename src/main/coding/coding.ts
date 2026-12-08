@@ -52,6 +52,7 @@ interface ActiveRun {
 	sessionId: string;
 	projectId: string;
 	steer?: (text: string) => void;
+	queued?: string[];
 }
 interface PendingInteraction {
 	runId: string;
