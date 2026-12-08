@@ -485,7 +485,7 @@ describe('Home prompt attachments', () => {
 		expect(screen.getByRole('group', { name: 'Replying to Kucedr' })).toHaveTextContent(
 			'The answer being discussed.'
 		);
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }));
 		expect(clearReply).toHaveBeenCalledTimes(1);
 		expect(screen.getByText('diagram.png')).toBeInTheDocument();
