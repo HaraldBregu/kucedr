@@ -3,6 +3,9 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { mediaDirectory } from './media_directory';
 
+const EXTENSION =
+	/^(png|jpe?g|gif|webp|bmp|avif|svg|mp3|wav|ogg|opus|aac|flac|pcm|mp4|webm|pdf|mhtml|txt)$/i;
+
 export async function saveMedia(
 	prefix: string,
 	extension: string,
