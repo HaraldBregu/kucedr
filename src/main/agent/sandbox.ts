@@ -307,10 +307,14 @@ export class ExecSandbox {
 		const permissions = getPermissions();
 		const deniedReads = [...permissions.exec.deny, ...permissions.read.deny];
 		await fs.mkdir(this.temporaryDirectory, { recursive: true });
-		const settingsPath = path.join(this.temporaryDirectory, `${commandId}.json`);
+		const folder = await fs.mkdtemp(`${this.readOnlyDirectory}${path.sep}`);
+		const home = path.join(folder, 'home');
+		await fs.mkdir(home);
+		const settingsPath = path.join(folder, 'settings.json');
 		const readPaths = [
 			currentWorkspace().files,
 			this.temporaryDirectory,
+			home,
 			...sandboxSystemReads(),
 			...(process.platform === 'linux' ? [this.vendoredSeccompPath()] : []),
 		].filter((value) => !deniedReads.some((rule) => ruleMatches(rule, value)));
