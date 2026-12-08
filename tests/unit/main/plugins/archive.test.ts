@@ -35,7 +35,7 @@ jest.mock('../../../../src/main/plugins/plugins_bundled_root', () => ({
 	bundledPluginsRoot: () => path.join(root, 'bundled'),
 }));
 jest.mock('../../../../src/main/plugins/plugins_store', () => ({
-	pluginsStore: { get: () => [] },
+	pluginsStore: { get: () => [], set: () => undefined },
 }));
 
 beforeEach(async () => {
