@@ -568,16 +568,20 @@ describe('run stream system prompt', () => {
 			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
 			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
 
 	it('includes the user profile in a minimal main-agent turn', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-profile-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			const session = createSessionState();
 			session.messages = [{ role: 'user', content: 'Hello' }];
 
