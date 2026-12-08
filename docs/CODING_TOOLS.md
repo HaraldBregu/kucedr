@@ -429,8 +429,9 @@ are gone.
 - **Actions:** `agents`, `models`, `start` (with `model` and `effort`), `status`, `send`, `stop`,
   `sessions`, `log` and `delete`. A `model` is checked against the agent's `models` before start.
 - **Steer:** `send` on a running session hands the text to the turn: Codex `turn/steer`, Claude
-  streaming input, Pi `steer`, Cline's pending user message. A correction that arrives as the turn
-  ends runs as a follow-up turn. The session log shows it as a user message.
+  streaming input, Pi `steer`, Cline's pending user message. The worker reports whether the agent
+  took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
+  runs the text as the next turn. The session log shows a taken correction as a user message.
 - **Codex** runs over its bundled `codex app-server`. Ask: `workspace-write` sandbox with
   `on-request` approvals, which come to Activity (commands, file changes, more permissions); the
   model decides when it needs one. Read only: `read-only` sandbox, never asks. Full access:
