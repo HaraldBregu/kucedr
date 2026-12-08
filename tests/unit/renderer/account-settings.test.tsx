@@ -145,5 +145,5 @@ it('shows account session data and switches to local use after sign-out', async 
 	expect(screen.getByText('settings.activity.title')).toBeInTheDocument();
 	expect(window.localStorage.getItem('kucedr-auth-local-only')).toBe('true');
 	await user.click(screen.getByRole('button', { name: 'Login' }));
-	expect(window.localStorage.getItem('kucedr-auth-local-only')).toBeNull();
+	expect(await screen.findByRole('heading', { name: 'Sign in to Kucedr' })).toBeInTheDocument();
 });
