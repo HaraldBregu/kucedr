@@ -136,8 +136,9 @@ it('deletes a session from its history item', async () => {
 	);
 
 	await user.click(await screen.findByRole('button', { name: 'Delete session history' }));
+	expect(await screen.findByText('Delete this session history?')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'common.delete' }));
 
 	await waitFor(() => expect(deleteSession).toHaveBeenCalledWith('session-1'));
-	expect(window.confirm).toHaveBeenCalledWith('Delete this session history?');
 	expect(await screen.findByText('No history yet')).toBeInTheDocument();
 });
