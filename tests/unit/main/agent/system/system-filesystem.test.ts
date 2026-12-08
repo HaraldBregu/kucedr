@@ -92,10 +92,10 @@ describe('agent filesystem prompt', () => {
 	});
 
 	it('refreshes the inventory in minimal system prompts without adding it to runtime context', async () => {
-		const before = await buildSystemPrompt(config, [], [], undefined, 'minimal');
+		const before = await buildSystemPrompt(config, [], undefined, 'minimal');
 		await fs.mkdir(path.join(root, 'project'));
 		await fs.writeFile(path.join(root, 'notes.txt'), 'notes');
-		const after = await buildSystemPrompt(config, [], [], undefined, 'minimal');
+		const after = await buildSystemPrompt(config, [], undefined, 'minimal');
 		const context = await buildWorkspaceContext(config);
 
 		expect(before).toContain('## Agent filesystem');
