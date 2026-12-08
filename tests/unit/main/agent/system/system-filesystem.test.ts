@@ -153,7 +153,7 @@ describe('agent filesystem prompt', () => {
 	});
 
 	it('keeps the user profile out of the system prompt', async () => {
-		await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+		await updateProfile('USER.md', '- **Name:** Alice');
 
 		const prompt = await buildSystemPrompt(config);
 		const context = await buildWorkspaceContext(config);
