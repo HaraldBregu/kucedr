@@ -5,7 +5,6 @@ import {
 	isCodingProjectCreate,
 	isCodingProjectFilePath,
 	isCodingMarkdownFileName,
-	isCodingRunRequest,
 	isCodingSettings,
 } from '../shared/coding_types';
 import { isCoderLayout } from '../shared/coder_layout';
@@ -16,10 +15,6 @@ export const coding: CodingApi = {
 	savedKeys: () => typedInvokeUnwrap(CodingChannels.savedKeys),
 	listHarnesses: () => typedInvokeUnwrap(CodingChannels.listHarnesses),
 	pickDirectory: () => typedInvokeUnwrap(CodingChannels.pickDirectory),
-	respond: (runId, requestId, response) =>
-		typedInvokeUnwrap(CodingChannels.respond, runId, requestId, response),
-	saveSessionSettings: (projectId, sessionId, settings) =>
-		typedInvokeUnwrap(CodingChannels.saveSessionSettings, projectId, sessionId, settings),
 	getSettings: (runtime) => typedInvokeUnwrap(CodingChannels.getSettings, runtime),
 	saveSettings: (settings) => {
 		if (!isCodingSettings(settings)) throw new Error('Invalid coding settings.');
@@ -137,69 +132,6 @@ export const coding: CodingApi = {
 					update,
 					runtime
 				);
-	},
-	listSessions: (projectId) => {
-		const normalizedProjectId = typeof projectId === 'string' ? projectId.trim() : '';
-		if (!normalizedProjectId) throw new Error('Invalid coding project id.');
-		return typedInvokeUnwrap(CodingChannels.listSessions, normalizedProjectId);
-	},
-	getSession: (projectId, sessionId) => {
-		const normalizedProjectId = typeof projectId === 'string' ? projectId.trim() : '';
-		const normalizedSessionId = typeof sessionId === 'string' ? sessionId.trim() : '';
-		if (!normalizedProjectId || !normalizedSessionId) throw new Error('Invalid coding session.');
-		return typedInvokeUnwrap(CodingChannels.getSession, normalizedProjectId, normalizedSessionId);
-	},
-	renameSession: (projectId, sessionId, title) => {
-		const normalizedProjectId = typeof projectId === 'string' ? projectId.trim() : '';
-		const normalizedSessionId = typeof sessionId === 'string' ? sessionId.trim() : '';
-		const normalizedTitle = typeof title === 'string' ? title.trim() : '';
-		if (
-			!normalizedProjectId ||
-			!normalizedSessionId ||
-			!normalizedTitle ||
-			normalizedTitle.length > 120
-		) {
-			throw new Error('Invalid coding session title.');
-		}
-		return typedInvokeUnwrap(
-			CodingChannels.renameSession,
-			normalizedProjectId,
-			normalizedSessionId,
-			normalizedTitle
-		);
-	},
-	deleteSession: (projectId, sessionId) => {
-		const normalizedProjectId = typeof projectId === 'string' ? projectId.trim() : '';
-		const normalizedSessionId = typeof sessionId === 'string' ? sessionId.trim() : '';
-		if (!normalizedProjectId || !normalizedSessionId) throw new Error('Invalid coding session.');
-		return typedInvokeUnwrap(
-			CodingChannels.deleteSession,
-			normalizedProjectId,
-			normalizedSessionId
-		);
-	},
-	send: (request, onEvent) => coding.start(request, onEvent).result,
-	start: (request, onEvent) => {
-		if (!isCodingRunRequest(request)) throw new Error('Invalid coding run request.');
-		const normalizedRequest = {
-			...request,
-			projectId: request.projectId.trim(),
-			...(request.sessionId ? { sessionId: request.sessionId.trim() } : {}),
-			input: request.input.trim(),
-		};
-		const runId = crypto.randomUUID();
-		const unsubscribe = typedOn(CodingChannels.response, (event) => {
-			if (event.runId === runId) onEvent?.(event);
-		});
-		return {
-			runId,
-			result: typedInvokeUnwrap(CodingChannels.send, normalizedRequest, runId).finally(unsubscribe),
-		};
-	},
-	cancel: (runId) => {
-		const normalizedRunId = typeof runId === 'string' ? runId.trim() : '';
-		if (!normalizedRunId) throw new Error('Invalid coding run id.');
-		return typedInvokeUnwrap(CodingChannels.cancel, normalizedRunId);
 	},
 	connect: (onEvent, runtime) => {
 		const unsubscribe = typedOn(CodingChannels.authEvent, (event) => onEvent?.(event));

@@ -5,7 +5,6 @@ import {
 	isCodingProjectCreate,
 	isCodingProjectFilePath,
 	isCodingMarkdownFileName,
-	isCodingRunRequest,
 	isCodingSettings,
 } from '../../shared/coding_types';
 import { isCoderLayout } from '../../shared/coder_layout';
@@ -64,18 +63,6 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 				: await dialog.showOpenDialog(options);
 			return result.canceled ? undefined : result.filePaths[0];
 		});
-		registerCommandWithEvent(CodingChannels.respond, (event, runId, requestId, response) => {
-			assertCodingCaller(event);
-			return coding.respond(runId, requestId, response, event.sender.id);
-		});
-		registerCommandWithEvent(
-			CodingChannels.saveSessionSettings,
-			(event, projectId, sessionId, settings) => {
-				assertCodingCaller(event);
-				if (!isCodingSettings(settings)) throw new Error('Invalid Coder settings.');
-				return coding.saveSessionSettings(projectId, sessionId, settings);
-			}
-		);
 		registerQueryWithEvent(CodingChannels.getSettings, (event, runtime) => {
 			assertCodingCaller(event);
 			return coding.getSettings(runtime);
@@ -220,74 +207,6 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 				return coding.saveProjectInstructions(projectId.trim(), update, runtime);
 			}
 		);
-		registerQueryWithEvent(CodingChannels.listSessions, (event, projectId) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim()) {
-				throw new Error('Invalid coding project id.');
-			}
-			return coding.listSessions(projectId.trim());
-		});
-		registerQueryWithEvent(CodingChannels.getSession, (event, projectId, sessionId) => {
-			assertCodingCaller(event);
-			if (
-				typeof projectId !== 'string' ||
-				!projectId.trim() ||
-				typeof sessionId !== 'string' ||
-				!sessionId.trim()
-			) {
-				throw new Error('Invalid coding session.');
-			}
-			return coding.getSession(projectId.trim(), sessionId.trim());
-		});
-		registerCommandWithEvent(CodingChannels.renameSession, (event, projectId, sessionId, title) => {
-			assertCodingCaller(event);
-			if (
-				typeof projectId !== 'string' ||
-				!projectId.trim() ||
-				typeof sessionId !== 'string' ||
-				!sessionId.trim() ||
-				typeof title !== 'string' ||
-				!title.trim() ||
-				title.trim().length > 120
-			) {
-				throw new Error('Invalid coding session title.');
-			}
-			return coding.renameSession(projectId.trim(), sessionId.trim(), title.trim());
-		});
-		registerCommandWithEvent(CodingChannels.deleteSession, (event, projectId, sessionId) => {
-			assertCodingCaller(event);
-			if (
-				typeof projectId !== 'string' ||
-				!projectId.trim() ||
-				typeof sessionId !== 'string' ||
-				!sessionId.trim()
-			) {
-				throw new Error('Invalid coding session.');
-			}
-			return coding.deleteSession(projectId.trim(), sessionId.trim());
-		});
-		registerCommandWithEvent(CodingChannels.send, (event, request, runId) => {
-			assertCodingCaller(event);
-			if (!isCodingRunRequest(request)) throw new Error('Invalid coding run request.');
-			if (typeof runId !== 'string' || !runId.trim()) throw new Error('Invalid coding run id.');
-			const callerId = event.sender.id;
-			const normalizedRunId = runId.trim();
-			const cancel = (): void => {
-				coding.cancel(normalizedRunId, callerId);
-			};
-			event.sender.once('destroyed', cancel);
-			return coding
-				.send(callerId, normalizedRunId, request, (responseEvent) => {
-					if (!event.sender.isDestroyed())
-						event.sender.send(CodingChannels.response, responseEvent);
-				})
-				.finally(() => event.sender.removeListener('destroyed', cancel));
-		});
-		registerCommandWithEvent(CodingChannels.cancel, (event, runId) => {
-			assertCodingCaller(event);
-			if (typeof runId !== 'string' || !runId.trim()) throw new Error('Invalid coding run id.');
-			return coding.cancel(runId.trim(), event.sender.id);
-		});
 		registerCommandWithEvent(CodingChannels.connect, (event, runtime) => {
 			assertCodingCaller(event);
 			const callerId = event.sender.id;

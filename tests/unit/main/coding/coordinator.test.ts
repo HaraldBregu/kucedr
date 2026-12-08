@@ -146,7 +146,7 @@ it('correlates approvals to the owner and cancels an approval wait', async () =>
 	);
 });
 
-it('allows only one active run per session and rejects changed directories', async () => {
+it('allows only one active run per session', async () => {
 	let release!: () => void;
 	const stopped = new Promise<void>((resolve) => {
 		release = resolve;
@@ -178,12 +178,6 @@ it('allows only one active run per session and rejects changed directories', asy
 	).rejects.toThrow('active run');
 	release();
 	await pending;
-	await expect(
-		f.coding.saveSessionSettings('project', session.id, {
-			...settings,
-			workingDirectory: f.directory,
-		})
-	).rejects.toThrow('new session');
 });
 
 it('runs commands in the saved project without requiring a model or credentials', async () => {

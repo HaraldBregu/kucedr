@@ -194,24 +194,10 @@ export class Coder {
 			this.instructionFiles(selected)
 		);
 	}
-	async listSessions(projectId: string) {
-		this.requireProject(projectId);
-		return this.sessions.list(projectId);
-	}
 	async getSession(projectId: string, id: string) {
 		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
 		return this.sessions.snapshot(session);
-	}
-	async renameSession(projectId: string, id: string, title: string) {
-		this.assertIdle(id);
-		if (typeof title !== 'string' || !title.trim() || title.trim().length > 120)
-			throw new Error('Invalid Coder session title.');
-		const session = this.requireSession(id);
-		this.assertProject(session, projectId);
-		const next = { ...session, title: title.trim(), updatedAt: new Date().toISOString() };
-		this.sessions.save(next);
-		return next;
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
@@ -220,25 +206,6 @@ export class Coder {
 		if (session.nativeSessionId)
 			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
 		return this.sessions.delete(id);
-	}
-	async saveSessionSettings(projectId: string, id: string, settings: CodingSettings) {
-		this.assertIdle(id);
-		this.validateSettings(settings);
-		const session = this.requireSession(id);
-		this.assertProject(session, projectId);
-		if (
-			session.runtime !== settings.runtime ||
-			(settings.workingDirectory &&
-				path.resolve(settings.workingDirectory) !== session.workingDirectory)
-		)
-			throw new Error('Create a new session to change harness or directory.');
-		const next = {
-			...session,
-			settings: { ...settings, workingDirectory: session.workingDirectory },
-			updatedAt: new Date().toISOString(),
-		};
-		this.sessions.save(next);
-		return next;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');

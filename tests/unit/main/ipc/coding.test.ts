@@ -13,68 +13,6 @@ beforeEach(() => {
 	windows.has.mockReturnValue(true);
 });
 
-it('streams Coding app runs back to the originating view and scopes cancellation', async () => {
-	const send = jest
-		.fn()
-		.mockResolvedValue({ projectId: 'project-1', sessionId: 'session-1', output: 'reply' });
-	const cancel = jest.fn().mockReturnValue(true);
-	const request = { projectId: 'project-1', mode: 'agent', input: 'prompt' } as const;
-	const coding = {
-		getSettings: jest.fn().mockReturnValue({ runtime: 'pi' }),
-		send,
-		cancel,
-	} as unknown as Coding;
-	const appRegistry = {
-		has: jest.fn().mockReturnValue(true),
-		resolve: jest.fn().mockReturnValue('coder'),
-	};
-	const sender = {
-		id: 23,
-		send: jest.fn(),
-		isDestroyed: jest.fn(() => false),
-		once: jest.fn(),
-		removeListener: jest.fn(),
-	};
-	new CodingIpc().register(
-		{ coding, sessions: {} as never, appRegistry: appRegistry as never, windows: windows as never },
-		{} as EventBus
-	);
-	const handler = (channel: string) =>
-		(ipcMain.handle as jest.Mock).mock.calls.find(([registered]) => registered === channel)?.[1];
-
-	await expect(handler(CodingChannels.getSettings)({ sender })).resolves.toEqual({
-		success: true,
-		data: { runtime: 'pi' },
-	});
-	await expect(handler(CodingChannels.send)({ sender }, request, 'run-1')).resolves.toEqual({
-		success: true,
-		data: { projectId: 'project-1', sessionId: 'session-1', output: 'reply' },
-	});
-	expect(send).toHaveBeenCalledWith(23, 'run-1', request, expect.any(Function));
-	send.mock.calls[0][3]({
-		type: 'status',
-		runId: 'run-1',
-		projectId: 'project-1',
-		sessionId: 'session-1',
-		status: 'started',
-	});
-	expect(sender.send).toHaveBeenCalledWith(CodingChannels.response, {
-		type: 'status',
-		runId: 'run-1',
-		projectId: 'project-1',
-		sessionId: 'session-1',
-		status: 'started',
-	});
-	expect(sender.once).toHaveBeenCalledWith('destroyed', expect.any(Function));
-	expect(sender.removeListener).toHaveBeenCalledWith('destroyed', expect.any(Function));
-
-	await expect(handler(CodingChannels.cancel)({ sender }, 'run-1')).resolves.toEqual({
-		success: true,
-		data: true,
-	});
-	expect(cancel).toHaveBeenCalledWith('run-1', 23);
-});
-
 it('loads and saves Coder layout through trusted IPC', async () => {
 	const layout = {
 		sidebarOpen: false,
@@ -108,7 +46,7 @@ it('loads and saves Coder layout through trusted IPC', async () => {
 	);
 });
 
-it('creates main-owned workspaces without a folder picker and reads their sessions', async () => {
+it('creates main-owned workspaces without a folder picker', async () => {
 	const selectedProject = {
 		id: 'project-1',
 		name: 'project',
@@ -121,9 +59,6 @@ it('creates main-owned workspaces without a folder picker and reads their sessio
 	const coding = {
 		listProjects: jest.fn().mockReturnValue([selectedProject]),
 		addProject: jest.fn().mockReturnValue(selectedProject),
-		listSessions: jest.fn().mockResolvedValue([]),
-		renameSession: jest.fn().mockResolvedValue({ id: 'session-1', title: 'Renamed' }),
-		deleteSession: jest.fn().mockResolvedValue(true),
 		getProjectInstructions: jest.fn().mockResolvedValue({ projectId: 'project-1' }),
 		saveProjectInstructions: jest.fn().mockResolvedValue({ projectId: 'project-1' }),
 	} as unknown as Coding;
@@ -164,24 +99,11 @@ it('creates main-owned workspaces without a folder picker and reads their sessio
 		success: true,
 		data: [selectedProject],
 	});
-	await expect(handler(CodingChannels.listSessions)({ sender }, ' project-1 ')).resolves.toEqual({
-		success: true,
-		data: [],
-	});
-	expect(coding.listSessions).toHaveBeenCalledWith('project-1');
 	await expect(handler(CodingChannels.openProject)({ sender }, ' project-1 ')).resolves.toEqual({
 		success: true,
 		data: undefined,
 	});
 	expect(shell.openPath).toHaveBeenCalledWith('/project');
-	await expect(
-		handler(CodingChannels.renameSession)({ sender }, ' project-1 ', ' session-1 ', ' Renamed ')
-	).resolves.toEqual({ success: true, data: { id: 'session-1', title: 'Renamed' } });
-	expect(coding.renameSession).toHaveBeenCalledWith('project-1', 'session-1', 'Renamed');
-	await expect(
-		handler(CodingChannels.deleteSession)({ sender }, ' project-1 ', ' session-1 ')
-	).resolves.toEqual({ success: true, data: true });
-	expect(coding.deleteSession).toHaveBeenCalledWith('project-1', 'session-1');
 	await expect(
 		handler(CodingChannels.getProjectInstructions)({ sender }, ' project-1 ')
 	).resolves.toEqual({ success: true, data: { projectId: 'project-1' } });
@@ -233,7 +155,7 @@ it('restricts project instruction files to trusted callers and validates updates
 });
 
 it('rejects Coding access from other apps', async () => {
-	const coding = { getSettings: jest.fn(), send: jest.fn() } as unknown as Coding;
+	const coding = { getSettings: jest.fn(), listModels: jest.fn() } as unknown as Coding;
 	const appRegistry = {
 		has: jest.fn().mockReturnValue(true),
 		resolve: jest.fn().mockReturnValue('demo'),
@@ -244,9 +166,6 @@ it('rejects Coding access from other apps', async () => {
 	);
 	const getSettings = (ipcMain.handle as jest.Mock).mock.calls.find(
 		([channel]) => channel === CodingChannels.getSettings
-	)?.[1];
-	const send = (ipcMain.handle as jest.Mock).mock.calls.find(
-		([channel]) => channel === CodingChannels.send
 	)?.[1];
 	const listModels = (ipcMain.handle as jest.Mock).mock.calls.find(
 		([channel]) => channel === CodingChannels.listModels
@@ -261,13 +180,10 @@ it('rejects Coding access from other apps', async () => {
 			}),
 		})
 	);
-	await expect(send({ sender }, 'prompt', 'run-1')).resolves.toEqual(
-		expect.objectContaining({ success: false })
-	);
-	expect(coding.send).not.toHaveBeenCalled();
 	await expect(listModels({ sender })).resolves.toEqual(
 		expect.objectContaining({ success: false })
 	);
+	expect(coding.listModels).not.toHaveBeenCalled();
 });
 
 it('allows configuration and authentication from the host and Coding app only', async () => {

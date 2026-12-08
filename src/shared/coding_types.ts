@@ -305,26 +305,6 @@ export function isCodingProjectCreate(value: unknown): value is CodingProjectCre
 	return isCodingSettings(input.settings);
 }
 
-export function isCodingRunRequest(value: unknown): value is CodingRunRequest {
-	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-	const request = value as Partial<CodingRunRequest>;
-	return (
-		typeof request.projectId === 'string' &&
-		(request.projectId.trim().length > 0 ||
-			(typeof request.workingDirectory === 'string' &&
-				request.workingDirectory.trim().length > 0) ||
-			(typeof request.settings?.workingDirectory === 'string' &&
-				request.settings.workingDirectory.trim().length > 0)) &&
-		(request.settings === undefined || isCodingSettings(request.settings)) &&
-		(request.workingDirectory === undefined || typeof request.workingDirectory === 'string') &&
-		(request.sessionId === undefined ||
-			(typeof request.sessionId === 'string' && request.sessionId.trim().length > 0)) &&
-		(request.mode === 'agent' || request.mode === 'shell') &&
-		typeof request.input === 'string' &&
-		request.input.trim().length > 0
-	);
-}
-
 export function isCodingProjectInstructionsUpdate(
 	value: unknown
 ): value is CodingProjectInstructionsUpdate {

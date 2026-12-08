@@ -77,18 +77,6 @@ export interface CodingInvokeChannelMap {
 		result: import('./coding_types').CodingHarnessInfo[];
 	};
 	[CodingChannels.pickDirectory]: { args: []; result: string | undefined };
-	[CodingChannels.respond]: {
-		args: [
-			runId: string,
-			requestId: string,
-			response: import('./coding_types').CoderInteractionResponse,
-		];
-		result: boolean;
-	};
-	[CodingChannels.saveSessionSettings]: {
-		args: [projectId: string, sessionId: string, settings: import('./coding_types').CodingSettings];
-		result: import('./coding_types').CodingSessionSummary;
-	};
 	[CodingChannels.getSettings]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingSettings;
@@ -155,27 +143,6 @@ export interface CodingInvokeChannelMap {
 		];
 		result: import('./coding_types').CodingProjectInstructions;
 	};
-	[CodingChannels.listSessions]: {
-		args: [projectId: string];
-		result: import('./coding_types').CodingSessionSummary[];
-	};
-	[CodingChannels.getSession]: {
-		args: [projectId: string, sessionId: string];
-		result: import('./coding_types').CodingSessionSnapshot;
-	};
-	[CodingChannels.renameSession]: {
-		args: [projectId: string, sessionId: string, title: string];
-		result: import('./coding_types').CodingSessionSummary;
-	};
-	[CodingChannels.deleteSession]: {
-		args: [projectId: string, sessionId: string];
-		result: boolean;
-	};
-	[CodingChannels.send]: {
-		args: [request: import('./coding_types').CodingRunRequest, runId: string];
-		result: import('./coding_types').CodingRunResult;
-	};
-	[CodingChannels.cancel]: { args: [runId: string]; result: boolean };
 	[CodingChannels.connect]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingAuthStatus;
@@ -197,7 +164,6 @@ export interface CodingInvokeChannelMap {
 }
 
 export interface CodingEventChannelMap {
-	[CodingChannels.response]: { data: import('./coding_types').CodingResponseEvent };
 	[CodingChannels.authEvent]: { data: import('./coding_types').CodingAuthEvent };
 	[CodingChannels.activityChanged]: { data: null };
 }
