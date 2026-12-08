@@ -210,6 +210,8 @@ describe('Home prompt attachments', () => {
 				getPathForFile: (file: File) => `/tmp/${file.name}`,
 				getThemeData: jest.fn(async () => ({ colors: {} })),
 				onThemeModeChanged: jest.fn(() => () => undefined),
+				getUpdatesAsked: jest.fn(async () => true),
+				getVault: jest.fn(async () => ({ notice: false })),
 			},
 		});
 		Object.defineProperty(window, 'browserPane', {
