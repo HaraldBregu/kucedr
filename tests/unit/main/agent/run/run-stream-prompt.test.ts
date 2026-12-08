@@ -680,6 +680,8 @@ describe('run stream system prompt', () => {
 			expect(completePrompt).toContain('### USER');
 			expect(completePrompt).not.toContain('### BOOTSTRAP.md');
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
