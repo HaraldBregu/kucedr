@@ -8,7 +8,7 @@ jest.mock('node:fs/promises', () => ({
 	mkdir: jest.fn().mockResolvedValue(undefined),
 	mkdtemp: jest.fn(async (prefix: string) => `${prefix}command`),
 	writeFile,
-	unlink: jest.fn().mockResolvedValue(undefined),
+	rm: jest.fn().mockResolvedValue(undefined),
 	readdir: jest.fn().mockResolvedValue([]),
 }));
 jest.mock('@anthropic-ai/sandbox-runtime', () => ({
