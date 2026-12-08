@@ -70,6 +70,7 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 // The password is read from the sealed store here and inserted straight into the field.
 // It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
 export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
+	if (tab.scripted) throw new Error('Saved passwords are not filled on this page because a script was run here. Reload the page first.');
 	const login = secretFor(id);
 	if (!login) throw new Error('That saved password is no longer available.');
 	try {
