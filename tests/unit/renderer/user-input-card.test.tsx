@@ -44,7 +44,7 @@ it('requires Other text and submits scoped answers', async () => {
 	respondUserInput.mockResolvedValue(true);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Other/i }));
+	await user.click(screen.getByRole('button', { name: /Other/i }));
 	await user.click(screen.getByRole('button', { name: 'Continue' }));
 	expect(screen.getByText(/complete the Other field/i)).toBeInTheDocument();
 
