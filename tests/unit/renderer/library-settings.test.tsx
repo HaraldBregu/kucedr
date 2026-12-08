@@ -658,6 +658,7 @@ it('opens the native file context menu and handles preview and delete', async ()
 	await user.keyboard('{Escape}');
 	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	fireEvent.contextMenu(card);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 });
 
