@@ -35,6 +35,12 @@ export async function installPlugin(
 		if (expected && manifest.version !== expected.version)
 			throw new Error(`The downloaded plugin is version ${manifest.version}, not the ${expected.version} the catalog lists.`);
 		validatePluginContents(staging, manifest);
+		const apps = pluginApps();
+		for (const id of manifest.contributes.apps) {
+			if (!isAppId(id)) throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
+			const other = apps.find((app) => app.id === id && app.plugin.id !== manifest.id);
+			if (other) throw new Error(`apps/${id} is already provided by ${other.plugin.name}.`);
+		}
 		const destination = path.join(root, manifest.id);
 		signal?.throwIfAborted();
 		if (existsSync(destination)) {
