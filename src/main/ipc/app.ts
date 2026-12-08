@@ -24,6 +24,7 @@ import { isAnonymous } from '../agent/session/session_is_anonymous';
 import { isUuid } from '../agent/session/session_is_uuid';
 import { setAnonymous } from '../agent/session/session_set_anonymous';
 import { userDataLocation } from '../shared/user_data_location';
+import { isUncPath } from '../shared/unc';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import type {
