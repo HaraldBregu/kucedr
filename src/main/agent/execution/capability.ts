@@ -50,7 +50,7 @@ export function builtinCapability(
 	if (READ.has(id)) return { effects: ['read'] };
 	if (WRITE.has(id)) return { effects: ['write'] };
 	if (PERSIST.has(id)) return { effects: ['write', 'persistence'] };
-	if (PROFILE.has(id)) return { effects: ['write', 'persistence'], approval: true };
+	if (PROFILE.has(id) || id === 'delete_task') return { effects: ['write', 'persistence'], approval: true };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
