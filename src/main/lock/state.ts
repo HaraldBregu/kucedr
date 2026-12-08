@@ -79,7 +79,9 @@ export function setLock(update: LockUpdate): LockState {
 	}
 	if (
 		config.enabled &&
-		(!enabled || passphrase !== undefined || (idleMinutes || Infinity) > (config.idleMinutes || Infinity))
+		(!enabled ||
+			passphrase !== undefined ||
+			(idleMinutes || Infinity) > (config.idleMinutes || Infinity))
 	) {
 		checkPassphrase(current ?? '');
 	}
