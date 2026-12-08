@@ -380,7 +380,7 @@ describe('run stream system prompt', () => {
 		expect(events[0].tools).not.toContain('load_skill');
 	});
 
-	it('does not expose skill tools for an unrelated Gmail request', async () => {
+	it('does not expose skill listing for an unrelated Gmail request', async () => {
 		createSkillRegistrySnapshotMock.mockReturnValue({
 			skills: [registrySkill],
 			invalid: [],
