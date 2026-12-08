@@ -18,6 +18,7 @@ it('lists only models discovered from Ollama', async () => {
 		services: { list: async () => [] },
 		provider: {
 			getModelProviders: async () => [provider],
+			list: async () => [],
 			listModels: async () => [{ id: 'llama3.2:latest', name: 'llama3.2:latest' }],
 		},
 	});
