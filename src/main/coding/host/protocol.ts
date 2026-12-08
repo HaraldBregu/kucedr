@@ -67,7 +67,8 @@ export interface HostIO {
 	saveSession(id: string): void;
 	approve(toolName: string, input: unknown): Promise<boolean>;
 	ask(request: CoderInteraction): Promise<CoderInteractionResponse>;
-	onSteer(listener: (text: string) => void): void;
+	/** The listener returns false once the turn is ending and can no longer act on a correction. */
+	onSteer(listener: (text: string) => boolean): void;
 }
 
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
