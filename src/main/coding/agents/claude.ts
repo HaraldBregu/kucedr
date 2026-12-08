@@ -145,10 +145,16 @@ const runClaude: SdkAdapter = async (run, io) => {
 			if (message.state === 'idle' && result) close();
 		}
 		if ('parent_tool_use_id' in message && message.parent_tool_use_id) continue;
-		if (message.type === 'stream_event' && message.event.type === 'content_block_delta') {
+		if (message.type === 'stream_event' && message.event.type === 'message_start') gap = spoke;
+		else if (message.type === 'stream_event' && message.event.type === 'content_block_delta') {
 			const { delta } = message.event;
-			if (delta.type === 'text_delta') io.emit({ type: 'text-delta', delta: delta.text });
-			else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.thinking });
+			if (delta.type === 'text_delta') {
+				// Each response of the model starts a new paragraph of the session's text.
+				if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+				gap = false;
+				spoke = true;
+				io.emit({ type: 'text-delta', delta: delta.text });
+			} else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.thinking });
 		} else if (message.type === 'assistant') {
 			for (const block of message.message.content) {
 				if (block.type !== 'tool_use') continue;
