@@ -35,9 +35,10 @@ describe('updater', () => {
 		jest.useRealTimers();
 	});
 
-	it('checks for stable releases without downloading them', () => {
+	it('checks for stable releases without downloading them', async () => {
 		mockAutoUpdater.allowPrerelease = true;
 		updater.startUpdater(eventBus, logger);
+		await Promise.resolve();
 
 		expect(mockAutoUpdater.autoDownload).toBe(false);
 		expect(mockAutoUpdater.allowPrerelease).toBe(false);
