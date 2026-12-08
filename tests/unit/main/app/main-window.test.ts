@@ -55,7 +55,7 @@ it('shows the native menu bar when the main window gains focus', () => {
 
 	expect(windowFactory.create).toHaveBeenCalledWith(
 		expect.objectContaining({ width: 1200, height: 800, fullscreenable: true }),
-		expect.objectContaining({ hash: 'start' })
+		expect.objectContaining({ hash: 'home' })
 	);
 	expect(win.setMenuBarVisibility).toHaveBeenCalledWith(true);
 	expect(win.setMenuBarVisibility).not.toHaveBeenCalledWith(false);
@@ -76,7 +76,7 @@ it('uses the stored size for a newly created window', () => {
 		main.openMain();
 		expect(windowFactory.create).toHaveBeenCalledWith(
 			expect.objectContaining({ width: 900, height: 700 }),
-			expect.objectContaining({ hash: 'start' })
+			expect.objectContaining({ hash: 'home' })
 		);
 	} finally {
 		setWindowSize('1200x800');
