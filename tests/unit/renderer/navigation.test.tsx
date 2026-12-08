@@ -247,12 +247,12 @@ it('renders settings navigation beside the workspace and marks the current secti
 	).toHaveAttribute('href', '/settings/tasks');
 	expect(
 		within(navigation).queryByRole('link', { name: 'settings.tabs.permissions' })
-	).not.toBeInTheDocument();
+	).toBeInTheDocument();
 	expect(
 		within(navigation)
 			.getByRole('link', { name: 'settings.tabs.plugins' })
 			.closest('[data-slot="split-pane-group"]')
-	).not.toBe(
+	).toBe(
 		within(navigation)
 			.getByRole('link', { name: 'settings.tabs.apps' })
 			.closest('[data-slot="split-pane-group"]')
