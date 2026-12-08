@@ -96,6 +96,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 					pathname = await resolveWorkspaceFile(workspace.files, pathname.replace(/^\/+/, ''));
 				} else {
 					if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(pathname)) pathname = pathname.slice(1);
+					if (isUncPath(pathname)) return new Response(null, { status: 403 });
 					// Absolute paths serve only the media the app shows; the link target decides, not the name.
 					pathname = await fs.realpath(pathname);
 					if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
