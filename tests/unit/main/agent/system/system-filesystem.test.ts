@@ -8,6 +8,7 @@ import { buildSystemPrompt } from '../../../../../src/main/agent/system/system_b
 import { buildWorkspaceContext } from '../../../../../src/main/agent/system/system_build_workspace_context';
 import { workspacePath } from '../../../../../src/main/agent/system/system_workspace_path';
 import type { Config } from '../../../../../src/main/agent/types';
+import { updateProfile } from '../../../../../src/main/profile';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 describe('agent filesystem prompt', () => {
