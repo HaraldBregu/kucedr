@@ -94,6 +94,8 @@ export function agentTool(sessions: CodingSessions): Tool {
 			switch (input.action) {
 				case 'agents':
 					return sessions.agents();
+				case 'models':
+					return sessions.models(input.name);
 				case 'sessions':
 					return sessions.list(workspaceId);
 				case 'start':
