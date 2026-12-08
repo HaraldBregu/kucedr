@@ -3,7 +3,7 @@ const ATTRIBUTE = /([^\s"'=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
 const END = String.raw`\s*(?:!important\s*)?(?:;|$)`;
 const NONE = new RegExp(
-	String.raw`(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|opacity\s*:\s*0*\.?0+%?${END}|font-size\s*:\s*0*\.?0+[a-z%]*${END}|(?:left|top|right|text-indent|margin-left|margin-top)\s*:\s*-(?:\d{4,}|\d{3,}(?:\.\d+)?(?:r?em|v[wh]|%)))`,
+	String.raw`(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|opacity\s*:\s*(?:0*\.)?0+%?${END}|font-size\s*:\s*(?:0*\.)?0+[a-z%]*${END}|(?:left|top|right|text-indent|margin-left|margin-top)\s*:\s*-(?:\d{4,}|\d{3,}(?:\.\d+)?(?:r?em|v[wh]|%)))`,
 	'i'
 );
 const ZERO = new RegExp(String.raw`(?:^|;)\s*(?:max-)?(?:width|height)\s*:\s*0*\.?0+[a-z%]*${END}`, 'i');
