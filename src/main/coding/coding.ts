@@ -333,6 +333,7 @@ export class Coder {
 				},
 				onSteer: (steer) => {
 					run.steer = steer;
+					for (const text of run.queued?.splice(0) ?? []) steer(text);
 				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
