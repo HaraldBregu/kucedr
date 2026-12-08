@@ -492,20 +492,20 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 	expect(toggle).toHaveClass('size-8', 'rounded-full', 'aria-expanded:bg-transparent');
 	expect(toggle).not.toHaveClass('size-7', 'text-muted-foreground');
 	expect(sidebar).toHaveClass('border-r', 'bg-sidebar');
-	expect(resizer).toHaveAttribute('aria-valuenow', '256');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '256px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '288');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '288px' });
 
 	fireEvent.keyDown(resizer, { key: 'ArrowRight' });
-	expect(resizer).toHaveAttribute('aria-valuenow', '264');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '264px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '296');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '296px' });
 
-	fireEvent.pointerDown(resizer, { button: 0, clientX: 264 });
-	fireEvent.pointerMove(window, { clientX: 320 });
+	fireEvent.pointerDown(resizer, { button: 0, clientX: 296 });
+	fireEvent.pointerMove(window, { clientX: 352 });
 	fireEvent.pointerUp(window);
 
-	expect(resizer).toHaveAttribute('aria-valuenow', '320');
-	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('320px');
-	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('320');
+	expect(resizer).toHaveAttribute('aria-valuenow', '352');
+	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('352px');
+	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('352');
 
 	fireEvent.click(toggle);
 	expect(toggle).toHaveAttribute('aria-expanded', 'false');
