@@ -62,7 +62,7 @@ it('provides English and Italian translations for every settings navigation item
 	}
 });
 
-it('places Memory and Knowledge in the Agents sidebar section', () => {
+it('places Memory and Knowledge in the Brain sidebar section', () => {
 	render(
 		<MemoryRouter initialEntries={['/settings/memory']}>
 			<Routes>
@@ -74,13 +74,12 @@ it('places Memory and Knowledge in the Agents sidebar section', () => {
 	);
 
 	const navigation = screen.getByRole('navigation', { name: 'settings.title' });
-	const agents = within(navigation)
-		.getByText('settings.overview.groups.assistant')
+	const brain = within(navigation)
+		.getByText('settings.overview.groups.brain')
 		.closest('[data-slot="split-pane-group"]');
-	const links = within(agents as HTMLElement).getAllByRole('link');
+	const links = within(brain as HTMLElement).getAllByRole('link');
 
-	expect(within(navigation).queryByText('settings.overview.groups.brain')).not.toBeInTheDocument();
-	expect(links.slice(-2).map((link) => link.getAttribute('href'))).toEqual([
+	expect(links.slice(0, 2).map((link) => link.getAttribute('href'))).toEqual([
 		'/settings/memory',
 		'/settings/knowledge',
 	]);
