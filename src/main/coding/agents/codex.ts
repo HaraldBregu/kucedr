@@ -106,16 +106,70 @@ const logout: AgentModule['logout'] = async (home) => {
 	await cli(home, ['logout']);
 };
 
-// Codex picks its own default model, so only the sign-in is listed.
+// Codex's app server, the protocol its own apps use: approvals, steering and interrupts go through it.
+const server = async (home: string, cwd: string): Promise<Rpc> => {
+	const { executable, env } = await program(home);
+	const connection = rpc(
+		executable,
+		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
+		{ cwd, env, name: 'Codex' }
+	);
+	await connection.request('initialize', { clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' }, capabilities: null });
+	connection.notify('initialized');
+	return connection;
+};
+
+const models = async (connection: Rpc): Promise<Model[]> => {
+	const all: Model[] = [];
+	let cursor: string | null = null;
+	do {
+		const page: { data: Model[]; nextCursor: string | null } = await connection.request('model/list', { cursor, limit: 100 });
+		all.push(...page.data);
+		cursor = page.nextCursor;
+	} while (cursor);
+	return all;
+};
+
+// The requested effort when the model has it, otherwise the nearest level it has.
+const effort = (wanted: string, supported: readonly string[]): string =>
+	!supported.length || supported.includes(wanted)
+		? wanted
+		: [...supported].sort(
+				(a, b) =>
+					Math.abs(EFFORTS.indexOf(a) - EFFORTS.indexOf(wanted)) - Math.abs(EFFORTS.indexOf(b) - EFFORTS.indexOf(wanted))
+			)[0];
+
+// The account Codex is signed in with and the models it offers.
 const catalog: AgentModule['catalog'] = async (home) => {
-	const { code, output } = await cli(home, ['login', 'status']);
-	if (code !== 0) return { models: [] };
-	const apiKey = /api key/i.test(output);
-	return {
-		account: apiKey ? 'api_key' : 'oauth',
-		accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
-		models: [],
-	};
+	const connection = await server(home, home);
+	try {
+		const { account } = await connection.request<{ account: { type: string } | null }>('account/read', {});
+		if (!account) return { models: [] };
+		const apiKey = account.type === 'apiKey';
+		return {
+			account: apiKey ? 'api_key' : 'oauth',
+			accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
+			models: (await models(connection).catch(() => []))
+				.filter((model) => !model.hidden)
+				.map((model) => ({
+					id: model.model,
+					name: model.displayName,
+					reasoning: model.supportedReasoningEfforts.length > 0,
+					contextWindow: 0,
+				})),
+		};
+	} finally {
+		connection.close();
+	}
+};
+
+const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
+	const connection = await server(home, home);
+	try {
+		await connection.request('thread/delete', { threadId: id });
+	} finally {
+		connection.close();
+	}
 };
 
 // Codex runs with its ChatGPT or API key sign-in and keeps its threads under Kucedr's data. Codex
