@@ -3,6 +3,28 @@ const getProvider = jest.fn();
 jest.mock('../../../../src/main/settings_store', () => ({ getProvider }));
 const vectorScriptKey = jest.fn();
 jest.mock('../../../../src/main/database/vector_keys', () => ({ vectorScriptKey }));
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'text-embedding-3-small',
+						name: 'Text Embedding 3 Small',
+						type: 'embedding-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+					},
+				],
+			},
+		},
+	],
+}));
 import { authorizeRagDisclosure } from '../../../../src/main/agent/knowledge/rag/disclosure';
 import { assertRagConsent } from '../../../../src/main/agent/knowledge/rag/consent';
 
