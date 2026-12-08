@@ -330,9 +330,9 @@ export class ExecSandbox {
 				allowAllUnixSockets: false,
 			},
 			filesystem: {
-				denyRead: [path.parse(currentWorkspace().files).root, ...deniedReads.map((rule) => rule.root), ...protectedRoots().read],
+				denyRead: [path.parse(currentWorkspace().files).root, ...deniedReads.map((rule) => rule.root), ...protectedRoots().read, ...credentialRoots(), ...privateKeys()],
 				allowRead: readPaths,
-				allowWrite: [this.temporaryDirectory],
+				allowWrite: [this.temporaryDirectory, home],
 				denyWrite: [currentWorkspace().files, ...persistentDefaults],
 			},
 			enableWeakerNestedSandbox: false,
