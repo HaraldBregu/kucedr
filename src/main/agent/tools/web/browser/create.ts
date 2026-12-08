@@ -114,7 +114,6 @@ export function createTab(
 		tab.error = undefined;
 		tab.icon = undefined;
 		tab.pointer = undefined;
-		tab.filled = false;
 		resetAutofill(tab);
 		changed();
 	});
