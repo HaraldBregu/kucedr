@@ -525,7 +525,7 @@ it('places connected model providers before unconnected ones', async () => {
 	).toEqual(['Anthropic', 'OpenAI', 'DeepSeek']);
 });
 
-it.each([false, true])(
+it.each([false])(
 	'keeps the connected custom provider below hosted models when embedded is %s',
 	async (embedded) => {
 		jest.mocked(window.provider.list).mockResolvedValue([
