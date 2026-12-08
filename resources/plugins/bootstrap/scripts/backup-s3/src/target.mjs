@@ -8,7 +8,10 @@ export async function target(root, key, prefix) {
 	if (
 		!relativeKey ||
 		relativeKey.includes('\\') ||
-		segments.some((segment) => !segment || segment === '.' || segment === '..' || segment === '.kucedr-recovery')
+		segments.some(
+			(segment) =>
+				!segment || segment === '.' || segment === '..' || segment === '.kucedr-recovery' || /[. ]$/.test(segment)
+		)
 	) {
 		throw new Error(`Unsafe storage object key: ${key}`);
 	}
