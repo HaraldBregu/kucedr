@@ -14,6 +14,7 @@ import { search } from './search';
 import { skills } from './skills';
 import { plugins } from './plugins';
 import { scripts } from './scripts';
+import { events } from './events';
 import { services } from './services';
 import { library } from './library';
 import { storage } from './storage';
@@ -40,6 +41,7 @@ export { search } from './search';
 export { skills } from './skills';
 export { plugins } from './plugins';
 export { scripts } from './scripts';
+export { events } from './events';
 export { services } from './services';
 export { library } from './library';
 export { storage } from './storage';
@@ -65,6 +67,7 @@ if (process.contextIsolated) {
 		contextBridge.exposeInMainWorld('skills', skills);
 		contextBridge.exposeInMainWorld('plugins', plugins);
 		contextBridge.exposeInMainWorld('scripts', scripts);
+		contextBridge.exposeInMainWorld('events', events);
 		contextBridge.exposeInMainWorld('services', services);
 		contextBridge.exposeInMainWorld('library', library);
 		contextBridge.exposeInMainWorld('mcp', mcp);
@@ -103,7 +106,7 @@ if (process.contextIsolated) {
 	globalThis.skills = skills;
 	// @ts-ignore (define in dts)
 	globalThis.plugins = plugins;
-	Object.assign(globalThis, { scripts, services });
+	Object.assign(globalThis, { scripts, services, events });
 	// @ts-ignore (define in dts)
 	globalThis.library = library;
 	// @ts-ignore (define in dts)

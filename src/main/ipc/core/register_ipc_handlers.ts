@@ -9,6 +9,7 @@ import { ModelsIpc } from '../models';
 import { SkillsIpc } from '../skills';
 import { PluginsIpc } from '../plugins';
 import { ScriptsIpc } from '../scripts';
+import { EventsIpc } from '../events';
 import { ServicesIpc } from '../services';
 import { LibraryIpc } from '../library';
 import { ProviderStoreIpc } from '../provider';
@@ -162,6 +163,9 @@ export function registerIpcHandlers(
 	);
 	safeRegister('scripts', () =>
 		new ScriptsIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+	);
+	safeRegister('events', () =>
+		new EventsIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 	safeRegister('services', () => new ServicesIpc().register());
 	safeRegister('library', () =>

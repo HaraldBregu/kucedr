@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Loader2 } from 'lucide-react';
+import { Logs } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CodingActivitySession } from '@shared/coding_types';
@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
+import { useBoard } from '@/hooks/board';
 import { useRuns } from '@/hooks/runs';
 import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
@@ -18,7 +19,7 @@ import { ActivityRuns } from './ActivityRuns';
 import { ActivityStatus } from './ActivityStatus';
 import { ActivityTasks } from './ActivityTasks';
 
-// Background work: spins while a coding agent or a script runs, and holds requests, sessions, script runs and tasks.
+// Background work: ringed while a coding agent, a script or a task runs, and holds requests, sessions, script runs and tasks.
 export function ActivityButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -26,10 +27,17 @@ export function ActivityButton(): React.JSX.Element {
 	const { current, workspaces, select } = useSpaces();
 	const { sessions, approvals } = useActivity();
 	const runs = useRuns();
+	const board = useBoard();
 	const [open, setOpen] = useState(false);
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
 		session.status === 'running' || session.status === 'waiting';
+	const working = board.filter((entry) => entry.state === 'running');
+	const running = {
+		agents: sessions.filter(live).length,
+		scripts: working.filter((entry) => entry.kind === 'script').length,
+		tasks: working.filter((entry) => entry.kind === 'task' && entry.workspaceId === current).length,
+	};
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
@@ -59,10 +67,12 @@ export function ActivityButton(): React.JSX.Element {
 					render={
 						<PopoverTrigger asChild>
 							<Button type="button" variant="ghost" size="icon" className="relative size-8 rounded-full" aria-label={title}>
-								{sessions.some(live) || runs.some((run) => run.state === 'running') ? (
-									<Loader2 strokeWidth={1.8} className="animate-spin" />
-								) : (
-									<Activity strokeWidth={1.8} />
+								<Logs strokeWidth={1.8} />
+								{(running.agents > 0 || working.length > 0) && (
+									<span
+										aria-hidden="true"
+										className="pointer-events-none absolute inset-1 animate-spin rounded-full border-[1.5px] border-foreground/15 border-t-foreground/70"
+									/>
 								)}
 								{approvals.length > 0 && (
 									<span aria-hidden="true" className="absolute right-1 top-1 size-2 rounded-full bg-amber-500" />
@@ -104,9 +114,12 @@ export function ActivityButton(): React.JSX.Element {
 				)}
 				<Tabs defaultValue="agents">
 					<TabsList className="w-full">
-						<TabsTrigger value="agents">{t('activity.tabs.agents')}</TabsTrigger>
-						<TabsTrigger value="scripts">{t('activity.tabs.scripts')}</TabsTrigger>
-						<TabsTrigger value="tasks">{t('activity.tabs.tasks')}</TabsTrigger>
+						{(['agents', 'scripts', 'tasks'] as const).map((tab) => (
+							<TabsTrigger key={tab} value={tab}>
+								{t(`activity.tabs.${tab}`)}
+								{running[tab] > 0 && <Badge variant="outline">{running[tab]}</Badge>}
+							</TabsTrigger>
+						))}
 					</TabsList>
 					<TabsContent value="agents" className="flex flex-col gap-2">
 						{sessions.length === 0 ? (

@@ -196,6 +196,11 @@ export const ScriptsChannels = {
 	runsChanged: 'scripts:runs-changed',
 } as const;
 
+export const EventsChannels = {
+	board: 'events:board',
+	changed: 'events:changed',
+} as const;
+
 export const ServicesChannels = {
 	list: 'services:list',
 } as const;

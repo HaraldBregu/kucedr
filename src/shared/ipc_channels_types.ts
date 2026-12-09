@@ -42,6 +42,7 @@ import {
 	SkillsChannels,
 	PluginsChannels,
 	ScriptsChannels,
+	EventsChannels,
 	ServicesChannels,
 	LibraryChannels,
 	StorageChannels,
@@ -523,6 +524,14 @@ export interface ScriptsInvokeChannelMap {
 
 export interface ScriptsEventChannelMap {
 	[ScriptsChannels.runsChanged]: { data: null };
+}
+
+export interface EventsInvokeChannelMap {
+	[EventsChannels.board]: { args: []; result: import('./event_types').BoardEntry[] };
+}
+
+export interface EventsEventChannelMap {
+	[EventsChannels.changed]: { data: null };
 }
 
 export interface ServicesInvokeChannelMap {
@@ -1622,6 +1631,7 @@ export interface InvokeChannelMap
 		SkillsInvokeChannelMap,
 		PluginsInvokeChannelMap,
 		ScriptsInvokeChannelMap,
+		EventsInvokeChannelMap,
 		ServicesInvokeChannelMap,
 		LibraryInvokeChannelMap,
 		McpInvokeChannelMap,
@@ -1757,6 +1767,7 @@ export interface EventChannelMap
 		CloudEventChannelMap,
 		PluginsEventChannelMap,
 		ScriptsEventChannelMap,
+		EventsEventChannelMap,
 		WorkspacesEventChannelMap {}
 
 export interface MemoryInvokeChannelMap {

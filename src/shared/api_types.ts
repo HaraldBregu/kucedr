@@ -47,6 +47,7 @@ import type {
 	TaskStatus,
 } from '../main/tasks/tasks_types';
 import type { ScriptRun } from './run_types';
+import type { BoardEntry } from './event_types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from './rag_types';
 import type { RagStatus } from './rag_status';
@@ -378,6 +379,11 @@ export interface ScriptsApi {
 	runLog: (id: string) => Promise<string>;
 	stopRun: (id: string) => Promise<boolean>;
 	onRunsChanged: (listener: () => void) => () => void;
+}
+
+export interface EventsApi {
+	board: () => Promise<BoardEntry[]>;
+	onChanged: (listener: () => void) => () => void;
 }
 
 export interface ServicesApi {

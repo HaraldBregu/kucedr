@@ -46,6 +46,13 @@ beforeEach(() => {
 			onRunsChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('hides application navigation during onboarding', () => {

@@ -15,6 +15,7 @@ import type {
 	SkillsApi,
 	PluginsApi,
 	ScriptsApi,
+	EventsApi,
 	ServicesApi,
 	LibraryApi,
 	StorageApi,
@@ -42,6 +43,7 @@ declare global {
 		skills: SkillsApi;
 		plugins: PluginsApi;
 		scripts: ScriptsApi;
+		events: EventsApi;
 		services: ServicesApi;
 		library: LibraryApi;
 		mcp: McpApi;

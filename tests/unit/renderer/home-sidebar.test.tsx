@@ -125,6 +125,13 @@ beforeEach(() => {
 			onRunsChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('loads chat history, marks the latest default session, and switches sessions', async () => {

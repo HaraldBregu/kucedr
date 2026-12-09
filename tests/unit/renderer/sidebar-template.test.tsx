@@ -40,6 +40,13 @@ beforeEach(() => {
 			onRunsChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('renders the page header inside the content pane beside a full-height sidebar', () => {
