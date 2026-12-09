@@ -1055,7 +1055,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		window.setSize(390, 800);
 	});
 	await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
-	await permissions.scrollIntoViewIfNeeded();
+	await mcpTools.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: testInfo.outputPath('agent-narrow.png'), fullPage: true });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
