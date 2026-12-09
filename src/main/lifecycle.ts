@@ -10,7 +10,7 @@ export function setupAppLifecycle(appState: AppState, logger?: LoggerService): v
 
 	app.on('window-all-closed', () => {
 		logger?.info('App', 'All windows closed');
-		if (process.platform !== 'darwin' && appState.isQuitting) {
+		if (appState.isQuitting) {
 			app.quit();
 		}
 	});
