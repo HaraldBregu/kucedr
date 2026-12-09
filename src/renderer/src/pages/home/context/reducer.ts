@@ -237,6 +237,7 @@ function applyResponseEvent(
 					targets: event.targets,
 					reason: event.reason,
 					persistable: event.persistable,
+					timed: event.timed,
 					allowOnce: event.allowOnce,
 					expiresAt: event.expiresAt,
 				},

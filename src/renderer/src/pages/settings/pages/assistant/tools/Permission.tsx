@@ -9,6 +9,7 @@ export function ToolPermissionControl({
 	name,
 	value,
 	expiresAt,
+	workspace,
 	disabled,
 	onChange,
 	onAllowFor,
@@ -16,19 +17,24 @@ export function ToolPermissionControl({
 	readonly name: string;
 	readonly value: ToolPermission;
 	readonly expiresAt?: string;
+	readonly workspace?: string;
 	readonly disabled: boolean;
 	readonly onChange: (value: ToolPermission) => void;
 	readonly onAllowFor?: (expiresAt: string) => void;
 }): React.JSX.Element {
 	const timed = value === 'allow' && expiresAt !== undefined;
 	const options = [
-		{ value: 'allow' as const, label: 'Always Allow', icon: CircleCheck },
+		{
+			value: 'allow' as const,
+			label: workspace && !timed ? 'Always Allow (one workspace only)' : 'Always Allow',
+			icon: CircleCheck,
+		},
 		...(onAllowFor
 			? [
 					{
 						value: 'hour' as const,
 						label: timed
-							? `Allowed until ${new Date(expiresAt).toLocaleTimeString()}`
+							? `Allowed until ${new Date(expiresAt).toLocaleTimeString()}${workspace ? ' (one workspace only)' : ''}`
 							: 'Allow for 1 hour',
 						icon: Clock,
 					},

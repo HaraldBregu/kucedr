@@ -14,6 +14,7 @@ import type {
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
 import { userDataLocation } from '../shared/user_data_location';
+import { recordCoderUse } from '../agent/permissions/coder';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
@@ -238,7 +239,10 @@ export class Coder {
 				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
-					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') return { approved: true };
+					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') {
+						recordCoderUse(interaction.toolName, 'allow');
+						return { approved: true };
+					}
 					const requestId = randomUUID();
 					const response = await new Promise<CoderInteractionResponse>((resolve) => {
 						const abort = (): void => {
@@ -258,6 +262,8 @@ export class Coder {
 						publish({ ...interaction, type: 'interaction', requestId });
 					});
 					publish({ type: 'interaction-resolved', requestId, approved: response.approved });
+					if (interaction.kind !== 'input')
+						recordCoderUse(interaction.toolName, response.approved ? 'approve' : 'reject');
 					run.controller.signal.throwIfAborted();
 					return response;
 				},

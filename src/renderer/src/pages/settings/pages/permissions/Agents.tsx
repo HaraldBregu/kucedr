@@ -73,7 +73,7 @@ const Agents: React.FC = () => {
 										? t('settings.permissions.noGrants')
 										: t('settings.permissions.grants', {
 												tools: grants[profileId]
-													.map(({ tool, expiresAt }) =>
+													.map(({ tool, expiresAt, workspace }) =>
 														[
 															tool.kind === 'builtin'
 																? (NAMES.get(tool.id) ?? tool.id)
@@ -84,6 +84,9 @@ const Agents: React.FC = () => {
 																			time: new Date(expiresAt).toLocaleTimeString(),
 																		})})`,
 																	]
+																: []),
+															...(workspace
+																? [`(${t('settings.permissions.workspaceOnly')})`]
 																: []),
 														].join(' ')
 													)

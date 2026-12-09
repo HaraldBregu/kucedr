@@ -54,7 +54,10 @@ export function ToolPermissionCard({
 	const destructiveOperation = permission.reason === 'destructive_operation';
 	const networkAccess = permission.reason === 'network_access';
 	const credentialFile = permission.reason === 'credential_file';
-	const reasonKey = credentialFile
+	const pluginChange = permission.reason === 'plugin_capabilities';
+	const reasonKey = pluginChange
+		? 'toolPermission.pluginReason'
+		: credentialFile
 		? 'toolPermission.credentialReason'
 		: hostExecution
 		? 'toolPermission.hostReason'
@@ -63,7 +66,9 @@ export function ToolPermissionCard({
 			: networkAccess
 				? 'toolPermission.networkReason'
 				: 'toolPermission.outsideReason';
-	const badgeKey = credentialFile
+	const badgeKey = pluginChange
+		? 'toolPermission.pluginChange'
+		: credentialFile
 		? 'toolPermission.credentialFile'
 		: hostExecution
 		? 'toolPermission.hostAccess'
@@ -112,7 +117,7 @@ export function ToolPermissionCard({
 			<CardContent className="space-y-2">
 				{permission.targets.length > 0 && (
 					<div>
-						<p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(networkAccess ? 'toolPermission.sites' : 'toolPermission.location')}</p>
+						<p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(networkAccess ? 'toolPermission.sites' : pluginChange ? 'toolPermission.pluginCapabilities' : 'toolPermission.location')}</p>
 						<div className="space-y-1">
 							{permission.targets.map((target) => (
 								<p key={target} className="break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs">{target}</p>
@@ -129,6 +134,9 @@ export function ToolPermissionCard({
 			</CardContent>
 			<CardFooter className="flex flex-wrap justify-end gap-2">
 				<Button type="button" variant="ghost" size="sm" disabled={responding} onClick={() => respond('reject')}>{t('toolPermission.deny')}</Button>
+				{permission.timed && (
+					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_hour')}>{t('toolPermission.allowHour')}</Button>
+				)}
 				{permission.persistable && (
 					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_always')}>{t(permission.targets.length > 0 && !networkAccess ? 'toolPermission.trustLocation' : 'toolPermission.allowAlways')}</Button>
 				)}

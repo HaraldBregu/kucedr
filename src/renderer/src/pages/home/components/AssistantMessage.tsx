@@ -28,6 +28,7 @@ import type { AgentModeInfo } from '@shared/agent_types';
 
 const NO_MODES: readonly AgentModeInfo[] = [];
 import { Hidden } from './Hidden';
+import { Granted } from './Granted';
 import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
 import { generatedMedia } from './media';
@@ -527,6 +528,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						)}
 					{insights}
 					{!isRunning && <Hidden text={messageText} />}
+					<Granted tools={message.tools} />
 					{!isRunning && <Sent tools={message.tools} />}
 					{!isRunning && message.completedAtMs !== undefined && (
 						<span className="ml-auto text-[11.5px] tabular-nums">{messageTime(message.completedAtMs)}</span>

@@ -109,10 +109,18 @@ function profileStore(profileId: AgentToolProfileId): Store<Partial<AgentProfile
 
 function normalizeToolConfiguration(value: unknown): AgentToolConfiguration {
 	if (value && typeof value === 'object') {
-		const { permission, expiresAt } = value as { permission?: unknown; expiresAt?: unknown };
+		const { permission, expiresAt, workspace } = value as {
+			permission?: unknown;
+			expiresAt?: unknown;
+			workspace?: unknown;
+		};
 		if (permission === 'ask' || permission === 'allow' || permission === 'deny') {
-			return permission === 'allow' && typeof expiresAt === 'string'
-				? { permission, expiresAt }
+			return permission === 'allow'
+				? {
+						permission,
+						...(typeof expiresAt === 'string' ? { expiresAt } : {}),
+						...(typeof workspace === 'string' ? { workspace } : {}),
+					}
 				: { permission };
 		}
 	}
@@ -357,6 +365,7 @@ export function listAgentProfileGrants(profileId: AgentToolProfileId): AgentTool
 		.map(({ tool, settings }) => ({
 			tool,
 			...(settings.expiresAt ? { expiresAt: settings.expiresAt } : {}),
+			...(settings.workspace ? { workspace: settings.workspace } : {}),
 		}));
 }
 

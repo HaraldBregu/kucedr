@@ -134,6 +134,7 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 														name={name}
 														value={settingsForTool.permission}
 														expiresAt={settingsForTool.expiresAt}
+														workspace={settingsForTool.workspace}
 														disabled={disabled}
 														onChange={(permission) => onChange(tool, { permission })}
 														onAllowFor={(expiresAt) =>

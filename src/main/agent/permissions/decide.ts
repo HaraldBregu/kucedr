@@ -3,7 +3,7 @@ import type {
 	AgentToolPermission,
 	AgentToolScope,
 } from '../../../shared/agent_tools';
-import { live } from './live';
+import { applies } from './applies';
 
 const ORDER: AgentToolPermission[] = ['allow', 'ask', 'deny'];
 const BASELINES: Record<string, Record<AgentToolScope, AgentToolPermission>> = {
@@ -17,15 +17,17 @@ export function decide({
 	scope,
 	grant,
 	fallback = 'allow',
+	workspace = '',
 	now = Date.now(),
 }: {
 	principal: string;
 	scope: AgentToolScope;
 	grant?: AgentToolConfiguration;
 	fallback?: AgentToolPermission;
+	workspace?: string;
 	now?: number;
 }): AgentToolPermission {
-	if (grant && live(grant, now)) return grant.permission;
+	if (grant && applies(grant, workspace, now)) return grant.permission;
 	const baseline =
 		(Object.hasOwn(BASELINES, principal) ? BASELINES[principal][scope] : undefined) ??
 		(scope === 'read' ? 'ask' : 'deny');

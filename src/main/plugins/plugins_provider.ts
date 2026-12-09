@@ -18,6 +18,7 @@ export function pluginProvider(manifest: PluginManifest): ProviderManifest | und
 		iconDark,
 		iconFullBleed,
 		order,
+		capabilities: _capabilities,
 		settings,
 		...fields
 	} = manifest;

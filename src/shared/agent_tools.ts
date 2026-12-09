@@ -19,6 +19,7 @@ export type AgentToolPermission = 'ask' | 'allow' | 'deny';
 export interface AgentToolConfiguration {
 	permission: AgentToolPermission;
 	expiresAt?: string;
+	workspace?: string;
 }
 
 export type AgentToolReference =
@@ -29,17 +30,18 @@ export type AgentToolScope = 'read' | 'write' | 'external' | 'spend';
 export interface AgentToolGrant {
 	tool: AgentToolReference;
 	expiresAt?: string;
+	workspace?: string;
 }
 
 export interface AgentToolUse {
 	time: string;
-	principal: AgentToolProfileId;
+	principal: AgentToolProfileId | 'coder';
 	child?: boolean;
 	tool: string;
 	action?: string;
 	scope: AgentToolScope;
 	resource: string[];
-	decision: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject';
+	decision: 'allow' | 'deny' | 'approve' | 'approve_hour' | 'approve_always' | 'reject';
 }
 
 export const REQUIRED_SYSTEM_TOOL_IDS = new Set([

@@ -15,7 +15,12 @@ jest.mock('electron-store', () => {
 });
 
 import { decide } from '../../../../../src/main/agent/permissions/decide';
+import { inUse } from '../../../../../src/main/agent/permissions/inuse';
+import { pluginManifestSchema } from '../../../../../src/shared/plugin_manifest';
+import { DEFAULT_WORKSPACE } from '../../../../../src/shared/workspaces_types';
 import { capabilityScope } from '../../../../../src/main/agent/permissions/scope';
+import { pruneUses } from '../../../../../src/main/agent/permissions/prune';
+import { recordUse } from '../../../../../src/main/agent/permissions/record';
 import { readUses } from '../../../../../src/main/agent/permissions/uses';
 import {
 	getToolConfiguration,
@@ -120,6 +125,86 @@ describe('decide', () => {
 			expect(
 				decide({ principal: 'chat', scope: 'read', grant: { permission, expiresAt: PAST }, now: NOW })
 			).toBe(permission);
+	});
+});
+
+describe('workspace grants', () => {
+	const grant = (workspace?: string) => ({
+		permission: 'allow' as const,
+		expiresAt: FUTURE,
+		...(workspace ? { workspace } : {}),
+	});
+
+	it('applies a grant for one workspace only there', () => {
+		const voice = { principal: 'voice', scope: 'write' as const, now: NOW };
+		expect(decide({ ...voice, grant: grant('a'), workspace: 'a' })).toBe('allow');
+		expect(decide({ ...voice, grant: grant('a'), workspace: 'b' })).toBe('ask');
+		expect(decide({ ...voice, grant: grant('a') })).toBe('ask');
+		expect(decide({ ...voice, grant: grant(), workspace: 'b' })).toBe('allow');
+	});
+
+	it('keeps a restriction in every workspace', () => {
+		expect(
+			decide({ principal: 'chat', scope: 'read', grant: { permission: 'deny' }, workspace: 'b' })
+		).toBe('deny');
+	});
+
+	it('reads a stored grant against the current workspace', () => {
+		const reference = { kind: 'builtin' as const, id: 'write' };
+		setAgentProfileTool('voice', reference, { permission: 'allow', workspace: 'elsewhere' });
+		expect(getToolConfiguration('voice', reference, 'write').permission).toBe('ask');
+		expect(listAgentProfileGrants('voice')).toEqual([{ tool: reference, workspace: 'elsewhere' }]);
+		setAgentProfileTool('voice', reference, { permission: 'allow', workspace: DEFAULT_WORKSPACE });
+		expect(getToolConfiguration('voice', reference, 'write').permission).toBe('allow');
+		revokeAgentProfileGrants('voice');
+	});
+
+	it('names a grant in use only where it widens the default', () => {
+		const base = { principal: 'voice', scope: 'write' as const, fallback: 'allow' as const, workspace: 'a' };
+		expect(inUse({ ...base, grant: { permission: 'allow', expiresAt: '2999-01-01T00:00:00.000Z' } })).toBe('timed');
+		expect(inUse({ ...base, grant: { permission: 'allow' } })).toBe('standing');
+		expect(inUse({ ...base, grant: { permission: 'allow', workspace: 'b' } })).toBeUndefined();
+		expect(inUse({ ...base, principal: 'chat', grant: { permission: 'allow' } })).toBeUndefined();
+		expect(inUse({ ...base, grant: { permission: 'ask' } })).toBeUndefined();
+	});
+});
+
+describe('use log retention', () => {
+	it('drops uses older than the cutoff and keeps the rest', () => {
+		const use = (time: string) => ({
+			time,
+			principal: 'coder' as const,
+			tool: 'bash',
+			scope: 'external' as const,
+			resource: [],
+			decision: 'approve' as const,
+		});
+		recordUse(use('2020-01-01T00:00:00.000Z'));
+		recordUse(use('2999-01-01T00:00:00.000Z'));
+		pruneUses(Date.parse('2026-01-01T00:00:00.000Z'));
+		const times = readUses().map(({ time }) => time);
+		expect(times).toContain('2999-01-01T00:00:00.000Z');
+		expect(times).not.toContain('2020-01-01T00:00:00.000Z');
+	});
+});
+
+describe('plugin capabilities manifest', () => {
+	const manifest = {
+		schemaVersion: 5,
+		id: 'demo',
+		title: 'Demo',
+		version: '1.0.0',
+		description: 'Demo',
+		author: 'Me',
+	};
+
+	it('accepts a list of known scopes and none at all', () => {
+		expect(pluginManifestSchema.safeParse(manifest).success).toBe(true);
+		expect(pluginManifestSchema.safeParse({ ...manifest, capabilities: ['read', 'external'] }).success).toBe(true);
+	});
+
+	it.each([[[]], [['root']], ['read']])('rejects %j', (capabilities) => {
+		expect(pluginManifestSchema.safeParse({ ...manifest, capabilities }).success).toBe(false);
 	});
 });
 

@@ -10,6 +10,7 @@ const iconSchema = z
 	.string()
 	.regex(/^[\w-]+\.(?:png|svg|jpe?g|webp)$/, 'icon must be a png, svg, jpg, or webp file name.')
 	.optional();
+export const pluginCapabilitySchema = z.enum(['read', 'write', 'external', 'spend']);
 export const pluginManifestSchema = z
 	.object({
 		schemaVersion: z.literal(5),
@@ -25,6 +26,7 @@ export const pluginManifestSchema = z
 		iconDark: iconSchema,
 		iconFullBleed: z.boolean().optional(),
 		order: z.number().int().nonnegative().optional(),
+		capabilities: z.array(pluginCapabilitySchema).min(1).max(4).optional(),
 		// ponytail: provider services are checked by validateProviderManifest()
 		authentication: z.unknown().optional(),
 		apiKeyUrl: z.unknown().optional(),

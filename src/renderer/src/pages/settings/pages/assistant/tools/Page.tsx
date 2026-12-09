@@ -158,8 +158,9 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 	};
 	const timed = (
 		toolId: string
-	): { expiresAt?: string; onAllowFor: (expiresAt: string) => void } => ({
+	): { expiresAt?: string; workspace?: string; onAllowFor: (expiresAt: string) => void } => ({
 		expiresAt: toolProfile?.tools?.[toolId]?.expiresAt,
+		workspace: toolProfile?.tools?.[toolId]?.workspace,
 		onAllowFor: (expiresAt) =>
 			handleFileToolsPermissionChange(toolId, { permission: 'allow', expiresAt }),
 	});
