@@ -846,19 +846,27 @@ test('a new empty Markdown file opens in editable Preview', async () => {
 	await expect(page.getByText('This page crashed')).toHaveCount(0);
 });
 
-test('the settings home redirects to Settings', async () => {
+test('the settings home redirects to General', async () => {
 	await page.evaluate(() => {
 		window.location.hash = '#/settings';
 	});
-	await expect(page).toHaveURL(/#\/settings\/settings$/);
+	await expect(page).toHaveURL(/#\/settings\/general$/);
 });
 
 test('Command+, opens Settings', async () => {
 	await page.evaluate(() => {
 		window.location.hash = '#/home';
 	});
-	await page.keyboard.press('Meta+,');
-	await expect(page).toHaveURL(/#\/settings\/settings$/);
+	await app.evaluate(({ BrowserWindow }) => {
+		for (const type of ['keyDown', 'keyUp'] as const) {
+			BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+				type,
+				keyCode: ',',
+				modifiers: ['meta'],
+			});
+		}
+	});
+	await expect(page).toHaveURL(/#\/settings\/general$/);
 });
 
 test('the platform shortcut creates a new chat session', async () => {
@@ -868,7 +876,15 @@ test('the platform shortcut creates a new chat session', async () => {
 	await expect(page).toHaveURL(/#\/home$/);
 	const previousSessionId = await page.evaluate(() => localStorage.getItem('chat-session-id'));
 
-	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+n' : 'Control+n');
+	await app.evaluate(({ BrowserWindow }) => {
+		for (const type of ['keyDown', 'keyUp'] as const) {
+			BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+				type,
+				keyCode: 'N',
+				modifiers: [process.platform === 'darwin' ? 'meta' : 'control'],
+			});
+		}
+	});
 
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('chat-session-id')))
