@@ -24,6 +24,12 @@ export const tasks: TaskApi = {
 	markRead: (scheduleId: string, at?: string) => {
 		return typedInvokeUnwrap(TaskChannels.markRead, scheduleId, at);
 	},
+	acceptProposal: (scheduleId: string, proposalId: string) => {
+		return typedInvokeUnwrap(TaskChannels.acceptProposal, scheduleId, proposalId);
+	},
+	discardProposal: (scheduleId: string, proposalId: string) => {
+		return typedInvokeUnwrap(TaskChannels.discardProposal, scheduleId, proposalId);
+	},
 	runNow: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.runNow, scheduleId);
 	},

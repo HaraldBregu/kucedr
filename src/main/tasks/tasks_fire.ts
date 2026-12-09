@@ -1,15 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { emit } from '../events/emit';
 import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
 import { held } from './tasks_held';
 import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS } from './tasks_limits';
+import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
 import { runner, running } from './tasks_module_state';
+import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
+import { withItem } from './tasks_with_item';
 import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
 
 export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskScheduledTask | undefined {
@@ -28,16 +32,23 @@ export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskSche
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: ${running.size} tasks already running.`);
 	} else if (held(schedule)) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: held by its monthly cost ceiling.`);
+	} else if (schedule.queue && schedule.queue.items.length === 0) {
+		console.warn('[Task]', `Schedule ${scheduleId} skipped: its queue is empty.`);
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
 		const startedAt = Date.now();
 		let failed = false;
+		let ended: TaskRunResult = {};
 		emit('task.started', `task/${scheduleId}`, {
 			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
 		});
 		const before = schedule.sessionIds.at(-1);
-		const settle = ({ error, stopped, usage }: TaskRunResult): void => {
+		const item = schedule.queue?.items[0];
+		const proposalId = schedule.propose ? randomUUID() : undefined;
+		const settle = (result: TaskRunResult): void => {
+			ended = result;
+			const { error, stopped, usage, proposal } = result;
 			if (!exists(scheduleId)) return;
 			const current = requireSchedule(scheduleId);
 			// A schedule never runs twice at once, so a new last chat belongs to this run.
@@ -60,19 +71,24 @@ export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskSche
 						durationMs: Date.now() - startedAt,
 						...(usage ? { usage } : {}),
 						...(stopped ? { stopped } : {}),
+						...(proposal ? { proposal } : {}),
 						read: false,
 					},
 					...(current.runs ?? []),
 				].slice(0, 20),
 				spend: charge(current, usage),
 				failures,
+				...(item && current.queue ? { queue: settleQueue(current.queue, item.id, error) } : {}),
 				...(disarm ? { enabled: false } : {}),
 			});
 		};
 		void Promise.resolve()
 			.then(() => {
 				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
-				return run(schedule, controller.signal);
+				const target = withItem(schedule, item?.text);
+				return proposalId
+					? propose(run, target, controller.signal, proposalId)
+					: run(target, controller.signal);
 			})
 			.then(
 				(result) => {
@@ -89,6 +105,15 @@ export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskSche
 				running.delete(scheduleId);
 				emit(failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
 					durationMs: Date.now() - startedAt,
+					...(schedule.originChatId
+						? {
+								originChatId: schedule.originChatId,
+								workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
+								name: schedule.name,
+								...(ended.error ? { error: ended.error } : {}),
+								...(ended.report ? { report: ended.report } : {}),
+							}
+						: {}),
 				});
 			});
 	}

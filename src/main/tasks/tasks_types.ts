@@ -165,7 +165,7 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'originChatId'
 		| 'queue'
 	>
-> & { model?: TaskModel | null; queue?: TaskQueueRequest };
+> & { model?: TaskModel | null; queue?: TaskQueueRequest | null };
 
 export interface TaskRuntime {
 	providerId: string;

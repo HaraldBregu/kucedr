@@ -312,6 +312,36 @@ const TaskDetailsPage: React.FC = () => {
 				</Card>
 			</SettingsSection>
 
+			{task.queue && (
+				<SettingsSection title={t('settings.cron.queue.title')}>
+					<Card size="sm" className="gap-2 p-4!">
+						<p className="text-xs leading-5 text-foreground">
+							{task.queue.items.length === 0
+								? t('settings.cron.queue.empty')
+								: t('settings.cron.queue.pending', { count: task.queue.items.length })}
+						</p>
+						{task.queue.items.map((item) => (
+							<p key={item.id} className="text-xs break-words text-muted-foreground">
+								{item.text}
+								{item.attempts > 0 && ` (${t('settings.cron.queue.attempts', { count: item.attempts })})`}
+							</p>
+						))}
+						{task.queue.dead.length > 0 && (
+							<>
+								<p className="mt-2 text-xs font-medium">{t('settings.cron.queue.deadTitle')}</p>
+								<p className="text-xs text-muted-foreground">{t('settings.cron.queue.deadHint')}</p>
+								{task.queue.dead.map((item) => (
+									<p key={item.id} className="text-xs break-words text-destructive">
+										{item.text}
+										{item.error && `: ${item.error}`}
+									</p>
+								))}
+							</>
+						)}
+					</Card>
+				</SettingsSection>
+			)}
+
 			<SettingsSection title={t('settings.cron.ceilings.title')}>
 				<Card size="sm" className="gap-0! p-0!">
 					<Item variant="outline" size="md" className="border-b border-border/60 px-5 py-4">

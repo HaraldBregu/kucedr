@@ -44,6 +44,11 @@ const TaskEditPage: React.FC = () => {
 	const [cronExpression, setCronExpression] = useState('');
 	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
 	const [catchUp, setCatchUp] = useState(false);
+	const [propose, setPropose] = useState(false);
+	const [queueText, setQueueText] = useState('');
+	const [retries, setRetries] = useState('');
+	const [dead, setDead] = useState(0);
+	const [clearDead, setClearDead] = useState(false);
 	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
 	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
 	const [providerId, setProviderId] = useState('');
@@ -64,6 +69,10 @@ const TaskEditPage: React.FC = () => {
 				setCronExpression(task.cronExpression ?? '');
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
+				setPropose(task.propose === true);
+				setQueueText(task.queue?.items.map((item) => item.text).join('\n') ?? '');
+				setRetries(task.queue?.retries?.toString() ?? '');
+				setDead(task.queue?.dead.length ?? 0);
 				setProviderId(task.model?.providerId ?? '');
 				setModelId(task.model?.modelId ?? '');
 				setRunTokens(task.ceilings?.runTokens?.toString() ?? '');
@@ -84,9 +93,17 @@ const TaskEditPage: React.FC = () => {
 				...(monthCost.trim() ? { monthMicros: Math.round(Number(monthCost) * 1_000_000) } : {}),
 			};
 			const model = providerId && modelId ? { providerId, modelId } : undefined;
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp, ceilings, model };
+			const queue =
+				queueText.trim() || (dead > 0 && !clearDead)
+					? {
+							items: queueText.split('\n'),
+							clearDead,
+							...(retries.trim() ? { retries: Number(retries) } : {}),
+						}
+					: undefined;
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, queue };
 			const task = id
-				? await window.tasks.update(id, { ...request, model: model ?? null })
+				? await window.tasks.update(id, { ...request, model: model ?? null, queue: queue ?? null })
 				: await window.tasks.create(request);
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
@@ -207,6 +224,60 @@ const TaskEditPage: React.FC = () => {
 								}
 							/>
 						</SettingsPanel>
+						<SettingsPanel>
+							<SettingsRow
+								title={t('settings.cron.proposal.label')}
+								description={t('settings.cron.proposal.description')}
+								actions={
+									<Switch
+										aria-label={t('settings.cron.proposal.label')}
+										checked={propose}
+										onCheckedChange={setPropose}
+									/>
+								}
+							/>
+						</SettingsPanel>
+						<SettingsSection title={t('settings.cron.queue.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsField
+									id="task-queue"
+									label={t('settings.cron.queue.label')}
+									description={t('settings.cron.queue.hint')}
+								>
+									<Textarea
+										id="task-queue"
+										className="min-h-24"
+										value={queueText}
+										onChange={(event) => setQueueText(event.target.value)}
+									/>
+								</SettingsField>
+								<SettingsField
+									id="task-retries"
+									label={t('settings.cron.queue.retriesLabel')}
+									description={t('settings.cron.queue.retriesHint')}
+								>
+									<Input
+										id="task-retries"
+										type="number"
+										min={0}
+										max={5}
+										step={1}
+										placeholder="2"
+										value={retries}
+										onChange={(event) => setRetries(event.target.value)}
+									/>
+								</SettingsField>
+								{dead > 0 && (
+									<label className="flex items-center gap-2 text-xs">
+										<Checkbox
+											checked={clearDead}
+											onCheckedChange={(checked) => setClearDead(checked === true)}
+										/>
+										{t('settings.cron.queue.clearDead')}
+									</label>
+								)}
+							</Card>
+						</SettingsSection>
 						<SettingsSection title={t('settings.cron.ceilings.title')}>
 							<Card size="sm" className="grid gap-4 p-4!">
 								<SettingsField

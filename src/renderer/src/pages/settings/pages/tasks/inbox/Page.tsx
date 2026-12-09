@@ -50,6 +50,19 @@ const TaskInboxPage: React.FC = () => {
 		}
 		await load();
 	};
+	const resolve = async (
+		report: Report,
+		proposalId: string,
+		action: 'acceptProposal' | 'discardProposal'
+	): Promise<void> => {
+		setError(null);
+		try {
+			await window.tasks[action](report.taskId, proposalId);
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : String(caught));
+		}
+		await load();
+	};
 	const openChat = (sessionId: string): void => {
 		chat.setSessionId(sessionId);
 		navigate('/home');
@@ -123,6 +136,51 @@ const TaskInboxPage: React.FC = () => {
 							<p className="line-clamp-6 whitespace-pre-wrap break-words text-xs leading-5 text-foreground">
 								{report.report || t('settings.cron.inbox.noReport')}
 							</p>
+							{report.proposal && (
+								<div className="flex min-w-0 flex-col gap-2">
+									<p className="text-xs font-medium">{t('settings.cron.proposal.title')}</p>
+									<ul className="text-xs">
+										{report.proposal.files.map((file) => (
+											<li key={file.path} className="break-all">
+												{t(`settings.cron.proposal.${file.status}`)}: {file.path}
+											</li>
+										))}
+									</ul>
+									<pre className="max-h-64 overflow-auto rounded-md bg-muted p-2 text-xs">
+										{report.proposal.diff}
+									</pre>
+									<p className="text-xs text-muted-foreground">{t('settings.cron.proposal.deletions')}</p>
+									{report.proposal.state === 'pending' ? (
+										<div className="flex gap-2">
+											<Button
+												type="button"
+												size="sm"
+												onClick={() => void resolve(report, report.proposal!.id, 'acceptProposal')}
+											>
+												{t('settings.cron.proposal.accept')}
+											</Button>
+											<Button
+												type="button"
+												variant="outline"
+												size="sm"
+												onClick={() => void resolve(report, report.proposal!.id, 'discardProposal')}
+											>
+												{t('settings.cron.proposal.discard')}
+											</Button>
+										</div>
+									) : (
+										<p className="text-xs">
+											{report.proposal.state === 'accepted'
+												? t('settings.cron.proposal.accepted', {
+														count: report.proposal.applied ?? 0,
+														applied: report.proposal.applied ?? 0,
+														skipped: report.proposal.skipped ?? 0,
+													})
+												: t('settings.cron.proposal.discarded')}
+										</p>
+									)}
+								</div>
+							)}
 							<div className="flex flex-wrap gap-2">
 								{report.sessionId && (
 									<Button

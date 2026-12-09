@@ -28,7 +28,7 @@ export function updateSchedule(
 	if (request.toolsAllow) patch.toolsAllow = normalizeTools(request.toolsAllow);
 	if (request.model !== undefined)
 		patch.model = request.model === null ? undefined : normalizeModel(request.model);
-	if (request.queue) patch.queue = normalizeQueue(request.queue, getSchedule(scheduleId).queue);
+	if (request.queue !== undefined) patch.queue = normalizeQueue(request.queue, getSchedule(scheduleId).queue);
 	if (request.ceilings) patch.ceilings = normalizeCeilings(request.ceilings);
 	if (typeof request.propose === 'boolean') patch.propose = request.propose;
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
