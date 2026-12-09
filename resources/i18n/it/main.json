@@ -305,7 +305,7 @@
 				"models": "Modelli disponibili dai tuoi plugin",
 				"cron": "Programma, controlla e gestisci le attività ricorrenti.",
 				"heartbeat": "Controlli periodici agente",
-				"permissions": "Permessi strumenti e regole di percorso",
+				"permissions": "Cartelle, sandbox e approvazioni condivise da chat, voce e attività",
 				"apps": "App installate",
 				"scripts": "Script forniti dai plugin",
 				"modes": "Modalità della chat fornite dai plugin",

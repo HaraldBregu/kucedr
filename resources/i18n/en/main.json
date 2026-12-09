@@ -305,7 +305,7 @@
 				"models": "Models available from your plugins",
 				"cron": "Schedule, review, and manage recurring tasks for Kucedr.",
 				"heartbeat": "Periodic agent checks",
-				"permissions": "Tool permissions and path rules",
+				"permissions": "Folders, sandbox and approvals shared by chat, voice and tasks",
 				"apps": "Installed apps",
 				"scripts": "Scripts provided by plugins",
 				"modes": "Chat modes provided by plugins",
