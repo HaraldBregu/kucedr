@@ -352,6 +352,9 @@ export interface TaskApi {
 		enabled: boolean,
 		toolsAllow: string[]
 	) => Promise<TaskSchedule>;
+	webhookGenerate: (scheduleId: string) => Promise<{ token: string; port?: number }>;
+	webhookRemove: (scheduleId: string) => Promise<void>;
+	webhookPort: () => Promise<number | undefined>;
 }
 
 export interface SkillsApi {
