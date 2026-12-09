@@ -20,6 +20,7 @@ export function Space({
 }): ReactElement {
 	const { t } = useTranslation();
 	const name = title ?? (workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name);
+	const ground = presets[workspace.preset ?? 0];
 	const status = workspace.missing
 		? t('spaces.missing')
 		: [
