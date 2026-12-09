@@ -513,6 +513,7 @@
 				"title": "Marketplace",
 				"loading": "Loading plugins…",
 				"empty": "Every plugin in the catalog is installed.",
+				"emptyDescription": "Manage them in the Installed tab.",
 				"update": "Update"
 			},
 			"uploaded": "Installed {{name}}."
