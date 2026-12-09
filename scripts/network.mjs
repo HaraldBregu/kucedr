@@ -14,6 +14,7 @@ if (!executable || !(idleMinutes >= 0)) {
 }
 
 const ALLOWED = { setup: ['raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com'] };
+const SYSTEM = process.platform === 'win32' ? ['wpad'] : [];
 const PORT = 11434;
 const MODEL = 'network-check';
 const END = 'Network check complete.';
