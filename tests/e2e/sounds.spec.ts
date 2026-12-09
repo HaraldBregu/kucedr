@@ -41,7 +41,10 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 				});
 			};
 		});
-		await page.evaluate(() => window.app.setLanguage('en'));
+		await page.evaluate(async () => {
+			await window.app.setLanguage('en');
+			await window.app.setUpdateChannel('off');
+		});
 		await page.reload();
 		await expect(page).toHaveURL(/#\/?home$/);
 		await expect.poll(() => page.evaluate(() => window.app.getSoundFeedbackEnabled())).toBe(false);
