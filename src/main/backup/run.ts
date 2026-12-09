@@ -21,6 +21,7 @@ export async function runStorageSync(
 			logger.info('Storage', 'Auto sync skipped; backup already running');
 			return;
 		}
+		logger.info('Storage', 'Auto sync started');
 		const result = await operations.wait(started.operationId);
 		if (!result) throw new Error('Storage operation status was lost.');
 		if (result.state === 'failed') {
@@ -31,8 +32,17 @@ export async function runStorageSync(
 			);
 			return;
 		}
-		const failedSuffix = result.failed ? `, ${result.failed} failed` : '';
-		logger.info('Storage', `Auto sync uploaded ${result.transferred} file(s)${failedSuffix}`);
+		const unchangedSuffix = result.unchanged ? `, ${result.unchanged} unchanged` : '';
+		const uploaded = `Auto sync uploaded ${result.transferred} file(s)${unchangedSuffix}`;
+		if (result.failed) {
+			logger.error(
+				'Storage',
+				`${uploaded}, ${result.failed} failed`,
+				new Error(result.error ?? 'Cloud backup failed.')
+			);
+			return;
+		}
+		logger.info('Storage', uploaded);
 	} catch (error) {
 		logger.error('Storage', 'Auto sync failed', error);
 	}

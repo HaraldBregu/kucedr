@@ -130,6 +130,7 @@ export class StorageOperations {
 			finishedAt: new Date().toISOString(),
 			transferred,
 			skipped: result.skipped?.length ?? 0,
+			...('unchanged' in result && result.unchanged ? { unchanged: result.unchanged } : {}),
 			failed: result.failed.length,
 			...(result.failed.length ? { error: result.failed[0].error } : {}),
 			revision: ++this.revision,

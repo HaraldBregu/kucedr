@@ -18,7 +18,8 @@ export function fakeS3(objects: Map<string, StoredObject>): Server {
 				objects.set(key, { body, modified: new Date() });
 				response.setHeader('ETag', '"stored"').end();
 			} else if (request.method === 'POST') {
-				for (const [, stale] of body.toString().matchAll(/<Key>([^<]*)<\/Key>/g)) objects.delete(stale);
+				for (const [, stale] of body.toString().matchAll(/<Key>([^<]*)<\/Key>/g))
+					objects.delete(stale);
 				response.end('<DeleteResult/>');
 			} else if (!key) {
 				const prefix = url.searchParams.get('prefix') ?? '';

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -22,6 +22,7 @@ describe('backup-s3 round trip', () => {
 	const notes = path.join(home, 'notes');
 	const original = path.join(home, 'original');
 	let server: Server;
+	let endpoint: string;
 
 	const run = async (
 		operation: 'backup' | 'restore',
@@ -42,7 +43,7 @@ describe('backup-s3 round trip', () => {
 			JSON.stringify({
 				operation,
 				provider: {
-					endpoint: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+					endpoint,
 					region: 'us-east-1',
 					bucket: 'bucket',
 					forcePathStyle: true,
@@ -60,11 +61,15 @@ describe('backup-s3 round trip', () => {
 	beforeAll(async () => {
 		server = fakeS3(objects);
 		await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+		endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 		mkdirSync(path.join(notes, 'deep', 'er'), { recursive: true });
 		writeFileSync(path.join(notes, 'plan.md'), 'ship the backup\n');
 		writeFileSync(path.join(notes, 'empty'), '');
 		writeFileSync(path.join(notes, 'deep', 'été 1.txt'), 'accents and spaces');
-		writeFileSync(path.join(notes, 'deep', 'er', 'data.bin'), Buffer.from([0, 255, 1, 254, 2, 253]));
+		writeFileSync(
+			path.join(notes, 'deep', 'er', 'data.bin'),
+			Buffer.from([0, 255, 1, 254, 2, 253])
+		);
 		cpSync(notes, original, { recursive: true });
 	});
 
@@ -97,7 +102,9 @@ describe('backup-s3 round trip', () => {
 		const restore = await run('restore', 'wrong passphrase');
 
 		expect(restore.error).toContain('passphrase is wrong');
-		expect(same(notes, path.join(home, 'nothing'))).toBe(false);
+		expect(
+			readdirSync(notes, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+		).toEqual([]);
 		cpSync(original, notes, { recursive: true });
 		expect((await run('backup', 'correct horse')).result?.failed).toEqual([]);
 	});
@@ -105,7 +112,9 @@ describe('backup-s3 round trip', () => {
 	it('uploads only what changed on the next run', async () => {
 		const again = await run('backup', 'correct horse');
 
-		expect(again.result).toEqual(expect.objectContaining({ uploaded: [], unchanged: 4, failed: [] }));
+		expect(again.result).toEqual(
+			expect.objectContaining({ uploaded: [], unchanged: 4, failed: [] })
+		);
 
 		writeFileSync(path.join(notes, 'plan.md'), 'ship the restore test\n');
 		rmSync(path.join(notes, 'empty'));
@@ -147,7 +156,5 @@ describe('backup-s3 round trip', () => {
 
 		expect(backup.result?.uploaded).toEqual([]);
 		expect(backup.result?.failed).toHaveLength(1);
-		server = fakeS3(objects);
-		await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	});
 });

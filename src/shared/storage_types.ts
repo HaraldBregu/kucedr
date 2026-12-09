@@ -59,6 +59,7 @@ export interface StoragePushFailure {
 export interface StoragePushResult {
 	uploaded: string[];
 	skipped?: string[];
+	unchanged?: number;
 	failed: StoragePushFailure[];
 }
 
@@ -81,6 +82,7 @@ export interface StorageOperationStatus {
 	finishedAt?: string;
 	transferred: number;
 	skipped: number;
+	unchanged?: number;
 	failed: number;
 	error?: string;
 	revision: number;

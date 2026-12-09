@@ -17,7 +17,7 @@ Folder backup to S3-compatible storage. A backup **service** is a plugin script 
 | `store.ts` | Settings in `~/.kucedr/storage/settings.json`: `serviceId`, `providerId`, `paths`, `syncEnabled`, `syncCronExpression`. Saving rejects an unknown script or provider. |
 | `normalize.ts` | Settings validation; rejects an invalid cron expression. |
 | `schedule.ts` | `node-cron` task (`noOverlap`); rescheduled after every save; `nextStorageSync()` for the UI. |
-| `run.ts` | One scheduled backup and its logging. A schedule runs only with a script, a provider, folders, and `syncEnabled`. |
+| `run.ts` | One scheduled backup and its logging (`Auto sync started`, then the uploaded and unchanged counts, or an error line with the reason when the run or any file failed). A schedule runs only with a script, a provider, folders, and `syncEnabled`. |
 | `operations.ts` | `StorageOperations`: one running operation, status revisions, wait/settle (quit waits for a running restore, not a backup). |
 | `fork.ts` | Runs the selected STORAGE script in a utility process with the saved provider, folders, and protected root (the script's `inputSchema`), with the command environment. |
 | `hold.ts` | Holds the restored plugins, connector servers and skills aside until the user chooses them; a `ready` marker lists the folders that existed. |
@@ -55,8 +55,7 @@ plaintext copy is written to the temp folder. Each object is:
 ```
 
 The object key is the additional authenticated data, so an object cannot be moved to another
-key. The key is `scrypt(passphrase, salt, 32, N 2^17, r 8, p 1)`, derived once per run with one
-random salt per run. Files sealed by the encrypted data folder (`"\0kvault1"`) are opened with the
+key. The key is `scrypt(passphrase, salt, 32, N 2^17, r 8, p 1)`, with one random salt per run. Files sealed by the encrypted data folder (`"\0kvault1"`) are opened with the
 vault key (sent by `fork.ts` only for a backup with a passphrase) and their plaintext is
 encrypted, so the backup restores on another device; without the vault key they are encrypted as
 they are. Append-only files sealed line by line (`run.jsonl`, Coder transcripts: lines starting
@@ -72,6 +71,19 @@ restored plaintext is sealed again.
 Not hidden: object keys still show folder and file names, and object sizes show file sizes
 (plus 52 bytes). Backups stay a mirror without history.
 
+## Unchanged files
+
+A backup lists each folder's prefix first and uploads only the files that are new or changed: a
+file is unchanged when its stored object has the expected size (the file size, plus 52 bytes when
+encrypted) and is not older than the file's modification and status change times. A run that is
+stopped, for example by quitting the app, continues from there on the next run. With a passphrase
+and the vault key, files sealed by the encrypted data folder are opened before upload, so they
+never match in size and are uploaded every time.
+
+With a passphrase, `since.mjs` keeps a sealed empty object `.kucedr-backup` at the bucket root.
+When the passphrase does not open it, the object is written again and every object stored before
+it is uploaded again, so a bucket never keeps objects of two passphrases.
+
 ## Verification
 
 ```sh
@@ -79,6 +91,9 @@ npm run typecheck:app
 npx jest --selectProjects main tests/unit/main/storage tests/unit/main/ipc/storage.test.ts \
   tests/unit/main/preload/storage.test.ts tests/unit/main/cloud/storage-sync-schedule.test.ts
 ```
+
+`tests/unit/main/storage/roundtrip.test.ts` runs the script's backup and restore against a local
+S3 endpoint (`tests/mocks/s3.ts`) and compares the restored files with the originals.
 
 Checked 2026-11-28 by running the script's `push` and `pull` against a minimal local S3 server:
 every stored object starts with `"\0kbackup"`, holds no plaintext and is 52 bytes longer than its
