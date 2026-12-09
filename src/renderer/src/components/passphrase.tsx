@@ -24,6 +24,8 @@ export function Passphrase({
 	onSaved: (state: LockState) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const enabled = useLock().state?.enabled;
+	const [current, setCurrent] = useState<string | null>(null);
 	const [passphrase, setPassphrase] = useState('');
 	const [confirm, setConfirm] = useState('');
 	const [busy, setBusy] = useState(false);
@@ -31,10 +33,11 @@ export function Passphrase({
 
 	useEffect(() => {
 		if (!open) return;
+		setCurrent(enabled ? '' : null);
 		setPassphrase('');
 		setConfirm('');
 		setError(null);
-	}, [open]);
+	}, [open, enabled]);
 
 	const submit = async (event: React.FormEvent): Promise<void> => {
 		event.preventDefault();
