@@ -46,7 +46,7 @@ export function ToolPermissionCard({
 				: processPayload || JSON.stringify(input, null, 2);
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
-	const action =t(`toolPermission.actions.${permission.toolName}`, {
+	const action = t(`toolPermission.actions.${permission.toolName}`, {
 		defaultValue: TOOL_ACTIONS[permission.toolName] ?? `use ${permission.toolName}`,
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
