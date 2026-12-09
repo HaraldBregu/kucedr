@@ -420,8 +420,9 @@ export class CodingSessions {
 				if (!current?.chatId || current.runId !== runId || current.reported || current.stopped) return;
 				if (this.live.get(current.id) !== current || this.active(current)) return;
 				current.reported = true;
+				const { id, chatId: chat } = current;
 				const others = [...this.live.values()]
-					.filter((entry) => entry !== current && entry.chatId === current.chatId && this.active(entry))
+					.filter((entry) => entry.id !== id && entry.chatId === chat && this.active(entry))
 					.map((entry) => entry.id);
 				this.onSettled?.(
 					current.chatId,
