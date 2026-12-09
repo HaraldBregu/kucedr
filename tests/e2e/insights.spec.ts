@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('each reply retains its own run insights after reload', async () => {
