@@ -581,7 +581,8 @@ async function* loop(
 				config,
 				memoryContext,
 				options.instructions === undefined,
-				knowledge ? knowledgeCard() : ''
+				knowledge ? knowledgeCard() : '',
+				session.category === 'main' ? digest(session.id, config.workspace.id) : ''
 			)
 		);
 		const compactable = session.category === 'main' && input.task === 'chat' && !restricted;
