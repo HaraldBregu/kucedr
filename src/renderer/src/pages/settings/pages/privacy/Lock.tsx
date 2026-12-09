@@ -198,7 +198,8 @@ export function Lock(): React.JSX.Element {
 				values={pending ? {} : null}
 				onClose={() => setPending(null)}
 				onSave={async (values) => {
-					if (pending) setState(await window.app.setLock({ ...pending, current: values.current ?? '' }));
+					if (pending)
+						setState(await window.app.setLock({ ...pending, current: values.current ?? '' }));
 				}}
 			/>
 		</>
