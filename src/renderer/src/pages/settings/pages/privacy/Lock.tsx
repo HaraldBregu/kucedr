@@ -192,6 +192,15 @@ export function Lock(): React.JSX.Element {
 			</SettingsPanel>
 			{error && !dialog && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
 			<Passphrase open={dialog} onClose={() => setDialog(false)} onSaved={setState} />
+			<EditDialog
+				title={t('settings.privacy.lock.checkTitle')}
+				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
+				values={pending ? {} : null}
+				onClose={() => setPending(null)}
+				onSave={async (values) => {
+					if (pending) setState(await window.app.setLock({ ...pending, current: values.current ?? '' }));
+				}}
+			/>
 		</>
 	);
 }
