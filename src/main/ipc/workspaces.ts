@@ -4,7 +4,7 @@ import type { WorkspaceContents } from '../../shared/workspaces_types';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
 import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
-import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
@@ -12,6 +12,7 @@ import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
 import { setWorkspaceImage } from '../workspaces/image';
+import { setWorkspacePreset } from '../workspaces/preset';
 import { listWorkspaces } from '../workspaces/list';
 import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
@@ -167,6 +168,11 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.removeImage, (event, id) => {
 			trusted.assert(event);
 			setWorkspaceImage(identifier.parse(id));
+			changed();
+		});
+		registerCommandWithEvent(WorkspacesChannels.setPreset, (event, id, preset) => {
+			trusted.assert(event);
+			setWorkspacePreset(identifier.parse(id), z.number().int().min(0).max(WORKSPACE_PRESETS - 1).parse(preset));
 			changed();
 		});
 		registerCommandWithEvent(WorkspacesChannels.setRoute, (event, id, route) => {

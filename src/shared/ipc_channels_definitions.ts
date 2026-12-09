@@ -376,6 +376,7 @@ export const WorkspacesChannels = {
 	openWindow: 'workspaces:open-window',
 	pickImage: 'workspaces:image:pick',
 	removeImage: 'workspaces:image:remove',
+	setPreset: 'workspaces:preset:set',
 	setRoute: 'workspaces:route:set',
 	setSealed: 'workspaces:sealed:set',
 	caseInfo: 'workspaces:case:info',

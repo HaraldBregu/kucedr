@@ -24,6 +24,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			missing: !existsSync(record.folder),
 			route: workspaceRoute(record.id),
 			...(record.sealed ? { sealed: true } : {}),
+			...(record.preset ? { preset: record.preset } : {}),
 			...(record.image && path.basename(record.image) === record.image
 				? {
 						image: `local-resource://file${pathToFileURL(path.join(workspaceImages(), record.image)).pathname}`,

@@ -229,8 +229,8 @@ export interface AgentInvokeChannelMap {
 		result: string[];
 	};
 	[AgentChannels.transferWorkspaceEntry]: {
-		args: [sourcePath: string, workspaceId: string];
-		result: void;
+		args: [sourcePath: string, workspaceId: string, mode: 'move' | 'copy', collision?: 'keep' | 'replace'];
+		result: 'done' | 'exists';
 	};
 	[AgentChannels.moveWorkspaceEntry]: {
 		args: [sourcePath: string, destinationDirectoryPath: string];
@@ -1662,6 +1662,7 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.openWindow]: { args: [id: string]; result: void };
 	[WorkspacesChannels.pickImage]: { args: [id: string]; result: boolean };
 	[WorkspacesChannels.removeImage]: { args: [id: string]; result: void };
+	[WorkspacesChannels.setPreset]: { args: [id: string, preset: number]; result: void };
 	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
