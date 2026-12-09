@@ -172,11 +172,11 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			await readFile(path.join(userDataDir, 'settings/app.json'), 'utf8')
 		);
 		expect(settings.soundFeedbackEnabled).toBe(false);
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		await theme.getByRole('radio', { checked: false }).first().click();
 		expect(await page.evaluate(() => window.feedbackPlayback.length)).toBe(7);
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Sound feedback' })).not.toBeChecked();
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		await theme.getByRole('radio', { checked: false }).first().click();
 		expect(await page.evaluate(() => window.feedbackPlayback.length)).toBe(0);
 		await page.getByRole('switch', { name: 'Sound feedback' }).click();
 		await expect
