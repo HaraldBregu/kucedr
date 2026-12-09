@@ -279,7 +279,11 @@ voiceBrowsing.on('use', () => {
 registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
-	normalizeAgentProfiles();
+	try {
+		normalizeAgentProfiles();
+	} catch (error) {
+		logger.error('Agent', 'Agent profiles could not be normalized', error);
+	}
 	try {
 		enableVaultOnFreshInstall();
 	} catch (error) {
