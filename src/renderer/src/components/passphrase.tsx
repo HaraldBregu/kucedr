@@ -46,7 +46,7 @@ export function Passphrase({
 		setBusy(true);
 		setError(null);
 		try {
-			onSaved(await window.app.setLock({ enabled: true, passphrase }));
+			onSaved(await window.app.setLock({ enabled: true, passphrase, current: current ?? undefined }));
 			onClose();
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : t('settings.privacy.lock.saveFailed'));
