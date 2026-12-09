@@ -38,8 +38,9 @@ export function mcpTool(
 		parseInput,
 		schema,
 		execute: async (input, signal) => {
+			let connected: McpClient | undefined;
 			try {
-				const connected = typeof client === 'function' ? await client() : client;
+				connected = typeof client === 'function' ? await client() : client;
 				const result = (await callTool(
 					connected,
 					toolName,
