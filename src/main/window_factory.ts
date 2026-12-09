@@ -15,7 +15,13 @@ import { setupPdfContextMenu } from './pdf';
 import type { AppRegistry } from './apps/app_registry';
 import { externalUrl } from './external';
 import { openExternal } from './handoff';
-import { APP_RESOURCE_SCHEME, APP_SESSION_PARTITION, appResourceUrl } from './protocol';
+import {
+	APP_RESOURCE_SCHEME,
+	APP_SESSION_PARTITION,
+	MODE_BACKGROUND_SCHEME,
+	SCRIPT_FRAME_SCHEME,
+	appResourceUrl,
+} from './protocol';
 
 export interface WindowPreset {
 	name: string;
