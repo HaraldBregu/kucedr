@@ -14,7 +14,7 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
 		await page.addInitScript(() => {
 			const records: { source: string; volume: number; ended: boolean; error?: string }[] = [];
