@@ -100,7 +100,7 @@ jobs:
           - os: windows-latest
             platform: windows
             dist: npm run dist:win
-            app: dist/win-unpacked/Kucedr.exe
+            app: dist-check/win-unpacked/Kucedr.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
