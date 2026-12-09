@@ -72,7 +72,7 @@ export function bootstrapServices(): BootstrapResult {
 	const codingSessions = new CodingSessions(codingService);
 	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
-	codingSessions.onSettled = (sessionId, workspaceId, report) => {
+	const wake = (sessionId: string, workspaceId: string, report: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
 			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
 				? workspaceId
