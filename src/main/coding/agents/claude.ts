@@ -4,8 +4,14 @@ import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { deleteSession, query, type SDKResultMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { CodingModel } from '../../../shared/coding_types';
+import {
+	deleteSession,
+	query,
+	type ModelUsage,
+	type SDKResultMessage,
+	type SDKUserMessage,
+} from '@anthropic-ai/claude-agent-sdk';
+import type { CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 
@@ -76,6 +82,19 @@ const user = (text: string): SDKUserMessage => ({
 	message: { role: 'user', content: text },
 	parent_tool_use_id: null,
 });
+
+// The session's running totals, every model Claude used counted in; the cost is its own estimate.
+const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUsage => {
+	const sum = (count: (model: ModelUsage) => number): number =>
+		Object.values(modelUsage).reduce((total, model) => total + count(model), 0);
+	const cachedTokens = sum((model) => model.cacheReadInputTokens);
+	return {
+		inputTokens: sum((model) => model.inputTokens + model.cacheCreationInputTokens) + cachedTokens,
+		outputTokens: sum((model) => model.outputTokens),
+		cachedTokens,
+		...(cost > 0 ? { cost } : {}),
+	};
+};
 
 // Claude runs with the API key saved in Settings > Coding. Its settings and sessions stay under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first. The prompt and any
@@ -243,6 +262,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			}
 		} else if (message.type === 'result') {
 			result = message;
+			io.emit({ type: 'usage', ...spent(message) });
 			// A Claude that reports no session states ends with its first result.
 			if (!states) finish();
 		}

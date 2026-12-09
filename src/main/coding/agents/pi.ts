@@ -273,6 +273,15 @@ const runPi: SdkAdapter = async (run, io) => {
 		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
 		return session.getLastAssistantText() ?? '';
 	} finally {
+		// The session's running totals; the cost is Pi's own estimate from its price list.
+		const { tokens, cost } = session.getSessionStats();
+		io.emit({
+			type: 'usage',
+			inputTokens: tokens.input + tokens.cacheRead + tokens.cacheWrite,
+			outputTokens: tokens.output,
+			cachedTokens: tokens.cacheRead,
+			...(cost > 0 ? { cost } : {}),
+		});
 		session.dispose();
 		await runtime.settleCredentialWrites();
 	}

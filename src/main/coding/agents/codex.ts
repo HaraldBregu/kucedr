@@ -335,6 +335,18 @@ const runCodex: SdkAdapter = async (run, io) => {
 				io.emit({ type: 'command-output', commandId: String(params.itemId), delta: String(params.delta ?? '') });
 			}
 			else if (method === 'item/started' || method === 'item/completed') item(method === 'item/started', params.item as Params);
+			else if (method === 'thread/tokenUsage/updated') {
+				// The thread's running totals; Codex reports tokens and no cost.
+				const { total } = params.tokenUsage as {
+					total: { inputTokens: number; cachedInputTokens: number; outputTokens: number };
+				};
+				io.emit({
+					type: 'usage',
+					inputTokens: total.inputTokens,
+					outputTokens: total.outputTokens,
+					cachedTokens: total.cachedInputTokens,
+				});
+			}
 			else if (method === 'turn/completed') {
 				const turn = params.turn as { status: string; error?: { message?: string } | null };
 				active = false;

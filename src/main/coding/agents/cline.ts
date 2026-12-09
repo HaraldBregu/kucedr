@@ -235,6 +235,16 @@ const runCline: SdkAdapter = async (run, io) => {
 	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
 		result = await agent.continue(steering.splice(0).join('\n\n'));
 	accepting = false;
+	// The session's running totals, from what Cline notes on each of its replies; the cost is its own figure.
+	const spent = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, cost: 0 };
+	for (const { metrics } of result.messages) {
+		spent.inputTokens += metrics?.inputTokens ?? 0;
+		spent.outputTokens += metrics?.outputTokens ?? 0;
+		spent.cachedTokens += metrics?.cacheReadTokens ?? 0;
+		spent.cost += metrics?.cost ?? 0;
+	}
+	const { cost, ...tokens } = spent;
+	io.emit({ type: 'usage', ...tokens, ...(cost > 0 ? { cost } : {}) });
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);
