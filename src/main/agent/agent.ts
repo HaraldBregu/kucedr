@@ -161,11 +161,6 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
-		try {
-			initTask();
-		} catch (error) {
-			logger.error('Task', 'Failed to initialize persistent tasks', error);
-		}
 		setTaskRunner(async (schedule, signal) => {
 			const runtime = getRuntime();
 			const sessionId = randomUUID();
