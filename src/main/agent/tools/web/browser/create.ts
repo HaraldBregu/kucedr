@@ -86,6 +86,8 @@ export function createTab(
 	contents.setWindowOpenHandler(({ url }) => {
 		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
 			block(tab, url, 'tracker');
+		} else if (/^https?:/i.test(url) && workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX) {
+			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
 		} else if (/^https?:/i.test(url)) {
 			const popup = workspaceScope.run(workspace, () =>
 				createTab(tab.chat, tab.owner, route, partition)
