@@ -27,6 +27,7 @@ export function PrivacyButton(): React.JSX.Element {
 	const [sites, setSites] = useState<CommandSites | null>(null);
 	const lock = useLock();
 	const [passphrase, setPassphrase] = useState(false);
+	const [off, setOff] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
