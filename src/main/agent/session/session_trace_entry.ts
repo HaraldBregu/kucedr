@@ -148,6 +148,9 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 							...(typeof usage.reportedBy === 'string' ? { reportedBy: usage.reportedBy } : {}),
 							...(usage.price && typeof usage.price === 'object' ? { price: usage.price } : {}),
 							...(usage.local === true ? { local: true } : {}),
+							...(typeof usage.reasoningTokens === 'number'
+								? { reasoningTokens: usage.reasoningTokens }
+								: {}),
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
 							...(typeof usage.cachedTokens === 'number'
 								? { cachedTokens: usage.cachedTokens }
