@@ -9,7 +9,6 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
 import { Button } from '@/components/ui/button';
-import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -34,7 +33,6 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 	const [error, setError] = useState(false);
 	const [actionError, setActionError] = useState('');
 	const [notice, setNotice] = useState('');
-	const { confirm, dialog: confirmDialog } = useConfirmation();
 	const { choose, dialog: collisionDialog } = useCollision();
 	const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null);
 	const [renamingEntry, setRenamingEntry] = useState<WorkspaceTreeEntry | null>(null);
@@ -177,12 +175,11 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 	const transferEntries = async (paths: string[], workspace: { id: string; name: string }, mode: 'move' | 'copy'): Promise<void> => {
 		const label = (path: string): string => path.split(/[\\/]/).pop() ?? path;
 		const name = paths.length > 1 ? t('workspaceSidebar.items', { count: paths.length }) : label(paths[0]);
-		if (!await confirm({
-			title: t(`workspaceSidebar.${mode}Confirm`, { name, workspace: workspace.name }),
-			description: t(`workspaceSidebar.${mode}Warning`, { workspace: workspace.name }),
-			confirmLabel: t(`workspaceSidebar.${mode}`),
-			confirmVariant: 'default',
-		})) return;
+		if (!await window.win.confirmSwitch(
+			t(`workspaceSidebar.${mode}Confirm`, { name, workspace: workspace.name }),
+			t(`workspaceSidebar.${mode}Warning`, { workspace: workspace.name }),
+			t(`workspaceSidebar.${mode}`)
+		)) return;
 		await beforeEntryChange();
 		setNotice(t(`workspaceSidebar.${mode}Progress`, { name, workspace: workspace.name }));
 		let count = 0;
@@ -380,7 +377,6 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 
 	return (
 		<div data-slot="workspace-sidebar" className="flex h-full min-h-0 flex-col">
-			{confirmDialog}
 			{collisionDialog}
 			<header className="shrink-0 px-2 pb-2">
 				<SidebarMenu>
