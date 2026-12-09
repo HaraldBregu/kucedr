@@ -136,7 +136,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			settingSources: [],
 			includePartialMessages: true,
 			permissionMode: 'default',
-			...(run.readOnly ? { tools: READ_ONLY } : {}),
+			tools: run.readOnly ? READ_ONLY : TOOLS,
 			...(run.modelId ? { model: run.modelId } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
