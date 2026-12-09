@@ -3250,7 +3250,13 @@
 			"label": "Default browser",
 			"signin": "Google may refuse sign-in from a browser built into an app. Sign in from your default browser instead; the sign-in stays in that browser.",
 			"refused": "This site turned the page away. Some sites refuse browsers built into apps, so try your default browser.",
-			"open": "Open in default browser"
+			"open": "Open in default browser",
+			"dismiss": "Dismiss for this site"
+		},
+		"about": {
+			"title": "What this browser is for",
+			"supports": "Reading pages, previewing links and taking screenshots, for you and the assistant.",
+			"limits": "Signing in with another account, such as Google, is not reliable here. Use your default browser for that; the sign-in stays there."
 		}
 	},
 	"inferenceSettings": {
@@ -3850,6 +3856,9 @@
 		"deny": "Deny",
 		"trustLocation": "Trust this location",
 		"allowOnce": "Allow once",
+		"pluginReason": "This plugin changed what its tools can do since you last approved it. Allow always accepts the new list.",
+		"pluginChange": "Plugin changed",
+		"pluginCapabilities": "Approved, then now",
 		"allowHour": "Allow for 1 hour",
 		"allowAlways": "Allow always",
 		"showAll_one": "Show in full",

@@ -10,6 +10,7 @@ import {
 	ipcMain,
 	Menu,
 	nativeImage,
+	Notification,
 	nativeTheme,
 	shell,
 	systemPreferences,
@@ -805,6 +806,14 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredNotificationsEnabled(enabled);
 			}, AppChannels.setNotificationsEnabled)
+		);
+
+		ipcMain.handle(
+			AppChannels.notify,
+			wrapTrustedHandler((body: string) => {
+				if (!getStoredNotificationsEnabled() || !Notification.isSupported()) return;
+				new Notification({ title: app.getName(), body: String(body).slice(0, 200) }).show();
+			}, AppChannels.notify)
 		);
 
 		ipcMain.handle(

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { initials } from '@/spaces/initials';
 import { presets } from '@/spaces/presets';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
@@ -37,7 +38,7 @@ export function Space({
 				<AvatarFallback
 					className={`rounded-full font-medium text-white ${large ? 'text-sm' : smallAvatar ? 'text-[10px]' : 'text-xs'} ${ground}`}
 				>
-					{showAvatarLabel ? name.slice(0, 1).toUpperCase() : null}
+					{showAvatarLabel ? initials(name) : null}
 				</AvatarFallback>
 			</Avatar>
 			<span className="grid min-w-0 flex-1 truncate text-left leading-tight">

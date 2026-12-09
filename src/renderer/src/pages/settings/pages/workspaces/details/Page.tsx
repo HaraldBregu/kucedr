@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { initials } from '@/spaces/initials';
 import { presets } from '@/spaces/presets';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -105,7 +106,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 				iconNode={
 					<Avatar className={`size-14 rounded-full ${ground}`}>
 						{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
-						<AvatarFallback className={`rounded-full text-xl font-medium text-white ${ground}`}>{title.slice(0, 1).toUpperCase()}</AvatarFallback>
+						<AvatarFallback className={`rounded-full text-xl font-medium text-white ${ground}`}>{initials(title)}</AvatarFallback>
 					</Avatar>
 				}
 			/>
@@ -120,9 +121,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 				</SettingsNotice>
 			)}
 
-			{!personal && (
-				<SettingsSection title={t('settings.workspaces.profile')}>
-					<SettingsPanel>
+			<SettingsSection title={t('settings.workspaces.profile')}>
+				<SettingsPanel>
+					{!personal && (
 						<SettingsRow title={t('spaces.name')}>
 							<form
 								className="flex items-center gap-1.5"
@@ -143,41 +144,41 @@ const WorkspaceDetailsPage: React.FC = () => {
 								</Button>
 							</form>
 						</SettingsRow>
-						<SettingsRow title={t('settings.workspaces.picture')} description={t('settings.workspaces.pictureDescription')}>
-							<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.pickImage(workspace.id))}>
-								{t('spaces.picture')}
+					)}
+					<SettingsRow title={t('settings.workspaces.picture')} description={t('settings.workspaces.pictureDescription')}>
+						<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.pickImage(workspace.id))}>
+							{t('spaces.picture')}
+						</Button>
+						{workspace.image && (
+							<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.removeImage(workspace.id))}>
+								{t('spaces.removePicture')}
 							</Button>
-							{workspace.image && (
-								<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.removeImage(workspace.id))}>
-									{t('spaces.removePicture')}
-								</Button>
-							)}
-						</SettingsRow>
-						<SettingsRow title={t('settings.workspaces.preset')} description={t('settings.workspaces.presetDescription')}>
-							<ToggleGroup
-								type="single"
-								value={workspace.image ? '' : String(workspace.preset ?? 0)}
-								aria-label={t('settings.workspaces.preset')}
-								className="grid grid-cols-5 gap-2.5"
-								onValueChange={(value) => {
-									if (value) void attempt(window.workspaces.setPreset(workspace.id, Number(value)));
-								}}
-							>
-								{presets.map((preset, index) => (
-									<ToggleGroupItem
-										key={preset}
-										value={String(index)}
-										aria-label={t('settings.workspaces.presetNumber', { number: index + 1 })}
-										className={`size-8 min-w-0 rounded-full p-0 text-white ring-offset-card hover:text-white data-[pressed]:text-white data-[pressed]:ring-2 data-[pressed]:ring-ring data-[pressed]:ring-offset-2 ${preset}`}
-									>
-										{!workspace.image && (workspace.preset ?? 0) === index && <Check />}
-									</ToggleGroupItem>
-								))}
-							</ToggleGroup>
-						</SettingsRow>
+						)}
+					</SettingsRow>
+					<SettingsRow title={t('settings.workspaces.preset')} description={t('settings.workspaces.presetDescription')}>
+						<ToggleGroup
+							type="single"
+							value={workspace.image ? '' : String(workspace.preset ?? 0)}
+							aria-label={t('settings.workspaces.preset')}
+							className="grid grid-cols-5 gap-2.5"
+							onValueChange={(value) => {
+								if (value) void attempt(window.workspaces.setPreset(workspace.id, Number(value)));
+							}}
+						>
+							{presets.map((preset, index) => (
+								<ToggleGroupItem
+									key={preset}
+									value={String(index)}
+									aria-label={t('settings.workspaces.presetNumber', { number: index + 1 })}
+									className={`size-8 min-w-0 rounded-full p-0 text-white ring-offset-card hover:text-white data-[pressed]:text-white data-[pressed]:ring-2 data-[pressed]:ring-ring data-[pressed]:ring-offset-2 ${preset}`}
+								>
+									{!workspace.image && (workspace.preset ?? 0) === index && <Check />}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</SettingsRow>
 					</SettingsPanel>
 				</SettingsSection>
-			)}
 
 			<SettingsSection title={t('settings.workspaces.folder')}>
 				<SettingsPanel>

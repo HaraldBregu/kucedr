@@ -33,6 +33,13 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 	const [error, setError] = useState(false);
 	const [actionError, setActionError] = useState('');
 	const [notice, setNotice] = useState('');
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
 	const { choose, dialog: collisionDialog } = useCollision();
 	const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null);
 	const [renamingEntry, setRenamingEntry] = useState<WorkspaceTreeEntry | null>(null);
@@ -196,6 +203,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 		} finally {
 			const done = count ? t(`workspaceSidebar.${mode}Done`, { name: count === paths.length ? name : t('workspaceSidebar.items', { count }), workspace: workspace.name }) : '';
 			setNotice(done);
+			if (done && !mounted.current) void window.app.notify(done).catch(() => undefined);
 			window.setTimeout(() => setNotice((current) => (current === done ? '' : current)), 5000);
 			if (mode === 'move' && count) {
 				setSelection(new Set());

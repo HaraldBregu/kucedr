@@ -139,6 +139,9 @@ export const app: AppApi = {
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.soundFeedbackEnabledChanged, callback);
 	},
+	notify: (body: string): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.notify, body);
+	},
 	setNotificationsEnabled: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setNotificationsEnabled, enabled);
 	},

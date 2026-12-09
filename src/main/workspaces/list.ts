@@ -4,12 +4,19 @@ import { pathToFileURL } from 'node:url';
 import type { WorkspaceInfo } from '../../shared/workspaces_types';
 import { DEFAULT_WORKSPACE, DEFAULT_WORKSPACE_NAME } from '../../shared/workspaces_types';
 import { workspaceImages } from './images';
+import { workspaceEntry } from './entry';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
 import { workspaceRoute } from './route';
 import { getActiveSpecialist } from '../specialists/state';
 
+const imageUrl = (image: string | undefined): { image: string } | Record<string, never> =>
+	image && path.basename(image) === image
+		? { image: `local-resource://file${pathToFileURL(path.join(workspaceImages(), image)).pathname}` }
+		: {};
+
 export function listWorkspaces(): WorkspaceInfo[] {
+	const personal = workspaceEntry(DEFAULT_WORKSPACE).record;
 	return [
 		{
 			id: DEFAULT_WORKSPACE,
@@ -18,6 +25,8 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			missing: false,
 			route: workspaceRoute(DEFAULT_WORKSPACE),
 			specialist: getActiveSpecialist(DEFAULT_WORKSPACE)?.name,
+			...(personal.preset ? { preset: personal.preset } : {}),
+			...imageUrl(personal.image),
 		},
 		...readWorkspaces().map((record) => ({
 			id: record.id,
@@ -28,11 +37,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			specialist: getActiveSpecialist(record.id)?.name,
 			...(record.sealed ? { sealed: true } : {}),
 			...(record.preset ? { preset: record.preset } : {}),
-			...(record.image && path.basename(record.image) === record.image
-				? {
-						image: `local-resource://file${pathToFileURL(path.join(workspaceImages(), record.image)).pathname}`,
-					}
-				: {}),
+			...imageUrl(record.image),
 		})),
 	];
 }

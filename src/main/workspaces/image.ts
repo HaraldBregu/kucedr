@@ -2,13 +2,10 @@ import { copyFileSync, mkdirSync, openSync, readSync, closeSync, rmSync, statSyn
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { workspaceImages } from './images';
-import { readWorkspaces } from './read';
-import { writeWorkspaces } from './write';
+import { workspaceEntry } from './entry';
 
 export function setWorkspaceImage(id: string, source?: string): void {
-	const records = readWorkspaces();
-	const record = records.find((entry) => entry.id === id);
-	if (!record) throw new Error('Workspace not found.');
+	const { record, save } = workspaceEntry(id);
 	const directory = workspaceImages();
 	const previous = record.image;
 	delete record.image;
@@ -33,7 +30,7 @@ export function setWorkspaceImage(id: string, source?: string): void {
 		mkdirSync(directory, { recursive: true, mode: 0o700 });
 		copyFileSync(source, path.join(directory, record.image));
 	}
-	writeWorkspaces(records);
+	save();
 	if (previous && path.basename(previous) === previous)
 		rmSync(path.join(directory, previous), { force: true });
 }

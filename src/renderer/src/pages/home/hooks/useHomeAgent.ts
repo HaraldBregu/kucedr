@@ -104,7 +104,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [flushDraft, sessionId, updateFollowUps]);
 	useEffect(() => {
 		draftRef.current = {
-			sessionId,
+			sessionId: resolvedSessionRef.current?.sessionId ?? sessionId,
 			text: input,
 			dirty: Boolean(input) || unsentRef.current?.sessionId !== sessionId,
 		};
@@ -164,6 +164,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			sendOptions: {
 				modeIds?: readonly string[];
 				preserveInput?: boolean;
+				onUnsent?: () => void;
 				replyTo?: string;
 				replaceMessageId?: string;
 				resend?: boolean;
@@ -187,7 +188,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			const restoreDraft = (): void => {
 				if (unsentRef.current?.runId !== runId) return;
 				unsentRef.current = undefined;
-				if (currentSessionIdRef.current === sessionId) setInput((current) => current || held);
+				if (currentSessionIdRef.current !== sessionId) return;
+				setInput((current) => current || held);
+				sendOptions.onUnsent?.();
 			};
 			const clearDraft = (): void => {
 				if (unsentRef.current?.runId !== runId) return;
@@ -309,7 +312,15 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						if (pick) savePick(sessionId);
 						if (event.sessionId !== sessionId) {
 							resolvedSessionRef.current = { requestId, sessionId: event.sessionId };
-							if (currentSessionIdRef.current === sessionId) persistChatSessionId(event.sessionId);
+							if (currentSessionIdRef.current === sessionId) {
+								persistChatSessionId(event.sessionId);
+								draftRef.current = {
+									...draftRef.current,
+									sessionId: event.sessionId,
+									dirty: Boolean(draftRef.current.text),
+								};
+								flushDraft();
+							}
 						}
 					}
 					if (
@@ -478,7 +489,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	// }, [dispatchChat]);
 
 	const handleSubmit = useCallback(
-		(files?: File[]): Promise<boolean> => {
+		(files?: File[], onUnsent?: () => void): Promise<boolean> => {
 			if (isLoading) {
 				const runId = activeRunIdRef.current;
 				const agent = getAgentApi();
@@ -505,6 +516,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			return sendPrompt(leading.prompt, files, {
 				modeIds: [...new Set([...modeIds, ...leading.modeIds])],
 				replyTo: replyTo?.content,
+				onUnsent,
 			});
 		},
 		[input, isLoading, modeIds, modes, replyTo, sendPrompt, stopResponse, updateFollowUps]

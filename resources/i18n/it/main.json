@@ -3250,7 +3250,13 @@
 			"label": "Browser predefinito",
 			"signin": "Google può rifiutare l'accesso da un browser integrato in un'app. Accedi dal browser predefinito; l'accesso resta in quel browser.",
 			"refused": "Il sito ha rifiutato la pagina. Alcuni siti non accettano i browser integrati nelle app, quindi prova con il browser predefinito.",
-			"open": "Apri nel browser predefinito"
+			"open": "Apri nel browser predefinito",
+			"dismiss": "Ignora per questo sito"
+		},
+		"about": {
+			"title": "A cosa serve questo browser",
+			"supports": "Leggere pagine, vedere anteprime dei link e fare schermate, per te e per l'assistente.",
+			"limits": "L'accesso con un altro account, come Google, qui non è affidabile. Usa il browser predefinito; l'accesso resta lì."
 		}
 	},
 	"inferenceSettings": {
@@ -3850,6 +3856,9 @@
 		"deny": "Nega",
 		"trustLocation": "Rendi attendibile questa posizione",
 		"allowOnce": "Consenti una volta",
+		"pluginReason": "Questo plugin ha cambiato ciò che i suoi strumenti possono fare dopo la tua ultima approvazione. Consenti sempre accetta il nuovo elenco.",
+		"pluginChange": "Plugin modificato",
+		"pluginCapabilities": "Approvato, poi ora",
 		"allowHour": "Consenti per 1 ora",
 		"allowAlways": "Consenti sempre",
 		"showAll_one": "Mostra per intero",
