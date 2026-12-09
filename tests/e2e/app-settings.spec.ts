@@ -10,36 +10,24 @@ test('uploaded app settings persist in manifests and control new windows', async
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const launched = await launchApp();
+	const launched = await launchMain();
 	let { app, page } = launched;
 	const { userDataDir } = launched;
 	try {
-		const source = path.join(userDataDir, 'upload', 'window-demo');
+		const source = path.join(userDataDir, 'apps', 'window-demo');
 		await mkdir(source, { recursive: true });
 		const manifest = {
 			title: 'Window Demo',
 			description: 'Window configuration test app',
+			mode: 'window',
 			metadata: { version: '1.0.0', category: 'utility', entry: 'index.html' },
 			window: { width: 900, height: 650, minWidth: 500, minHeight: 300 },
 		};
 		await writeFile(path.join(source, 'manifest.json'), JSON.stringify(manifest));
 		await writeFile(path.join(source, 'index.html'), '<h1>Window demo</h1>');
-		await app.evaluate(({ dialog }, folder) => {
-			dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
-		}, source);
-		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-			await window.apps.import();
-		});
+		await page.evaluate(() => window.app.setUpdateChannel('off'));
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await page.evaluate(() => {
 			window.location.hash = '#/settings/apps/window-demo';
 		});
