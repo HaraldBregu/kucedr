@@ -37,6 +37,7 @@ export interface HostRun {
 	readonly modelId?: string;
 	readonly model?: HostModel;
 	readonly apiKey?: string;
+	readonly skills?: readonly HostSkill[];
 	readonly env: Record<string, string>;
 }
 
