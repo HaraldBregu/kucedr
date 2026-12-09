@@ -977,6 +977,45 @@
 			"tool": "1 strumento"
 		},
 		"cron": {
+			"spend": {
+				"unknown": "Costo sconosciuto, almeno {{cost}}",
+				"tokens": "{{tokens}} token",
+				"thisMonth": "Questo mese: {{spend}}"
+			},
+			"ceilings": {
+				"title": "Tetti",
+				"runTokens": "Token per esecuzione",
+				"monthCost": "Costo al mese",
+				"none": "Nessun tetto",
+				"spent": "Usato questo mese",
+				"runTokensLabel": "Tetto di token per esecuzione",
+				"runTokensHint": "L'esecuzione si ferma prima di una chiamata al modello che potrebbe superare questo numero di token. Lascia vuoto per non mettere un tetto.",
+				"monthCostLabel": "Tetto di costo al mese (USD)",
+				"monthCostHint": "Quando il costo del mese raggiunge questa cifra, l'attività aspetta il mese successivo. Aspetta anche quando un modello non riporta il costo, perché il tetto non si può verificare. Lascia vuoto per non mettere un tetto.",
+				"disarmedBadge": "In pausa dopo errori",
+				"disarmed": "In pausa dopo {{count}} esecuzioni non riuscite di fila. Risolvi la causa, poi riattiva l'attività.",
+				"heldMonthBadge": "Tetto raggiunto",
+				"heldMonth": "Il tetto di costo mensile è stato raggiunto. L'attività riparte il mese prossimo, o dopo che alzi il tetto.",
+				"heldUnknownBadge": "Costo sconosciuto",
+				"heldUnknown": "Questo mese una chiamata al modello non ha riportato il costo, quindi il tetto di costo mensile non si può verificare. L'attività riparte il mese prossimo, o dopo che togli il tetto."
+			},
+			"inbox": {
+				"pageTitle": "Resoconti",
+				"pageDescription": "Cosa ha riportato ogni esecuzione delle attività, dalla più recente.",
+				"emptyTitle": "Nessun resoconto",
+				"emptyDescription": "Dopo ogni esecuzione di un'attività qui compare un resoconto.",
+				"unread": "Da leggere",
+				"unreadCount_one": "{{count}} da leggere",
+				"unreadCount_other": "{{count}} da leggere",
+				"markRead": "Segna come letto",
+				"markAllRead": "Segna tutti come letti",
+				"openTask": "Apri attività",
+				"noReport": "Questa esecuzione non ha lasciato un resoconto.",
+				"stopped": "Fermata al tetto di token",
+				"schedule": "Pianificata",
+				"manual": "Avviata a mano",
+				"took": "Durata {{duration}}"
+			},
 			"description": "Visualizza, esegui, metti in pausa ed elimina le attivita agente pianificate.",
 			"columns": {
 				"id": "Id",
@@ -3812,6 +3851,7 @@
 			"nextRun": "Prossima esecuzione {{time}}",
 			"failures_one": "{{count}} esecuzione non riuscita",
 			"failures_other": "{{count}} esecuzioni non riuscite",
+			"reports": "Resoconti",
 			"open": "Apri attività"
 		},
 		"status": {

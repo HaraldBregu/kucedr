@@ -977,6 +977,45 @@
 			"tool": "1 tool"
 		},
 		"cron": {
+			"spend": {
+				"unknown": "Cost unknown, at least {{cost}}",
+				"tokens": "{{tokens}} tokens",
+				"thisMonth": "This month: {{spend}}"
+			},
+			"ceilings": {
+				"title": "Ceilings",
+				"runTokens": "Tokens per run",
+				"monthCost": "Cost per month",
+				"none": "No ceiling",
+				"spent": "Used this month",
+				"runTokensLabel": "Token ceiling per run",
+				"runTokensHint": "The run stops before a model call that could pass this number of tokens. Leave it empty for no ceiling.",
+				"monthCostLabel": "Cost ceiling per month (USD)",
+				"monthCostHint": "When the cost of the month reaches this amount, the task waits for the next month. It also waits when a model reports no cost, because the ceiling cannot be checked. Leave it empty for no ceiling.",
+				"disarmedBadge": "Paused after failures",
+				"disarmed": "Paused after {{count}} failed runs in a row. Fix the cause, then turn the task on again.",
+				"heldMonthBadge": "Ceiling reached",
+				"heldMonth": "The monthly cost ceiling is reached. The task runs again next month, or after you raise the ceiling.",
+				"heldUnknownBadge": "Cost unknown",
+				"heldUnknown": "A model call reported no cost this month, so the monthly cost ceiling cannot be checked. The task runs again next month, or after you remove the ceiling."
+			},
+			"inbox": {
+				"pageTitle": "Reports",
+				"pageDescription": "What each task run reported, newest first.",
+				"emptyTitle": "No reports yet",
+				"emptyDescription": "A report appears here after each task run.",
+				"unread": "Unread",
+				"unreadCount_one": "{{count}} unread",
+				"unreadCount_other": "{{count}} unread",
+				"markRead": "Mark as read",
+				"markAllRead": "Mark all as read",
+				"openTask": "Open task",
+				"noReport": "This run left no report.",
+				"stopped": "Stopped at token ceiling",
+				"schedule": "Scheduled",
+				"manual": "Run by hand",
+				"took": "Took {{duration}}"
+			},
 			"description": "View, run, pause, and delete scheduled agent tasks.",
 			"columns": {
 				"id": "Id",
@@ -3812,6 +3851,7 @@
 			"nextRun": "Next run {{time}}",
 			"failures_one": "{{count}} failed run",
 			"failures_other": "{{count}} failed runs",
+			"reports": "Reports",
 			"open": "Open task"
 		},
 		"status": {
