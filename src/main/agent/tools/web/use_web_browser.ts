@@ -93,6 +93,10 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		session.pages.delete(id);
 		session.consoleLogs.delete(id);
 	});
+	if (process.platform === 'win32')
+		page.on('request', (request) => {
+			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
+		});
 	return id;
 }
 
