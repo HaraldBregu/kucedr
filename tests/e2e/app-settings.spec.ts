@@ -1,7 +1,7 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchApp, launchMain } from './helpers';
 import { closeApp } from './close';
 
 const isLinux = process.platform === 'linux';
