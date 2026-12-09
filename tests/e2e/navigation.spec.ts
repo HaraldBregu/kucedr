@@ -2,27 +2,15 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 let app: ElectronApplication;
 let page: Page;
 let userDataDir: string;
 
 test.beforeAll(async () => {
-	({ app, page, userDataDir } = await launchApp());
-	await expect(page).toHaveURL(/#\/?start$/);
-	await page.evaluate(async () => {
-		await window.agent.setProvider({
-			id: 'openai',
-			name: 'OpenAI',
-			baseUrl: 'https://api.openai.com/v1',
-		});
-		await window.agent.setModelId('gpt-5.6-luna');
-		window.localStorage.setItem('kucedr-auth-local-only', 'true');
-		window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-	});
-	await page.reload();
-	await expect(page).toHaveURL(/#\/home$/);
+	({ app, page, userDataDir } = await launchMain());
+	await expect(page).toHaveURL(/#\/?home$/);
 	await expect(page.locator('#root')).not.toBeEmpty();
 });
 
