@@ -3599,6 +3599,8 @@
 		"trustLocation": "Trust this location",
 		"allowOnce": "Allow once",
 		"allowAlways": "Allow always",
+		"showAll_one": "Show in full",
+		"showAll_other": "Show all {{count}} lines",
 		"expired": "This permission request expired or is no longer active.",
 		"responseFailed": "Could not record your response.",
 		"actions": {
