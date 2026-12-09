@@ -126,7 +126,6 @@ built was run in the app. Each area file says what was built that day and what i
 | --- | --- | --- | --- |
 | 1.21 | [Backup that says what happened](PRIVACY.md) | Last failure kept across a restart, leftovers of stopped uploads removed | S |
 | 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Reported, computed and estimated marks, a price override, currencies, an export | M |
-| 3.38 | [Calendar in the app](EXPERIENCE.md) | A view of events beside the diary | M |
 | 3.39 | [Drafts and dictation, the parts left](EXPERIENCE.md) | Attachments after a failed send, text typed during a first reply, hold to talk | S |
 | 3.40 | [Background work shown in the chat](EXPERIENCE.md) | The live line, five event types never emitted, a task's origin chat | M |
 | 3.41 | [Workspace avatar, the parts left](EXPERIENCE.md) | Personal workspace, two initials, pictures kept with the workspace | S |
