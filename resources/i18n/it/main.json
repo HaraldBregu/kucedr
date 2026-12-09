@@ -3023,7 +3023,8 @@
 			"download": "Download",
 			"onion": "Indirizzo onion, aprilo in una scheda Tor",
 			"tracker": "Tracker o pubblicità",
-			"dangerous": "Sito malware noto"
+			"dangerous": "Sito malware noto",
+			"popup": "Pop-up, troppe schede aperte"
 		},
 		"trackers_one": "{{count}} richiesta di tracciamento o pubblicità bloccata in questa pagina",
 		"trackers_other": "{{count}} richieste di tracciamento o pubblicità bloccate in questa pagina",
