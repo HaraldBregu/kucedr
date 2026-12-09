@@ -623,6 +623,13 @@
 				"large": "Large",
 				"extra-large": "Extra Large"
 			},
+			"font": {
+				"title": "Font",
+				"description": "Typeface for chat, formatted text and the sidebar. System follows the theme.",
+				"inter": "Inter",
+				"atkinson": "Atkinson",
+				"system": "System"
+			},
 			"interfaceSize": {
 				"title": "Interface size",
 				"description": "Make text, icons and controls bigger across the app."
@@ -2919,7 +2926,15 @@
 			"output": "Output tokens",
 			"cached": "Cached input tokens",
 			"cost": "Cost (USD)",
-			"costEstimated": "Estimated cost (USD, list prices of {{date}})",
+			"precision": "Cost source",
+			"sources": {
+				"provider": "Reported by the provider",
+				"gateway": "Reported by the gateway",
+				"computed": "Computed from list prices of {{date}}",
+				"estimated": "Estimated, usage not reported"
+			},
+			"unknown": "Unknown",
+			"local": "Local model",
 			"unavailable": "Unavailable",
 			"timeline": "Timeline",
 			"model": "Model",
@@ -3714,6 +3729,27 @@
 		"openChat": "Open chat",
 		"switchTitle": "Switch to {{name}}?",
 		"switchDetail": "This chat belongs to another workspace. Kucedr will switch to it and open the chat.",
+		"tabs": {
+			"agents": "Agents",
+			"scripts": "Scripts",
+			"tasks": "Tasks"
+		},
+		"runs": {
+			"empty": "No background scripts yet",
+			"took": "Took {{duration}}",
+			"exit": "Exit code {{code}}",
+			"log": "Log",
+			"noOutput": "No output"
+		},
+		"tasks": {
+			"empty": "No scheduled tasks",
+			"lastRun": "Last run {{time}}",
+			"neverRun": "Never run",
+			"nextRun": "Next run {{time}}",
+			"failures_one": "{{count}} failed run",
+			"failures_other": "{{count}} failed runs",
+			"open": "Open task"
+		},
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting for you",
