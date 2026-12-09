@@ -142,6 +142,7 @@ export const RecorderChannels = {
 
 export const TaskChannels = {
 	list: 'tasks:list',
+	status: 'tasks:status',
 	create: 'tasks:create',
 	update: 'tasks:update',
 	history: 'tasks:history',
