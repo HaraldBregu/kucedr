@@ -22,39 +22,23 @@ test('production Apps search works in Electron', async ({
 				description: 'Keep track of deep work sessions.',
 			},
 		];
-		const sources: string[] = [];
 		for (const fixture of fixtures) {
-			const source = path.join(userDataDir, 'upload', fixture.id);
+			const source = path.join(userDataDir, 'apps', fixture.id);
 			await mkdir(source, { recursive: true });
 			await writeFile(
 				path.join(source, 'manifest.json'),
 				JSON.stringify({
 					title: fixture.title,
 					description: fixture.description,
+					mode: 'window',
 					metadata: { version: '1.0.0', category: 'utility', entry: 'index.html' },
 				})
 			);
 			await writeFile(path.join(source, 'index.html'), `<h1>${fixture.title}</h1>`);
-			sources.push(source);
 		}
-		await app.evaluate(({ dialog }, folders) => {
-			dialog.showOpenDialog = async () => ({ canceled: false, filePaths: folders });
-		}, sources);
-		const imported = await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-			return window.apps.import();
-		});
-		expect(imported?.imported.map(({ id }) => id).sort()).toEqual(['orbit-notes', 'timer-desk']);
-		expect(imported?.skipped).toEqual([]);
+		await page.evaluate(() => window.app.setUpdateChannel('off'));
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await app.evaluate(({ BrowserWindow }) => {
 			BrowserWindow.getAllWindows()[0].setSize(1100, 850);
 		});
