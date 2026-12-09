@@ -1551,6 +1551,7 @@
 				"checkTitle": "Conferma la tua identità",
 				"checkDescription": "Inserisci la passphrase del blocco app per continuare.",
 				"passphrase": "Passphrase",
+				"lockPassphrase": "Passphrase del blocco app",
 				"primary": "Password principale",
 				"primaryOff": "Disattivata. Con una password principale, le password salvate si aprono solo dopo averla inserita e si richiudono quando il computer va in stop, lo schermo si blocca o dopo 15 minuti di inattività.",
 				"primaryOpen": "Attiva. Le password salvate restano aperte finché il computer va in stop, lo schermo si blocca o passano 15 minuti di inattività.",
