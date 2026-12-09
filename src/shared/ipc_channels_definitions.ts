@@ -186,6 +186,10 @@ export const ScriptsChannels = {
 	frame: 'scripts:frame',
 	getSettings: 'scripts:get-settings',
 	saveSettings: 'scripts:save-settings',
+	runs: 'scripts:runs',
+	runLog: 'scripts:run-log',
+	stopRun: 'scripts:stop-run',
+	runsChanged: 'scripts:runs-changed',
 } as const;
 
 export const ServicesChannels = {
@@ -292,6 +296,9 @@ export const AppChannels = {
 	setChatTextSize: 'app:set-chat-text-size',
 	getChatTextSize: 'app:get-chat-text-size',
 	chatTextSizeChanged: 'app:chat-text-size-changed',
+	setFont: 'app:set-font',
+	getFont: 'app:get-font',
+	fontChanged: 'app:font-changed',
 	setZoomFactor: 'app:set-zoom-factor',
 	getZoomFactor: 'app:get-zoom-factor',
 	zoomFactorChanged: 'app:zoom-factor-changed',
