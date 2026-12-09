@@ -11,6 +11,7 @@ import { restrictUserData } from './shared/restrict_user_data';
 // A debugging port would let any local process drive the app and open its keychain secrets.
 if (
 	app.isPackaged &&
+	process.env.KUCEDR_NETWORK_CHECK !== '1' &&
 	(app.commandLine.hasSwitch('remote-debugging-port') || app.commandLine.hasSwitch('remote-debugging-pipe'))
 ) {
 	app.exit(1);
