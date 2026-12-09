@@ -52,6 +52,7 @@ export {
 	type TaskJobInfo,
 	type TaskRuntime,
 	type TaskSchedule,
+	type TaskFileTrigger,
 	type TaskModel,
 	type TaskScheduleCreateRequest,
 	type TaskScheduledTask,

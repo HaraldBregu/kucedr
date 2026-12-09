@@ -45,6 +45,10 @@ const TaskEditPage: React.FC = () => {
 	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
 	const [catchUp, setCatchUp] = useState(false);
 	const [propose, setPropose] = useState(false);
+	const [watchOn, setWatchOn] = useState(false);
+	const [watchFolder, setWatchFolder] = useState('');
+	const [watchSuffix, setWatchSuffix] = useState('');
+	const [watchQuiet, setWatchQuiet] = useState('');
 	const [queueText, setQueueText] = useState('');
 	const [retries, setRetries] = useState('');
 	const [dead, setDead] = useState(0);
@@ -70,6 +74,10 @@ const TaskEditPage: React.FC = () => {
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
 				setPropose(task.propose === true);
+				setWatchOn(Boolean(task.fileTrigger));
+				setWatchFolder(task.fileTrigger?.folder ?? '');
+				setWatchSuffix(task.fileTrigger?.suffix ?? '');
+				setWatchQuiet(task.fileTrigger?.quietSeconds?.toString() ?? '');
 				setQueueText(task.queue?.items.map((item) => item.text).join('\n') ?? '');
 				setRetries(task.queue?.retries?.toString() ?? '');
 				setDead(task.queue?.dead.length ?? 0);
@@ -101,9 +109,16 @@ const TaskEditPage: React.FC = () => {
 							...(retries.trim() ? { retries: Number(retries) } : {}),
 						}
 					: undefined;
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, queue };
+			const fileTrigger = watchOn
+				? {
+						folder: watchFolder.trim(),
+						...(watchSuffix.trim() ? { suffix: watchSuffix.trim() } : {}),
+						...(watchQuiet.trim() ? { quietSeconds: Number(watchQuiet) } : {}),
+					}
+				: undefined;
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, queue, fileTrigger };
 			const task = id
-				? await window.tasks.update(id, { ...request, model: model ?? null, queue: queue ?? null })
+				? await window.tasks.update(id, { ...request, model: model ?? null, queue: queue ?? null, fileTrigger: fileTrigger ?? null })
 				: await window.tasks.create(request);
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
@@ -237,6 +252,64 @@ const TaskEditPage: React.FC = () => {
 								}
 							/>
 						</SettingsPanel>
+						<SettingsSection title={t('settings.cron.watch.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsRow
+									title={t('settings.cron.watch.label')}
+									description={t('settings.cron.watch.description')}
+									actions={
+										<Switch
+											aria-label={t('settings.cron.watch.label')}
+											checked={watchOn}
+											onCheckedChange={setWatchOn}
+										/>
+									}
+								/>
+								{watchOn && (
+									<>
+										<SettingsField
+											id="task-watch-folder"
+											label={t('settings.cron.watch.folderLabel')}
+											description={t('settings.cron.watch.folderHint')}
+										>
+											<Input
+												id="task-watch-folder"
+												value={watchFolder}
+												onChange={(event) => setWatchFolder(event.target.value)}
+											/>
+										</SettingsField>
+										<SettingsField
+											id="task-watch-suffix"
+											label={t('settings.cron.watch.suffixLabel')}
+											description={t('settings.cron.watch.suffixHint')}
+										>
+											<Input
+												id="task-watch-suffix"
+												placeholder=".md"
+												value={watchSuffix}
+												onChange={(event) => setWatchSuffix(event.target.value)}
+											/>
+										</SettingsField>
+										<SettingsField
+											id="task-watch-quiet"
+											label={t('settings.cron.watch.quietLabel')}
+											description={t('settings.cron.watch.quietHint')}
+										>
+											<Input
+												id="task-watch-quiet"
+												type="number"
+												min={5}
+												max={3600}
+												step={1}
+												placeholder="30"
+												value={watchQuiet}
+												onChange={(event) => setWatchQuiet(event.target.value)}
+											/>
+										</SettingsField>
+									</>
+								)}
+							</Card>
+						</SettingsSection>
 						<SettingsSection title={t('settings.cron.queue.title')}>
 							<Card size="sm" className="grid gap-4 p-4!">
 								<SettingsField

@@ -3,6 +3,8 @@ import type { TaskRunner } from './tasks_types';
 
 export const tasks = new Map<string, TaskJobHandle>();
 export const running = new Map<string, AbortController>();
+export const ended = new Map<string, number>();
+export const watchers = new Map<string, { close(): void }>();
 export let enabled = true;
 export let runner: TaskRunner | undefined;
 

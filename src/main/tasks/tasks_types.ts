@@ -40,8 +40,18 @@ export interface TaskSchedule {
 	propose?: boolean;
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
+	fileTrigger?: TaskFileTrigger;
 	createdAt: string;
 	updatedAt: string;
+}
+
+export interface TaskFileTrigger {
+	/** Folder inside the workspace files, relative to them; empty is the files folder itself. */
+	folder: string;
+	/** Plain ending such as `.md`, no glob. */
+	suffix?: string;
+	/** Quiet period before the run starts; 30 by default. */
+	quietSeconds?: number;
 }
 
 export interface TaskModel {
@@ -97,7 +107,7 @@ export interface TaskQueueRequest {
 	clearDead?: boolean;
 }
 
-export type TaskTrigger = 'schedule' | 'manual';
+export type TaskTrigger = 'schedule' | 'manual' | 'files';
 
 export interface TaskCeilings {
 	runTokens?: number;
@@ -164,8 +174,13 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'model'
 		| 'originChatId'
 		| 'queue'
+		| 'fileTrigger'
 	>
-> & { model?: TaskModel | null; queue?: TaskQueueRequest | null };
+> & {
+	model?: TaskModel | null;
+	queue?: TaskQueueRequest | null;
+	fileTrigger?: TaskFileTrigger | null;
+};
 
 export interface TaskRuntime {
 	providerId: string;

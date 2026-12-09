@@ -7,16 +7,21 @@ import { held } from './tasks_held';
 import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS } from './tasks_limits';
 import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
-import { runner, running } from './tasks_module_state';
+import { ended as endedAt, runner, running } from './tasks_module_state';
 import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
 import { withItem } from './tasks_with_item';
+import { withPaths } from './tasks_with_paths';
 import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
 
-export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskScheduledTask | undefined {
+export function fire(
+	scheduleId: string,
+	by: TaskTrigger = 'schedule',
+	changed?: string[]
+): TaskScheduledTask | undefined {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
 		unscheduleJob(scheduleId);
@@ -85,7 +90,7 @@ export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskSche
 		void Promise.resolve()
 			.then(() => {
 				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
-				const target = withItem(schedule, item?.text);
+				const target = withPaths(withItem(schedule, item?.text), changed);
 				return proposalId
 					? propose(run, target, controller.signal, proposalId)
 					: run(target, controller.signal);
@@ -103,6 +108,7 @@ export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskSche
 			)
 			.finally(() => {
 				running.delete(scheduleId);
+				endedAt.set(scheduleId, Date.now());
 				emit(failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
 					durationMs: Date.now() - startedAt,
 					...(schedule.originChatId

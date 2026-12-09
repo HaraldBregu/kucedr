@@ -1,8 +1,10 @@
 import { activate } from './tasks_activate';
+import { currentWorkspace } from '../workspaces/current';
 import { getSchedule } from './tasks_get_schedule';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
 import { normalizeQueue } from './tasks_normalize_queue';
+import { normalizeTrigger } from './tasks_normalize_trigger';
 import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
 import { stopRun } from './tasks_stop_run';
@@ -32,6 +34,11 @@ export function updateSchedule(
 	if (request.ceilings) patch.ceilings = normalizeCeilings(request.ceilings);
 	if (typeof request.propose === 'boolean') patch.propose = request.propose;
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
+	if (request.fileTrigger !== undefined)
+		patch.fileTrigger =
+			request.fileTrigger === null
+				? undefined
+				: normalizeTrigger(request.fileTrigger, currentWorkspace().files);
 	unscheduleJob(scheduleId);
 	if (request.enabled === false) stopRun(scheduleId);
 	return activate(update(scheduleId, patch));

@@ -22,6 +22,7 @@ import {
 	setRuntime,
 	stopRun,
 	updateSchedule,
+	type TaskFileTrigger,
 	type TaskModel,
 	type TaskQueueRequest,
 	type TaskScheduleCreateRequest,
@@ -43,14 +44,30 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (
 			request: unknown
-		): Omit<TaskScheduleCreateRequest, 'model' | 'queue'> & {
+		): Omit<TaskScheduleCreateRequest, 'model' | 'queue' | 'fileTrigger'> & {
 			model?: TaskModel | null;
 			queue?: TaskQueueRequest | null;
+			fileTrigger?: TaskFileTrigger | null;
 		} => {
-			const { name, description, cronExpression, prompt, toolsAllow, catchUp, ceilings, model, queue, propose } =
-				(request ?? {}) as Record<string, unknown>;
+			const {
+				name,
+				description,
+				cronExpression,
+				prompt,
+				toolsAllow,
+				catchUp,
+				ceilings,
+				model,
+				queue,
+				propose,
+				fileTrigger,
+			} = (request ?? {}) as Record<string, unknown>;
 			if (
 				(propose !== undefined && typeof propose !== 'boolean') ||
+				(fileTrigger !== undefined &&
+					fileTrigger !== null &&
+					(typeof fileTrigger !== 'object' ||
+						typeof (fileTrigger as TaskFileTrigger).folder !== 'string')) ||
 				(queue !== undefined && queue !== null && typeof queue !== 'object') ||
 				(catchUp !== undefined && typeof catchUp !== 'boolean') ||
 				(ceilings !== undefined && (ceilings === null || typeof ceilings !== 'object')) ||
@@ -79,6 +96,9 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				propose: propose === true,
 				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest | null }),
 				...(ceilings === undefined ? {} : { ceilings }),
+				...(fileTrigger === undefined
+					? {}
+					: { fileTrigger: fileTrigger as TaskFileTrigger | null }),
 				...(model === undefined ? {} : { model: model as TaskModel | null }),
 			};
 		};
@@ -93,7 +113,12 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		registerCommandWithEvent(TaskChannels.create, (event, request: unknown) => {
 			trusted.assert(event);
 			const parsed = parseRequest(request);
-			return createSchedule({ ...parsed, model: parsed.model ?? undefined, queue: parsed.queue ?? undefined });
+			return createSchedule({
+				...parsed,
+				model: parsed.model ?? undefined,
+				queue: parsed.queue ?? undefined,
+				fileTrigger: parsed.fileTrigger ?? undefined,
+			});
 		});
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {
 			trusted.assert(event);
