@@ -1695,7 +1695,7 @@
 			"storedDescription": "{{bookmarks}} segnalibri, {{history}} voci di cronologia. Ricerca con {{host}}.",
 			"connections": {
 				"title": "Connessioni",
-				"description": "Le schede private, Tor e proxy si aprono dal pulsante con la maschera accanto a quello per una nuova scheda. Non conservano accessi, cronologia o cookie e vengono cancellate quando si chiudono.",
+				"description": "Le schede private, Tor, proxy e VPN si aprono dal pulsante con la maschera accanto a quello per una nuova scheda. Non conservano accessi, cronologia o cookie e vengono cancellate quando si chiudono.",
 				"tor": "Tor",
 				"torDescription": "Usa Tor Browser o il servizio Tor già attivi su questo computer. Lascia vuoto l'indirizzo per trovarlo automaticamente.",
 				"torFound": "Tor risponde su {{address}}.",

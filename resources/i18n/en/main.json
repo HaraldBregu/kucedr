@@ -1695,7 +1695,7 @@
 			"storedDescription": "{{bookmarks}} bookmarks, {{history}} history entries. Search with {{host}}.",
 			"connections": {
 				"title": "Connections",
-				"description": "Private, Tor and proxy tabs open from the mask button next to the new tab button. They keep no logins, history or cookies, and are wiped when they close.",
+				"description": "Private, Tor, proxy and VPN tabs open from the mask button next to the new tab button. They keep no logins, history or cookies, and are wiped when they close.",
 				"tor": "Tor",
 				"torDescription": "Uses Tor Browser or the Tor service already running on this computer. Leave the address empty to find it automatically.",
 				"torFound": "Tor answers at {{address}}.",
