@@ -19,5 +19,11 @@ export function readUses(limit = 100): AgentToolUse[] {
 		.filter(Boolean)
 		.slice(-limit)
 		.reverse()
-		.map((line) => JSON.parse(unsealLine(line)) as AgentToolUse);
+		.flatMap((line) => {
+			try {
+				return [JSON.parse(unsealLine(line)) as AgentToolUse];
+			} catch {
+				return [];
+			}
+		});
 }

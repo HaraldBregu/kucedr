@@ -1,4 +1,4 @@
-import { Ban, CircleCheck, Hand } from 'lucide-react';
+import { Ban, CircleCheck, Clock, Hand } from 'lucide-react';
 import type { AgentToolConfiguration } from '../../../../../../../shared/agent_tools';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,16 +8,32 @@ type ToolPermission = AgentToolConfiguration['permission'];
 export function ToolPermissionControl({
 	name,
 	value,
+	expiresAt,
 	disabled,
 	onChange,
+	onAllowFor,
 }: {
 	readonly name: string;
 	readonly value: ToolPermission;
+	readonly expiresAt?: string;
 	readonly disabled: boolean;
 	readonly onChange: (value: ToolPermission) => void;
+	readonly onAllowFor?: (expiresAt: string) => void;
 }): React.JSX.Element {
+	const timed = value === 'allow' && expiresAt !== undefined;
 	const options = [
 		{ value: 'allow' as const, label: 'Always Allow', icon: CircleCheck },
+		...(onAllowFor
+			? [
+					{
+						value: 'hour' as const,
+						label: timed
+							? `Allowed until ${new Date(expiresAt).toLocaleTimeString()}`
+							: 'Allow for 1 hour',
+						icon: Clock,
+					},
+				]
+			: []),
 		{ value: 'ask' as const, label: 'Ask', icon: Hand },
 		{ value: 'deny' as const, label: 'Deny', icon: Ban },
 	];
@@ -26,12 +42,13 @@ export function ToolPermissionControl({
 		<TooltipProvider delay={400}>
 			<ToggleGroup
 				type="single"
-				value={value}
+				value={timed && onAllowFor ? 'hour' : value}
 				disabled={disabled}
 				aria-label={`Permission: ${name}`}
 				className="gap-0.5 rounded-lg bg-muted p-0.5"
 				onValueChange={(next) => {
-					if (next) onChange(next as ToolPermission);
+					if (next === 'hour') onAllowFor?.(new Date(Date.now() + 60 * 60_000).toISOString());
+					else if (next) onChange(next as ToolPermission);
 				}}
 			>
 				{options.map(({ value: optionValue, label, icon: Icon }) => (

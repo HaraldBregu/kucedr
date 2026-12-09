@@ -42,10 +42,13 @@ import type {
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
 } from '../../shared/agent_types';
-import type {
-	AgentToolConfiguration,
-	AgentToolProfileId,
-	AgentToolReference,
+import {
+	AGENT_TOOL_PROFILE_IDS,
+	isAgentToolConfigurable,
+	type AgentToolConfiguration,
+	type AgentToolGrant,
+	type AgentToolProfileId,
+	type AgentToolReference,
 } from '../../shared/agent_tools';
 import { normalizeAgentInputFiles } from '../../shared/agent_files';
 import { listModes } from '../agent/modes/list';
@@ -76,6 +79,7 @@ import {
 import { resolveContextWindow } from '../models/context';
 import { getResolvedProvider } from '../settings_store';
 import {
+	AGENT_RUNTIME_TOOL_IDS,
 	getModelId,
 	clearModelOverride,
 	getModelOptions,
@@ -95,6 +99,10 @@ import {
 	setToolModel,
 } from '../agent/agent_store';
 import { modelTools } from '../agent/tools/model/tools';
+import { listAgentProfileGrants, revokeAgentProfileGrants } from '../agent/agent_profiles';
+import { builtinCapability } from '../agent/execution/capability';
+import { capabilityScope } from '../agent/permissions/scope';
+import { readUses } from '../agent/permissions/uses';
 import {
 	getRagConfiguration,
 	runRagIndexing,
@@ -285,7 +293,17 @@ function toToolConfiguration(value: unknown): AgentToolConfiguration {
 		(value.permission !== 'ask' && value.permission !== 'allow' && value.permission !== 'deny')
 	)
 		throw new Error('Invalid tool configuration.');
-	return { permission: value.permission };
+	if (value.permission !== 'allow' || value.expiresAt === undefined)
+		return { permission: value.permission };
+	if (typeof value.expiresAt !== 'string' || Number.isNaN(Date.parse(value.expiresAt)))
+		throw new Error('Invalid tool configuration.');
+	return { permission: value.permission, expiresAt: new Date(value.expiresAt).toISOString() };
+}
+
+function toolGrants(): Record<AgentToolProfileId, AgentToolGrant[]> {
+	return Object.fromEntries(
+		AGENT_TOOL_PROFILE_IDS.map((profileId) => [profileId, listAgentProfileGrants(profileId)])
+	) as Record<AgentToolProfileId, AgentToolGrant[]>;
 }
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
@@ -1348,10 +1366,16 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						...profile,
 						tools: {
 							...Object.fromEntries(
-								modelTools().map((tool) => [
-									tool.id,
-									getToolConfiguration(id, { kind: 'builtin', id: tool.id }),
-								])
+								[...AGENT_RUNTIME_TOOL_IDS, ...modelTools().map((tool) => tool.id)]
+									.filter((toolId) => isAgentToolConfigurable({ kind: 'builtin', id: toolId }))
+									.map((toolId) => [
+										toolId,
+										getToolConfiguration(
+											id,
+											{ kind: 'builtin', id: toolId },
+											capabilityScope(builtinCapability(toolId, {}))
+										),
+									])
 							),
 							...profile.tools,
 						},
@@ -1408,6 +1432,28 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				},
 				AgentChannels.policyReset
 			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyGrants,
+			wrapAgentHandler(mainAccess, toolGrants, AgentChannels.policyGrants)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyRevoke,
+			wrapAgentHandler(
+				mainAccess,
+				(profileId: unknown) => {
+					revokeAgentProfileGrants(toToolProfileId(profileId));
+					return toolGrants();
+				},
+				AgentChannels.policyRevoke
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyUses,
+			wrapAgentHandler(mainAccess, () => readUses(), AgentChannels.policyUses)
 		);
 
 		ipcMain.handle(

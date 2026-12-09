@@ -1083,7 +1083,9 @@
 				"promptInput": "Prompt input",
 				"enabled": "Enable schedule",
 				"enabledDescription": "Allow this schedule to run at its configured time.",
-				"lastRunFailed": "The last run failed ({{time}}): {{error}}"
+				"lastRunFailed": "The last run failed ({{time}}): {{error}}",
+				"noTools": "No tools. The task can only answer in text until you choose its tools in Edit.",
+				"allTools": "Every tool that is on for tasks. This task was saved before tool choices were recorded; edit it to choose."
 			},
 			"form": {
 				"newTitle": "New task",
@@ -1293,7 +1295,35 @@
 				}
 			},
 			"reset": "Reset",
-			"saveFailed": "Could not save the permissions."
+			"saveFailed": "Could not save the permissions.",
+			"agentsTitle": "Agents",
+			"agentsDescription": "Every agent starts from its own defaults: voice asks before it changes, runs or sends anything, and a scheduled task uses only the tools chosen when it was set up. Tools set to Always Allow for one agent are listed here and can be taken back at once.",
+			"agents": {
+				"chat": "Chat agent",
+				"voice": "Voice agent",
+				"tasks": "Scheduled tasks"
+			},
+			"grants": "Always allowed: {{tools}}",
+			"noGrants": "Nothing allowed beyond the defaults",
+			"until": "until {{time}}",
+			"revokeAll": "Revoke all",
+			"usesTitle": "Recent activity",
+			"usesDescription": "The latest tool uses of each agent and what was decided. Anonymous chats and sealed cases are not listed.",
+			"usesEmpty": "No activity yet",
+			"subagent": "Subagent",
+			"scopes": {
+				"read": "Read",
+				"write": "Change",
+				"external": "Command or outside service",
+				"spend": "Paid"
+			},
+			"decisions": {
+				"allow": "Allowed",
+				"approve": "Approved once",
+				"approve_always": "Always allowed",
+				"deny": "Denied",
+				"reject": "Rejected"
+			}
 		},
 		"coding": {
 			"title": "Coding",
@@ -2213,6 +2243,24 @@
 			"apiKeySaved": "Saved",
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
+		},
+		"orchestrator": {
+			"title": "Orchestrator",
+			"description": "A preset switches a set of existing settings in one move. Turning it off puts each setting back as it was.",
+			"turnsOn": "Turns on while the preset is on.",
+			"turnsOff": "Turns off while the preset is on.",
+			"restoresOn": "Turns back on when the preset is turned off.",
+			"restoresOff": "Turns back off when the preset is turned off.",
+			"none": "Every setting in this preset is already set this way.",
+			"missing": "Cannot be turned on. Not installed: {{items}}",
+			"loadError": "Could not load the presets.",
+			"saveError": "Could not change this preset.",
+			"presets": {
+				"private": {
+					"title": "Private navigation",
+					"description": "Hides personal details from models, limits commands to allowed sites, asks providers to keep less and does not reopen browser tabs at start."
+				}
+			}
 		},
 		"modes": {
 			"title": "Installed modes",

@@ -327,6 +327,21 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('../main/agent/permissions/permissions_types').PermissionsView;
 	};
+	[AgentChannels.policyGrants]: {
+		args: [];
+		result: Record<
+			import('./agent_tools').AgentToolProfileId,
+			import('./agent_tools').AgentToolGrant[]
+		>;
+	};
+	[AgentChannels.policyRevoke]: {
+		args: [profileId: import('./agent_tools').AgentToolProfileId];
+		result: Record<
+			import('./agent_tools').AgentToolProfileId,
+			import('./agent_tools').AgentToolGrant[]
+		>;
+	};
+	[AgentChannels.policyUses]: { args: []; result: import('./agent_tools').AgentToolUse[] };
 	[AgentChannels.policyPickDirectory]: { args: []; result: string | undefined };
 	[AgentChannels.policyNormalizeDirectory]: { args: [value: string]; result: string };
 	[AgentChannels.ragIndex]: {
@@ -658,6 +673,11 @@ export interface AppInvokeChannelMap {
 	};
 	[AppChannels.getKeepLess]: { args: []; result: boolean };
 	[AppChannels.setKeepLess]: { args: [enabled: boolean]; result: boolean };
+	[AppChannels.getPresets]: { args: []; result: import('./orchestrator').PresetInfo[] };
+	[AppChannels.setPreset]: {
+		args: [id: string, enabled: boolean];
+		result: import('./orchestrator').PresetInfo[];
+	};
 	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];

@@ -114,7 +114,7 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 								)}
 								{result?.ok &&
 									result.tools.map((name) => {
-										const settingsForTool = settings[server.id]?.[name] ?? {
+										const settingsForTool: AgentToolConfiguration = settings[server.id]?.[name] ?? {
 											permission:
 												result.toolDetails?.find((tool) => tool.name === name)?.permission ??
 												('allow' as const),
@@ -133,8 +133,12 @@ export default function Mcp({ settings, disabled, onChange }: McpProps): React.J
 													<ToolPermissionControl
 														name={name}
 														value={settingsForTool.permission}
+														expiresAt={settingsForTool.expiresAt}
 														disabled={disabled}
 														onChange={(permission) => onChange(tool, { permission })}
+														onAllowFor={(expiresAt) =>
+															onChange(tool, { permission: 'allow', expiresAt })
+														}
 													/>
 												}
 											/>

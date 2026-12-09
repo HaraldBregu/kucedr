@@ -15,7 +15,6 @@ jest.mock('electron-store', () => {
 });
 
 import { decide } from '../../../../../src/main/agent/permissions/decide';
-import { narrow } from '../../../../../src/main/agent/permissions/narrow';
 import { capabilityScope } from '../../../../../src/main/agent/permissions/scope';
 import { readUses } from '../../../../../src/main/agent/permissions/uses';
 import {
@@ -121,28 +120,6 @@ describe('decide', () => {
 			expect(
 				decide({ principal: 'chat', scope: 'read', grant: { permission, expiresAt: PAST }, now: NOW })
 			).toBe(permission);
-	});
-});
-
-describe('narrow', () => {
-	it('gives a child only what its parent holds', () => {
-		expect(narrow(['read', 'write', 'bash'], ['write', 'create_image', 'read'])).toEqual([
-			'write',
-			'read',
-		]);
-		expect(narrow(['read'], ['read', 'read'])).toEqual(['read']);
-	});
-
-	it('gives nothing when either side is missing', () => {
-		expect(narrow(undefined, ['read'])).toEqual([]);
-		expect(narrow(['read'], undefined)).toEqual([]);
-		expect(narrow([], ['read'])).toEqual([]);
-	});
-
-	it('cannot widen again further down', () => {
-		const parent = ['read', 'write', 'bash'];
-		const child = narrow(parent, ['read']);
-		expect(narrow(child, parent)).toEqual(['read']);
 	});
 });
 

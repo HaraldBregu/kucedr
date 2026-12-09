@@ -19,9 +19,14 @@ import {
 	SettingsSection,
 } from '../../../components';
 import { describeSchedule } from '../schedule';
+import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 
 type Task = Awaited<ReturnType<typeof window.tasks.list>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
+
+const TOOL_NAMES = new Map(
+	ORDERED_AGENT_TOOL_GROUPS.flatMap((group) => group.tools.map(([name, id]) => [id, name] as const))
+);
 
 const TaskDetailsPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -273,6 +278,18 @@ const TaskDetailsPage: React.FC = () => {
 					<pre className="whitespace-pre-wrap break-words font-sans text-xs leading-5 text-foreground">
 						{task.prompt}
 					</pre>
+				</Card>
+			</SettingsSection>
+
+			<SettingsSection title={t('settings.cron.form.tools')}>
+				<Card size="sm" className="p-4!">
+					<p className="text-xs leading-5 text-foreground">
+						{task.toolsAllow === undefined
+							? t('settings.cron.detail.allTools')
+							: task.toolsAllow.length === 0
+								? t('settings.cron.detail.noTools')
+								: task.toolsAllow.map((id) => TOOL_NAMES.get(id) ?? id).join(', ')}
+					</p>
 				</Card>
 			</SettingsSection>
 

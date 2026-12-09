@@ -25,6 +25,8 @@ const agentApi = {
 	policyNormalizeDirectory: jest.fn(),
 	policySet: jest.fn(),
 	policyReset: jest.fn(),
+	policyGrants: jest.fn(),
+	policyUses: jest.fn(),
 };
 const appApi = {
 	getSandboxStatus: jest.fn(),
@@ -45,6 +47,8 @@ beforeEach(() => {
 	agentApi.policyNormalizeDirectory.mockImplementation(async (value: string) => value);
 	agentApi.policySet.mockImplementation(async (value) => ({ ...view, ...value }));
 	agentApi.policyReset.mockResolvedValue(JSON.parse(JSON.stringify(view)));
+	agentApi.policyGrants.mockResolvedValue({ chat: [], voice: [], tasks: [] });
+	agentApi.policyUses.mockResolvedValue([]);
 	appApi.getSandboxStatus.mockResolvedValue({ state: 'ready', platform: 'darwin' });
 });
 

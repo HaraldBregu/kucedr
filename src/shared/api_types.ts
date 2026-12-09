@@ -279,6 +279,11 @@ export interface AgentApi {
 	policyGet: () => Promise<PermissionsView>;
 	policySet: (permissions: PermissionsSchema) => Promise<PermissionsView>;
 	policyReset: () => Promise<PermissionsView>;
+	policyGrants: () => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyRevoke: (
+		profileId: AgentToolProfileId
+	) => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyUses: () => Promise<import('./agent_tools').AgentToolUse[]>;
 	policyPickDirectory: () => Promise<string | undefined>;
 	policyNormalizeDirectory: (value: string) => Promise<string>;
 	ragIndex: () => Promise<RagIndexResult>;
@@ -641,6 +646,8 @@ export interface AppApi extends AppStorageApi {
 	setMask: (settings: import('./mask').MaskSettings) => Promise<import('./mask').MaskSettings>;
 	getKeepLess: () => Promise<boolean>;
 	setKeepLess: (enabled: boolean) => Promise<boolean>;
+	getPresets: () => Promise<import('./orchestrator').PresetInfo[]>;
+	setPreset: (id: string, enabled: boolean) => Promise<import('./orchestrator').PresetInfo[]>;
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;

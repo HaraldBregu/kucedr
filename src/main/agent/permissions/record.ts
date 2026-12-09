@@ -9,12 +9,16 @@ const KEPT = 1_000;
 
 export function recordUse(use: AgentToolUse): void {
 	const file = usesFile();
-	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-	if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) > MAX_BYTES)
-		writeFileSync(
-			file,
-			`${readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-KEPT).join('\n')}\n`,
-			{ mode: 0o600 }
-		);
-	appendFileSync(file, `${sealLine(JSON.stringify(use))}\n`, { mode: 0o600 });
+	try {
+		mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+		if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) > MAX_BYTES)
+			writeFileSync(
+				file,
+				`${readFileSync(file, 'utf8').split('\n').filter(Boolean).slice(-KEPT).join('\n')}\n`,
+				{ mode: 0o600 }
+			);
+		appendFileSync(file, `${sealLine(JSON.stringify(use))}\n`, { mode: 0o600 });
+	} catch (error) {
+		console.warn('[permissions] The use could not be recorded.', error);
+	}
 }

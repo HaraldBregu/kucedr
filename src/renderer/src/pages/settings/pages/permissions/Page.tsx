@@ -30,6 +30,7 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import Agents from './Agents';
 import Sandbox from './Sandbox';
 
 type Permissions = Awaited<ReturnType<typeof window.agent.policyGet>>;
@@ -347,6 +348,8 @@ const PermissionsPage: React.FC = () => {
 					</SettingsPanel>
 				</SettingsSection>
 			)}
+
+			<Agents />
 
 			{permissions && (
 				<SettingsSection

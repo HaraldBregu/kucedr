@@ -10,6 +10,8 @@ import {
 } from '../permissions';
 import { approvedExecRoots } from '../permissions/approved_exec_roots';
 import { inputFingerprint } from '../permissions/input_fingerprint';
+import { recordUse } from '../permissions/record';
+import { capabilityScope } from '../permissions/scope';
 import { redactApprovalInput } from '../permissions/redact_approval_input';
 import { formatToolOutput } from './run_common';
 import { limitToolOutput } from './run_limit_output';
@@ -31,7 +33,12 @@ import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
 import { getSites, listed, setSites } from '../sandbox/sites';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
-import { isAgentToolAllowedForProfile, type AgentToolProfileId } from '../../../shared/agent_tools';
+import {
+	isAgentToolAllowedForProfile,
+	type AgentToolProfileId,
+	type AgentToolScope,
+} from '../../../shared/agent_tools';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { getMcpOauth } from '../../mcp';
 import { mcpAuthorizationRequired } from './mcp_authorization_required';
 import { runPluginHooks } from '../../plugins';
@@ -45,6 +52,7 @@ export interface ToolCallSecurityContext {
 	windowId?: number;
 	extension?: RunExtension;
 	toolProfile?: AgentToolProfileId;
+	child?: boolean;
 }
 
 export async function* runToolCall(
@@ -106,6 +114,7 @@ export async function* runToolCall(
 	let isError: boolean | undefined;
 	let authorizationRequired: ReturnType<typeof mcpAuthorizationRequired>;
 	let permissionOutcome: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject' | undefined;
+	let usedScope: AgentToolScope = 'spend';
 
 	const extension = security.extension;
 	let gateError: string | undefined;
@@ -298,13 +307,15 @@ export async function* runToolCall(
 			canonicalInput.action === 'act' &&
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
 		const hardApproval = capability?.approval === true || spokenPageAction;
+		usedScope = capabilityScope(capability);
 		const checkPermission = (): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
 				permissions: getPermissions(),
 				setting: getToolConfiguration(
 					security.toolProfile ?? 'chat',
-					tool.policy ?? { kind: 'builtin', id: tool.id }
+					tool.policy ?? { kind: 'builtin', id: tool.id },
+					usedScope
 				).permission,
 				approval: hardApproval,
 				interactive: security.windowId !== undefined,
@@ -532,6 +543,31 @@ export async function* runToolCall(
 		error: Boolean(isError),
 		chat: scope.sessionId,
 	});
+	if (
+		permissionOutcome &&
+		!currentWorkspace().case &&
+		!isAnonymous(currentWorkspace().sessions, scope.sessionId)
+	)
+		recordUse({
+			time: new Date().toISOString(),
+			principal: security.toolProfile ?? 'chat',
+			...(security.child ? { child: true } : {}),
+			tool: toolCall.name,
+			...(tool?.policy?.kind !== 'mcp' && typeof canonicalInput.action === 'string'
+				? { action: canonicalInput.action.slice(0, 40) }
+				: {}),
+			scope: usedScope,
+			resource: [
+				...new Set([
+					...accessTargets,
+					...(toolAccess.hosts ?? []),
+					...(typeof canonicalInput.url === 'string' && URL.canParse(canonicalInput.url)
+						? [new URL(canonicalInput.url).host]
+						: []),
+				]),
+			].slice(0, 8),
+			decision: permissionOutcome,
+		});
 	yield {
 		type: 'tool_call_end',
 		toolCallId: toolCall.id,

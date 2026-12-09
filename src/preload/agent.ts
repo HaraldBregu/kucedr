@@ -428,6 +428,9 @@ export const agent: AgentApi = {
 	policyReset: (): Promise<PermissionsView> => {
 		return typedInvokeUnwrap(AgentChannels.policyReset);
 	},
+	policyGrants: () => typedInvokeUnwrap(AgentChannels.policyGrants),
+	policyRevoke: (profileId) => typedInvokeUnwrap(AgentChannels.policyRevoke, profileId),
+	policyUses: () => typedInvokeUnwrap(AgentChannels.policyUses),
 	policyPickDirectory: (): Promise<string | undefined> => {
 		return typedInvokeUnwrap(AgentChannels.policyPickDirectory);
 	},

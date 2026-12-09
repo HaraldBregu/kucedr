@@ -1083,7 +1083,9 @@
 				"promptInput": "Prompt di input",
 				"enabled": "Abilita attività",
 				"enabledDescription": "Consenti l'esecuzione dell'attività all'orario configurato.",
-				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}"
+				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}",
+				"noTools": "Nessuno strumento. L'attività può solo rispondere con testo finché non scegli i suoi strumenti in Modifica.",
+				"allTools": "Tutti gli strumenti attivi per le attività. Questa attività è stata salvata prima che le scelte degli strumenti fossero registrate; modificala per scegliere."
 			},
 			"form": {
 				"newTitle": "Nuova attività",
@@ -1293,7 +1295,35 @@
 				}
 			},
 			"reset": "Ripristina",
-			"saveFailed": "Impossibile salvare i permessi."
+			"saveFailed": "Impossibile salvare i permessi.",
+			"agentsTitle": "Agenti",
+			"agentsDescription": "Ogni agente parte dalle proprie impostazioni predefinite: la voce chiede prima di modificare, eseguire o inviare qualcosa, e un'attività pianificata usa solo gli strumenti scelti alla sua creazione. Gli strumenti impostati su Always Allow per un agente sono elencati qui e si possono revocare subito.",
+			"agents": {
+				"chat": "Agente chat",
+				"voice": "Agente vocale",
+				"tasks": "Attività pianificate"
+			},
+			"grants": "Sempre consentiti: {{tools}}",
+			"noGrants": "Nulla di consentito oltre le impostazioni predefinite",
+			"until": "fino alle {{time}}",
+			"revokeAll": "Revoca tutto",
+			"usesTitle": "Attività recente",
+			"usesDescription": "Gli ultimi usi degli strumenti da parte di ogni agente e la decisione presa. Le chat anonime e i casi sigillati non sono elencati.",
+			"usesEmpty": "Ancora nessuna attività",
+			"subagent": "Subagente",
+			"scopes": {
+				"read": "Lettura",
+				"write": "Modifica",
+				"external": "Comando o servizio esterno",
+				"spend": "A pagamento"
+			},
+			"decisions": {
+				"allow": "Consentito",
+				"approve": "Approvato una volta",
+				"approve_always": "Sempre consentito",
+				"deny": "Negato",
+				"reject": "Rifiutato"
+			}
 		},
 		"coding": {
 			"title": "Coding",
@@ -2213,6 +2243,24 @@
 			"apiKeySaved": "Salvata",
 			"save": "Salva",
 			"setupRequired": "Compila le impostazioni obbligatorie qui sotto. Lo script non viene eseguito finché non sono salvate."
+		},
+		"orchestrator": {
+			"title": "Orchestratore",
+			"description": "Un preset cambia in una volta un insieme di impostazioni esistenti. Disattivandolo, ogni impostazione torna com'era.",
+			"turnsOn": "Si attiva finché il preset è attivo.",
+			"turnsOff": "Si disattiva finché il preset è attivo.",
+			"restoresOn": "Si riattiva quando disattivi il preset.",
+			"restoresOff": "Si disattiva di nuovo quando disattivi il preset.",
+			"none": "Ogni impostazione di questo preset è già così.",
+			"missing": "Non può essere attivato. Non installato: {{items}}",
+			"loadError": "Impossibile caricare i preset.",
+			"saveError": "Impossibile modificare questo preset.",
+			"presets": {
+				"private": {
+					"title": "Navigazione privata",
+					"description": "Nasconde i dati personali ai modelli, limita i comandi ai siti consentiti, chiede ai provider di conservare meno e non riapre le schede del browser all'avvio."
+				}
+			}
 		},
 		"modes": {
 			"title": "Modalità installate",

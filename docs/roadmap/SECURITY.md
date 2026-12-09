@@ -20,7 +20,7 @@ where the owner keeps them.
 
 | # | Item | What it means for the user | Where it is handled | Size |
 | --- | --- | --- | --- | --- |
-| 21.1 | Voice runs actions without asking (audit #7) | A spoken request can change files or send data with no confirmation | [Voice](VOICE.md), 19.3 | M |
+| 21.1 | Voice runs actions without asking (audit #7) | A spoken request can change files or send data with no confirmation | Built 2026-12-09: voice asks before any tool call that is not read-only ([Voice](VOICE.md), 19.3). Checked by unit tests only | Built |
 | 21.2 | Workspace skills override trusted ones (audit #11) | A file in the workspace can replace a built-in skill of the same name | Resolved 2026-11-14 (`e5b1a9cda7`), found in the 2026-11-28 code check: skills are read only from `~/.kucedr/skills` and plugin `skills` folders, hidden folders skipped (`src/main/agent/skills/skills_registry.ts`); the workspace is no longer scanned, and the agent cannot write `~/.kucedr/skills` (the data root is write-protected, `permissions/protected.ts`). Left: a user skill silently shadows a plugin skill of the same name | Built |
 | 21.3 | Restore can plant code (audit #17) | Restoring a backup can bring in plugins, skills or connector servers; only settings, providers and storage are protected (`src/main/storage/storage_protected.ts`) | Built 2026-11-27 for backup restore (`src/main/backup/hold.ts`): `plugins`, `mcp` and `skills` are copied aside before a restore; any the restore changed are swapped back at once and used only if the user picks **Use restored**. Checked with the hold logic run against a stubbed dialog, not in the app with a real bucket. Left: cloud version sync (`storage/cloud/catchup.ts`) can still add new files to those folders, and `coder` harness homes are not held | M |
 | 21.4 | Plugin download checks (audit #19) | Built. Desktop catalogue installs verify SHA-512. Catalogue and direct URL installs check the archive before extraction and reject packages over 256 MiB unpacked or 10,000 entries. | [Plugin installation](../PLUGINS.md#installing) | S |
@@ -65,7 +65,7 @@ with their status at `a7d2939847` and the working tree that day.
 
 - **21.1, 21.2 and 21.3 are recorded as "decision" in the audit.** Recommended: ask before
   side-effect actions in voice, trusted skills win, and restored code stays disabled until the user
-  confirms it.
+  confirms it. 21.1 was decided and built 2026-12-09.
 - **21.11 is a product decision.** (21.10 was decided and built 2026-11-28: the allow-list is
   opt-in, empty by default, asks in chats and refuses in background runs.) Recommended: show a
   diff for prompt self-edits, and decide whether first-run setup should ask too.

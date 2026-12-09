@@ -12,6 +12,7 @@ import type {
 	AgentToolProfile,
 	AgentToolProfileId,
 	AgentToolReference,
+	AgentToolScope,
 } from '../../shared/agent_tools';
 import { isAgentToolConfigurable } from '../../shared/agent_tools';
 import { agentLocation } from '../shared/agent_location';
@@ -20,6 +21,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
+import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
 import { migratePermissions } from './permissions/migrate_permissions';
@@ -37,8 +39,9 @@ import {
 	getAgentProfileDocument,
 	getCompactChatModel,
 	getAgentProfileModel,
-	getAgentProfileTool,
+	getAgentProfileGrant,
 	getAgentProfileTools,
+	getAgentToolDefault,
 	setAgentProfileDocument,
 	setCompactChatModel,
 	setAgentProfileModel,
@@ -249,10 +252,18 @@ export function setToolProfileTool(
 }
 export function getToolConfiguration(
 	profileId: AgentToolProfileId,
-	tool: AgentToolReference
+	tool: AgentToolReference,
+	scope: AgentToolScope = 'spend'
 ): AgentToolConfiguration {
 	if (!isAgentToolConfigurable(tool)) return { permission: 'allow' };
-	return getAgentProfileTool(profileId, tool);
+	return {
+		permission: decide({
+			principal: profileId,
+			scope,
+			grant: getAgentProfileGrant(profileId, tool),
+			fallback: getAgentToolDefault(tool),
+		}),
+	};
 }
 
 export function getPermissions(): PermissionsSchema {
