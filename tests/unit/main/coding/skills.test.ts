@@ -95,7 +95,9 @@ describe('bundled skills', () => {
 			try {
 				instructions = await load(harness, name);
 			} catch (error) {
-				throw new Error(`Skill "${name}" does not resolve in the ${harness} harness: ${(error as Error).message}`);
+				throw new Error(`Skill "${name}" does not resolve in the ${harness} harness: ${(error as Error).message}`, {
+					cause: error,
+				});
 			}
 			expect(instructions).toBe(stripFrontmatter(read(folder)));
 		});
