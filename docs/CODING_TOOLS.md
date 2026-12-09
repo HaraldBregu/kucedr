@@ -466,7 +466,11 @@ are gone.
   a turn with an approval (allowed and declined for Codex), a correction taken mid-turn and one
   refused after the end, Stop with no process left, read only, resume and delete. Also Claude's
   system prompt (preset and `CLAUDE.md`) and tool list, AskUserQuestion, a background shell ending
-  with the turn, and the user's `~/.cline` and `~/.pi` left untouched.
+  with the turn, and the user's `~/.cline` and `~/.pi` left untouched. On 2026-12-09 the whole path
+  also ran inside Electron for Claude, Codex and Cline: `CodingSessions` (the agent tool's calls),
+  `Coder`, `SdkHarness`, a utility process running the built `coder.js`, and the real program against
+  a scripted model. Not yet run with a live model: Claude and Cline (no API key or sign-in here) and
+  Codex after the move to the granular policy (its account had reached its usage limit).
 
 ## Known limitations
 
