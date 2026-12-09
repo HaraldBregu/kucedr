@@ -26,6 +26,11 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
+		const startedAt = Date.now();
+		let failed = false;
+		emit('task.started', `task/${scheduleId}`, {
+			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
+		});
 		const before = schedule.sessionIds.at(-1);
 		const settle = (error?: string): void => {
 			if (!exists(scheduleId)) return;
