@@ -341,6 +341,9 @@ export class ExecSandbox {
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
 			allowPty: false,
+			javaAgentJarPath: this.unpackedPath(
+				path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', 'java-proxy-agent', 'srt-proxy-agent.jar')
+			),
 			...(process.platform === 'win32'
 				? { windows: { srtWin: { path: this.vendoredWindowsPath() } } }
 				: {}),
@@ -350,9 +353,7 @@ export class ExecSandbox {
 		};
 		await fs.writeFile(settingsPath, JSON.stringify(config), { mode: 0o600 });
 		this.readOnlyFolders.set(commandId, folder);
-		const cliPath = this.unpackedPath(
-			path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js')
-		);
+		const cliPath = path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js');
 		return {
 			command: process.execPath,
 			args: [cliPath, '--settings', settingsPath, '-c', command],
