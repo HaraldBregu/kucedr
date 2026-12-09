@@ -420,10 +420,13 @@ export class CodingSessions {
 				if (!current?.chatId || current.runId !== runId || current.reported || current.stopped) return;
 				if (this.live.get(current.id) !== current || this.active(current)) return;
 				current.reported = true;
+				const others = [...this.live.values()]
+					.filter((entry) => entry !== current && entry.chatId === current.chatId && this.active(entry))
+					.map((entry) => entry.id);
 				this.onSettled?.(
 					current.chatId,
 					current.workspaceId,
-					`The coding session you started has ended. Tell the user what it did and how to continue. Result: ${JSON.stringify(this.summary(current))}`
+					`The coding session you started has ended. Tell the user what it did and how to continue.${others.length ? ` Sessions of this chat still running: ${others.join(', ')}. Each reports here when it ends, so give the combined result after the last one.` : ''} Result: ${JSON.stringify(this.summary(current))}`
 				);
 			}, 1000);
 		});
