@@ -506,7 +506,8 @@ test('clicking above workspace text keeps the cursor at the start', async () => 
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'scroll-click-test.md' }).click();
 	const content = page.locator('.workspace-markdown-content');
 	const scroll = content.locator('..');
-	await content.click({ position: { x: 20, y: 10 } });
+	await expect(content.locator('p').first()).toHaveText('Paragraph 0');
+	await content.click({ position: { x: 20, y: 72 } });
 	await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBe(0);
 	await page.keyboard.type('Start ');
 	await expect(content.locator('p').first()).toHaveText('Start Paragraph 0');
