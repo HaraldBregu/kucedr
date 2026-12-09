@@ -28,7 +28,9 @@ export const applyPatchTool = tool({
 		const resolve = (target: string): string => resolveUserPath(target, currentWorkspace().files);
 		return {
 			read: hunks.flatMap((hunk) =>
-				hunk.kind === 'update' && hunk.movePath ? [resolve(hunk.path)] : []
+				hunk.kind === 'update' && hunk.movePath
+					? [resolve(hunk.path)].filter(isCredentialTarget)
+					: []
 			),
 			write: hunks.flatMap((hunk) =>
 				[hunk.path, ...(hunk.kind === 'update' && hunk.movePath ? [hunk.movePath] : [])].map(resolve)
