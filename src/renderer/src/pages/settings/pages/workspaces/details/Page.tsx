@@ -150,6 +150,28 @@ const WorkspaceDetailsPage: React.FC = () => {
 								</Button>
 							)}
 						</SettingsRow>
+						<SettingsRow title={t('settings.workspaces.preset')} description={t('settings.workspaces.presetDescription')}>
+							<ToggleGroup
+								type="single"
+								value={workspace.image ? '' : String(workspace.preset ?? 0)}
+								aria-label={t('settings.workspaces.preset')}
+								className="grid grid-cols-5 gap-2.5 p-1"
+								onValueChange={(value) => {
+									if (value) void attempt(window.workspaces.setPreset(workspace.id, Number(value)));
+								}}
+							>
+								{presets.map((preset, index) => (
+									<ToggleGroupItem
+										key={preset}
+										value={String(index)}
+										aria-label={t('settings.workspaces.presetNumber', { number: index + 1 })}
+										className={`size-8 min-w-0 rounded-full p-0 text-white ring-offset-card hover:text-white data-[pressed]:text-white data-[pressed]:ring-2 data-[pressed]:ring-ring data-[pressed]:ring-offset-2 ${preset}`}
+									>
+										{!workspace.image && (workspace.preset ?? 0) === index && <Check />}
+									</ToggleGroupItem>
+								))}
+							</ToggleGroup>
+						</SettingsRow>
 					</SettingsPanel>
 				</SettingsSection>
 			)}
