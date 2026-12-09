@@ -22,7 +22,10 @@ export function isProtected(value, protectedRoot) {
 	// Coding harness homes hold sign-ins such as Codex's; only Kucedr's own coder files are kept.
 	const inCoder = path.relative(path.join(root, 'coder'), resolved);
 	const coder = path.isAbsolute(inCoder) ? '..' : inCoder.split(path.sep)[0];
+	const inApps = path.relative(path.join(root, 'apps'), resolved);
+	const app = path.isAbsolute(inApps) ? ['..'] : inApps.split(path.sep);
 	return (
+		(app[0] !== '..' && (app[0] === 'debug.json' || (app.length > 1 && app[1] !== 'data'))) ||
 		(workspace[0] !== '..' && workspace[1] === 'browser') ||
 		(coder !== '' && coder !== '..' && !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(coder)) ||
 		['settings', 'providers', 'storage', 'browser', 'agent-browser', 'credentials']
