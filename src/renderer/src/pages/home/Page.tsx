@@ -1112,7 +1112,7 @@ function PageContent(): ReactElement {
 					<TooltipContent side="bottom">{codingLabel}</TooltipContent>
 				</Tooltip>
 			) : null}
-			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
+			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
 		</>
 	);
 
