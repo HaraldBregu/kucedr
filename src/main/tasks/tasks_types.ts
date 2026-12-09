@@ -41,6 +41,8 @@ export interface TaskRun {
 	error?: string;
 }
 
+export type TaskStatus = TaskSchedule & { running: boolean; nextRun?: string };
+
 export type TaskScheduleCreateRequest = Omit<
 	TaskSchedule,
 	'id' | 'createdAt' | 'updatedAt' | 'enabled' | 'sessionIds' | 'lastRun' | 'runs' | 'workspaceId'

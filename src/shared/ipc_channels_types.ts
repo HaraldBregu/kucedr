@@ -380,6 +380,7 @@ export interface RecorderEventChannelMap {
 
 export interface TaskInvokeChannelMap {
 	[TaskChannels.list]: { args: []; result: import('../main/tasks').TaskSchedule[] };
+	[TaskChannels.status]: { args: []; result: import('../main/tasks').TaskStatus[] };
 	[TaskChannels.create]: {
 		args: [request: import('../main/tasks').TaskScheduleCreateRequest];
 		result: import('../main/tasks').TaskSchedule;
@@ -500,6 +501,13 @@ export interface ScriptsInvokeChannelMap {
 		args: [name: string, values: Record<string, string>];
 		result: void;
 	};
+	[ScriptsChannels.runs]: { args: []; result: import('./run_types').ScriptRun[] };
+	[ScriptsChannels.runLog]: { args: [id: string]; result: string };
+	[ScriptsChannels.stopRun]: { args: [id: string]; result: boolean };
+}
+
+export interface ScriptsEventChannelMap {
+	[ScriptsChannels.runsChanged]: { data: null };
 }
 
 export interface ServicesInvokeChannelMap {
@@ -1728,6 +1736,7 @@ export interface EventChannelMap
 		AuthEventChannelMap,
 		CloudEventChannelMap,
 		PluginsEventChannelMap,
+		ScriptsEventChannelMap,
 		WorkspacesEventChannelMap {}
 
 export interface MemoryInvokeChannelMap {

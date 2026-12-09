@@ -6,6 +6,9 @@ export const tasks: TaskApi = {
 	list: () => {
 		return typedInvokeUnwrap(TaskChannels.list);
 	},
+	status: () => {
+		return typedInvokeUnwrap(TaskChannels.status);
+	},
 	create: (request) => {
 		return typedInvokeUnwrap(TaskChannels.create, request);
 	},

@@ -44,7 +44,9 @@ import type {
 	TaskScheduleCreateRequest,
 	TaskScheduledTask,
 	TaskScheduleUpdateRequest,
+	TaskStatus,
 } from '../main/tasks/tasks_types';
+import type { ScriptRun } from './run_types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from './rag_types';
 import type { RagStatus } from './rag_status';
@@ -314,6 +316,7 @@ export interface CodingApi {
 
 export interface TaskApi {
 	list: () => Promise<TaskSchedule[]>;
+	status: () => Promise<TaskStatus[]>;
 	create: (request: TaskScheduleCreateRequest) => Promise<TaskSchedule>;
 	update: (scheduleId: string, request: TaskScheduleUpdateRequest) => Promise<TaskSchedule>;
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
@@ -366,6 +369,10 @@ export interface ScriptsApi {
 	frame: (html: string) => Promise<string>;
 	getSettings: (name: string) => Promise<Record<string, string>>;
 	saveSettings: (name: string, values: Record<string, string>) => Promise<void>;
+	runs: () => Promise<ScriptRun[]>;
+	runLog: (id: string) => Promise<string>;
+	stopRun: (id: string) => Promise<boolean>;
+	onRunsChanged: (listener: () => void) => () => void;
 }
 
 export interface ServicesApi {

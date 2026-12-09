@@ -13,6 +13,7 @@ export { resumeSchedule } from './tasks_resume_schedule';
 export { deleteSchedule } from './tasks_delete_schedule';
 export { getSchedule } from './tasks_get_schedule';
 export { listSchedules } from './tasks_list_schedules';
+export { listStatus } from './tasks_status';
 export { getRuntime } from './tasks_get_runtime';
 export { setRuntime } from './tasks_set_runtime';
 export { runScheduleNow } from './tasks_run_schedule_now';
@@ -42,6 +43,7 @@ export {
 	type TaskSchedule,
 	type TaskScheduleCreateRequest,
 	type TaskScheduledTask,
+	type TaskStatus,
 	type TaskScheduleUpdateRequest,
 	type PersistedTaskState,
 } from './tasks_types';

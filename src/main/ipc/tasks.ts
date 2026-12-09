@@ -11,6 +11,7 @@ import {
 	getRuntime,
 	isRunning,
 	listSchedules,
+	listStatus,
 	pauseSchedule,
 	resumeSchedule,
 	runScheduleNow,
@@ -56,6 +57,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		registerQueryWithEvent(TaskChannels.list, (event) => {
 			trusted.assert(event);
 			return listSchedules();
+		});
+		registerQueryWithEvent(TaskChannels.status, (event) => {
+			trusted.assert(event);
+			return listStatus();
 		});
 		registerCommandWithEvent(TaskChannels.create, (event, request: unknown) => {
 			trusted.assert(event);
