@@ -17,7 +17,8 @@ export function activeSpecialist(): Specialist | undefined {
 		specialist = readSpecialist(active.name);
 	} catch (error) {
 		throw new Error(
-			`The specialist "${active.name}" is on in this workspace but cannot be read: ${error instanceof Error ? error.message : String(error)} ${HINT}`
+			`The specialist "${active.name}" is on in this workspace but cannot be read: ${error instanceof Error ? error.message : String(error)} ${HINT}`,
+			{ cause: error }
 		);
 	}
 	if (specialist.hash !== active.hash)

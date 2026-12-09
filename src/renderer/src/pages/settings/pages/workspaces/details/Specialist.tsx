@@ -117,7 +117,7 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								}
 							/>
 						)}
-						{(tools?.allow || tools?.deny?.length) && (
+						{tools && (tools.allow || tools.deny?.length) ? (
 							<SettingsRow
 								title={t('settings.workspaces.specialist.tools')}
 								description={[
@@ -127,7 +127,7 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 									.filter(Boolean)
 									.join(' ')}
 							/>
-						)}
+						) : null}
 						{info.instructions && (
 							<SettingsRow
 								title={t('settings.workspaces.specialist.instructions')}

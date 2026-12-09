@@ -9,7 +9,7 @@ import { getActiveSpecialist } from './state';
 export function listSpecialists(workspaceId: string): SpecialistsState {
 	const folder = specialistsRoot();
 	const active = getActiveSpecialist(workspaceId);
-	let names: string[] = [];
+	let names: string[];
 	try {
 		names = readdirSync(folder, { withFileTypes: true })
 			.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
