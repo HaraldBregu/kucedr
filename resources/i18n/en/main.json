@@ -3046,8 +3046,8 @@
 		},
 		"anonymous": {
 			"title": "Anonymous mode",
-			"on": "Anonymous mode is on: new chats and browser tabs are erased when the app restarts",
-			"off": "Anonymous mode: erase new chats and browser tabs when the app restarts"
+			"on": "Anonymous mode is on: this chat and its browser tabs are erased when the app restarts",
+			"off": "Anonymous mode: erase this chat and its browser tabs when the app restarts"
 		},
 		"chat": "Chat",
 		"home": "Home",
