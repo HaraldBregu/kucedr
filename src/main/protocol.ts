@@ -98,14 +98,16 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 					if (process.platform === 'win32' && /^[\\/]{2}/.test(pathname)) return new Response(null, { status: 403 });
 					// Absolute paths serve only the media the app shows; the link target decides, not the name.
 					pathname = await fs.realpath(pathname);
-					if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
 				}
+				if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
 				const range = request.headers.get('range');
-				const partial = range ? await rangeResponse(pathname, range) : null;
-				if (partial) return partial;
-				return await net.fetch(pathToFileURL(pathname).toString(), {
-					headers: request.headers,
-				});
+				const response =
+					(range ? await rangeResponse(pathname, range) : null) ??
+					(await net.fetch(pathToFileURL(pathname).toString(), { headers: request.headers }));
+				const headers = new Headers(response.headers);
+				headers.set('X-Content-Type-Options', 'nosniff');
+				if (/\.svg$/i.test(pathname)) headers.set('Content-Security-Policy', "script-src 'none'");
+				return new Response(response.body, { status: response.status, headers });
 			} catch (err) {
 				logger.error('App', `${LOCAL_RESOURCE_SCHEME} fetch failed for ${request.url}`, err);
 				return new Response(null, { status: 500 });
