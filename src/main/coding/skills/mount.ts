@@ -23,8 +23,12 @@ export async function mountSkills(harness: string, home: string, skills: readonl
 		if (!entry.isSymbolicLink()) continue;
 		const link = path.join(directory, entry.name);
 		if ((await readlink(link)) === wanted.get(entry.name)) wanted.delete(entry.name);
-		else await rm(link);
+		else await rm(link, { force: true });
 	}
-	for (const [name, folder] of wanted) await symlink(folder, path.join(directory, name), 'junction');
+	// Another session of the same harness may be linking the same skills at this moment.
+	for (const [name, folder] of wanted)
+		await symlink(folder, path.join(directory, name), 'junction').catch((error: NodeJS.ErrnoException) => {
+			if (error.code !== 'EEXIST') throw error;
+		});
 	return directory;
 }
