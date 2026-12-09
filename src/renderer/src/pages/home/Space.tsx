@@ -30,12 +30,10 @@ export function Space({
 				.join(' · ');
 	return (
 		<>
-			<Avatar className={large ? 'size-5.5 rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-white' : smallAvatar ? 'size-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-white' : 'size-5 rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-white'}>
-				{workspace.image && <AvatarImage src={workspace.image} alt="" />}
+			<Avatar className={`${large ? 'size-5.5' : smallAvatar ? 'size-4' : 'size-5'} rounded-full text-white ${ground}`}>
+				{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
 				<AvatarFallback
-					className={large
-						? 'rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-sm font-medium text-white'
-						: smallAvatar ? 'rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-[10px] font-medium text-white' : 'rounded-full bg-[radial-gradient(circle_at_30%_30%,var(--color-red-500)_15%,var(--color-purple-500),var(--color-yellow-400)_85%)] text-xs font-medium text-white'}
+					className={`rounded-full font-medium text-white ${large ? 'text-sm' : smallAvatar ? 'text-[10px]' : 'text-xs'} ${ground}`}
 				>
 					{showAvatarLabel ? name.slice(0, 1).toUpperCase() : null}
 				</AvatarFallback>
