@@ -133,7 +133,7 @@ export function ToolPermissionCard({
 					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_always')}>{t(permission.targets.length > 0 && !networkAccess ? 'toolPermission.trustLocation' : 'toolPermission.allowAlways')}</Button>
 				)}
 				{permission.allowOnce && (
-					<Button type="button" size="sm" disabled={responding} onClick={() => respond('approve')}>{t('toolPermission.allowOnce')}</Button>
+					<Button type="button" size="sm" disabled={responding || collapsed} onClick={() => respond('approve')}>{t('toolPermission.allowOnce')}</Button>
 				)}
 			</CardFooter>
 		</Card>
