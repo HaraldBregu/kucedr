@@ -1044,10 +1044,10 @@ test('Agent resources have icons and open their nested settings pages', async ({
 			.click();
 	}
 	await expect(page.getByRole('heading', { name: 'Chat', exact: true, level: 1 })).toBeVisible();
-	const permissions = page
+	const mcpTools = page
 		.locator('[data-slot="settings-workspace"]')
-		.getByRole('link', { name: /^Permissions/ });
-	await permissions.scrollIntoViewIfNeeded();
+		.getByRole('link', { name: /^MCP tools/ });
+	await mcpTools.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: testInfo.outputPath('agent-desktop.png'), fullPage: true });
 	await app.evaluate(({ BrowserWindow }) => {
 		const window = BrowserWindow.getAllWindows()[0];
