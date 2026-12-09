@@ -15,7 +15,7 @@ const manifest = {
 		skills: [{ id: 'rare-book-search', version: '>=1.2 <2' }, { id: 'citation-check' }],
 		tools: { allow: ['read', 'load_skill'], deny: ['bash'] },
 	},
-	instructions: 'instructions.md',
+	instructions: 'instructions.md' as const,
 };
 const skill = (id: string, version?: string) => ({
 	id,

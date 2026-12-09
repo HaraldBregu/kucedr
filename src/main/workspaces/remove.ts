@@ -10,6 +10,7 @@ import { openedWorkspaces } from './opened';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
 import { setWorkspaceRoute } from './route';
+import { setActiveSpecialist } from '../specialists/state';
 import { withinWorkspace } from './within';
 import { writeWorkspaces } from './write';
 
@@ -25,6 +26,7 @@ export async function removeWorkspace(id: string): Promise<void> {
 	openedWorkspaces.delete(id);
 	writeWorkspaces(records.filter((entry) => entry !== record));
 	setWorkspaceRoute(id, 'direct');
+	setActiveSpecialist(id);
 	if (record.image && path.basename(record.image) === record.image)
 		rmSync(path.join(workspaceImages(), record.image), { force: true });
 	rmSync(workspace.browser, { recursive: true, force: true });

@@ -397,6 +397,8 @@ export const WorkspacesChannels = {
 	setPreset: 'workspaces:preset:set',
 	setRoute: 'workspaces:route:set',
 	setSealed: 'workspaces:sealed:set',
+	specialists: 'workspaces:specialists',
+	setSpecialist: 'workspaces:specialist:set',
 	caseInfo: 'workspaces:case:info',
 	caseOpen: 'workspaces:case:open',
 	caseExport: 'workspaces:case:export',

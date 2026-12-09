@@ -7,6 +7,7 @@ import { workspaceImages } from './images';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
 import { workspaceRoute } from './route';
+import { getActiveSpecialist } from '../specialists/state';
 
 export function listWorkspaces(): WorkspaceInfo[] {
 	return [
@@ -16,6 +17,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			folder: resolveWorkspace(DEFAULT_WORKSPACE).files,
 			missing: false,
 			route: workspaceRoute(DEFAULT_WORKSPACE),
+			specialist: getActiveSpecialist(DEFAULT_WORKSPACE)?.name,
 		},
 		...readWorkspaces().map((record) => ({
 			id: record.id,
@@ -23,6 +25,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			folder: record.folder,
 			missing: !existsSync(record.folder),
 			route: workspaceRoute(record.id),
+			specialist: getActiveSpecialist(record.id)?.name,
 			...(record.sealed ? { sealed: true } : {}),
 			...(record.preset ? { preset: record.preset } : {}),
 			...(record.image && path.basename(record.image) === record.image

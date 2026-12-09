@@ -9,9 +9,7 @@ export interface SpecialistManifest {
 	readonly version: string;
 	readonly description?: string;
 	readonly requires?: {
-		// Listed skills are the only ones offered while the specialist is on; without the list, all stay.
 		readonly skills?: readonly SpecialistSkill[];
-		// Intersected with the user's own tool permissions: it can remove tools, never add one.
 		readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
 	};
 	readonly instructions?: 'instructions.md';
@@ -39,7 +37,6 @@ export interface SpecialistInfo extends Partial<Specialist> {
 
 export interface SpecialistsState {
 	readonly folder: string;
-	// The specialist recorded for the workspace, even when its folder changed or is gone.
 	readonly active?: string;
 	readonly specialists: readonly SpecialistInfo[];
 }

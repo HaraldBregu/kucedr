@@ -3,8 +3,10 @@ import { normalizeProviderId } from '../../../shared/provider_types';
 import { RealtimeVoiceChannels } from '../../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent';
 import { builtinTools } from '../runner/run_builtin_tools';
-import { filterProfileTools } from '../runner/run_tools';
+import { filterProfileTools, filterTools } from '../runner/run_tools';
 import { buildSystemPrompt, buildWorkspaceContext } from '../system';
+import { addSpecialistPrompt } from '../system/specialist';
+import { activeSpecialist } from '../../specialists/active';
 import type { EventBus } from '../../event_bus';
 import { defaultProviderId, loadModels } from '../../models';
 import {
@@ -77,18 +79,27 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						  supportedVoices.includes(metadataVoice.trim())
 						? metadataVoice.trim()
 						: (supportedVoices[0] ?? '');
+			const specialist = activeSpecialist();
+			const specialistTools = specialist?.manifest.requires?.tools;
 			const tools = protocol.tools
-				? filterProfileTools(
-						builtinTools(agent.sandbox, { ask: false, restricted: true }),
-						'voice'
-					).filter((tool) =>
-						isAgentToolAllowedForProfile(
-							'voice',
-							tool.policy ?? { kind: 'builtin', id: tool.id }
-						)
+				? filterTools(
+						filterProfileTools(
+							builtinTools(agent.sandbox, { ask: false, restricted: true }),
+							'voice'
+						).filter((tool) =>
+							isAgentToolAllowedForProfile(
+								'voice',
+								tool.policy ?? { kind: 'builtin', id: tool.id }
+							)
+						),
+						specialistTools?.allow,
+						specialistTools?.deny
 					)
 				: [];
-			const instructions = await buildSystemPrompt(agent.config, tools);
+			const instructions = addSpecialistPrompt(
+				await buildSystemPrompt(agent.config, tools),
+				specialist
+			);
 			const workspaceContext = await buildWorkspaceContext(agent.config, 'full');
 			return {
 				provider: {

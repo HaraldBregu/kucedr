@@ -50,6 +50,9 @@ import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
+import { activeSpecialist } from '../../specialists/active';
+import { specialistSkills } from '../../specialists/skills';
+import { addSpecialistPrompt } from '../system/specialist';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
 import { createSkillRegistrySnapshot, inspectSkill } from '../skills';
@@ -225,6 +228,8 @@ async function* loop(
 		!restricted &&
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
 		(await profileStatus()).missing.length > 0;
+	const specialist = bootstrap ? undefined : activeSpecialist();
+	const specialistTools = specialist?.manifest.requires?.tools;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
@@ -233,6 +238,8 @@ async function* loop(
 		!bootstrap &&
 		(input.toolsAllow === undefined || input.toolsAllow.includes(id)) &&
 		!input.toolsDeny?.includes(id) &&
+		(specialistTools?.allow === undefined || specialistTools.allow.includes(id)) &&
+		!specialistTools?.deny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
 	const chatTexts = [input.message, ...userTexts(session.messages)];
@@ -250,7 +257,7 @@ async function* loop(
 	const searchEnabled = toolIdEnabled('tool_search');
 	const skillSnapshot =
 		skillLoadingEnabled || skillListingEnabled
-			? createSkillRegistrySnapshot('kucedr')
+			? specialistSkills(createSkillRegistrySnapshot('kucedr'), specialist)
 			: { skills: [], invalid: [], diagnostics: [] };
 
 	if (!provider || !modelId) {
@@ -307,9 +314,11 @@ async function* loop(
 	const extensionTools = extended ? (extension?.tools ?? []) : [];
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
 		return filterRuntimeTools(
-			filterTools(candidates, input.toolsAllow, input.toolsDeny).filter(
-				(tool) => !extension || extension.allows(tool)
-			)
+			filterTools(
+				filterTools(candidates, input.toolsAllow, input.toolsDeny),
+				specialistTools?.allow,
+				specialistTools?.deny
+			).filter((tool) => !extension || extension.allows(tool))
 		);
 	};
 	let search: ToolSearch | undefined;
@@ -622,14 +631,17 @@ async function* loop(
 				.map((list) => list.map((tool) => tool.id).join())
 				.join('|');
 			if (turnKey !== promptKey) {
-				builtPrompt = await buildSystemPrompt(
-					config,
-					turnTools,
-					options.instructions,
-					contextMode,
-					turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
-					eligibleTurnTools,
-					false
+				builtPrompt = addSpecialistPrompt(
+					await buildSystemPrompt(
+						config,
+						turnTools,
+						options.instructions,
+						contextMode,
+						turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
+						eligibleTurnTools,
+						false
+					),
+					specialist
 				);
 				promptKey = turnKey;
 			}

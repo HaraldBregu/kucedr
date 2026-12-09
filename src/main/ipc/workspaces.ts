@@ -18,6 +18,8 @@ import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
+import { listSpecialists } from '../specialists/list';
+import { setSpecialist } from '../specialists/set';
 import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
@@ -242,6 +244,17 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.setSealed, (event, id, sealed) => {
 			trusted.assert(event);
 			setSealed(identifier.parse(id), z.boolean().parse(sealed));
+			changed();
+		});
+		registerQueryWithEvent(WorkspacesChannels.specialists, (event, id) => {
+			trusted.assert(event);
+			return listSpecialists(identifier.parse(id));
+		});
+		registerCommandWithEvent(WorkspacesChannels.setSpecialist, (event, id, name, hash) => {
+			trusted.assert(event);
+			const workspaceId = identifier.parse(id);
+			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
+			setSpecialist(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
 			changed();
 		});
 	}
