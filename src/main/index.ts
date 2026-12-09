@@ -32,6 +32,11 @@ if (process.defaultApp && process.argv[1]) {
 	app.setAsDefaultProtocolClient('kucedr');
 }
 
+app.on('select-client-certificate', (event, _contents, _url, _list, callback) => {
+	event.preventDefault();
+	callback();
+});
+
 if (!authLinks.pushArguments(process.argv)) pluginLinks.pushArguments(process.argv);
 app.on('open-url', (event, url) => {
 	event.preventDefault();
