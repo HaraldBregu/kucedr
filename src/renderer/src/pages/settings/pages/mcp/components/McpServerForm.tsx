@@ -138,7 +138,7 @@ export function McpServerForm({
 					command: command.trim(),
 					// ponytail: args split on whitespace; quoted arguments not supported
 					args: args.trim() ? args.trim().split(/\s+/) : undefined,
-					env: serializeEnvEntries(env),
+					env: serializeEnvEntries(env) ?? (entry?.type === 'stdio' && entry.env ? {} : undefined),
 					cwd: cwd.trim() || undefined,
 				};
 	};
