@@ -42,6 +42,8 @@ const TaskEditPage: React.FC = () => {
 	const [cronExpression, setCronExpression] = useState('');
 	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
 	const [catchUp, setCatchUp] = useState(false);
+	const [runTokens, setRunTokens] = useState('');
+	const [monthCost, setMonthCost] = useState('');
 	const [loading, setLoading] = useState(id !== undefined);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,10 @@ const TaskEditPage: React.FC = () => {
 				setCronExpression(task.cronExpression ?? '');
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
+				setRunTokens(task.ceilings?.runTokens?.toString() ?? '');
+				setMonthCost(
+					task.ceilings?.monthMicros === undefined ? '' : String(task.ceilings.monthMicros / 1_000_000)
+				);
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
@@ -67,7 +73,11 @@ const TaskEditPage: React.FC = () => {
 		setSaving(true);
 		setError(null);
 		try {
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp };
+			const ceilings = {
+				...(runTokens.trim() ? { runTokens: Number(runTokens) } : {}),
+				...(monthCost.trim() ? { monthMicros: Math.round(Number(monthCost) * 1_000_000) } : {}),
+			};
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, ceilings };
 			const task = id
 				? await window.tasks.update(id, request)
 				: await window.tasks.create(request);
@@ -153,6 +163,38 @@ const TaskEditPage: React.FC = () => {
 								}
 							/>
 						</SettingsPanel>
+						<SettingsSection title={t('settings.cron.ceilings.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsField
+									id="task-run-tokens"
+									label={t('settings.cron.ceilings.runTokensLabel')}
+									description={t('settings.cron.ceilings.runTokensHint')}
+								>
+									<Input
+										id="task-run-tokens"
+										type="number"
+										min={1}
+										step={1}
+										value={runTokens}
+										onChange={(event) => setRunTokens(event.target.value)}
+									/>
+								</SettingsField>
+								<SettingsField
+									id="task-month-cost"
+									label={t('settings.cron.ceilings.monthCostLabel')}
+									description={t('settings.cron.ceilings.monthCostHint')}
+								>
+									<Input
+										id="task-month-cost"
+										type="number"
+										min={0.01}
+										step={0.01}
+										value={monthCost}
+										onChange={(event) => setMonthCost(event.target.value)}
+									/>
+								</SettingsField>
+							</Card>
+						</SettingsSection>
 						<SettingsSection
 							title={t('settings.cron.form.tools')}
 							description={t('settings.cron.form.toolsDescription')}

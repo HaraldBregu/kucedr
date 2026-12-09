@@ -30,7 +30,12 @@ jest.mock('react-i18next', () => {
 		'settings.cron.actions.enable': 'Enable',
 		'settings.cron.actions.updating': 'Updating...',
 	};
-	return { useTranslation: () => ({ t: (key: string): string => translations[key] ?? key }) };
+	return {
+		useTranslation: () => ({
+			t: (key: string): string => translations[key] ?? key,
+			i18n: { language: 'en' },
+		}),
+	};
 });
 
 const task = {
@@ -43,9 +48,12 @@ const task = {
 	sessionIds: [],
 	createdAt: '2026-09-10T08:00:00.000Z',
 	updatedAt: '2026-09-10T08:00:00.000Z',
+	running: false,
+	disarmed: false,
+	spend: { month: '2026-09', tokens: 0, costMicros: 0, unknownCalls: 0 },
 };
 
-const list = jest.fn();
+const status = jest.fn();
 const history = jest.fn();
 const setEnabled = jest.fn();
 const openSessionFolder = jest.fn();
@@ -56,7 +64,7 @@ beforeEach(() => {
 		configurable: true,
 		value: MouseEvent,
 	});
-	list.mockReset().mockResolvedValue([task]);
+	status.mockReset().mockResolvedValue([task]);
 	history.mockReset().mockResolvedValue([
 		{
 			id: 'session-1',
@@ -64,13 +72,16 @@ beforeEach(() => {
 			createdAtMs: Date.parse('2026-09-10T09:00:00.000Z'),
 		},
 	]);
-	setEnabled.mockReset().mockResolvedValue({ ...task, enabled: false });
+	setEnabled.mockReset().mockImplementation(async () => {
+		status.mockResolvedValue([{ ...task, enabled: false }]);
+		return { ...task, enabled: false };
+	});
 	openSessionFolder.mockReset().mockResolvedValue(undefined);
 	deleteSession.mockReset().mockResolvedValue(undefined);
 	Object.defineProperty(window, 'tasks', {
 		configurable: true,
 		value: {
-			list,
+			status,
 			history,
 			setEnabled,
 			runNow: jest.fn(),

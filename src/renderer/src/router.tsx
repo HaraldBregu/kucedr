@@ -49,6 +49,7 @@ const CloudPage = lazy(() => import('./pages/settings/pages/cloud/Page'));
 const TasksPage = lazy(() => import('./pages/settings/pages/tasks/Page'));
 const TaskDetailsPage = lazy(() => import('./pages/settings/pages/tasks/detail/Page'));
 const TaskEditPage = lazy(() => import('./pages/settings/pages/tasks/edit/Page'));
+const TaskInboxPage = lazy(() => import('./pages/settings/pages/tasks/inbox/Page'));
 const GeneralPage = lazy(() => import('./pages/settings/pages/general/Page'));
 const PersonaPage = lazy(() => import('./pages/settings/pages/general/persona/Page'));
 const GeneralMediaDetailPage = lazy(() => import('./pages/settings/pages/general/media/Page'));
@@ -686,6 +687,14 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<ChatHistoryPage category="task" />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'inbox',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskInboxPage />
 									</SettingsRouteWrapper>
 								),
 							},

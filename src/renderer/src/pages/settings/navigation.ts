@@ -302,6 +302,12 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'scheduled task history runs sessions',
 	},
 	{
+		path: '/settings/tasks/inbox',
+		labelKey: 'settings.cron.inbox.pageTitle',
+		descriptionKey: 'settings.cron.inbox.pageDescription',
+		keywords: 'scheduled task reports inbox unread results',
+	},
+	{
 		path: '/settings/cloud',
 		labelKey: 'settings.cron.schedulesTitle',
 		descriptionKey: 'settings.cron.schedulesDescription',

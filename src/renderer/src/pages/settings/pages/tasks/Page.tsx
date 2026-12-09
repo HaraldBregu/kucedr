@@ -6,6 +6,7 @@ import {
 	BrainCircuit,
 	ChevronRight,
 	History,
+	Inbox,
 	ListChecks,
 	Plus,
 	ShieldCheck,
@@ -31,8 +32,9 @@ import {
 } from '../../components';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
 import { describeSchedule } from './schedule';
+import { describeSpend } from './spend';
 
-type Task = Awaited<ReturnType<typeof window.tasks.list>>[number];
+type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 
 function taskModelGroups(): ProviderModelGroup[] {
 	return providerIdsFor('llm').flatMap((providerId) => {
@@ -43,7 +45,7 @@ function taskModelGroups(): ProviderModelGroup[] {
 }
 
 const TasksPage: React.FC = () => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -57,6 +59,7 @@ const TasksPage: React.FC = () => {
 	const [togglingTaskId, setTogglingTaskId] = useState<string | null>(null);
 	const [modelOptions, setModelOptions] = useState<Record<string, unknown>>({});
 
+	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	const modelGroups = taskModelGroups();
 	const model = modelsFor('llm').find(
 		(item) => item.provider.id === providerId && item.id === modelId
@@ -65,7 +68,7 @@ const TasksPage: React.FC = () => {
 
 	useEffect(() => {
 		let mounted = true;
-		void Promise.all([window.tasks.list(), window.tasks.getRuntime()])
+		void Promise.all([window.tasks.status(), window.tasks.getRuntime()])
 			.then(([list, runtime]) => {
 				if (!mounted) return;
 				setTasks(list);
@@ -125,8 +128,8 @@ const TasksPage: React.FC = () => {
 		setTogglingTaskId(taskId);
 		setError(null);
 		try {
-			const updatedTask = await window.tasks.setEnabled(taskId, enabled);
-			setTasks((current) => current.map((task) => (task.id === taskId ? updatedTask : task)));
+			await window.tasks.setEnabled(taskId, enabled);
+			setTasks(await window.tasks.status());
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
 		} finally {
@@ -214,9 +217,24 @@ const TasksPage: React.FC = () => {
 						title={t('settings.cron.history.pageTitle')}
 						description={t('settings.cron.history.pageDescription')}
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto]"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
+					/>
+				</Link>
+				<Link to="/settings/tasks/inbox" className="block hover:bg-muted/40">
+					<SettingsRow
+						title={t('settings.cron.inbox.pageTitle')}
+						description={t('settings.cron.inbox.pageDescription')}
+						media={<Inbox className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						actionClassName="w-auto justify-end"
+						actions={
+							<>
+								{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
+								<ChevronRight className="size-4 text-muted-foreground" />
+							</>
+						}
 					/>
 				</Link>
 			</SettingsPanel>
@@ -272,8 +290,21 @@ const TasksPage: React.FC = () => {
 											{task.name}
 										</ItemTitle>
 										<div className="ml-auto flex shrink-0 items-center gap-3">
-											{task.lastRun?.error && (
-												<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
+											{task.disarmed ? (
+												<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
+											) : (
+												task.lastRun?.error && (
+													<Badge variant="destructive">{t('settings.cron.status.failed')}</Badge>
+												)
+											)}
+											{task.held && (
+												<Badge variant="outline">
+													{t(
+														task.held === 'month'
+															? 'settings.cron.ceilings.heldMonthBadge'
+															: 'settings.cron.ceilings.heldUnknownBadge'
+													)}
+												</Badge>
 											)}
 											<span className="max-w-[45%] truncate text-right text-xs text-muted-foreground sm:max-w-none">
 												{describeSchedule(task.cronExpression, t)}
@@ -296,6 +327,13 @@ const TasksPage: React.FC = () => {
 									<p className="line-clamp-2 max-w-full text-xs leading-4 text-muted-foreground">
 										{task.description || task.prompt}
 									</p>
+									{(task.spend.tokens > 0 || task.spend.unknownCalls > 0) && (
+										<p className="text-xs leading-4 text-muted-foreground">
+											{t('settings.cron.spend.thisMonth', {
+												spend: describeSpend(task.spend, t, i18n.language),
+											})}
+										</p>
+									)}
 								</ItemContent>
 							</Item>
 						))

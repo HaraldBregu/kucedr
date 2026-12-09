@@ -75,6 +75,7 @@ export interface TaskRunResult {
 export type TaskReport = TaskRun & { taskId: string; name: string; report: string };
 
 export type TaskStatus = TaskSchedule & {
+	spend: TaskSpend;
 	running: boolean;
 	nextRun?: string;
 	held?: TaskHold;

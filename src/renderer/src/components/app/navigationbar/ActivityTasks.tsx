@@ -7,7 +7,13 @@ import { ActivityStatus } from './ActivityStatus';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 
-export function ActivityTasks({ onOpen }: { readonly onOpen: (taskId: string) => void }): React.JSX.Element {
+export function ActivityTasks({
+	onOpen,
+	onReports,
+}: {
+	readonly onOpen: (taskId: string) => void;
+	readonly onReports: () => void;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -19,8 +25,13 @@ export function ActivityTasks({ onOpen }: { readonly onOpen: (taskId: string) =>
 	}, []);
 
 	if (tasks.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.tasks.empty')}</p>;
+	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	return (
 		<div className="flex flex-col gap-2">
+			<Button type="button" variant="outline" size="sm" className="self-start" onClick={onReports}>
+				{t('activity.tasks.reports')}
+				{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
+			</Button>
 			{tasks.map((task) => {
 				const failures = (task.runs ?? []).filter((run) => run.error).length;
 				const status = task.running ? 'running' : task.lastRun?.error ? 'failed' : 'idle';
@@ -37,7 +48,20 @@ export function ActivityTasks({ onOpen }: { readonly onOpen: (taskId: string) =>
 										{t(`activity.status.${status}`)}
 									</Badge>
 								)}
-								{!task.enabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>}
+								{task.disarmed ? (
+									<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
+								) : (
+									!task.enabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>
+								)}
+								{task.held && (
+									<Badge variant="outline">
+										{t(
+											task.held === 'month'
+												? 'settings.cron.ceilings.heldMonthBadge'
+												: 'settings.cron.ceilings.heldUnknownBadge'
+										)}
+									</Badge>
+								)}
 								<span className="text-muted-foreground">{describeSchedule(task.cronExpression, t)}</span>
 							</div>
 							<p className="text-xs text-muted-foreground">

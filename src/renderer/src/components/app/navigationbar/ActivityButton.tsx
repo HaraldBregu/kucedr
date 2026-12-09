@@ -182,6 +182,10 @@ export function ActivityButton(): React.JSX.Element {
 								setOpen(false);
 								navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
 							}}
+							onReports={() => {
+								setOpen(false);
+								navigate('/settings/tasks/inbox');
+							}}
 						/>
 					</TabsContent>
 				</Tabs>

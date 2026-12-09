@@ -318,7 +318,7 @@ beforeEach(() => {
 	Object.defineProperty(window, 'tasks', {
 		configurable: true,
 		value: {
-			list: jest.fn().mockResolvedValue([]),
+			status: jest.fn().mockResolvedValue([]),
 			getRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
 			setRuntime: jest.fn().mockResolvedValue({ providerId: 'openai', modelId: 'gpt' }),
 			setEnabled: jest.fn(),
@@ -591,9 +591,15 @@ it('uses the Agent model picker UI and task switches', async () => {
 		sessionIds: [],
 		createdAt: '2026-09-10T00:00:00.000Z',
 		updatedAt: '2026-09-10T00:00:00.000Z',
+		running: false,
+		disarmed: false,
+		spend: { month: '2026-09', tokens: 0, costMicros: 0, unknownCalls: 0 },
 	};
-	(window.tasks.list as jest.Mock).mockResolvedValue([task]);
-	(window.tasks.setEnabled as jest.Mock).mockResolvedValueOnce({ ...task, enabled: false });
+	(window.tasks.status as jest.Mock).mockResolvedValue([task]);
+	(window.tasks.setEnabled as jest.Mock).mockImplementationOnce(async () => {
+		(window.tasks.status as jest.Mock).mockResolvedValue([{ ...task, enabled: false }]);
+		return { ...task, enabled: false };
+	});
 
 	render(
 		<MemoryRouter initialEntries={['/settings/tasks']}>
