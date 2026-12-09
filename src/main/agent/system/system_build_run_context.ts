@@ -6,7 +6,8 @@ export async function buildRunContext(
 	config: Config,
 	memory = '',
 	clock = true,
-	knowledge = ''
+	knowledge = '',
+	work = ''
 ): Promise<string> {
 	let prompt =
 		'# Run context\nThe application attached this context at the start of the run. It is not written by the user.';
