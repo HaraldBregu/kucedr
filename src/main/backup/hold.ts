@@ -57,12 +57,8 @@ export async function holdRestoredCode<T>(restore: () => Promise<T>): Promise<T>
 			};
 			const window = BrowserWindow.getFocusedWindow();
 			const { response } = await (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options));
-			if (response === 1)
-				for (const name of changed) {
-					rmSync(path.join(data, name), { recursive: true, force: true });
-					if (existsSync(restored(name))) renameSync(restored(name), path.join(data, name));
-				}
+			if (response === 1) mark('use', 'restored', changed);
 		}
-		rmSync(hold, { recursive: true, force: true });
+		settleHold(Object.keys(CODE));
 	}
 }
