@@ -65,7 +65,7 @@ test('production Apps search works in Electron', async ({
 		});
 		await expect(extensions.getByRole('link', { name: 'Apps', exact: true })).toBeVisible();
 		await expect(extensions.getByRole('link', { name: 'Plugins', exact: true })).toBeVisible();
-		await expect(extensions.getByRole('link')).toHaveCount(8);
+		await expect(extensions.getByRole('link')).toHaveCount(9);
 		await extensions.getByRole('link', { name: 'Apps', exact: true }).scrollIntoViewIfNeeded();
 		await page.screenshot({ path: testInfo.outputPath('apps-desktop.png'), fullPage: true });
 
