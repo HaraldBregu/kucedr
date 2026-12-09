@@ -424,8 +424,12 @@ are gone.
 
 - **Only through the `agent` tool.** The IPC that ran a harness turn or changed its sessions outside
   the tool is removed (`coding:send`, `coding:cancel`, `coding:response`, `coder:interaction:respond`,
-  `coder:sessions:settings`, `coding:sessions:*`). Settings > Coding keeps sign-in, model, effort and
-  full access; Activity keeps Allow, Deny, Stop and resume.
+  `coder:sessions:settings`, `coding:sessions:*`), and so is the rest of the old coding page's API
+  (projects, files, Markdown, instructions, layout) with the code only it used. Settings > Coding
+  keeps sign-in, model, effort and full access; Activity keeps Allow, Deny, Stop and resume.
+- **Own folders.** Each harness keeps its settings and sessions under Kucedr's data, never in the
+  user's own: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, Pi's agent folder, and `CLINE_DIR` for Cline, which
+  otherwise reads and writes `~/.cline`.
 - **Actions:** `agents`, `models`, `start` (with `model` and `effort`), `status`, `send`, `stop`,
   `sessions`, `log` and `delete`. A `model` is checked against the agent's `models` before start.
 - **Steer:** `send` on a running session hands the text to the turn: Codex `turn/steer`, Claude
@@ -441,19 +445,26 @@ are gone.
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
   Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
   and declined. The run ends when Claude reports idle with nothing left to read: the conversation is
-  closed then, because its CLI would otherwise wait up to ten minutes for a background shell. Following
-  Anthropic's branding rules, it is described as Claude Agent, not Claude Code.
-- **Cline** has no `ask_question` tool: it asks in its reply, which the chat agent reads.
-- **Stop** ends the turn and every process the harness started (`harness/tree.ts`); so does the end
-  of every turn.
+  closed then, because its CLI would otherwise wait up to ten minutes for a background shell. Its
+  tools are set by Kucedr: the coding ones (read, search, edit, write, bash, subagents, tasks, web);
+  Workflow, ScheduleWakeup, worktrees and the like start work Kucedr cannot see or end. Commands run
+  in bash with the login environment Kucedr resolved, since snapshotting the user's zsh config cost
+  about ten seconds a turn. Following Anthropic's branding rules, it is described as Claude Agent,
+  not Claude Code.
+- **Cline** has no `ask_question` tool: it asks in its reply, which the chat agent reads. A command
+  it reports with `success: false` is logged as failed.
+- **Stop** ends the turn and every process the harness started; so does the end of every turn. The
+  commands go first (`reap` in the worker): once a CLI or server exits, what it was running belongs to
+  the system and could no longer be found. The process tree is ended last (`harness/tree.ts`).
 - **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
   `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
-- Checked 2026-12-08 outside the app against the real programs: Codex (models, turn, resume, command
-  output, `turn/steer` and `turn/interrupt` on a running turn, thread delete; a steered turn on a live
-  model was not possible, the account had reached its usage limit), Pi (turn with an approval, steer
-  taken mid-turn and refused after the end, stop without a leftover process, read only, resume,
-  delete), Claude against its real CLI with an invalid key only (streamed turns, session states, end
-  of run, late correction refused), Cline only for loading and refusing without a sign-in.
+- Checked 2026-12-08 and 2026-12-09 outside the app, each adapter driving its real program: Pi with
+  live models; Codex's app-server with a live model, then against a scripted Responses API; the Claude
+  CLI against a scripted Messages API; Cline's SDK against a scripted chat completions API. For each:
+  a turn with an approval (allowed and declined for Codex), a correction taken mid-turn and one
+  refused after the end, Stop with no process left, read only, resume and delete. Also Claude's
+  system prompt (preset and `CLAUDE.md`) and tool list, AskUserQuestion, a background shell ending
+  with the turn, and the user's `~/.cline` and `~/.pi` left untouched.
 
 ## Known limitations
 
@@ -465,3 +476,5 @@ are gone.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
 - Codex in Ask mode runs commands inside its sandbox without asking; it asks only when it needs more.
+- In a read-only session, a command Codex's sandbox refuses is not reported as a command: Codex sends
+  no event for it. Its reply still says what happened.
