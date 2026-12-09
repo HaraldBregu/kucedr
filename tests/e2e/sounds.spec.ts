@@ -122,7 +122,12 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 				page.evaluate(() => window.feedbackPlayback.filter((record) => record.ended).length)
 			)
 			.toBe(6);
-		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+f' : 'Control+f');
+		await app.evaluate(({ BrowserWindow }) => {
+			const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'];
+			for (const type of ['keyDown', 'keyUp'] as const) {
+				BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({ type, keyCode: 'F', modifiers });
+			}
+		});
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect
