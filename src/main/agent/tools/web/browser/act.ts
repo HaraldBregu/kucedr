@@ -113,6 +113,7 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			return 'hovered';
 		case 'drag': {
 			if (!params.startRef || !params.endRef) throw new Error('act "drag" requires startRef and endRef.');
+			if (tab.filled) throw new Error('Dragging is blocked on this page because a saved password was filled here.');
 			const from = await find(params.startRef);
 			await travel(from);
 			await mouse('mousePressed', from, { button: 'left', buttons: 1, clickCount: 1 });
