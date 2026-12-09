@@ -10,8 +10,10 @@ import type { ChatLink } from './components/links';
 import { Source } from './components/Source';
 import { Entry } from './components/Entry';
 import { Asset } from './components/Asset';
+import { Performance } from './components/Performance';
+import type { AgentMessage } from './context';
 
-export function ChatDetails({ links, previews, busy, onPreviews, onOpen }: { readonly links: readonly ChatLink[]; readonly previews: boolean; readonly busy: boolean; readonly onPreviews: () => void; readonly onOpen: (link: ChatLink) => void }): React.JSX.Element {
+export function ChatDetails({ links, replies, previews, busy, onPreviews, onOpen }: { readonly links: readonly ChatLink[]; readonly replies: readonly AgentMessage[]; readonly previews: boolean; readonly busy: boolean; readonly onPreviews: () => void; readonly onOpen: (link: ChatLink) => void }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [query, setQuery] = useState('');
 	const [hidden, setHidden] = useState<string[]>([]);
@@ -19,7 +21,8 @@ export function ChatDetails({ links, previews, busy, onPreviews, onOpen }: { rea
 	const search = query.trim().toLowerCase();
 	const shown = links.length > 5 ? links.filter((link) => !hidden.includes(link.kind === 'web' ? 'web' : 'file') && (!search || (link.kind === 'web' ? [link.title, link.site, link.url, link.description] : [link.name, link.path]).some((text) => text?.toLowerCase().includes(search)))) : links;
 	return (
-		<Card id="chat-information" aria-label={t('chat.sources.title')} className="max-h-full min-h-0 gap-0 border border-border py-0 shadow-sm ring-0">
+		<Card id="chat-information" aria-label={t(links.length > 0 ? 'chat.sources.title' : 'chat.performance.title')} className="max-h-full min-h-0 gap-0 border border-border py-0 shadow-sm ring-0">
+			{replies.length > 0 ? <Performance replies={replies} /> : null}
 			{links.length > 0 ? <Collapsible defaultOpen className="flex min-h-0 flex-col">
 				<CollapsibleTrigger render={<Button variant="ghost" className="group h-12 w-full shrink-0 justify-between rounded-none px-4 text-sm font-normal text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent" />}>
 					{t('chat.sources.title')}
