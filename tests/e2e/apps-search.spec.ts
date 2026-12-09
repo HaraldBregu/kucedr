@@ -69,16 +69,16 @@ test('production Apps search works in Electron', async ({
 		await extensions.getByRole('link', { name: 'Apps', exact: true }).scrollIntoViewIfNeeded();
 		await page.screenshot({ path: testInfo.outputPath('apps-desktop.png'), fullPage: true });
 
-		for (const query of ['  ORBIT NOTES  ', 'CHECKLISTS', 'ORBIT-NOTES']) {
+		for (const query of ['  ORBIT NOTES  ', 'CHECKLISTS', 'ORBIT IDEAS']) {
 			await search.fill(query);
 			await expect(notes).toBeVisible();
 			await expect(timer).toHaveCount(0);
 		}
-		await search.fill('TIMER-DESK');
+		await search.fill('DEEP WORK');
 		await expect(timer).toBeVisible();
 		await expect(notes).toHaveCount(0);
 		await search.fill('does-not-exist');
-		await expect(workspace.getByText('No apps found', { exact: true })).toBeVisible();
+		await expect(workspace.getByText('No results found', { exact: true })).toBeVisible();
 		await expect(notes).toHaveCount(0);
 		await expect(timer).toHaveCount(0);
 		await workspace.getByRole('button', { name: 'Clear search', exact: true }).click();
