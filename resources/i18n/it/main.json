@@ -623,6 +623,13 @@
 				"large": "Grande",
 				"extra-large": "Molto grande"
 			},
+			"font": {
+				"title": "Carattere",
+				"description": "Carattere per chat, testo formattato e barra laterale. Sistema segue il tema.",
+				"inter": "Inter",
+				"atkinson": "Atkinson",
+				"system": "Sistema"
+			},
 			"interfaceSize": {
 				"title": "Dimensione interfaccia",
 				"description": "Ingrandisci testo, icone e controlli in tutta l'app."
@@ -2919,7 +2926,15 @@
 			"output": "Token in uscita",
 			"cached": "Token in ingresso in cache",
 			"cost": "Costo (USD)",
-			"costEstimated": "Costo stimato (USD, prezzi di listino del {{date}})",
+			"precision": "Origine del costo",
+			"sources": {
+				"provider": "Comunicato dal provider",
+				"gateway": "Comunicato dal gateway",
+				"computed": "Calcolato dai prezzi di listino del {{date}}",
+				"estimated": "Stimato, utilizzo non comunicato"
+			},
+			"unknown": "Sconosciuto",
+			"local": "Modello locale",
 			"unavailable": "Non disponibile",
 			"timeline": "Sequenza temporale",
 			"model": "Modello",
@@ -3714,6 +3729,27 @@
 		"openChat": "Apri chat",
 		"switchTitle": "Passare a {{name}}?",
 		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
+		"tabs": {
+			"agents": "Agenti",
+			"scripts": "Script",
+			"tasks": "Attività pianificate"
+		},
+		"runs": {
+			"empty": "Nessuno script in background",
+			"took": "Durata {{duration}}",
+			"exit": "Codice di uscita {{code}}",
+			"log": "Log",
+			"noOutput": "Nessun output"
+		},
+		"tasks": {
+			"empty": "Nessuna attività pianificata",
+			"lastRun": "Ultima esecuzione {{time}}",
+			"neverRun": "Mai eseguita",
+			"nextRun": "Prossima esecuzione {{time}}",
+			"failures_one": "{{count}} esecuzione non riuscita",
+			"failures_other": "{{count}} esecuzioni non riuscite",
+			"open": "Apri attività"
+		},
 		"status": {
 			"running": "In corso",
 			"waiting": "Aspetta te",
