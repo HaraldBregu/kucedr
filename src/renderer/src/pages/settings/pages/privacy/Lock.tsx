@@ -138,9 +138,12 @@ export function Lock(): React.JSX.Element {
 									disabled={busy}
 									onValueChange={(value) => {
 										if (value !== null) {
-											void run(() =>
-												window.app.setLock({ enabled: true, idleMinutes: Number(value) })
-											);
+											const update = { enabled: true, idleMinutes: Number(value) };
+											if ((update.idleMinutes || Infinity) > (state.idleMinutes || Infinity)) {
+												setPending(update);
+											} else {
+												void run(() => window.app.setLock(update));
+											}
 										}
 									}}
 								>
