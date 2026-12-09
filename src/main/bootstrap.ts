@@ -88,8 +88,23 @@ export function bootstrapServices(): BootstrapResult {
 			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
 			return sent;
 		});
-		run.catch((error: unknown) => logger.error('Coding', 'Could not report a coding session', error));
+		return run.catch((error: unknown) =>
+			logger.error('Agent', 'Could not report finished background work', error)
+		);
 	};
+	codingSessions.onSettled = wake;
+	eventListeners.add((event) => eventBus.emit('work:event', event));
+	eventBus.on('work:event', ({ payload }) =>
+		reportRun(
+			payload as WorkEvent,
+			(chatId, workspaceId) =>
+				withinWorkspace(
+					workspaceId,
+					() => agentService.getSessionSnapshot(chatId).activeRun !== undefined
+				),
+			wake
+		)
+	);
 	const windowContextManager = new WindowContextManager(logger, eventBus);
 	const realtimeVoiceManager = createRealtimeVoiceManager(agentService, eventBus);
 	const cloudConfig = loadCloudConfig();
