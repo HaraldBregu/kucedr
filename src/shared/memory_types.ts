@@ -12,6 +12,10 @@ export interface MemoryEntry {
 	section?: string;
 	source?: string;
 	createdAt?: string;
+	retiredAt?: string;
+	reason?: 'expired' | 'superseded';
+	replacedBy?: string;
+	conflict?: string;
 }
 export interface MemoryStatus {
 	running: boolean;

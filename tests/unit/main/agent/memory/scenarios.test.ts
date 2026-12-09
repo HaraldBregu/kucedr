@@ -55,7 +55,7 @@ function setup(initial = '') {
 		validate: () => undefined,
 	};
 	const memory = new Memory(dependencies);
-	const facts = async (): Promise<string[]> => (await memory.list()).map((entry) => entry.fact);
+	const facts = async (): Promise<string[]> => (await memory.list()).filter((entry) => !entry.retiredAt).map((entry) => entry.fact);
 	const id = async (fact: string): Promise<string> =>
 		(await memory.list()).find((entry) => entry.fact === fact)!.id;
 	const turn = async (
@@ -80,7 +80,7 @@ it('1. an explicit remember stores the stated fact with its qualifier', async ()
 	const saved = await h.memory.remember(' Prefers dark roast coffee,\n but only before noon. ', CHAT);
 	expect(saved).toMatchObject({
 		fact: 'Prefers dark roast coffee, but only before noon.',
-		section: 'Facts',
+		section: 'Remembered',
 		source: CHAT,
 	});
 	expect(await h.facts()).toEqual(['Prefers dark roast coffee, but only before noon.']);

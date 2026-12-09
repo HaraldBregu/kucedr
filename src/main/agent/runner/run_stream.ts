@@ -1,4 +1,5 @@
 import { promptMemory } from '../../memory/prompt';
+import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
 import { getResolvedProvider } from '../../settings_store';
 import { isAnonymous } from '../session/session_is_anonymous';
@@ -579,9 +580,14 @@ async function* loop(
 		let notedSynthesis = false;
 		let notedExtensionContext = '';
 		let synthesisRetries = 1;
+		const storedMemory = options.memory ? await options.memory.read().catch(() => null) : null;
+		if (storedMemory !== null) scrubRunContext(session, storedMemory);
 		const memoryContext =
-			session.category === 'main' && !anonymous && options.memory?.getConfig().includeInPrompt
-				? promptMemory(await options.memory.read().catch(() => ''), input.message)
+			session.category === 'main' &&
+			!anonymous &&
+			storedMemory !== null &&
+			options.memory?.getConfig().includeInPrompt
+				? promptMemory(storedMemory, input.message)
 				: '';
 		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'query_knowledge');
 		if (knowledge) warmRag();

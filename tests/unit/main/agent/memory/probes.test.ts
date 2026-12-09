@@ -127,8 +127,7 @@ const probes: Record<string, Probe> = {
 				`Kucedr note ${index}. <!-- kucedr:created:2026-01-${String(index + 1).padStart(2, '0')}T09:00:00.000Z -->`
 		),
 		has: ['Kucedr note 12.'],
-		miss: true,
-	},
+			},
 	'a fifth preference is not dropped from the core': {
 		path: 'voice',
 		query: 'What is the weather like today?',
@@ -169,8 +168,7 @@ const probes: Record<string, Probe> = {
 		query: 'Hello',
 		store: crowd(200, (index) => `Durable note number ${index} about an unrelated subject.`),
 		lines: 20,
-		miss: true,
-	},
+			},
 };
 
 for (const [name, probe] of Object.entries(probes))

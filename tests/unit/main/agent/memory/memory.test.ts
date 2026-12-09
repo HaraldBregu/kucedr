@@ -384,8 +384,8 @@ it('accepts a corrected document that replaces superseded information and prunes
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Uses TypeScript');
 	expect(h.markdown()).toContain('Lives in Rome');
-	expect(h.markdown()).not.toContain('Uses JavaScript');
-	expect(h.markdown()).not.toContain('Completed old launch');
+	expect(h.markdown()).toMatch(/- Uses JavaScript\. <!-- kucedr:retired:\S+ --> <!-- kucedr:reason:superseded:/);
+	expect(await h.memory.context('JavaScript old launch')).not.toMatch(/JavaScript|old launch/);
 });
 
 it('preserves memory and pending checkpoints when generation is cancelled', async () => {
