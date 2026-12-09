@@ -228,7 +228,11 @@ export class LlmModel implements LlmAdapter {
 					type: 'model_call_end',
 					model: request.model,
 					stopReason: event.stopReason,
-					usage: price(event.usage, metadata(request.provider.id, request.model)?.pricing),
+					usage: price(
+						event.usage,
+						metadata(request.provider.id, request.model)?.pricing,
+						local(request.provider.id, request.model)
+					),
 					durationMs: Math.round(endedAt - startedAt),
 					...(firstTokenAt !== undefined
 						? { firstTokenLatencyMs: Math.round(firstTokenAt - startedAt) }
