@@ -1,5 +1,7 @@
 import { BrowserWindow } from 'electron';
-import { RealtimeVoiceChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, RealtimeVoiceChannels } from '../../shared/ipc_channels_definitions';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { workspaceScope } from '../workspaces/scope';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
@@ -11,12 +13,16 @@ export interface RealtimeVoiceIpcDependencies {
 	voice: RealtimeVoiceManager;
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	openMain?: () => void;
 }
 
 export class RealtimeVoiceIpc implements IpcModule<RealtimeVoiceIpcDependencies> {
 	readonly name = 'realtime-voice';
 
-	register({ voice, windows, apps }: RealtimeVoiceIpcDependencies, _eventBus: EventBus): void {
+	register(
+		{ voice, windows, apps, openMain }: RealtimeVoiceIpcDependencies,
+		eventBus: EventBus
+	): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		trusted.commandWithEvent(RealtimeVoiceChannels.startSession, (event, request) =>
 			voice.start(windowId(event.sender), request)
@@ -27,6 +33,15 @@ export class RealtimeVoiceIpc implements IpcModule<RealtimeVoiceIpcDependencies>
 		trusted.commandWithEvent(RealtimeVoiceChannels.interruptSession, (event, sessionId) =>
 			voice.interrupt(windowId(event.sender), sessionId)
 		);
+		trusted.commandWithEvent(RealtimeVoiceChannels.continueAsText, async (event, sessionId) => {
+			const chatSessionId = await voice.continueAsText(windowId(event.sender), sessionId);
+			if (!chatSessionId) return;
+			openMain?.();
+			eventBus.broadcast(AgentChannels.openSession, {
+				sessionId: chatSessionId,
+				workspaceId: workspaceScope.getStore()?.id ?? DEFAULT_WORKSPACE,
+			});
+		});
 		trusted.commandWithEvent(RealtimeVoiceChannels.stopSession, (event, sessionId) =>
 			voice.stop(windowId(event.sender), sessionId)
 		);

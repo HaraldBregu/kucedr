@@ -606,6 +606,7 @@ export interface ModelsApi {
 		appendAudio: (sessionId: string, audio: string) => Promise<void>;
 		interruptSession: (sessionId: string) => Promise<void>;
 		stopSession: (sessionId: string) => Promise<void>;
+		continueAsText: (sessionId: string) => Promise<void>;
 		onSessionEvent: (callback: (event: RealtimeVoiceEvent) => void) => () => void;
 		getOptions: () => Promise<Record<string, unknown>>;
 		setOptions: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -682,6 +683,7 @@ export interface AppApi extends AppStorageApi {
 	getSoundFeedbackEnabled: () => Promise<boolean>;
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	setNotificationsEnabled: (enabled: boolean) => Promise<void>;
+	notify: (body: string) => Promise<void>;
 	getNotificationsEnabled: () => Promise<boolean>;
 	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
 	getAnonymousMode: (sessionId: string) => Promise<boolean>;

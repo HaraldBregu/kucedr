@@ -311,6 +311,7 @@ export const AppChannels = {
 	getSoundFeedbackEnabled: 'app:get-sound-feedback-enabled',
 	soundFeedbackEnabledChanged: 'app:sound-feedback-enabled-changed',
 	setNotificationsEnabled: 'app:set-notifications-enabled',
+	notify: 'app:notify',
 	getNotificationsEnabled: 'app:get-notifications-enabled',
 	setAnonymousMode: 'app:set-anonymous-mode',
 	getAnonymousMode: 'app:get-anonymous-mode',
@@ -539,6 +540,7 @@ export const SpeechChannels = {
 
 export const RealtimeVoiceChannels = {
 	appendAudio: 'realtime-voice:append-audio',
+	continueAsText: 'realtime-voice:continue-as-text',
 	getSetup: 'realtime-voice:setup:get',
 	getModelId: 'realtime-voice:get-model-id',
 	getOptions: 'realtime-voice:get-options',

@@ -151,6 +151,7 @@ export function registerIpcHandlers(
 				voice: realtimeVoiceManager,
 				windows: windowContextManager,
 				apps: appRegistry,
+				openMain: options.openMain,
 			},
 			eventBus
 		)

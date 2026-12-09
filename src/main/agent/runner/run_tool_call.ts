@@ -35,6 +35,8 @@ import { getSites, listed, setSites } from '../sandbox/sites';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
 import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
 import { inUse } from '../permissions/inuse';
+import { pluginTool } from '../permissions/plugin';
+import { approveCapabilities } from '../../plugins/plugins_capabilities';
 import {
 	isAgentToolAllowedForProfile,
 	isAgentToolConfigurable,
@@ -311,9 +313,14 @@ export async function* runToolCall(
 		}
 	} else {
 		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.
-		const capability = executionScope.run(scope, () =>
+		const declared = executionScope.run(scope, () =>
 			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability
 		);
+		const plugged = tool.policy?.kind === 'mcp' ? pluginTool(tool.policy.serverId) : undefined;
+		const capability =
+			declared && plugged
+				? { ...declared, effects: [...declared.effects, ...plugged.effects] }
+				: declared;
 		// Voice hears anyone in the room, so a page action it starts waits for a click.
 		const spokenPageAction =
 			security.toolProfile === 'voice' &&
@@ -324,8 +331,9 @@ export async function* runToolCall(
 		usedScope = capabilityScope(capability);
 		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
 		const checkPermission = (
-			setting = getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope)
-				.permission
+			setting = plugged?.changed
+				? 'ask'
+				: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission
 		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
@@ -339,7 +347,7 @@ export async function* runToolCall(
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
 		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
-		const persistable = resolution.persistable || Boolean(mcpPolicy);
+		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed);
 		const spoken =
 			security.toolProfile === 'voice' &&
 			usedScope === 'write' &&
@@ -351,6 +359,7 @@ export async function* runToolCall(
 		const timed =
 			permission === 'ask' &&
 			!hardApproval &&
+			!plugged?.changed &&
 			isAgentToolConfigurable(toolReference) &&
 			checkPermission('allow').mode === 'allow';
 
@@ -374,8 +383,10 @@ export async function* runToolCall(
 					toolName: toolCall.name,
 					input: redactApprovalInput(canonicalInput, toolCall.name),
 					mode: 'ask',
-					targets: resolution.approvalTargets,
-					reason: resolution.reason ?? 'outside_trusted_location',
+					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
+					reason: plugged?.changed
+						? 'plugin_capabilities'
+						: (resolution.reason ?? 'outside_trusted_location'),
 					persistable,
 					timed,
 					allowOnce,
@@ -409,6 +420,8 @@ export async function* runToolCall(
 						expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
 						workspace: currentWorkspace().id,
 					});
+				if (effectiveDecision === 'approve_always' && plugged?.changed)
+					approveCapabilities(plugged.pluginId, plugged.declared);
 				if (effectiveDecision === 'approve_always' && mcpPolicy) {
 					const profile = security.toolProfile ?? 'chat';
 					setToolProfileTool(profile, mcpPolicy, {

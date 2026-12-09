@@ -737,6 +737,10 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
+	[AppChannels.notify]: {
+		args: [body: string];
+		result: void;
+	};
 	[AppChannels.setNotificationsEnabled]: {
 		args: [enabled: boolean];
 		result: void;
@@ -1379,6 +1383,10 @@ export interface RealtimeVoiceInvokeChannelMap {
 		result: void;
 	};
 	[RealtimeVoiceChannels.interruptSession]: {
+		args: [sessionId: string];
+		result: void;
+	};
+	[RealtimeVoiceChannels.continueAsText]: {
 		args: [sessionId: string];
 		result: void;
 	};

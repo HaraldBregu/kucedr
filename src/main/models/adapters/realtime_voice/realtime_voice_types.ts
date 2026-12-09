@@ -62,6 +62,7 @@ export interface RealtimeVoiceConnection {
 	appendAudio(audio: string): Promise<void>;
 	interrupt(): Promise<void>;
 	addToolResult(callId: string, output: string): Promise<void>;
+	say?(text: string): Promise<void>;
 	stop(): Promise<void>;
 }
 

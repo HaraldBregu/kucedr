@@ -78,7 +78,7 @@ it('starts voice with every eligible built-in tool', async () => {
 	).dependencies;
 	const configuration = await dependencies.resolveConfiguration();
 
-	expect(configuration.tools.map((tool) => tool.id)).toEqual(['read', 'write']);
+	expect(configuration.tools.map((tool) => tool.id)).toEqual(['read', 'write', 'confirm_action']);
 	expect(configuration.instructions).toContain('read, write');
 	expect(configuration.options).toEqual({ workspace_id: 'workspace-1', region: 'cn-beijing' });
 	expect(mockBuildWorkspaceContext).toHaveBeenCalledWith({ location: '/workspace' }, 'full');

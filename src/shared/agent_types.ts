@@ -505,7 +505,8 @@ export type AgentRunStreamEvent =
 				| 'destructive_operation'
 				| 'sensitive_operation'
 				| 'network_access'
-				| 'credential_file';
+				| 'credential_file'
+				| 'plugin_capabilities';
 			persistable: boolean;
 			timed: boolean;
 			allowOnce: boolean;

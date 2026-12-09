@@ -17,14 +17,18 @@ import { getModelId, getOptions, getProviderId } from '../../models/selection';
 import { voice } from '../../mask/voice';
 import { getProvider } from '../../settings_store';
 import { realtimeVoiceConversationFactory } from './conversation';
+import { continueAsText as continueSessionAsText } from '../session';
 import { chatRoute } from '../chat_route';
 import { sessionModel } from '../session/session_session_model';
 import { RealtimeVoiceManager } from './manager';
+import { confirmTool } from './confirm';
 
 export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): RealtimeVoiceManager {
 	const manager = new RealtimeVoiceManager({
 		createAdapter: (provider, model) => voice(buildRealtimeVoiceAdapter(provider, model)),
 		resources: agent.resources,
+		continueAsText: (voiceSessionId) =>
+			continueSessionAsText(voiceSessionId, agent.config.workspace.sessions),
 		memoryContext: (query) => agent.memory?.context(query) ?? Promise.resolve(''),
 		createConversation: (chatSessionId, modelId) =>
 			realtimeVoiceConversationFactory(
@@ -94,7 +98,7 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						),
 						specialistTools?.allow,
 						specialistTools?.deny
-					)
+					).concat(confirmTool)
 				: [];
 			const instructions = addSpecialistPrompt(
 				await buildSystemPrompt(agent.config, tools),
