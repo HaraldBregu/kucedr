@@ -12,6 +12,7 @@ export function update(scheduleId: string, patch: Partial<TaskSchedule>): TaskSc
 			...clone(patch),
 			id: current.id,
 		};
+		if ('model' in patch && !patch.model) delete next.model;
 		state.schedules[index] = next;
 		return clone(next);
 	});

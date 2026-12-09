@@ -5,6 +5,8 @@ import { activate } from './tasks_activate';
 import { create } from './tasks_create';
 import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
+import { normalizeQueue } from './tasks_normalize_queue';
+import { normalizeModel } from './tasks_normalize_model';
 import { normalizeTools } from './tasks_normalize_tools';
 import type { TaskSchedule, TaskScheduleCreateRequest } from './tasks_types';
 
@@ -21,7 +23,11 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		enabled: request.enabled ?? true,
 		prompt: request.prompt.trim(),
 		toolsAllow: request.toolsAllow && normalizeTools(request.toolsAllow),
+		...(request.model ? { model: normalizeModel(request.model) } : {}),
+		...(request.originChatId ? { originChatId: request.originChatId } : {}),
 		...(request.ceilings ? { ceilings: normalizeCeilings(request.ceilings) } : {}),
+		...(request.queue ? { queue: normalizeQueue(request.queue) } : {}),
+		...(request.propose ? { propose: true } : {}),
 		...(request.catchUp ? { catchUp: true } : {}),
 		sessionIds: [],
 		...(workspaceId === DEFAULT_WORKSPACE ? {} : { workspaceId }),

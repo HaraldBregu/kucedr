@@ -32,8 +32,8 @@ import { stream } from './runner/run_stream';
 import {
 	associateSession,
 	destroyTask,
-	getRuntime,
 	initTask,
+	resolveRuntime,
 	setTaskRunner,
 	startTask,
 } from '../tasks';
@@ -69,6 +69,7 @@ import {
 import { getModelId, getProviderId } from './agent_store';
 import { chatRoute } from './chat_route';
 import { sessionModel } from './session/session_session_model';
+import { lastReply } from './session/last_reply';
 import { spent } from './session/spent';
 import { ExecutionBudget } from './execution/budget';
 import { setSessionModel } from './session/session_set_session_model';
@@ -84,10 +85,12 @@ import { formatReplyMessage } from '../../shared/reply';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
 import { registry } from './tools/core/process';
 import { forgetRuns } from '../runs';
+import { emitLimited } from '../events';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
+import { relocate } from '../workspaces/relocate';
 import { withinWorkspace } from '../workspaces/within';
 import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
@@ -165,8 +168,8 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
-		setTaskRunner(async (schedule, signal) => {
-			const runtime = getRuntime();
+		setTaskRunner(async (schedule, signal, options) => {
+			const runtime = resolveRuntime(schedule);
 			const sessionId = randomUUID();
 			const runId = randomUUID();
 			const workspaceId = schedule.workspaceId ?? DEFAULT_WORKSPACE;
@@ -174,10 +177,11 @@ export class Agent {
 			const budget = ceiling === undefined ? undefined : new ExecutionBudget({ tokens: ceiling });
 			let failure: string | undefined;
 			let calls = 0;
+			let steps = 0;
 			associateSession(schedule.id, sessionId);
 			signal.addEventListener('abort', () => this.cancel(runId), { once: true });
 			await withinWorkspace(workspaceId, () =>
-				this.send(schedule.prompt, 'tasks', {
+				relocate(options?.files, () => this.send(schedule.prompt, 'tasks', {
 					type: 'background',
 					sessionId,
 					runId,
@@ -186,6 +190,7 @@ export class Agent {
 					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
 						if (event.type === 'model_usage') calls += 1;
+						if (event.type === 'tool_call_start') emitLimited('task.progress', `task/${schedule.id}`, { step: (steps += 1) });
 						if (event.type === 'run_state' && event.state === 'error') failure = event.label;
 						if (event.type === 'run_finished' && event.stopReason === 'timeout')
 							failure = 'The run timed out.';
@@ -201,7 +206,7 @@ export class Agent {
 								modelOptions: runtime.options,
 							}
 						: {}),
-				})
+				}))
 			).catch((error: unknown) => {
 				failure = error instanceof Error ? error.message : String(error);
 			});
@@ -212,8 +217,12 @@ export class Agent {
 					budget.usage.inputTokens + budget.usage.outputTokens + budget.estimatedTokens >= ceiling);
 			if (stopped) failure = `The run stopped at its ceiling of ${ceiling} tokens.`;
 			const usage = await spent(resolveWorkspace(workspaceId).sessions, sessionId, calls);
+			const report = schedule.originChatId
+				? lastReply(resolveWorkspace(workspaceId).sessions, sessionId)
+				: '';
 			return {
 				...(failure ? { error: failure } : {}),
+				...(report ? { report } : {}),
 				...(stopped ? { stopped: 'tokens' as const } : {}),
 				...(usage ? { usage } : {}),
 			};
@@ -1005,6 +1014,7 @@ function runtimeEventToAgentEvents(
 				targets: event.targets,
 				reason: event.reason,
 				persistable: event.persistable,
+				timed: event.timed,
 				allowOnce: event.allowOnce,
 				expiresAt: event.expiresAt,
 				inputFingerprint: event.inputFingerprint,
@@ -1044,6 +1054,7 @@ function runtimeEventToAgentEvents(
 				status,
 				durationMs: event.durationMs,
 				...(event.sent ? { sent: event.sent } : {}),
+				...(event.grant ? { grant: event.grant } : {}),
 				errorText: event.isError ? outputText(event.output) : undefined,
 				name: event.toolName,
 				serviceKind: 'tool',

@@ -9,7 +9,7 @@ jest.mock('../../../../src/main/tasks', () => ({
 	associateSession: (...args: unknown[]) => mockAssociateSession(...args),
 	initTask: jest.fn(),
 	destroyTask: jest.fn(),
-	getRuntime: jest.fn(() => ({ providerId: 'task-provider', modelId: 'task-model' })),
+	resolveRuntime: jest.fn(() => ({ providerId: 'task-provider', modelId: 'task-model' })),
 	setTaskRunner: (...args: unknown[]) => mockSetTaskRunner(...args),
 	startTask: (...args: unknown[]) => mockStartTask(...args),
 }));

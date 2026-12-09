@@ -1,4 +1,5 @@
 import { createTask } from '../../../tasks';
+import { executionScope } from '../../execution/scope';
 import { tool } from '../tool';
 import { z } from 'zod';
 import { createTaskRequestSchema } from './schema';
@@ -16,5 +17,13 @@ export const createTaskTool = tool({
 		),
 	}),
 	access: taskAccess,
-	execute: ({ request }) => createTask({ ...request, toolsAllow: [], enabled: false }),
+	execute: ({ request }) => {
+		const scope = executionScope.getStore();
+		return createTask({
+			...request,
+			toolsAllow: [],
+			enabled: false,
+			...(scope?.source === 'interactive' ? { originChatId: scope.sessionId } : {}),
+		});
+	},
 });

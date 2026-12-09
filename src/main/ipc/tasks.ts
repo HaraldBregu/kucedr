@@ -4,9 +4,11 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { TaskChannels } from '../../shared/ipc_channels_definitions';
 import {
+	acceptProposal,
 	configureScheduleCapabilities,
 	createSchedule,
 	deleteSchedule,
+	discardProposal,
 	getSchedule,
 	getRuntime,
 	inbox,
@@ -20,6 +22,8 @@ import {
 	setRuntime,
 	stopRun,
 	updateSchedule,
+	type TaskModel,
+	type TaskQueueRequest,
 	type TaskScheduleCreateRequest,
 } from '../tasks';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
@@ -37,12 +41,21 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 
 	register({ windows, apps, agent }: TaskIpcDependencies, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
-		const parseRequest = (request: unknown): TaskScheduleCreateRequest => {
-			const { name, description, cronExpression, prompt, toolsAllow, catchUp, ceilings } = (request ??
-				{}) as Record<string, unknown>;
+		const parseRequest = (
+			request: unknown
+		): Omit<TaskScheduleCreateRequest, 'model'> & { model?: TaskModel | null } => {
+			const { name, description, cronExpression, prompt, toolsAllow, catchUp, ceilings, model, queue, propose } =
+				(request ?? {}) as Record<string, unknown>;
 			if (
+				(propose !== undefined && typeof propose !== 'boolean') ||
+				(queue !== undefined && (queue === null || typeof queue !== 'object')) ||
 				(catchUp !== undefined && typeof catchUp !== 'boolean') ||
 				(ceilings !== undefined && (ceilings === null || typeof ceilings !== 'object')) ||
+				(model !== undefined &&
+					model !== null &&
+					(typeof model !== 'object' ||
+						typeof (model as TaskModel).providerId !== 'string' ||
+						typeof (model as TaskModel).modelId !== 'string')) ||
 				typeof name !== 'string' ||
 				!name.trim() ||
 				typeof prompt !== 'string' ||
@@ -60,7 +73,10 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				prompt,
 				toolsAllow,
 				catchUp: catchUp === true,
+				propose: propose === true,
+				...(queue === undefined ? {} : { queue: queue as TaskQueueRequest }),
 				...(ceilings === undefined ? {} : { ceilings }),
+				...(model === undefined ? {} : { model: model as TaskModel | null }),
 			};
 		};
 		registerQueryWithEvent(TaskChannels.list, (event) => {
@@ -73,7 +89,8 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		});
 		registerCommandWithEvent(TaskChannels.create, (event, request: unknown) => {
 			trusted.assert(event);
-			return createSchedule(parseRequest(request));
+			const parsed = parseRequest(request);
+			return createSchedule({ ...parsed, model: parsed.model ?? undefined });
 		});
 		registerCommandWithEvent(TaskChannels.update, (event, scheduleId: string, request: unknown) => {
 			trusted.assert(event);
@@ -97,6 +114,24 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				throw new Error('Invalid task run.');
 			return markRead(scheduleId, at);
 		});
+		registerCommandWithEvent(
+			TaskChannels.acceptProposal,
+			(event, scheduleId: string, proposalId: string) => {
+				trusted.assert(event);
+				if (typeof scheduleId !== 'string' || typeof proposalId !== 'string')
+					throw new Error('Invalid task proposal.');
+				return acceptProposal(scheduleId, proposalId);
+			}
+		);
+		registerCommandWithEvent(
+			TaskChannels.discardProposal,
+			(event, scheduleId: string, proposalId: string) => {
+				trusted.assert(event);
+				if (typeof scheduleId !== 'string' || typeof proposalId !== 'string')
+					throw new Error('Invalid task proposal.');
+				return discardProposal(scheduleId, proposalId);
+			}
+		);
 		registerCommandWithEvent(TaskChannels.runNow, (event, scheduleId: string) => {
 			trusted.assert(event);
 			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');

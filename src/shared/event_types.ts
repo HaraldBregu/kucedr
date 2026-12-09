@@ -1,14 +1,23 @@
+export interface TaskEnded {
+	durationMs: number;
+	originChatId?: string;
+	workspaceId?: string;
+	name?: string;
+	error?: string;
+	report?: string;
+}
+
 export interface WorkEventPayloads {
 	'task.started': { workspaceId: string };
-	'task.progress': { step: number };
-	'task.finished': { durationMs: number };
-	'task.failed': { durationMs: number };
+	'task.progress': { step: number; skipped?: number };
+	'task.finished': TaskEnded;
+	'task.failed': TaskEnded;
 	'script.started': { workspaceId: string; chatId: string };
-	'script.output': { bytes: number };
+	'script.output': { bytes: number; lines: number };
 	'script.exited': { durationMs: number; exitCode?: number; signal?: string };
 	'agent.state': { state: 'thinking' | 'waiting' | 'blocked' };
-	'tool.called': { tool: string };
-	'tool.denied': { tool: string };
+	'tool.called': { tool: string; skipped?: number };
+	'tool.denied': { tool: string; skipped?: number };
 }
 
 export type WorkEventType = keyof WorkEventPayloads;

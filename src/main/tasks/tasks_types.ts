@@ -24,6 +24,9 @@ export interface TaskSchedule {
 	enabled: boolean;
 	prompt: string;
 	toolsAllow?: string[];
+	model?: TaskModel;
+	/** Chat the agent created this task from; a finished run reports back into it. */
+	originChatId?: string;
 	sessionIds: string[];
 	workspaceId?: string;
 	lastRun?: { at: string; error?: string };
@@ -32,10 +35,18 @@ export interface TaskSchedule {
 	ceilings?: TaskCeilings;
 	spend?: TaskSpend;
 	failures?: number;
+	queue?: TaskQueue;
+	/** Run on a copy of the folder and let the user accept or discard the changes. */
+	propose?: boolean;
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
 	createdAt: string;
 	updatedAt: string;
+}
+
+export interface TaskModel {
+	providerId: string;
+	modelId: string;
 }
 
 export interface TaskRun {
@@ -47,6 +58,43 @@ export interface TaskRun {
 	usage?: TaskUsage;
 	stopped?: 'tokens';
 	read?: boolean;
+	proposal?: TaskProposal;
+}
+
+export interface TaskProposalFile {
+	path: string;
+	status: 'added' | 'modified';
+}
+
+export interface TaskProposal {
+	id: string;
+	state: 'pending' | 'accepted' | 'discarded';
+	/** At most 200 files. */
+	files: TaskProposalFile[];
+	/** Unified diff, capped in size. */
+	diff: string;
+	applied?: number;
+	skipped?: number;
+}
+
+export interface TaskQueueItem {
+	id: string;
+	text: string;
+	attempts: number;
+	error?: string;
+}
+
+export interface TaskQueue {
+	items: TaskQueueItem[];
+	/** Newest first, at most 50. */
+	dead: TaskQueueItem[];
+	retries?: number;
+}
+
+export interface TaskQueueRequest {
+	items: string[];
+	retries?: number;
+	clearDead?: boolean;
 }
 
 export type TaskTrigger = 'schedule' | 'manual';
@@ -68,6 +116,8 @@ export type TaskHold = 'month' | 'unknown';
 
 export interface TaskRunResult {
 	error?: string;
+	proposal?: TaskProposal;
+	report?: string;
 	stopped?: 'tokens';
 	usage?: TaskUsage;
 }
@@ -94,16 +144,28 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'workspaceId'
 	| 'spend'
 	| 'failures'
+	| 'queue'
 > & {
 	enabled?: boolean;
+	queue?: TaskQueueRequest;
 };
 
 export type TaskScheduleUpdateRequest = Partial<
 	Omit<
 		TaskSchedule,
-		'id' | 'createdAt' | 'updatedAt' | 'lastRun' | 'runs' | 'workspaceId' | 'spend' | 'failures'
+		| 'id'
+		| 'createdAt'
+		| 'updatedAt'
+		| 'lastRun'
+		| 'runs'
+		| 'workspaceId'
+		| 'spend'
+		| 'failures'
+		| 'model'
+		| 'originChatId'
+		| 'queue'
 	>
->;
+> & { model?: TaskModel | null; queue?: TaskQueueRequest };
 
 export interface TaskRuntime {
 	providerId: string;
@@ -153,4 +215,13 @@ export interface TaskFunctionResult {
 	run_schedule_now: TaskScheduledTask;
 }
 
-export type TaskRunner = (schedule: TaskSchedule, signal: AbortSignal) => Promise<TaskRunResult>;
+export interface TaskRunOptions {
+	/** Folder the run works in instead of the workspace folder. */
+	files?: string;
+}
+
+export type TaskRunner = (
+	schedule: TaskSchedule,
+	signal: AbortSignal,
+	options?: TaskRunOptions
+) => Promise<TaskRunResult>;

@@ -1,5 +1,9 @@
 export { emit } from './emit';
+export { emitLimited } from './limited';
+export { emitOutput } from './output';
+export { flushOutput } from './flush';
 export { board } from './board';
 export { digest } from './digest';
 export { reportRun } from './report';
+export { reportTask } from './task';
 export { eventListeners } from './state';

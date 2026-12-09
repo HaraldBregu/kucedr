@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { ModelProviderSelect, llmProviderGroups } from '@/components/model-provider-select';
 import {
 	SettingsField,
 	SettingsLoadingRows,
@@ -21,6 +22,7 @@ import {
 } from '../../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { describeSchedule } from '../schedule';
+import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '../defaults';
 
 const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'tasks').flatMap(
 	(group) =>
@@ -42,8 +44,10 @@ const TaskEditPage: React.FC = () => {
 	const [cronExpression, setCronExpression] = useState('');
 	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
 	const [catchUp, setCatchUp] = useState(false);
-	const [runTokens, setRunTokens] = useState('');
-	const [monthCost, setMonthCost] = useState('');
+	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
+	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
+	const [providerId, setProviderId] = useState('');
+	const [modelId, setModelId] = useState('');
 	const [loading, setLoading] = useState(id !== undefined);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -60,6 +64,8 @@ const TaskEditPage: React.FC = () => {
 				setCronExpression(task.cronExpression ?? '');
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
+				setProviderId(task.model?.providerId ?? '');
+				setModelId(task.model?.modelId ?? '');
 				setRunTokens(task.ceilings?.runTokens?.toString() ?? '');
 				setMonthCost(
 					task.ceilings?.monthMicros === undefined ? '' : String(task.ceilings.monthMicros / 1_000_000)
@@ -77,9 +83,10 @@ const TaskEditPage: React.FC = () => {
 				...(runTokens.trim() ? { runTokens: Number(runTokens) } : {}),
 				...(monthCost.trim() ? { monthMicros: Math.round(Number(monthCost) * 1_000_000) } : {}),
 			};
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp, ceilings };
+			const model = providerId && modelId ? { providerId, modelId } : undefined;
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, ceilings, model };
 			const task = id
-				? await window.tasks.update(id, request)
+				? await window.tasks.update(id, { ...request, model: model ?? null })
 				: await window.tasks.create(request);
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
@@ -150,6 +157,43 @@ const TaskEditPage: React.FC = () => {
 								</p>
 							</SettingsField>
 						</Card>
+						<SettingsSection
+							title={t('settings.cron.form.model')}
+							description={t('settings.cron.form.modelDescription')}
+						>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<ModelProviderSelect
+									idPrefix="task-model"
+									providerGroups={llmProviderGroups()}
+									providerId={providerId}
+									modelId={modelId}
+									showFieldLabel={false}
+									labels={{
+										label: t('settings.cron.form.model'),
+										placeholder: t('settings.cron.form.modelDefault'),
+									}}
+									onChange={(nextProviderId, nextModelId) => {
+										setProviderId(nextProviderId);
+										setModelId(nextModelId);
+									}}
+								/>
+								{modelId && (
+									<div>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() => {
+												setProviderId('');
+												setModelId('');
+											}}
+										>
+											{t('settings.cron.form.modelClear')}
+										</Button>
+									</div>
+								)}
+							</Card>
+						</SettingsSection>
 						<SettingsPanel>
 							<SettingsRow
 								title={t('settings.cron.form.catchUp')}

@@ -314,6 +314,12 @@ const TasksPage: React.FC = () => {
 									<p className="line-clamp-2 max-w-full text-xs leading-4 text-muted-foreground">
 										{task.description || task.prompt}
 									</p>
+									{(task.toolsAllow ?? []).length === 0 && (
+										<p className="flex items-center gap-1 text-xs leading-4 text-muted-foreground">
+											<AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
+											{t('settings.cron.noTools')}
+										</p>
+									)}
 									{(task.spend.tokens > 0 || task.spend.unknownCalls > 0) && (
 										<p className="text-xs leading-4 text-muted-foreground">
 											{t('settings.cron.spend.thisMonth', {

@@ -16,11 +16,14 @@ export { listSchedules } from './tasks_list_schedules';
 export { listStatus } from './tasks_status';
 export { getRuntime } from './tasks_get_runtime';
 export { setRuntime } from './tasks_set_runtime';
+export { resolveRuntime } from './tasks_resolve_runtime';
 export { runScheduleNow } from './tasks_run_schedule_now';
 export { isRunning } from './tasks_is_running';
 export { stopRun } from './tasks_stop_run';
 export { markRead } from './tasks_mark_read';
 export { inbox } from './tasks_inbox';
+export { acceptProposal } from './tasks_accept';
+export { discardProposal } from './tasks_discard';
 export { createSchedule as createTask } from './tasks_create_schedule';
 export { updateSchedule as updateTask } from './tasks_update_schedule';
 export { pauseSchedule as pauseTask } from './tasks_pause_schedule';
@@ -39,6 +42,9 @@ export {
 	type TaskRunner,
 	type TaskRunResult,
 	type TaskReport,
+	type TaskProposal,
+	type TaskQueue,
+	type TaskQueueRequest,
 	type TaskUsage,
 	type TaskFunctionId,
 	type TaskFunctionInput,
@@ -46,6 +52,7 @@ export {
 	type TaskJobInfo,
 	type TaskRuntime,
 	type TaskSchedule,
+	type TaskModel,
 	type TaskScheduleCreateRequest,
 	type TaskScheduledTask,
 	type TaskStatus,
