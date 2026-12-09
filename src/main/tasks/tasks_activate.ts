@@ -1,3 +1,4 @@
+import { hook } from './tasks_hook';
 import { isActiveSchedule } from './tasks_is_active_schedule';
 import { enabled } from './tasks_module_state';
 import { scheduleJob } from './tasks_schedule_job';
@@ -8,5 +9,6 @@ export function activate(schedule: TaskSchedule): TaskSchedule {
 	if (!enabled || !isActiveSchedule(schedule)) return schedule;
 	scheduleJob(schedule);
 	watch(schedule);
+	hook(schedule);
 	return schedule;
 }

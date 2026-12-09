@@ -41,6 +41,8 @@ export interface TaskSchedule {
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
 	fileTrigger?: TaskFileTrigger;
+	/** Run on a loopback webhook; the token is sealed with the OS keystore. */
+	webhook?: { token: string };
 	createdAt: string;
 	updatedAt: string;
 }
@@ -107,7 +109,7 @@ export interface TaskQueueRequest {
 	clearDead?: boolean;
 }
 
-export type TaskTrigger = 'schedule' | 'manual' | 'files';
+export type TaskTrigger = 'schedule' | 'manual' | 'files' | 'webhook';
 
 export interface TaskCeilings {
 	runTokens?: number;
@@ -155,6 +157,7 @@ export type TaskScheduleCreateRequest = Omit<
 	| 'spend'
 	| 'failures'
 	| 'queue'
+	| 'webhook'
 > & {
 	enabled?: boolean;
 	queue?: TaskQueueRequest;
@@ -175,6 +178,7 @@ export type TaskScheduleUpdateRequest = Partial<
 		| 'originChatId'
 		| 'queue'
 		| 'fileTrigger'
+		| 'webhook'
 	>
 > & {
 	model?: TaskModel | null;

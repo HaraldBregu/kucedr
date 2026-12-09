@@ -13,6 +13,7 @@ import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
+import { withBody } from './tasks_with_body';
 import { withItem } from './tasks_with_item';
 import { withPaths } from './tasks_with_paths';
 import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
@@ -20,7 +21,8 @@ import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_type
 export function fire(
 	scheduleId: string,
 	by: TaskTrigger = 'schedule',
-	changed?: string[]
+	changed?: string[],
+	body?: string
 ): TaskScheduledTask | undefined {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
@@ -90,7 +92,7 @@ export function fire(
 		void Promise.resolve()
 			.then(() => {
 				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
-				const target = withPaths(withItem(schedule, item?.text), changed);
+				const target = withBody(withPaths(withItem(schedule, item?.text), changed), body);
 				return proposalId
 					? propose(run, target, controller.signal, proposalId)
 					: run(target, controller.signal);

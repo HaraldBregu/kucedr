@@ -1066,6 +1066,20 @@
 				"quietLabel": "Attesa (secondi)",
 				"quietHint": "L'esecuzione parte quando nessun file cambia da questo tempo. 30 per impostazione predefinita, tra 5 e 3600."
 			},
+			"hook": {
+				"title": "Avvia da webhook",
+				"label": "Avvia da webhook",
+				"description": "L'attività parte quando un programma su questo computer le invia una richiesta. L'app ascolta solo su questo computer (127.0.0.1), solo finché un'attività usa un webhook e solo per richieste con il token. Il corpo della richiesta è dato all'attività come dato non attendibile e non può mai cambiarne strumenti, modello o istruzioni. Rispetta i limiti di una pianificazione: al massimo un'esecuzione ogni 5 minuti e 10 richieste al minuto.",
+				"generate": "Crea token",
+				"regenerate": "Nuovo token",
+				"remove": "Rimuovi",
+				"urlLabel": "URL",
+				"urlHint": "Invia una POST con l'intestazione Authorization: Bearer seguita dal token e un corpo JSON o testo fino a 64 KB.",
+				"stopped": "L'ascolto non è attivo. Abilita l'attività per avviarlo.",
+				"tokenLabel": "Token",
+				"tokenHint": "Mostrato solo ora. Copialo e tienilo segreto; un nuovo token sostituisce questo.",
+				"copy": "Copia token"
+			},
 			"queue": {
 				"title": "Coda",
 				"label": "Elementi, uno per riga",
@@ -1690,6 +1704,15 @@
 				"check": "Verifica",
 				"proxy": "Proxy",
 				"proxyDescription": "L'indirizzo proxy fornito dal tuo servizio VPN, come socks5://host:porta o http://host:porta. I proxy che richiedono nome utente e password non sono ancora supportati.",
+				"vpn": "VPN",
+				"vpnDescription": "Provider: {{provider}}. Scegli una posizione e collegati. La usano solo le schede VPN, non il resto del computer.",
+				"vpnNone": "Nessun provider VPN installato. Installa un plugin provider VPN per usare una VPN qui.",
+				"vpnConnected": "Collegato tramite {{location}}. Le schede VPN la usano.",
+				"vpnConnecting": "Connessione a {{location}}…",
+				"vpnError": "La VPN non è collegata: {{reason}} Le schede VPN sono bloccate.",
+				"vpnLocation": "Posizione",
+				"vpnConnect": "Collega",
+				"vpnDisconnect": "Scollega",
 				"limits": "Instradamento delle schede",
 				"limitsDescription": "La connessione scelta per una scheda si applica a quella scheda. La modalità privacy si applica a tutto Kucedr. L'assistente può comunque inviare il contenuto delle pagine al fornitore del modello. Tor Browser ha le proprie protezioni per la privacy.",
 				"save": "Salva",
@@ -3265,6 +3288,10 @@
 			"proxy": {
 				"label": "Proxy",
 				"hint": "Scheda proxy: le pagine si caricano tramite il proxy impostato in Impostazioni → Browser. Nulla viene conservato dopo la chiusura. La ricerca web e il recupero delle pagine dell'assistente non usano questa scheda; passano dalla rete normale."
+			},
+			"vpn": {
+				"label": "VPN",
+				"hint": "Scheda VPN: le pagine passano dalla VPN collegata in Impostazioni → Browser, solo per questa scheda e non per il resto del computer. Se la VPN cade, la scheda viene bloccata e non torna mai alla connessione normale. Non resta nulla alla chiusura. La ricerca web e il recupero delle pagine dell'assistente non usano questa scheda: passano dalla rete normale."
 			}
 		},
 		"routeTab": "Scheda {{route}}",
@@ -3273,6 +3300,12 @@
 		"newPrivate": "Nuova scheda privata",
 		"newTor": "Nuova scheda Tor",
 		"newProxy": "Nuova scheda proxy",
+		"newVpn": "Nuova scheda VPN",
+		"vpn": {
+			"connected": "VPN · {{location}}",
+			"connecting": "VPN · connessione",
+			"blocked": "VPN · bloccata"
+		},
 		"blocked": {
 			"local": "Rete locale",
 			"secret": "Chiave o token salvato",

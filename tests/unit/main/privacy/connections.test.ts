@@ -30,6 +30,7 @@ const OUTBOUND = new RegExp(
 	'm'
 );
 const TRANSPORT = 'src/main/privacy/transport.ts';
+const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
 	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
@@ -67,7 +68,7 @@ test('every file that makes an outbound call maps to a row of the Privacy destin
 	const files = ['src/main', 'src/preload', 'src/shared', 'src/renderer'].flatMap((directory) =>
 		readdirSync(path.join(ROOT, directory), { recursive: true, encoding: 'utf8' })
 			.map((file) => `${directory}/${file.split(path.sep).join('/')}`)
-			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && OUTBOUND.test(read(file)))
+			.filter((file) => /\.tsx?$/.test(file) && file !== TRANSPORT && file !== INBOUND && OUTBOUND.test(read(file)))
 	);
 	expect(files.length).toBeGreaterThan(0);
 	expect(files.filter((file) => !Object.keys(LISTED).some((prefix) => file.startsWith(prefix)))).toEqual([]);
@@ -82,4 +83,10 @@ test('every mapped row is on the page and has its text in both languages', () =>
 		(key) => !page.includes(`destinations.${key}'`) || locales.some((strings) => typeof strings[key] !== 'string')
 	);
 	expect(missing).toEqual([]);
+});
+
+test('the only listener binds to the loopback address and never to every interface', () => {
+	const source = read(INBOUND);
+	expect(source).toContain("listen(0, '127.0.0.1'");
+	expect(source).not.toMatch(/0\.0\.0\.0|'::'/);
 });

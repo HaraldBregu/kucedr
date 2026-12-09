@@ -54,4 +54,13 @@ export const tasks: TaskApi = {
 	configureCapabilities: (scheduleId: string, enabled: boolean, toolsAllow: string[]) => {
 		return typedInvokeUnwrap(TaskChannels.configureCapabilities, scheduleId, enabled, toolsAllow);
 	},
+	webhookGenerate: (scheduleId: string) => {
+		return typedInvokeUnwrap(TaskChannels.webhookGenerate, scheduleId);
+	},
+	webhookRemove: (scheduleId: string) => {
+		return typedInvokeUnwrap(TaskChannels.webhookRemove, scheduleId);
+	},
+	webhookPort: () => {
+		return typedInvokeUnwrap(TaskChannels.webhookPort);
+	},
 };

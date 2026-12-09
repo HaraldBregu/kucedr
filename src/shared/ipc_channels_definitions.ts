@@ -164,6 +164,9 @@ export const TaskChannels = {
 	getRuntime: 'tasks:runtime:get',
 	setRuntime: 'tasks:runtime:set',
 	configureCapabilities: 'tasks:capabilities:configure',
+	webhookGenerate: 'tasks:webhook:generate',
+	webhookRemove: 'tasks:webhook:remove',
+	webhookPort: 'tasks:webhook:port',
 } as const;
 
 export const SkillsChannels = {
@@ -704,6 +707,11 @@ export const BrowserChannels = {
 	connections: 'browser:connections',
 	connectionsSet: 'browser:connections:set',
 	torFind: 'browser:tor:find',
+	vpn: 'browser:vpn',
+	vpnLocations: 'browser:vpn:locations',
+	vpnConnect: 'browser:vpn:connect',
+	vpnDisconnect: 'browser:vpn:disconnect',
+	vpnChanged: 'browser:vpn:changed',
 	cursor: 'browser:cursor',
 	cursorSet: 'browser:cursor:set',
 	reopenTabs: 'browser:reopen-tabs',

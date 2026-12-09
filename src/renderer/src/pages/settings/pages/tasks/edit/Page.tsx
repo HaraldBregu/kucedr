@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Copy } from 'lucide-react';
 import { isAgentToolAllowedForProfile } from '@shared/agent_tools';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -49,6 +49,9 @@ const TaskEditPage: React.FC = () => {
 	const [watchFolder, setWatchFolder] = useState('');
 	const [watchSuffix, setWatchSuffix] = useState('');
 	const [watchQuiet, setWatchQuiet] = useState('');
+	const [hookOn, setHookOn] = useState(false);
+	const [hookPort, setHookPort] = useState<number | undefined>();
+	const [hookToken, setHookToken] = useState('');
 	const [queueText, setQueueText] = useState('');
 	const [retries, setRetries] = useState('');
 	const [dead, setDead] = useState(0);
@@ -63,6 +66,7 @@ const TaskEditPage: React.FC = () => {
 
 	useEffect(() => {
 		if (!id) return;
+		void window.tasks.webhookPort().then(setHookPort);
 		void window.tasks
 			.list()
 			.then((tasks) => {
@@ -74,6 +78,7 @@ const TaskEditPage: React.FC = () => {
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
 				setPropose(task.propose === true);
+				setHookOn(Boolean(task.webhook));
 				setWatchOn(Boolean(task.fileTrigger));
 				setWatchFolder(task.fileTrigger?.folder ?? '');
 				setWatchSuffix(task.fileTrigger?.suffix ?? '');
@@ -91,6 +96,15 @@ const TaskEditPage: React.FC = () => {
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
 	}, [id, t]);
+
+	const hookRequest = async (action: () => Promise<void>): Promise<void> => {
+		setError(null);
+		try {
+			await action();
+		} catch (caught) {
+			setError(caught instanceof Error ? caught.message : t('settings.cron.form.saveError'));
+		}
+	};
 
 	const save = async (): Promise<void> => {
 		setSaving(true);
@@ -310,6 +324,86 @@ const TaskEditPage: React.FC = () => {
 								)}
 							</Card>
 						</SettingsSection>
+						{id && (
+							<SettingsSection title={t('settings.cron.hook.title')}>
+								<Card size="sm" className="grid gap-4 p-4!">
+									<SettingsRow
+										title={t('settings.cron.hook.label')}
+										description={t('settings.cron.hook.description')}
+										actions={
+											<div className="flex gap-2">
+												<Button
+													type="button"
+													variant="outline"
+													size="sm"
+													onClick={() =>
+														void hookRequest(async () => {
+															const created = await window.tasks.webhookGenerate(id);
+															setHookToken(created.token);
+															setHookPort(created.port);
+															setHookOn(true);
+														})
+													}
+												>
+													{t(hookOn ? 'settings.cron.hook.regenerate' : 'settings.cron.hook.generate')}
+												</Button>
+												{hookOn && (
+													<Button
+														type="button"
+														variant="outline"
+														size="sm"
+														onClick={() =>
+															void hookRequest(async () => {
+																await window.tasks.webhookRemove(id);
+																setHookToken('');
+																setHookOn(false);
+															})
+														}
+													>
+														{t('settings.cron.hook.remove')}
+													</Button>
+												)}
+											</div>
+										}
+									/>
+									{hookOn && (
+										<SettingsField
+											id="task-hook-url"
+											label={t('settings.cron.hook.urlLabel')}
+											description={t(
+												hookPort === undefined ? 'settings.cron.hook.stopped' : 'settings.cron.hook.urlHint'
+											)}
+										>
+											<Input
+												id="task-hook-url"
+												readOnly
+												value={hookPort === undefined ? '' : `http://127.0.0.1:${hookPort}/hook/${id}`}
+											/>
+										</SettingsField>
+									)}
+									{hookToken && (
+										<SettingsField
+											id="task-hook-token"
+											label={t('settings.cron.hook.tokenLabel')}
+											description={t('settings.cron.hook.tokenHint')}
+										>
+											<div className="flex gap-2">
+												<Input id="task-hook-token" readOnly value={hookToken} />
+												<Button
+													type="button"
+													variant="outline"
+													size="icon"
+													aria-label={t('settings.cron.hook.copy')}
+													onClick={() => void navigator.clipboard.writeText(hookToken)}
+												>
+													<Copy />
+												</Button>
+											</div>
+										</SettingsField>
+									)}
+								</Card>
+							</SettingsSection>
+						)}
 						<SettingsSection title={t('settings.cron.queue.title')}>
 							<Card size="sm" className="grid gap-4 p-4!">
 								<SettingsField

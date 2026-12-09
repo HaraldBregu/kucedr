@@ -9,14 +9,17 @@ import {
 	createSchedule,
 	deleteSchedule,
 	discardProposal,
+	generateHook,
 	getSchedule,
 	getRuntime,
+	hookPort,
 	inbox,
 	isRunning,
 	listSchedules,
 	listStatus,
 	markRead,
 	pauseSchedule,
+	removeHook,
 	resumeSchedule,
 	runScheduleNow,
 	setRuntime,
@@ -204,6 +207,20 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				return setRuntime(providerId, modelId, options);
 			}
 		);
+		registerCommandWithEvent(TaskChannels.webhookGenerate, (event, scheduleId: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
+			return generateHook(scheduleId);
+		});
+		registerCommandWithEvent(TaskChannels.webhookRemove, (event, scheduleId: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string') throw new Error('Invalid task schedule id.');
+			return removeHook(scheduleId);
+		});
+		registerQueryWithEvent(TaskChannels.webhookPort, (event) => {
+			trusted.assert(event);
+			return hookPort();
+		});
 		registerCommandWithEvent(
 			TaskChannels.configureCapabilities,
 			(event, scheduleId: string, enabled: boolean, toolsAllow: string[]) => {

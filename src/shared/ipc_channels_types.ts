@@ -449,6 +449,12 @@ export interface TaskInvokeChannelMap {
 		args: [scheduleId: string, enabled: boolean, toolsAllow: string[]];
 		result: import('../main/tasks').TaskSchedule;
 	};
+	[TaskChannels.webhookGenerate]: {
+		args: [scheduleId: string];
+		result: { token: string; port?: number };
+	};
+	[TaskChannels.webhookRemove]: { args: [scheduleId: string]; result: void };
+	[TaskChannels.webhookPort]: { args: []; result: number | undefined };
 }
 
 export interface SkillsInvokeChannelMap {
@@ -1598,6 +1604,10 @@ export interface BrowserInvokeChannelMap {
 	[BrowserChannels.connections]: { args: []; result: import('./browser').BrowserConnections };
 	[BrowserChannels.connectionsSet]: { args: [connections: import('./browser').BrowserConnections]; result: void };
 	[BrowserChannels.torFind]: { args: []; result: string | null };
+	[BrowserChannels.vpn]: { args: []; result: import('./vpn').VpnStatus };
+	[BrowserChannels.vpnLocations]: { args: []; result: import('./vpn').VpnLocation[] };
+	[BrowserChannels.vpnConnect]: { args: [locationId: string]; result: void };
+	[BrowserChannels.vpnDisconnect]: { args: []; result: void };
 	[BrowserChannels.cursor]: { args: []; result: boolean };
 	[BrowserChannels.cursorSet]: { args: [enabled: boolean]; result: void };
 	[BrowserChannels.reopenTabs]: { args: []; result: boolean };
@@ -1609,6 +1619,7 @@ export interface BrowserInvokeChannelMap {
 
 export interface BrowserEventChannelMap {
 	[BrowserChannels.changed]: { data: import('./browser').BrowserPaneState };
+	[BrowserChannels.vpnChanged]: { data: import('./vpn').VpnStatus };
 	[BrowserChannels.managePasswords]: { data: null };
 	[BrowserChannels.passwordsLocked]: { data: string };
 }

@@ -6,3 +6,7 @@ export const MIN_QUIET_SECONDS = 5;
 export const MAX_QUIET_SECONDS = 3600;
 export const MAX_TRIGGER_PATHS = 20;
 export const SELF_QUIET_MS = 2000;
+export const HOOK_MAX_BODY = 64 * 1024;
+export const HOOK_MAX_PROMPT = 4096;
+export const HOOK_PER_MINUTE = 10;
+export const HOOK_TIMEOUT_MS = 5000;

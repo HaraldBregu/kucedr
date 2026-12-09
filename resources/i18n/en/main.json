@@ -1066,6 +1066,20 @@
 				"quietLabel": "Quiet period (seconds)",
 				"quietHint": "The run starts after no file has changed for this long. 30 by default, between 5 and 3600."
 			},
+			"hook": {
+				"title": "Run on webhook",
+				"label": "Run on webhook",
+				"description": "The task runs when a program on this computer sends it a request. The app listens only on this computer (127.0.0.1), only while a task uses a webhook, and only for requests carrying the token. The request body is given to the task as untrusted data and can never change its tools, model or instructions. It follows the limits of a schedule: at most one run every 5 minutes, and 10 requests per minute.",
+				"generate": "Create token",
+				"regenerate": "New token",
+				"remove": "Remove",
+				"urlLabel": "URL",
+				"urlHint": "Send a POST with the header Authorization: Bearer followed by the token, and a JSON or text body up to 64 KB.",
+				"stopped": "The listener is not running. Enable the task to start it.",
+				"tokenLabel": "Token",
+				"tokenHint": "Shown only now. Copy it and keep it secret; a new token replaces this one.",
+				"copy": "Copy token"
+			},
 			"queue": {
 				"title": "Queue",
 				"label": "Items, one per line",
@@ -1690,6 +1704,15 @@
 				"check": "Check",
 				"proxy": "Proxy",
 				"proxyDescription": "The proxy address your VPN provider gives you, as socks5://host:port or http://host:port. Proxies that need a username and password are not supported yet.",
+				"vpn": "VPN",
+				"vpnDescription": "Provider: {{provider}}. Choose a location and connect. Only VPN tabs use it, not the rest of your computer.",
+				"vpnNone": "No VPN provider is installed. Install a VPN provider plugin to use a VPN here.",
+				"vpnConnected": "Connected through {{location}}. VPN tabs use it.",
+				"vpnConnecting": "Connecting to {{location}}…",
+				"vpnError": "The VPN is not connected: {{reason}} VPN tabs are blocked.",
+				"vpnLocation": "Location",
+				"vpnConnect": "Connect",
+				"vpnDisconnect": "Disconnect",
 				"limits": "Tab routing",
 				"limitsDescription": "A tab route applies to that tab. Privacy Mode applies across Kucedr. The assistant can still send page content to your model provider. Tor Browser has its own privacy protections.",
 				"save": "Save",
@@ -3265,6 +3288,10 @@
 			"proxy": {
 				"label": "Proxy",
 				"hint": "Proxy tab: pages load through the proxy set in Settings → Browser. Nothing is kept after it closes. The assistant's web search and page fetch do not use this tab; they go over the normal network."
+			},
+			"vpn": {
+				"label": "VPN",
+				"hint": "VPN tab: pages load through the VPN connected in Settings → Browser, for this tab only, not the rest of your computer. If the VPN drops, the tab is blocked and never falls back to your normal connection. Nothing is kept after it closes. The assistant's web search and page fetch do not use this tab; they go over the normal network."
 			}
 		},
 		"routeTab": "{{route}} tab",
@@ -3273,6 +3300,12 @@
 		"newPrivate": "New private tab",
 		"newTor": "New Tor tab",
 		"newProxy": "New proxy tab",
+		"newVpn": "New VPN tab",
+		"vpn": {
+			"connected": "VPN · {{location}}",
+			"connecting": "VPN · connecting",
+			"blocked": "VPN · blocked"
+		},
 		"blocked": {
 			"local": "Local network",
 			"secret": "Stored key or token",
