@@ -230,8 +230,8 @@ export function updateLogin(id: string, change: { url: string; username: string;
 	if (!parsed || !/^https?:$/.test(parsed.protocol)) throw new Error('Enter a web address that starts with https://.');
 	const entry = store.logins.find((login) => login.id === id);
 	if (!entry) throw new Error('That saved password is no longer available.');
-	if (!change.password && (host(parsed.href) !== host(entry.url) || change.username !== entry.username))
-		throw new Error('Enter the password to save it for another site or username.');
+	if (!change.password && host(parsed.href) !== host(entry.url))
+		throw new Error('Enter the password to save it for another site.');
 	const key = unseal(store);
 	const kept = change.password ? undefined : decrypt(key, entry);
 	const password = change.password || kept!.toString('utf8');
