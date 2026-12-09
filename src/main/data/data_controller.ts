@@ -95,10 +95,14 @@ export class DataController {
 			scope,
 			files: archive.files(),
 		};
+		const content =
+			scope.kind === 'memory'
+				? Buffer.from(document.files[0]?.data ?? '', 'base64')
+				: `${JSON.stringify(document, null, 2)}\n`;
 		const temporaryFile = `${filePath}.${randomUUID()}.tmp`;
 		await fs.mkdir(path.dirname(filePath), { recursive: true });
 		try {
-			await fs.writeFile(temporaryFile, `${JSON.stringify(document, null, 2)}\n`, 'utf8');
+			await fs.writeFile(temporaryFile, content, 'utf8');
 			await fs.rename(temporaryFile, filePath);
 		} finally {
 			await fs.rm(temporaryFile, { force: true });

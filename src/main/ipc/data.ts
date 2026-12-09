@@ -29,10 +29,11 @@ export class DataIpc implements IpcModule<DataIpcDeps> {
 		trusted.query(DataChannels.getStorageUsage, () => controller.getStorageUsage());
 		trusted.commandWithEvent(DataChannels.export, async (event, input) => {
 			const scope = normalizeDataScope(input);
+			const extension = scope.kind === 'memory' ? 'md' : 'json';
 			const options = {
 				title: 'Export Kucedr data',
-				defaultPath: `${this.fileName(scope)}.json`,
-				filters: [{ name: 'Kucedr data export', extensions: ['json'] }],
+				defaultPath: `${this.fileName(scope)}.${extension}`,
+				filters: [{ name: 'Kucedr data export', extensions: [extension] }],
 			};
 			const window = BrowserWindow.fromWebContents(event.sender);
 			const result = await (window
