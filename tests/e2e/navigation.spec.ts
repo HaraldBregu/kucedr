@@ -10,6 +10,8 @@ let userDataDir: string;
 
 test.beforeAll(async () => {
 	({ app, page, userDataDir } = await launchMain());
+	await page.evaluate(() => window.app.setUpdateChannel('off'));
+	await page.reload();
 	await expect(page).toHaveURL(/#\/?home$/);
 	await expect(page.locator('#root')).not.toBeEmpty();
 });
