@@ -1,7 +1,8 @@
-import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import type { CaseCapture } from '../../shared/case';
 import type { Workspace } from '../workspaces/types';
+import { readCapture } from './read';
 
 // The capture records (`<file>.json`) in the case's Library, newest first.
 export function listCaptures(workspace: Workspace): CaseCapture[] {
