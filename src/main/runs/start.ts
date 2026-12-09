@@ -1,4 +1,5 @@
 import type { ScriptRun } from '../../shared/run_types';
+import { emit } from '../events/emit';
 import { runRecords } from './records';
 import { saveRuns } from './save';
 import { liveRuns, type LiveRun } from './state';
