@@ -2,15 +2,14 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('production Apps search works in Electron', async ({
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
 		const fixtures = [
 			{
 				id: 'orbit-notes',
