@@ -1,3 +1,19 @@
+jest.mock('electron-store', () => {
+	const fs = jest.requireActual('node:fs');
+	const path = jest.requireActual('node:path');
+	const Store = jest.requireActual('../../../../mocks/electron-store').default;
+	return class extends Store {
+		get store() {
+			return super.store;
+		}
+		set store(value: Record<string, unknown>) {
+			super.store = value;
+			fs.mkdirSync(path.dirname(this.path), { recursive: true });
+			fs.writeFileSync(this.path, JSON.stringify(value));
+		}
+	};
+});
+
 import { decide } from '../../../../../src/main/agent/permissions/decide';
 import { narrow } from '../../../../../src/main/agent/permissions/narrow';
 import { capabilityScope } from '../../../../../src/main/agent/permissions/scope';
