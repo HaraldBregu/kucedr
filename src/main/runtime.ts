@@ -1,4 +1,4 @@
-import { app, BrowserWindow, crashReporter, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
