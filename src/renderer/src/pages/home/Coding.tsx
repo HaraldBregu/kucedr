@@ -16,6 +16,16 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 				const running = session.status === 'running' || session.status === 'waiting';
 				const resumable = session.status === 'cancelled' || session.status === 'failed';
 				const control = t(running ? 'chat.coding.pause' : 'chat.coding.resume');
+				const usage = session.usage
+					? t(session.usage.cost ? 'chat.coding.usageCost' : 'chat.coding.usage', {
+							tokens: (session.usage.inputTokens + session.usage.outputTokens).toLocaleString(i18n.language),
+							cost: session.usage.cost?.toLocaleString(i18n.language, {
+								style: 'currency',
+								currency: 'USD',
+								maximumFractionDigits: 4,
+							}),
+						})
+					: '';
 				return (
 				<Collapsible key={session.id} className="flex shrink-0 flex-col">
 					<div className="flex items-start">
