@@ -145,6 +145,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			return `filled ${params.fields.length} field(s)`;
 		case 'wait':
 			if (params.selector) {
+				if (tab.filled)
+					throw new Error('Waiting for a selector is blocked on this page because a saved password was filled here.');
 				const selector = JSON.stringify(params.selector);
 				await until(
 					() =>
