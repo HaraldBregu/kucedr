@@ -33,7 +33,7 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 							<span className="flex min-w-0 flex-col gap-0.5">
 								<span className="line-clamp-2 whitespace-normal break-words">{session.task}</span>
 								<span className="text-xs text-muted-foreground">
-									{[session.harness, t(`activity.status.${session.status}`)].filter(Boolean).join(' · ')}
+									{[session.harness, t(`activity.status.${session.status}`), usage].filter(Boolean).join(' · ')}
 								</span>
 							</span>
 							<ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-data-open:rotate-180" aria-hidden />
