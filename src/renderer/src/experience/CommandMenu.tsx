@@ -275,7 +275,7 @@ export function CommandMenu({
 	const searchEnabled =
 		location.pathname === '/home' ||
 		location.pathname.startsWith('/home/') ||
-		location.pathname === '/workspace' ||
+		(location.pathname === '/workspace' && !new URLSearchParams(location.search).has('file')) ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||
