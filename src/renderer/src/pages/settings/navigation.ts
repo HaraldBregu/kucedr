@@ -21,6 +21,7 @@ import {
 	Plug,
 	PlugZap,
 	ServerCog,
+	SlidersHorizontal,
 	ShieldCheck,
 	Sparkles,
 	ToggleRight,
@@ -488,5 +489,11 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.modes',
 		descriptionKey: 'settings.overview.descriptions.modes',
 		icon: ToggleRight,
+	},
+	{
+		path: '/settings/orchestrator',
+		labelKey: 'settings.orchestrator.title',
+		descriptionKey: 'settings.orchestrator.description',
+		icon: SlidersHorizontal,
 	},
 ] satisfies readonly SettingsNavigationItem[];

@@ -3,7 +3,6 @@ import { planPreset } from './plan';
 import { revertPreset } from './revert';
 import { presetSwitch } from './switch';
 
-// Returns what was changed, which is all that turning the preset off has to put back.
 export function applyPreset(preset: Preset): readonly PresetChange[] {
 	const { changes, missing } = planPreset(preset);
 	if (missing.length > 0)

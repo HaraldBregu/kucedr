@@ -7,7 +7,6 @@ export interface PresetSwitch {
 	readonly set: (value: boolean) => void;
 }
 
-// Each switch reads and writes through the function its settings page already calls.
 const switches: Record<string, PresetSwitch> = {
 	personal: {
 		get: () => getMask().personal,

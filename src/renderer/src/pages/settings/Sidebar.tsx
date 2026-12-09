@@ -53,6 +53,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 			'/settings/skills',
 			'/settings/mcp',
 			'/settings/modes',
+			'/settings/orchestrator',
 			'/settings/scripts',
 			'/settings/services',
 			'/settings/apps',

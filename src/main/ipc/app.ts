@@ -115,6 +115,8 @@ import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
 import { getMask, setMask } from '../mask/settings';
+import { listPresets } from '../orchestrator/list';
+import { setPreset } from '../orchestrator/set';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
@@ -744,6 +746,8 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.setMask, wrapTrustedHandler(setMask, AppChannels.setMask));
 		ipcMain.handle(AppChannels.getKeepLess, wrapTrustedHandler(getKeepLess, AppChannels.getKeepLess));
 		ipcMain.handle(AppChannels.setKeepLess, wrapTrustedHandler(setKeepLess, AppChannels.setKeepLess));
+		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
+		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
 		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));
 		ipcMain.handle(

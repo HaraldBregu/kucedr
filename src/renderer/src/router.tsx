@@ -81,6 +81,7 @@ const WorkspaceDetailsPage = lazy(() => import('./pages/settings/pages/workspace
 const ScriptsPage = lazy(() => import('./pages/settings/pages/scripts/Page'));
 const ScriptDetailsPage = lazy(() => import('./pages/settings/pages/scripts/details/Page'));
 const ModesPage = lazy(() => import('./pages/settings/pages/modes/Page'));
+const OrchestratorPage = lazy(() => import('./pages/settings/pages/orchestrator/Page'));
 const ServicesPage = lazy(() => import('./pages/settings/pages/services/Page'));
 const ServiceDetailsPage = lazy(() => import('./pages/settings/pages/services/details/Page'));
 
@@ -851,6 +852,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<ModesPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'orchestrator',
+						element: (
+							<SettingsRouteWrapper>
+								<OrchestratorPage />
 							</SettingsRouteWrapper>
 						),
 					},
