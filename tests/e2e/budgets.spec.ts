@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('a token budget pauses before sending and lets the user stop or continue', async () => {
 	let calls = 0;
