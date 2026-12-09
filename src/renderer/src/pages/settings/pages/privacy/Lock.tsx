@@ -89,7 +89,7 @@ export function Lock(): React.JSX.Element {
 							disabled={busy}
 							onCheckedChange={(enabled) => {
 								if (enabled) open();
-								else void run(() => window.app.setLock({ enabled: false }));
+								else setPending({ enabled: false });
 							}}
 						/>
 					}
