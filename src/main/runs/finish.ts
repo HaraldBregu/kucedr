@@ -24,4 +24,9 @@ export function finishRun(id: string, exitCode: number | null, signal: string | 
 		...(signal ? { signal } : {}),
 	});
 	saveRuns();
+	emit('script.exited', `script/${id}`, {
+		durationMs: Date.now() - Date.parse(run.startedAt),
+		...(exitCode === null ? {} : { exitCode }),
+		...(signal ? { signal } : {}),
+	});
 }
