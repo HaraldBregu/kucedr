@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useLock } from '@/hooks/lock';
 import { SettingsField, SettingsNotice } from '@/pages/settings/components';
 
 export function Passphrase({
