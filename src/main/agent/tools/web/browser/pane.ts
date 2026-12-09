@@ -34,6 +34,8 @@ export interface BrowserTab {
 	position: number;
 	error?: string;
 	refused?: boolean;
+	touched?: number;
+	popup?: BrowserWindow;
 	opener?: string;
 	icon?: string;
 	pointer?: { x: number; y: number };

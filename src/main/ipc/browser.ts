@@ -77,7 +77,7 @@ const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
 	targetId: targetId.optional(),
-	command: z.enum(['back', 'forward', 'reload', 'stop', 'navigate', 'focus', 'close', 'new', 'move', 'handoff']),
+	command: z.enum(['back', 'forward', 'reload', 'stop', 'navigate', 'focus', 'close', 'new', 'move', 'handoff', 'dismiss']),
 	url: z.string().max(4096).optional(),
 	chat: z.string().min(1).max(256).optional(),
 	index: z.number().int().min(0).max(10_000).optional(),

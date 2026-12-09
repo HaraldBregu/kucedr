@@ -145,7 +145,11 @@ export function BrowserPane({
 				/>
 			) : null}
 			{active.handoff ? (
-				<BrowserHandoffBar reason={active.handoff} onOpen={() => run(active.targetId, 'handoff')} />
+				<BrowserHandoffBar
+					reason={active.handoff}
+					onOpen={() => run(active.targetId, 'handoff')}
+					onDismiss={() => run(active.targetId, 'dismiss')}
+				/>
 			) : null}
 			{error ? (
 				<p role="alert" className="shrink-0 truncate px-3 py-1 text-xs text-destructive">

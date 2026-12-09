@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 export function BrowserHandoffBar({
 	reason,
 	onOpen,
+	onDismiss,
 }: {
 	readonly reason: NonNullable<BrowserPaneTab['handoff']>;
 	readonly onOpen: () => void;
+	readonly onDismiss: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	return (
@@ -18,6 +20,11 @@ export function BrowserHandoffBar({
 			<p className="min-w-0 flex-1" role="status">
 				{t(`browserPane.handoff.${reason}`)}
 			</p>
+			{reason === 'refused' ? (
+				<Button type="button" size="sm" variant="ghost" onClick={onDismiss}>
+					{t('browserPane.handoff.dismiss')}
+				</Button>
+			) : null}
 			<Button type="button" size="sm" onClick={onOpen}>
 				{t('browserPane.handoff.open')}
 			</Button>

@@ -17,6 +17,8 @@ import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
 import { workspaceTabs } from './local';
+import { opens } from './opens';
+import { popup } from './popup';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
@@ -86,6 +88,17 @@ export function createTab(
 	contents.setWindowOpenHandler(({ url }) => {
 		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
 			block(tab, url, 'tracker');
+		} else if (
+			opens({
+				route,
+				agent: tab.agent === true || (tab.chat !== undefined && acting.has(tab.chat)),
+				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
+				touched: tab.touched,
+				top: contents.getURL(),
+				url,
+			})
+		) {
+			return { action: 'allow', createWindow: (options) => popup(tab, options) };
 		} else if (/^https?:/i.test(url) && workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX) {
 			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
 		} else if (/^https?:/i.test(url)) {
@@ -102,6 +115,9 @@ export function createTab(
 				.catch(() => undefined);
 		}
 		return { action: 'deny' };
+	});
+	contents.on('input-event', (_event, input) => {
+		if (input.type !== 'mouseMove' && input.type !== 'mouseWheel') tab.touched = Date.now();
 	});
 	contents.on('will-navigate', (event, url) => {
 		if (!/^https?:/i.test(url)) event.preventDefault();
@@ -156,7 +172,7 @@ export function createTab(
 	contents.on('did-navigate', (_event, url, code) => {
 		if (/^https?:/i.test(url))
 			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
-		tab.refused = code === 403 || code === 429;
+		tab.refused = /^https?:/i.test(url) && (code === 403 || code === 429);
 		tab.granted = undefined;
 		tab.filled = false;
 		tab.scripted = false;
@@ -184,6 +200,7 @@ export function createTab(
 		drop(tab);
 		paneTabs.delete(tab.id);
 		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);
+		if (tab.popup && !tab.popup.isDestroyed()) tab.popup.close();
 		if (tab.download?.state === 'asking') answerDownload(tab, 'cancel');
 		answerPermission(tab, 'dismiss');
 		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))
