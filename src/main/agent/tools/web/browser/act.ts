@@ -104,6 +104,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			return 'typed';
 		case 'press':
 			if (!params.key) throw new Error('act "press" requires a key (e.g. "Enter", "Tab").');
+			if (tab.filled && params.key !== '+' && params.key.includes('+'))
+				throw new Error('Key combinations are blocked on this page because a saved password was filled here.');
 			await press(tab, params.key);
 			return `pressed ${params.key}`;
 		case 'hover':
