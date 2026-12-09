@@ -373,10 +373,11 @@ app.whenReady().then(async () => {
 	});
 
 	app.on('activate', () => {
-		if (BrowserWindow.getAllWindows().length === 0 && !trayManager.isCreated()) {
-			mainWindow.create();
-		}
+		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
+}).catch((error: unknown) => {
+	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+	app.exit(1);
 });
 
 // Core window and quit-state handlers are managed by setupAppLifecycle.
