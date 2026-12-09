@@ -144,6 +144,9 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 				? {
 						usage: {
 							...(typeof usage.costUsd === 'number' ? { costUsd: usage.costUsd } : {}),
+							...(typeof usage.costPriceDate === 'string'
+								? { costPriceDate: usage.costPriceDate }
+								: {}),
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
 							...(typeof usage.cachedTokens === 'number'
 								? { cachedTokens: usage.cachedTokens }

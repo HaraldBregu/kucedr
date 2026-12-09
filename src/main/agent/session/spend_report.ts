@@ -8,12 +8,13 @@ export async function readSpendReport(
 	sessions: readonly AgentSessionSummary[]
 ): Promise<AgentSpendReport> {
 	type Totals = { costUsd: number; inputTokens: number; outputTokens: number; runCount: number };
-	type Run = Totals & { providerId: string; month: string; hasReportedCost: boolean };
+	type Run = Totals & { providerId: string; month: string; hasReportedCost: boolean; hasEstimatedCost: boolean };
 	const byMonth = new Map<string, { costUsd: number; runCount: number }>();
 	const byProvider = new Map<string, Totals>();
 	const bySession = new Map<string, Totals>();
 	let totalCostUsd = 0;
 	let reportedRunCount = 0;
+	let estimatedRunCount = 0;
 	const monthOf = (timestamp: unknown): string => {
 		const date = typeof timestamp === 'string' ? new Date(timestamp) : undefined;
 		return date && Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 7) : 'unknown';
@@ -25,7 +26,8 @@ export async function readSpendReport(
 			month.costUsd += entry.costUsd;
 			if (counted) {
 				entry.runCount = 1;
-				reportedRunCount += 1;
+				if (entry.hasEstimatedCost) estimatedRunCount += 1;
+				else reportedRunCount += 1;
 				month.runCount += 1;
 			}
 			byMonth.set(entry.month, month);
@@ -72,6 +74,7 @@ export async function readSpendReport(
 						outputTokens: 0,
 						runCount: 0,
 						hasReportedCost: false,
+						hasEstimatedCost: false,
 					};
 					continue;
 				}
@@ -86,6 +89,7 @@ export async function readSpendReport(
 								outputTokens: 0,
 								runCount: 0,
 								hasReportedCost: false,
+								hasEstimatedCost: false,
 							}
 						: run;
 					if (!call) continue;
@@ -93,6 +97,7 @@ export async function readSpendReport(
 					if (typeof usage.costUsd === 'number' && Number.isFinite(usage.costUsd) && usage.costUsd >= 0) {
 						call.costUsd += usage.costUsd;
 						call.hasReportedCost = true;
+						if (typeof usage.costPriceDate === 'string') call.hasEstimatedCost = true;
 					}
 					if (typeof usage.inputTokens === 'number' && Number.isFinite(usage.inputTokens)) call.inputTokens += usage.inputTokens;
 					if (typeof usage.outputTokens === 'number' && Number.isFinite(usage.outputTokens)) call.outputTokens += usage.outputTokens;
@@ -112,6 +117,7 @@ export async function readSpendReport(
 	return {
 		totalCostUsd,
 		reportedRunCount,
+		estimatedRunCount,
 		byMonth: [...byMonth.entries()]
 			.map(([month, totals]) => ({ month, ...totals }))
 			.sort((left, right) => right.month.localeCompare(left.month)),

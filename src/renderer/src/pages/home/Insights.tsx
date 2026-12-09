@@ -35,7 +35,7 @@ export function Insights({ sessionId, reply }: {
 		['input', data.inputTokens?.toLocaleString(locale)],
 		['output', data.outputTokens?.toLocaleString(locale)],
 		['cached', data.cachedTokens?.toLocaleString(locale)],
-		['cost', data.costUsd?.toLocaleString(locale, {
+		[data.costPriceDate ? 'costEstimated' : 'cost', data.costUsd?.toLocaleString(locale, {
 			style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 8,
 		})],
 	] : [];
@@ -51,7 +51,7 @@ export function Insights({ sessionId, reply }: {
 					<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
 						{metrics.map(([key, value]) => (
 							<div className="contents" key={key}>
-								<dt className="text-muted-foreground">{t(`chat.insights.${key}`)}</dt>
+								<dt className="text-muted-foreground">{t(`chat.insights.${key}`, { date: data.costPriceDate })}</dt>
 								<dd className="text-right tabular-nums">{value ?? t('chat.insights.unavailable')}</dd>
 							</div>
 						))}

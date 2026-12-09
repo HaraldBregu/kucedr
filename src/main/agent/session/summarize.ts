@@ -7,7 +7,7 @@ interface TraceEvent {
 	model?: unknown;
 	toolName?: unknown;
 	toolCallId?: unknown;
-	usage?: Partial<Record<'inputTokens' | 'outputTokens' | 'cachedTokens' | 'costUsd', unknown>>;
+	usage?: Partial<Record<'inputTokens' | 'outputTokens' | 'cachedTokens' | 'costUsd' | 'costPriceDate', unknown>>;
 	numTurns?: unknown;
 	durationMs?: unknown;
 	firstTokenLatencyMs?: unknown;
@@ -94,5 +94,10 @@ export function summarizeRun(events: TimedRunEvent[], terminal: TraceEvent): Age
 			for (const call of extra) result[key] += metric(call.usage?.[key]) ?? 0;
 	}
 	if (extra.length) result.turns = (result.turns ?? 0) + extra.length;
+	if (result.costUsd !== undefined)
+		for (const call of [...calls, ...extra]) {
+			const date = call.usage?.costPriceDate;
+			if (typeof date === 'string' && date > (result.costPriceDate ?? '')) result.costPriceDate = date;
+		}
 	return result;
 }

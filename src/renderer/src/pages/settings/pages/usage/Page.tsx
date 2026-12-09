@@ -74,7 +74,12 @@ export default function UsagePage(): React.JSX.Element {
 					<SettingsPanel>
 						<SettingsRow
 							title={t('settings.usage.total')}
-							description={t('settings.usage.reportedRuns', { count: report.reportedRunCount })}
+							description={[
+								t('settings.usage.reportedRuns', { count: report.reportedRunCount }),
+								...(report.estimatedRunCount
+									? [t('settings.usage.estimatedRuns', { count: report.estimatedRunCount })]
+									: []),
+							].join(' · ')}
 							actions={<span className="text-sm tabular-nums">{formatCost(report.totalCostUsd, locale)}</span>}
 						/>
 					</SettingsPanel>
@@ -85,7 +90,7 @@ export default function UsagePage(): React.JSX.Element {
 								<SettingsRow
 									key={item.month}
 									title={formatMonth(item.month, locale)}
-									description={t('settings.usage.reportedRuns', { count: item.runCount })}
+									description={t('settings.usage.costRuns', { count: item.runCount })}
 									actions={<span className="text-sm tabular-nums">{formatCost(item.costUsd, locale)}</span>}
 								/>
 							)) : <SettingsRow title={t('settings.usage.empty')} />}

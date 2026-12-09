@@ -70,6 +70,8 @@ export interface LlmProviderSpec {
 
 export interface LlmUsage {
 	costUsd?: number;
+	/** List-price date when `costUsd` is an estimate. */
+	costPriceDate?: string;
 	inputTokens: number;
 	outputTokens: number;
 	cachedTokens?: number;

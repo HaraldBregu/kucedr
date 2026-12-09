@@ -14,6 +14,7 @@ import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
+import { price } from './price';
 import { tokens } from './tokens';
 import { url } from './url';
 import OpenAI from 'openai';
@@ -226,7 +227,7 @@ export class LlmModel implements LlmAdapter {
 					type: 'model_call_end',
 					model: request.model,
 					stopReason: event.stopReason,
-					usage: event.usage,
+					usage: price(event.usage, metadata(request.provider.id, request.model)?.pricing),
 					durationMs: Math.round(endedAt - startedAt),
 					...(firstTokenAt !== undefined
 						? { firstTokenLatencyMs: Math.round(firstTokenAt - startedAt) }

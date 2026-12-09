@@ -15,7 +15,7 @@ import {
 import { loadModelCatalog } from './catalog';
 
 export default function ModelDetail(): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { type, providerId, modelId } = useParams();
 	const [model, setModel] = useState<CatalogModel | null | undefined>();
 	const [error, setError] = useState(false);
@@ -59,6 +59,11 @@ export default function ModelDetail(): React.JSX.Element {
 		);
 
 	const metadata = model.metadata;
+	const pricing = metadata?.pricing;
+	const usd = (value: number | undefined): string | undefined =>
+		value?.toLocaleString(i18n.language, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+	const perMillion = (value: number | undefined): string | undefined =>
+		value === undefined ? undefined : t('settings.models.details.perMillion', { price: usd(value) });
 	const rows: [string, string | number | boolean | undefined][] = [
 		[t('settings.models.details.id'), model.id],
 		[t('settings.models.details.description'), metadata?.description],
@@ -77,10 +82,26 @@ export default function ModelDetail(): React.JSX.Element {
 		[t('settings.models.details.maxInputTokens'), metadata?.maxInputTokens],
 		[t('settings.models.details.defaultOutputTokens'), metadata?.defaultOutputTokens],
 		[t('settings.models.details.documentationStatus'), metadata?.documentationStatus],
+		[t('settings.models.details.inputPrice'), perMillion(pricing?.input)],
+		[t('settings.models.details.cachedInputPrice'), perMillion(pricing?.cachedInput)],
+		[t('settings.models.details.cacheWritePrice'), perMillion(pricing?.cacheWrite)],
+		[t('settings.models.details.outputPrice'), perMillion(pricing?.output)],
+		[
+			t('settings.models.details.longContextPrice', {
+				tokens: pricing?.above?.inputTokens.toLocaleString(i18n.language),
+			}),
+			pricing?.above &&
+				t('settings.models.details.inputOutput', {
+					input: usd(pricing.above.input),
+					output: usd(pricing.above.output),
+				}),
+		],
+		[t('settings.models.details.pricesDate'), pricing?.date],
 	];
 	const links = [
 		[t('settings.models.details.documentation'), metadata?.documentationUrl],
 		[t('settings.models.details.contextDocumentation'), metadata?.contextWindowDocumentationUrl],
+		[t('settings.models.details.pricing'), pricing?.url],
 	] as const;
 
 	return (

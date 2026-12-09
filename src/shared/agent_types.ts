@@ -172,6 +172,7 @@ export interface AgentContextUsage {
 
 export interface AgentTokenUsage {
 	costUsd?: number;
+	costPriceDate?: string;
 	context?: AgentContextUsage;
 	inputTokens?: number;
 	outputTokens?: number;
@@ -243,6 +244,8 @@ export interface AgentRunInsights {
 	outputTokens?: number;
 	cachedTokens?: number;
 	costUsd?: number;
+	/** List-price date when any part of `costUsd` is an estimate. */
+	costPriceDate?: string;
 	steps: {
 		kind: 'model' | 'tool';
 		purpose?: 'compaction' | 'subagent' | 'memory';
@@ -255,6 +258,7 @@ export interface AgentRunInsights {
 export interface AgentSpendReport {
 	totalCostUsd: number;
 	reportedRunCount: number;
+	estimatedRunCount: number;
 	byMonth: { month: string; costUsd: number; runCount: number }[];
 	byProvider: { providerId: string; costUsd: number; inputTokens: number; outputTokens: number; runCount: number }[];
 	bySession: { sessionId: string; title: string; costUsd: number; inputTokens: number; outputTokens: number; runCount: number }[];
