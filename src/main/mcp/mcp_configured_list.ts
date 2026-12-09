@@ -10,6 +10,8 @@ export function listConfiguredMcpServers(): McpSettings {
 		delete data.id;
 		delete data.tokensClientId;
 		for (const key of MCP_SECRET_KEYS) delete data[key];
+		if (record.type === 'stdio' && record.env)
+			data.env = Object.fromEntries(Object.keys(record.env).map((key) => [key, '']));
 		servers[id] = data as unknown as McpData;
 	}
 	return servers;
