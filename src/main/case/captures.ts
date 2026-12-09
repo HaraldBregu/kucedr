@@ -16,7 +16,9 @@ export function listCaptures(workspace: Workspace): CaseCapture[] {
 		)
 		.flatMap(({ name }) => {
 			try {
-				const record = JSON.parse(readCapture(path.join(workspace.library, name)).toString('utf8')) as CaseCapture;
+				const record = JSON.parse(
+					readCapture(path.join(workspace.library, name)).toString('utf8')
+				) as CaseCapture;
 				return typeof record.id === 'string' && typeof record.time === 'string'
 					? [{ ...record, file: name.slice(0, -5) }]
 					: [];
