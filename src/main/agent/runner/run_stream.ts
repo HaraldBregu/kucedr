@@ -81,6 +81,7 @@ import { rememberTool } from '../tools/memory/remember';
 import { forgetTool } from '../tools/memory/forget';
 import { agentTool } from '../tools/agent/agent';
 import type { CodingSessions } from '../../coding/background';
+import { digest } from '../../events/digest';
 import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
