@@ -12,6 +12,9 @@ export async function cleanWorkspaceAssets(
 	const resolvedRoot = await fs.realpath(root);
 	const resolvedDocument = await resolveWorkspaceFile(root, documentPath);
 	const directory = path.join(path.dirname(resolvedDocument), 'assets');
+	const stats = await fs.lstat(directory).catch(() => null);
+	if (!stats?.isDirectory()) return 0;
+	const resolvedDirectory = await resolveWorkspaceFile(root, directory);
 	const assets = await fs.readdir(directory, { withFileTypes: true }).catch(() => []);
 	const referenced = new Set<string>();
 	const entries = await fs.readdir(resolvedRoot, { recursive: true, withFileTypes: true });
