@@ -24,6 +24,7 @@ import { CoderIpc } from '../coder';
 import { TerminalIpc } from '../terminal';
 import { BrowserIpc } from '../browser';
 import { ComputerIpc } from '../computer';
+import { MessagingIpc } from '../messaging';
 import { AuthIpc } from '../auth';
 import { CloudIpc } from '../cloud';
 import { WorkspacesIpc } from '../workspaces';
@@ -237,6 +238,9 @@ export function registerIpcHandlers(
 	);
 	safeRegister('computer', () =>
 		new ComputerIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+	);
+	safeRegister('messaging', () =>
+		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 
 	logger.info('Bootstrap', 'Registered IPC modules');

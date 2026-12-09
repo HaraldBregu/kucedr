@@ -15,6 +15,7 @@ export interface WorkEventPayloads {
 	'script.started': { workspaceId: string; chatId: string };
 	'script.output': { bytes: number; lines: number };
 	'script.exited': { durationMs: number; exitCode?: number; signal?: string };
+	'message.received': { from: string; pending: boolean };
 	'agent.state': { state: 'thinking' | 'waiting' | 'blocked' };
 	'tool.called': { tool: string; skipped?: number };
 	'tool.denied': { tool: string; skipped?: number };

@@ -68,6 +68,7 @@ const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Pa
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
 const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
+const MessagingSettingsPage = lazy(() => import('./pages/settings/pages/messaging/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
 const ShortcutsPage = lazy(() => import('./pages/settings/pages/shortcuts/Page'));
@@ -644,6 +645,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<ComputerSettingsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'messaging',
+						element: (
+							<SettingsRouteWrapper>
+								<MessagingSettingsPage />
 							</SettingsRouteWrapper>
 						),
 					},

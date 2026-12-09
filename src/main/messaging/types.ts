@@ -1,0 +1,64 @@
+import type {
+	InboxMessage,
+	MessagingContact,
+	OutboxMessage,
+} from '../../shared/messaging';
+
+export interface WireMessage {
+	readonly id: string;
+	readonly seq: number;
+	readonly threadId: string;
+	readonly from: string;
+	readonly fromKey: string;
+	readonly to: string;
+	readonly body: string;
+	readonly clientId: string;
+	readonly signature: string;
+	readonly at: string;
+}
+
+export interface OutgoingMessage {
+	readonly threadId: string;
+	readonly to: string;
+	readonly body: string;
+	readonly clientId: string;
+	readonly signature: string;
+}
+
+export interface MessageTransport {
+	register(publicKey: string): Promise<string>;
+	send(message: OutgoingMessage): Promise<void>;
+	fetch(after: number): Promise<WireMessage[]>;
+	decide(handle: string, decision: 'accepted' | 'blocked'): Promise<void>;
+}
+
+export interface MessagingState {
+	handle: string | null;
+	privateKey: string | null;
+	publicKey: string | null;
+	cursor: number;
+	contacts: MessagingContact[];
+	inbox: InboxMessage[];
+	outbox: OutboxMessage[];
+}
+
+export interface Ledger {
+	read(): MessagingState;
+	write(state: MessagingState): void;
+}
+
+export interface Keystore {
+	seal(text: string): string;
+	open(text: string): string;
+}
+
+export interface MessagingDeps {
+	readonly transport: MessageTransport;
+	readonly ledger: Ledger;
+	readonly keystore: Keystore;
+	readonly enabled: () => boolean;
+	readonly signedIn: () => boolean;
+	readonly hide: (text: string) => string;
+	readonly announce: (from: string, pending: boolean) => void;
+	readonly now?: () => number;
+}

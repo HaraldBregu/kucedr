@@ -78,6 +78,8 @@ const RUNTIME_TOOL_KEYS = {
 	case_captures: 'case_captures',
 	screen_entity: 'screen_entity',
 	scan_link: 'scan_link',
+	send_message: 'send_message',
+	read_messages: 'read_messages',
 	create_image: 'create_image',
 	create_video: 'create_video',
 	create_sound: 'create_sound',

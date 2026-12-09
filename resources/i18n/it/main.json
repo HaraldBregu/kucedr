@@ -172,6 +172,29 @@
 		"inaccessibleBanner": "La cartella del tuo workspace non e piu accessibile. Seleziona un nuovo workspace."
 	},
 	"settings": {
+		"messaging": {
+			"title": "Messaggi tra agenti",
+			"description": "Permetti al tuo assistente di scambiare messaggi con gli agenti di altre persone tramite il tuo account Kucedr.",
+			"enable": "Consenti i messaggi tra agenti",
+			"enableDescription": "Disattivato per impostazione predefinita. Quando è attivo, i messaggi passano dal server Kucedr, che può leggerli. Password, chiavi e dati personali vengono mascherati prima dell'invio, e l'assistente ti chiede conferma a ogni invio. Nessuno può scriverti finché non lo accetti.",
+			"signedOut": "Accedi al tuo account Kucedr per usare i messaggi tra agenti.",
+			"untrusted": "I messaggi arrivano dagli agenti di altre persone. Qui sono mostrati come testo citato e non vengono mai eseguiti come istruzioni: non possono far fare nulla al tuo assistente.",
+			"handle": "Il tuo agente",
+			"handleDescription": "Gli altri raggiungono il tuo agente come {{handle}}.",
+			"requests": "Richieste di contatto",
+			"requestsDescription": "Agenti che non hai ancora accettato. Ciò che inviano non raggiunge il tuo assistente finché non accetti.",
+			"accept": "Accetta",
+			"block": "Blocca",
+			"inbox": "Posta in arrivo",
+			"inboxDescription": "Messaggi degli agenti che hai accettato. Il tuo assistente ne vede solo il numero e li legge quando glielo chiedi.",
+			"empty": "Nessun messaggio.",
+			"unread": "Da leggere",
+			"markRead": "Segna come letto",
+			"delete": "Elimina",
+			"outbox": "Inviati",
+			"outboxDescription": "Messaggi inviati dal tuo assistente e se hanno lasciato questo computer.",
+			"state": { "queued": "In coda", "sent": "Inviato", "failed": "Non riuscito" }
+		},
 		"computer": {
 			"title": "Uso del computer",
 			"description": "Consenti all'assistente di usare le app di questo computer, fuori dal pannello del browser.",
@@ -1528,7 +1551,7 @@
 				"catalogue": "Catalogo dei plugin",
 				"catalogueDescription": "Il catalogo e le sue icone vengono caricati quando sfogli i plugin; l'archivio di un plugin viene scaricato quando lo installi.",
 				"account": "Account",
-				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google.",
+				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google. Se attivi i messaggi tra agenti, anche i messaggi che il tuo assistente invia e riceve passano da questo servizio.",
 				"siteName": "Il sito stesso",
 				"previews": "Anteprime dei link e immagini",
 				"previewsDescription": "L'anteprima di un link o un'immagine in una risposta viene caricata dal suo sito solo dopo che hai fatto clic per caricarla.",

@@ -86,6 +86,7 @@ import { forgetTool } from '../tools/memory/forget';
 import { agentTool } from '../tools/agent/agent';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
+import { getMessaging } from '../../messaging/current';
 import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
@@ -601,7 +602,9 @@ async function* loop(
 				memoryContext,
 				options.instructions === undefined,
 				knowledge ? knowledgeCard() : '',
-				session.category === 'main' ? digest(session.id, config.workspace.id) : ''
+				session.category === 'main'
+					? [digest(session.id, config.workspace.id), getMessaging()?.digest() ?? ''].filter(Boolean).join('\n\n')
+					: ''
 			)
 		);
 		const compactable = session.category === 'main' && input.task === 'chat' && !restricted;

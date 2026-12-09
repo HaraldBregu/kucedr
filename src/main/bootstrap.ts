@@ -23,6 +23,7 @@ import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
+import { startMessaging } from './messaging/wire';
 import type { WorkEvent } from '../shared/event_types';
 import { readWorkspaces } from './workspaces/read';
 import { withinWorkspace } from './workspaces/within';
@@ -54,6 +55,7 @@ export interface MainServices {
 	terminalManager: PtyManager;
 	authService: AuthService;
 	cloudService: CloudService;
+	stopMessaging?: () => void;
 }
 
 export interface BootstrapResult extends MainServices {}
@@ -114,6 +116,7 @@ export function bootstrapServices(): BootstrapResult {
 			? new SupabaseAccountProvider(cloudClient, cloudConfig, authStorage)
 			: undefined;
 	const authService = new AuthService(accountProvider ?? null);
+	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
 			eventBus.broadcastToWindows(StorageChannels.operationStatusChanged, status);
@@ -159,6 +162,7 @@ export function bootstrapServices(): BootstrapResult {
 		terminalManager,
 		authService,
 		cloudService,
+		stopMessaging,
 	};
 }
 
@@ -186,6 +190,7 @@ export async function cleanup(services: MainServices): Promise<void> {
 	await windowContextManager.destroyAll();
 	await storageOperations.settle();
 	await recorderCleanup;
+	services.stopMessaging?.();
 	await cloudService.destroy();
 	authService.destroy();
 	logger.info('Bootstrap', 'Cleanup complete');

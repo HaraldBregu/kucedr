@@ -16,6 +16,7 @@ import {
 	Library,
 	ListChecks,
 	MessageCircle,
+	MessagesSquare,
 	PenLine,
 	Boxes,
 	Plug,
@@ -434,6 +435,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.computer.title',
 		descriptionKey: 'settings.computer.description',
 		icon: Monitor,
+	},
+	{
+		path: '/settings/messaging',
+		labelKey: 'settings.messaging.title',
+		descriptionKey: 'settings.messaging.description',
+		icon: MessagesSquare,
 	},
 	{
 		path: '/settings/tasks',

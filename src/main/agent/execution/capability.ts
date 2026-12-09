@@ -55,6 +55,9 @@ export function builtinCapability(
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
+	// Text leaves the machine for someone else's agent, so every call asks first.
+	if (id === 'send_message') return { effects: ['external'], approval: true };
+	if (id === 'read_messages') return { effects: ['read'] };
 	if (id === 'plan') return { effects: [input.save === true ? 'write' : 'read'] };
 	if (id === 'subagent') return { effects: ['execute'] };
 	if (id === 'run_task_now') return { effects: ['execute'], approval: true };

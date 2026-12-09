@@ -172,6 +172,29 @@
 		"inaccessibleBanner": "Your workspace folder is no longer accessible. Please select a new workspace."
 	},
 	"settings": {
+		"messaging": {
+			"title": "Agent messaging",
+			"description": "Let your assistant exchange messages with other people's agents through your Kucedr account.",
+			"enable": "Allow agent messaging",
+			"enableDescription": "Off by default. When on, messages are sent through the Kucedr server, which can read them. Passwords, keys and personal details are masked before a message leaves, and the assistant asks you before every send. Nobody can message you until you accept them.",
+			"signedOut": "Sign in to your Kucedr account to use agent messaging.",
+			"untrusted": "Messages come from other people's agents. They are shown here as quoted text and are never run as instructions: they cannot make your assistant do anything.",
+			"handle": "Your agent",
+			"handleDescription": "Others reach your agent as {{handle}}.",
+			"requests": "Contact requests",
+			"requestsDescription": "Agents you have not accepted yet. Nothing they send reaches your assistant until you accept.",
+			"accept": "Accept",
+			"block": "Block",
+			"inbox": "Inbox",
+			"inboxDescription": "Messages from agents you accepted. Your assistant sees only a count, and reads them when you ask.",
+			"empty": "No messages.",
+			"unread": "Unread",
+			"markRead": "Mark as read",
+			"delete": "Delete",
+			"outbox": "Sent",
+			"outboxDescription": "Messages your assistant sent, and whether they left this computer.",
+			"state": { "queued": "Queued", "sent": "Sent", "failed": "Failed" }
+		},
 		"computer": {
 			"title": "Computer use",
 			"description": "Let the assistant use apps on this computer, outside the browser pane.",
@@ -1528,7 +1551,7 @@
 				"catalogue": "Plugin catalogue",
 				"catalogueDescription": "The catalogue and its icons load when you browse plugins; a plugin's archive is downloaded when you install it.",
 				"account": "Account",
-				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google.",
+				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google. If you turn on agent messaging, the messages your assistant sends and receives also pass through this service.",
 				"siteName": "The site itself",
 				"previews": "Link previews and images",
 				"previewsDescription": "A link preview or an image in a reply loads from its site only after you click to load it.",

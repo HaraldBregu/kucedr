@@ -55,6 +55,7 @@ export type AppSettingsState = {
 	agentCursor: boolean;
 	reopenTabs: boolean;
 	computerUse: boolean;
+	agentMessaging: boolean;
 	keepLess: boolean;
 	updateChannel: UpdateChannel;
 	updatesAsked: boolean;
@@ -85,6 +86,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
+	agentMessaging: false,
 	keepLess: false,
 	updateChannel: 'stable',
 	updatesAsked: false,
@@ -240,6 +242,15 @@ export function getComputerUse(): boolean {
 export function setComputerUse(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid computer use setting.');
 	store.set('computerUse', enabled);
+}
+
+export function getAgentMessaging(): boolean {
+	return store.get('agentMessaging') === true;
+}
+
+export function setAgentMessaging(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid agent messaging setting.');
+	store.set('agentMessaging', enabled);
 }
 
 export function getKeepLess(): boolean {
