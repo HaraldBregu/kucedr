@@ -57,7 +57,9 @@ import { answerOffer } from '../agent/tools/web/browser/capture';
 import { answerPermission } from '../agent/tools/web/browser/answer';
 import { pass } from '../agent/tools/web/browser/pass';
 import { answerDownload } from '../agent/tools/web/browser/release';
-import { getPrivacy, privacyChanged } from '../privacy/state';
+import { getPrivacy, privacyChanged, requireUnrestrictedNetwork } from '../privacy/state';
+import { vpnProvider } from '../vpn/registry';
+import { vpnChanged, vpnStatus } from '../vpn/state';
 import { connections } from '../browser/connections';
 import { acceptedProxy, HOST_PORT } from '../browser/proxy';
 import { findTor } from '../browser/tor';
@@ -409,6 +411,16 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			connections(checkConnections(value));
 			privacyChanged.emit('change', getPrivacy());
 		});
+		vpnChanged.on('change', () => trusted.broadcast(BrowserChannels.vpnChanged, vpnStatus()));
+		trusted.query(BrowserChannels.vpn, () => vpnStatus());
+		trusted.query(BrowserChannels.vpnLocations, async () => [...((await vpnProvider()?.locations()) ?? [])]);
+		trusted.command(BrowserChannels.vpnConnect, async (id) => {
+			const provider = vpnProvider();
+			if (!provider) throw new Error('No VPN provider is installed.');
+			requireUnrestrictedNetwork();
+			await provider.connect(z.string().min(1).max(100).parse(id));
+		});
+		trusted.command(BrowserChannels.vpnDisconnect, () => vpnProvider()?.disconnect());
 		trusted.query(BrowserChannels.torFind, async () => (await findTor()) ?? null);
 		trusted.query(BrowserChannels.cursor, () => getAgentCursor());
 		trusted.command(BrowserChannels.cursorSet, (enabled) => setAgentCursor(z.boolean().parse(enabled)));

@@ -5,6 +5,7 @@ import { app } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { connections } from '../../../../browser/connections';
 import { getPrivacyRoute, isPrivacyEnabled } from '../../../../privacy/state';
+import { vpnRoute } from '../../../../vpn/state';
 import { saveMedia } from '../../../../shared/media';
 import { executionScope } from '../../../execution/scope';
 import { logCase } from '../../../../case/log';
@@ -48,7 +49,9 @@ export async function saveCapture(
 			? connections().proxy
 			: page.route === 'tor'
 				? connections().tor
-				: undefined;
+				: page.route === 'vpn'
+					? vpnRoute()
+					: undefined;
 	const name = path.basename(file);
 	const record = `${file}.json`;
 	const chat = executionScope.getStore()?.sessionId;

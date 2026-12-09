@@ -15,7 +15,7 @@ export function ChatDetails({ links, previews, busy, onPreviews, onOpen }: { rea
 	const { t } = useTranslation();
 	const [query, setQuery] = useState('');
 	const [hidden, setHidden] = useState<string[]>([]);
-	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy');
+	const previewable = links.some((link) => link.kind === 'web' && !link.tool && link.route !== 'tor' && link.route !== 'proxy' && link.route !== 'vpn');
 	const search = query.trim().toLowerCase();
 	const shown = links.length > 5 ? links.filter((link) => !hidden.includes(link.kind === 'web' ? 'web' : 'file') && (!search || (link.kind === 'web' ? [link.title, link.site, link.url, link.description] : [link.name, link.path]).some((text) => text?.toLowerCase().includes(search)))) : links;
 	return (

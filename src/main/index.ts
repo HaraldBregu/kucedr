@@ -5,6 +5,7 @@ import { pluginLinks } from './plugins/plugins_link';
 import { recoverRestoredCode } from './backup/recover';
 import { recoverPluginInstalls } from './plugins/plugins_recover';
 import { setStartupProxy } from './privacy/launch';
+import { setupVpn } from './vpn/setup';
 import { getPrivacyRoute, isPrivacyEnabled } from './privacy/state';
 import { restrictUserData } from './shared/restrict_user_data';
 
@@ -19,6 +20,7 @@ if (
 
 restrictUserData();
 setStartupProxy();
+setupVpn(app.isPackaged);
 app.userAgentFallback = app.userAgentFallback
 	.split(' ')
 	.filter((part) => !/^electron\//i.test(part) && !part.startsWith(`${app.getName()}/`))

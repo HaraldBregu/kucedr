@@ -41,7 +41,7 @@ function same(url: string): string {
 }
 
 function named(value: unknown): Route | undefined {
-	return value === 'private' || value === 'tor' || value === 'proxy' ? value : undefined;
+	return value === 'private' || value === 'tor' || value === 'proxy' || value === 'vpn' ? value : undefined;
 }
 
 function web(match: RegExpMatchArray, line: string, tool = false, route?: Route): ChatLink {
@@ -84,7 +84,7 @@ function add(links: Map<string, ChatLink>, link: ChatLink | undefined): void {
 	if (!link) return;
 	const known = links.get(link.key);
 	if (!known) links.set(link.key, link);
-	else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy')
+	else if (known.kind === 'web' && link.kind === 'web' && link.route && known.route !== 'tor' && known.route !== 'proxy' && known.route !== 'vpn')
 		links.set(link.key, { ...known, route: link.route });
 }
 

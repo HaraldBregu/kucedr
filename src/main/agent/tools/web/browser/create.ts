@@ -12,7 +12,8 @@ import { drop, readCapture } from './capture';
 import { favicon } from './favicon';
 import { answerPermission } from './answer';
 import { acting, pane, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
-import { prepare } from './prepare';
+import { vpnChanged } from '../../../../vpn/state';
+import { prepare, VPN_DOWN, vpnBroken } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
@@ -81,7 +82,7 @@ export function createTab(
 		tab.error = error instanceof Error ? error.message : String(error);
 		changed();
 	});
-	contents.setWebRTCIPHandlingPolicy(webrtc(isPrivacyEnabled() || route === 'tor' || route === 'proxy'));
+	contents.setWebRTCIPHandlingPolicy(webrtc(isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn'));
 	void contents.debugger
 		.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
 		.catch(() => undefined);
@@ -132,7 +133,7 @@ export function createTab(
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
-		tab.error = undefined;
+		tab.error = route === 'vpn' && vpnBroken(partition) ? VPN_DOWN : undefined;
 		tab.refused = undefined;
 		tab.icon = undefined;
 		tab.pointer = undefined;
@@ -196,7 +197,13 @@ export function createTab(
 		else return;
 		event.preventDefault();
 	});
+	const vpnWatch = (): void => {
+		tab.error = vpnBroken(partition) ? VPN_DOWN : undefined;
+		changed();
+	};
+	if (route === 'vpn') vpnChanged.on('change', vpnWatch);
 	contents.once('destroyed', () => {
+		vpnChanged.off('change', vpnWatch);
 		drop(tab);
 		paneTabs.delete(tab.id);
 		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);

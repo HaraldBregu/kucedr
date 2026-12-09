@@ -12,10 +12,11 @@ import type {
 	BrowserSource,
 	BrowserVisit,
 } from './browser_import';
+import type { VpnStatus } from './vpn';
 
 // How a tab connects: the shared profile with logins, a disposable private profile, or a
 // disposable profile sent through Tor or the user's proxy.
-export const BROWSER_ROUTES = ['direct', 'private', 'tor', 'proxy'] as const;
+export const BROWSER_ROUTES = ['direct', 'private', 'tor', 'proxy', 'vpn'] as const;
 export type BrowserRoute = (typeof BROWSER_ROUTES)[number];
 
 export interface BrowserBlocked {
@@ -149,6 +150,11 @@ export interface BrowserPaneApi {
 	connectionsSet(connections: BrowserConnections): Promise<void>;
 	// The Tor address that answers now, or null.
 	torFind(): Promise<string | null>;
+	vpn(): Promise<VpnStatus>;
+	vpnLocations(): Promise<{ id: string; name: string }[]>;
+	vpnConnect(locationId: string): Promise<void>;
+	vpnDisconnect(): Promise<void>;
+	onVpnChanged(callback: (status: VpnStatus) => void): () => void;
 	cursor(): Promise<boolean>;
 	cursorSet(enabled: boolean): Promise<void>;
 	reopenTabs(): Promise<boolean>;

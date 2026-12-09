@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { ROUTE_LOOKS } from './routes';
+import { useVpn } from './vpn';
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties;
@@ -116,7 +117,14 @@ export function BrowserToolbar({
 			? { label: 'Stop loading', icon: X, disabled: false, run: () => onCommand('stop') }
 			: { label: 'Reload', icon: RotateCw, disabled: false, run: () => onCommand('reload') },
 	];
+	const vpn = useVpn();
 	const look = tab.route === 'direct' ? undefined : ROUTE_LOOKS[tab.route];
+	const vpnLabel =
+		vpn?.state.status === 'connected'
+			? t('browserPane.vpn.connected', { location: vpn.state.location.name })
+			: vpn?.state.status === 'connecting'
+				? t('browserPane.vpn.connecting')
+				: t('browserPane.vpn.blocked');
 	const blocked = tab.blocked ?? [];
 	const count = blocked.filter((item) => item.reason !== 'tracker').length + (tab.trackers ?? 0);
 	const trailing = [
@@ -234,7 +242,7 @@ export function BrowserToolbar({
 				{look ? (
 					<Badge variant="secondary" title={t(look.hint)} className="h-7 shrink-0 gap-1 px-2.5" style={NO_DRAG}>
 						<look.icon aria-hidden="true" />
-						{t(look.label)}
+						{tab.route === 'vpn' ? vpnLabel : t(look.label)}
 						<span className="sr-only">. {t(look.hint)}</span>
 					</Badge>
 				) : null}

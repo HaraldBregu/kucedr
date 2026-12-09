@@ -192,9 +192,10 @@ export function BrowserTabs({
 							{ id: 'private', label: t('browserPane.newPrivate') },
 							{ id: 'tor', label: t('browserPane.newTor') },
 							{ id: 'proxy', label: t('browserPane.newProxy') },
+							{ id: 'vpn', label: t('browserPane.newVpn') },
 						])
 						.then((route) => {
-							if (route === 'direct' || route === 'private' || route === 'tor' || route === 'proxy') onNew(route);
+							if (route === 'direct' || route === 'private' || route === 'tor' || route === 'proxy' || route === 'vpn') onNew(route);
 						})
 				}
 			>

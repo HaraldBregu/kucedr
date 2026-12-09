@@ -1,4 +1,4 @@
-import { Network, VenetianMask, Waypoints, type LucideIcon } from 'lucide-react';
+import { Network, ShieldCheck, VenetianMask, Waypoints, type LucideIcon } from 'lucide-react';
 import type { BrowserRoute } from '../../../../../shared/browser';
 
 export const ROUTE_LOOKS: Record<Exclude<BrowserRoute, 'direct'>, { label: string; icon: LucideIcon; hint: string }> = {
@@ -16,5 +16,10 @@ export const ROUTE_LOOKS: Record<Exclude<BrowserRoute, 'direct'>, { label: strin
 		label: 'browserPane.routes.proxy.label',
 		icon: Network,
 		hint: 'browserPane.routes.proxy.hint',
+	},
+	vpn: {
+		label: 'browserPane.routes.vpn.label',
+		icon: ShieldCheck,
+		hint: 'browserPane.routes.vpn.hint',
 	},
 };

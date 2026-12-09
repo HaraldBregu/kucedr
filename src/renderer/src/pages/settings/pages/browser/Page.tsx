@@ -22,6 +22,7 @@ import {
 	SettingsPanel,
 	SettingsRow,
 } from '../../components';
+import VpnRow from './Vpn';
 
 const KINDS = ['bookmarks', 'history', 'settings', 'signIns'] as const;
 const PICKS_FILES_AND_FOLDERS_TOGETHER = navigator.platform.startsWith('Mac');
@@ -436,6 +437,7 @@ export default function BrowserSettingsPage(): React.JSX.Element {
 							/>
 						}
 					/>
+					<VpnRow />
 					<SettingsRow
 						title={t('settings.browser.connections.limits')}
 						description={t('settings.browser.connections.limitsDescription')}
