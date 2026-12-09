@@ -4,7 +4,7 @@ Part of the [Roadmap](README.md). Status: proposal; 20.1, 20.6, 20.7, 20.11 buil
 Decided 2026-12-04: no coding page. The main agent starts, checks, steers and stops coding agents
 through one tool, in the background by default; sessions are tracked on the Activity page
 ([3.36](EXPERIENCE.md)) and the user never chats with them. This replaces the
-[Coding Chat](../CODING_CHAT.md) plan.
+[Coding Chat](../CODING_CHAT.md) plan. 20.12–20.14 added 2026-12-09.
 
 ## What exists today
 
@@ -32,6 +32,9 @@ through one tool, in the background by default; sessions are tracked on the Acti
 | 20.9 | Steer a running coding agent | The agent sends a correction to a running session without stopping it. Only for harnesses that support it (Claude, Codex, Pi); the others need Stop and a new turn Built 2026-12-08 for Codex, Claude, Pi and Cline: `send` on a running session ([session control](../CODING_TOOLS.md#session-control-built-2026-12-08)). | 20.6, each harness's own protocol, since ACP has no steer message | M |
 | 20.10 | Coding interface and module | Dropped 2026-12-04: there is no coding page. The module behind it is finished by 20.6 | — | — |
 | 20.11 | Wake on session end | When a session ends or asks a question, its result appears in the owning chat and the agent tells the user what changed, even if the user moved on Built 2026-12-04: an internal message starts a run in the owning chat, which an open chat shows live. Not run in the app. | 20.6, a run started by an event | M |
+| 20.12 | Compare two harnesses | Send one task to two coding agents and read the two answers side by side | Added 2026-12-09. Two read-only sessions may share a folder since that day, so one review can go to two harnesses; their results list one under the other in the chat's coding panel. Needs a layout. Also left: the installed version of each harness shown in Settings → Coding | M |
+| 20.13 | Several sessions collected as one | The agent splits a job across folders, waits for all the sessions and answers once | Added 2026-12-09. Built that day, not run in the app: a session is refused when its folder equals, contains or sits inside the folder of another running session, also on `send` to an idle session, and the wake report names the sessions still running. Left: one wait for several writing sessions (collection is one wake turn per session); the chat agent's own file tools and bash are not kept out of a folder a session holds; sibling folders of one repository share `.git`; a refused resume on the Activity page fails silently | M |
+| 20.14 | Skills in every harness | Factory Droid and OpenCode load the same skills as Claude, Codex, Cline and Pi, and a skill shows which harnesses it supports | Added 2026-12-09. Built that day, not run in the app: `version` and `harnesses` in a skill's front matter and one mounting layer per harness (`src/main/coding/skills`), checked by `npm run lint:skills`. The four harnesses in the app receive the skills; for Droid and OpenCode only the folder convention and its test exist, and no screen shows `harnesses`. A workspace specialist ([Workspaces](WORKSPACES.md), 10.18) does not narrow a coding session yet | M |
 
 ## Open decisions
 

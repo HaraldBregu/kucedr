@@ -1,6 +1,6 @@
 # 17. Integrations
 
-Part of the [Roadmap](README.md). Status: proposal.
+Part of the [Roadmap](README.md). Status: proposal. 17.6 added 2026-12-09.
 
 Connecting Google, Microsoft and other services so the agent can work with mail, calendar and files.
 
@@ -25,6 +25,7 @@ Read from the docs on 2026-11-19; the setup flows were _not verified_ in the run
 | 17.3 | Connector management | See each connected account, what it may access, when it was last used, and disconnect it | Settings → connectors | M |
 | 17.4 | Per-workspace accounts | Work and personal accounts kept apart | [Multiple workspaces](WORKSPACES.md), 10.3 | M |
 | 17.5 | Messaging channels | Talk to the agent from a messaging app | Nothing today | L |
+| 17.6 | Agent-to-agent messages | The agent sends a message to another person's agent and gets an answer: a send tool with a local outbox, an inbox with accept, defer and block, and a listener that files what arrives as a digest | Added 2026-12-09, proposal, not started. Needs a server: tables with row-level security, agent identities and signatures, which is a server migration and so a decision. A message that arrives is untrusted content ([Network shield](SHIELD.md), 13.10), never an instruction: nothing runs by itself, no credentials are passed, contacts are allowed by name, and sending is rate-limited. Builds on the permission grants ([Security](SECURITY.md), 21.21) and the event log ([User experience](EXPERIENCE.md), 3.40) | L |
 
 ## Open decisions
 

@@ -117,6 +117,43 @@ the command menu that remembers its search (3.28), the composer background (3.29
 card (3.30), the last workspace reopened (10.15), the window size remembered (3.31) and the browser
 pane width remembered (3.32).
 
+## Added 2026-12-09
+
+Left over from a pass on 2026-12-09 that built or checked a backlog of features; none of what it
+built was run in the app. Each area file says what was built that day and what is left.
+
+| # | Item | Left | Size |
+| --- | --- | --- | --- |
+| 1.21 | [Backup that says what happened](PRIVACY.md) | Last failure kept across a restart, leftovers of stopped uploads removed | S |
+| 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Reported, computed and estimated marks, a price override, currencies, an export | M |
+| 3.38 | [Calendar in the app](EXPERIENCE.md) | A view of events beside the diary | M |
+| 3.39 | [Drafts and dictation, the parts left](EXPERIENCE.md) | Attachments after a failed send, text typed during a first reply, hold to talk | S |
+| 3.40 | [Background work shown in the chat](EXPERIENCE.md) | The live line, five event types never emitted, a task's origin chat | M |
+| 3.41 | [Workspace avatar, the parts left](EXPERIENCE.md) | Personal workspace, two initials, pictures kept with the workspace | S |
+| 3.42 | [Chat categories kept with the chats](EXPERIENCE.md) | All | S |
+| 3.43 | [Moving files between workspaces, the parts left](EXPERIENCE.md) | The end reported after leaving the page, and three small items | S |
+| 3.44 | [Presets that reach further](EXPERIENCE.md) | MCP servers and plugins, presets the user writes, a team as a preset | M |
+| 10.18 | [Workspace specialists, the layers left](WORKSPACES.md) | One feature with 10.17, then the model, MCP servers, apps, themes, export and import | L |
+| 12.7 | [VPN with a chosen location](VPN.md) | All; waits for a vendor's answers | L |
+| 16.9 | [Propose, then accept](AUTOMATION.md) | All | L |
+| 16.10 | [Start a task from a file or a webhook](AUTOMATION.md) | All; the webhook is a decision | M |
+| 16.11 | [Queue tasks](AUTOMATION.md) | All | L |
+| 16.12 | [A team for one run](AUTOMATION.md) | All | L |
+| 16.13 | [Goal planner](AUTOMATION.md) | All; design only | L |
+| 16.14 | [Task details left](AUTOMATION.md) | A hint on enabling a task with no tools, a model per task, default ceilings | S |
+| 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | All; needs a server migration | L |
+| 18.7 | [Forget everywhere](MEMORY.md) | Snapshots in chat sessions, removals not suppressed | M |
+| 18.8 | [Memory with a budget in chat](MEMORY.md) | All | M |
+| 18.9 | [Old and conflicting memories retired](MEMORY.md) | All | M |
+| 18.10 | [Memory checked with a real model](MEMORY.md) | All | S |
+| 20.12 | [Compare two harnesses](CODING.md) | The side-by-side layout, harness versions | M |
+| 20.13 | [Several sessions collected as one](CODING.md) | One wait for several writing sessions, the chat's own tools in a held folder | M |
+| 20.14 | [Skills in every harness](CODING.md) | Droid and OpenCode adapters, a screen for `harnesses` | M |
+| 21.21 | [Grants per workspace and from plugins](SECURITY.md) | All | M |
+| 21.22 | [Timed approval and a sign of a grant in use](SECURITY.md) | All | S |
+| 21.23 | [A complete use log](SECURITY.md) | Retention, coding sessions | S |
+| 23.23 | [Sign-in the pane cannot do](BROWSER.md) | The decision, pop-up sign-in, a standing label | M |
+
 ## 1. [Privacy](PRIVACY.md)
 
 | # | Item | Left | Size |

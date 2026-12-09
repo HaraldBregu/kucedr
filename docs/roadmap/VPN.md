@@ -3,7 +3,7 @@
 Part of the [Roadmap](README.md). Status: 12.1, 12.2 and the route indicator of 12.4 built
 2026-11-24 ([Browser routes and shield](../BROWSER_ROUTES.md)); SOCKS4 refused 2026-11-27; the
 per-workspace default of 12.4 built 2026-11-28 (`src/main/workspaces/route.ts`); 12.3 proposal;
-12.6 added 2026-12-02.
+12.6 added 2026-12-02. 12.7 added 2026-12-09.
 
 The agent's browser can browse privately, leaving nothing behind, and through a VPN so sites do not
 see the user's network address.
@@ -45,6 +45,7 @@ browser through a VPN connection, leaving the rest of the machine untouched.
 | 12.4 | Route indicator and per-workspace default | The toolbar shows how each tab connects: direct, private, VPN or Tor. A workspace can default to one, for example work always through the company proxy | Browser pane toolbar; [Multiple workspaces](WORKSPACES.md) | S |
 | 12.5 | Proxy profiles with login | Several named proxies (address, port, username, password), chosen per tab or as a case's default route, for example a regional proxy from the investigator's own provider. The password is sealed and never reaches the agent | Today one proxy address with no login (`src/main/browser/connections.ts`); Electron's `login` event answers proxy authentication; sealed storage ([Privacy](PRIVACY.md), 1.2). Proposal 2026-11-27 for the investigation desk | S–M |
 | 12.6 | HTTPS-only routed tabs | Tor and proxy tabs refuse plain `http://` pages unless the user chooses to continue, and the app warns when the proxy is neither on this machine nor `https://` | Added 2026-12-02. Today routed tabs load `http://` pages without a word, and the proxy and Tor address fields accept any host (`src/main/browser/proxy.ts:1-5`, `src/main/ipc/browser.ts:86-91`), so a remote `socks5://` or `http://` proxy sees every host name and every plain page | S–M |
+| 12.7 | VPN with a chosen location | Pick a country or city and the browser pane goes through a VPN provider's servers, inside the app, with the connection state always shown | Added 2026-12-09, proposal, not started. Unlike 12.3 the user brings no file: Kucedr embeds a provider's SDK. Shortlist to ask: WLVPN, KeepSolid OEM, PureVPN White Label, Pango. Two answers decide the design before the vendor does: whether the SDK routes only this app's traffic or the whole device (a VPN for the whole computer is [not planned](README.md#not-planned)), and how the user grants the system's VPN permission. Compare on desktop SDK maturity first, price second | L |
 
 ## One mechanism with Tor
 
