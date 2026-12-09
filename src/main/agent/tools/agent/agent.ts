@@ -79,9 +79,11 @@ export function agentTool(sessions: CodingSessions): Tool {
 		timeoutMs: 540_000,
 		inputSchema,
 		access: (input) => {
+			const host = sessions.fullAccess(currentWorkspace().id, input) ? { host: true } : {};
+			if (input.action === 'send' && input.session) return host;
 			if (input.action !== 'start') return {};
 			const folder = folderOf(input.folder);
-			return input.review ? { read: [folder] } : { read: [folder], write: [folder], exec: [folder] };
+			return input.review ? { read: [folder] } : { read: [folder], write: [folder], exec: [folder], ...host };
 		},
 		execute: async (input, signal) => {
 			const chatId = chat();
