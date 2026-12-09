@@ -3028,7 +3028,13 @@
 		},
 		"trackers_one": "{{count}} richiesta di tracciamento o pubblicità bloccata in questa pagina",
 		"trackers_other": "{{count}} richieste di tracciamento o pubblicità bloccate in questa pagina",
-		"onionOutsideTor": "Gli indirizzi onion si aprono solo in una scheda Tor, così l'indirizzo non viene cercato sulla rete normale. Apri una nuova scheda Tor dal pulsante con la maschera accanto a Nuova scheda e inseriscilo lì."
+		"onionOutsideTor": "Gli indirizzi onion si aprono solo in una scheda Tor, così l'indirizzo non viene cercato sulla rete normale. Apri una nuova scheda Tor dal pulsante con la maschera accanto a Nuova scheda e inseriscilo lì.",
+		"handoff": {
+			"label": "Browser predefinito",
+			"signin": "Google può rifiutare l'accesso da un browser integrato in un'app. Accedi dal browser predefinito; l'accesso resta in quel browser.",
+			"refused": "Il sito ha rifiutato la pagina. Alcuni siti non accettano i browser integrati nelle app, quindi prova con il browser predefinito.",
+			"open": "Apri nel browser predefinito"
+		}
 	},
 	"inferenceSettings": {
 		"title": "Impostazioni Inferenza",
@@ -3102,6 +3108,8 @@
 		"newFile": "Nuovo file",
 		"newFolder": "Nuova cartella",
 		"importFrom": "Importa da…",
+		"diary": "Diario",
+		"diaryToday": "Voce di oggi",
 		"rename": "Rinomina",
 		"pin": "Fissa",
 		"unpin": "Rimuovi",

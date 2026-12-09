@@ -4,6 +4,7 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	BookMarked,
+	ExternalLink,
 	Globe,
 	KeyRound,
 	PanelRightClose,
@@ -199,6 +200,12 @@ export function BrowserToolbar({
 							.passwordsFill(tab.targetId, choice)
 							.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : String(cause)));
 				}),
+		},
+		{
+			label: t('browserPane.handoff.open'),
+			icon: ExternalLink,
+			show: web && tab.route === 'direct',
+			run: () => onCommand('handoff'),
 		},
 		{ label: 'Hide browser', icon: PanelRightClose, show: true, run: onClose },
 	];

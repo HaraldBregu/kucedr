@@ -65,6 +65,7 @@ export interface BrowserPaneTab {
 	readonly danger?: string;
 	readonly download?: BrowserDownload;
 	readonly permission?: BrowserPermissionRequest;
+	readonly handoff?: 'signin' | 'refused';
 }
 
 export interface BrowserPaneState {
@@ -74,7 +75,7 @@ export interface BrowserPaneState {
 
 export interface BrowserPaneCommand {
 	readonly targetId?: string;
-	readonly command: 'back' | 'forward' | 'reload' | 'stop' | 'navigate' | 'focus' | 'close' | 'new' | 'move';
+	readonly command: 'back' | 'forward' | 'reload' | 'stop' | 'navigate' | 'focus' | 'close' | 'new' | 'move' | 'handoff';
 	readonly url?: string;
 	readonly chat?: string;
 	readonly index?: number;

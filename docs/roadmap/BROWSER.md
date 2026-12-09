@@ -105,7 +105,10 @@ it says otherwise. Windows and Linux paths are written but not exercised.
 - **Autofill drawn in a separate view** instead of in the page; see the open decisions.
 - **Some sites refuse sign-in in an embedded browser**, Google among them _(not verified)_. The
   pane already leaves Electron and the app's name out of its user agent (`prepare.ts`); whether
-  Google still refuses needs a real account to check.
+  Google still refuses needs a real account to check. Built 2026-12-09, not run in the app: in a
+  normal tab, a bar under the toolbar on Google's sign-in pages, and on a page the site answers
+  with 403 or 429, says why and opens the page in the default browser (`handoff.ts`), as does a
+  toolbar button on any page. The sign-in then lives in that browser, not in the pane.
 
 Built 2026-12-02 from this list, each checked in the built app:
 

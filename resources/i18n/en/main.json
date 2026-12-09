@@ -3028,7 +3028,13 @@
 		},
 		"trackers_one": "{{count}} tracker or ad request blocked on this page",
 		"trackers_other": "{{count}} tracker and ad requests blocked on this page",
-		"onionOutsideTor": "Onion addresses open only in a Tor tab, so the address is not looked up on your normal network. Open a new Tor tab from the mask button next to New tab and enter it there."
+		"onionOutsideTor": "Onion addresses open only in a Tor tab, so the address is not looked up on your normal network. Open a new Tor tab from the mask button next to New tab and enter it there.",
+		"handoff": {
+			"label": "Default browser",
+			"signin": "Google may refuse sign-in from a browser built into an app. Sign in from your default browser instead; the sign-in stays in that browser.",
+			"refused": "This site turned the page away. Some sites refuse browsers built into apps, so try your default browser.",
+			"open": "Open in default browser"
+		}
 	},
 	"inferenceSettings": {
 		"title": "Inference Settings",
@@ -3102,6 +3108,8 @@
 		"newFile": "New file",
 		"newFolder": "New folder",
 		"importFrom": "Import from…",
+		"diary": "Diary",
+		"diaryToday": "Today's entry",
 		"rename": "Rename",
 		"pin": "Pin",
 		"unpin": "Unpin",

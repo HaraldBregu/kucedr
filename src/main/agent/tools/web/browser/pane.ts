@@ -33,6 +33,8 @@ export interface BrowserTab {
 	order: number;
 	position: number;
 	error?: string;
+	refused?: boolean;
+	opener?: string;
 	icon?: string;
 	pointer?: { x: number; y: number };
 	filled?: boolean;

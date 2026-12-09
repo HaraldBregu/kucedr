@@ -7,6 +7,7 @@ import { onion } from '../../../../shield/onion';
 import { closeTab } from './close';
 import { createTab } from './create';
 import { findTab } from './find';
+import { handoff } from './handoff';
 import { workspaceTabs } from './local';
 import { pane, paneEvents } from './pane';
 
@@ -67,6 +68,9 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 		}
 		case 'close':
 			closeTab(tab);
+			break;
+		case 'handoff':
+			await handoff(tab);
 			break;
 	}
 	paneEvents.emit('change');

@@ -93,6 +93,7 @@ export function createTab(
 				createTab(tab.chat, tab.owner, route, partition)
 			);
 			popup.agent = tab.agent;
+			popup.opener = contents.getURL();
 			const target = popup.view.webContents;
 			void popup.ready
 				.then(async () => {
@@ -116,6 +117,7 @@ export function createTab(
 		tab.trackers = 0;
 		tab.danger = undefined;
 		tab.error = undefined;
+		tab.refused = undefined;
 		tab.icon = undefined;
 		tab.pointer = undefined;
 		resetAutofill(tab);
@@ -151,9 +153,10 @@ export function createTab(
 	const user = (): boolean => route === 'direct' && !(tab.chat && (acting.has(tab.chat) || isAnonymous(workspace.sessions, tab.chat)));
 	const record = (url: string, title?: string): void =>
 		workspaceScope.run(workspace, () => visit(url, title));
-	contents.on('did-navigate', (_event, url) => {
+	contents.on('did-navigate', (_event, url, code) => {
 		if (/^https?:/i.test(url))
 			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
+		tab.refused = code === 403 || code === 429;
 		tab.granted = undefined;
 		tab.filled = false;
 		tab.scripted = false;
