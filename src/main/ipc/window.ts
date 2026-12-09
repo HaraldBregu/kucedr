@@ -339,9 +339,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 
 		ipcMain.handle(
 			WindowChannels.confirmSwitch,
-			wrapIpcHandler(async (event, message: string, detail: string) => {
+			wrapIpcHandler(async (event, message: string, detail: string, confirmLabel?: string) => {
 				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', 'Switch'], defaultId: 1, cancelId: 0 };
+				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : 'Switch';
+				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', label], defaultId: 1, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;

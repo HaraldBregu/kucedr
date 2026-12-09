@@ -260,7 +260,16 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		});
 	};
 
-	const moveToWorkspace = (ids: string[], workspaceId: string, category?: ChatCategory): void => {
+	const moveToWorkspace = async (ids: string[], workspaceId: string, category?: ChatCategory): Promise<void> => {
+		if (!ids.length) return;
+		const workspace = workspaces.find((item) => item.id === workspaceId);
+		const name = workspaceId === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspace?.name ?? workspaceId);
+		const confirmed = await window.win.confirmSwitch(
+			t('spaces.confirmMoveTitle', { count: ids.length, name }),
+			t('spaces.confirmMoveDetail'),
+			t('spaces.confirmMove')
+		);
+		if (!confirmed) return;
 		const moved = new Set(ids);
 		setActionError('');
 		clearSelection();
@@ -414,7 +423,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									])
 									.then((action) => {
 										if (action?.startsWith('workspace:'))
-											moveToWorkspace(
+											void moveToWorkspace(
 												sessions.filter((session) => assignments[session.id] === category.id).map((session) => session.id),
 												action.slice(10),
 												category
@@ -524,7 +533,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				.then((action) => {
 					const ids = targets.map((item) => item.id);
 					if (action?.startsWith('move:')) moveToCategory(ids, action.slice(5));
-					if (action?.startsWith('workspace:')) moveToWorkspace(ids, action.slice(10));
+					if (action?.startsWith('workspace:')) void moveToWorkspace(ids, action.slice(10));
 					if (action === 'uncategorize') moveToCategory(ids, undefined);
 					if (action === 'new-category') createCategory(ids);
 					if (action === 'rename') {

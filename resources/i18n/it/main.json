@@ -3810,6 +3810,10 @@
 		"missing": "Cartella non trovata",
 		"running": "{{count}} in corso",
 		"moveTo": "Sposta nello spazio di lavoro {{name}}",
+		"confirmMoveTitle_one": "Spostare {{count}} chat in {{name}}?",
+		"confirmMoveTitle_other": "Spostare {{count}} chat in {{name}}?",
+		"confirmMoveDetail": "Le chat lasciano questo spazio di lavoro e non compaiono più qui.",
+		"confirmMove": "Sposta",
 		"moveToWorkspace": "Sposta nello spazio di lavoro",
 		"errors": {
 			"move": "Impossibile spostare la chat."

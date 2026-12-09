@@ -3810,6 +3810,10 @@
 		"missing": "Folder not found",
 		"running": "{{count}} running",
 		"moveTo": "Move to workspace {{name}}",
+		"confirmMoveTitle_one": "Move {{count}} chat to {{name}}?",
+		"confirmMoveTitle_other": "Move {{count}} chats to {{name}}?",
+		"confirmMoveDetail": "The chats leave this workspace and no longer appear here.",
+		"confirmMove": "Move",
 		"moveToWorkspace": "Move to workspace",
 		"errors": {
 			"move": "The chat could not be moved."
