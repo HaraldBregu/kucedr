@@ -1416,6 +1416,8 @@
 				"dialogDescription": "You need it to open Kucedr. Use at least 4 characters.",
 				"passphrase": "Passphrase",
 				"confirm": "Confirm passphrase",
+				"current": "Current passphrase",
+				"checkTitle": "Confirm it is you",
 				"tooShort": "Use at least 4 characters.",
 				"mismatch": "The passphrases do not match.",
 				"loadFailed": "Could not load the app lock.",
