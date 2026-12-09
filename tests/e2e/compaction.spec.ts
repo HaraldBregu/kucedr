@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('automatic compaction preserves history and sends the summary to the model', async () => {
