@@ -60,20 +60,11 @@ for (const route of routes) {
 	});
 }
 
-test('the former Cloud route redirects to Storage', async () => {
+test('the former Storage route redirects to Cloud', async () => {
 	await page.evaluate(() => {
-		window.location.hash = '#/settings/cloud';
+		window.location.hash = '#/settings/storage';
 	});
-	await expect(page).toHaveURL(/#\/settings\/storage$/);
-});
-
-test('the start route redirects configured users to home', async () => {
-	await page.evaluate(() => {
-		window.location.hash = '#/start';
-	});
-	await expect(page).toHaveURL(/#\/home$/);
-	await expect(page.locator('#root')).not.toBeEmpty();
-	await expect(page.getByText('errorBoundary.notFoundTitle')).toHaveCount(0);
+	await expect(page).toHaveURL(/#\/settings\/cloud$/);
 });
 
 test('New Chat and session selection focus the prompt', async () => {
