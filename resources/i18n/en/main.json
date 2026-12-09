@@ -2893,7 +2893,7 @@
 			"perReply": "Speed per reply (taller is faster)"
 		},
 		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews", "search": "Search sources" },
-		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue" },
+		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
@@ -2919,8 +2919,9 @@
 			"remove": "Remove follow-up"
 		},
 		"insights": {
-			"title": "Run insights",
+			"title": "Performance",
 			"firstToken": "Time to first token",
+			"total": "Total time",
 			"turns": "Model turns",
 			"input": "Input tokens",
 			"output": "Output tokens",
@@ -2935,7 +2936,6 @@
 			},
 			"unknown": "Unknown",
 			"local": "Local model",
-			"unavailable": "Unavailable",
 			"timeline": "Timeline",
 			"model": "Model",
 			"compaction": "Compaction",
@@ -2944,8 +2944,7 @@
 			"tool": "Tool",
 			"duration": "Took {{time}}",
 			"error": "Could not load run insights.",
-			"empty": "No run data was recorded for this reply.",
-			"loading": "Loading run insights…"
+			"empty": "No run data was recorded for this reply."
 		},
 		"rating": {
 			"good": "Good response",
