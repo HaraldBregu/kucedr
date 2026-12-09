@@ -27,6 +27,7 @@ test('plugin links open plugin details on cold and warm launch without installin
 	const { app, page, userDataDir } = await launchApp(['kucedr://plugins/cartesia'], setup.userDataDir);
 	try {
 		await expect(page).toHaveURL(details('cartesia'));
+		await expect(page.locator('[data-slot="split-pane"]')).toBeAttached();
 		expect(app.windows()).toHaveLength(1);
 		const installedIds = (): Promise<string[]> =>
 			page.evaluate(async () => (await window.plugins.list()).map((plugin) => plugin.id));
