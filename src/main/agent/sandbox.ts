@@ -26,7 +26,6 @@ import { refused } from './sandbox/sites';
 import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
-import { credentialRoots } from './permissions/credential';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
