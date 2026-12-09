@@ -34,8 +34,9 @@ export function importLocalMcpServers(
 			}
 			destination = target;
 			temporary = mkdtempSync(path.join(root, '.import-'));
-			cpSync(source, temporary, { recursive: true, force: false, errorOnExist: true });
-			const manifestPath = path.join(temporary, 'mcp.json');
+			const staged = path.join(temporary, server.id);
+			cpSync(source, staged, { recursive: true, force: false, errorOnExist: true });
+			const manifestPath = path.join(staged, 'mcp.json');
 			const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
 			writeFileSync(
 				manifestPath,
