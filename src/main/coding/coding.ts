@@ -3,7 +3,6 @@ import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import type {
 	CodingSettings,
-	CodingProjectCreate,
 	CodingRunRequest,
 	CodingResponseEvent,
 	CodingRunResult,
@@ -12,10 +11,8 @@ import type {
 	CodingAccount,
 	CoderHarness,
 	CoderInteractionResponse,
-	CodingProjectInstructionsUpdate,
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
-import type { CoderLayout } from '../../shared/coder_layout';
 import { userDataLocation } from '../shared/user_data_location';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
@@ -28,15 +25,6 @@ import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
-import { executeCommand } from './shell';
-import { CodingInstructions } from './instructions';
-import { listMarkdownFiles } from './markdown';
-import { createProjectFile, listProjectFiles } from './files';
-import { readProjectFile } from './read';
-import { saveMarkdownFile } from './save';
-import { readMarkdownFile } from './load';
-import { createMarkdownFile } from './create';
-import { deleteMarkdownFile } from './delete';
 
 interface CodingDependencies {
 	readonly store: CodingStore;
@@ -69,7 +57,6 @@ export class Coder {
 	private readonly auth = new Map<number, AbortController>();
 	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly signedIn = new Set<string>();
-	private readonly instructions = new CodingInstructions();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
@@ -91,12 +78,6 @@ export class Coder {
 	saveSettings(settings: CodingSettings): CodingSettings {
 		this.validateSettings(settings);
 		return this.dependencies.store.set(settings);
-	}
-	getLayout(): CoderLayout | null {
-		return this.dependencies.store.getLayout();
-	}
-	saveLayout(layout: CoderLayout): CoderLayout {
-		return this.dependencies.store.setLayout(layout);
 	}
 	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
 		const value = provider ? this.savedKey(provider) : key;
@@ -132,67 +113,6 @@ export class Coder {
 	}
 	async checkSignIns(): Promise<void> {
 		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
-	}
-	listProjects() {
-		return this.dependencies.projects.list();
-	}
-	addProject(input?: CodingProjectCreate) {
-		if (input?.settings && !this.isKnown(input.settings))
-			throw new Error('Invalid Coder workspace configuration.');
-		return this.dependencies.projects.create(input);
-	}
-	updateProject(id: string, input: CodingProjectCreate) {
-		if (input?.settings && !this.isKnown(input.settings))
-			throw new Error('Invalid Coder workspace configuration.');
-		return this.dependencies.projects.update(id, input);
-	}
-	removeProject(id: string) {
-		if ([...this.runs.values()].some((r) => r.projectId === id))
-			throw new Error('Stop the project run first.');
-		return this.dependencies.projects.remove(id);
-	}
-	async readProjectFile(id: string, file: string) {
-		return readProjectFile(this.requireProject(id), file);
-	}
-	async listProjectFiles(id: string) {
-		return listProjectFiles(this.requireProject(id));
-	}
-	listMarkdownFiles(id: string) {
-		return listMarkdownFiles(this.requireProject(id));
-	}
-	readMarkdownFile(id: string, file: string) {
-		return readMarkdownFile(this.requireProject(id), file);
-	}
-	createMarkdownFile(id: string, file: string) {
-		return createMarkdownFile(this.requireProject(id), file);
-	}
-	deleteMarkdownFile(id: string, file: string) {
-		return deleteMarkdownFile(this.requireProject(id), file);
-	}
-	saveMarkdownFile(id: string, file: string, content: string, expectedContent: string) {
-		return saveMarkdownFile(this.requireProject(id), file, content, expectedContent);
-	}
-	async createProjectFile(id: string, file: string) {
-		return createProjectFile(this.requireProject(id), file);
-	}
-	getProjectInstructions(id: string, runtime?: CoderHarness) {
-		this.validateHarness(runtime);
-		const selected = runtime ?? this.getSettings().runtime;
-		return this.instructions.get(this.requireProject(id), selected, this.instructionFiles(selected));
-	}
-	saveProjectInstructions(
-		id: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) {
-		this.validateHarness(runtime);
-		const selected = runtime ?? this.getSettings().runtime;
-		return this.instructions.save(
-			this.requireProject(id),
-			update,
-			selected,
-			this.instructionFiles(selected)
-		);
 	}
 	async getSession(projectId: string, id: string) {
 		const session = this.requireSession(id);
@@ -328,10 +248,7 @@ export class Coder {
 					return response;
 				},
 			};
-			const output =
-				request.mode === 'shell'
-					? await executeCommand(request.input, context)
-					: await this.requireHarness(session.runtime).run(request.input, context);
+			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
@@ -508,11 +425,6 @@ export class Coder {
 		const entry = codingHarnesses().find((item) => item.info.id === runtime);
 		if (!entry) throw new Error('Invalid Coder harness.');
 		return entry;
-	}
-	private instructionFiles(runtime: CoderHarness): readonly string[] {
-		const files = this.entry(runtime).agent?.instructionFiles;
-		if (!files?.length) throw new Error('Coder harness has no instruction files.');
-		return files;
 	}
 	private requireHarness(runtime: CoderHarness): CodingHarness {
 		const cached = this.harnesses.get(runtime);

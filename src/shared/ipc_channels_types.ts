@@ -76,7 +76,6 @@ export interface CodingInvokeChannelMap {
 		args: [];
 		result: import('./coding_types').CodingHarnessInfo[];
 	};
-	[CodingChannels.pickDirectory]: { args: []; result: string | undefined };
 	[CodingChannels.getSettings]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingSettings;
@@ -85,63 +84,9 @@ export interface CodingInvokeChannelMap {
 		args: [settings: import('./coding_types').CodingSettings];
 		result: import('./coding_types').CodingSettings;
 	};
-	[CodingChannels.getLayout]: { args: []; result: import('./coder_layout').CoderLayout | null };
-	[CodingChannels.saveLayout]: {
-		args: [layout: import('./coder_layout').CoderLayout];
-		result: import('./coder_layout').CoderLayout;
-	};
 	[CodingChannels.listModels]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingCatalog;
-	};
-	[CodingChannels.listProjects]: { args: []; result: import('./coding_types').CodingProject[] };
-	[CodingChannels.addProject]: {
-		args: [input?: import('./coding_types').CodingProjectCreate];
-		result: import('./coding_types').CodingProject | undefined;
-	};
-	[CodingChannels.updateProject]: {
-		args: [projectId: string, input: import('./coding_types').CodingProjectCreate];
-		result: import('./coding_types').CodingProject;
-	};
-	[CodingChannels.openProject]: { args: [projectId: string]; result: void };
-	[CodingChannels.removeProject]: { args: [projectId: string]; result: boolean };
-	[CodingChannels.readProjectFile]: { args: [projectId: string, filePath: string]; result: string };
-	[CodingChannels.listProjectFiles]: {
-		args: [projectId: string];
-		result: import('./coding_types').CodingProjectFile[];
-	};
-	[CodingChannels.listMarkdownFiles]: { args: [projectId: string]; result: string[] };
-	[CodingChannels.readMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: string;
-	};
-	[CodingChannels.createMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: void;
-	};
-	[CodingChannels.deleteMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: void;
-	};
-	[CodingChannels.saveMarkdownFile]: {
-		args: [projectId: string, filePath: string, content: string, expectedContent: string];
-		result: void;
-	};
-	[CodingChannels.createProjectFile]: {
-		args: [projectId: string, filePath: string];
-		result: import('./coding_types').CodingProjectFile;
-	};
-	[CodingChannels.getProjectInstructions]: {
-		args: [projectId: string, runtime?: import('./coding_types').CoderHarness];
-		result: import('./coding_types').CodingProjectInstructions;
-	};
-	[CodingChannels.saveProjectInstructions]: {
-		args: [
-			projectId: string,
-			update: import('./coding_types').CodingProjectInstructionsUpdate,
-			runtime?: import('./coding_types').CoderHarness,
-		];
-		result: import('./coding_types').CodingProjectInstructions;
 	};
 	[CodingChannels.connect]: {
 		args: [runtime?: import('./coding_types').CoderHarness];

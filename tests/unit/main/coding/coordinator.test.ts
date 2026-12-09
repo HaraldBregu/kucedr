@@ -180,23 +180,6 @@ it('allows only one active run per session', async () => {
 	await pending;
 });
 
-it('runs commands in the saved project without requiring a model or credentials', async () => {
-	const f = fixture(async () => {
-		throw new Error('Harness should not run');
-	});
-	const result = await f.coding.send(
-		1,
-		'command',
-		{ projectId: 'project', mode: 'shell', input: 'pwd' },
-		() => {}
-	);
-	expect(result.output.trim()).toBe(f.project.directory);
-	const snapshot = await f.coding.getSession('project', result.sessionId);
-	expect(snapshot.blocks).toEqual([
-		expect.objectContaining({ type: 'command', status: 'succeeded', output: result.output }),
-	]);
-});
-
 it('rejects a mismatched project without modifying the session', async () => {
 	const f = fixture(async () => 'unused');
 	const session = f.sessions.create('project', f.project.directory, settings, 'Original');

@@ -1,13 +1,6 @@
-import { BrowserWindow, Notification, dialog, shell } from 'electron';
+import { BrowserWindow, Notification } from 'electron';
 import { CodingChannels, WindowChannels } from '../../shared/ipc_channels_definitions';
-import {
-	isCodingProjectInstructionsUpdate,
-	isCodingProjectCreate,
-	isCodingProjectFilePath,
-	isCodingMarkdownFileName,
-	isCodingSettings,
-} from '../../shared/coding_types';
-import { isCoderLayout } from '../../shared/coder_layout';
+import { isCodingSettings } from '../../shared/coding_types';
 import type { Coding } from '../coding';
 import type { CodingSessions } from '../coding/background';
 import { getLanguage, getNotificationsEnabled } from '../settings_store';
@@ -54,15 +47,6 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.listHarnesses();
 		});
-		registerQueryWithEvent(CodingChannels.pickDirectory, async (event) => {
-			assertCodingCaller(event);
-			const window = BrowserWindow.fromWebContents(event.sender);
-			const options: Electron.OpenDialogOptions = { properties: ['openDirectory'] };
-			const result = window
-				? await dialog.showOpenDialog(window, options)
-				: await dialog.showOpenDialog(options);
-			return result.canceled ? undefined : result.filePaths[0];
-		});
 		registerQueryWithEvent(CodingChannels.getSettings, (event, runtime) => {
 			assertCodingCaller(event);
 			return coding.getSettings(runtime);
@@ -72,141 +56,10 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			if (!isCodingSettings(settings)) throw new Error('Invalid coding settings.');
 			return coding.saveSettings(settings);
 		});
-		registerQueryWithEvent(CodingChannels.getLayout, (event) => {
-			assertCodingCaller(event);
-			return coding.getLayout();
-		});
-		registerCommandWithEvent(CodingChannels.saveLayout, (event, layout) => {
-			assertCodingCaller(event);
-			if (!isCoderLayout(layout)) throw new Error('Invalid Coder layout.');
-			return coding.saveLayout(layout);
-		});
 		registerQueryWithEvent(CodingChannels.listModels, (event, runtime) => {
 			assertCodingCaller(event);
 			return coding.listModels(runtime);
 		});
-		registerQueryWithEvent(CodingChannels.listProjects, (event) => {
-			assertCodingCaller(event);
-			return coding.listProjects();
-		});
-		registerQueryWithEvent(CodingChannels.addProject, (event, input) => {
-			assertCodingCaller(event);
-			if (input === undefined) return coding.addProject();
-			if (!isCodingProjectCreate(input)) throw new Error('Invalid Coder workspace configuration.');
-			return coding.addProject(input);
-		});
-		registerCommandWithEvent(CodingChannels.updateProject, (event, projectId, input) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim() || !isCodingProjectCreate(input))
-				throw new Error('Invalid Coder workspace configuration.');
-			return coding.updateProject(projectId.trim(), input);
-		});
-		registerCommandWithEvent(CodingChannels.openProject, async (event, projectId) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim()) {
-				throw new Error('Invalid coding project id.');
-			}
-			const project = coding.listProjects().find((item) => item.id === projectId.trim());
-			if (!project || !project.available)
-				throw new Error('Coding project directory is unavailable.');
-			const error = await shell.openPath(project.directory);
-			if (error) throw new Error(error);
-		});
-		registerCommandWithEvent(CodingChannels.removeProject, (event, projectId) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim()) {
-				throw new Error('Invalid coding project id.');
-			}
-			return coding.removeProject(projectId.trim());
-		});
-		registerQueryWithEvent(CodingChannels.readProjectFile, (event, projectId, filePath) => {
-			assertCodingCaller(event);
-			if (
-				typeof projectId !== 'string' ||
-				!projectId.trim() ||
-				!isCodingProjectFilePath(filePath)
-			) {
-				throw new Error('Invalid coding project file path.');
-			}
-			return coding.readProjectFile(projectId.trim(), filePath);
-		});
-		registerQueryWithEvent(CodingChannels.listProjectFiles, (event, projectId) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim()) {
-				throw new Error('Invalid coding project id.');
-			}
-			return coding.listProjectFiles(projectId.trim());
-		});
-		registerQueryWithEvent(CodingChannels.listMarkdownFiles, (event, projectId) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim())
-				throw new Error('Invalid coding project id.');
-			return coding.listMarkdownFiles(projectId.trim());
-		});
-		registerQueryWithEvent(CodingChannels.readMarkdownFile, (event, projectId, fileName) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim() || !isCodingMarkdownFileName(fileName))
-				throw new Error('Invalid coding Markdown file.');
-			return coding.readMarkdownFile(projectId.trim(), fileName);
-		});
-		registerCommandWithEvent(CodingChannels.createMarkdownFile, (event, projectId, fileName) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim() || !isCodingMarkdownFileName(fileName))
-				throw new Error('Invalid coding Markdown file.');
-			return coding.createMarkdownFile(projectId.trim(), fileName);
-		});
-		registerCommandWithEvent(CodingChannels.deleteMarkdownFile, (event, projectId, fileName) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim() || !isCodingMarkdownFileName(fileName))
-				throw new Error('Invalid coding Markdown file.');
-			return coding.deleteMarkdownFile(projectId.trim(), fileName);
-		});
-		registerCommandWithEvent(
-			CodingChannels.saveMarkdownFile,
-			(event, projectId, filePath, content, expectedContent) => {
-				assertCodingCaller(event);
-				if (
-					typeof projectId !== 'string' ||
-					!projectId.trim() ||
-					!isCodingMarkdownFileName(filePath) ||
-					typeof content !== 'string' ||
-					typeof expectedContent !== 'string'
-				)
-					throw new Error('Invalid coding Markdown file.');
-				return coding.saveMarkdownFile(projectId.trim(), filePath, content, expectedContent);
-			}
-		);
-		registerCommandWithEvent(CodingChannels.createProjectFile, (event, projectId, filePath) => {
-			assertCodingCaller(event);
-			if (
-				typeof projectId !== 'string' ||
-				!projectId.trim() ||
-				!isCodingProjectFilePath(filePath)
-			) {
-				throw new Error('Invalid coding project file path.');
-			}
-			return coding.createProjectFile(projectId.trim(), filePath);
-		});
-		registerQueryWithEvent(CodingChannels.getProjectInstructions, (event, projectId, runtime) => {
-			assertCodingCaller(event);
-			if (typeof projectId !== 'string' || !projectId.trim()) {
-				throw new Error('Invalid coding project id.');
-			}
-			return coding.getProjectInstructions(projectId.trim(), runtime);
-		});
-		registerCommandWithEvent(
-			CodingChannels.saveProjectInstructions,
-			(event, projectId, update, runtime) => {
-				assertCodingCaller(event);
-				if (typeof projectId !== 'string' || !projectId.trim()) {
-					throw new Error('Invalid coding project id.');
-				}
-				if (!isCodingProjectInstructionsUpdate(update)) {
-					throw new Error('Invalid coding project instructions.');
-				}
-				return coding.saveProjectInstructions(projectId.trim(), update, runtime);
-			}
-		);
 		registerCommandWithEvent(CodingChannels.connect, (event, runtime) => {
 			assertCodingCaller(event);
 			const callerId = event.sender.id;
