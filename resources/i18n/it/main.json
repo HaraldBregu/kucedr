@@ -215,6 +215,22 @@
 			"loading": "Caricamento utilizzo…",
 			"loadError": "Impossibile caricare la cronologia di utilizzo.",
 			"empty": "Nessun utilizzo registrato.",
+			"monthly": "Riepilogo mensile",
+			"monthlyNote": "Ogni cifra indica come è stata ottenuta: comunicata dal provider o dal gateway, calcolata dai prezzi di listino, stimata perché l'utilizzo non è stato comunicato, oppure sconosciuta. I costi sono in USD, come ogni prezzo dei modelli. Gli agenti di coding sono fatturati fuori da Kucedr e sono elencati a parte, mai sommati alla spesa.",
+			"month": "Mese",
+			"export": "Esporta CSV",
+			"unknownCalls_one": "{{count}} chiamata sconosciuta",
+			"unknownCalls_other": "{{count}} chiamate sconosciute",
+			"precision": {
+				"provider": "comunicato",
+				"gateway": "comunicato dal gateway",
+				"computed": "calcolato",
+				"estimated": "stimato",
+				"unknown": "sconosciuto",
+				"local": "modello locale"
+			},
+			"external": "fatturato esternamente",
+			"externalTitle": "{{harness}} (agente di coding)",
 			"untitled": "Chat senza titolo"
 		},
 		"memory": {
@@ -1105,6 +1121,7 @@
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
 			"nextRun": "Prossima",
+			"noTools": "Risponde solo con testo finché non scegli gli strumenti.",
 			"schedulesTitle": "Attivita programmate",
 			"schedulesDescription": "Pianificazioni cron persistenti salvate da Kucedr.",
 			"jobsTitle": "Job registrati",
@@ -1146,6 +1163,10 @@
 				"instructionsPlaceholder": "Cosa deve fare l'attività?",
 				"schedule": "Pianificazione",
 				"scheduleHint": "Un'espressione cron, ad esempio 0 9 * * * per ogni giorno alle 09:00. Lasciala vuota per eseguire l'attività solo con Esegui ora. Un'attività viene eseguita al massimo una volta ogni 5 minuti.",
+				"model": "Modello",
+				"modelDescription": "Lascia il predefinito per usare il modello scelto per le attività in questa pagina. Se il modello viene rimosso in seguito, l'attività fallisce con un messaggio chiaro invece di usarne un altro.",
+				"modelDefault": "Modello predefinito",
+				"modelClear": "Usa il modello predefinito",
 				"catchUp": "Recupera le esecuzioni perse all'avvio",
 				"catchUpDescription": "Se un orario programmato passa mentre Kucedr è chiuso, l'attività viene eseguita una volta all'avvio di Kucedr. Gli orari di oltre 31 giorni prima non contano.",
 				"tools": "Strumenti consentiti",
@@ -1759,6 +1780,7 @@
 			"headingFont": "Carattere dei titoli",
 			"headingFontDescription": "Carattere per i titoli del documento.",
 			"system": "Sistema",
+			"appFont": "Font dell'app",
 			"white": "Bianco",
 			"warm": "Chiaro caldo",
 			"sepia": "Seppia",
@@ -2224,7 +2246,14 @@
 				"stale": "Lo specialista {{name}} è attivo in questo spazio di lavoro, ma la sua cartella è cambiata o non c'è più. Le chat qui si fermano finché non lo disattivi, oppure lo rivedi qui sotto e lo riattivi.",
 				"turnOff": "Disattiva",
 				"loadError": "Impossibile caricare gli specialisti.",
-				"badge": "Specialista attivo in questo spazio di lavoro: {{name}}"
+				"badge": "Specialista attivo in questo spazio di lavoro: {{name}}",
+				"incomplete": "Incompleto",
+				"model": "Modello",
+				"modelUsed": "Finché è attivo, {{model}} è il modello predefinito di questo spazio di lavoro. Un modello scelto in una chat ha la precedenza.",
+				"missingModel": "Il modello {{id}} non è installato.",
+				"import": "Importa uno specialista",
+				"export": "Esporta",
+				"review": {"title": "Controlla {{title}} prima di installarlo", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noSkills": "Non indica nessuna skill.", "allow": "Restano disponibili solo questi strumenti: {{items}}.", "deny": "Questi strumenti vengono rimossi: {{items}}.", "noTools": "Non cambia gli strumenti.", "noModel": "Non imposta un modello.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarlo, ma non si può attivare finché non è risolto.", "replace": "Uno specialista chiamato {{name}} è già installato. Installarlo lo sostituisce, e gli spazi di lavoro che lo usano devono riattivarlo.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
 			},
 			"title": "Spazi di lavoro",
 			"description": "Ogni spazio di lavoro ha la sua cartella, le sue chat, gli accessi del browser e le attività pianificate.",
@@ -3092,6 +3121,8 @@
 			"action": "Rigenera",
 			"confirm": "Rigenerare questa risposta? I messaggi successivi verranno eliminati. I file modificati dalle risposte eliminate non vengono ripristinati."
 		},
+		"background_one": "{{count}} comando in background in esecuzione",
+		"background_other": "{{count}} comandi in background in esecuzione",
 		"announce": {
 			"responding": "Kucedr sta rispondendo",
 			"awaiting": "In attesa della tua risposta",

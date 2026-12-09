@@ -116,6 +116,9 @@ import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
 import { getMask, setMask } from '../mask/settings';
 import { listPresets } from '../orchestrator/list';
+import { listPresetOptions } from '../orchestrator/options';
+import { removePreset } from '../orchestrator/remove';
+import { savePreset } from '../orchestrator/save';
 import { setPreset } from '../orchestrator/set';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
@@ -748,6 +751,15 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.setKeepLess, wrapTrustedHandler(setKeepLess, AppChannels.setKeepLess));
 		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
 		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
+		ipcMain.handle(
+			AppChannels.getPresetOptions,
+			wrapTrustedHandler(listPresetOptions, AppChannels.getPresetOptions)
+		);
+		ipcMain.handle(AppChannels.savePreset, wrapTrustedHandler(savePreset, AppChannels.savePreset));
+		ipcMain.handle(
+			AppChannels.removePreset,
+			wrapTrustedHandler(removePreset, AppChannels.removePreset)
+		);
 		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));
 		ipcMain.handle(
@@ -854,6 +866,8 @@ export class AppIpc implements IpcModule {
 			AppChannels.setFont,
 			wrapTrustedHandler((font: AppFont) => {
 				setFont(font);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById(`font-${font}`);
+				if (menuItem) menuItem.checked = true;
 				eventBus.broadcast(AppChannels.fontChanged, font);
 			}, AppChannels.setFont)
 		);
@@ -889,7 +903,7 @@ export class AppIpc implements IpcModule {
 			}, AppChannels.setWorkspaceWideContent)
 		);
 
-		ipcMain.handle(AppChannels.exportDocument, wrapTrustedHandler((name: string, format: 'md' | 'html' | 'pdf', content: string) => exportDocument(name, format, content), AppChannels.exportDocument));
+		ipcMain.handle(AppChannels.exportDocument, wrapTrustedHandler((name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string) => exportDocument(name, format, content), AppChannels.exportDocument));
 
 		ipcMain.handle(
 			AppChannels.getWorkspaceWideContent,

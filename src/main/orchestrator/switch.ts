@@ -1,11 +1,15 @@
 import { getSites, setSites } from '../agent/sandbox/sites';
+import { mcpSwitch } from './mcpswitch';
 import { getMask, setMask } from '../mask/settings';
 import { getKeepLess, getReopenTabs, setKeepLess, setReopenTabs } from '../settings_store';
 
 export interface PresetSwitch {
 	readonly get: () => boolean;
 	readonly set: (value: boolean) => void;
+	readonly ready?: () => boolean;
 }
+
+export const MCP_PREFIX = 'mcp:';
 
 const switches: Record<string, PresetSwitch> = {
 	personal: {
@@ -21,5 +25,6 @@ const switches: Record<string, PresetSwitch> = {
 };
 
 export function presetSwitch(id: string): PresetSwitch | undefined {
+	if (id.startsWith(MCP_PREFIX)) return mcpSwitch(id.slice(MCP_PREFIX.length));
 	return Object.hasOwn(switches, id) ? switches[id] : undefined;
 }

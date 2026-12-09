@@ -6,7 +6,7 @@ import { presetSwitch } from './switch';
 export function applyPreset(preset: Preset): readonly PresetChange[] {
 	const { changes, missing } = planPreset(preset);
 	if (missing.length > 0)
-		throw new Error(`This preset cannot be turned on. Not installed: ${missing.join(', ')}.`);
+		throw new Error(`This preset cannot be turned on. Not installed or not configured: ${missing.join(', ')}.`);
 	const done: PresetChange[] = [];
 	try {
 		for (const change of changes) {

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { PresetChange } from '../../shared/orchestrator';
+import type { Preset, PresetChange } from '../../shared/orchestrator';
 import { writeFileAtomic } from '../browser/write';
 import { userDataLocation } from '../shared/user_data_location';
 
@@ -9,27 +9,68 @@ export interface ActivePreset {
 	readonly changes: readonly PresetChange[];
 }
 
+interface Saved {
+	readonly active: readonly ActivePreset[];
+	readonly custom: readonly Preset[];
+}
+
 const file = path.join(userDataLocation(), 'settings', 'presets.json');
 
-export function getActivePreset(): ActivePreset | undefined {
+function validActive(value: unknown): ActivePreset | undefined {
+	const saved = value as Partial<ActivePreset> | null;
+	if (typeof saved?.id !== 'string' || !Array.isArray(saved.changes)) return undefined;
+	return {
+		id: saved.id,
+		changes: saved.changes.filter(
+			(change) =>
+				typeof change?.id === 'string' &&
+				typeof change.from === 'boolean' &&
+				typeof change.to === 'boolean'
+		),
+	};
+}
+
+function validCustom(value: unknown): Preset | undefined {
+	const saved = value as Partial<Preset> | null;
+	if (typeof saved?.id !== 'string' || typeof saved.name !== 'string') return undefined;
+	if (!saved.switches || typeof saved.switches !== 'object') return undefined;
+	const entries = Object.entries(saved.switches).filter(([, on]) => typeof on === 'boolean');
+	return { id: saved.id, name: saved.name, switches: Object.fromEntries(entries) };
+}
+
+function read(): Saved {
 	try {
-		const saved = JSON.parse(readFileSync(file, 'utf8')) as Partial<ActivePreset> | null;
-		if (typeof saved?.id !== 'string' || !Array.isArray(saved.changes)) return undefined;
+		const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown> | null;
+		if (!saved) return { active: [], custom: [] };
+		const legacy = validActive(saved);
+		const active = Array.isArray(saved.active) ? saved.active : legacy ? [legacy] : [];
+		const custom = Array.isArray(saved.custom) ? saved.custom : [];
 		return {
-			id: saved.id,
-			changes: saved.changes.filter(
-				(change) =>
-					typeof change?.id === 'string' &&
-					typeof change.from === 'boolean' &&
-					typeof change.to === 'boolean'
-			),
+			active: active.map(validActive).filter((entry) => entry !== undefined),
+			custom: custom.map(validCustom).filter((entry) => entry !== undefined),
 		};
 	} catch {
-		return undefined;
+		return { active: [], custom: [] };
 	}
 }
 
-export function setActivePreset(active: ActivePreset | undefined): void {
+function write(next: Saved): void {
 	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-	writeFileAtomic(file, JSON.stringify(active ?? null));
+	writeFileAtomic(file, JSON.stringify(next));
+}
+
+export function getActivePresets(): readonly ActivePreset[] {
+	return read().active;
+}
+
+export function setActivePresets(active: readonly ActivePreset[]): void {
+	write({ ...read(), active });
+}
+
+export function getCustomPresets(): readonly Preset[] {
+	return read().custom;
+}
+
+export function setCustomPresets(custom: readonly Preset[]): void {
+	write({ ...read(), custom });
 }

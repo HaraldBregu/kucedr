@@ -63,6 +63,7 @@ import type {
 	AgentRunOptions,
 	AgentResponseEvent,
 	AgentSessionSummary,
+	ChatCategories,
 	AgentRunInsights,
 	AgentSessionSearchResult,
 	AgentSessionSnapshot,
@@ -199,6 +200,7 @@ export interface AgentApi {
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
+	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (
@@ -214,6 +216,8 @@ export interface AgentApi {
 	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
+	getCategories: (workspaceId?: string) => Promise<ChatCategories | null>;
+	setCategories: (categories: ChatCategories, workspaceId?: string) => Promise<void>;
 	archiveSession: (sessionId: string, archived: boolean) => Promise<void>;
 	getLastMessages: (sessionId: string) => Promise<AgentHistoryMessage[]>;
 	getSessionSnapshot: (sessionId: string) => Promise<AgentSessionSnapshot>;
@@ -657,6 +661,12 @@ export interface AppApi extends AppStorageApi {
 	setKeepLess: (enabled: boolean) => Promise<boolean>;
 	getPresets: () => Promise<import('./orchestrator').PresetInfo[]>;
 	setPreset: (id: string, enabled: boolean) => Promise<import('./orchestrator').PresetInfo[]>;
+	getPresetOptions: () => Promise<import('./orchestrator').PresetOption[]>;
+	savePreset: (
+		name: string,
+		switches: Record<string, boolean>
+	) => Promise<import('./orchestrator').PresetInfo[]>;
+	removePreset: (id: string) => Promise<import('./orchestrator').PresetInfo[]>;
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
@@ -697,7 +707,7 @@ export interface AppApi extends AppStorageApi {
 	getWorkspaceWideContent: () => Promise<boolean>;
 	getSidebarTranslucency: () => Promise<boolean>;
 	setSidebarTranslucency: (enabled: boolean) => Promise<void>;
-	exportDocument: (name: string, format: 'md' | 'html' | 'pdf', content: string) => Promise<boolean>;
+	exportDocument: (name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string) => Promise<boolean>;
 	setWorkspaceReader: (reader: import('./app_types').WorkspaceReader) => Promise<void>;
 	getWorkspaceReader: () => Promise<import('./app_types').WorkspaceReader>;
 	setLanguage: (language: AppLanguage) => Promise<void>;

@@ -1,20 +1,28 @@
 import type { PresetInfo } from '../../shared/orchestrator';
+import { allPresets } from './all';
 import { applyPreset } from './apply';
-import { PRESETS } from './builtin';
 import { listPresets } from './list';
+import { overlap } from './overlap';
 import { revertPreset } from './revert';
-import { getActivePreset, setActivePreset } from './state';
+import { getActivePresets, setActivePresets } from './state';
 
 export function setPreset(id: string, enabled: boolean): PresetInfo[] {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid preset setting.');
-	const preset = PRESETS.find((entry) => entry.id === id);
+	const preset = allPresets().find((entry) => entry.id === id);
 	if (!preset) throw new Error('Unknown preset.');
-	const active = getActivePreset();
-	if (enabled && active && active.id !== id) throw new Error('Turn off the active preset first.');
-	if (enabled && !active) setActivePreset({ id, changes: applyPreset(preset) });
-	if (!enabled && active?.id === id) {
-		revertPreset(active.changes);
-		setActivePreset(undefined);
+	const active = getActivePresets();
+	const current = active.find((entry) => entry.id === id);
+	if (enabled && !current) {
+		const clash = overlap(preset, active);
+		if (clash)
+			throw new Error(
+				`Overlaps the active preset "${clash.name}" on: ${clash.switches.join(', ')}. Turn it off first.`
+			);
+		setActivePresets([...active, { id, changes: applyPreset(preset) }]);
+	}
+	if (!enabled && current) {
+		revertPreset(current.changes);
+		setActivePresets(active.filter((entry) => entry.id !== id));
 	}
 	return listPresets();
 }

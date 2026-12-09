@@ -1,5 +1,6 @@
 export interface Preset {
 	readonly id: string;
+	readonly name?: string;
 	readonly switches: Readonly<Record<string, boolean>>;
 }
 
@@ -16,5 +17,12 @@ export interface PresetPlan {
 
 export interface PresetInfo extends PresetPlan {
 	readonly id: string;
+	readonly name?: string;
+	readonly switches: readonly string[];
 	readonly active: boolean;
+}
+
+export interface PresetOption {
+	readonly id: string;
+	readonly name?: string;
 }

@@ -215,6 +215,22 @@
 			"loading": "Loading usage…",
 			"loadError": "Unable to load usage history.",
 			"empty": "No usage recorded yet.",
+			"monthly": "Monthly summary",
+			"monthlyNote": "Each figure says how it was obtained: reported by the provider or gateway, computed from list prices, estimated because usage was not reported, or unknown. Costs are in USD, as every model price is. Coding agents are billed outside Kucedr and are listed apart, never added to the spend.",
+			"month": "Month",
+			"export": "Export CSV",
+			"unknownCalls_one": "{{count}} call unknown",
+			"unknownCalls_other": "{{count}} calls unknown",
+			"precision": {
+				"provider": "reported",
+				"gateway": "gateway-reported",
+				"computed": "computed",
+				"estimated": "estimated",
+				"unknown": "unknown",
+				"local": "local model"
+			},
+			"external": "billed externally",
+			"externalTitle": "{{harness}} (coding agent)",
 			"untitled": "Untitled chat"
 		},
 		"memory": {
@@ -1105,6 +1121,7 @@
 				"monthlyAt": "Every month at {{time}}"
 			},
 			"nextRun": "Next",
+			"noTools": "Answers in text only until you choose tools.",
 			"schedulesTitle": "Scheduled tasks",
 			"schedulesDescription": "Durable cron schedules saved by Kucedr.",
 			"jobsTitle": "Registered jobs",
@@ -1146,6 +1163,10 @@
 				"instructionsPlaceholder": "What should the task do?",
 				"schedule": "Schedule",
 				"scheduleHint": "A cron expression, such as 0 9 * * * for every day at 09:00. Leave it empty to run the task only with Run now. A task runs at most once every 5 minutes.",
+				"model": "Model",
+				"modelDescription": "Leave it on the default to use the model chosen for tasks in this page. If the model is removed later, the task fails with a clear message instead of using another one.",
+				"modelDefault": "Default model",
+				"modelClear": "Use the default model",
 				"catchUp": "Run missed runs at start",
 				"catchUpDescription": "If a scheduled time passes while Kucedr is closed, the task runs once when Kucedr starts. Times more than 31 days back are not counted.",
 				"tools": "Allowed tools",
@@ -1759,6 +1780,7 @@
 			"headingFont": "Heading font",
 			"headingFontDescription": "Typeface for document headings.",
 			"system": "System",
+			"appFont": "App font",
 			"white": "White",
 			"warm": "Warm light",
 			"sepia": "Sepia",
@@ -2224,7 +2246,14 @@
 				"stale": "The specialist {{name}} is on in this workspace, but its folder changed or is gone. Chats here stop until you turn it off, or review it below and turn it on again.",
 				"turnOff": "Turn off",
 				"loadError": "Could not load the specialists.",
-				"badge": "Specialist on in this workspace: {{name}}"
+				"badge": "Specialist on in this workspace: {{name}}",
+				"incomplete": "Incomplete",
+				"model": "Model",
+				"modelUsed": "While it is on, {{model}} is this workspace's default model. A model picked in a chat still wins.",
+				"missingModel": "The model {{id}} is not installed.",
+				"import": "Import a specialist",
+				"export": "Export",
+				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noSkills": "It does not name any skill.", "allow": "Only these tools stay available: {{items}}.", "deny": "These tools are removed: {{items}}.", "noTools": "It does not change the tools.", "noModel": "It does not set a model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A specialist named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
 			},
 			"title": "Workspaces",
 			"description": "Each workspace has its own folder, chats, browser sign-ins and scheduled tasks.",
@@ -3092,6 +3121,8 @@
 			"action": "Regenerate",
 			"confirm": "Regenerate this reply? The messages after it will be discarded. Files changed by the discarded replies are not restored."
 		},
+		"background_one": "{{count}} background command running",
+		"background_other": "{{count}} background commands running",
 		"announce": {
 			"responding": "Kucedr is responding",
 			"awaiting": "Waiting for your answer",

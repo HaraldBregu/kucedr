@@ -119,6 +119,10 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('./agent_types').AgentSpendReport;
 	};
+	[AgentChannels.getSpendSummary]: {
+		args: [];
+		result: import('./agent_types').AgentSpendSummary;
+	};
 	[AgentChannels.getRunInsights]: {
 		args: [sessionId: string, run: string | number];
 		result: import('./agent_types').AgentRunInsights | null;
@@ -692,6 +696,18 @@ export interface AppInvokeChannelMap {
 		args: [id: string, enabled: boolean];
 		result: import('./orchestrator').PresetInfo[];
 	};
+	[AppChannels.getPresetOptions]: {
+		args: [];
+		result: import('./orchestrator').PresetOption[];
+	};
+	[AppChannels.savePreset]: {
+		args: [name: string, switches: Record<string, boolean>];
+		result: import('./orchestrator').PresetInfo[];
+	};
+	[AppChannels.removePreset]: {
+		args: [id: string];
+		result: import('./orchestrator').PresetInfo[];
+	};
 	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];
@@ -783,7 +799,7 @@ export interface AppInvokeChannelMap {
 		result: void;
 	};
 	[AppChannels.exportDocument]: {
-		args: [name: string, format: 'md' | 'html' | 'pdf', content: string];
+		args: [name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string];
 		result: boolean;
 	};
 	[AppChannels.getWorkspaceWideContent]: {
@@ -1719,6 +1735,9 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
 	[WorkspacesChannels.specialists]: { args: [id: string]; result: import('./specialists').SpecialistsState };
 	[WorkspacesChannels.setSpecialist]: { args: [id: string, name: string | null, hash?: string]; result: void };
+	[WorkspacesChannels.exportSpecialist]: { args: [name: string]; result: boolean };
+	[WorkspacesChannels.reviewSpecialist]: { args: []; result: import('./specialists').SpecialistReview | null };
+	[WorkspacesChannels.importSpecialist]: { args: [hash: string, overwrite: boolean]; result: string };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
 	[WorkspacesChannels.caseOpen]: { args: [id: string, file: string]; result: void };
 	[WorkspacesChannels.caseExport]: { args: [id: string]; result: string | null };
