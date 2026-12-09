@@ -73,7 +73,8 @@ export function agentTool(sessions: CodingSessions): Tool {
 			'log shows the session\'s latest messages, commands and outputs. delete removes a session that is not running, with its log. ' +
 			'Sessions belong to the workspace, not the chat: sessions lists every coding session in this workspace, including ones started from other or deleted chats, and any of them can be continued here. ' +
 			'Status waiting means the coding agent is waiting for the user to allow a command or change from the Activity button in the top bar: tell the user. ' +
-			'Results list changed files, declined requests and questions: report those to the user, and pass their answers to questions with send.',
+			'Results list changed files, declined requests and questions: report those to the user, and pass their answers to questions with send. ' +
+			"usage in a result is the agent's own count of the session's tokens so far, with its own cost estimate in US dollars when it gives one: the agent's provider bills it to the user's account there, outside Kucedr's costs, so never present it as a Kucedr cost or work out an amount yourself.",
 		timeoutMs: 540_000,
 		inputSchema,
 		access: (input) => {
