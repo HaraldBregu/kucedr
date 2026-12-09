@@ -2893,7 +2893,7 @@
 			"perReply": "Velocità per risposta (più alta è più veloce)"
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
-		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua" },
+		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
@@ -2919,8 +2919,9 @@
 			"remove": "Rimuovi messaggio in coda"
 		},
 		"insights": {
-			"title": "Dettagli esecuzione",
+			"title": "Prestazioni",
 			"firstToken": "Tempo al primo token",
+			"total": "Tempo totale",
 			"turns": "Turni del modello",
 			"input": "Token in ingresso",
 			"output": "Token in uscita",
@@ -2935,7 +2936,6 @@
 			},
 			"unknown": "Sconosciuto",
 			"local": "Modello locale",
-			"unavailable": "Non disponibile",
 			"timeline": "Sequenza temporale",
 			"model": "Modello",
 			"compaction": "Compattazione",
@@ -2944,8 +2944,7 @@
 			"tool": "Strumento",
 			"duration": "Durata {{time}}",
 			"error": "Impossibile caricare i dettagli.",
-			"empty": "Nessun dato di esecuzione registrato per questa risposta.",
-			"loading": "Caricamento dei dettagli…"
+			"empty": "Nessun dato di esecuzione registrato per questa risposta."
 		},
 		"rating": {
 			"good": "Risposta utile",
