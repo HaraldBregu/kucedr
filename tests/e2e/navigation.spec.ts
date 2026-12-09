@@ -85,9 +85,9 @@ test('New Chat and session selection focus the prompt', async () => {
 	await expect(prompt).toBeFocused();
 	await savedChat.click();
 	await expect(prompt).toBeFocused();
-	await savedChat.click();
-	await expect(prompt).toBeFocused();
 	await sidebar.getByRole('button', { name: 'New Chat' }).click();
+	await expect(prompt).toBeFocused();
+	await savedChat.click();
 	await expect(prompt).toBeFocused();
 });
 
