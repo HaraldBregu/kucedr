@@ -7,6 +7,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      network_idle:
+        description: Idle minutes in the clean-install network check
+        default: '30'
 
 concurrency:
   group: pipeline-${{ github.ref }}
