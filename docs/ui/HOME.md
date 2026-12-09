@@ -170,9 +170,10 @@ The microphone action should be based on the selected speech-to-text model:
 - no compatible model disables the action with **Configure speech to text** guidance.
 
 The dictation panel should show a recording indicator, waveform, elapsed time, **Cancel**, and
-**Confirm**. Cancel should discard the active dictation session. Confirm should keep or append the
-transcript and return to chat. Capture must respect both Kucedr's microphone setting and system
-permission.
+**Confirm**. Cancel (or Escape) should discard the active dictation session. Confirm should keep the
+transcript at the cursor and return to chat. `Cmd/Ctrl+Shift+D` starts dictation and confirms it; it
+also confirms itself after about 2.5 seconds of silence, and cancels if nothing is heard for 10
+seconds. Capture must respect both Kucedr's microphone setting and system permission.
 
 The panel shows its state (Connecting…, Listening, Finishing…, or Recording and Transcribing… for
 batch models), the waveform, elapsed time and a mute button.
