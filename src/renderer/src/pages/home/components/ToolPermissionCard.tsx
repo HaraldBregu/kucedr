@@ -30,7 +30,8 @@ export function ToolPermissionCard({
 	const { t } = useTranslation();
 	const [responding, setResponding] = useState(false);
 	const [error, setError] = useState<string>();
-	const input = permission.input && typeof permission.input === 'object'
+	const [expanded, setExpanded] = useState(false);
+	const input =permission.input && typeof permission.input === 'object'
 		? permission.input as Record<string, unknown>
 		: {};
 	const processPayload = [input.action, input.text ?? input.literal ?? input.bytes]
