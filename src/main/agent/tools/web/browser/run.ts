@@ -269,6 +269,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		case 'act': {
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
 			const tab = await current();
+			await dismissAutofill(tab);
 			const result = await act(tab, { ...params, kind: params.kind }, signal).finally(() => dismissAutofill(tab));
 			return JSON.stringify({ result, ...(tab.route === 'direct' ? {} : { route: tab.route }) });
 		}
