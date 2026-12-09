@@ -25,18 +25,12 @@ test('each reply retains its own run insights after reload', async () => {
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain({
+		baseUrl: `http://127.0.0.1:${address.port}/v1`,
+		modelId: 'context-test',
+	});
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async (baseUrl) => {
-			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
-			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
-			await window.agent.setModelId('context-test');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		}, `http://127.0.0.1:${address.port}/v1`);
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		const insights = page.getByRole('button', { name: 'Run insights' });
 		const dialog = page.getByRole('dialog', { name: 'Run insights' });
