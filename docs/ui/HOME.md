@@ -165,7 +165,7 @@ Delete and clear require confirmation. Delete failures appear inline in the side
 
 The microphone action should be based on the selected speech-to-text model:
 
-- a streaming model uses live dictation and appends partial and final transcript text;
+- a streaming model uses live dictation and inserts partial and final transcript text at the cursor;
 - a batch-only model records locally and transcribes after confirmation;
 - no compatible model disables the action with **Configure speech to text** guidance.
 
