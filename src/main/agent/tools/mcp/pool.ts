@@ -36,7 +36,16 @@ class McpPool {
 				dropped: false,
 				client: connect(id, data, 30_000),
 			};
-			created.client.catch(() => this.drop(created));
+			created.client.then(
+				(client) => {
+					const previous = client.onclose;
+					client.onclose = () => {
+						previous?.();
+						this.drop(created);
+					};
+				},
+				() => this.drop(created)
+			);
 			this.entries.set(id, created);
 			entry = created;
 		}
