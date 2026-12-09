@@ -513,6 +513,7 @@
 				"title": "Marketplace",
 				"loading": "Caricamento dei plugin…",
 				"empty": "Tutti i plugin del catalogo sono installati.",
+				"emptyDescription": "Gestiscili nella scheda Installati.",
 				"update": "Aggiorna"
 			},
 			"uploaded": "{{name}} installato."
