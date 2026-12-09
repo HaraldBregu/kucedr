@@ -256,6 +256,10 @@ describe('Home prompt attachments', () => {
 				onActivityChanged: jest.fn(() => () => undefined),
 			},
 		});
+		Object.defineProperty(window, 'events', {
+			configurable: true,
+			value: { board: jest.fn(async () => []), onChanged: jest.fn(() => () => undefined) },
+		});
 		Object.defineProperty(window, 'library', {
 			configurable: true,
 			value: {
@@ -468,7 +472,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 		await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(screen.queryByText('diagram.png')).not.toBeInTheDocument());
-		expect(handleSubmit).toHaveBeenCalledWith([file]);
+		expect(handleSubmit).toHaveBeenCalledWith([file], expect.any(Function));
 		resolveSubmit(false);
 	});
 

@@ -563,7 +563,8 @@ describe('run stream system prompt', () => {
 				await fs.stat(path.join(session.sessionsPath, session.folderName, 'run.jsonl'))
 			).toBeDefined();
 			expect(memory.length).toBeGreaterThan(4_000);
-			expect(runContext).toContain('- Memory 499');
+			expect(runContext).toContain('- Memory 19');
+			expect(runContext).not.toContain('- Memory 20');
 			expect(read).toHaveBeenCalledTimes(1);
 			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
 			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
@@ -812,7 +813,8 @@ describe('run stream system prompt', () => {
 				void event;
 			expect(read).toHaveBeenCalledTimes(1);
 			const messages = JSON.stringify(runModelTurnMock.mock.calls[0][4]);
-			expect(messages).toContain('- Memory 499');
+			expect(messages).toContain('- Memory 19');
+			expect(messages).not.toContain('- Memory 20');
 			expect(messages).toContain('- Discussed the correction.');
 			expect(messages).not.toContain('lavender');
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);

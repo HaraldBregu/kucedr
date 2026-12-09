@@ -580,7 +580,10 @@ async function* loop(
 		let notedSynthesis = false;
 		let notedExtensionContext = '';
 		let synthesisRetries = 1;
-		const storedMemory = options.memory ? await options.memory.read().catch(() => null) : null;
+		const storedMemory =
+			options.memory && session.category === 'main' && !anonymous
+				? await options.memory.read().catch(() => null)
+				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
 		const memoryContext =
 			session.category === 'main' &&

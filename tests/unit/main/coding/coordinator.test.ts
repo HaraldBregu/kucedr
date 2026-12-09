@@ -2,6 +2,7 @@ import { realpathSync, mkdtempSync, mkdirSync, readFileSync, readdirSync } from 
 import path from 'node:path';
 import os from 'node:os';
 
+jest.mock('../../../../src/main/coding/version', () => ({ packageVersion: jest.fn() }));
 jest.mock('../../../../src/main/coding/harnesses', () => ({
 	codingHarnesses: () => [{
 		info: { id: 'codex', name: 'Codex', provider: { id: 'openai-codex', name: 'OpenAI Codex' } },
