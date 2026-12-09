@@ -10,7 +10,8 @@ export function settleHold(names: string[]): void {
 	const ready = path.join(hold, 'ready');
 	const use = existsSync(path.join(hold, 'use'));
 	if (use || existsSync(ready)) {
-		const existing: string[] = !use && isValidJson(ready) ? JSON.parse(readFileSync(ready, 'utf8')) : names;
+		const existing: string[] =
+			!use && isValidJson(ready) ? JSON.parse(readFileSync(ready, 'utf8')) : names;
 		for (const name of names) {
 			const live = path.join(data, name);
 			const copy = path.join(hold, use ? 'restored' : 'before', name);
