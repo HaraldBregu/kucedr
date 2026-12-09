@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('moves library items and uploads files dropped from the desktop', async () => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
 		const libraryRoot = path.join(userDataDir, 'library');
 		await mkdir(path.join(libraryRoot, 'Projects'), { recursive: true });
@@ -16,18 +16,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			path.join(libraryRoot, 'Archive', 'preview.png')
 		);
 		await writeFile(path.join(libraryRoot, 'notes.txt'), 'notes');
-		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		});
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await page.evaluate(() => {
 			window.location.hash = '#/settings/library';
 		});
@@ -93,6 +82,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.getByRole('button', { name: 'Archive' })
 			.click();
 		await page.getByRole('button', { name: 'List' }).click();
+		await page.getByRole('button', { name: 'Edit', exact: true }).click();
 		await page.getByRole('row').filter({ hasText: 'notes.txt' }).getByRole('checkbox').click();
 		await page.getByRole('button', { name: 'More actions' }).click();
 		await page.getByRole('menuitem', { name: 'Move to parent folder' }).click();
