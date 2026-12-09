@@ -813,6 +813,7 @@
 			}
 		},
 		"chatHistory": {
+			"moveToCategory": "Move to category",
 			"title": "Chat history",
 			"description": "Stored chat sessions and cleanup.",
 			"messages": "Stored messages",
@@ -3809,6 +3810,7 @@
 		"missing": "Folder not found",
 		"running": "{{count}} running",
 		"moveTo": "Move to workspace {{name}}",
+		"moveToWorkspace": "Move to workspace",
 		"errors": {
 			"move": "The chat could not be moved."
 		},

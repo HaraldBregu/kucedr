@@ -464,6 +464,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			if (!isSelected) clearSelection();
 			const isBulk = targets.length > 1;
 			const allPinned = targets.every((item) => item.pinned);
+			const moveCategories = categories.filter((category) => !targets.every((item) => assignments[item.id] === category.id));
 			void window.win
 				.showContextMenu([
 					...(isBulk
@@ -485,17 +486,37 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							]),
 					{ id: 'pin', label: allPinned ? t('common.unpin', 'Unpin') : t('common.pin', 'Pin') },
 					{ type: 'separator' as const },
-					...categories
-						.filter((category) => !targets.every((item) => assignments[item.id] === category.id))
-						.map((category) => ({
-							id: `move:${category.id}`,
-							label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
-						})),
+					...(moveCategories.length > 1
+						? [
+								{
+									type: 'submenu' as const,
+									label: t('settings.chatHistory.moveToCategory', 'Move to category'),
+									items: moveCategories.map((category) => ({ id: `move:${category.id}`, label: category.name })),
+								},
+							]
+						: moveCategories.map((category) => ({
+								id: `move:${category.id}`,
+								label: t('settings.chatHistory.moveTo', { name: category.name, defaultValue: 'Move to {{name}}' }),
+							}))),
 					...(targets.some((item) => categoryIds.has(assignments[item.id]))
 						? [{ id: 'uncategorize', label: t('settings.chatHistory.removeFromCategory', 'Remove from category') }]
 						: []),
 					{ id: 'new-category', label: t('settings.chatHistory.moveToNewCategory', 'Move to new category') },
-					...(workspaceItems.length ? [{ type: 'separator' as const }, ...workspaceItems] : []),
+					...(otherWorkspaces.length > 1
+						? [
+								{ type: 'separator' as const },
+								{
+									type: 'submenu' as const,
+									label: t('spaces.moveToWorkspace', 'Move to workspace'),
+									items: otherWorkspaces.map((workspace) => ({
+										id: `workspace:${workspace.id}`,
+										label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
+									})),
+								},
+							]
+						: workspaceItems.length
+							? [{ type: 'separator' as const }, ...workspaceItems]
+							: []),
 					{ type: 'separator' as const },
 					{ id: 'archive', label: t('settings.chatHistory.archive') },
 					{ id: 'delete', label: t('common.delete', 'Delete') },

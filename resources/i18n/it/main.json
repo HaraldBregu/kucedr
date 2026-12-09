@@ -813,6 +813,7 @@
 			}
 		},
 		"chatHistory": {
+			"moveToCategory": "Sposta nella categoria",
 			"title": "Cronologia chat",
 			"description": "Sessioni chat salvate e pulizia.",
 			"messages": "Messaggi salvati",
@@ -3809,6 +3810,7 @@
 		"missing": "Cartella non trovata",
 		"running": "{{count}} in corso",
 		"moveTo": "Sposta nello spazio di lavoro {{name}}",
+		"moveToWorkspace": "Sposta nello spazio di lavoro",
 		"errors": {
 			"move": "Impossibile spostare la chat."
 		},
