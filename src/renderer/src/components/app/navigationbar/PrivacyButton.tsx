@@ -152,7 +152,7 @@ export function PrivacyButton(): React.JSX.Element {
 			<EditDialog
 				title={t('settings.privacy.lock.checkTitle')}
 				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
-				values={off ? {} : null}
+				values={off ? ASK : null}
 				onClose={() => setOff(false)}
 				onSave={async (values) =>
 					lock.setState(await window.app.setLock({ enabled: false, current: values.current ?? '' }))
