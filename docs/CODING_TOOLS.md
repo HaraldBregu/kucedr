@@ -436,10 +436,12 @@ are gone.
   streaming input, Pi `steer`, Cline's pending user message. The worker reports whether the agent
   took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
   runs the text as the next turn. The session log shows a taken correction as a user message.
-- **Codex** runs over its bundled `codex app-server`. Ask: `workspace-write` sandbox with
-  `on-request` approvals, which come to Activity (commands, file changes, more permissions); the
-  model decides when it needs one. Read only: `read-only` sandbox, never asks. Full access:
-  `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+- **Codex** runs over its bundled `codex app-server`, with the granular approval policy of its
+  experimental API (the codex version is pinned). Ask: `workspace-write` sandbox; a command the
+  sandbox refuses, such as a write outside the folder, comes to Activity as a request, and so do the
+  model's own requests for more access. With `on-request` such a command was dropped silently,
+  unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
+  logged. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
   is mapped to the nearest level the model supports, and the model list comes from `model/list`.
 - **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
   sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
@@ -475,6 +477,5 @@ are gone.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
-- Codex in Ask mode runs commands inside its sandbox without asking; it asks only when it needs more.
-- In a read-only session, a command Codex's sandbox refuses is not reported as a command: Codex sends
-  no event for it. Its reply still says what happened.
+- Codex in Ask mode runs commands inside its sandbox without asking; it asks only when the sandbox
+  refuses one or the model wants more access.
