@@ -196,7 +196,7 @@ const report = {
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
-		`setup: Get started, skip sign-in, skip restore, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
+		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],
