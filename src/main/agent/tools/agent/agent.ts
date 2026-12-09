@@ -66,6 +66,7 @@ export function agentTool(sessions: CodingSessions): Tool {
 			'Start one by passing its name and type; without them the default coding agent starts. ' +
 			'Use a coding agent for multi-file or multi-step changes in a code repository, or running and fixing tests or builds, or when the user names an agent. ' +
 			'Keep small edits, single-file changes and reading code on your own file tools. ' +
+			'For a review or a second opinion on code, a diff or a design, start with review: true: the agent reads and changes nothing, its turn is stopped after 30 minutes, and two reviews can run in one folder at once, so the same task can go to two agents to compare. Its answer is another opinion, not a verification. ' +
 			'start returns at once with a session id: tell the user the session is running and carry on. Use wait: true only for short jobs whose result you need in this reply. ' +
 			'To run a specific model, list them with models and pass its id to start. ' +
 			'Check with status (never poll it in a loop). send steers a running session (the agent takes the correction in its current turn) or starts the next turn of an idle one. stop ends the current turn; the session can continue with send. ' +
