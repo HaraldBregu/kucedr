@@ -63,19 +63,19 @@ test('automatic compaction preserves history and sends the summary to the model'
 				{ role: 'assistant', content: `Earlier answer ${index}.` },
 			]).flat(),
 		]));
-		await expect(page).toHaveURL(/#\/?start$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
 		await page.evaluate(async (id) => {
 			await window.plugins.setEnabled('compact-fixture', true);
-			await window.provider.set({ kind: 'models', id: 'compact-fixture', apiKey: 'fixture-key' });
 			await window.agent.setProvider({ id: 'compact-fixture', name: 'Compaction fixture', baseUrl: '' });
 			await window.agent.setModelId('fixture');
 			await window.agent.setCompactModel({ providerId: 'compact-fixture', modelId: 'fixture', options: {} });
 			localStorage.setItem('chat-session-id', id);
-			localStorage.setItem('kucedr-auth-local-only', 'true');
-			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, sessionId);
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
 		await expect(page.locator('[data-chat-turn]').getByText(original, { exact: true })).toBeVisible();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill('Continue the discussion.');
