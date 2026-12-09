@@ -95,7 +95,11 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.getByRole('button', { name: 'Library' })
 			.click();
 		await expect(page.getByRole('row').filter({ hasText: 'notes.txt' })).toBeVisible();
-		await page.getByRole('row').filter({ hasText: 'Archive' }).getByRole('button').click();
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Archive' })
+			.getByRole('button', { name: 'Open Archive' })
+			.click();
 		const source = path.join(userDataDir, 'draft.md');
 		await writeFile(source, 'draft');
 		const dropZone = page.getByRole('region', { name: 'Library upload drop zone' });
