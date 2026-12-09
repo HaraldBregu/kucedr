@@ -40,6 +40,7 @@ export function Lock(): React.JSX.Element {
 	}, [setState]);
 	const [error, setError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState(false);
+	const [pending, setPending] = useState<LockUpdate | null>(null);
 
 	const run = async (action: () => Promise<LockState>): Promise<boolean> => {
 		setBusy(true);
