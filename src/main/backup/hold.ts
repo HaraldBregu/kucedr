@@ -1,9 +1,13 @@
-import { cpSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { BrowserWindow, dialog, type MessageBoxOptions } from 'electron';
+import { writeFileAtomic } from '../browser/write';
 import { userDataLocation } from '../shared/user_data_location';
+import { flush } from './flush';
 import { restoreHold } from './restore_hold';
 import { same } from './same';
+import { settleHold } from './settle';
+import { sync } from './sync';
 
 // Folders whose files can run on this computer: plugin code and scripts, connector (MCP) servers
 // and their commands, and skills.
