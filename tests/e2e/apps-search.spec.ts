@@ -48,7 +48,7 @@ test('production Apps search works in Electron', async ({
 		const workspace = page.locator('[data-slot="settings-workspace"]');
 		const notes = workspace.getByRole('link', { name: /Orbit Notes/ });
 		const timer = workspace.getByRole('link', { name: /Focus Timer/ });
-		const search = workspace.getByRole('searchbox', { name: 'Search apps' });
+		const search = workspace.getByRole('searchbox', { name: 'Search', exact: true });
 		await expect(notes).toBeVisible();
 		await expect(timer).toBeVisible();
 		await expect(search).toBeVisible();
