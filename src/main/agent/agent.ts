@@ -81,6 +81,7 @@ import { toHistoryMessages } from './session/session_to_history_messages';
 import { formatReplyMessage } from '../../shared/reply';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
 import { registry } from './tools/core/process';
+import { forgetRuns } from '../runs';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
