@@ -9,7 +9,7 @@ import { Transcript } from './components/Transcript';
 
 // The coding-agent sessions linked to this chat, newest first; each opens to its full transcript.
 export function ChatCoding({ sessions }: { readonly sessions: readonly CodingActivitySession[] }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	return (
 		<Card id="chat-information" aria-label={t('chat.coding.title')} className="no-scrollbar max-h-full min-h-0 gap-0 overflow-y-auto border border-border py-0 shadow-sm ring-0">
 			{sessions.map((session) => {
