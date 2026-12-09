@@ -99,9 +99,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 				description={personal ? t('settings.workspaces.personalDescription') : undefined}
 				iconPosition="top"
 				iconNode={
-					<Avatar className="size-14 rounded-full">
-						{workspace.image && <AvatarImage src={workspace.image} alt="" />}
-						<AvatarFallback className="rounded-full text-xl">{title.slice(0, 1).toUpperCase()}</AvatarFallback>
+					<Avatar className={`size-14 rounded-full ${ground}`}>
+						{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
+						<AvatarFallback className={`rounded-full text-xl font-medium text-white ${ground}`}>{title.slice(0, 1).toUpperCase()}</AvatarFallback>
 					</Avatar>
 				}
 			/>
