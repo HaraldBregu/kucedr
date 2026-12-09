@@ -28,6 +28,7 @@ export function credentialRoots(): string[] {
 		...(process.env.APPDATA
 			? [
 					path.join(process.env.APPDATA, 'gcloud'),
+					path.join(process.env.APPDATA, 'postgresql', 'pgpass.conf'),
 					path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'PowerShell', 'PSReadLine'),
 				]
 			: []),
