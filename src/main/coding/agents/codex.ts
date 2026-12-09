@@ -114,7 +114,11 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
 		{ cwd, env, name: 'Codex' }
 	);
-	await connection.request('initialize', { clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' }, capabilities: null });
+	// The experimental API carries the granular approval policy; the codex version is pinned in package.json.
+	await connection.request('initialize', {
+		clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' },
+		capabilities: { experimentalApi: true, requestAttestation: false },
+	});
 	connection.notify('initialized');
 	return connection;
 };
@@ -205,7 +209,19 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const options = {
 			cwd: run.cwd,
 			...(run.modelId ? { model: run.modelId } : {}),
-			approvalPolicy: run.readOnly || run.fullAccess ? 'never' : 'on-request',
+			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
+			// session declines it. With on-request Codex dropped it silently, unasked and unreported.
+			approvalPolicy: run.fullAccess
+				? 'never'
+				: {
+						granular: {
+							sandbox_approval: true,
+							rules: !run.readOnly,
+							skill_approval: false,
+							request_permissions: !run.readOnly,
+							mcp_elicitations: false,
+						},
+					},
 			approvalsReviewer: 'user',
 			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
@@ -329,6 +345,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 		};
 		connection.onRequest = async (method, params) => {
+			if (run.readOnly && method.endsWith('/requestApproval'))
+				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
 				const approved = await io.approve('command', {
 					command: String(params.command ?? ''),
