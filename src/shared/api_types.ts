@@ -41,6 +41,7 @@ import type {
 import type {
 	TaskReport,
 	TaskRuntime,
+	TaskProposal,
 	TaskSchedule,
 	TaskScheduleCreateRequest,
 	TaskScheduledTask,
@@ -333,6 +334,8 @@ export interface TaskApi {
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
 	inbox: () => Promise<TaskReport[]>;
 	markRead: (scheduleId: string, at?: string) => Promise<TaskSchedule>;
+	acceptProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
+	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;

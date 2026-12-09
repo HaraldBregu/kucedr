@@ -16,6 +16,9 @@ import { retryAfterMs } from './run_retry_after';
 import { resolveContextWindow } from '../../models/context';
 import { liveModelLimits } from '../../models/live';
 import { findModel } from '../../models';
+import { estimate } from '../../models/adapters/llm/estimate';
+import { local } from '../../models/adapters/llm/local';
+import { metadata } from '../../models/adapters/llm/metadata';
 import { prefixHashes } from './run_prefix_hashes';
 import { mergeProviderItems } from '../session/session_merge_provider_items';
 import { runPluginHooks } from '../../plugins';
@@ -237,6 +240,15 @@ export async function* runModelTurn(
 							),
 						},
 					};
+					if (usage.context?.estimated) {
+						const estimated = estimate(
+							event.usage,
+							usage.context,
+							metadata(provider.id, modelId)?.pricing,
+							local(provider.id, modelId)
+						);
+						if (estimated !== event.usage) usage = { ...estimated, context: usage.context };
+					}
 					yield {
 						...event,
 						usage,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChartNoAxesColumnIncreasing } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { AgentSpendReport } from '@shared/agent_types';
+import type { AgentSpendReport, AgentSpendSummary } from '@shared/agent_types';
 import {
 	SettingsLoadingRows,
 	SettingsNotice,
@@ -11,6 +11,7 @@ import {
 	SettingsRow,
 	SettingsSection,
 } from '../../components';
+import Summary from './Summary';
 
 function formatCost(value: number, locale: string): string {
 	return value.toLocaleString(locale, {
@@ -29,12 +30,19 @@ function formatMonth(month: string, locale: string): string {
 export default function UsagePage(): React.JSX.Element {
 	const { t, i18n } = useTranslation();
 	const [report, setReport] = useState<AgentSpendReport | null>(null);
+	const [summary, setSummary] = useState<AgentSpendSummary | null>(null);
 	const [failed, setFailed] = useState(false);
 	const locale = i18n.language;
 
 	useEffect(() => {
 		let mounted = true;
 		const load = (): void => {
+			void window.agent.getSpendSummary().then(
+				(value) => {
+					if (mounted) setSummary(value);
+				},
+				() => undefined
+			);
 			void window.agent.getSpendReport().then(
 				(value) => {
 					if (mounted) {
@@ -84,6 +92,7 @@ export default function UsagePage(): React.JSX.Element {
 						/>
 					</SettingsPanel>
 					<p className="text-sm text-muted-foreground">{t('settings.usage.coverage')}</p>
+					{summary && <Summary summary={summary} formatCost={formatCost} formatMonth={formatMonth} />}
 					<SettingsSection title={t('settings.usage.byMonth')}>
 						<SettingsPanel>
 							{report.byMonth.length ? report.byMonth.map((item) => (

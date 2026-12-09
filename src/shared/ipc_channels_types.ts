@@ -418,6 +418,14 @@ export interface TaskInvokeChannelMap {
 		args: [scheduleId: string, at?: string];
 		result: import('../main/tasks').TaskSchedule;
 	};
+	[TaskChannels.acceptProposal]: {
+		args: [scheduleId: string, proposalId: string];
+		result: import('../main/tasks').TaskProposal;
+	};
+	[TaskChannels.discardProposal]: {
+		args: [scheduleId: string, proposalId: string];
+		result: import('../main/tasks').TaskProposal;
+	};
 	[TaskChannels.runNow]: {
 		args: [scheduleId: string];
 		result: import('../main/tasks').TaskScheduledTask;

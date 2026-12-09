@@ -9,12 +9,20 @@ const SOURCES: readonly AgentCostSource[] = ['provider', 'gateway', 'computed', 
 /** Sums usage events per message (run), per chat (session) or per UTC day. */
 export function totals(
 	events: readonly AgentUsageEvent[],
-	by: 'message' | 'chat' | 'day'
+	by: 'message' | 'chat' | 'day' | 'month' | 'model'
 ): AgentUsageTotal[] {
 	const groups = new Map<string, AgentUsageEvent[]>();
 	for (const event of events) {
 		const key =
-			by === 'chat' ? event.sessionId : by === 'day' ? event.ts.slice(0, 10) : (event.runId ?? '');
+			by === 'chat'
+				? event.sessionId
+				: by === 'day'
+					? event.ts.slice(0, 10)
+					: by === 'month'
+						? event.ts.slice(0, 7)
+						: by === 'model'
+							? `${event.providerId}/${event.modelId}`
+							: (event.runId ?? '');
 		groups.set(key, [...(groups.get(key) ?? []), event]);
 	}
 	return [...groups].map(([key, calls]) => {

@@ -1,7 +1,7 @@
 import type { ModelCache } from '../../../../shared/model_types';
 import type { LlmUsage } from './llm_types';
 
-export function tokens(usage: LlmUsage, source: unknown, cache: ModelCache | undefined, costUsdPath?: string): LlmUsage {
+export function tokens(usage: LlmUsage, source: unknown, cache: ModelCache | undefined, costUsdPath?: string, gateway?: boolean): LlmUsage {
 	const read = (paths: readonly string[] | undefined) =>
 		paths
 			?.map((path) =>
@@ -27,7 +27,7 @@ export function tokens(usage: LlmUsage, source: unknown, cache: ModelCache | und
 	return {
 		...usage,
 		...(costUsd !== undefined && Number.isFinite(costUsd) && costUsd >= 0
-			? { costMicros: Math.round(costUsd * 1_000_000), currency: 'USD', reportedBy: 'provider' as const }
+			? { costMicros: Math.round(costUsd * 1_000_000), currency: 'USD', reportedBy: gateway ? ('gateway' as const) : ('provider' as const) }
 			: {}),
 		...(cachedTokens === undefined ? {} : { cachedTokens }),
 		...(cacheWriteTokens === undefined ? {} : { cacheWriteTokens }),

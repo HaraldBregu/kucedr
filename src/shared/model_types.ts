@@ -99,6 +99,8 @@ export interface ModelPricing extends ModelPricingRates {
 
 export interface ModelMetadata {
 	readonly costUsdPath?: string;
+	/** The response at `costUsdPath` comes from a gateway that bills on the provider's behalf. */
+	readonly gateway?: boolean;
 	readonly pricing?: ModelPricing;
 	readonly description?: string;
 	/** Official provider page that documents this service's request contract. */
