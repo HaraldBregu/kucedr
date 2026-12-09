@@ -755,6 +755,7 @@ export class Agent {
 		);
 		const completions = this.cancelSession(resolvedSessionId);
 		registry.terminate(resolvedSessionId);
+		forgetRuns(resolvedSessionId);
 		this.coding?.detachChat(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
