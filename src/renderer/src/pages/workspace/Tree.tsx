@@ -36,6 +36,14 @@ let pressedAt = 0;
 export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, onCreateCancel, onFileSelect, onEntryContextMenu, renamingPath, renameBusy, onRename, onRenameCancel, onRenameStart, selectedPath, selection, onSelect, onMove, onImport, expanded = false }: WorkspaceTreeProps): React.JSX.Element {
 	const dragPaths = (entry: WorkspaceTreeEntry): string => (selection.has(entry.path) ? [...selection] : [entry.path]).join('\n');
 	const [openDirectories, setOpenDirectories] = useState(() => new Set(entries.filter((entry) => selectedPath && (selectedPath.startsWith(`${entry.path}/`) || selectedPath.startsWith(`${entry.path}\\`))).map((entry) => entry.path)));
+	const revealed = useRef<string | null>(null);
+	useEffect(() => {
+		if (!selectedPath || revealed.current === selectedPath) return;
+		const ancestors = entries.filter((entry) => selectedPath.startsWith(`${entry.path}/`) || selectedPath.startsWith(`${entry.path}\\`)).map((entry) => entry.path);
+		if (ancestors.length === 0) return;
+		revealed.current = selectedPath;
+		setOpenDirectories((current) => (ancestors.every((path) => current.has(path)) ? current : new Set([...current, ...ancestors])));
+	}, [entries, selectedPath]);
 	return (
 		<ul className="flex min-w-0 flex-col gap-1">
 			{creating?.parentPath === parentPath ? (
