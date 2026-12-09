@@ -16,6 +16,7 @@ export interface AppEvents {
 	'updates:changed': { channel: import('../shared/app_types').UpdateChannel };
 	'plugins:changed': Record<string, never>;
 	'language:changed': { language: import('../shared/app_types').AppLanguage };
+	'work:event': import('../shared/event_types').WorkEvent;
 }
 
 /**
