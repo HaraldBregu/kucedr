@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import type { LibraryFile } from '../../../../shared/library_types';
 import type { AgentPromptInputCapabilities } from '../../../../shared/agent_types';
@@ -111,7 +112,11 @@ import {
 	useVoiceButtonMode,
 	type VoiceButtonMode,
 } from './hooks';
-import { appendTranscriptionText, fileToSttAudioInput } from './hooks/stt';
+import { fileToSttAudioInput } from './hooks/stt';
+import { dictationLanguage } from './hooks/language';
+import { voiceButtonMode as readVoiceButtonMode } from './hooks/mode';
+import { useInsertion } from './hooks/useInsertion';
+import { useSilence } from './hooks/useSilence';
 import type { PromptAttachment } from './attachments/types';
 import { Preview } from './attachments/Preview';
 import { formatFileSize } from './attachments/size';
@@ -451,10 +456,9 @@ function PageContent(): ReactElement {
 		});
 		return () => window.cancelAnimationFrame(frame);
 	}, [focusRequest, chatSessionId, agent.historyLoading, updateMode]);
-	const dictation = useRealtimeDictation({
-		value: agent.input,
-		onValueChange: agent.setInput,
-	});
+	const [editor, setEditor] = useState<Editor | null>(null);
+	const insertion = useInsertion(editor);
+	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
 	const recorder = useAudioRecorder();
 	const voiceButtonMode = useVoiceButtonMode();
 	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
@@ -809,15 +813,19 @@ function PageContent(): ReactElement {
 
 	const startDictation = async (): Promise<void> => {
 		setTranscriptionErrorMessage(null);
-		if (voiceButtonMode === 'disabled') {
+		const buttonMode =
+			voiceButtonMode === 'disabled'
+				? await readVoiceButtonMode().catch(() => voiceButtonMode)
+				: voiceButtonMode;
+		if (buttonMode === 'disabled') {
 			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
 			return;
 		}
-		setActiveDictationMode(voiceButtonMode);
+		insertion.begin();
+		setActiveDictationMode(buttonMode);
 		setVoiceMode('dictation');
 		updateMode('voice');
-		const started =
-			voiceButtonMode === 'record' ? await recorder.start() : await dictation.start();
+		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start();
 		if (!started) updateMode('chat');
 	};
 
@@ -849,10 +857,9 @@ function PageContent(): ReactElement {
 				try {
 					const result = await window.models.transcribe.transcribe({
 						audio: await fileToSttAudioInput(recording.file),
+						language: dictationLanguage(),
 					});
-					if (transcriptionRunRef.current === runId) {
-						agent.setInput(appendTranscriptionText(agent.input, result.text));
-					}
+					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
 				} finally {
 					if (recording.url) URL.revokeObjectURL(recording.url);
 				}
@@ -874,6 +881,26 @@ function PageContent(): ReactElement {
 		await dictation.finish();
 		returnToChat();
 	};
+
+	useSilence(voiceMode === 'dictation' ? activeVoiceStream : null, (heard) =>
+		void (heard ? confirmDictation() : cancelDictation())
+	);
+	useEffect(() => {
+		const toggle = (): void => {
+			if (voiceMode === 'dictation') {
+				if (!voiceBusy) void confirmDictation();
+			} else if (mode === 'chat' && !voiceBusy && !agent.isLoading) void startDictation();
+		};
+		const cancel = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape' && voiceMode === 'dictation') void cancelDictation();
+		};
+		window.addEventListener('kucedr:dictate', toggle);
+		window.addEventListener('keydown', cancel);
+		return () => {
+			window.removeEventListener('kucedr:dictate', toggle);
+			window.removeEventListener('keydown', cancel);
+		};
+	});
 
 	const attachmentButton =
 		voiceMode === 'dictation' ? undefined : (
@@ -978,6 +1005,7 @@ function PageContent(): ReactElement {
 						maxHeight={360}
 						onSubmit={() => void submitPrompt()}
 						textareaRef={agent.inputRef}
+						onEditorReady={setEditor}
 						header={
 							agent.replyTo ? (
 								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />

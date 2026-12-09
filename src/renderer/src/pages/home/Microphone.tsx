@@ -6,17 +6,20 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { PromptInputAction } from '@/components/ui/prompt-input';
 import { getMicrophoneInputs } from '@/lib/microphone/inputs';
+import { DICTATION_LANGUAGE_KEY, dictationLanguage } from './hooks/language';
 
 export function Microphone({ disabled }: { readonly disabled?: boolean }): ReactElement {
 	const { t } = useTranslation();
 	const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
 	const [currentInput, setCurrentInput] = useState<MediaDeviceInfo | null>(null);
 	const [inputId, setInputId] = useState('default');
+	const [language, setLanguage] = useState(dictationLanguage);
 	const refresh = useCallback(async () => {
 		const [result, id] = await Promise.all([getMicrophoneInputs(), window.app.getMicrophoneInputId()]);
 		setInputs(result.inputs);
@@ -36,6 +39,11 @@ export function Microphone({ disabled }: { readonly disabled?: boolean }): React
 			.setMicrophoneInputId(id)
 			.then(() => setInputId(id))
 			.catch(() => undefined);
+	};
+	const selectLanguage = (next?: 'en' | 'it'): void => {
+		if (next) localStorage.setItem(DICTATION_LANGUAGE_KEY, next);
+		else localStorage.removeItem(DICTATION_LANGUAGE_KEY);
+		setLanguage(next);
 	};
 	const label = t('settings.system.media.microphone.label');
 	const defaultLabel = t('settings.system.media.microphone.systemDefault');
@@ -71,6 +79,16 @@ export function Microphone({ disabled }: { readonly disabled?: boolean }): React
 							{input.label || t('settings.system.media.microphone.unnamed', { number: index + 1 })}
 						</span>
 						{inputId === input.deviceId && <Check className="size-4" />}
+					</DropdownMenuItem>
+				))}
+				<DropdownMenuSeparator />
+				<DropdownMenuLabel>{t('settings.system.media.microphone.language')}</DropdownMenuLabel>
+				{([undefined, 'en', 'it'] as const).map((option) => (
+					<DropdownMenuItem key={option ?? 'auto'} onSelect={() => selectLanguage(option)}>
+						<span className="min-w-0 flex-1 truncate">
+							{option ? t(`settings.language.${option}`) : t('settings.system.media.microphone.languageAuto')}
+						</span>
+						{language === option && <Check className="size-4" />}
 					</DropdownMenuItem>
 				))}
 			</DropdownMenuContent>

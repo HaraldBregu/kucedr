@@ -104,6 +104,7 @@ function TextEditor({
 		contentType: 'markdown',
 		editable: !disabled,
 		onCreate: ({ editor: createdEditor }) => {
+			createdEditor.commands.setTextSelection(createdEditor.state.doc.content.size);
 			onEditorReady?.(createdEditor);
 			reportVisualLineChange(createdEditor);
 		},

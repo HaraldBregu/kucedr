@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import type { Editor } from '@tiptap/react';
 import type { AgentModeInfo } from '@shared/agent_types';
 import {
 	PromptInput,
@@ -16,6 +17,7 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly onModeIdsChange?: (modeIds: string[]) => void;
 	readonly skillIds?: readonly string[];
 	readonly hideEditor?: boolean;
+	readonly onEditorReady?: (editor: Editor) => void;
 };
 
 function PromptEditorArea({
@@ -26,6 +28,7 @@ function PromptEditorArea({
 	modeIds,
 	onModeIdsChange,
 	skillIds,
+	onEditorReady,
 }: {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
@@ -34,6 +37,7 @@ function PromptEditorArea({
 	readonly modeIds?: readonly string[];
 	readonly onModeIdsChange?: (modeIds: string[]) => void;
 	readonly skillIds?: readonly string[];
+	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
 	const { value, setValue, onSubmit, disabled, textareaRef } = usePromptInput();
 
@@ -52,6 +56,7 @@ function PromptEditorArea({
 			onEditorReady={(editor) => {
 				// ponytail: PromptInput uses this ref to focus the editor and locate its container
 				textareaRef.current = editor.view.dom as unknown as HTMLTextAreaElement;
+				onEditorReady?.(editor);
 			}}
 			className="max-h-[34vh] min-h-6 overflow-y-auto text-base leading-6 text-foreground"
 		/>
@@ -76,6 +81,7 @@ function PromptEditor({
 	expanded,
 	value,
 	hideEditor,
+	onEditorReady,
 	...props
 }: PromptEditorProps): ReactElement {
 	const [hasMultipleVisualLines, setHasMultipleVisualLines] = useState(false);
@@ -95,6 +101,7 @@ function PromptEditor({
 				modeIds={modeIds}
 				onModeIdsChange={onModeIdsChange}
 				skillIds={skillIds}
+				onEditorReady={onEditorReady}
 			/>}
 		</PromptInput>
 	);

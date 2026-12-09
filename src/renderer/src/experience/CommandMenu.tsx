@@ -416,9 +416,13 @@ export function CommandMenu({
 			} else if (shortcut === 'chatHistory') {
 				playSound('navigate');
 				navigateTo('/settings/agent/chathistory');
-			} else if (shortcut === 'newChat' || shortcut === 'focusComposer') {
-				playSound('navigate');
-				const eventName = shortcut === 'newChat' ? 'kucedr:new-chat' : 'kucedr:focus-composer';
+			} else if (shortcut === 'newChat' || shortcut === 'focusComposer' || shortcut === 'dictate') {
+				if (shortcut !== 'dictate') playSound('navigate');
+				const eventName = {
+					newChat: 'kucedr:new-chat',
+					focusComposer: 'kucedr:focus-composer',
+					dictate: 'kucedr:dictate',
+				}[shortcut];
 				if (location.pathname !== '/home') {
 					navigateTo('/home');
 					window.setTimeout(() => window.dispatchEvent(new Event(eventName)), 0);
