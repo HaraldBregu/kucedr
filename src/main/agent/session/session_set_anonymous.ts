@@ -2,9 +2,12 @@ import { existsSync } from 'node:fs';
 import { readSealed } from '../../vault/read';
 import { atomicWriteFile } from './session_atomic_write';
 import { infoFile } from './session_info_file';
+import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { pendingAnonymous } from './session_pending_anonymous';
 
 export function setAnonymous(sessionId: string, root: string, enabled: boolean): void {
+	if (enabled && loadMessagesBySessionId(sessionId, root, false).length > 0)
+		throw new Error('Anonymous mode can only be turned on before the first message.');
 	if (enabled) pendingAnonymous.add(sessionId);
 	else pendingAnonymous.delete(sessionId);
 	const filePath = infoFile(root, sessionId);
