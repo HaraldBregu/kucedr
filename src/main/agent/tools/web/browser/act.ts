@@ -86,6 +86,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 
 	switch (params.kind) {
 		case 'click': {
+			if (tab.filled && params.doubleClick)
+				throw new Error('Double-clicks are blocked on this page because a saved password was filled here.');
 			const at = await find(requireRef());
 			const button = params.button ?? 'left';
 			await travel(at);
