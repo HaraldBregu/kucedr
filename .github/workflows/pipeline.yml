@@ -95,7 +95,7 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             dist: npm run dist:linux
-            app: dist/linux-unpacked/kucedr-desktop
+            app: dist-check/linux-unpacked/kucedr-desktop
             display: xvfb-run -a
           - os: windows-latest
             platform: windows
