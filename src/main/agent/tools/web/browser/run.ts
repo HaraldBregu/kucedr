@@ -284,6 +284,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			const login = params.username ? logins.find((item) => item.username === params.username) : logins[0];
 			if (!login)
 				throw new Error(`No saved login with that username here. Saved: ${logins.map((item) => item.username || '(no username)').join(', ')}.`);
+			await dismissAutofill(tab);
 			await fillOrUnlock(tab, login.id).finally(() => dismissAutofill(tab));
 			return JSON.stringify({
 				targetId: tab.id,
