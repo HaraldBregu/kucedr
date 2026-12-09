@@ -3,11 +3,11 @@ import type { ToolCapability } from '../execution/capability';
 
 const SCOPES: Record<string, AgentToolScope> = {
 	read: 'read',
+	sensor: 'read',
 	write: 'write',
 	persistence: 'write',
 	execute: 'external',
 	external: 'external',
-	sensor: 'external',
 	paid: 'spend',
 };
 const ORDER: AgentToolScope[] = ['read', 'write', 'external', 'spend'];
