@@ -3599,6 +3599,8 @@
 		"trustLocation": "Rendi attendibile questa posizione",
 		"allowOnce": "Consenti una volta",
 		"allowAlways": "Consenti sempre",
+		"showAll_one": "Mostra per intero",
+		"showAll_other": "Mostra tutte le {{count}} righe",
 		"expired": "Questa richiesta di autorizzazione è scaduta o non è più attiva.",
 		"responseFailed": "Impossibile registrare la risposta.",
 		"actions": {
