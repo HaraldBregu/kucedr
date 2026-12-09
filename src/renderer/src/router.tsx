@@ -30,6 +30,7 @@ import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
+import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
 
