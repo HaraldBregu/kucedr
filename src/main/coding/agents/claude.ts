@@ -9,6 +9,24 @@ import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 
 const READ_ONLY = ['Read', 'Grep', 'Glob'];
+// The tools a coding session needs. Claude's others, such as Workflow, ScheduleWakeup or EnterWorktree,
+// start work Kucedr cannot see or end, or leave the session's folder.
+const TOOLS = [
+	...READ_ONLY,
+	'Agent',
+	'AskUserQuestion',
+	'Bash',
+	'Edit',
+	'NotebookEdit',
+	'TaskCreate',
+	'TaskGet',
+	'TaskList',
+	'TaskStop',
+	'TaskUpdate',
+	'WebFetch',
+	'WebSearch',
+	'Write',
+];
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 // ponytail: glibc binary only, musl Linux falls back to the SDK's own lookup and its error.
