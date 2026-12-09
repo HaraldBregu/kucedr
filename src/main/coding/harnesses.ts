@@ -7,6 +7,8 @@ export interface CodingAgent {
 	readonly description: string;
 	/** The adapter the coder worker loads, by id. */
 	readonly entry: string;
+	/** The npm package of the program this agent runs; its installed version shows in Settings > Coding. */
+	readonly program: string;
 	readonly authentication?: AuthenticationType;
 	readonly setup?: 'model' | 'key';
 	readonly providers?: readonly string[];
@@ -30,6 +32,7 @@ const AGENTS: readonly CodingAgent[] = [
 		description:
 			'Cline coding agent, run through its SDK. Sign in with a Cline account, a ChatGPT subscription or Oracle Code Assist in Settings > Coding.',
 		entry: 'cline',
+		program: '@cline/sdk',
 		authentication: 'oauth2',
 	},
 	{
@@ -38,6 +41,7 @@ const AGENTS: readonly CodingAgent[] = [
 		description:
 			'Pi coding agent, run through its SDK. Sign in with a subscription account or a provider API key in Settings > Coding.',
 		entry: 'pi',
+		program: '@earendil-works/pi-coding-agent',
 		authentication: 'oauth2',
 	},
 	{
@@ -46,6 +50,7 @@ const AGENTS: readonly CodingAgent[] = [
 		description:
 			'Claude Agent by Anthropic, run through the Claude Agent SDK. Save an Anthropic API key in Settings > Coding.',
 		entry: 'claude',
+		program: '@anthropic-ai/claude-agent-sdk',
 		setup: 'key',
 		providers: ['anthropic'],
 		apiKeyUrl: 'https://platform.claude.com/settings/keys',
@@ -56,6 +61,7 @@ const AGENTS: readonly CodingAgent[] = [
 		description:
 			'Codex by OpenAI, run through its app server in its sandbox. Sign in with a ChatGPT account or an OpenAI API key in Settings > Coding.',
 		entry: 'codex',
+		program: '@openai/codex',
 		authentication: 'oauth2',
 		providers: ['openai'],
 	},

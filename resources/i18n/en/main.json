@@ -814,6 +814,16 @@
 		},
 		"chatHistory": {
 			"moveToCategory": "Move to category",
+			"newCategory": "New category",
+			"moveTo": "Move to {{name}}",
+			"moveToNewCategory": "Move to new category",
+			"removeFromCategory": "Remove from category",
+			"emptyCategory": "Drag chats here",
+			"categories": "Categories",
+			"history": "History",
+			"pinned": "Pinned",
+			"filter": "Filter",
+			"show": "Show",
 			"title": "Chat history",
 			"description": "Stored chat sessions and cleanup.",
 			"messages": "Stored messages",
@@ -1341,11 +1351,13 @@
 			"agents": {
 				"chat": "Chat agent",
 				"voice": "Voice agent",
-				"tasks": "Scheduled tasks"
+				"tasks": "Scheduled tasks",
+				"coder": "Coding agent"
 			},
 			"grants": "Always allowed: {{tools}}",
 			"noGrants": "Nothing allowed beyond the defaults",
 			"until": "until {{time}}",
+			"workspaceOnly": "this workspace only",
 			"revokeAll": "Revoke all",
 			"usesTitle": "Recent activity",
 			"usesDescription": "The latest tool uses of each agent and what was decided. Anonymous chats and sealed cases are not listed.",
@@ -1360,6 +1372,7 @@
 			"decisions": {
 				"allow": "Allowed",
 				"approve": "Approved once",
+				"approve_hour": "Allowed for 1 hour",
 				"approve_always": "Always allowed",
 				"deny": "Denied",
 				"reject": "Rejected"
@@ -2317,7 +2330,14 @@
 			"restoresOn": "Turns back on when the preset is turned off.",
 			"restoresOff": "Turns back off when the preset is turned off.",
 			"none": "Every setting in this preset is already set this way.",
-			"missing": "Cannot be turned on. Not installed: {{items}}",
+			"missing": "Cannot be turned on. Not installed or not configured: {{items}}",
+			"new": {
+				"title": "New preset",
+				"description": "Name it and choose the settings and installed MCP servers it turns on.",
+				"name": "Preset name",
+				"save": "Save preset",
+				"delete": "Delete"
+			},
 			"loadError": "Could not load the presets.",
 			"saveError": "Could not change this preset.",
 			"presets": {
@@ -2492,6 +2512,7 @@
 			"detailHash": "Content hash",
 			"detailFormat": "Format",
 			"detailVersion": "Version",
+			"detailHarnesses": "Works with",
 			"detailCompatibility": "Compatibility and network requirements",
 			"detailResources": "Bundled resources and scripts",
 			"review": "Security review",
@@ -2887,7 +2908,11 @@
 		"agents": "Agents",
 		"openFolder": "Open folder",
 		"search": "Search",
-		"undo": "Undo"
+		"undo": "Undo",
+		"rename": "Rename",
+		"pin": "Pin",
+		"unpin": "Unpin",
+		"more": "More"
 	},
 	"providers": {
 		"title": "Providers",
@@ -3003,6 +3028,11 @@
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
 			"kinds": { "SECRET": "Key or password", "TERM": "Your term", "EMAIL": "Email", "PHONE": "Phone", "IBAN": "IBAN", "CARD": "Card number", "TAX_ID": "Tax code" }
+		},
+		"granted": {
+			"timed": "Allowed under a timed permission",
+			"standing": "Allowed under a standing permission",
+			"description": "These tool calls ran under a permission you gave earlier, without asking:"
 		},
 		"sent": {
 			"label": "Sent in a tool call",
@@ -3264,7 +3294,15 @@
 		"name": "Name",
 		"create": "Create",
 		"actionError": "Unable to change Workspace files.",
-		"unsupported": "This file cannot be previewed."
+		"unsupported": "This file cannot be previewed.",
+		"toolbar": "Toolbar",
+		"findInFile": "Find in file",
+		"fullWidth": "Full width",
+		"moreActions": "More actions",
+		"copyFormatted": "Copy as formatted text",
+		"exportMarkdown": "Export as Markdown",
+		"exportHtml": "Export as formatted text (HTML)",
+		"exportPdf": "Export as PDF"
 	},
 	"documents": {
 		"title": "Documents",
@@ -3747,6 +3785,7 @@
 		"deny": "Deny",
 		"trustLocation": "Trust this location",
 		"allowOnce": "Allow once",
+		"allowHour": "Allow for 1 hour",
 		"allowAlways": "Allow always",
 		"showAll_one": "Show in full",
 		"showAll_other": "Show all {{count}} lines",

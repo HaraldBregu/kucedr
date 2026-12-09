@@ -90,7 +90,7 @@ export function CodingAccount({
 	return (
 		<>
 			<SettingsRow
-				title={harness.name}
+				title={harness.version ? `${harness.name} ${harness.version}` : harness.name}
 				media={<CodingAvatar harness={harness} />}
 				description={description}
 				onClick={onClick}

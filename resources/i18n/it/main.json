@@ -814,6 +814,16 @@
 		},
 		"chatHistory": {
 			"moveToCategory": "Sposta nella categoria",
+			"newCategory": "Nuova categoria",
+			"moveTo": "Sposta in {{name}}",
+			"moveToNewCategory": "Sposta in una nuova categoria",
+			"removeFromCategory": "Rimuovi dalla categoria",
+			"emptyCategory": "Trascina qui le chat",
+			"categories": "Categorie",
+			"history": "Cronologia",
+			"pinned": "Fissate",
+			"filter": "Filtra",
+			"show": "Mostra",
 			"title": "Cronologia chat",
 			"description": "Sessioni chat salvate e pulizia.",
 			"messages": "Messaggi salvati",
@@ -1341,11 +1351,13 @@
 			"agents": {
 				"chat": "Agente chat",
 				"voice": "Agente vocale",
-				"tasks": "Attività pianificate"
+				"tasks": "Attività pianificate",
+				"coder": "Agente di programmazione"
 			},
 			"grants": "Sempre consentiti: {{tools}}",
 			"noGrants": "Nulla di consentito oltre le impostazioni predefinite",
 			"until": "fino alle {{time}}",
+			"workspaceOnly": "solo questo spazio di lavoro",
 			"revokeAll": "Revoca tutto",
 			"usesTitle": "Attività recente",
 			"usesDescription": "Gli ultimi usi degli strumenti da parte di ogni agente e la decisione presa. Le chat anonime e i casi sigillati non sono elencati.",
@@ -1360,6 +1372,7 @@
 			"decisions": {
 				"allow": "Consentito",
 				"approve": "Approvato una volta",
+				"approve_hour": "Consentito per 1 ora",
 				"approve_always": "Sempre consentito",
 				"deny": "Negato",
 				"reject": "Rifiutato"
@@ -2317,7 +2330,14 @@
 			"restoresOn": "Si riattiva quando disattivi il preset.",
 			"restoresOff": "Si disattiva di nuovo quando disattivi il preset.",
 			"none": "Ogni impostazione di questo preset è già così.",
-			"missing": "Non può essere attivato. Non installato: {{items}}",
+			"missing": "Non può essere attivato. Non installato o non configurato: {{items}}",
+			"new": {
+				"title": "Nuovo preset",
+				"description": "Dagli un nome e scegli le impostazioni e i server MCP installati che attiva.",
+				"name": "Nome del preset",
+				"save": "Salva preset",
+				"delete": "Elimina"
+			},
 			"loadError": "Impossibile caricare i preset.",
 			"saveError": "Impossibile modificare questo preset.",
 			"presets": {
@@ -2492,6 +2512,7 @@
 			"detailHash": "Hash del contenuto",
 			"detailFormat": "Formato",
 			"detailVersion": "Versione",
+			"detailHarnesses": "Funziona con",
 			"detailCompatibility": "Compatibilità e requisiti di rete",
 			"detailResources": "Risorse e script inclusi",
 			"review": "Revisione di sicurezza",
@@ -2887,7 +2908,11 @@
 		"agents": "Agenti",
 		"openFolder": "Apri cartella",
 		"search": "Cerca",
-		"undo": "Annulla"
+		"undo": "Annulla",
+		"rename": "Rinomina",
+		"pin": "Fissa",
+		"unpin": "Rimuovi dai fissati",
+		"more": "Altro"
 	},
 	"providers": {
 		"title": "Provider",
@@ -3003,6 +3028,11 @@
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
 			"kinds": { "SECRET": "Chiave o password", "TERM": "Tuo termine", "EMAIL": "Email", "PHONE": "Telefono", "IBAN": "IBAN", "CARD": "Numero di carta", "TAX_ID": "Codice fiscale" }
+		},
+		"granted": {
+			"timed": "Consentito da un permesso a tempo",
+			"standing": "Consentito da un permesso permanente",
+			"description": "Queste chiamate sono state eseguite con un permesso dato in precedenza, senza chiedere:"
 		},
 		"sent": {
 			"label": "Inviato in una chiamata a strumento",
@@ -3264,7 +3294,15 @@
 		"name": "Nome",
 		"create": "Crea",
 		"actionError": "Impossibile modificare i file dello spazio di lavoro.",
-		"unsupported": "Impossibile visualizzare l'anteprima di questo file."
+		"unsupported": "Impossibile visualizzare l'anteprima di questo file.",
+		"toolbar": "Barra degli strumenti",
+		"findInFile": "Trova nel file",
+		"fullWidth": "Larghezza intera",
+		"moreActions": "Altre azioni",
+		"copyFormatted": "Copia come testo formattato",
+		"exportMarkdown": "Esporta come Markdown",
+		"exportHtml": "Esporta come testo formattato (HTML)",
+		"exportPdf": "Esporta come PDF"
 	},
 	"documents": {
 		"title": "Documenti",
@@ -3747,6 +3785,7 @@
 		"deny": "Nega",
 		"trustLocation": "Rendi attendibile questa posizione",
 		"allowOnce": "Consenti una volta",
+		"allowHour": "Consenti per 1 ora",
 		"allowAlways": "Consenti sempre",
 		"showAll_one": "Mostra per intero",
 		"showAll_other": "Mostra tutte le {{count}} righe",

@@ -6,6 +6,7 @@ import {
 	ChevronRight,
 	Folder,
 	Plug,
+	SquareTerminal,
 	Sparkles,
 	Tag,
 	User,
@@ -137,6 +138,13 @@ const SkillsPage: React.FC = () => {
 														{skill.manifest.metadata.author}
 													</span>
 												)}
+												{skill.manifest.harnesses?.length ? (
+													<span className="flex items-center gap-1">
+														<SquareTerminal className="size-3" aria-hidden="true" />
+														<span className="sr-only">{t('settings.skills.detailHarnesses')}</span>
+														{skill.manifest.harnesses.join(', ')}
+													</span>
+												) : null}
 												<span className="flex items-center gap-1">
 													<Plug className="size-3" aria-hidden="true" />
 													{skill.plugin?.name ?? t('settings.filter.categories.local')}

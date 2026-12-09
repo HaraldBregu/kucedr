@@ -20,6 +20,7 @@ import { CoderSessions, type CoderSession } from './sessions';
 import { CoderCredentials } from './credentials';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
 import { sdkSetup } from './sdk_setup';
+import { packageVersion } from './version';
 import { pluginIcon } from '../plugins/plugins_icon';
 import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
@@ -68,8 +69,9 @@ export class Coder {
 	}
 	listHarnesses() {
 		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
-		return codingHarnesses().map(({ info }) => ({
+		return codingHarnesses().map(({ info, agent }) => ({
 			...info,
+			...(agent && packageVersion(agent.program) ? { version: packageVersion(agent.program) } : {}),
 			icon: icon(`${info.id}-light.svg`),
 			iconDark: icon(`${info.id}-dark.svg`),
 		}));

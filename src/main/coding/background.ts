@@ -241,6 +241,7 @@ export class CodingSessions {
 					task: entry.task,
 					status: entry.status,
 					startedAt: entry.startedAt,
+					...(entry.review ? { review: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
 					...(entry.usage ? { usage: entry.usage } : {}),

@@ -48,6 +48,8 @@ export interface CodingHarnessInfo {
 	/** The plugin's icons as data URLs. */
 	readonly icon?: string;
 	readonly iconDark?: string;
+	/** The installed version of the program this agent runs, when it is known. */
+	readonly version?: string;
 }
 
 export interface CodingProvider {
@@ -284,6 +286,7 @@ export interface CodingActivitySession {
 	readonly task: string;
 	readonly status: CodingActivityStatus;
 	readonly startedAt: string;
+	readonly review?: boolean;
 	readonly lastEvent?: string;
 	readonly changedFiles: readonly string[];
 	readonly usage?: CodingUsage;
