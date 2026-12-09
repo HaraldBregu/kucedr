@@ -240,6 +240,24 @@ asked, so that run needs explicit approval at that point.
 4. An installed plugin with `protectedPrompt` fails validation.
 5. A packaged build runs one Plan `bash` command (issue 8).
 
+## Where the goal planner stops
+
+The `plan` tool (`src/main/agent/tools/plan/`) takes a goal and records a structured plan: ordered steps, each with an owner (self, a skill, a task, a coding agent or a subagent), a done-when check, a cost class (low, medium, high or unknown, never a number) and the permissions it would need, plus assumptions and open questions. It is read-only, it starts nothing, and it writes `plans/<date>-<slug>.md` in the workspace folder only when the user asks to keep the plan. It is the first rung of the main brain; a journal, stop conditions and any step running by itself come later.
+
+| | Planner (`plan` tool) | Plan mode (`/plan`) | Presets | Bots | Multi-agent |
+| --- | --- | --- | --- | --- | --- |
+| Is | A tool the chat agent calls | A run mode with read-only tools | A named set of active tools | A fixed job on a trigger | One task split across agents |
+| Output | Steps with owner, check, cost class, permissions | A proposed plan card, then Implement | Nothing, it changes configuration | A report per run | A merged result |
+| Runs anything | Never | Reads only | No | Yes, its one job | Yes, the split |
+| Decides | What the steps are | What to change in code | Which tools exist | Nothing | How to split |
+
+Rules that keep the lines apart:
+
+- Plan mode is for code changes in one workspace and ends in Implement. The planner is for any goal, including ones that span skills, tasks and coding agents, and ends in a question to the user.
+- The planner names owners but never starts them. Starting a task, subagent or coding session is the user's decision, taken with the permission prompts those tools already have.
+- A preset decides which tools are on, so a planner step that needs a tool a preset hides is reported as a permission need, not worked around.
+- Bots and multi-agent runs are owners a step may name. They do not plan.
+
 ## Out of scope
 
 Modes with their own code or saved state. Adding them later would need an out-of-process hook and

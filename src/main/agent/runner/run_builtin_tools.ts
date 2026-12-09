@@ -26,6 +26,7 @@ import { recorderTools } from '../tools/system/recorder';
 import { selectScreenSourceTool } from '../tools/system/screen_source';
 import { createTaskTool } from '../tools/tasks/create_task';
 import { deleteTaskTool } from '../tools/tasks/delete_task';
+import { planTool } from '../tools/plan/plan';
 import { listTasksTool } from '../tools/tasks/list_tasks';
 import { runTaskNowTool } from '../tools/tasks/run_task_now';
 import { updateTaskTool } from '../tools/tasks/update_task';
@@ -88,6 +89,7 @@ export function builtinTools(
 		createTaskTool,
 		updateTaskTool,
 		deleteTaskTool,
+		planTool,
 		listTasksTool,
 		runTaskNowTool,
 		completeBootstrapTool,

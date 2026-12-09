@@ -55,6 +55,7 @@ export function builtinCapability(
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
+	if (id === 'plan') return { effects: [input.save === true ? 'write' : 'read'] };
 	if (id === 'subagent') return { effects: ['execute'] };
 	if (id === 'run_task_now') return { effects: ['execute'], approval: true };
 	if (RECORD.has(id)) return { effects: ['sensor', 'write'], approval: true };

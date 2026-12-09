@@ -21,6 +21,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
+import { specialistModel } from '../specialists/model';
 import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
@@ -102,6 +103,7 @@ const RUNTIME_TOOL_KEYS = {
 	create_task: 'create_task',
 	update_task: 'update_task',
 	delete_task: 'delete_task',
+	plan: 'plan',
 	list_tasks: 'list_tasks',
 	run_task_now: 'run_task_now',
 	list_skills: 'list_skills',
@@ -120,16 +122,21 @@ function isSearchEngineSettings(value: unknown): value is SearchEngineSettings {
 	);
 }
 
-function chatModel(): AgentMediaModelSettings {
+function savedChatModel(): AgentMediaModelSettings {
 	const saved = chatOverride()?.get('llm');
 	return saved && getResolvedProvider(saved.providerId)
 		? structuredClone(saved)
 		: getAgentProfileModel('chat', 'textToText');
 }
+function chatModel(): AgentMediaModelSettings {
+	const saved = savedChatModel();
+	const specialist = specialistModel();
+	return specialist ? { ...saved, ...specialist, options: {} } : saved;
+}
 function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	const store = chatOverride();
-	if (store) store.set('llm', { ...chatModel(), ...change });
-	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
+	if (store) store.set('llm', { ...savedChatModel(), ...change });
+	else setAgentProfileModel('chat', 'textToText', { ...savedChatModel(), ...change });
 }
 export function isModelOverridden(): boolean {
 	return chatOverride()?.has('llm') === true;
