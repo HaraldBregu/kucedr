@@ -1378,7 +1378,7 @@
 			"grants": "Always allowed: {{tools}}",
 			"noGrants": "Nothing allowed beyond the defaults",
 			"until": "until {{time}}",
-			"workspaceOnly": "this workspace only",
+			"workspaceOnly": "one workspace only",
 			"revokeAll": "Revoke all",
 			"usesTitle": "Recent activity",
 			"usesDescription": "The latest tool uses of each agent and what was decided. Anonymous chats and sealed cases are not listed.",

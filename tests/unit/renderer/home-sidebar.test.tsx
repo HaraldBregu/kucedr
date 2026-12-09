@@ -84,6 +84,8 @@ beforeEach(() => {
 			clearMessages,
 			openSessionFolder,
 			categorizeSession: jest.fn().mockResolvedValue(undefined),
+			getCategories: jest.fn().mockResolvedValue(null),
+			setCategories: jest.fn().mockResolvedValue(undefined),
 		},
 	});
 	Object.defineProperty(window, 'win', {

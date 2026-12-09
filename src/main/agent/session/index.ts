@@ -18,6 +18,8 @@ export { listSessions } from './session_list_sessions';
 export { searchSessions } from './session_search_sessions';
 export { renameSession } from './session_rename_session';
 export { categorizeSession } from './session_categorize_session';
+export { readCategories } from './session_read_categories';
+export { writeCategories } from './session_write_categories';
 export { pinSession } from './session_pin_session';
 export { moveSession } from './session_move_session';
 export { archiveSession } from './session_archive_session';

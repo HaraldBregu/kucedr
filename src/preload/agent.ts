@@ -9,6 +9,7 @@ import type {
 	AgentRunOptions,
 	AgentSessionSearchResult,
 	AgentSessionSummary,
+	ChatCategories,
 	AgentToolPermissionDecision,
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
@@ -155,6 +156,7 @@ export const agent: AgentApi = {
 	},
 	getRunInsights: (sessionId, run) => typedInvokeUnwrap(AgentChannels.getRunInsights, sessionId, run),
 	getSpendReport: () => typedInvokeUnwrap(AgentChannels.getSpendReport),
+	getSpendSummary: () => typedInvokeUnwrap(AgentChannels.getSpendSummary),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
 		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
 	},
@@ -201,6 +203,10 @@ export const agent: AgentApi = {
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
 		return typedInvokeUnwrap(AgentChannels.categorizeSession, normalizedSessionId, category);
 	},
+	getCategories: (workspaceId?: string): Promise<ChatCategories | null> =>
+		typedInvokeUnwrap(AgentChannels.getCategories, workspaceId),
+	setCategories: (categories: ChatCategories, workspaceId?: string): Promise<void> =>
+		typedInvokeUnwrap(AgentChannels.setCategories, categories, workspaceId),
 	archiveSession: (sessionId: string, archived: boolean): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');

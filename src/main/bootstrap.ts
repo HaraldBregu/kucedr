@@ -13,6 +13,7 @@ import { modeExtension } from './agent/modes/extension';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
 import { StorageOperations, forkSync } from './backup';
+import { readBackupFailure, writeBackupFailure } from './backup/failure';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
@@ -21,7 +22,7 @@ import type { StoragePullResult, StoragePushResult } from '../shared/storage_typ
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
-import { eventListeners, reportRun } from './events';
+import { eventListeners, reportRun, reportTask } from './events';
 import type { WorkEvent } from '../shared/event_types';
 import { readWorkspaces } from './workspaces/read';
 import { withinWorkspace } from './workspaces/within';
@@ -96,17 +97,12 @@ export function bootstrapServices(): BootstrapResult {
 	};
 	codingSessions.onSettled = wake;
 	eventListeners.add((event) => eventBus.emit('work:event', event));
-	eventBus.on('work:event', ({ payload }) =>
-		reportRun(
-			payload as WorkEvent,
-			(chatId, workspaceId) =>
-				withinWorkspace(
-					workspaceId,
-					() => agentService.getSessionSnapshot(chatId).activeRun !== undefined
-				),
-			wake
-		)
-	);
+	const busy = (chatId: string, workspaceId: string): boolean =>
+		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);
+	eventBus.on('work:event', ({ payload }) => {
+		reportRun(payload as WorkEvent, busy, wake);
+		reportTask(payload as WorkEvent, busy, wake);
+	});
 	const windowContextManager = new WindowContextManager(logger, eventBus);
 	const realtimeVoiceManager = createRealtimeVoiceManager(agentService, eventBus);
 	const cloudConfig = loadCloudConfig();
@@ -127,6 +123,7 @@ export function bootstrapServices(): BootstrapResult {
 			restore: () => holdRestoredCode(() => forkSync<StoragePullResult>('restore')),
 			lock: withStorageLock,
 			preventSuspension: preventStorageSuspension,
+			lastFailure: { read: readBackupFailure, write: writeBackupFailure },
 		}
 	);
 	const terminalManager = new PtyManager(

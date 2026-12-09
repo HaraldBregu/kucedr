@@ -63,9 +63,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 	const [pendingAction, setPendingAction] = useState<{ id: string; title: string }>();
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
 	const [selectionAnchor, setSelectionAnchor] = useState<string>();
-	const [categories, setCategories] = useState<ChatCategory[]>(() => stored('chat-categories', []));
-	const [assignments, setAssignments] = useState<Record<string, string>>(() => stored('chat-category-assignments', {}));
-	const [collapsed, setCollapsed] = useState<string[]>(() => stored('chat-collapsed-groups', []));
+	const [categories, setCategories] = useState<ChatCategory[]>([]);
+	const [assignments, setAssignments] = useState<Record<string, string>>({});
+	const [collapsed, setCollapsed] = useState<string[]>([]);
+	const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 	const [hidden, setHidden] = useState<string[]>(() => stored('chat-hidden-groups', []));
 	const [editingCategoryId, setEditingCategoryId] = useState<string>();
 	const [dropTarget, setDropTarget] = useState<string>();
@@ -83,18 +84,39 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		}),
 	}));
 
-	useEffect(() => localStorage.setItem(scoped('chat-categories'), JSON.stringify(categories)), [categories]);
-	useEffect(() => localStorage.setItem(scoped('chat-category-assignments'), JSON.stringify(assignments)), [assignments]);
-	useEffect(() => localStorage.setItem(scoped('chat-collapsed-groups'), JSON.stringify(collapsed)), [collapsed]);
-	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
 	useEffect(() => {
-		const onStorage = (event: StorageEvent): void => {
-			if (event.key === scoped('chat-categories')) setCategories(stored('chat-categories', []));
-			if (event.key === scoped('chat-category-assignments')) setAssignments(stored('chat-category-assignments', {}));
+		let active = true;
+		void window.agent
+			.getCategories()
+			.then((saved) => {
+				if (saved) return saved;
+				const imported = {
+					categories: stored<ChatCategory[]>('chat-categories', []),
+					assignments: stored<Record<string, string>>('chat-category-assignments', {}),
+					collapsed: stored<string[]>('chat-collapsed-groups', []),
+				};
+				return window.agent.setCategories(imported).then(() => {
+					for (const key of ['chat-categories', 'chat-category-assignments', 'chat-collapsed-groups'])
+						localStorage.removeItem(scoped(key));
+					return imported;
+				});
+			})
+			.then((saved) => {
+				if (!active) return;
+				setCategories(saved.categories);
+				setAssignments(saved.assignments);
+				setCollapsed(saved.collapsed);
+				setCategoriesLoaded(true);
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
 		};
-		window.addEventListener('storage', onStorage);
-		return () => window.removeEventListener('storage', onStorage);
 	}, []);
+	useEffect(() => {
+		if (categoriesLoaded) void window.agent.setCategories({ categories, assignments, collapsed }).catch(() => undefined);
+	}, [categoriesLoaded, categories, assignments, collapsed]);
+	useEffect(() => localStorage.setItem(scoped('chat-hidden-groups'), JSON.stringify(hidden)), [hidden]);
 	const syncedCategories = useRef<Record<string, string | null>>({});
 	useEffect(() => {
 		for (const session of sessions) {
@@ -274,21 +296,20 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setActionError('');
 		clearSelection();
 		void Promise.all(ids.map((id) => window.agent.moveSession(id, workspaceId)))
-			.then(() => {
+			.then(async () => {
 				if (category) {
-					localStorage.setItem(
-						scoped('chat-categories', workspaceId),
-						JSON.stringify([
-							...stored<ChatCategory[]>('chat-categories', [], workspaceId).filter((item) => item.id !== category.id),
-							category,
-						])
-					);
-					localStorage.setItem(
-						scoped('chat-category-assignments', workspaceId),
-						JSON.stringify({
-							...stored<Record<string, string>>('chat-category-assignments', {}, workspaceId),
-							...Object.fromEntries(ids.map((id) => [id, category.id])),
-						})
+					const target = (await window.agent.getCategories(workspaceId)) ?? {
+						categories: stored<ChatCategory[]>('chat-categories', [], workspaceId),
+						assignments: stored<Record<string, string>>('chat-category-assignments', {}, workspaceId),
+						collapsed: stored<string[]>('chat-collapsed-groups', [], workspaceId),
+					};
+					await window.agent.setCategories(
+						{
+							...target,
+							categories: [...target.categories.filter((item) => item.id !== category.id), category],
+							assignments: { ...target.assignments, ...Object.fromEntries(ids.map((id) => [id, category.id])) },
+						},
+						workspaceId
 					);
 					deleteCategory(category.id);
 				} else {

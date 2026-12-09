@@ -2,6 +2,8 @@ import { authorizeRagDisclosure } from '../agent/knowledge/rag/disclosure';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { readRunInsights } from '../agent/session/insights';
 import { readSpendReport } from '../agent/session/spend_report';
+import { readUsageEvents } from '../agent/session/events';
+import { summary } from '../agent/session/summary';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { watch } from 'node:fs';
@@ -38,6 +40,7 @@ import type {
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
 	AgentUserInputScope,
+	ChatCategories,
 	ModelReasoningEffort,
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
@@ -54,10 +57,12 @@ import { normalizeAgentInputFiles } from '../../shared/agent_files';
 import { listModes } from '../agent/modes/list';
 import { modeInfo } from '../agent/modes/info';
 import {
+	readCategories,
 	requireUuidSessionId,
 	resolveStoredSessionId,
 	searchSessions,
 	sessionPath,
+	writeCategories,
 } from '../agent/session';
 import { workspacePath } from '../agent/system';
 import { readWorkspaces } from '../workspaces/read';
@@ -152,6 +157,7 @@ const TOOL_PERMISSION_DECISIONS: readonly AgentToolPermissionDecision[] = [
 	'approve',
 	'reject',
 	'approve_always',
+	'approve_hour',
 ];
 
 function isToolPermissionDecision(value: unknown): value is AgentToolPermissionDecision {
@@ -606,6 +612,24 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 		);
 
 		ipcMain.handle(
+			AgentChannels.getSpendSummary,
+			wrapAgentHandler(
+				mainAccess,
+				async () => {
+					const sessions = agent.listSessions('all');
+					return summary(
+						await readUsageEvents(
+							agent.config.workspace.sessions,
+							sessions.map((session) => session.id)
+						),
+						new Map(sessions.map((session) => [session.id, session.title]))
+					);
+				},
+				AgentChannels.getSpendSummary
+			)
+		);
+
+		ipcMain.handle(
 			AgentChannels.getRunInsights,
 			wrapAgentHandler(
 				mainAccess,
@@ -733,6 +757,41 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, category: unknown): Promise<void> =>
 					agent.categorizeSession(requireUuidSessionId(sessionId), optionalTrimmedString(category) ?? null),
 				AgentChannels.categorizeSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(workspaceId: unknown): Promise<ChatCategories | null> =>
+					Promise.resolve(
+						readCategories(
+							(optionalTrimmedString(workspaceId)
+								? resolveWorkspace(String(workspaceId))
+								: currentWorkspace()
+							).sessions
+						)
+					),
+				AgentChannels.getCategories
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.setCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(categories: unknown, workspaceId: unknown): Promise<void> => {
+					writeCategories(
+						(optionalTrimmedString(workspaceId)
+							? resolveWorkspace(String(workspaceId))
+							: currentWorkspace()
+						).sessions,
+						categories as ChatCategories
+					);
+					return Promise.resolve();
+				},
+				AgentChannels.setCategories
 			)
 		);
 

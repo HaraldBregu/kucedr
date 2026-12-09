@@ -15,6 +15,10 @@ export interface StorageOperationDependencies {
 	restore: () => Promise<StoragePullResult>;
 	lock: <T>(operation: () => Promise<T>) => Promise<T>;
 	preventSuspension: () => () => void;
+	lastFailure?: {
+		read: () => StorageOperationStatus | undefined;
+		write: (status: StorageOperationStatus | undefined) => void;
+	};
 }
 
 export class StorageOperations {
@@ -25,7 +29,14 @@ export class StorageOperations {
 	constructor(
 		private readonly onStatusChanged: (status: StorageOperationStatus) => void,
 		private readonly dependencies: StorageOperationDependencies
-	) {}
+	) {
+		try {
+			this.status = dependencies.lastFailure?.read();
+			this.revision = this.status?.revision ?? 0;
+		} catch (error) {
+			void error;
+		}
+	}
 
 	getStatus(): StorageOperationStatus | undefined {
 		return this.status;
@@ -139,6 +150,12 @@ export class StorageOperations {
 
 	private publish(status: StorageOperationStatus): StorageOperationStatus {
 		this.status = status;
+		try {
+			if (status.operation === 'backup' && status.state !== 'running')
+				this.dependencies.lastFailure?.write(status.state === 'succeeded' ? undefined : status);
+		} catch (error) {
+			void error;
+		}
 		try {
 			this.onStatusChanged(status);
 		} catch (error) {

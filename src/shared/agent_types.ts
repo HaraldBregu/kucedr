@@ -43,7 +43,7 @@ export type AgentRunStopReason =
 
 export type AgentToolResultStatus = 'ok' | 'error' | 'blocked' | 'rejected';
 
-export type AgentToolPermissionDecision = 'approve' | 'reject' | 'approve_always';
+export type AgentToolPermissionDecision = 'approve' | 'reject' | 'approve_always' | 'approve_hour';
 
 export interface AgentToolPermissionScope {
 	approvalId: string;
@@ -235,6 +235,19 @@ export interface AgentUsageTotal {
 	precision: AgentCostPrecision;
 }
 
+export interface AgentSpendMonth {
+	month: string;
+	total: AgentUsageTotal;
+	/** Keyed by `provider/model`. */
+	models: AgentUsageTotal[];
+	/** Keyed by chat id. */
+	chats: (AgentUsageTotal & { title: string })[];
+}
+
+export interface AgentSpendSummary {
+	months: AgentSpendMonth[];
+}
+
 export type AgentHistoryContentBlock =
 	| {
 			type: 'text';
@@ -279,6 +292,12 @@ export interface AgentHistoryMessage {
 }
 
 export type AgentSessionCategory = 'main' | 'task' | 'subagent' | 'voice';
+
+export interface ChatCategories {
+	categories: { id: string; name: string }[];
+	assignments: Record<string, string>;
+	collapsed: string[];
+}
 
 export interface AgentSessionSummary {
 	id: string;
@@ -488,10 +507,12 @@ export type AgentRunStreamEvent =
 				| 'network_access'
 				| 'credential_file';
 			persistable: boolean;
+			timed: boolean;
 			allowOnce: boolean;
 			expiresAt: string;
 			inputFingerprint: string;
 			detail?: string;
+			spoken?: boolean;
 	  }
 	| {
 			type: 'user_input_request';
@@ -519,6 +540,7 @@ export type AgentRunStreamEvent =
 			status: AgentToolResultStatus;
 			durationMs: number;
 			sent?: string[];
+			grant?: 'timed' | 'standing';
 			errorText?: string;
 	  } & AgentToolCapabilitySummary)
 	| {

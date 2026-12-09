@@ -192,4 +192,37 @@ describe('storage operations', () => {
 		expect(observer).toHaveBeenCalledTimes(2);
 		expect(operations.getStatus()).toEqual(expect.objectContaining({ state: 'succeeded' }));
 	});
+
+	it('keeps the last backup failure and clears it after a success', async () => {
+		let saved: unknown;
+		const failure = {
+			operationId: 'old',
+			operation: 'backup' as const,
+			trigger: 'scheduled' as const,
+			state: 'failed' as const,
+			startedAt: '2026-12-08T03:00:00.000Z',
+			transferred: 0,
+			skipped: 0,
+			failed: 1,
+			error: 'bucket unreachable',
+			revision: 4,
+		};
+		saved = failure;
+		const Operations = await loadOperations();
+		const operations = new Operations(jest.fn(), {
+			backup: jest.fn().mockResolvedValue({ uploaded: ['one'], failed: [] }),
+			restore: jest.fn(),
+			lock: (operation) => operation(),
+			preventSuspension: () => jest.fn(),
+			lastFailure: { read: () => saved as typeof failure, write: (status) => (saved = status) },
+		});
+
+		expect(operations.getStatus()).toEqual(failure);
+
+		const started = operations.backup('manual');
+		expect(started.revision).toBeGreaterThan(4);
+		await operations.wait(started.operationId);
+
+		expect(saved).toBeUndefined();
+	});
 });
