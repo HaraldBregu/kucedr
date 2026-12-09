@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { launchApp } from './helpers';
+import path from 'node:path';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('context ring keeps custom limits unavailable and resolves catalog limits', async () => {
@@ -23,18 +25,27 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
-	const { app, page, userDataDir } = await launchApp();
+	const baseUrl = `http://127.0.0.1:${address.port}/v1`;
+	const { app, page, userDataDir } = await launchMain({ baseUrl, modelId: 'context-test' });
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async (baseUrl) => {
-			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
-			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
-			await window.agent.setModelId('context-test');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		}, `http://127.0.0.1:${address.port}/v1`);
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
+		const plugin = path.join(userDataDir, 'plugins', 'context-fixture');
+		const model = path.join(plugin, 'models', 'fixture');
+		await mkdir(model, { recursive: true });
+		await writeFile(path.join(plugin, 'manifest.json'), JSON.stringify({
+			schemaVersion: 5, id: 'context-fixture', title: 'Context fixture',
+			version: '1.0.0', description: 'Test model', author: 'Test', authentication: 'none',
+		}));
+		await writeFile(path.join(model, 'manifest.json'), JSON.stringify({
+			id: 'fixture', name: 'Fixture', type: 'large-language-model',
+			authentication: 'none', location: 'local', url: baseUrl, baseUrl,
+			metadata: { protocol: 'chat-completions', contextWindow: 400_000, promptAttachments: [] },
+		}));
+		await page.evaluate(() => window.plugins.setEnabled('context-fixture', true));
 		const ring = page.getByRole('progressbar', { name: 'Context window used' });
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill('Please say hello.');
@@ -62,7 +73,8 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 		await expect(ring).not.toHaveAttribute('aria-valuenow');
 		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
 		await page.getByRole('button', { name: 'Change model' }).click();
-		await page.getByRole('menuitemradio', { name: /GPT-5.4 Mini/ }).click();
+		await page.getByRole('button', { name: 'Context fixture' }).click();
+		await page.getByRole('menuitemradio', { name: 'Fixture' }).click();
 		await expect(ring).toHaveAttribute('aria-valuetext', /400[,.]000 tokens/);
 		await expect(ring).toHaveAttribute('aria-valuetext', /^Estimated context/);
 		await expect(ring).toHaveAttribute('aria-valuenow', '0');
