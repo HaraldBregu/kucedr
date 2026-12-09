@@ -166,7 +166,8 @@ export class Coder {
 				event.type === 'status' ||
 				event.type === 'error' ||
 				event.type === 'interaction-resolved' ||
-				event.type === 'command-end'
+				event.type === 'command-end' ||
+				event.type === 'usage'
 			)
 				emit(value);
 		};
