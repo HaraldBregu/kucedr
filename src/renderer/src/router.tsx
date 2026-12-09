@@ -198,14 +198,6 @@ function RootRouteComponent(): React.JSX.Element {
 			}),
 		[navigate, selectSession]
 	);
-	useEffect(
-		() =>
-			window.win.onOpenRoute((route) =>
-				route === 'activity' ? window.dispatchEvent(new Event('kucedr:open-activity')) : navigate(`/${route}`)
-			),
-		[navigate]
-	);
-
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
 			<ChatModeContext.Provider value={{ mode: chatMode, setMode: setChatMode }}>
