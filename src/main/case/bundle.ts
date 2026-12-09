@@ -47,7 +47,10 @@ export function exportBundle(workspace: Workspace, name: string, destination: st
 	const captures = listCaptures(workspace);
 	for (const capture of captures)
 		for (const file of [capture.file, `${capture.file}.json`])
-			writeFileSync(path.join(directory, 'captures', file), readCapture(path.join(workspace.library, file)));
+			writeFileSync(
+				path.join(directory, 'captures', file),
+				readCapture(path.join(workspace.library, file))
+			);
 	writeFileSync(
 		path.join(directory, 'evidence.csv'),
 		[
