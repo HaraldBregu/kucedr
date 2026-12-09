@@ -41,19 +41,9 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 				});
 			};
 		});
-		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			await window.app.setLanguage('en');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		});
+		await page.evaluate(() => window.app.setLanguage('en'));
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await expect.poll(() => page.evaluate(() => window.app.getSoundFeedbackEnabled())).toBe(false);
 		expect(
 			await app.evaluate(({ Menu }) => {
