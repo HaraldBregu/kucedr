@@ -123,7 +123,8 @@ export function ToolPermissionCard({
 				<p className="text-xs text-muted-foreground">
 					{sensitiveOperation ? t('toolPermission.sensitiveReason', { defaultValue: 'Approve this specific action before the assistant accesses a service, records media, spends money, or saves lasting changes.' }) : t(reasonKey)}
 				</p>
-				{detail && <pre className="overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-muted-foreground"><code>{detail}</code></pre>}
+				{detail && <pre className={`${collapsed ? 'max-h-24 overflow-hidden' : 'overflow-auto'} whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-muted-foreground`}><code>{detail}</code></pre>}
+				{collapsed && <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={() => setExpanded(true)}>{t('toolPermission.showAll', { count: lines })}</Button>}
 				{error && <p className="text-xs text-destructive" aria-live="polite">{error}</p>}
 			</CardContent>
 			<CardFooter className="flex flex-wrap justify-end gap-2">
