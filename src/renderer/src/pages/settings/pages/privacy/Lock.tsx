@@ -18,6 +18,7 @@ import {
 	SettingsPanel,
 	SettingsRow,
 } from '../../components';
+import { EditDialog } from '../browser/EditDialog';
 
 export function Lock(): React.JSX.Element {
 	const { t } = useTranslation();
