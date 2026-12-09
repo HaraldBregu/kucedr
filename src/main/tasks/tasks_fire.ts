@@ -1,15 +1,18 @@
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { emit } from '../events/emit';
+import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
-import { MAX_RUNNING_TASKS } from './tasks_limits';
+import { held } from './tasks_held';
+import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS } from './tasks_limits';
 import { requireSchedule } from './tasks_require_schedule';
 import { runner, running } from './tasks_module_state';
+import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
-import type { TaskScheduledTask } from './tasks_types';
+import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
 
-export function fire(scheduleId: string): TaskScheduledTask | undefined {
+export function fire(scheduleId: string, by: TaskTrigger = 'schedule'): TaskScheduledTask | undefined {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
 		unscheduleJob(scheduleId);
@@ -23,6 +26,8 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
 	} else if (running.size >= MAX_RUNNING_TASKS) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: ${running.size} tasks already running.`);
+	} else if (held(schedule)) {
+		console.warn('[Task]', `Schedule ${scheduleId} skipped: held by its monthly cost ceiling.`);
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
@@ -32,18 +37,36 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
 		});
 		const before = schedule.sessionIds.at(-1);
-		const settle = (error?: string): void => {
+		const settle = ({ error, stopped, usage }: TaskRunResult): void => {
 			if (!exists(scheduleId)) return;
 			const current = requireSchedule(scheduleId);
 			// A schedule never runs twice at once, so a new last chat belongs to this run.
 			const sessionId = current.sessionIds.at(-1);
 			const at = new Date().toISOString();
+			const failures = strike(current.failures, Boolean(error));
+			const disarm = current.enabled && failures >= DISARM_AFTER_FAILURES;
+			if (disarm) {
+				console.warn('[Task]', `Schedule ${scheduleId} paused after ${failures} failed runs in a row.`);
+				unscheduleJob(scheduleId);
+			}
 			update(scheduleId, {
 				lastRun: { at, ...(error ? { error } : {}) },
 				runs: [
-					{ at, ...(sessionId && sessionId !== before ? { sessionId } : {}), ...(error ? { error } : {}) },
+					{
+						at,
+						...(sessionId && sessionId !== before ? { sessionId } : {}),
+						...(error ? { error } : {}),
+						trigger: by,
+						durationMs: Date.now() - startedAt,
+						...(usage ? { usage } : {}),
+						...(stopped ? { stopped } : {}),
+						read: false,
+					},
 					...(current.runs ?? []),
 				].slice(0, 20),
+				spend: charge(current, usage),
+				failures,
+				...(disarm ? { enabled: false } : {}),
 			});
 		};
 		void Promise.resolve()
@@ -52,11 +75,14 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 				return run(schedule, controller.signal);
 			})
 			.then(
-				() => settle(),
+				(result) => {
+					failed = Boolean(result.error);
+					settle(result);
+				},
 				(error) => {
 					failed = true;
 					console.error('[Task]', `Schedule ${scheduleId} agent run failed.`, error);
-					settle(error instanceof Error ? error.message : String(error));
+					settle({ error: error instanceof Error ? error.message : String(error) });
 				}
 			)
 			.finally(() => {

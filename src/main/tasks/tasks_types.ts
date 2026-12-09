@@ -29,6 +29,9 @@ export interface TaskSchedule {
 	lastRun?: { at: string; error?: string };
 	/** Newest first, at most 20. */
 	runs?: TaskRun[];
+	ceilings?: TaskCeilings;
+	spend?: TaskSpend;
+	failures?: number;
 	/** Run once at start when a scheduled time passed while the app was closed. */
 	catchUp?: boolean;
 	createdAt: string;
@@ -39,19 +42,66 @@ export interface TaskRun {
 	at: string;
 	sessionId?: string;
 	error?: string;
+	trigger?: TaskTrigger;
+	durationMs?: number;
+	usage?: TaskUsage;
+	stopped?: 'tokens';
+	read?: boolean;
 }
 
-export type TaskStatus = TaskSchedule & { running: boolean; nextRun?: string };
+export type TaskTrigger = 'schedule' | 'manual';
+
+export interface TaskCeilings {
+	runTokens?: number;
+	monthMicros?: number;
+}
+
+export interface TaskUsage {
+	tokens: number;
+	costMicros: number;
+	unknownCalls: number;
+}
+
+export type TaskSpend = TaskUsage & { month: string };
+
+export type TaskHold = 'month' | 'unknown';
+
+export interface TaskRunResult {
+	error?: string;
+	stopped?: 'tokens';
+	usage?: TaskUsage;
+}
+
+export type TaskReport = TaskRun & { taskId: string; name: string; report: string };
+
+export type TaskStatus = TaskSchedule & {
+	running: boolean;
+	nextRun?: string;
+	held?: TaskHold;
+	disarmed: boolean;
+};
 
 export type TaskScheduleCreateRequest = Omit<
 	TaskSchedule,
-	'id' | 'createdAt' | 'updatedAt' | 'enabled' | 'sessionIds' | 'lastRun' | 'runs' | 'workspaceId'
+	| 'id'
+	| 'createdAt'
+	| 'updatedAt'
+	| 'enabled'
+	| 'sessionIds'
+	| 'lastRun'
+	| 'runs'
+	| 'workspaceId'
+	| 'spend'
+	| 'failures'
 > & {
 	enabled?: boolean;
 };
 
 export type TaskScheduleUpdateRequest = Partial<
-	Omit<TaskSchedule, 'id' | 'createdAt' | 'updatedAt' | 'lastRun' | 'runs' | 'workspaceId'>
+	Omit<
+		TaskSchedule,
+		'id' | 'createdAt' | 'updatedAt' | 'lastRun' | 'runs' | 'workspaceId' | 'spend' | 'failures'
+	>
 >;
 
 export interface TaskRuntime {
@@ -102,4 +152,4 @@ export interface TaskFunctionResult {
 	run_schedule_now: TaskScheduledTask;
 }
 
-export type TaskRunner = (schedule: TaskSchedule, signal: AbortSignal) => Promise<unknown>;
+export type TaskRunner = (schedule: TaskSchedule, signal: AbortSignal) => Promise<TaskRunResult>;

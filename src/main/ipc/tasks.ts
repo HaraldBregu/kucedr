@@ -9,9 +9,11 @@ import {
 	deleteSchedule,
 	getSchedule,
 	getRuntime,
+	inbox,
 	isRunning,
 	listSchedules,
 	listStatus,
+	markRead,
 	pauseSchedule,
 	resumeSchedule,
 	runScheduleNow,
@@ -36,12 +38,11 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 	register({ windows, apps, agent }: TaskIpcDependencies, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const parseRequest = (request: unknown): TaskScheduleCreateRequest => {
-			const { name, description, cronExpression, prompt, toolsAllow, catchUp } = (request ?? {}) as Record<
-				string,
-				unknown
-			>;
+			const { name, description, cronExpression, prompt, toolsAllow, catchUp, ceilings } = (request ??
+				{}) as Record<string, unknown>;
 			if (
 				(catchUp !== undefined && typeof catchUp !== 'boolean') ||
+				(ceilings !== undefined && (ceilings === null || typeof ceilings !== 'object')) ||
 				typeof name !== 'string' ||
 				!name.trim() ||
 				typeof prompt !== 'string' ||
@@ -52,7 +53,15 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				toolsAllow.some((tool) => typeof tool !== 'string')
 			)
 				throw new Error('Invalid task.');
-			return { name, description, cronExpression, prompt, toolsAllow, catchUp: catchUp === true };
+			return {
+				name,
+				description,
+				cronExpression,
+				prompt,
+				toolsAllow,
+				catchUp: catchUp === true,
+				...(ceilings === undefined ? {} : { ceilings }),
+			};
 		};
 		registerQueryWithEvent(TaskChannels.list, (event) => {
 			trusted.assert(event);
@@ -77,6 +86,16 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 			const schedule = getSchedule(scheduleId);
 			const sessionIds = new Set(schedule.sessionIds);
 			return agent.listSessions('task').filter((session) => sessionIds.has(session.id));
+		});
+		registerQueryWithEvent(TaskChannels.inbox, (event) => {
+			trusted.assert(event);
+			return inbox();
+		});
+		registerCommandWithEvent(TaskChannels.markRead, (event, scheduleId: string, at?: string) => {
+			trusted.assert(event);
+			if (typeof scheduleId !== 'string' || (at !== undefined && typeof at !== 'string'))
+				throw new Error('Invalid task run.');
+			return markRead(scheduleId, at);
 		});
 		registerCommandWithEvent(TaskChannels.runNow, (event, scheduleId: string) => {
 			trusted.assert(event);

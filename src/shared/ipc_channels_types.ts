@@ -409,6 +409,11 @@ export interface TaskInvokeChannelMap {
 		args: [scheduleId: string];
 		result: import('./agent_types').AgentSessionSummary[];
 	};
+	[TaskChannels.inbox]: { args: []; result: import('../main/tasks').TaskReport[] };
+	[TaskChannels.markRead]: {
+		args: [scheduleId: string, at?: string];
+		result: import('../main/tasks').TaskSchedule;
+	};
 	[TaskChannels.runNow]: {
 		args: [scheduleId: string];
 		result: import('../main/tasks').TaskScheduledTask;

@@ -305,7 +305,10 @@ export async function* runModelTurn(
 		} finally {
 			settleUsage?.(
 				usage
-					? { inputTokens: usage.inputTokens ?? 0, outputTokens: usage.outputTokens ?? 0 }
+					? {
+							inputTokens: usage.context?.inputTokens ?? usage.inputTokens ?? 0,
+							outputTokens: usage.context?.outputTokens ?? usage.outputTokens ?? 0,
+						}
 					: undefined
 			);
 			if (invoked) chatBudget?.record(context.estimatedTokens + outputTokens);

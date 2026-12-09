@@ -19,6 +19,8 @@ export { setRuntime } from './tasks_set_runtime';
 export { runScheduleNow } from './tasks_run_schedule_now';
 export { isRunning } from './tasks_is_running';
 export { stopRun } from './tasks_stop_run';
+export { markRead } from './tasks_mark_read';
+export { inbox } from './tasks_inbox';
 export { createSchedule as createTask } from './tasks_create_schedule';
 export { updateSchedule as updateTask } from './tasks_update_schedule';
 export { pauseSchedule as pauseTask } from './tasks_pause_schedule';
@@ -35,6 +37,9 @@ export { configureScheduleCapabilities } from './tasks_configure_capabilities';
 export {
 	DEFAULT_TASK_STATE,
 	type TaskRunner,
+	type TaskRunResult,
+	type TaskReport,
+	type TaskUsage,
 	type TaskFunctionId,
 	type TaskFunctionInput,
 	type TaskFunctionResult,

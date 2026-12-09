@@ -39,6 +39,7 @@ import type {
 	PluginTraffic,
 } from './plugin_types';
 import type {
+	TaskReport,
 	TaskRuntime,
 	TaskSchedule,
 	TaskScheduleCreateRequest,
@@ -326,6 +327,8 @@ export interface TaskApi {
 	create: (request: TaskScheduleCreateRequest) => Promise<TaskSchedule>;
 	update: (scheduleId: string, request: TaskScheduleUpdateRequest) => Promise<TaskSchedule>;
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
+	inbox: () => Promise<TaskReport[]>;
+	markRead: (scheduleId: string, at?: string) => Promise<TaskSchedule>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;

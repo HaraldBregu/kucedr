@@ -149,6 +149,8 @@ export const TaskChannels = {
 	create: 'tasks:create',
 	update: 'tasks:update',
 	history: 'tasks:history',
+	inbox: 'tasks:inbox',
+	markRead: 'tasks:runs:read',
 	runNow: 'tasks:run-now',
 	isRunning: 'tasks:is-running',
 	stop: 'tasks:stop',

@@ -18,6 +18,12 @@ export const tasks: TaskApi = {
 	history: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.history, scheduleId);
 	},
+	inbox: () => {
+		return typedInvokeUnwrap(TaskChannels.inbox);
+	},
+	markRead: (scheduleId: string, at?: string) => {
+		return typedInvokeUnwrap(TaskChannels.markRead, scheduleId, at);
+	},
 	runNow: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.runNow, scheduleId);
 	},

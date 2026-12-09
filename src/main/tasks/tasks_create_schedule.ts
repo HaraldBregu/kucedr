@@ -3,6 +3,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { activate } from './tasks_activate';
 import { create } from './tasks_create';
+import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
 import { normalizeTools } from './tasks_normalize_tools';
 import type { TaskSchedule, TaskScheduleCreateRequest } from './tasks_types';
@@ -20,6 +21,7 @@ export function createSchedule(request: TaskScheduleCreateRequest): TaskSchedule
 		enabled: request.enabled ?? true,
 		prompt: request.prompt.trim(),
 		toolsAllow: request.toolsAllow && normalizeTools(request.toolsAllow),
+		...(request.ceilings ? { ceilings: normalizeCeilings(request.ceilings) } : {}),
 		...(request.catchUp ? { catchUp: true } : {}),
 		sessionIds: [],
 		...(workspaceId === DEFAULT_WORKSPACE ? {} : { workspaceId }),

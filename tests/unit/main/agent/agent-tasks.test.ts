@@ -91,3 +91,44 @@ it('prevents scheduled agents from mutating tasks while honoring saved tool rest
 
 	agent.destroy();
 });
+
+it('gives a task with a token ceiling a token budget and reports where the run stopped', async () => {
+	const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
+	const send = jest.spyOn(agent, 'send');
+	agent.start({ info: jest.fn(), error: jest.fn() });
+	const runner = mockSetTaskRunner.mock.calls.at(-1)[0] as TaskRunner;
+	const schedule: TaskSchedule = {
+		id: 'schedule-2',
+		name: 'Capped task',
+		enabled: true,
+		prompt: 'Do the work',
+		sessionIds: [],
+		ceilings: { runTokens: 1000 },
+		createdAt: '2026-08-11T00:00:00.000Z',
+		updatedAt: '2026-08-11T00:00:00.000Z',
+	};
+	const signal = new AbortController().signal;
+	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
+
+	send.mockResolvedValueOnce('done');
+	expect(await runner(schedule, signal)).toEqual({ usage: free });
+	expect(send.mock.calls[0][2].budget?.limits).toEqual({ tokens: 1000 });
+
+	send.mockImplementationOnce(async (_message, _agentId, options) => {
+		options.budget?.reserveModel(600, 0)({ inputTokens: 600, outputTokens: 400 });
+		return 'partial';
+	});
+	expect(await runner(schedule, signal)).toEqual({
+		error: 'The run stopped at its ceiling of 1000 tokens.',
+		stopped: 'tokens',
+		usage: free,
+	});
+
+	send.mockImplementationOnce(async (_message, _agentId, options) => {
+		options.streamEvent?.({ type: 'model_usage', agentId: 'tasks', runId: 'run' });
+		throw new Error('The provider is unreachable.');
+	});
+	expect(await runner(schedule, signal)).toEqual({ error: 'The provider is unreachable.' });
+
+	agent.destroy();
+});

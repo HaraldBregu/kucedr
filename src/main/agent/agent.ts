@@ -69,6 +69,8 @@ import {
 import { getModelId, getProviderId } from './agent_store';
 import { chatRoute } from './chat_route';
 import { sessionModel } from './session/session_session_model';
+import { spent } from './session/spent';
+import { ExecutionBudget } from './execution/budget';
 import { setSessionModel } from './session/session_set_session_model';
 import { getAgentProfileModel } from './agent_profiles';
 import { preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
@@ -115,6 +117,7 @@ type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	windowId?: number;
 	streamEvent?: (event: AgentResponseEvent) => void;
 	internal?: string;
+	budget?: ExecutionBudget;
 };
 
 export type AgentSendOptions =
@@ -166,17 +169,23 @@ export class Agent {
 			const runtime = getRuntime();
 			const sessionId = randomUUID();
 			const runId = randomUUID();
+			const workspaceId = schedule.workspaceId ?? DEFAULT_WORKSPACE;
+			const ceiling = schedule.ceilings?.runTokens;
+			const budget = ceiling === undefined ? undefined : new ExecutionBudget({ tokens: ceiling });
 			let failure: string | undefined;
+			let calls = 0;
 			associateSession(schedule.id, sessionId);
 			signal.addEventListener('abort', () => this.cancel(runId), { once: true });
-			await withinWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE, () =>
+			await withinWorkspace(workspaceId, () =>
 				this.send(schedule.prompt, 'tasks', {
 					type: 'background',
 					sessionId,
 					runId,
 					...(schedule.toolsAllow ? { toolsAllow: schedule.toolsAllow } : {}),
 					toolsDeny: SCHEDULED_TASK_TOOLS_DENY,
+					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
+						if (event.type === 'model_usage') calls += 1;
 						if (event.type === 'run_state' && event.state === 'error') failure = event.label;
 						if (event.type === 'run_finished' && event.stopReason === 'timeout')
 							failure = 'The run timed out.';
@@ -193,8 +202,21 @@ export class Agent {
 							}
 						: {}),
 				})
-			);
-			if (failure) throw new Error(failure);
+			).catch((error: unknown) => {
+				failure = error instanceof Error ? error.message : String(error);
+			});
+			const stopped =
+				budget !== undefined &&
+				ceiling !== undefined &&
+				(budget.exhausted ||
+					budget.usage.inputTokens + budget.usage.outputTokens + budget.estimatedTokens >= ceiling);
+			if (stopped) failure = `The run stopped at its ceiling of ${ceiling} tokens.`;
+			const usage = await spent(resolveWorkspace(workspaceId).sessions, sessionId, calls);
+			return {
+				...(failure ? { error: failure } : {}),
+				...(stopped ? { stopped: 'tokens' as const } : {}),
+				...(usage ? { usage } : {}),
+			};
 		});
 		try {
 			initTask();
@@ -440,6 +462,7 @@ export class Agent {
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
 				compactionFailed: this.compactionFailed,
+				...(options.budget ? { budget: options.budget } : {}),
 			});
 
 			const streamingToolArgs = new Map<string, string>();

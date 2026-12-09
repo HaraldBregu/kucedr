@@ -1,5 +1,6 @@
 import { activate } from './tasks_activate';
 import { getSchedule } from './tasks_get_schedule';
+import { normalizeCeilings } from './tasks_normalize_ceilings';
 import { normalizeCron } from './tasks_normalize_cron';
 import { normalizeTools } from './tasks_normalize_tools';
 import { stopRun } from './tasks_stop_run';
@@ -20,8 +21,10 @@ export function updateSchedule(
 		patch.cronExpression = normalizeCron(request.cronExpression);
 	}
 	if (typeof request.enabled === 'boolean') patch.enabled = request.enabled;
+	if (request.enabled === true) patch.failures = 0;
 	if (typeof request.prompt === 'string') patch.prompt = request.prompt.trim();
 	if (request.toolsAllow) patch.toolsAllow = normalizeTools(request.toolsAllow);
+	if (request.ceilings) patch.ceilings = normalizeCeilings(request.ceilings);
 	if (typeof request.catchUp === 'boolean') patch.catchUp = request.catchUp;
 	unscheduleJob(scheduleId);
 	if (request.enabled === false) stopRun(scheduleId);
