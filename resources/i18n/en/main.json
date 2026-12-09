@@ -3648,6 +3648,7 @@
 		"switch": "Switch workspace",
 		"create": "New workspace…",
 		"edit": "Edit workspace…",
+		"editTitle": "Edit workspace",
 		"openWindow": "Open in new window",
 		"name": "Workspace name",
 		"locate": "Locate folder…",
