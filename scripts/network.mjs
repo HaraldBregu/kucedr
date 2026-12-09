@@ -98,8 +98,6 @@ try {
 		await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((window) => window.show()));
 		await start.click();
 		await page.getByRole('button', { name: 'Skip', exact: true }).click();
-		await page.getByRole('heading', { name: 'Restore from backup' }).waitFor();
-		await page.getByRole('button', { name: 'Skip', exact: true }).click();
 		await page.getByRole('heading', { name: 'Add plugins' }).waitFor();
 		await page.getByRole('tab', { name: 'Download plugins' }).click();
 		await page
