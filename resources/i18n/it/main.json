@@ -2390,6 +2390,7 @@
 			"openFolderError": "Impossibile aprire la cartella dell'abilità."
 		},
 		"library": {
+			"title": "Libreria",
 			"description": "Sfoglia tutti i file archiviati nella libreria locale di Kucedr.",
 			"files": "File",
 			"folderNavigation": "Cartelle della libreria",
