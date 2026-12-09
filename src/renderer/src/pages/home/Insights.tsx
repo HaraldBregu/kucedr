@@ -60,7 +60,7 @@ export function Insights({ sessionId, reply, message }: {
 					<ChartNoAxesColumn className="size-3.5" />
 				</Button>
 			</PopoverTrigger>
-			<PopoverContent align="start" aria-label={title} className="grid max-h-[min(70vh,28rem)] w-80 gap-3 overflow-y-auto p-3 text-sm">
+			<PopoverContent align="start" aria-label={title} className="grid w-80 gap-3 p-3 text-sm">
 				<h3 className="font-medium">{title}</h3>
 				{metrics.length > 0 && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
 					{metrics.map(([key, value]) => (
@@ -72,7 +72,7 @@ export function Insights({ sessionId, reply, message }: {
 				</dl>}
 				{data && data.steps.length > 0 && <section className="border-t pt-3">
 					<h3 className="mb-2 font-medium">{t('chat.insights.timeline')}</h3>
-					<ol className="grid gap-2">
+					<ol className="grid max-h-40 gap-2 overflow-y-auto">
 						{data.steps.map((step, index) => (
 							<li key={index} className="flex items-baseline gap-2">
 								{step.kind === 'model' ? <Cpu aria-hidden className="size-3.5 shrink-0 self-center" />
