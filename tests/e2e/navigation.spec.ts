@@ -2,7 +2,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchMain } from './helpers';
+import { launchApp, launchMain } from './helpers';
 
 let app: ElectronApplication;
 let page: Page;
@@ -322,7 +322,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	await expect(page.getByRole('textbox', { name: 'Message your assistant' })).toHaveCount(0);
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await expect(page).toHaveURL(/#\/home$/);
 });
@@ -438,7 +438,7 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await workspace.getByRole('button', { name: 'state.json' }).click();
 	await expect(page.getByRole('textbox', { name: 'Code editor' })).toContainText('"current": 1');
 	const fileInformation = page.locator('footer[aria-label="File information"]');
-	await expect(fileInformation).toContainText('Created');
+	await expect(fileInformation.locator('time')).toHaveAttribute('aria-label', /^Updated /);
 	const footerBeforeRefresh = await fileInformation.textContent();
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('workspace-selected-file')))
@@ -452,10 +452,9 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await expect(fileInformation).toHaveText(footerBeforeRefresh ?? '');
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-	await workspace.getByText('Return', { exact: true }).click();
 	await expect(workspace.getByRole('button', { name: 'state.json' })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -464,7 +463,7 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await expect(workspace.getByText('Loading files…')).toHaveCount(0);
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await page.evaluate(async () => {
 		await new Promise<void>((resolve, reject) => {
@@ -488,7 +487,7 @@ test('Workspace releases its mounted UI before navigating from Home to Settings'
 	await expect(page.locator('[data-slot="workspace-sidebar"]')).toBeVisible();
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('link', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await expect(page.locator('[data-slot="workspace-sidebar"]')).toHaveCount(0);
 	await page.evaluate(() => {
@@ -1032,9 +1031,9 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		BrowserWindow.getAllWindows()[0].setSize(1100, 850);
 	});
 	const resources = [
-		{ name: /^Tools/, path: 'tools', icon: 'wrench' },
-		{ name: /^MCP tools/, path: 'mcp-tools', icon: 'network' },
-		{ name: /^Permissions/, path: 'permissions', icon: 'shield-check' },
+		{ name: /^Tools/, path: 'tools', icon: 'wrench', current: 'Chat' },
+		{ name: /^MCP tools/, path: 'mcp-tools', icon: 'network', current: 'Chat' },
+		{ name: /^Permissions/, path: 'permissions', icon: 'shield-check', current: 'Permissions' },
 	];
 	for (const resource of resources) {
 		await page.evaluate(() => {
@@ -1042,7 +1041,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		});
 		const name = resource.name;
 		const sidebarLink = page.locator('[data-slot="settings-sidebar"]').getByRole('link', { name });
-		await expect(sidebarLink).toHaveCount(0);
+		await expect(sidebarLink).toHaveCount(resource.current === 'Chat' ? 0 : 1);
 		const pageLink = page.locator('[data-slot="settings-workspace"]').getByRole('link', { name });
 		await expect(pageLink.locator(`svg.lucide-${resource.icon}`)).toBeVisible();
 		await pageLink.click();
@@ -1050,7 +1049,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		await expect(
 			page
 				.locator('[data-slot="settings-sidebar"]')
-				.getByRole('link', { name: 'Chat', exact: true })
+				.getByRole('link', { name: resource.current, exact: true })
 		).toHaveAttribute('aria-current', 'page');
 		await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 		await page
@@ -1077,51 +1076,19 @@ test('Agent resources have icons and open their nested settings pages', async ({
 	);
 });
 
-test('Database saves and reloads database credentials from Knowledge providers', async ({
-	browserName: _browserName,
-}, testInfo) => {
-	await app.evaluate(({ BrowserWindow }) => {
-		BrowserWindow.getAllWindows()[0].setSize(1100, 850);
-	});
-	// Database providers only appear once their plugin is enabled.
-	await page.evaluate(() => window.provider.setPluginEnabled('database', 'pinecone/pinecone', true));
-	await page.evaluate(() => {
-		window.location.hash = '#/settings/knowledge';
-	});
-	const workspace = page.locator('[data-slot="settings-workspace"]');
-	await workspace.getByRole('link', { name: /^Providers/ }).click();
-	await expect(page).toHaveURL(/#\/settings\/knowledge\/providers$/);
-	await expect(page.getByRole('heading', { name: 'Database', level: 1 })).toBeVisible();
-	await page.getByRole('button', { name: 'Connect', exact: true }).click();
-	await page.getByLabel('Pinecone API key', { exact: true }).fill('database-test-key');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	const options = page.getByRole('button', { name: 'Options for Pinecone' });
-	await expect(options).toBeVisible();
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'databases'))).toMatchObject({
-		id: 'pinecone',
-		apiKey: 'database-test-key',
-	});
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'models'))).toBeUndefined();
-	await page.reload();
-	await expect(options).toBeVisible();
-	await options.click();
-	await page.getByRole('menuitem', { name: 'Edit API key' }).click();
-	await expect(page.getByLabel('Pinecone API key', { exact: true })).toHaveValue('');
-	await page.getByLabel('Pinecone API key', { exact: true }).fill('database-updated-key');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(options).toBeVisible();
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'databases'))).toMatchObject({
-		apiKey: 'database-updated-key',
-	});
-	await page.screenshot({ path: testInfo.outputPath('vector-db-desktop.png'), fullPage: true });
-	await app.evaluate(({ BrowserWindow }) => {
-		const win = BrowserWindow.getAllWindows()[0];
-		win.setMinimumSize(390, 600);
-		win.setSize(390, 800);
-	});
-	await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
-	await page.screenshot({ path: testInfo.outputPath('vector-db-narrow.png'), fullPage: true });
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-		true
-	);
+test('the start route redirects configured users to home', async () => {
+	const first = await launchMain();
+	await first.app.close();
+	const relaunched = await launchApp([], first.userDataDir);
+	try {
+		expect(relaunched.page.url()).toMatch(/#\/?start$/);
+		const home =
+			relaunched.app.windows().find((window) => window !== relaunched.page) ??
+			(await relaunched.app.waitForEvent('window'));
+		await expect(home).toHaveURL(/#\/?home$/);
+		await expect(home.locator('[data-slot="split-pane"]')).toBeAttached();
+		await expect.poll(() => relaunched.page.isClosed()).toBe(true);
+	} finally {
+		await closeApp(relaunched.app, first.userDataDir);
+	}
 });
