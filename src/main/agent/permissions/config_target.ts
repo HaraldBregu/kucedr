@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-const NAMES = [
+export const CONFIG_NAMES = [
 	'.git',
 	'.claude',
 	'.codex',
