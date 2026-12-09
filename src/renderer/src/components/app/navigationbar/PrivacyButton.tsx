@@ -15,6 +15,8 @@ import { useLock } from '@/hooks/lock';
 import { keepLessAvailable } from '@/lib/keep';
 import { EditDialog } from '@/pages/settings/pages/browser/EditDialog';
 
+const ASK: Record<string, string> = {};
+
 export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const title = t('navigationBar.privacy.title');
