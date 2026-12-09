@@ -175,7 +175,7 @@
 		"remark-breaks": "^4.0.0",
 		"remark-gfm": "^4.0.1",
 		"shiki": "^4.6.0",
-		"socks-proxy-agent": "^8.0.5",
+		"socks-proxy-agent": "^10.1.0",
 		"tailwind-merge": "^3.4.0",
 		"tar": "^8.1.4",
 		"three": "^0.186.1",
