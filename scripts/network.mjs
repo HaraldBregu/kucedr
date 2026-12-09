@@ -111,7 +111,7 @@ try {
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
 		await page.getByRole('heading', { name: 'Connect a model' }).waitFor();
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
-		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor();
+		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor({ timeout: 120_000 });
 		await page.getByTestId('setup-assistant').getByRole('button', { name: 'Chat model' }).click();
 		await page.getByRole('menuitemradio', { name: new RegExp(MODEL, 'i') }).first().click();
 		const [chat] = await Promise.all([
