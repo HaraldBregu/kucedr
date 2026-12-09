@@ -21,6 +21,8 @@ import type { StoragePullResult, StoragePushResult } from '../shared/storage_typ
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
+import { eventListeners, reportRun } from './events';
+import type { WorkEvent } from '../shared/event_types';
 import { readWorkspaces } from './workspaces/read';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
