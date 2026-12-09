@@ -1,4 +1,5 @@
 import { writeFileAtomic } from '../browser/write';
+import { emit } from '../events/emit';
 import { seal } from '../vault/seal';
 import { runFile } from './file';
 import { runRecords } from './records';
