@@ -26,6 +26,8 @@ import {
 	READER_HEADING_FONTS,
 	CHAT_TEXT_SIZES,
 	type ChatTextSize,
+	APP_FONTS,
+	type AppFont,
 	ZOOM_FACTORS,
 	type ZoomFactor,
 } from '../shared/app_types';
@@ -57,6 +59,7 @@ export type AppSettingsState = {
 	updateChannel: UpdateChannel;
 	updatesAsked: boolean;
 	chatTextSize: ChatTextSize;
+	font: AppFont;
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
 	sidebarTranslucency: boolean;
@@ -86,6 +89,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	updateChannel: 'stable',
 	updatesAsked: false,
 	chatTextSize: 'medium',
+	font: 'inter',
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
@@ -271,6 +275,16 @@ export function getChatTextSize(): ChatTextSize {
 export function setChatTextSize(size: ChatTextSize): void {
 	if (!CHAT_TEXT_SIZES.includes(size)) throw new Error('Invalid chat text size setting.');
 	store.set('chatTextSize', size);
+}
+
+export function getFont(): AppFont {
+	const font = store.get('font');
+	return APP_FONTS.includes(font) ? font : 'inter';
+}
+
+export function setFont(font: AppFont): void {
+	if (!APP_FONTS.includes(font)) throw new Error('Invalid font setting.');
+	store.set('font', font);
 }
 
 export function getZoomFactor(): ZoomFactor {

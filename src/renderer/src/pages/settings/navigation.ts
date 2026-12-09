@@ -153,6 +153,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		targetId: 'settings-chat-text-size',
 	},
 	{
+		path: '/settings/general',
+		labelKey: 'settings.application.font.title',
+		descriptionKey: 'settings.application.font.description',
+		keywords: 'font family typeface inter atkinson system readability',
+		targetId: 'settings-font',
+	},
+	{
 		path: '/settings/browser/passwords',
 		labelKey: 'settings.browser.passwordsPage.title',
 		descriptionKey: 'settings.browser.passwordsPage.description',

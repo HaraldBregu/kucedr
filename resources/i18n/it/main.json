@@ -193,7 +193,7 @@
 			"description": "Consulta le scorciatoie disponibili in Kucedr, nell'editor dell'area di lavoro e nelle schede del browser.",
 			"groups": { "app": "Applicazione", "chat": "Chat", "workspace": "Editor dell'area di lavoro", "browser": "Browser" },
 			"keys": {
-				"commandMenu": "Apri il menu dei comandi", "settings": "Apri le impostazioni", "newChat": "Avvia una nuova chat", "focusComposer": "Vai al campo di chat", "chatHistory": "Apri la cronologia chat", "newWindow": "Apri una nuova finestra", "lockNow": "Blocca l'app", "zoomReset": "Reimposta lo zoom", "zoomIn": "Aumenta lo zoom", "zoomOut": "Riduci lo zoom", "back": "Vai indietro", "forward": "Vai avanti",
+				"commandMenu": "Apri il menu dei comandi", "settings": "Apri le impostazioni", "newChat": "Avvia una nuova chat", "focusComposer": "Vai al campo di chat", "dictate": "Avvia o ferma la dettatura", "chatHistory": "Apri la cronologia chat", "newWindow": "Apri una nuova finestra", "lockNow": "Blocca l'app", "zoomReset": "Reimposta lo zoom", "zoomIn": "Aumenta lo zoom", "zoomOut": "Riduci lo zoom", "back": "Vai indietro", "forward": "Vai avanti",
 				"editorUndo": "Annulla", "editorRedo": "Ripeti", "editorHeading1": "Titolo 1", "editorHeading2": "Titolo 2", "editorHeading3": "Titolo 3", "editorBold": "Grassetto", "editorItalic": "Corsivo", "editorUnderline": "Sottolineato", "editorStrikethrough": "Barrato", "editorInlineCode": "Codice in linea", "editorClearFormatting": "Rimuovi formattazione", "editorBulletedList": "Elenco puntato", "editorNumberedList": "Elenco numerato", "editorTaskList": "Elenco attività", "editorQuote": "Citazione", "editorCodeBlock": "Blocco di codice", "editorSave": "Salva file", "editorLink": "Inserisci collegamento", "editorInsertFile": "Inserisci file", "browserMoveTabLeft": "Sposta scheda a sinistra", "browserMoveTabRight": "Sposta scheda a destra"
 			}
 		},
@@ -669,6 +669,8 @@
 				"microphone": {
 					"label": "Microfono",
 					"description": "Registra l'audio dal microfono per verificare l'accesso all'ingresso.",
+					"language": "Lingua di dettatura",
+					"languageAuto": "Automatica",
 					"inputDescription": "Usato per la chat vocale e la dettatura",
 					"systemDefault": "Predefinito di sistema",
 					"unnamed": "Microfono {{number}}",
@@ -2881,16 +2883,6 @@
 		"placeholder": "Chat in arrivo",
 		"empty": {
 			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
-		},
-		"performance": {
-			"title": "Prestazioni",
-			"reply": "Risposta {{index}} · {{time}}",
-			"tokens_one": "{{count}} token in uscita",
-			"tokens_other": "{{count}} token in uscita",
-			"speed": "Velocità media",
-			"time": "Tempo medio di risposta",
-			"rate": "{{rate}} token/s",
-			"perReply": "Velocità per risposta (più alta è più veloce)"
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
 		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },

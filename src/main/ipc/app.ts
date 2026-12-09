@@ -41,6 +41,7 @@ import type {
 	VoiceAgentAppearance,
 	WorkspaceReader,
 	ChatTextSize,
+	AppFont,
 	ZoomFactor,
 } from '../../shared/app_types';
 import { workspaceFileType } from '../../shared/workspace';
@@ -64,6 +65,8 @@ import {
 	setUpdateChannel as setStoredUpdateChannel,
 	getChatTextSize as getStoredChatTextSize,
 	setChatTextSize as setStoredChatTextSize,
+	getFont,
+	setFont,
 	getZoomFactor as getStoredZoomFactor,
 	setZoomFactor as setStoredZoomFactor,
 	getWorkspaceWideContent as getStoredWorkspaceWideContent,
@@ -842,6 +845,16 @@ export class AppIpc implements IpcModule {
 			AppChannels.getChatTextSize,
 			wrapSimpleHandler(() => getStoredChatTextSize(), AppChannels.getChatTextSize)
 		);
+
+		ipcMain.handle(
+			AppChannels.setFont,
+			wrapTrustedHandler((font: AppFont) => {
+				setFont(font);
+				eventBus.broadcast(AppChannels.fontChanged, font);
+			}, AppChannels.setFont)
+		);
+
+		ipcMain.handle(AppChannels.getFont, wrapSimpleHandler(getFont, AppChannels.getFont));
 
 		ipcMain.handle(
 			AppChannels.setZoomFactor,
