@@ -95,9 +95,10 @@ test('uploaded app settings persist in manifests and control new windows', async
 				maximizable: isLinux,
 			});
 		await app.close();
-		({ app } = await launchApp([], userDataDir));
+		const relaunched = await launchApp([], userDataDir);
+		app = relaunched.app;
 		page =
-			app.windows().find((item) => /#\/?home$/.test(item.url())) ??
+			app.windows().find((item) => item !== relaunched.page) ??
 			(await app.waitForEvent('window'));
 		await expect(page).toHaveURL(/#\/?home$/);
 		expect(await page.evaluate(() => window.apps.getSettings('window-demo'))).toMatchObject({
