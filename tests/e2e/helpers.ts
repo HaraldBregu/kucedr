@@ -98,6 +98,7 @@ export async function launchMain({
 			launched.page.reload({ waitUntil: 'commit' }),
 		]);
 		await page.waitForURL(/#\/?home$/);
+		await page.locator('[data-slot="split-pane"]').waitFor({ state: 'attached' });
 		if (!launched.page.isClosed()) await launched.page.waitForEvent('close');
 		return { app, page, userDataDir };
 	} catch (error) {
