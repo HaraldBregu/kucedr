@@ -16,6 +16,7 @@ export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string
 			current = false;
 		};
 	}, [sessionId]);
+	if (!empty && !enabled) return null;
 	const label = enabled ? t('navigationBar.anonymous.on') : t('navigationBar.anonymous.off');
 
 	return (
