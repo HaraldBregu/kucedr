@@ -44,7 +44,9 @@ export function ToolPermissionCard({
 			: typeof input.directory === 'string'
 				? input.directory
 				: processPayload || JSON.stringify(input, null, 2);
-	const action = t(`toolPermission.actions.${permission.toolName}`, {
+	const lines = detail.split('\n').length;
+	const collapsed = !expanded && (lines > 5 || detail.length > 400);
+	const action =t(`toolPermission.actions.${permission.toolName}`, {
 		defaultValue: TOOL_ACTIONS[permission.toolName] ?? `use ${permission.toolName}`,
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
