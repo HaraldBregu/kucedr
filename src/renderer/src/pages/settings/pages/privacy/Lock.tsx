@@ -197,7 +197,7 @@ export function Lock(): React.JSX.Element {
 			<EditDialog
 				title={t('settings.privacy.lock.checkTitle')}
 				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
-				values={pending ? {} : null}
+				values={pending ? ASK : null}
 				onClose={() => setPending(null)}
 				onSave={async (values) => {
 					if (pending)
