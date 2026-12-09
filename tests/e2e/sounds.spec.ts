@@ -123,9 +123,12 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 			)
 			.toBe(6);
 		await app.evaluate(({ BrowserWindow }) => {
-			const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'];
 			for (const type of ['keyDown', 'keyUp'] as const) {
-				BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({ type, keyCode: 'F', modifiers });
+				BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+					type,
+					keyCode: 'F',
+					modifiers: [process.platform === 'darwin' ? 'meta' : 'control'],
+				});
 			}
 		});
 		await expect(page.getByRole('dialog')).toBeVisible();
