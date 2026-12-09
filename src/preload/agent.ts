@@ -340,10 +340,10 @@ export const agent: AgentApi = {
 	},
 	importWorkspaceEntries: (destinationDirectoryPath, sourcePaths) =>
 		typedInvokeUnwrap(AgentChannels.importWorkspaceEntries, destinationDirectoryPath.trim(), sourcePaths),
-	transferWorkspaceEntry: (sourcePath, workspaceId) => {
+	transferWorkspaceEntry: (sourcePath, workspaceId, mode, collision) => {
 		const normalizedSourcePath = optionalTrimmedString(sourcePath);
 		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
-		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId);
+		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId, mode, collision);
 	},
 	moveWorkspaceEntry: (sourcePath, destinationDirectoryPath) => {
 		const normalizedSourcePath = optionalTrimmedString(sourcePath);

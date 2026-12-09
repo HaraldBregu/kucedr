@@ -14,6 +14,7 @@ interface ConfirmationOptions {
 	title: string;
 	description: string;
 	confirmLabel?: string;
+	confirmVariant?: 'default' | 'destructive';
 }
 
 export function useConfirmation(): {
@@ -43,7 +44,7 @@ export function useConfirmation(): {
 					</DialogHeader>
 					<DialogFooter>
 						<Button variant="outline" autoFocus onClick={() => close(false)}>{t('common.cancel', 'Cancel')}</Button>
-						<Button variant="destructive" onClick={() => close(true)}>{options?.confirmLabel ?? t('common.delete', 'Delete')}</Button>
+						<Button variant={options?.confirmVariant ?? 'destructive'} onClick={() => close(true)}>{options?.confirmLabel ?? t('common.delete', 'Delete')}</Button>
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>

@@ -9,10 +9,12 @@ import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { useSpaces } from '@/spaces/context';
 import { AppSidebarFooter } from '@/components/app/SidebarFooter';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { Spaces } from '../home/Spaces';
+import { useCollision } from './Collision';
 import { WorkspaceDiary } from './Diary';
 import { WorkspaceTree, type WorkspaceAction } from './Tree';
 
@@ -32,6 +34,9 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
 	const [actionError, setActionError] = useState('');
+	const [notice, setNotice] = useState('');
+	const { confirm, dialog: confirmDialog } = useConfirmation();
+	const { choose, dialog: collisionDialog } = useCollision();
 	const [pendingAction, setPendingAction] = useState<WorkspaceAction | null>(null);
 	const [renamingEntry, setRenamingEntry] = useState<WorkspaceTreeEntry | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -170,6 +175,41 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 		};
 	}, [onFilesLoaded]);
 
+	const transferEntries = async (paths: string[], workspace: { id: string; name: string }, mode: 'move' | 'copy'): Promise<void> => {
+		const label = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+		const name = paths.length > 1 ? t('workspaceSidebar.items', { count: paths.length }) : label(paths[0]);
+		if (!await confirm({
+			title: t(`workspaceSidebar.${mode}Confirm`, { name, workspace: workspace.name }),
+			description: t(`workspaceSidebar.${mode}Warning`, { workspace: workspace.name }),
+			confirmLabel: t(`workspaceSidebar.${mode}`),
+			confirmVariant: 'default',
+		})) return;
+		await beforeEntryChange();
+		setNotice(t(`workspaceSidebar.${mode}Progress`, { name, workspace: workspace.name }));
+		let count = 0;
+		try {
+			for (const path of paths) {
+				if (await window.agent.transferWorkspaceEntry(path, workspace.id, mode) === 'exists') {
+					const collision = await choose(label(path), workspace.name);
+					if (!collision) continue;
+					await window.agent.transferWorkspaceEntry(path, workspace.id, mode, collision);
+				}
+				if (mode === 'move') onEntryDeleted(path);
+				count += 1;
+			}
+		} finally {
+			const done = count ? t(`workspaceSidebar.${mode}Done`, { name: count === paths.length ? name : t('workspaceSidebar.items', { count }), workspace: workspace.name }) : '';
+			setNotice(done);
+			window.setTimeout(() => setNotice((current) => (current === done ? '' : current)), 5000);
+			if (mode === 'move' && count) {
+				setSelection(new Set());
+				const files = await window.agent.listWorkspaceFiles();
+				setEntries(files);
+				onFilesLoaded?.(files);
+			}
+		}
+	};
+
 	const showEntryMenu = (entry?: WorkspaceTreeEntry): void => {
 		const multiple = entry && selection.size > 1 && selection.has(entry.path);
 		if (entry?.type === 'file' && !selection.has(entry.path)) {
@@ -180,13 +220,18 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 		const revealLabel = navigator.platform.startsWith('Mac')
 			? t('workspaceSidebar.revealInFinder', 'Reveal in Finder')
 			: t('workspaceSidebar.revealInFileManager', 'Show in file manager');
-		const workspaceItems = entry ? otherWorkspaces.map((workspace) => ({
-			id: `workspace:${workspace.id}`,
-			label: t('spaces.moveTo', {
-				name: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
-				defaultValue: 'Move to workspace {{name}}',
-			}),
+		const destinations = entry ? otherWorkspaces.map((workspace) => ({
+			id: workspace.id,
+			name: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
 		})) : [];
+		const workspaceItems: ContextMenuDescriptor[] = (['move', 'copy'] as const).flatMap((mode): ContextMenuDescriptor[] => destinations.length > 1 ? [{
+			type: 'submenu',
+			label: t(`workspaceSidebar.${mode}To`),
+			items: destinations.map((workspace) => ({ id: `${mode}:${workspace.id}`, label: workspace.name })),
+		}] : destinations.map((workspace) => ({
+			id: `${mode}:${workspace.id}`,
+			label: t(`workspaceSidebar.${mode}ToWorkspace`, { workspace: workspace.name }),
+		})));
 		const items: ContextMenuDescriptor[] = [
 			{ id: 'create-file', label: t('workspaceSidebar.newFile', 'New file') },
 			{ id: 'create-folder', label: t('workspaceSidebar.newFolder', 'New folder') },
@@ -208,16 +253,9 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 		];
 		setActionError('');
 		void window.win.showContextMenu(items).then(async (kind): Promise<void> => {
-			if (kind?.startsWith('workspace:') && entry) {
-				await beforeEntryChange();
-				for (const path of multiple ? topLevel(selection) : [entry.path]) {
-					await window.agent.transferWorkspaceEntry(path, kind.slice(10));
-					onEntryDeleted(path);
-				}
-				setSelection(new Set());
-				const files = await window.agent.listWorkspaceFiles();
-				setEntries(files);
-				onFilesLoaded?.(files);
+			if ((kind?.startsWith('move:') || kind?.startsWith('copy:')) && entry) {
+				const workspace = destinations.find((item) => item.id === kind.slice(5));
+				if (workspace) await transferEntries(multiple ? topLevel(selection) : [entry.path], workspace, kind.startsWith('move:') ? 'move' : 'copy');
 			}
 			else if (kind === 'reveal' && entry) await window.agent.revealWorkspaceEntry(entry.path);
 			else if ((kind === 'export-downloads' || kind === 'export-choose') && entry) await window.agent.archiveWorkspaceEntry(entry.path, kind);
@@ -343,9 +381,11 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 
 	return (
 		<div data-slot="workspace-sidebar" className="flex h-full min-h-0 flex-col">
+			{confirmDialog}
+			{collisionDialog}
 			<header className="shrink-0 px-2 pb-2">
 				<SidebarMenu>
-					<Spaces />
+					<Spaces className="hover:bg-transparent hover:text-inherit" />
 					<SidebarMenuItem>
 						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 text-sm" onClick={() => navigate('/home')}>
 							<ArrowLeft className="size-4 shrink-0" />
@@ -356,7 +396,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				<div className="flex items-center gap-0.5 px-1 pt-2">
 					<div className="relative min-w-0 flex-1">
 						<Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden" />
+						<Input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('workspaceSidebar.search', 'Search files')} aria-label={t('workspaceSidebar.search', 'Search files')} className="h-8 border-transparent bg-transparent pl-8 shadow-none hover:bg-muted focus-visible:outline-none! dark:bg-transparent dark:hover:bg-muted/50 [&::-webkit-search-cancel-button]:hidden" />
 					</div>
 					<WorkspaceDiary entries={entries} selectedPath={selectedPath} onFileSelect={onFileSelect} onError={setActionError} />
 					<DropdownMenu>
@@ -392,6 +432,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				else importEntries('', files);
 			}}>
 				{actionError ? <p className="px-2 py-1 text-xs text-destructive" role="alert">{actionError}</p> : null}
+				{notice ? <p className="px-2 py-1 text-xs text-muted-foreground" role="status">{notice}</p> : null}
 				{loading ? (
 					<p className="px-2 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.loading', 'Loading files…')}</p>
 				) : error ? (

@@ -239,7 +239,7 @@ export interface AgentApi {
 	archiveWorkspaceEntry: (entryPath: string, action: 'compress' | 'extract' | 'export-downloads' | 'export-choose') => Promise<string>;
 	createWorkspaceDirectory: (parentPath: string, name: string) => Promise<string>;
 	moveWorkspaceEntry: (sourcePath: string, destinationDirectoryPath: string) => Promise<string>;
-	transferWorkspaceEntry: (sourcePath: string, workspaceId: string) => Promise<void>;
+	transferWorkspaceEntry: (sourcePath: string, workspaceId: string, mode: 'move' | 'copy', collision?: 'keep' | 'replace') => Promise<'done' | 'exists'>;
 	importWorkspaceEntries: (destinationDirectoryPath: string, sourcePaths?: string[]) => Promise<string[]>;
 	renameWorkspaceEntry: (sourcePath: string, name: string) => Promise<string>;
 	revealWorkspaceEntry: (entryPath: string) => Promise<void>;
@@ -654,6 +654,9 @@ export interface AppApi extends AppStorageApi {
 	onChatTextSizeChanged: (
 		callback: (size: import('./app_types').ChatTextSize) => void
 	) => () => void;
+	setFont: (font: import('./app_types').AppFont) => Promise<void>;
+	getFont: () => Promise<import('./app_types').AppFont>;
+	onFontChanged: (callback: (font: import('./app_types').AppFont) => void) => () => void;
 	setZoomFactor: (factor: import('./app_types').ZoomFactor) => Promise<void>;
 	getZoomFactor: () => Promise<import('./app_types').ZoomFactor>;
 	onZoomFactorChanged: (

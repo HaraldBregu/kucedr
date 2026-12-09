@@ -25,8 +25,11 @@ export async function transferWorkspaceEntry(
 	}
 
 	const resolvedTarget = await fs.realpath(targetRoot);
-	const between = path.relative(resolvedRoot, resolvedTarget);
-	if (!between || !path.relative(resolvedTarget, resolvedRoot).startsWith('..') || !between.startsWith('..')) {
+	const inside = (parent: string, child: string): boolean => {
+		const relative = path.relative(parent, child);
+		return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+	};
+	if (inside(resolvedRoot, resolvedTarget) || inside(resolvedTarget, resolvedRoot)) {
 		throw new Error('Choose another workspace.');
 	}
 
@@ -57,8 +60,8 @@ export async function transferWorkspaceEntry(
 		}
 	}
 
+	let copied = mode === 'copy';
 	try {
-		let copied = mode === 'copy';
 		if (!copied) {
 			try {
 				await fs.rename(resolvedSource, targetPath);
@@ -68,14 +71,12 @@ export async function transferWorkspaceEntry(
 			}
 		}
 		if (copied) await fs.cp(resolvedSource, targetPath, { recursive: true, errorOnExist: true, force: false });
-		if (copied && mode === 'move') await fs.rm(resolvedSource, { recursive: true });
 	} catch (error) {
-		if (await exists(resolvedSource)) {
-			await fs.rm(targetPath, { recursive: true, force: true });
-			if (replaced) await fs.rename(replaced, targetPath);
-		}
+		await fs.rm(targetPath, { recursive: true, force: true });
+		if (replaced) await fs.rename(replaced, targetPath);
 		throw error;
 	}
 	if (replaced) await fs.rm(replaced, { recursive: true });
+	if (copied && mode === 'move') await fs.rm(resolvedSource, { recursive: true });
 	return 'done';
 }

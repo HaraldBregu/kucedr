@@ -1111,13 +1111,17 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.transferWorkspaceEntry,
 			wrapAgentHandler(
 				workspaceAccess,
-				async (sourcePath: unknown, workspaceId: unknown): Promise<void> => {
+				async (sourcePath: unknown, workspaceId: unknown, mode: unknown, collision?: unknown): Promise<'done' | 'exists'> => {
 					const normalizedSourcePath = optionalTrimmedString(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
+					if (mode !== 'move' && mode !== 'copy') throw new Error('Invalid workspace transfer mode.');
+					if (collision !== undefined && collision !== 'keep' && collision !== 'replace') {
+						throw new Error('Invalid workspace transfer collision choice.');
+					}
 					const target = resolveWorkspace(String(workspaceId));
 					if (target.id === agent.config.workspace.id) throw new Error('Choose another workspace.');
 					if (!existsSync(target.files)) throw new Error('This workspace folder was not found.');
-					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files);
+					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files, mode, collision);
 				},
 				AgentChannels.transferWorkspaceEntry
 			)
