@@ -5,6 +5,7 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
+import { mountSkills } from '../skills/mount';
 import { rpc, type Params, type Rpc } from './rpc';
 
 const CHATGPT = 'ChatGPT account';
@@ -180,6 +181,8 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 // inside its sandbox and asks Kucedr before it needs more, such as the network or a write outside the
 // folder; a read-only session never asks and cannot write, a full-access session lifts the sandbox.
 const runCodex: SdkAdapter = async (run, io) => {
+	// Codex finds Kucedr's skills in its own skills folder, under its home.
+	await mountSkills('codex', run.home, run.skills ?? []);
 	const connection = await server(run.home, run.cwd);
 	const cancelled = (): Error => new Error('Codex run cancelled.');
 	let finish!: () => void;

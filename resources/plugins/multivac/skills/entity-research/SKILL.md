@@ -1,6 +1,7 @@
 ---
 name: entity-research
 description: Build a cited profile of one research entity, such as a company, person, product, organization, place or technology. Use when the user asks who or what something is, wants a profile, dossier or background check on a named entity, or wants to compare entities.
+version: 1.0.0
 license: MIT
 ---
 

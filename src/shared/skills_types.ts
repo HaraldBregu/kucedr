@@ -2,9 +2,15 @@ import type { PluginSource } from './plugin_types';
 
 export type SkillSource = 'user' | 'plugin';
 
+/** Where a skill can load: Kucedr's own agent and the coding harnesses. */
+export const SKILL_HARNESSES = ['kucedr', 'claude', 'codex', 'cline', 'pi', 'droid', 'opencode'] as const;
+
 export interface SkillManifest {
 	name: string;
 	description: string;
+	version?: string;
+	/** Harness ids from SKILL_HARNESSES, or `all`; a skill without the field loads everywhere. */
+	harnesses?: string[];
 	license?: string;
 	compatibility?: string;
 	allowedTools?: string[];
@@ -39,6 +45,7 @@ export interface SkillLoadResult {
 	instructions: string;
 	source: SkillSource;
 	hash: string;
+	version?: string;
 	resources: string[];
 	warnings: SkillDiagnostic[];
 }

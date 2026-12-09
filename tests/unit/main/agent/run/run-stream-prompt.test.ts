@@ -211,7 +211,7 @@ describe('run stream system prompt', () => {
 		))
 			void event;
 
-		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith();
+		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith('kucedr');
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toEqual(expect.arrayContaining(['load_skill']));

@@ -24,6 +24,8 @@ import { pluginIcon } from '../plugins/plugins_icon';
 import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
+import type { HostSkill } from './host/protocol';
+import { offeredSkills } from './skills/offered';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
 
 interface CodingDependencies {
@@ -33,6 +35,7 @@ interface CodingDependencies {
 	readonly sessions?: CoderSessions;
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
 	readonly environment?: () => Promise<Record<string, string>>;
+	readonly skills?: (harness: string) => HostSkill[];
 }
 interface ActiveRun {
 	ownerId: number;
@@ -206,13 +209,21 @@ export class Coder {
 			run.projectId = session.projectId;
 			eventContext = { ...eventContext, projectId: session.projectId };
 			run.controller.signal.throwIfAborted();
-			this.sessions.append(id, { type: 'prompt', runId, input: request.input, mode: request.mode });
+			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
+			this.sessions.append(id, {
+				type: 'prompt',
+				runId,
+				input: request.input,
+				mode: request.mode,
+				skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
+			});
 			publish({ type: 'status', status: 'started' });
 			const context: HarnessContext = {
 				projectId: session.projectId,
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				skills,
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {

@@ -1,6 +1,8 @@
 ---
 name: calendar-planning
 description: Plan the user's time through the Google Calendar MCP connector. Use when the user asks what is on their calendar, wants conflicts found, wants free time for a meeting or focus block, wants a day or week planned, or wants events created, moved, answered or removed. Reads the calendar's time zone, lists events, finds conflicts and free slots, proposes a plan, and creates or changes events only after the user confirms, with notifications off and no added attendees unless asked. Requires Google Calendar to be connected in Settings.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

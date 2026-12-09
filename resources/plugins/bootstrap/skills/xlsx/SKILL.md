@@ -1,6 +1,7 @@
 ---
 name: xlsx
 description: Create, read, edit and analyse spreadsheets (.xlsx, .xlsm, .csv, legacy .xls) while keeping formulas live. Use when the user asks to build a spreadsheet, budget, tracker or financial model, to summarise, clean, filter, pivot or chart tabular data, to add or fix formulas, columns or formatting in an existing workbook, or to convert between CSV and Excel.
+version: 1.0.0
 license: MIT
 ---
 

@@ -252,7 +252,7 @@ export type RuntimeEvent =
 			tools: string[];
 			mcpDiscovery?: McpDiscoveryDiagnostics;
 			skillDiagnostics?: readonly SkillDiagnostic[];
-			skillActivations?: { id: string; name: string; hash: string }[];
+			skillActivations?: { id: string; name: string; hash: string; version?: string }[];
 	  }
 	| {
 			type: 'user_input_request';

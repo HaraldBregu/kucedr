@@ -1,6 +1,7 @@
 ---
 name: mcp-builder
 description: Build a local MCP (Model Context Protocol) server that runs over stdio and register it in Kucedr so its tools become available to the agent. Use when the user wants to give the agent a new tool backed by their own code, wrap a local program, file format or private API as MCP tools, add an existing stdio MCP server to Kucedr, or debug a local server that is not listed, will not start or shows no tools.
+version: 1.0.0
 license: MIT
 ---
 

@@ -176,7 +176,9 @@ const runPi: SdkAdapter = async (run, io) => {
 		settingsManager,
 		extensionFactories: [gate],
 		noExtensions: true,
+		// Only Kucedr's skills, each from its own folder: the repo's and the user's own Pi skills stay out.
 		noSkills: true,
+		additionalSkillPaths: (run.skills ?? []).map((skill) => skill.folder),
 		noPromptTemplates: true,
 		noThemes: true,
 	});

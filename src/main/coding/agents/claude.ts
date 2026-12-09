@@ -14,8 +14,10 @@ import {
 import type { CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
+import { mountSkills } from '../skills/mount';
 
-const READ_ONLY = ['Read', 'Grep', 'Glob'];
+// Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
+const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
 // The tools a coding session needs. Claude's others, such as Workflow, ScheduleWakeup or EnterWorktree,
 // start work Kucedr cannot see or end, or leave the session's folder.
 const TOOLS = [
@@ -126,6 +128,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 		}
 	}
 	const append = await memory(run.cwd);
+	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
 	let saved = false;
@@ -157,6 +160,12 @@ const runClaude: SdkAdapter = async (run, io) => {
 			// A cloned repo's .claude/settings.json would otherwise run its hooks at every turn and
 			// allow tools past Kucedr's approval.
 			settingSources: [],
+			// Kucedr's skills come in as the skills of a local plugin, the folder above them, and only
+			// they are on: Claude's own, such as loop or update-config, are not. A command written
+			// inline in a skill would run on load, before Kucedr could ask, so none does.
+			plugins: [{ type: 'local', path: path.dirname(skills) }],
+			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
+			settings: { disableSkillShellExecution: true },
 			includePartialMessages: true,
 			permissionMode: 'default',
 			tools: run.readOnly ? READ_ONLY : TOOLS,

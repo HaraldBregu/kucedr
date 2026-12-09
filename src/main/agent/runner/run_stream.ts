@@ -249,7 +249,7 @@ async function* loop(
 	const searchEnabled = toolIdEnabled('tool_search');
 	const skillSnapshot =
 		skillLoadingEnabled || skillListingEnabled
-			? createSkillRegistrySnapshot()
+			? createSkillRegistrySnapshot('kucedr')
 			: { skills: [], invalid: [], diagnostics: [] };
 
 	if (!provider || !modelId) {
@@ -333,6 +333,7 @@ async function* loop(
 			canonicalRoot: skill.canonicalRoot,
 			instructions: skill.instructions,
 			hash: skill.hash,
+			...(skill.version ? { version: skill.version } : {}),
 			resources: skill.resources,
 			warnings: skill.warnings,
 		});
@@ -491,6 +492,7 @@ async function* loop(
 				id: skill.id,
 				name: skill.name,
 				hash: skill.hash,
+				...(skill.version ? { version: skill.version } : {}),
 			})),
 			...(mcpDiscovery ? { mcpDiscovery } : {}),
 		};
@@ -831,6 +833,7 @@ async function* loop(
 				budget,
 				...(extension ? { extension } : {}),
 				toolProfile,
+				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 			};
 			try {

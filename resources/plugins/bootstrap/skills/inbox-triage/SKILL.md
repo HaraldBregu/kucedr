@@ -1,6 +1,8 @@
 ---
 name: inbox-triage
 description: Triage the user's Gmail inbox through the Gmail MCP connector. Use when the user asks to go through their email, see what needs attention, clear or sort the inbox, find messages waiting for a reply, or prepare replies. Sorts recent threads into act, reply, read later and ignore, prepares replies as Gmail drafts only, and never sends, trashes or marks anything as spam without explicit confirmation. Requires Gmail to be connected in Settings.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

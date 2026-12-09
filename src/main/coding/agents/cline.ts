@@ -13,8 +13,9 @@ import {
 	RuntimeOAuthTokenManager,
 } from '@cline/sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { skillsExecutor } from '../skills/executor';
 
-const READ_ONLY = ['read_files', 'search_codebase'];
+const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
 const OAUTH: Record<string, string> = {
 	cline: 'Cline account',
 	'openai-codex': 'ChatGPT subscription',
@@ -110,8 +111,9 @@ const runCline: SdkAdapter = async (run, io) => {
 				.then((content) => JSON.parse(content) as AgentMessage[])
 				.catch(() => [])
 		: [];
+	const skills = run.skills ?? [];
 	const tools = createDefaultTools({
-		executors: createDefaultExecutors(),
+		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
 		cwd: run.cwd,
 		enableReadFiles: true,
 		enableSearch: true,
@@ -119,7 +121,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		enableEditor: !run.readOnly,
 		enableApplyPatch: !run.readOnly,
 		enableWebFetch: false,
-		enableSkills: false,
+		enableSkills: skills.length > 0,
 		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
 		enableAskQuestion: false,
 	});

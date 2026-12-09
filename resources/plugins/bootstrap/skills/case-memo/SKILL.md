@@ -1,6 +1,7 @@
 ---
 name: case-memo
 description: Draft a chronology or a memo for a sealed case from the case's captures, every sentence linked to the capture it rests on. Use when the user asks for a chronology, a timeline, a memo, a summary of findings or a report in a case workspace.
+version: 1.0.0
 license: MIT
 ---
 

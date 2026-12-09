@@ -98,7 +98,13 @@ node benchmark.mjs --task P0 --contender CX --fixture ./fixtures/cart --cap 600 
 Upkeep of a planning folder built around a `todo.md`.
 
 - **Inputs:** `folder` with a `todo.md` (default: `./planning`, else the current folder); `--stale <days>` (default 30); `--write`.
-- **Format it reads:** a top-level line `- [ ] **F-002** Text. `open``: a checkbox, an id in bold, and a status in backticks (`open`, `in progress`, `blocked`, `done`), with optional indented checkbox sub-items. The detail entry of an item is a heading that starts with its id (`### F-002 ...`) in another Markdown file of the folder.
+- **Format it reads:** a top-level line with a checkbox, an id in bold and a status in backticks (`open`, `in progress`, `blocked`, `done`), with optional indented checkbox sub-items, as below. The detail entry of an item is a heading that starts with its id (`### F-002 ...`) in another Markdown file of the folder.
+
+  ```markdown
+  - [ ] **F-002** Ship the starter scripts. `in progress`
+    - [x] Workspace inventory.
+    - [ ] Benchmark runner.
+  ```
 - **Output:** the counts by status and the age of `todo.md`, then three lists: finished items not yet under "Done" (checked, status `done`, or every sub-item checked), stale items (in progress or blocked while `todo.md` has not changed for the given days), and items without a detail entry.
 - **Writes:** only with `--write`: the finished items move, with their sub-items, under `## Done` at the end of `todo.md`, checked and with the status `done`. The heading is added when missing. Nothing else in the file changes.
 - **Example:** `node planning.mjs ~/work/planning --stale 14`

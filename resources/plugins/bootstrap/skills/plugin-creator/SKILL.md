@@ -1,6 +1,7 @@
 ---
 name: plugin-creator
 description: Author a Kucedr plugin - a folder with a manifest.json that adds scripts (chat renderers and tool or model-turn hooks), agent modes (slash commands that change how the agent behaves), HTML apps and colour themes to the app. Use when the user wants to build, extend, package or install their own Kucedr plugin, add a mode, script, app or theme, or work out why a plugin shows an error or one of its contributions does not appear.
+version: 1.0.0
 license: MIT
 ---
 

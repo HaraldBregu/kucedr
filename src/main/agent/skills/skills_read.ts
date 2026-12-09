@@ -36,6 +36,8 @@ export function readSkill(
 	const manifest: SkillManifest = {
 		name,
 		description,
+		...(fm.version !== undefined ? { version: String(fm.version) } : {}),
+		...(Array.isArray(fm.harnesses) ? { harnesses: fm.harnesses as string[] } : {}),
 		...(typeof fm.license === 'string' ? { license: fm.license } : {}),
 		...(typeof fm.compatibility === 'string' ? { compatibility: fm.compatibility } : {}),
 		...(fm.metadata && typeof fm.metadata === 'object'

@@ -1,6 +1,7 @@
 ---
 name: pdf
 description: Work with PDF files - extract text and tables, create new PDFs, merge, split, reorder and rotate pages, encrypt or decrypt, and fill PDF forms. Use when the user asks to read, summarise or pull data out of a PDF, to generate a PDF report, invoice or letter, to combine or cut up PDFs, or to complete a fillable or flat PDF form.
+version: 1.0.0
 license: MIT
 ---
 

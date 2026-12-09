@@ -1,6 +1,7 @@
 ---
 name: frontend-design
 description: Produces distinctive, well-crafted web UI. Decides the purpose and audience, commits to one visual direction, sets type, colour, and spacing tokens before any component, follows the project's existing design system when there is one, covers every state (hover, focus, disabled, empty, loading, error), responsive layout, contrast, and keyboard access, and checks the result in the browser. Use when the user asks to design or build a web page, landing page, dashboard, component, form, or app screen, or to restyle or improve the look of existing frontend code.
+version: 1.0.0
 license: MIT
 ---
 

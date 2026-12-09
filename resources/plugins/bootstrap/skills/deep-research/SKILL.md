@@ -1,6 +1,7 @@
 ---
 name: deep-research
 description: Multi-source research procedure that produces a cited Markdown report. Clarifies the question, splits it into sub-questions, fans the searching out to parallel subagents using search_web and fetch_web_page, cross-checks every important claim against primary sources, and saves the report with write. Use when the user asks for research, a literature or market overview, a comparison of options, a fact-finding report, or any question that needs several independent sources and citations rather than a quick answer.
+version: 1.0.0
 license: MIT
 ---
 

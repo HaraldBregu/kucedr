@@ -1,6 +1,7 @@
 ---
 name: redact
 description: Remove personal data from a text, Markdown, Word or PDF file before it is shared, writing a redacted copy and never touching the original. Use when the user asks to redact, anonymise, mask, black out or strip personal or sensitive details (names, emails, phone numbers, addresses, IBANs, card numbers, ID numbers, dates of birth) from a document. Finds candidates with patterns and by reading, lets the user choose what to mask, removes the text itself rather than covering it, clears document metadata, and proves the result by searching the output for every masked value.
+version: 1.0.0
 license: MIT
 compatibility: Needs python3. Word files also need python-docx 1.0 or newer; PDF files need PyMuPDF (pymupdf).
 ---
