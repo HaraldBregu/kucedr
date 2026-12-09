@@ -3046,8 +3046,8 @@
 		},
 		"anonymous": {
 			"title": "Modalità anonima",
-			"on": "La modalità anonima è attiva: le nuove chat e le schede del browser vengono cancellate al riavvio dell'app",
-			"off": "Modalità anonima: cancella le nuove chat e le schede del browser al riavvio dell'app"
+			"on": "La modalità anonima è attiva: questa chat e le sue schede del browser vengono cancellate al riavvio dell'app",
+			"off": "Modalità anonima: cancella questa chat e le sue schede del browser al riavvio dell'app"
 		},
 		"chat": "Chat",
 		"home": "Home",
