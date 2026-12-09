@@ -22,8 +22,12 @@ const OAUTH: Record<string, string> = {
 };
 type AgentMessage = NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
-const settings = (home: string): ProviderSettingsManager =>
-	new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+// Every use of Cline starts here, so this is where its own folder moves from the user's ~/.cline,
+// with their settings, hooks and data, to Kucedr's data.
+const settings = (home: string): ProviderSettingsManager => {
+	process.env.CLINE_DIR = path.join(home, 'cline');
+	return new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+};
 
 const signedIn = (manager: ProviderSettingsManager): string[] =>
 	Object.keys(OAUTH).filter((id) => getProviderAuthHandler(id)?.isConfigured(manager.getProviderSettings(id)));
