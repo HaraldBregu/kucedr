@@ -157,7 +157,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 								type="single"
 								value={workspace.image ? '' : String(workspace.preset ?? 0)}
 								aria-label={t('settings.workspaces.preset')}
-								className="grid grid-cols-5 gap-2.5 p-1"
+								className="grid grid-cols-5 gap-2.5"
 								onValueChange={(value) => {
 									if (value) void attempt(window.workspaces.setPreset(workspace.id, Number(value)));
 								}}
