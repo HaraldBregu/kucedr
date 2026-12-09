@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LOCK_IDLE_MINUTES, type LockState } from '@shared/lock';
+import { LOCK_IDLE_MINUTES, type LockState, type LockUpdate } from '@shared/lock';
 import { Button } from '@/components/ui/button';
 import {
 	Select,
