@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { listCaptures } from '../../../case/captures';
+import { readCapture } from '../../../case/read';
 import { currentWorkspace } from '../../../workspaces/current';
 import { tool } from '../tool';
 
