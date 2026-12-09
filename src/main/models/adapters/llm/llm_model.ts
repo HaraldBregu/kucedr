@@ -12,6 +12,7 @@ import { restore } from '../../../mask/restore';
 import { merge } from './merge';
 import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
+import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
 import { price } from './price';
