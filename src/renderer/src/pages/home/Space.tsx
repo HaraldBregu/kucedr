@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { presets } from '@/spaces/presets';
 import { DEFAULT_WORKSPACE, type WorkspaceInfo } from '@shared/workspaces_types';
 
 export function Space({
