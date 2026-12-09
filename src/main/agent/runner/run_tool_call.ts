@@ -33,8 +33,11 @@ import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
 import { getSites, listed, setSites } from '../sandbox/sites';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
+import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
+import { inUse } from '../permissions/inuse';
 import {
 	isAgentToolAllowedForProfile,
+	isAgentToolConfigurable,
 	type AgentToolProfileId,
 	type AgentToolScope,
 } from '../../../shared/agent_tools';
@@ -44,6 +47,7 @@ import { mcpAuthorizationRequired } from './mcp_authorization_required';
 import { runPluginHooks } from '../../plugins';
 import { sent } from '../../mask/sent';
 import { outbound } from '../../shield/outbound';
+import { emit, emitLimited } from '../../events';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -81,6 +85,7 @@ export async function* runToolCall(
 		...(security.toolProfile ? { profile: security.toolProfile } : {}),
 		interactive: security.windowId !== undefined,
 	};
+	const actor = `${scope.source === 'interactive' ? 'chat' : scope.source}/${scope.sessionId}`;
 	const declaredAccess = (): ToolAccess =>
 		executionScope.run(scope, () => tool?.access?.(canonicalInput) ?? {});
 	let accessTargets: string[] = [];
@@ -113,7 +118,15 @@ export async function* runToolCall(
 	let images: ImageOutput['images'] = [];
 	let isError: boolean | undefined;
 	let authorizationRequired: ReturnType<typeof mcpAuthorizationRequired>;
-	let permissionOutcome: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject' | undefined;
+	let permissionOutcome:
+		| 'allow'
+		| 'deny'
+		| 'approve'
+		| 'approve_hour'
+		| 'approve_always'
+		| 'reject'
+		| undefined;
+	let grant: 'timed' | 'standing' | undefined;
 	let usedScope: AgentToolScope = 'spend';
 
 	const extension = security.extension;
@@ -197,6 +210,7 @@ export async function* runToolCall(
 				expiresAt: new Date(expiresAtMs).toISOString(),
 				inputFingerprint: fingerprint,
 			};
+			emit('agent.state', actor, { state: 'waiting' });
 			const answers = await waitForUserInput(
 				{
 					requestId,
@@ -208,7 +222,7 @@ export async function* runToolCall(
 					windowId: security.windowId,
 				},
 				signal
-			);
+			).finally(() => emit('agent.state', actor, { state: 'thinking' }));
 			const status = answers ? 'resolved' : 'interrupted';
 			yield {
 				type: 'user_input_result',
@@ -308,15 +322,15 @@ export async function* runToolCall(
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
 		const hardApproval = capability?.approval === true || spokenPageAction;
 		usedScope = capabilityScope(capability);
-		const checkPermission = (): ReturnType<typeof resolvePermission> =>
+		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
+		const checkPermission = (
+			setting = getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope)
+				.permission
+		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
 				permissions: getPermissions(),
-				setting: getToolConfiguration(
-					security.toolProfile ?? 'chat',
-					tool.policy ?? { kind: 'builtin', id: tool.id },
-					usedScope
-				).permission,
+				setting,
 				approval: hardApproval,
 				interactive: security.windowId !== undefined,
 				context,
@@ -326,8 +340,19 @@ export async function* runToolCall(
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
 		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
 		const persistable = resolution.persistable || Boolean(mcpPolicy);
+		const spoken =
+			security.toolProfile === 'voice' &&
+			usedScope === 'write' &&
+			!hardApproval &&
+			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
 		let permission = resolution.mode;
 		if (extension?.denyAsks && permission === 'ask') permission = 'deny';
+
+		const timed =
+			permission === 'ask' &&
+			!hardApproval &&
+			isAgentToolConfigurable(toolReference) &&
+			checkPermission('allow').mode === 'allow';
 
 		if (permission === 'ask') {
 			const releasePrompt = await resources
@@ -352,10 +377,13 @@ export async function* runToolCall(
 					targets: resolution.approvalTargets,
 					reason: resolution.reason ?? 'outside_trusted_location',
 					persistable,
+					timed,
 					allowOnce,
 					expiresAt: new Date(expiresAtMs).toISOString(),
 					inputFingerprint: fingerprint,
+					...(spoken ? { spoken } : {}),
 				};
+				emit('agent.state', actor, { state: 'blocked' });
 				const decision = await waitForToolPermission(
 					{
 						approvalId,
@@ -363,15 +391,24 @@ export async function* runToolCall(
 						toolName: toolCall.name,
 						inputFingerprint: fingerprint,
 						expiresAtMs,
+						...(spoken ? { spoken } : {}),
 						...(security.windowId === undefined ? {} : { windowId: security.windowId }),
 					},
 					signal
-				);
+				).finally(() => emit('agent.state', actor, { state: 'thinking' }));
 				const effectiveDecision =
-					(decision === 'approve' && !allowOnce) || (decision === 'approve_always' && !persistable)
+					(decision === 'approve' && !allowOnce) ||
+					(decision === 'approve_always' && !persistable) ||
+					(decision === 'approve_hour' && !timed)
 						? 'reject'
 						: decision;
 				permissionOutcome = effectiveDecision;
+				if (effectiveDecision === 'approve_hour')
+					setAgentProfileTool(security.toolProfile ?? 'chat', toolReference, {
+						permission: 'allow',
+						expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+						workspace: currentWorkspace().id,
+					});
 				if (effectiveDecision === 'approve_always' && mcpPolicy) {
 					const profile = security.toolProfile ?? 'chat';
 					setToolProfileTool(profile, mcpPolicy, {
@@ -390,15 +427,25 @@ export async function* runToolCall(
 				releasePrompt?.();
 			}
 		}
+		if (permissionOutcome === undefined)
+			grant = inUse({
+				principal: security.toolProfile ?? 'chat',
+				scope: usedScope,
+				grant: getAgentProfileGrant(security.toolProfile ?? 'chat', toolReference),
+				fallback: getAgentToolDefault(toolReference),
+				workspace: currentWorkspace().id,
+			});
 		permissionOutcome ??= permission;
 
 		if (permission === 'deny') {
+			emitLimited('tool.denied', actor, { tool: tool.id });
 			output = `Error: permission denied for '${toolCall.name}'`;
 			isError = true;
 		} else if (exhausted()) {
 			output = budgetError;
 			isError = true;
 		} else {
+			emitLimited('tool.called', actor, { tool: tool.id });
 			try {
 				if (signal?.aborted) throw signal.reason;
 				hookedTool = {
@@ -578,6 +625,7 @@ export async function* runToolCall(
 		durationMs: toolCall.durationMs,
 		...(toolCall.sent ? { sent: toolCall.sent } : {}),
 		...(permissionOutcome ? { permissionOutcome } : {}),
+		...(grant ? { grant } : {}),
 	};
 	if (abortError) throw abortError.reason;
 }

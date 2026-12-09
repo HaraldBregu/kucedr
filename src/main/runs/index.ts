@@ -5,3 +5,4 @@ export { readRunLog } from './log';
 export { stopRun } from './stop';
 export { forgetRuns } from './forget';
 export { runListeners } from './state';
+export { interruptRuns } from './interrupt';

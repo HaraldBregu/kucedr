@@ -12,7 +12,7 @@ export function runRecords(): Map<string, ScriptRun> {
 	if (!existsSync(file)) return loaded;
 	try {
 		for (const run of JSON.parse(readSealed(file)) as ScriptRun[])
-			loaded.set(run.id, run.state === 'running' ? { ...run, state: 'failed' } : run);
+			loaded.set(run.id, run.state === 'running' ? { ...run, state: 'interrupted' } : run);
 	} catch (error) {
 		console.warn('[Runs]', 'The run history could not be read and starts empty.', error);
 	}

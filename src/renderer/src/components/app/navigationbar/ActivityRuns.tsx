@@ -31,7 +31,7 @@ export function ActivityRuns({
 	return (
 		<div className="flex flex-col gap-2">
 			{runs.map((run) => {
-				const status = run.state === 'done' ? 'idle' : run.state;
+				const status = run.state === 'done' ? 'idle' : run.state === 'interrupted' ? 'cancelled' : run.state;
 				return (
 					<div key={run.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
 						<div className="pt-0.5">

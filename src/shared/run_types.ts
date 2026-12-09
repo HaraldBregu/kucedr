@@ -1,4 +1,4 @@
-export type ScriptRunState = 'running' | 'failed' | 'done';
+export type ScriptRunState = 'running' | 'failed' | 'done' | 'interrupted';
 
 export interface ScriptRun {
 	readonly id: string;

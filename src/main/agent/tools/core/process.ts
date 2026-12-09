@@ -6,6 +6,9 @@ import { z } from 'zod';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
 import type { ExecutionMode } from '../../../../shared/sandbox';
+import { listRuns, readRunLog } from '../../../runs';
+import { earlierSummary } from './earlier';
+import { ownsRun } from './owns';
 
 const MAX_BUFFER = 500_000;
 const MAX_POLL_OUTPUT = 40_000;
@@ -222,13 +225,32 @@ async function runProcess(
 	const { action } = input;
 
 	if (action === 'list') {
-		return registry.list().map(sessionSummary);
+		const live = registry.list().map(sessionSummary);
+		return [
+			...live,
+			...listRuns()
+				.filter((run) => ownsRun(run) && run.state !== 'running' && !registry.get(run.id))
+				.map(earlierSummary),
+		];
 	}
 
 	const sessionId = input.sessionId;
 	if (!sessionId) throw new Error('process: sessionId is required.');
 	const session = registry.owned(sessionId);
-	if (!session) throw new Error(`process: session '${sessionId}' not found.`);
+	if (!session) {
+		const run = listRuns().find((entry) => entry.id === sessionId && ownsRun(entry));
+		if (run && run.state !== 'running' && (action === 'log' || action === 'poll')) {
+			const log = readRunLog(run.id);
+			return {
+				...earlierSummary(run),
+				output:
+					action === 'log'
+						? paginateLines(log, Math.max(0, input.offset ?? 0), Math.max(1, input.lines ?? 200))
+						: log.slice(-MAX_POLL_OUTPUT),
+			};
+		}
+		throw new Error(`process: session '${sessionId}' not found.`);
+	}
 	if (session.exited && ['write', 'send-keys', 'submit', 'paste'].includes(action))
 		throw new Error(`process ${action}: session '${sessionId}' has exited.`);
 

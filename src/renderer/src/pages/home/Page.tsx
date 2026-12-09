@@ -93,6 +93,7 @@ import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
+import { ChatBackground } from './Background';
 import { useActivity } from '@/hooks/activity';
 import { ImageViewer } from '@/components/image-viewer';
 import { libraryFileUrl } from '../settings/pages/library/url';
@@ -799,12 +800,15 @@ function PageContent(): ReactElement {
 			);
 			return;
 		}
+		const submitted = attachments;
 		const submittedFiles = attachments.map((attachment) => attachment.file);
 		setAttachmentError(null);
 		setChatSearch({ query: '' });
 		saveDraftAttachments(chatSessionId, []);
 		clearAttachments();
-		await agent.handleSubmit(submittedFiles);
+		await agent.handleSubmit(submittedFiles, () =>
+			setAttachments((current) => [...submitted, ...current])
+		);
 	};
 
 	const returnToChat = (): void => {
@@ -974,6 +978,7 @@ function PageContent(): ReactElement {
 						need a connection.
 					</p>
 				)}
+				<ChatBackground sessionId={chatSessionId} />
 				{attachmentError && <p role="alert" className="mb-2 text-xs text-destructive">{attachmentError}</p>}
 				<RecorderErrorMessage
 					message={voiceErrorMessage}
@@ -1062,7 +1067,12 @@ function PageContent(): ReactElement {
 						)}
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								{showEmptyConversation ? voiceButton : null}
+								{showEmptyConversation ? (
+									<div className="group/mic flex items-center">
+										{voiceButton}
+										<Microphone disabled={voiceBusy} />
+									</div>
+								) : null}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim() && attachments.length === 0} onAction={() => void submitPrompt()} />
 							</PromptInputActions>
