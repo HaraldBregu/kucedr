@@ -8,6 +8,7 @@ import type {
 	CodingActivityStatus,
 	CodingResponseEvent,
 	CodingThinkingLevel,
+	CodingUsage,
 } from '../../shared/coding_types';
 import { writeFileAtomic } from '../browser/write';
 import { readSealed } from '../vault/read';
@@ -19,6 +20,7 @@ const OWNER = -1;
 const MAX_TEXT = 12_000;
 const MAX_EVENTS = 50;
 export const MAX_WAIT_MS = 510_000;
+const MAX_REVIEW_MINUTES = 30;
 
 export interface CodingSessionSummary {
 	readonly session: string;
@@ -33,6 +35,7 @@ export interface CodingSessionSummary {
 	readonly changedFiles: readonly string[];
 	readonly declined: readonly string[];
 	readonly questions: readonly string[];
+	readonly usage?: CodingUsage & { readonly billing: 'external' };
 	readonly error?: string;
 }
 
@@ -46,6 +49,7 @@ interface Live {
 	effort?: CodingThinkingLevel;
 	folder: string;
 	task: string;
+	review?: boolean;
 	projectId: string;
 	runId: string;
 	status: CodingActivityStatus;
@@ -56,6 +60,7 @@ interface Live {
 	changedFiles: Set<string>;
 	declined: string[];
 	questions: string[];
+	usage?: CodingUsage;
 	error?: string;
 	turn: Promise<void>;
 	attention: Set<() => void>;
@@ -119,14 +124,12 @@ export class CodingSessions {
 
 	async start(chatId: string, request: CodingStart): Promise<CodingSessionSummary> {
 		const folder = this.folder(request.folder);
-		const running = [...this.live.values()].find(
-			(entry) => this.active(entry) && entry.folder === folder
-		);
-		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
 		const agent = this.agent(request.name, request.type);
-		const settings = this.coder.getSettings(agent.id);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
 			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
+		// Checked after the last wait, so two starts in one folder cannot both get through.
+		this.claim(folder, request.review);
+		const settings = this.coder.getSettings(agent.id);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
 				task: request.task,
@@ -146,6 +149,16 @@ export class CodingSessions {
 		);
 	}
 
+	fullAccess(workspaceId: string, request: { name?: string; type?: string; review?: boolean; session?: string }): boolean {
+		try {
+			const entry = request.session ? this.owned(workspaceId, request.session) : undefined;
+			if (request.review || entry?.review) return false;
+			return this.coder.getSettings(entry ? entry.harness : this.agent(request.name, request.type).id).toolMode === 'auto';
+		} catch {
+			return false;
+		}
+	}
+
 	private agent(name?: string, type?: string) {
 		const signedIn = this.coder.signedInHarnesses();
 		const agent = name
@@ -160,18 +173,21 @@ export class CodingSessions {
 	}
 
 	// Sessions belong to their workspace: any chat in it can use one, and the last chat to do so gets its report.
-	// A running session takes the text as a correction to its current turn; an idle one starts its next turn.
+	// A running session takes the text as a correction to its current turn; an idle one starts its next turn,
+	// and so does a turn that was ending and could not take it.
 	async send(chatId: string, workspaceId: string, id: string, text: string): Promise<CodingSessionSummary> {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
-		if (this.active(entry)) {
-			if (!this.coder.steer(entry.runId, text, OWNER))
-				throw new Error('The session is stopping. Send again once its status is no longer running.');
-			entry.lastEvent = `steered: ${text}`;
-			entry.events.push(entry.lastEvent);
-			this.onChange?.();
-			return this.summary(entry);
+		while (this.active(entry)) {
+			if (await this.coder.steer(entry.runId, text, OWNER)) {
+				entry.lastEvent = `steered: ${text}`;
+				entry.events.push(entry.lastEvent);
+				this.onChange?.();
+				return this.summary(entry);
+			}
+			await entry.turn;
 		}
+		this.claim(entry.folder, entry.review, id);
 		return this.summary(
 			await this.run(chatId, entry.workspaceId, {
 				task: entry.task,
@@ -225,8 +241,10 @@ export class CodingSessions {
 					task: entry.task,
 					status: entry.status,
 					startedAt: entry.startedAt,
+					...(entry.review ? { review: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
+					...(entry.usage ? { usage: entry.usage } : {}),
 					...(entry.error ? { error: entry.error } : {}),
 				})),
 			approvals: [...this.approvals.values()].map(({ runId: _runId, ...approval }) => approval),
@@ -296,6 +314,21 @@ export class CodingSessions {
 		return entry.status === 'running' || entry.status === 'waiting';
 	}
 
+	// One writer per path: a folder cannot hold, or sit inside, the folder of another running session.
+	// Read-only sessions cannot collide, so the same task can go to two agents at once.
+	private claim(folder: string, review?: boolean, id?: string): void {
+		const running = [...this.live.values()].find(
+			(entry) =>
+				entry.id !== id &&
+				this.active(entry) &&
+				!(review && entry.review) &&
+				(entry.folder === folder ||
+					entry.folder.startsWith(folder + path.sep) ||
+					folder.startsWith(entry.folder + path.sep))
+		);
+		if (running) throw new Error(`Session ${running.id} is already running in ${running.folder}.`);
+	}
+
 	private async wait(entry: Live, signal?: AbortSignal): Promise<void> {
 		let timer: NodeJS.Timeout | undefined;
 		let wake: (() => void) | undefined;
@@ -339,6 +372,7 @@ export class CodingSessions {
 					...(request.settings ? { effort: request.settings.thinkingLevel } : {}),
 					folder: request.workingDirectory ?? '',
 					task,
+					...(request.settings?.toolMode === 'read-only' ? { review: true } : {}),
 					projectId: event.projectId,
 					runId,
 					status: 'running',
@@ -370,6 +404,15 @@ export class CodingSessions {
 			if (current?.runId === runId) this.record(current, event);
 		};
 		const sent = this.coder.send(OWNER, runId, request, emit);
+		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
+		const limit =
+			(entry?.review ?? request.settings?.toolMode === 'read-only')
+				? setTimeout(() => {
+						if (current?.runId === runId)
+							current.error = `Stopped at the ${MAX_REVIEW_MINUTES}-minute limit of a read-only session.`;
+						this.coder.cancel(runId, OWNER);
+					}, MAX_REVIEW_MINUTES * 60_000)
+				: undefined;
 		const turn = sent.then(
 			() => {
 				if (current?.runId === runId && current.status === 'running') current.status = 'idle';
@@ -380,6 +423,7 @@ export class CodingSessions {
 				current.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
 		).finally(() => {
+			clearTimeout(limit);
 			this.save();
 			this.onChange?.();
 			// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
@@ -387,10 +431,14 @@ export class CodingSessions {
 				if (!current?.chatId || current.runId !== runId || current.reported || current.stopped) return;
 				if (this.live.get(current.id) !== current || this.active(current)) return;
 				current.reported = true;
+				const { id, chatId: chat } = current;
+				const others = [...this.live.values()]
+					.filter((entry) => entry.id !== id && entry.chatId === chat && this.active(entry))
+					.map((entry) => entry.id);
 				this.onSettled?.(
 					current.chatId,
 					current.workspaceId,
-					`The coding session you started has ended. Tell the user what it did and how to continue. Result: ${JSON.stringify(this.summary(current))}`
+					`The coding session you started has ended. Tell the user what it did and how to continue.${others.length ? ` Sessions of this chat still running: ${others.join(', ')}. Each reports here when it ends, so give the combined result after the last one.` : ''} Result: ${JSON.stringify(this.summary(current))}`
 				);
 			}, 1000);
 		});
@@ -410,6 +458,17 @@ export class CodingSessions {
 			return;
 		}
 		if (event.type === 'thinking-delta' || event.type === 'command-output') return;
+		if (event.type === 'usage') {
+			// A crashed turn can report zeros; the totals it had before stand.
+			if (event.inputTokens + event.outputTokens === 0) return;
+			const { inputTokens, outputTokens, cachedTokens, cost } = event;
+			entry.usage = {
+				inputTokens,
+				outputTokens,
+				...(cachedTokens ? { cachedTokens } : {}),
+				...(cost ? { cost } : {}),
+			};
+		}
 		if (event.type === 'command-start') note(`ran ${event.command}`);
 		else if (event.type === 'tool-end' && event.paths?.length) {
 			const files = event.paths.map((file) =>
@@ -493,6 +552,7 @@ export class CodingSessions {
 			changedFiles: [...entry.changedFiles],
 			declined: [...entry.declined],
 			questions: [...entry.questions],
+			...(entry.usage ? { usage: { ...entry.usage, billing: 'external' } } : {}),
 			...(entry.error ? { error: entry.error } : {}),
 		};
 	}

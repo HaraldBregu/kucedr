@@ -363,6 +363,11 @@ export const models: ModelsApi = {
 			if (!normalizedSessionId) throw new Error('Invalid realtime voice session id.');
 			return typedInvokeUnwrap(RealtimeVoiceChannels.stopSession, normalizedSessionId);
 		},
+		continueAsText: (sessionId) => {
+			const normalizedSessionId = optionalTrimmedString(sessionId);
+			if (!normalizedSessionId) throw new Error('Invalid realtime voice session id.');
+			return typedInvokeUnwrap(RealtimeVoiceChannels.continueAsText, normalizedSessionId);
+		},
 		onSessionEvent: (callback) => typedOn(RealtimeVoiceChannels.sessionEvent, callback),
 		getProviderId: () => typedInvokeUnwrap(RealtimeVoiceChannels.getProviderId),
 		setProviderId: (providerId) => {

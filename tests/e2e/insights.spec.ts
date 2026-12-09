@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('each reply retains its own run insights after reload', async () => {
@@ -25,21 +25,19 @@ test('each reply retains its own run insights after reload', async () => {
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain({
+		baseUrl: `http://127.0.0.1:${address.port}/v1`,
+		modelId: 'context-test',
+	});
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async (baseUrl) => {
-			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
-			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
-			await window.agent.setModelId('context-test');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		}, `http://127.0.0.1:${address.port}/v1`);
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
-		const insights = page.getByRole('button', { name: 'Run insights' });
-		const dialog = page.getByRole('dialog', { name: 'Run insights' });
+		const insights = page.getByRole('button', { name: 'Performance' });
+		const dialog = page.getByRole('dialog', { name: 'Performance' });
 		for (let turn = 1; turn <= 2; turn++) {
 			await editor.fill('Reply to message ' + turn);
 			await editor.press('Enter');

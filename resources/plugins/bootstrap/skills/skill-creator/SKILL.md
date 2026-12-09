@@ -1,6 +1,7 @@
 ---
 name: skill-creator
 description: Create, fix or improve a Kucedr agent skill - a folder with a SKILL.md and optional reference files, scripts and assets under ~/.kucedr/skills. Use when the user asks to make a new skill, turn a repeated workflow or set of instructions into a skill, edit or debug an existing skill, or find out why a skill is missing from Settings or fails to load.
+version: 1.0.0
 license: MIT
 ---
 
@@ -92,6 +93,8 @@ Frontmatter rules, enforced by the app:
 |---|---|
 | `name` | Required. Must match the folder name and the pattern in step 2. |
 | `description` | Required, at most 1024 characters. Say what the skill does and when to use it; this is all the user and the agent see before loading. |
+| `version` | Optional. `major.minor.patch`, such as `1.0.0`; raise it when the instructions change, so a run can be traced to the version it used. |
+| `harnesses` | Optional list of where the skill loads: `all` (the default), or any of `kucedr` (this app's own agent), `claude`, `codex`, `cline`, `pi`, `droid`, `opencode`. Narrow it only when the skill cannot work without a tool that only some of them have. |
 | `license` | Optional string. |
 | `compatibility` | Optional, 1-500 characters. State hard requirements, for example `Needs python3 and ffmpeg on PATH`. |
 | `metadata` | Optional map of keys to string, number or boolean values. |

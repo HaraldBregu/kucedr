@@ -1,3 +1,4 @@
+import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { WindowContextManager } from '../window_context';
 import { ScriptsChannels } from '../../shared/ipc_channels_definitions';
@@ -7,6 +8,7 @@ import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 import { stageFrame } from '../frames/stage';
+import { listRuns, readRunLog, runListeners, stopRun } from '../runs';
 
 export interface ScriptsIpcDependencies {
 	windows: WindowContextManager;
@@ -16,7 +18,7 @@ export interface ScriptsIpcDependencies {
 export class ScriptsIpc implements IpcModule<ScriptsIpcDependencies> {
 	readonly name = 'scripts';
 
-	register({ windows, apps }: ScriptsIpcDependencies): void {
+	register({ windows, apps }: ScriptsIpcDependencies, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 
 		registerQueryWithEvent(ScriptsChannels.list, (event) => {
@@ -78,5 +80,18 @@ export class ScriptsIpc implements IpcModule<ScriptsIpcDependencies> {
 				plugins.savePluginScriptSettings(name, values);
 			}
 		);
+		registerQueryWithEvent(ScriptsChannels.runs, (event) => {
+			trusted.assert(event);
+			return listRuns();
+		});
+		registerQueryWithEvent(ScriptsChannels.runLog, (event, id: string) => {
+			trusted.assert(event);
+			return readRunLog(String(id));
+		});
+		registerCommandWithEvent(ScriptsChannels.stopRun, (event, id: string) => {
+			trusted.assert(event);
+			return stopRun(String(id));
+		});
+		runListeners.add(() => eventBus.broadcastToWindows(ScriptsChannels.runsChanged, null));
 	}
 }

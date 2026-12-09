@@ -98,7 +98,8 @@ export async function* chat(
 			},
 			response,
 			options.model?.cache,
-			options.model?.costUsdPath
+			options.model?.costUsdPath,
+			options.model?.gateway
 		),
 	};
 }

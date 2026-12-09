@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { ModelProviderSelect, llmProviderGroups } from '@/components/model-provider-select';
 import {
 	SettingsField,
 	SettingsLoadingRows,
@@ -21,6 +22,7 @@ import {
 } from '../../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { describeSchedule } from '../schedule';
+import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '../defaults';
 
 const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'tasks').flatMap(
 	(group) =>
@@ -42,6 +44,19 @@ const TaskEditPage: React.FC = () => {
 	const [cronExpression, setCronExpression] = useState('');
 	const [toolsAllow, setToolsAllow] = useState<string[]>([]);
 	const [catchUp, setCatchUp] = useState(false);
+	const [propose, setPropose] = useState(false);
+	const [watchOn, setWatchOn] = useState(false);
+	const [watchFolder, setWatchFolder] = useState('');
+	const [watchSuffix, setWatchSuffix] = useState('');
+	const [watchQuiet, setWatchQuiet] = useState('');
+	const [queueText, setQueueText] = useState('');
+	const [retries, setRetries] = useState('');
+	const [dead, setDead] = useState(0);
+	const [clearDead, setClearDead] = useState(false);
+	const [runTokens, setRunTokens] = useState(id ? '' : DEFAULT_RUN_TOKENS);
+	const [monthCost, setMonthCost] = useState(id ? '' : DEFAULT_MONTH_COST);
+	const [providerId, setProviderId] = useState('');
+	const [modelId, setModelId] = useState('');
 	const [loading, setLoading] = useState(id !== undefined);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -58,6 +73,20 @@ const TaskEditPage: React.FC = () => {
 				setCronExpression(task.cronExpression ?? '');
 				setToolsAllow(task.toolsAllow ?? []);
 				setCatchUp(task.catchUp === true);
+				setPropose(task.propose === true);
+				setWatchOn(Boolean(task.fileTrigger));
+				setWatchFolder(task.fileTrigger?.folder ?? '');
+				setWatchSuffix(task.fileTrigger?.suffix ?? '');
+				setWatchQuiet(task.fileTrigger?.quietSeconds?.toString() ?? '');
+				setQueueText(task.queue?.items.map((item) => item.text).join('\n') ?? '');
+				setRetries(task.queue?.retries?.toString() ?? '');
+				setDead(task.queue?.dead.length ?? 0);
+				setProviderId(task.model?.providerId ?? '');
+				setModelId(task.model?.modelId ?? '');
+				setRunTokens(task.ceilings?.runTokens?.toString() ?? '');
+				setMonthCost(
+					task.ceilings?.monthMicros === undefined ? '' : String(task.ceilings.monthMicros / 1_000_000)
+				);
 			})
 			.catch((caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)))
 			.finally(() => setLoading(false));
@@ -67,9 +96,29 @@ const TaskEditPage: React.FC = () => {
 		setSaving(true);
 		setError(null);
 		try {
-			const request = { name, prompt, cronExpression, toolsAllow, catchUp };
+			const ceilings = {
+				...(runTokens.trim() ? { runTokens: Number(runTokens) } : {}),
+				...(monthCost.trim() ? { monthMicros: Math.round(Number(monthCost) * 1_000_000) } : {}),
+			};
+			const model = providerId && modelId ? { providerId, modelId } : undefined;
+			const queue =
+				queueText.trim() || (dead > 0 && !clearDead)
+					? {
+							items: queueText.split('\n'),
+							clearDead,
+							...(retries.trim() ? { retries: Number(retries) } : {}),
+						}
+					: undefined;
+			const fileTrigger = watchOn
+				? {
+						folder: watchFolder.trim(),
+						...(watchSuffix.trim() ? { suffix: watchSuffix.trim() } : {}),
+						...(watchQuiet.trim() ? { quietSeconds: Number(watchQuiet) } : {}),
+					}
+				: undefined;
+			const request = { name, prompt, cronExpression, toolsAllow, catchUp, propose, ceilings, model, queue, fileTrigger };
 			const task = id
-				? await window.tasks.update(id, request)
+				? await window.tasks.update(id, { ...request, model: model ?? null, queue: queue ?? null, fileTrigger: fileTrigger ?? null })
 				: await window.tasks.create(request);
 			navigate(`/settings/tasks/${encodeURIComponent(task.id)}/detail`);
 		} catch (caught) {
@@ -140,6 +189,43 @@ const TaskEditPage: React.FC = () => {
 								</p>
 							</SettingsField>
 						</Card>
+						<SettingsSection
+							title={t('settings.cron.form.model')}
+							description={t('settings.cron.form.modelDescription')}
+						>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<ModelProviderSelect
+									idPrefix="task-model"
+									providerGroups={llmProviderGroups()}
+									providerId={providerId}
+									modelId={modelId}
+									showFieldLabel={false}
+									labels={{
+										label: t('settings.cron.form.model'),
+										placeholder: t('settings.cron.form.modelDefault'),
+									}}
+									onChange={(nextProviderId, nextModelId) => {
+										setProviderId(nextProviderId);
+										setModelId(nextModelId);
+									}}
+								/>
+								{modelId && (
+									<div>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											onClick={() => {
+												setProviderId('');
+												setModelId('');
+											}}
+										>
+											{t('settings.cron.form.modelClear')}
+										</Button>
+									</div>
+								)}
+							</Card>
+						</SettingsSection>
 						<SettingsPanel>
 							<SettingsRow
 								title={t('settings.cron.form.catchUp')}
@@ -153,6 +239,150 @@ const TaskEditPage: React.FC = () => {
 								}
 							/>
 						</SettingsPanel>
+						<SettingsPanel>
+							<SettingsRow
+								title={t('settings.cron.proposal.label')}
+								description={t('settings.cron.proposal.description')}
+								actions={
+									<Switch
+										aria-label={t('settings.cron.proposal.label')}
+										checked={propose}
+										onCheckedChange={setPropose}
+									/>
+								}
+							/>
+						</SettingsPanel>
+						<SettingsSection title={t('settings.cron.watch.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsRow
+									title={t('settings.cron.watch.label')}
+									description={t('settings.cron.watch.description')}
+									actions={
+										<Switch
+											aria-label={t('settings.cron.watch.label')}
+											checked={watchOn}
+											onCheckedChange={setWatchOn}
+										/>
+									}
+								/>
+								{watchOn && (
+									<>
+										<SettingsField
+											id="task-watch-folder"
+											label={t('settings.cron.watch.folderLabel')}
+											description={t('settings.cron.watch.folderHint')}
+										>
+											<Input
+												id="task-watch-folder"
+												value={watchFolder}
+												onChange={(event) => setWatchFolder(event.target.value)}
+											/>
+										</SettingsField>
+										<SettingsField
+											id="task-watch-suffix"
+											label={t('settings.cron.watch.suffixLabel')}
+											description={t('settings.cron.watch.suffixHint')}
+										>
+											<Input
+												id="task-watch-suffix"
+												placeholder=".md"
+												value={watchSuffix}
+												onChange={(event) => setWatchSuffix(event.target.value)}
+											/>
+										</SettingsField>
+										<SettingsField
+											id="task-watch-quiet"
+											label={t('settings.cron.watch.quietLabel')}
+											description={t('settings.cron.watch.quietHint')}
+										>
+											<Input
+												id="task-watch-quiet"
+												type="number"
+												min={5}
+												max={3600}
+												step={1}
+												placeholder="30"
+												value={watchQuiet}
+												onChange={(event) => setWatchQuiet(event.target.value)}
+											/>
+										</SettingsField>
+									</>
+								)}
+							</Card>
+						</SettingsSection>
+						<SettingsSection title={t('settings.cron.queue.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsField
+									id="task-queue"
+									label={t('settings.cron.queue.label')}
+									description={t('settings.cron.queue.hint')}
+								>
+									<Textarea
+										id="task-queue"
+										className="min-h-24"
+										value={queueText}
+										onChange={(event) => setQueueText(event.target.value)}
+									/>
+								</SettingsField>
+								<SettingsField
+									id="task-retries"
+									label={t('settings.cron.queue.retriesLabel')}
+									description={t('settings.cron.queue.retriesHint')}
+								>
+									<Input
+										id="task-retries"
+										type="number"
+										min={0}
+										max={5}
+										step={1}
+										placeholder="2"
+										value={retries}
+										onChange={(event) => setRetries(event.target.value)}
+									/>
+								</SettingsField>
+								{dead > 0 && (
+									<label className="flex items-center gap-2 text-xs">
+										<Checkbox
+											checked={clearDead}
+											onCheckedChange={(checked) => setClearDead(checked === true)}
+										/>
+										{t('settings.cron.queue.clearDead')}
+									</label>
+								)}
+							</Card>
+						</SettingsSection>
+						<SettingsSection title={t('settings.cron.ceilings.title')}>
+							<Card size="sm" className="grid gap-4 p-4!">
+								<SettingsField
+									id="task-run-tokens"
+									label={t('settings.cron.ceilings.runTokensLabel')}
+									description={t('settings.cron.ceilings.runTokensHint')}
+								>
+									<Input
+										id="task-run-tokens"
+										type="number"
+										min={1}
+										step={1}
+										value={runTokens}
+										onChange={(event) => setRunTokens(event.target.value)}
+									/>
+								</SettingsField>
+								<SettingsField
+									id="task-month-cost"
+									label={t('settings.cron.ceilings.monthCostLabel')}
+									description={t('settings.cron.ceilings.monthCostHint')}
+								>
+									<Input
+										id="task-month-cost"
+										type="number"
+										min={0.01}
+										step={0.01}
+										value={monthCost}
+										onChange={(event) => setMonthCost(event.target.value)}
+									/>
+								</SettingsField>
+							</Card>
+						</SettingsSection>
 						<SettingsSection
 							title={t('settings.cron.form.tools')}
 							description={t('settings.cron.form.toolsDescription')}

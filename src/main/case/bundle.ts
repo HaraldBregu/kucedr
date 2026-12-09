@@ -5,6 +5,7 @@ import { app } from 'electron';
 import type { Workspace } from '../workspaces/types';
 import { listCaptures } from './captures';
 import { readCaseLog } from './log';
+import { readCapture } from './read';
 
 const csv = (value: unknown): string => {
 	const text = String(value ?? '');
@@ -46,7 +47,10 @@ export function exportBundle(workspace: Workspace, name: string, destination: st
 	const captures = listCaptures(workspace);
 	for (const capture of captures)
 		for (const file of [capture.file, `${capture.file}.json`])
-			copyFileSync(path.join(workspace.library, file), path.join(directory, 'captures', file));
+			writeFileSync(
+				path.join(directory, 'captures', file),
+				readCapture(path.join(workspace.library, file))
+			);
 	writeFileSync(
 		path.join(directory, 'evidence.csv'),
 		[

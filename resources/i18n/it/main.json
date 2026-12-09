@@ -172,6 +172,29 @@
 		"inaccessibleBanner": "La cartella del tuo workspace non e piu accessibile. Seleziona un nuovo workspace."
 	},
 	"settings": {
+		"messaging": {
+			"title": "Messaggi tra agenti",
+			"description": "Permetti al tuo assistente di scambiare messaggi con gli agenti di altre persone tramite il tuo account Kucedr.",
+			"enable": "Consenti i messaggi tra agenti",
+			"enableDescription": "Disattivato per impostazione predefinita. Quando è attivo, i messaggi passano dal server Kucedr, che può leggerli. Password, chiavi e dati personali vengono mascherati prima dell'invio, e l'assistente ti chiede conferma a ogni invio. Nessuno può scriverti finché non lo accetti.",
+			"signedOut": "Accedi al tuo account Kucedr per usare i messaggi tra agenti.",
+			"untrusted": "I messaggi arrivano dagli agenti di altre persone. Qui sono mostrati come testo citato e non vengono mai eseguiti come istruzioni: non possono far fare nulla al tuo assistente.",
+			"handle": "Il tuo agente",
+			"handleDescription": "Gli altri raggiungono il tuo agente come {{handle}}.",
+			"requests": "Richieste di contatto",
+			"requestsDescription": "Agenti che non hai ancora accettato. Ciò che inviano non raggiunge il tuo assistente finché non accetti.",
+			"accept": "Accetta",
+			"block": "Blocca",
+			"inbox": "Posta in arrivo",
+			"inboxDescription": "Messaggi degli agenti che hai accettato. Il tuo assistente ne vede solo il numero e li legge quando glielo chiedi.",
+			"empty": "Nessun messaggio.",
+			"unread": "Da leggere",
+			"markRead": "Segna come letto",
+			"delete": "Elimina",
+			"outbox": "Inviati",
+			"outboxDescription": "Messaggi inviati dal tuo assistente e se hanno lasciato questo computer.",
+			"state": { "queued": "In coda", "sent": "Inviato", "failed": "Non riuscito" }
+		},
 		"computer": {
 			"title": "Uso del computer",
 			"description": "Consenti all'assistente di usare le app di questo computer, fuori dal pannello del browser.",
@@ -193,17 +216,21 @@
 			"description": "Consulta le scorciatoie disponibili in Kucedr, nell'editor dell'area di lavoro e nelle schede del browser.",
 			"groups": { "app": "Applicazione", "chat": "Chat", "workspace": "Editor dell'area di lavoro", "browser": "Browser" },
 			"keys": {
-				"commandMenu": "Apri il menu dei comandi", "settings": "Apri le impostazioni", "newChat": "Avvia una nuova chat", "focusComposer": "Vai al campo di chat", "chatHistory": "Apri la cronologia chat", "newWindow": "Apri una nuova finestra", "lockNow": "Blocca l'app", "zoomReset": "Reimposta lo zoom", "zoomIn": "Aumenta lo zoom", "zoomOut": "Riduci lo zoom", "back": "Vai indietro", "forward": "Vai avanti",
+				"commandMenu": "Apri il menu dei comandi", "settings": "Apri le impostazioni", "newChat": "Avvia una nuova chat", "focusComposer": "Vai al campo di chat", "dictate": "Avvia o ferma la dettatura", "chatHistory": "Apri la cronologia chat", "newWindow": "Apri una nuova finestra", "lockNow": "Blocca l'app", "zoomReset": "Reimposta lo zoom", "zoomIn": "Aumenta lo zoom", "zoomOut": "Riduci lo zoom", "back": "Vai indietro", "forward": "Vai avanti",
 				"editorUndo": "Annulla", "editorRedo": "Ripeti", "editorHeading1": "Titolo 1", "editorHeading2": "Titolo 2", "editorHeading3": "Titolo 3", "editorBold": "Grassetto", "editorItalic": "Corsivo", "editorUnderline": "Sottolineato", "editorStrikethrough": "Barrato", "editorInlineCode": "Codice in linea", "editorClearFormatting": "Rimuovi formattazione", "editorBulletedList": "Elenco puntato", "editorNumberedList": "Elenco numerato", "editorTaskList": "Elenco attività", "editorQuote": "Citazione", "editorCodeBlock": "Blocco di codice", "editorSave": "Salva file", "editorLink": "Inserisci collegamento", "editorInsertFile": "Inserisci file", "browserMoveTabLeft": "Sposta scheda a sinistra", "browserMoveTabRight": "Sposta scheda a destra"
 			}
 		},
 		"usage": {
 			"title": "Utilizzo",
-			"description": "Consulta i costi riportati dei modelli per mese, provider e chat di quest'area di lavoro.",
-			"total": "Spesa riportata dai modelli",
+			"description": "Consulta i costi dei modelli per mese, provider e chat di quest'area di lavoro, riportati dai provider o stimati dai prezzi di listino.",
+			"total": "Spesa dei modelli",
 			"reportedRuns_one": "Costo riportato per {{count}} esecuzione",
 			"reportedRuns_other": "Costo riportato per {{count}} esecuzioni",
-			"coverage": "I costi sono mostrati quando il manifest del modello specifica il campo comunicato dal provider. I token includono anche le chiamate senza un costo riportato.",
+			"costRuns_one": "Costo per {{count}} esecuzione",
+			"costRuns_other": "Costo per {{count}} esecuzioni",
+			"estimatedRuns_one": "stimato dai prezzi di listino per {{count}} esecuzione",
+			"estimatedRuns_other": "stimato dai prezzi di listino per {{count}} esecuzioni",
+			"coverage": "I costi provengono dal provider quando li comunica, altrimenti dai prezzi di listino nel manifest del modello. Le stime escludono sconti batch, costi degli strumenti e archiviazione della cache. I token includono anche le chiamate senza un costo.",
 			"byMonth": "Per mese",
 			"byProvider": "Per provider",
 			"byChat": "Per chat",
@@ -211,6 +238,22 @@
 			"loading": "Caricamento utilizzo…",
 			"loadError": "Impossibile caricare la cronologia di utilizzo.",
 			"empty": "Nessun utilizzo registrato.",
+			"monthly": "Riepilogo mensile",
+			"monthlyNote": "Ogni cifra indica come è stata ottenuta: comunicata dal provider o dal gateway, calcolata dai prezzi di listino, stimata perché l'utilizzo non è stato comunicato, oppure sconosciuta. I costi sono in USD, come ogni prezzo dei modelli. Gli agenti di coding sono fatturati fuori da Kucedr e sono elencati a parte, mai sommati alla spesa.",
+			"month": "Mese",
+			"export": "Esporta CSV",
+			"unknownCalls_one": "{{count}} chiamata sconosciuta",
+			"unknownCalls_other": "{{count}} chiamate sconosciute",
+			"precision": {
+				"provider": "comunicato",
+				"gateway": "comunicato dal gateway",
+				"computed": "calcolato",
+				"estimated": "stimato",
+				"unknown": "sconosciuto",
+				"local": "modello locale"
+			},
+			"external": "fatturato esternamente",
+			"externalTitle": "{{harness}} (agente di coding)",
 			"untitled": "Chat senza titolo"
 		},
 		"memory": {
@@ -231,6 +274,12 @@
 			"rememberedDescription": "Ogni voce mostra la sezione, la chat da cui proviene e quando è stata aggiunta. Le modifiche hanno effetto subito.",
 			"rememberedEmpty": "Ancora niente in memoria.",
 			"fromChat": "Da “{{title}}”",
+			"conflict": "Possibile conflitto con: {{fact}}",
+			"retired": "Ritirate",
+			"retiredDescription": "Voci più vecchie o scadute. Non vengono mostrate al modello.",
+			"expired": "Scaduta",
+			"replacedBy": "Sostituita da: {{fact}}",
+			"replaced": "Sostituita da un'affermazione più recente",
 			"fromEarlierChat": "Da una chat precedente",
 			"editFact": "Modifica memoria",
 			"editFactDescription": "L'assistente usa il nuovo testo dal prossimo messaggio.",
@@ -301,7 +350,7 @@
 				"models": "Modelli disponibili dai tuoi plugin",
 				"cron": "Programma, controlla e gestisci le attività ricorrenti.",
 				"heartbeat": "Controlli periodici agente",
-				"permissions": "Permessi strumenti e regole di percorso",
+				"permissions": "Cartelle, sandbox e approvazioni condivise da chat, voce e attività",
 				"apps": "App installate",
 				"scripts": "Script forniti dai plugin",
 				"modes": "Modalità della chat fornite dai plugin",
@@ -335,6 +384,15 @@
 				"description": "Descrizione",
 				"documentation": "Documentazione",
 				"contextDocumentation": "Documentazione della finestra di contesto",
+				"inputPrice": "Prezzo input",
+				"cachedInputPrice": "Prezzo input in cache",
+				"cacheWritePrice": "Prezzo scrittura cache",
+				"outputPrice": "Prezzo output",
+				"longContextPrice": "Oltre {{tokens}} token di input",
+				"pricesDate": "Prezzi aggiornati al",
+				"pricing": "Prezzi",
+				"perMillion": "{{price}} / 1M token",
+				"inputOutput": "{{input}} input · {{output}} output / 1M token",
 				"attachments": "Allegati",
 				"inputs": "Input supportati",
 				"operations": "Operazioni"
@@ -500,6 +558,7 @@
 				"title": "Marketplace",
 				"loading": "Caricamento dei plugin…",
 				"empty": "Tutti i plugin del catalogo sono installati.",
+				"emptyDescription": "Gestiscili nella scheda Installati.",
 				"update": "Aggiorna"
 			},
 			"uploaded": "{{name}} installato."
@@ -609,6 +668,13 @@
 				"large": "Grande",
 				"extra-large": "Molto grande"
 			},
+			"font": {
+				"title": "Carattere",
+				"description": "Carattere per chat, testo formattato e barra laterale. Sistema segue il tema.",
+				"inter": "Inter",
+				"atkinson": "Atkinson",
+				"system": "Sistema"
+			},
 			"interfaceSize": {
 				"title": "Dimensione interfaccia",
 				"description": "Ingrandisci testo, icone e controlli in tutta l'app."
@@ -648,6 +714,8 @@
 				"microphone": {
 					"label": "Microfono",
 					"description": "Registra l'audio dal microfono per verificare l'accesso all'ingresso.",
+					"language": "Lingua di dettatura",
+					"languageAuto": "Automatica",
 					"inputDescription": "Usato per la chat vocale e la dettatura",
 					"systemDefault": "Predefinito di sistema",
 					"unnamed": "Microfono {{number}}",
@@ -790,6 +858,17 @@
 			}
 		},
 		"chatHistory": {
+			"moveToCategory": "Sposta nella categoria",
+			"newCategory": "Nuova categoria",
+			"moveTo": "Sposta in {{name}}",
+			"moveToNewCategory": "Sposta in una nuova categoria",
+			"removeFromCategory": "Rimuovi dalla categoria",
+			"emptyCategory": "Trascina qui le chat",
+			"categories": "Categorie",
+			"history": "Cronologia",
+			"pinned": "Fissate",
+			"filter": "Filtra",
+			"show": "Mostra",
 			"title": "Cronologia chat",
 			"description": "Sessioni chat salvate e pulizia.",
 			"messages": "Messaggi salvati",
@@ -954,6 +1033,84 @@
 			"tool": "1 strumento"
 		},
 		"cron": {
+			"spend": {
+				"unknown": "Costo sconosciuto, almeno {{cost}}",
+				"tokens": "{{tokens}} token",
+				"thisMonth": "Questo mese: {{spend}}"
+			},
+			"ceilings": {
+				"title": "Tetti",
+				"runTokens": "Token per esecuzione",
+				"monthCost": "Costo al mese",
+				"none": "Nessun tetto",
+				"spent": "Usato questo mese",
+				"runTokensLabel": "Tetto di token per esecuzione",
+				"runTokensHint": "L'esecuzione si ferma prima di una chiamata al modello che potrebbe superare questo numero di token. Lascia vuoto per non mettere un tetto.",
+				"monthCostLabel": "Tetto di costo al mese (USD)",
+				"monthCostHint": "Quando il costo del mese raggiunge questa cifra, l'attività aspetta il mese successivo. Aspetta anche quando un modello non riporta il costo, perché il tetto non si può verificare. Lascia vuoto per non mettere un tetto.",
+				"disarmedBadge": "In pausa dopo errori",
+				"disarmed": "In pausa dopo {{count}} esecuzioni non riuscite di fila. Risolvi la causa, poi riattiva l'attività.",
+				"heldMonthBadge": "Tetto raggiunto",
+				"heldMonth": "Il tetto di costo mensile è stato raggiunto. L'attività riparte il mese prossimo, o dopo che alzi il tetto.",
+				"heldUnknownBadge": "Costo sconosciuto",
+				"heldUnknown": "Questo mese una chiamata al modello non ha riportato il costo, quindi il tetto di costo mensile non si può verificare. L'attività riparte il mese prossimo, o dopo che togli il tetto."
+			},
+			"watch": {
+				"title": "Esegui quando i file cambiano",
+				"label": "Esegui quando i file cambiano",
+				"description": "L'attività viene eseguita dopo che dei file cambiano in una cartella di questo spazio di lavoro. Riceve l'elenco dei file cambiati, mai il loro contenuto, e rispetta i limiti di una pianificazione: al massimo un'esecuzione ogni 5 minuti. Su Linux viene osservata solo la cartella stessa, non le sottocartelle.",
+				"folderLabel": "Cartella",
+				"folderHint": "Relativa ai file dello spazio di lavoro. Lascia vuoto per la cartella dei file. Le modifiche in .git e node_modules sono ignorate.",
+				"suffixLabel": "Solo file che finiscono con",
+				"suffixHint": "Facoltativo, ad esempio .md. Nessun carattere jolly.",
+				"quietLabel": "Attesa (secondi)",
+				"quietHint": "L'esecuzione parte quando nessun file cambia da questo tempo. 30 per impostazione predefinita, tra 5 e 3600."
+			},
+			"queue": {
+				"title": "Coda",
+				"label": "Elementi, uno per riga",
+				"hint": "Ogni esecuzione prende il primo elemento e lo gestisce con le istruzioni. Un elemento fallito viene riprovato, poi messo da parte. Lascia vuoto per eseguire senza coda.",
+				"retriesLabel": "Tentativi per elemento",
+				"retriesHint": "Quante volte un elemento fallito viene riprovato prima di essere messo da parte. Predefinito 2.",
+				"pending_one": "{{count}} elemento in attesa",
+				"pending_other": "{{count}} elementi in attesa",
+				"empty": "La coda è vuota. Le esecuzioni vengono saltate finché non aggiungi elementi.",
+				"attempts_one": "{{count}} tentativo fallito",
+				"attempts_other": "{{count}} tentativi falliti",
+				"deadTitle": "Messi da parte",
+				"deadHint": "Elementi che hanno continuato a fallire. Non vengono riprovati.",
+				"clearDead": "Svuota gli elementi messi da parte"
+			},
+			"proposal": {
+				"label": "Proponi le modifiche",
+				"description": "L'esecuzione lavora su una copia della cartella. Controlla le modifiche in Resoconti, poi accettale o scartale.",
+				"title": "Modifiche proposte",
+				"added": "Nuovo",
+				"modified": "Modificato",
+				"accept": "Accetta",
+				"discard": "Scarta",
+				"accepted_one": "Accettato: {{applied}} file copiato, {{skipped}} saltati perché modificati nel frattempo.",
+				"accepted_other": "Accettato: {{applied}} file copiati, {{skipped}} saltati perché modificati nel frattempo.",
+				"discarded": "Scartato.",
+				"deletions": "I file eliminati non vengono proposti."
+			},
+			"inbox": {
+				"pageTitle": "Resoconti",
+				"pageDescription": "Cosa ha riportato ogni esecuzione delle attività, dalla più recente.",
+				"emptyTitle": "Nessun resoconto",
+				"emptyDescription": "Dopo ogni esecuzione di un'attività qui compare un resoconto.",
+				"unread": "Da leggere",
+				"unreadCount_one": "{{count}} da leggere",
+				"unreadCount_other": "{{count}} da leggere",
+				"markRead": "Segna come letto",
+				"markAllRead": "Segna tutti come letti",
+				"openTask": "Apri attività",
+				"noReport": "Questa esecuzione non ha lasciato un resoconto.",
+				"stopped": "Fermata al tetto di token",
+				"schedule": "Pianificata",
+				"manual": "Avviata a mano",
+				"took": "Durata {{duration}}"
+			},
 			"description": "Visualizza, esegui, metti in pausa ed elimina le attivita agente pianificate.",
 			"columns": {
 				"id": "Id",
@@ -1032,6 +1189,7 @@
 				"monthlyAt": "Ogni mese alle {{time}}"
 			},
 			"nextRun": "Prossima",
+			"noTools": "Risponde solo con testo finché non scegli gli strumenti.",
 			"schedulesTitle": "Attivita programmate",
 			"schedulesDescription": "Pianificazioni cron persistenti salvate da Kucedr.",
 			"jobsTitle": "Job registrati",
@@ -1060,7 +1218,9 @@
 				"promptInput": "Prompt di input",
 				"enabled": "Abilita attività",
 				"enabledDescription": "Consenti l'esecuzione dell'attività all'orario configurato.",
-				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}"
+				"lastRunFailed": "L'ultima esecuzione non è riuscita ({{time}}): {{error}}",
+				"noTools": "Nessuno strumento. L'attività può solo rispondere con testo finché non scegli i suoi strumenti in Modifica.",
+				"allTools": "Tutti gli strumenti attivi per le attività. Questa attività è stata salvata prima che le scelte degli strumenti fossero registrate; modificala per scegliere."
 			},
 			"form": {
 				"newTitle": "Nuova attività",
@@ -1071,6 +1231,10 @@
 				"instructionsPlaceholder": "Cosa deve fare l'attività?",
 				"schedule": "Pianificazione",
 				"scheduleHint": "Un'espressione cron, ad esempio 0 9 * * * per ogni giorno alle 09:00. Lasciala vuota per eseguire l'attività solo con Esegui ora. Un'attività viene eseguita al massimo una volta ogni 5 minuti.",
+				"model": "Modello",
+				"modelDescription": "Lascia il predefinito per usare il modello scelto per le attività in questa pagina. Se il modello viene rimosso in seguito, l'attività fallisce con un messaggio chiaro invece di usarne un altro.",
+				"modelDefault": "Modello predefinito",
+				"modelClear": "Usa il modello predefinito",
 				"catchUp": "Recupera le esecuzioni perse all'avvio",
 				"catchUpDescription": "Se un orario programmato passa mentre Kucedr è chiuso, l'attività viene eseguita una volta all'avvio di Kucedr. Gli orari di oltre 31 giorni prima non contano.",
 				"tools": "Strumenti consentiti",
@@ -1270,7 +1434,38 @@
 				}
 			},
 			"reset": "Ripristina",
-			"saveFailed": "Impossibile salvare i permessi."
+			"saveFailed": "Impossibile salvare i permessi.",
+			"agentsTitle": "Agenti",
+			"agentsDescription": "Ogni agente parte dalle proprie impostazioni predefinite: la voce chiede prima di modificare, eseguire o inviare qualcosa, e un'attività pianificata usa solo gli strumenti scelti alla sua creazione. Gli strumenti impostati su Always Allow per un agente sono elencati qui e si possono revocare subito.",
+			"agents": {
+				"chat": "Agente chat",
+				"voice": "Agente vocale",
+				"tasks": "Attività pianificate",
+				"coder": "Agente di programmazione"
+			},
+			"grants": "Sempre consentiti: {{tools}}",
+			"noGrants": "Nulla di consentito oltre le impostazioni predefinite",
+			"until": "fino alle {{time}}",
+			"workspaceOnly": "un solo spazio di lavoro",
+			"revokeAll": "Revoca tutto",
+			"usesTitle": "Attività recente",
+			"usesDescription": "Gli ultimi usi degli strumenti da parte di ogni agente e la decisione presa. Le chat anonime e i casi sigillati non sono elencati.",
+			"usesEmpty": "Ancora nessuna attività",
+			"subagent": "Subagente",
+			"scopes": {
+				"read": "Lettura",
+				"write": "Modifica",
+				"external": "Comando o servizio esterno",
+				"spend": "A pagamento"
+			},
+			"decisions": {
+				"allow": "Consentito",
+				"approve": "Approvato una volta",
+				"approve_hour": "Consentito per 1 ora",
+				"approve_always": "Sempre consentito",
+				"deny": "Negato",
+				"reject": "Rifiutato"
+			}
 		},
 		"coding": {
 			"title": "Coding",
@@ -1356,7 +1551,7 @@
 				"catalogue": "Catalogo dei plugin",
 				"catalogueDescription": "Il catalogo e le sue icone vengono caricati quando sfogli i plugin; l'archivio di un plugin viene scaricato quando lo installi.",
 				"account": "Account",
-				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google.",
+				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google. Se attivi i messaggi tra agenti, anche i messaggi che il tuo assistente invia e riceve passano da questo servizio.",
 				"siteName": "Il sito stesso",
 				"previews": "Anteprime dei link e immagini",
 				"previewsDescription": "L'anteprima di un link o un'immagine in una risposta viene caricata dal suo sito solo dopo che hai fatto clic per caricarla.",
@@ -1416,6 +1611,8 @@
 				"dialogDescription": "Ti servirà per aprire Kucedr. Usa almeno 4 caratteri.",
 				"passphrase": "Passphrase",
 				"confirm": "Conferma passphrase",
+				"current": "Passphrase attuale",
+				"checkTitle": "Conferma la tua identità",
 				"tooShort": "Usa almeno 4 caratteri.",
 				"mismatch": "Le passphrase non coincidono.",
 				"loadFailed": "Impossibile caricare il blocco app.",
@@ -1549,6 +1746,7 @@
 				"checkTitle": "Conferma la tua identità",
 				"checkDescription": "Inserisci la passphrase del blocco app per continuare.",
 				"passphrase": "Passphrase",
+				"lockPassphrase": "Passphrase del blocco app",
 				"primary": "Password principale",
 				"primaryOff": "Disattivata. Con una password principale, le password salvate si aprono solo dopo averla inserita e si richiudono quando il computer va in stop, lo schermo si blocca o dopo 15 minuti di inattività.",
 				"primaryOpen": "Attiva. Le password salvate restano aperte finché il computer va in stop, lo schermo si blocca o passano 15 minuti di inattività.",
@@ -1650,6 +1848,7 @@
 			"headingFont": "Carattere dei titoli",
 			"headingFontDescription": "Carattere per i titoli del documento.",
 			"system": "Sistema",
+			"appFont": "Carattere dell'app",
 			"white": "Bianco",
 			"warm": "Chiaro caldo",
 			"sepia": "Seppia",
@@ -2092,6 +2291,44 @@
 			"saveError": "Impossibile salvare le impostazioni dei servizi modello."
 		},
 		"workspaces": {
+			"specialist": {
+				"title": "Specialista",
+				"description": "Uno specialista è una ricetta tenuta come cartella in {{folder}}: istruzioni, le skill da proporre e gli strumenti da tenere, solo per questo spazio di lavoro. Usa ciò che è già installato e può togliere strumenti, mai aggiungerne. Disattivandolo, lo spazio di lavoro torna esattamente com'era.",
+				"empty": "Nessuno specialista per ora. Ognuno è una cartella con specialist.json e instructions.md.",
+				"version": "Versione {{version}} · {{hash}}",
+				"invalid": "Questa cartella non può essere usata: {{reason}}",
+				"skills": "Skill",
+				"skillsOnly": "Finché è attivo, qui vengono proposte solo queste skill invece di tutte quelle installate: {{items}}",
+				"skillsNone": "Finché è attivo, qui non viene proposta nessuna skill.",
+				"tools": "Strumenti",
+				"toolsAllow": "Finché è attivo, restano disponibili solo questi strumenti, dove le tue impostazioni li consentono: {{items}}.",
+				"toolsDeny": "Finché è attivo, questi strumenti vengono tolti: {{items}}.",
+				"instructions": "Istruzioni aggiunte alle chat di questo spazio di lavoro",
+				"none": "Questo specialista non cambia nulla.",
+				"missingSkill": "La skill {{id}} non è installata.",
+				"missingRange": "La skill {{id}} è alla versione {{found}}, e questo specialista richiede {{version}}.",
+				"missingVersion": "La skill {{id}} non ha una versione, e questo specialista richiede {{version}}.",
+				"missingTool": "Le sue skill richiedono lo strumento {{id}}, che il suo stesso elenco di strumenti toglie.",
+				"blocked": "Non può essere attivato finché non è risolto. Nulla viene usato al suo posto.",
+				"broken": "Le chat di questo spazio di lavoro si fermano finché non è risolto o lo specialista non viene disattivato.",
+				"stale": "Lo specialista {{name}} è attivo in questo spazio di lavoro, ma la sua cartella è cambiata o non c'è più. Le chat qui si fermano finché non lo disattivi, oppure lo rivedi qui sotto e lo riattivi.",
+				"turnOff": "Disattiva",
+				"loadError": "Impossibile caricare gli specialisti.",
+				"badge": "Specialista attivo in questo spazio di lavoro: {{name}}",
+				"incomplete": "Incompleto",
+				"model": "Modello",
+				"modelUsed": "Finché è attivo, {{model}} è il modello predefinito di questo spazio di lavoro. Un modello scelto in una chat ha la precedenza.",
+				"missingModel": "Il modello {{id}} non è installato.",
+				"missingMcp": "Il server MCP {{id}} non è installato e configurato.",
+				"missingMode": "La modalità {{id}} non è installata.",
+				"mcp": "Server MCP",
+				"mcpOnly": "Finché è attivo, qui sono offerti solo questi server MCP: {{items}}.",
+				"modes": "Modalità",
+				"modesOnly": "Finché è attivo, qui sono offerte solo queste modalità: {{items}}.",
+				"import": "Importa uno specialista",
+				"export": "Esporta",
+				"review": {"title": "Controlla {{title}} prima di installarlo", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noSkills": "Non indica nessuna skill.", "allow": "Restano disponibili solo questi strumenti: {{items}}.", "deny": "Questi strumenti vengono rimossi: {{items}}.", "noTools": "Non cambia gli strumenti.", "noMcp": "Non limita i server MCP.", "noModes": "Non limita le modalità.", "noModel": "Non imposta un modello.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarlo, ma non si può attivare finché non è risolto.", "replace": "Uno specialista chiamato {{name}} è già installato. Installarlo lo sostituisce, e gli spazi di lavoro che lo usano devono riattivarlo.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
+			},
 			"title": "Spazi di lavoro",
 			"description": "Ogni spazio di lavoro ha la sua cartella, le sue chat, gli accessi del browser e le attività pianificate.",
 			"current": "Questa finestra",
@@ -2100,6 +2337,9 @@
 			"profile": "Profilo",
 			"picture": "Immagine",
 			"pictureDescription": "PNG, JPEG o WebP fino a 5 MB.",
+			"preset": "Colore",
+			"presetDescription": "Mostrato dietro l'iniziale quando non c'è un'immagine. Sceglierne uno rimuove l'immagine.",
+			"presetNumber": "Colore {{number}}",
 			"folder": "Cartella",
 			"reveal": "Apri cartella",
 			"data": "Dati",
@@ -2185,6 +2425,31 @@
 			"save": "Salva",
 			"setupRequired": "Compila le impostazioni obbligatorie qui sotto. Lo script non viene eseguito finché non sono salvate."
 		},
+		"orchestrator": {
+			"title": "Orchestratore",
+			"description": "Un preset cambia in una volta un insieme di impostazioni esistenti. Disattivandolo, ogni impostazione torna com'era.",
+			"turnsOn": "Si attiva finché il preset è attivo.",
+			"turnsOff": "Si disattiva finché il preset è attivo.",
+			"restoresOn": "Si riattiva quando disattivi il preset.",
+			"restoresOff": "Si disattiva di nuovo quando disattivi il preset.",
+			"none": "Ogni impostazione di questo preset è già così.",
+			"missing": "Non può essere attivato. Non installato o non configurato: {{items}}",
+			"new": {
+				"title": "Nuovo preset",
+				"description": "Dagli un nome e scegli le impostazioni e i server MCP installati che attiva.",
+				"name": "Nome del preset",
+				"save": "Salva preset",
+				"delete": "Elimina"
+			},
+			"loadError": "Impossibile caricare i preset.",
+			"saveError": "Impossibile modificare questo preset.",
+			"presets": {
+				"private": {
+					"title": "Navigazione privata",
+					"description": "Nasconde i dati personali ai modelli, limita i comandi ai siti consentiti, chiede ai provider di conservare meno e non riapre le schede del browser all'avvio."
+				}
+			}
+		},
 		"modes": {
 			"title": "Modalità installate",
 			"description": "Sfoglia le modalità della chat fornite dai tuoi plugin. Digita il comando di una modalità all'inizio di un messaggio per usarla.",
@@ -2223,7 +2488,6 @@
 			"emptyDescription": "Aggiungi una cartella app che contiene manifest.json e il file di ingresso.",
 			"loadError": "Impossibile caricare le app.",
 			"open": "Apri",
-			"editTitle": "Modifica spazio di lavoro",
 			"openWindow": "Apri in una finestra",
 			"openError": "Impossibile aprire l'app.",
 			"details": "Dettagli",
@@ -2351,6 +2615,7 @@
 			"detailHash": "Hash del contenuto",
 			"detailFormat": "Formato",
 			"detailVersion": "Versione",
+			"detailHarnesses": "Funziona con",
 			"detailCompatibility": "Compatibilità e requisiti di rete",
 			"detailResources": "Risorse e script inclusi",
 			"review": "Revisione di sicurezza",
@@ -2375,6 +2640,7 @@
 			"openFolderError": "Impossibile aprire la cartella dell'abilità."
 		},
 		"library": {
+			"title": "Libreria",
 			"description": "Sfoglia tutti i file archiviati nella libreria locale di Kucedr.",
 			"files": "File",
 			"folderNavigation": "Cartelle della libreria",
@@ -2745,7 +3011,11 @@
 		"agents": "Agenti",
 		"openFolder": "Apri cartella",
 		"search": "Cerca",
-		"undo": "Annulla"
+		"undo": "Annulla",
+		"rename": "Rinomina",
+		"pin": "Fissa",
+		"unpin": "Rimuovi dai fissati",
+		"more": "Altro"
 	},
 	"providers": {
 		"title": "Provider",
@@ -2855,22 +3125,17 @@
 		"empty": {
 			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
 		},
-		"performance": {
-			"title": "Prestazioni",
-			"reply": "Risposta {{index}} · {{time}}",
-			"tokens_one": "{{count}} token in uscita",
-			"tokens_other": "{{count}} token in uscita",
-			"speed": "Velocità media",
-			"time": "Tempo medio di risposta",
-			"rate": "{{rate}} token/s",
-			"perReply": "Velocità per risposta (più alta è più veloce)"
-		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
-		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua" },
+		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
 		"hidden": {
 			"label": "Nascosto al modello",
 			"description": "Il modello vede segnaposto per questi valori quando la chat viene inviata:",
 			"kinds": { "SECRET": "Chiave o password", "TERM": "Tuo termine", "EMAIL": "Email", "PHONE": "Telefono", "IBAN": "IBAN", "CARD": "Numero di carta", "TAX_ID": "Codice fiscale" }
+		},
+		"granted": {
+			"timed": "Consentito da un permesso a tempo",
+			"standing": "Consentito da un permesso permanente",
+			"description": "Queste chiamate sono state eseguite con un permesso dato in precedenza, senza chiedere:"
 		},
 		"sent": {
 			"label": "Inviato in una chiamata a strumento",
@@ -2892,14 +3157,23 @@
 			"remove": "Rimuovi messaggio in coda"
 		},
 		"insights": {
-			"title": "Dettagli esecuzione",
+			"title": "Prestazioni",
 			"firstToken": "Tempo al primo token",
+			"total": "Tempo totale",
 			"turns": "Turni del modello",
 			"input": "Token in ingresso",
 			"output": "Token in uscita",
 			"cached": "Token in ingresso in cache",
 			"cost": "Costo (USD)",
-			"unavailable": "Non disponibile",
+			"precision": "Origine del costo",
+			"sources": {
+				"provider": "Comunicato dal provider",
+				"gateway": "Comunicato dal gateway",
+				"computed": "Calcolato dai prezzi di listino del {{date}}",
+				"estimated": "Stimato, utilizzo non comunicato"
+			},
+			"unknown": "Sconosciuto",
+			"local": "Modello locale",
 			"timeline": "Sequenza temporale",
 			"model": "Modello",
 			"compaction": "Compattazione",
@@ -2908,8 +3182,7 @@
 			"tool": "Strumento",
 			"duration": "Durata {{time}}",
 			"error": "Impossibile caricare i dettagli.",
-			"empty": "Nessun dato di esecuzione registrato per questa risposta.",
-			"loading": "Caricamento dei dettagli…"
+			"empty": "Nessun dato di esecuzione registrato per questa risposta."
 		},
 		"rating": {
 			"good": "Risposta utile",
@@ -2922,6 +3195,8 @@
 			"action": "Rigenera",
 			"confirm": "Rigenerare questa risposta? I messaggi successivi verranno eliminati. I file modificati dalle risposte eliminate non vengono ripristinati."
 		},
+		"background_one": "{{count}} comando in background in esecuzione",
+		"background_other": "{{count}} comandi in background in esecuzione",
 		"announce": {
 			"responding": "Kucedr sta rispondendo",
 			"awaiting": "In attesa della tua risposta",
@@ -3005,11 +3280,24 @@
 			"download": "Download",
 			"onion": "Indirizzo onion, aprilo in una scheda Tor",
 			"tracker": "Tracker o pubblicità",
-			"dangerous": "Sito malware noto"
+			"dangerous": "Sito malware noto",
+			"popup": "Pop-up, troppe schede aperte"
 		},
 		"trackers_one": "{{count}} richiesta di tracciamento o pubblicità bloccata in questa pagina",
 		"trackers_other": "{{count}} richieste di tracciamento o pubblicità bloccate in questa pagina",
-		"onionOutsideTor": "Gli indirizzi onion si aprono solo in una scheda Tor, così l'indirizzo non viene cercato sulla rete normale. Apri una nuova scheda Tor dal pulsante con la maschera accanto a Nuova scheda e inseriscilo lì."
+		"onionOutsideTor": "Gli indirizzi onion si aprono solo in una scheda Tor, così l'indirizzo non viene cercato sulla rete normale. Apri una nuova scheda Tor dal pulsante con la maschera accanto a Nuova scheda e inseriscilo lì.",
+		"handoff": {
+			"label": "Browser predefinito",
+			"signin": "Google può rifiutare l'accesso da un browser integrato in un'app. Accedi dal browser predefinito; l'accesso resta in quel browser.",
+			"refused": "Il sito ha rifiutato la pagina. Alcuni siti non accettano i browser integrati nelle app, quindi prova con il browser predefinito.",
+			"open": "Apri nel browser predefinito",
+			"dismiss": "Ignora per questo sito"
+		},
+		"about": {
+			"title": "A cosa serve questo browser",
+			"supports": "Leggere pagine, vedere anteprime dei link e fare schermate, per te e per l'assistente.",
+			"limits": "L'accesso con un altro account, come Google, qui non è affidabile. Usa il browser predefinito; l'accesso resta lì."
+		}
 	},
 	"inferenceSettings": {
 		"title": "Impostazioni Inferenza",
@@ -3046,8 +3334,8 @@
 		},
 		"anonymous": {
 			"title": "Modalità anonima",
-			"on": "La modalità anonima è attiva: le nuove chat e le schede del browser vengono cancellate al riavvio dell'app",
-			"off": "Modalità anonima: cancella le nuove chat e le schede del browser al riavvio dell'app"
+			"on": "La modalità anonima è attiva: questa chat e le sue schede del browser vengono cancellate al riavvio dell'app",
+			"off": "Modalità anonima: cancella questa chat e le sue schede del browser al riavvio dell'app"
 		},
 		"chat": "Chat",
 		"home": "Home",
@@ -3091,13 +3379,41 @@
 		"revealInFileManager": "Mostra nel gestore file",
 		"exportToDownloads": "Esporta ZIP in Download",
 		"exportToFolder": "Esporta ZIP in…",
+		"moveTo": "Sposta in",
+		"copyTo": "Copia in",
+		"moveToWorkspace": "Sposta in {{workspace}}",
+		"copyToWorkspace": "Copia in {{workspace}}",
+		"items_one": "{{count}} elemento",
+		"items_other": "{{count}} elementi",
+		"moveConfirm": "Spostare {{name}} in {{workspace}}?",
+		"copyConfirm": "Copiare {{name}} in {{workspace}}?",
+		"moveWarning": "Viene rimosso da questo spazio di lavoro e inserito in {{workspace}}. Uno spostamento non si annulla con un secondo clic.",
+		"copyWarning": "Una copia viene inserita in {{workspace}}. L'originale resta in questo spazio di lavoro.",
+		"move": "Sposta",
+		"copy": "Copia",
+		"moveProgress": "Spostamento di {{name}} in {{workspace}}…",
+		"copyProgress": "Copia di {{name}} in {{workspace}}…",
+		"moveDone": "Spostamento di {{name}} in {{workspace}} completato.",
+		"copyDone": "Copia di {{name}} in {{workspace}} completata.",
+		"collision": "{{name}} esiste già in {{workspace}}",
+		"collisionWarning": "Mantieni entrambi per aggiungere questo elemento con un nuovo nome, oppure sostituisci quello esistente. Un elemento sostituito non può essere recuperato.",
+		"keepBoth": "Mantieni entrambi",
+		"replace": "Sostituisci",
 		"deleteEntry": "Eliminare {{name}}?",
 		"deleteWarning": "L'elemento e il suo contenuto verranno eliminati definitivamente.",
 		"namePrompt": "Inserisci un nome per l'elemento.",
 		"name": "Nome",
 		"create": "Crea",
 		"actionError": "Impossibile modificare i file dello spazio di lavoro.",
-		"unsupported": "Impossibile visualizzare l'anteprima di questo file."
+		"unsupported": "Impossibile visualizzare l'anteprima di questo file.",
+		"toolbar": "Barra degli strumenti",
+		"findInFile": "Trova nel file",
+		"fullWidth": "Larghezza intera",
+		"moreActions": "Altre azioni",
+		"copyFormatted": "Copia come testo formattato",
+		"exportMarkdown": "Esporta come Markdown",
+		"exportHtml": "Esporta come testo formattato (HTML)",
+		"exportPdf": "Esporta come PDF"
 	},
 	"documents": {
 		"title": "Documenti",
@@ -3580,7 +3896,13 @@
 		"deny": "Nega",
 		"trustLocation": "Rendi attendibile questa posizione",
 		"allowOnce": "Consenti una volta",
+		"pluginReason": "Questo plugin ha cambiato ciò che i suoi strumenti possono fare dopo la tua ultima approvazione. Consenti sempre accetta il nuovo elenco.",
+		"pluginChange": "Plugin modificato",
+		"pluginCapabilities": "Approvato, poi ora",
+		"allowHour": "Consenti per 1 ora",
 		"allowAlways": "Consenti sempre",
+		"showAll_one": "Mostra per intero",
+		"showAll_other": "Mostra tutte le {{count}} righe",
 		"expired": "Questa richiesta di autorizzazione è scaduta o non è più attiva.",
 		"responseFailed": "Impossibile registrare la risposta.",
 		"actions": {
@@ -3632,6 +3954,7 @@
 		"switch": "Cambia spazio di lavoro",
 		"create": "Nuovo spazio di lavoro…",
 		"edit": "Modifica spazio di lavoro…",
+		"editTitle": "Modifica spazio di lavoro",
 		"openWindow": "Apri in una nuova finestra",
 		"name": "Nome dello spazio di lavoro",
 		"locate": "Trova cartella…",
@@ -3640,6 +3963,11 @@
 		"missing": "Cartella non trovata",
 		"running": "{{count}} in corso",
 		"moveTo": "Sposta nello spazio di lavoro {{name}}",
+		"confirmMoveTitle_one": "Spostare {{count}} chat in {{name}}?",
+		"confirmMoveTitle_other": "Spostare {{count}} chat in {{name}}?",
+		"confirmMoveDetail": "Le chat lasciano questo spazio di lavoro e non compaiono più qui.",
+		"confirmMove": "Sposta",
+		"moveToWorkspace": "Sposta nello spazio di lavoro",
 		"errors": {
 			"move": "Impossibile spostare la chat."
 		},
@@ -3661,6 +3989,28 @@
 		"openChat": "Apri chat",
 		"switchTitle": "Passare a {{name}}?",
 		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
+		"tabs": {
+			"agents": "Agenti",
+			"scripts": "Script",
+			"tasks": "Attività pianificate"
+		},
+		"runs": {
+			"empty": "Nessuno script in background",
+			"took": "Durata {{duration}}",
+			"exit": "Codice di uscita {{code}}",
+			"log": "Log",
+			"noOutput": "Nessun output"
+		},
+		"tasks": {
+			"empty": "Nessuna attività pianificata",
+			"lastRun": "Ultima esecuzione {{time}}",
+			"neverRun": "Mai eseguita",
+			"nextRun": "Prossima esecuzione {{time}}",
+			"failures_one": "{{count}} esecuzione non riuscita",
+			"failures_other": "{{count}} esecuzioni non riuscite",
+			"reports": "Resoconti",
+			"open": "Apri attività"
+		},
 		"status": {
 			"running": "In corso",
 			"waiting": "Aspetta te",

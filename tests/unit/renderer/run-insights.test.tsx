@@ -13,21 +13,24 @@ it('loads only the selected reply and displays recorded zeroes and tool steps', 
 	});
 	Object.defineProperty(window, 'agent', { configurable: true, value: { getRunInsights } });
 	const user = userEvent.setup();
-	render(<Insights sessionId="session" reply="selected" />);
+	render(<Insights sessionId="session" reply="selected" message={{ model: 'model-a', startedAtMs: 1000, completedAtMs: 3500 }} />);
 	expect(getRunInsights).not.toHaveBeenCalled();
 	await user.click(screen.getByRole('button', { name: 'chat.insights.title' }));
 	expect(getRunInsights).toHaveBeenCalledWith('session', 'selected');
 	expect(await screen.findByText('read_file')).toBeVisible();
 	expect(screen.getByText('+20ms')).toBeVisible();
 	expect(screen.getByText('0')).toBeVisible();
-	expect(screen.getAllByText('chat.insights.unavailable')).toHaveLength(4);
+	expect(screen.getByText('model-a')).toBeVisible();
+	expect(screen.getByText('2.5s')).toBeVisible();
+	expect(screen.queryByText('chat.insights.firstToken')).not.toBeInTheDocument();
+	expect(screen.getByText('chat.insights.unknown')).toBeVisible();
 });
 
 it('opens older replies by timestamp and explains a missing trace', async () => {
 	const getRunInsights = jest.fn().mockResolvedValue(null);
 	Object.defineProperty(window, 'agent', { configurable: true, value: { getRunInsights } });
 	const user = userEvent.setup();
-	render(<Insights sessionId="session" reply={12345} />);
+	render(<Insights sessionId="session" reply={12345} message={{}} />);
 	await user.click(screen.getByRole('button', { name: 'chat.insights.title' }));
 	expect(await screen.findByText('chat.insights.empty')).toBeVisible();
 	expect(getRunInsights).toHaveBeenCalledWith('session', 12345);

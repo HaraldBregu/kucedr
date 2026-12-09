@@ -11,6 +11,7 @@ export type AgentToolPart = ToolPart & {
 	outputTokens?: number;
 	startedAtMs?: number;
 	sent?: readonly string[];
+	grant?: 'timed' | 'standing';
 };
 
 type AgentToolPartPatch = Omit<Partial<AgentToolPart>, 'toolCallId'>;
@@ -31,6 +32,7 @@ function createAgentToolPart(toolCallId: string, patch: AgentToolPartPatch): Age
 		outputTokens: patch.outputTokens,
 		startedAtMs: patch.startedAtMs,
 		sent: patch.sent,
+		grant: patch.grant,
 	};
 }
 
@@ -117,6 +119,7 @@ export function applyAgentResponseEventToTools(
 				errorText,
 				status: event.status,
 				sent: event.sent,
+				grant: event.grant,
 			});
 		}
 		default:

@@ -6,7 +6,7 @@ import { isSafeStorageAvailable } from '../shared/safe_storage';
 export function openMcpRecord(
 	record: McpStoredRecord,
 	volatileSecrets: McpSecrets = {}
-): { record: McpRecord; hasPlaintextSecrets: boolean } {
+): { record: McpRecord; hasPlaintextSecrets: boolean; unreadable?: string } {
 	const data = { ...record } as Record<string, unknown>;
 	const secrets: McpSecrets = { ...volatileSecrets };
 	let hasPlaintextSecrets = false;
@@ -17,6 +17,7 @@ export function openMcpRecord(
 		}
 		delete data[key];
 	}
+	let unreadable = typeof data.encryptedSecrets === 'string' ? data.encryptedSecrets : undefined;
 	if (typeof data.encryptedSecrets === 'string' && isSafeStorageAvailable()) {
 		try {
 			const decrypted = JSON.parse(
@@ -25,10 +26,11 @@ export function openMcpRecord(
 			for (const key of MCP_SECRET_KEYS) {
 				if (decrypted[key] !== undefined) secrets[key] = decrypted[key];
 			}
+			unreadable = undefined;
 		} catch {
 			// Unreadable credentials remain unavailable rather than being exposed or persisted in plaintext.
 		}
 	}
 	delete data.encryptedSecrets;
-	return { record: { ...data, ...secrets } as McpRecord, hasPlaintextSecrets };
+	return { record: { ...data, ...secrets } as McpRecord, hasPlaintextSecrets, unreadable };
 }

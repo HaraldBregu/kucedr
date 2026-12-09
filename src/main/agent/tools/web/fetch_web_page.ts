@@ -27,12 +27,12 @@ const ENTITIES = new Map([
 function htmlToText(html: string): string {
 	return stripHidden(
 		html
-			.replace(/<script[\s\S]*?<\/script>/gi, '')
-			.replace(/<style[\s\S]*?<\/style>/gi, '')
-			.replace(/<!--[\s\S]*?-->/g, '')
+			.replace(/<script[\s\S]*?(?:<\/script>|$)/gi, '')
+			.replace(/<style[\s\S]*?(?:<\/style>|$)/gi, '')
+			.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
 	)
-		.replace(/<(br|\/p|\/div|\/h[1-6]|\/li|\/tr)[^>]*>/gi, '\n')
-		.replace(/<[^>]+>/g, '')
+		.replace(/<(br|\/p|\/div|\/h[1-6]|\/li|\/tr)[^>]*(?:>|$)/gi, '\n')
+		.replace(/<[^>]+(?:>|$)/g, '')
 		.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
 			if (name[0] !== '#') return ENTITIES.get(name) ?? entity;
 			const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : Number(name.slice(1));

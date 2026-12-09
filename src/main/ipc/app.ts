@@ -10,12 +10,13 @@ import {
 	ipcMain,
 	Menu,
 	nativeImage,
+	Notification,
 	nativeTheme,
 	shell,
 	systemPreferences,
 	type IpcMainInvokeEvent,
 } from 'electron';
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { copyFile, cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { currentWorkspace } from '../workspaces/current';
@@ -24,6 +25,7 @@ import { isAnonymous } from '../agent/session/session_is_anonymous';
 import { isUuid } from '../agent/session/session_is_uuid';
 import { setAnonymous } from '../agent/session/session_set_anonymous';
 import { userDataLocation } from '../shared/user_data_location';
+import { isUncPath } from '../shared/unc';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
 import type {
@@ -40,6 +42,7 @@ import type {
 	VoiceAgentAppearance,
 	WorkspaceReader,
 	ChatTextSize,
+	AppFont,
 	ZoomFactor,
 } from '../../shared/app_types';
 import { workspaceFileType } from '../../shared/workspace';
@@ -63,6 +66,8 @@ import {
 	setUpdateChannel as setStoredUpdateChannel,
 	getChatTextSize as getStoredChatTextSize,
 	setChatTextSize as setStoredChatTextSize,
+	getFont,
+	setFont,
 	getZoomFactor as getStoredZoomFactor,
 	setZoomFactor as setStoredZoomFactor,
 	getWorkspaceWideContent as getStoredWorkspaceWideContent,
@@ -111,6 +116,11 @@ import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
 import { getMask, setMask } from '../mask/settings';
+import { listPresets } from '../orchestrator/list';
+import { listPresetOptions } from '../orchestrator/options';
+import { removePreset } from '../orchestrator/remove';
+import { savePreset } from '../orchestrator/save';
+import { setPreset } from '../orchestrator/set';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
@@ -431,17 +441,22 @@ async function saveImageAs(imagePath: string, window: BrowserWindow | null): Pro
 }
 
 function validatedAgentImagePath(requestedPath: string): string {
-	const roots = [currentWorkspace().files, currentWorkspace().library];
+	const roots = isUncPath(requestedPath) ? [] : [currentWorkspace().files, currentWorkspace().library];
 	for (const root of roots) {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
 			const real = realpathSync(path.resolve(root, requestedPath));
-			if (real.startsWith(realRoot + path.sep)) return real;
+			if (
+				real.startsWith(realRoot + path.sep) &&
+				workspaceFileType(real).kind === 'image' &&
+				statSync(real).isFile()
+			)
+				return real;
 		} catch {
 			// Root or file missing under this root; try the next one.
 		}
 	}
-	throw new Error('Image path must be inside the agent or library data directory.');
+	throw new Error('Image path must be an image file inside the agent or library data directory.');
 }
 
 function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
@@ -470,17 +485,23 @@ function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 }
 
 function validatedAudioPath(requestedPath: string): string {
-	const roots = [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'sound')];
+	const roots = isUncPath(requestedPath) ? [] : [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'sound')];
 	for (const root of roots) {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
 			const real = realpathSync(path.resolve(root, requestedPath));
-			if (real.startsWith(realRoot + path.sep)) return real;
+			if (
+				real.startsWith(realRoot + path.sep) &&
+				(workspaceFileType(real).kind === 'audio' ||
+					path.extname(real).toLowerCase() === '.webm') &&
+				statSync(real).isFile()
+			)
+				return real;
 		} catch {
 			// Root or file missing under this root; try the next one.
 		}
 	}
-	throw new Error('Audio path must be inside the agent or sound data directory.');
+	throw new Error('Audio path must be an audio file inside the agent or sound data directory.');
 }
 
 function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
@@ -498,7 +519,7 @@ function showAudioContextMenu(event: IpcMainInvokeEvent, requestedPath: string):
 }
 
 function validatedVideoPath(requestedPath: string): string {
-	const roots = [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'video')];
+	const roots = isUncPath(requestedPath) ? [] : [currentWorkspace().files, currentWorkspace().library, path.resolve(userDataLocation(), 'video')];
 	for (const root of roots) {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
@@ -729,6 +750,17 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.setMask, wrapTrustedHandler(setMask, AppChannels.setMask));
 		ipcMain.handle(AppChannels.getKeepLess, wrapTrustedHandler(getKeepLess, AppChannels.getKeepLess));
 		ipcMain.handle(AppChannels.setKeepLess, wrapTrustedHandler(setKeepLess, AppChannels.setKeepLess));
+		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
+		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
+		ipcMain.handle(
+			AppChannels.getPresetOptions,
+			wrapTrustedHandler(listPresetOptions, AppChannels.getPresetOptions)
+		);
+		ipcMain.handle(AppChannels.savePreset, wrapTrustedHandler(savePreset, AppChannels.savePreset));
+		ipcMain.handle(
+			AppChannels.removePreset,
+			wrapTrustedHandler(removePreset, AppChannels.removePreset)
+		);
 		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));
 		ipcMain.handle(
@@ -774,6 +806,14 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((enabled: boolean) => {
 				setStoredNotificationsEnabled(enabled);
 			}, AppChannels.setNotificationsEnabled)
+		);
+
+		ipcMain.handle(
+			AppChannels.notify,
+			wrapTrustedHandler((body: string) => {
+				if (!getStoredNotificationsEnabled() || !Notification.isSupported()) return;
+				new Notification({ title: app.getName(), body: String(body).slice(0, 200) }).show();
+			}, AppChannels.notify)
 		);
 
 		ipcMain.handle(
@@ -832,6 +872,18 @@ export class AppIpc implements IpcModule {
 		);
 
 		ipcMain.handle(
+			AppChannels.setFont,
+			wrapTrustedHandler((font: AppFont) => {
+				setFont(font);
+				const menuItem = Menu.getApplicationMenu()?.getMenuItemById(`font-${font}`);
+				if (menuItem) menuItem.checked = true;
+				eventBus.broadcast(AppChannels.fontChanged, font);
+			}, AppChannels.setFont)
+		);
+
+		ipcMain.handle(AppChannels.getFont, wrapSimpleHandler(getFont, AppChannels.getFont));
+
+		ipcMain.handle(
 			AppChannels.setZoomFactor,
 			wrapTrustedHandler((factor: ZoomFactor) => {
 				setStoredZoomFactor(factor);
@@ -860,7 +912,7 @@ export class AppIpc implements IpcModule {
 			}, AppChannels.setWorkspaceWideContent)
 		);
 
-		ipcMain.handle(AppChannels.exportDocument, wrapTrustedHandler((name: string, format: 'md' | 'html' | 'pdf', content: string) => exportDocument(name, format, content), AppChannels.exportDocument));
+		ipcMain.handle(AppChannels.exportDocument, wrapTrustedHandler((name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string) => exportDocument(name, format, content), AppChannels.exportDocument));
 
 		ipcMain.handle(
 			AppChannels.getWorkspaceWideContent,

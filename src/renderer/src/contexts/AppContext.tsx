@@ -14,6 +14,7 @@ import { playSound } from '@/lib/sounds/play';
 import { useAppTheme } from '@/components/app/navigationbar/hooks/useAppTheme';
 import {
 	VOICE_AGENT_APPEARANCES,
+	type AppFont,
 	type AppLanguage,
 	type AppTheme,
 	type ChatTextSize,
@@ -24,16 +25,23 @@ const LANGUAGE_STORAGE_KEY = 'app-language';
 const THEME_STORAGE_KEY = 'app-theme';
 const VOICE_AGENT_APPEARANCE_STORAGE_KEY = 'voice-agent-appearance';
 const CHAT_TEXT_SIZE_STORAGE_KEY = 'chat-text-size';
+const FONT_STORAGE_KEY = 'app-font';
 
 export const CHAT_TEXT_SIZES: Record<ChatTextSize, string> = {
-	'extra-small': '12px',
-	small: '13px',
-	medium: '14px',
-	large: '16px',
-	'extra-large': '18px',
+	'extra-small': '13px',
+	small: '14px',
+	medium: '16px',
+	large: '18px',
+	'extra-large': '20px',
 };
 
-export type { AppLanguage, AppTheme, ChatTextSize, VoiceAgentAppearance };
+const APP_FONTS: Record<AppFont, string> = {
+	inter: "'Inter Variable', var(--font-sans)",
+	atkinson: "'Atkinson Hyperlegible', var(--font-sans)",
+	system: 'var(--font-sans)',
+};
+
+export type { AppFont, AppLanguage, AppTheme, ChatTextSize, VoiceAgentAppearance };
 export type SidebarState = 'expanded' | 'collapsed';
 
 export interface AppContextValue {
@@ -47,6 +55,8 @@ export interface AppContextValue {
 	setVoiceAgentAppearance: (appearance: VoiceAgentAppearance) => void;
 	chatTextSize: ChatTextSize;
 	setChatTextSize: (size: ChatTextSize) => void;
+	font: AppFont;
+	setFont: (font: AppFont) => void;
 	resetState: () => void;
 }
 
@@ -101,6 +111,16 @@ function readPersistedChatTextSize(): ChatTextSize {
 	return 'medium';
 }
 
+function readPersistedFont(): AppFont {
+	try {
+		const stored = localStorage.getItem(FONT_STORAGE_KEY);
+		if (stored && Object.hasOwn(APP_FONTS, stored)) return stored as AppFont;
+	} catch {
+		/* empty */
+	}
+	return 'inter';
+}
+
 function applyTheme(theme: AppTheme): void {
 	const dark =
 		theme === 'dark' ||
@@ -124,6 +144,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		initialState?.voiceAgentAppearance ?? readPersistedVoiceAgentAppearance()
 	);
 	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
+	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
 	// the app settings store is the durable source of truth, hydrated on mount.
@@ -149,6 +170,10 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	const setChatTextSize = useCallback((size: ChatTextSize) => {
 		setChatTextSizeState(size);
 		void window.app.setChatTextSize(size);
+	}, []);
+	const setFont = useCallback((next: AppFont) => {
+		setFontState(next);
+		void window.app.setFont(next);
 	}, []);
 	const resetState = useCallback(() => {
 		setLanguageState(readPersistedLanguage());
@@ -243,6 +268,20 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		return window.app.onChatTextSizeChanged(setChatTextSizeState);
 	}, []);
 
+	useEffect(() => {
+		document.documentElement.style.setProperty('--app-font', APP_FONTS[font]);
+		try {
+			localStorage.setItem(FONT_STORAGE_KEY, font);
+		} catch {
+			/* empty */
+		}
+	}, [font]);
+
+	useEffect(() => {
+		void window.app.getFont().then(setFontState);
+		return window.app.onFontChanged(setFontState);
+	}, []);
+
 	const value = useMemo<AppContextValue>(
 		() => ({
 			language,
@@ -255,6 +294,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setVoiceAgentAppearance,
 			chatTextSize,
 			setChatTextSize,
+			font,
+			setFont,
 			resetState,
 		}),
 		[
@@ -268,6 +309,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setVoiceAgentAppearance,
 			chatTextSize,
 			setChatTextSize,
+			font,
+			setFont,
 			resetState,
 		]
 	);

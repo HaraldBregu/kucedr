@@ -50,11 +50,10 @@ it('exports and purges memory only after a matching one-use preview', async () =
 	});
 	const scope = { kind: 'memory' as const };
 	const preview = await controller.previewPurge(scope);
-	const exportPath = path.join(root, 'memory-export.json');
+	const exportPath = path.join(root, 'memory-export.md');
 
 	const exported = await controller.export(scope, exportPath);
-	const archive = JSON.parse(await fs.readFile(exportPath, 'utf8'));
-	const memory = Buffer.from(archive.files[0].data, 'base64').toString('utf8');
+	const memory = await fs.readFile(exportPath, 'utf8');
 	expect(exported).toEqual(expect.objectContaining({ files: 1, scope }));
 	expect(memory).toContain('Prefers concise answers');
 	await expect(controller.purge(scope, preview.confirmationId)).resolves.toEqual(

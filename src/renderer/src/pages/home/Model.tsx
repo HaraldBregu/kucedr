@@ -56,7 +56,7 @@ export function Model({
 		const refresh = async (): Promise<void> => {
 			try {
 				const [selection, configuredProviders] = await Promise.all([
-					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? window.agent.getSessionModel(sessionId)]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
+					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? (sessionId === DEFAULT_CHAT_SESSION_ID ? undefined : window.agent.getSessionModel(sessionId))]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
 					window.provider?.list('models').catch(() => []) ?? Promise.resolve([]),
 				]);
 				const custom = configuredProviders.find((provider) => provider.id === 'custom');

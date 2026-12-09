@@ -13,11 +13,14 @@ export default defineConfig({
 	main: {
 		// Inline cloud config from the build environment, falling back to the root
 		// .env file so packaged builds (which never read .env) stay configured.
-		define: Object.fromEntries(
-			['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
-				.filter((key) => cloudEnv[key])
-				.map((key) => [`process.env.${key}`, JSON.stringify(cloudEnv[key])])
-		),
+		define: {
+			...Object.fromEntries(
+				['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']
+					.filter((key) => cloudEnv[key])
+					.map((key) => [`process.env.${key}`, JSON.stringify(cloudEnv[key])])
+			),
+			'process.env.KUCEDR_NETWORK_CHECK': JSON.stringify(process.env.KUCEDR_NETWORK_CHECK === '1' ? '1' : ''),
+		},
 		plugins: [
 			externalizeDepsPlugin(),
 			{

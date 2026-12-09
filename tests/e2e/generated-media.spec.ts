@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('restored chat displays library media and custom destinations with working playback', async () => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
+		await page.getByRole('button', { name: 'Not now' }).click();
 		const library = path.join(userDataDir, 'library');
 		const custom = path.join(userDataDir, 'Chosen #à');
 		await mkdir(library, { recursive: true });
@@ -158,19 +159,11 @@ test('restored chat displays library media and custom destinations with working 
 				},
 			])
 		);
-		await page.evaluate(async (id) => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
+		await page.evaluate((id) => {
 			window.localStorage.setItem('chat-session-id', id);
 		}, sessionId);
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await expect(page.getByText('Generated media is ready.', { exact: true })).toBeVisible();
 		const firstImage = page.getByRole('img', { name: 'Generated image 1 of 3' });
 		await expect

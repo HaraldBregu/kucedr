@@ -26,6 +26,27 @@ beforeEach(() => {
 			removeEventListener: jest.fn(),
 		})),
 	});
+	Object.defineProperty(window, 'coder', {
+		configurable: true,
+		value: {
+			activity: jest.fn().mockResolvedValue({ sessions: [], approvals: [] }),
+			onActivityChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'scripts', {
+		configurable: true,
+		value: {
+			runs: jest.fn().mockResolvedValue([]),
+			onRunsChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('renders the page header inside the content pane beside a full-height sidebar', () => {
@@ -46,7 +67,7 @@ it('renders the page header inside the content pane beside a full-height sidebar
 	expect(header).toContainElement(within(content).getByRole('button', { name: 'Chat information' }));
 	expect(header).not.toHaveClass('fixed');
 	expect(sidebar).not.toHaveClass('fixed', 'top-12', 'pt-12');
-	expect(within(sidebar).getByText('Kucedr')).toBeInTheDocument();
+	expect(within(sidebar).getByRole('button', { name: 'Search' })).toBeInTheDocument();
 	expect(within(sidebar).getByRole('button', { name: 'Toggle Sidebar' })).toHaveAttribute('aria-expanded', 'true');
 });
 

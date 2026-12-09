@@ -38,6 +38,7 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 							...(typeof skill.id === 'string' ? { id: skill.id } : {}),
 							...(typeof skill.name === 'string' ? { name: skill.name } : {}),
 							...(typeof skill.hash === 'string' ? { hash: skill.hash } : {}),
+							...(typeof skill.version === 'string' ? { version: skill.version } : {}),
 						};
 					})
 				: [],
@@ -143,7 +144,14 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(usage
 				? {
 						usage: {
-							...(typeof usage.costUsd === 'number' ? { costUsd: usage.costUsd } : {}),
+							...(typeof usage.costMicros === 'number' ? { costMicros: usage.costMicros } : {}),
+							...(typeof usage.currency === 'string' ? { currency: usage.currency } : {}),
+							...(typeof usage.reportedBy === 'string' ? { reportedBy: usage.reportedBy } : {}),
+							...(usage.price && typeof usage.price === 'object' ? { price: usage.price } : {}),
+							...(usage.local === true ? { local: true } : {}),
+							...(typeof usage.reasoningTokens === 'number'
+								? { reasoningTokens: usage.reasoningTokens }
+								: {}),
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
 							...(typeof usage.cachedTokens === 'number'
 								? { cachedTokens: usage.cachedTokens }

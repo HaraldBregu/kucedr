@@ -1,6 +1,7 @@
 ---
 name: docx
 description: Create, read and edit Word documents (.docx, legacy .doc). Use when the user asks to write a report, letter, memo or other document as a Word file, to extract or summarise the text of a .docx, to change text, tables, images, headers or styles in an existing document, to fill a Word template, or to convert between .docx and Markdown, HTML or PDF.
+version: 1.0.0
 license: MIT
 ---
 

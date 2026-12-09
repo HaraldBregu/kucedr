@@ -43,7 +43,7 @@ The visible sidebar is grouped as follows:
 | Agents     | Chat, Voice, Editor, Coding, Tasks                                   |
 | Brain      | Memory, Knowledge, Library, Storage                                  |
 | Access     | Permissions, Computer, Browser                                       |
-| Extensions | Plugins, Models, Skills, MCP, Modes, Scripts, Services, Apps         |
+| Extensions | Plugins, Models, Skills, MCP, Modes, Orchestrator, Scripts, Services, Apps |
 
 The `/settings` route redirects to `/settings/general`. The username link, title-bar user button,
 Settings route-search item, and `Cmd+,` shortcut also open Settings directly.
@@ -131,7 +131,7 @@ Assistant is the central model and behavior page. It should provide collapsible 
 Only search engines with stored credentials should be selectable. The same page should link to
 Chat history, Health, Permissions, Knowledge, and Data management.
 
-Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget.
+Run budgets set optional turn and token limits for each new main chat run. Leave either field empty to disable that limit. Token checks use estimated input before sending and provider usage when available afterward. When the next call exceeds the allowance, the user can stop or continue for one call. Compaction and subagent calls made during the run count toward both limits when each call ends; the run pauses only before its next main call. Memory updates run after the reply and are not limited. Background runs have no run budget; a scheduled task sets its own ceilings in its form: tokens per run, which stops the run before a model call that could pass it, and cost per month, which holds the next run once reached or while a call of the month has no known cost.
 
 ### Voice
 

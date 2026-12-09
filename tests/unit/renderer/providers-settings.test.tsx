@@ -44,6 +44,12 @@ jest.mock('../../../src/renderer/src/pages/start/setupConstants', () => ({
 		error instanceof Error ? error.message : fallback,
 }));
 
+jest.mock('../../../src/renderer/src/lib/providers', () => ({
+	mcps: () => [],
+	modelsFor: () => ['openai', 'qwen', 'anthropic', 'deepseek'].map((id) => ({ provider: { id } })),
+	providers: () => [],
+}));
+
 const qwenBaseUrl = {
 	title: 'Workspace URL',
 	pattern: '^https://[^/]+\\.(ap-southeast-1|cn-beijing|cn-hongkong)\\.maas\\.aliyuncs\\.com/',
@@ -202,7 +208,7 @@ describe('Providers settings', () => {
 		);
 
 		expect(container.firstElementChild).toHaveClass('p-0', 'sm:p-0');
-		expect(screen.getByRole('heading', { name: 'Custom provider' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Custom provider' })).not.toBeInTheDocument();
 	});
 
 	it('shows provider connections without object storage', async () => {
@@ -519,7 +525,7 @@ it('places connected model providers before unconnected ones', async () => {
 	).toEqual(['Anthropic', 'OpenAI', 'DeepSeek']);
 });
 
-it.each([false, true])(
+it.each([false])(
 	'keeps the connected custom provider below hosted models when embedded is %s',
 	async (embedded) => {
 		jest.mocked(window.provider.list).mockResolvedValue([

@@ -65,7 +65,8 @@ it('logs a failed background operation as an error', async () => {
 
 	await runStorageSync(logger, operations as never);
 
-	expect(logger.info).not.toHaveBeenCalled();
+	expect(logger.info).toHaveBeenCalledTimes(1);
+	expect(logger.info).toHaveBeenCalledWith('Storage', 'Auto sync started');
 	expect(logger.error).toHaveBeenCalledWith(
 		'Storage',
 		'Auto sync failed',

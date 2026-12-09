@@ -2,6 +2,22 @@ import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import { llmBuildChatMessages, llmToTranscriptEntry } from '../../../../src/main/models/adapters/llm/llm_shared';
 import type { LlmEvent, LlmRequest } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [{
+		directory: '/plugins/deepseek',
+		plugin: { id: 'deepseek', name: 'DeepSeek' },
+		manifest: {
+			providerId: 'deepseek',
+			providerName: 'DeepSeek',
+			models: [{
+				id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', type: 'large-language-model',
+				authentication: 'api-key', url: 'https://api.deepseek.com', location: 'remote',
+				metadata: { protocol: 'chat-completions', reasoningContent: 'roundtrip', promptAttachments: [] },
+			}],
+		},
+	}],
+}));
+
 it('replays DeepSeek reasoning_content with the tool call after authorization', async () => {
 	const create = jest.fn().mockResolvedValue({
 		async *[Symbol.asyncIterator]() {

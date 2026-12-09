@@ -27,7 +27,11 @@ const schema = z
 			.array(
 				z
 					.object({
-						section: z.string().min(1).max(60).regex(/^[^\n<#]+$/),
+						section: z
+							.string()
+							.min(1)
+							.max(60)
+							.regex(/^[^\n<#]+$/),
 						text: z
 							.string()
 							.min(1)
@@ -37,9 +41,7 @@ const schema = z
 					.strict()
 			)
 			.max(100),
-		remove: z
-			.array(z.string().regex(/^memory-[a-f0-9]{16}$/))
-			.max(500),
+		remove: z.array(z.string().regex(/^memory-[a-f0-9]{16}$/)).max(500),
 	})
 	.strict();
 
@@ -57,8 +59,9 @@ export async function generateMemory(
 	const entries = new Map(parseMemories(existing).map((entry) => [entry.lineIndex, entry]));
 	const document = existing
 		.split('\n')
-		.map((line, index) => {
+		.flatMap((line, index) => {
 			const entry = entries.get(index);
+			if (entry?.retiredAt) return [];
 			return entry ? `- [${entry.id}] ${entry.fact}` : line;
 		})
 		.join('\n');

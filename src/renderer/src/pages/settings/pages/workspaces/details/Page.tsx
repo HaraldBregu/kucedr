@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Folders } from 'lucide-react';
+import { AlertTriangle, Check, Folders } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { initials } from '@/spaces/initials';
+import { presets } from '@/spaces/presets';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
@@ -22,6 +25,7 @@ import {
 	SettingsValue,
 } from '../../../components';
 import { Delete } from './Delete';
+import { Specialist } from './Specialist';
 
 const WorkspaceDetailsPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -73,6 +77,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 			(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
 		);
 	const title = personal ? t('spaces.personal') : workspace.name;
+	const ground = presets[workspace.preset ?? 0];
 	const routeLabel = (route: BrowserRoute): string =>
 		route === 'direct' ? t('settings.workspaces.routeDirect') : t(`browserPane.routes.${route}.label`);
 	const attempt = (action: Promise<unknown>): Promise<boolean> => {
@@ -99,9 +104,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 				description={personal ? t('settings.workspaces.personalDescription') : undefined}
 				iconPosition="top"
 				iconNode={
-					<Avatar className="size-14 rounded-full">
-						{workspace.image && <AvatarImage src={workspace.image} alt="" />}
-						<AvatarFallback className="rounded-full text-xl">{title.slice(0, 1).toUpperCase()}</AvatarFallback>
+					<Avatar className={`size-14 rounded-full ${ground}`}>
+						{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
+						<AvatarFallback className={`rounded-full text-xl font-medium text-white ${ground}`}>{initials(title)}</AvatarFallback>
 					</Avatar>
 				}
 			/>
@@ -116,9 +121,9 @@ const WorkspaceDetailsPage: React.FC = () => {
 				</SettingsNotice>
 			)}
 
-			{!personal && (
-				<SettingsSection title={t('settings.workspaces.profile')}>
-					<SettingsPanel>
+			<SettingsSection title={t('settings.workspaces.profile')}>
+				<SettingsPanel>
+					{!personal && (
 						<SettingsRow title={t('spaces.name')}>
 							<form
 								className="flex items-center gap-1.5"
@@ -139,19 +144,41 @@ const WorkspaceDetailsPage: React.FC = () => {
 								</Button>
 							</form>
 						</SettingsRow>
-						<SettingsRow title={t('settings.workspaces.picture')} description={t('settings.workspaces.pictureDescription')}>
-							<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.pickImage(workspace.id))}>
-								{t('spaces.picture')}
+					)}
+					<SettingsRow title={t('settings.workspaces.picture')} description={t('settings.workspaces.pictureDescription')}>
+						<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.pickImage(workspace.id))}>
+							{t('spaces.picture')}
+						</Button>
+						{workspace.image && (
+							<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.removeImage(workspace.id))}>
+								{t('spaces.removePicture')}
 							</Button>
-							{workspace.image && (
-								<Button type="button" variant="outline" size="sm" onClick={() => void attempt(window.workspaces.removeImage(workspace.id))}>
-									{t('spaces.removePicture')}
-								</Button>
-							)}
-						</SettingsRow>
+						)}
+					</SettingsRow>
+					<SettingsRow title={t('settings.workspaces.preset')} description={t('settings.workspaces.presetDescription')}>
+						<ToggleGroup
+							type="single"
+							value={workspace.image ? '' : String(workspace.preset ?? 0)}
+							aria-label={t('settings.workspaces.preset')}
+							className="grid grid-cols-5 gap-2.5"
+							onValueChange={(value) => {
+								if (value) void attempt(window.workspaces.setPreset(workspace.id, Number(value)));
+							}}
+						>
+							{presets.map((preset, index) => (
+								<ToggleGroupItem
+									key={preset}
+									value={String(index)}
+									aria-label={t('settings.workspaces.presetNumber', { number: index + 1 })}
+									className={`size-8 min-w-0 rounded-full p-0 text-white ring-offset-card hover:text-white data-[pressed]:text-white data-[pressed]:ring-2 data-[pressed]:ring-ring data-[pressed]:ring-offset-2 ${preset}`}
+								>
+									{!workspace.image && (workspace.preset ?? 0) === index && <Check />}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</SettingsRow>
 					</SettingsPanel>
 				</SettingsSection>
-			)}
 
 			<SettingsSection title={t('settings.workspaces.folder')}>
 				<SettingsPanel>
@@ -404,6 +431,8 @@ const WorkspaceDetailsPage: React.FC = () => {
 					) : null}
 				</SettingsSection>
 			) : null}
+
+			<Specialist workspaceId={workspace.id} />
 
 			<SettingsSection title={t('settings.workspaces.browser')}>
 				<SettingsPanel>

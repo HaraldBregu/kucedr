@@ -44,7 +44,7 @@ it('requires Other text and submits scoped answers', async () => {
 	respondUserInput.mockResolvedValue(true);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Other/i }));
+	await user.click(screen.getByRole('button', { name: /Other/i }));
 	await user.click(screen.getByRole('button', { name: 'Continue' }));
 	expect(screen.getByText(/complete the Other field/i)).toBeInTheDocument();
 
@@ -62,10 +62,9 @@ it('recovers when the scoped request is stale', async () => {
 	respondUserInput.mockResolvedValue(false);
 	render(<UserInputCard tool={tool} pending={pending} />);
 
-	await user.click(screen.getByRole('radio', { name: /Small/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue' }));
+	await user.click(screen.getByRole('button', { name: /Small/i }));
 	await waitFor(() => expect(screen.getByText(/no longer active/i)).toBeInTheDocument());
-	expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled();
+	expect(screen.getByRole('button', { name: /Small/i })).toBeEnabled();
 });
 
 it('steps through several questions and submits every answer', async () => {
@@ -89,17 +88,13 @@ it('steps through several questions and submits every answer', async () => {
 	render(<UserInputCard tool={tool} pending={stepped} />);
 
 	expect(screen.getByText('1 of 2')).toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Next' }));
-	expect(screen.getByText(/Choose an answer/i)).toBeInTheDocument();
-	await user.click(screen.getByRole('radio', { name: /Large/i }));
-	await user.click(screen.getByRole('button', { name: 'Next' }));
+	await user.click(screen.getByRole('button', { name: /Large/i }));
 
 	expect(screen.getByText('2 of 2')).toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Back' }));
-	expect(screen.getByRole('radio', { name: /Large/i })).toBeChecked();
-	await user.click(screen.getByRole('button', { name: 'Next' }));
-	await user.click(screen.getByRole('radio', { name: /Casual/i }));
-	await user.click(screen.getByRole('button', { name: 'Continue' }));
+	expect(screen.getByText('1 of 2')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: /Large/i }));
+	await user.click(screen.getByRole('button', { name: /Casual/i }));
 	await waitFor(() =>
 		expect(respondUserInput).toHaveBeenCalledWith(stepped, [
 			{ questionId: 'scope', answer: 'Large' },

@@ -12,12 +12,13 @@ import {
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { Space } from './Space';
 import { SpaceEdit } from './SpaceEdit';
 
-export function Spaces(): ReactElement | null {
+export function Spaces({ className }: { readonly className?: string } = {}): ReactElement | null {
 	const { t } = useTranslation();
 	const { current, workspaces, select } = useSpaces();
 	const [editing, setEditing] = useState(false);
@@ -36,7 +37,7 @@ export function Spaces(): ReactElement | null {
 				<DropdownMenuTrigger asChild>
 					<SidebarMenuButton
 						type="button"
-						className="h-9 px-2.5 py-1.5 text-sm data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+						className={cn('h-9 px-2.5 py-1.5 text-sm data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground', className)}
 						aria-label={t('spaces.switch')}
 					>
 						<Space workspace={shown} large showAvatarLabel={false} />

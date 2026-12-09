@@ -13,6 +13,9 @@ import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLock } from '@/hooks/lock';
 import { keepLessAvailable } from '@/lib/keep';
+import { EditDialog } from '@/pages/settings/pages/browser/EditDialog';
+
+const ASK: Record<string, string> = {};
 
 export function PrivacyButton(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -26,6 +29,7 @@ export function PrivacyButton(): React.JSX.Element {
 	const [sites, setSites] = useState<CommandSites | null>(null);
 	const lock = useLock();
 	const [passphrase, setPassphrase] = useState(false);
+	const [off, setOff] = useState(false);
 
 	useEffect(() => {
 		if (!open) return;
@@ -57,12 +61,9 @@ export function PrivacyButton(): React.JSX.Element {
 			checked: lock.state?.enabled ?? false,
 			disabled: !lock.state,
 			onChange: (enabled: boolean) => {
-				if (!enabled) {
-					void run(() => window.app.setLock({ enabled: false }).then(lock.setState));
-					return;
-				}
 				setOpen(false);
-				setPassphrase(true);
+				if (enabled) setPassphrase(true);
+				else setOff(true);
 			},
 		},
 		{
@@ -148,6 +149,15 @@ export function PrivacyButton(): React.JSX.Element {
 				</PopoverContent>
 			</Popover>
 			<Passphrase open={passphrase} onClose={() => setPassphrase(false)} onSaved={lock.setState} />
+			<EditDialog
+				title={t('settings.privacy.lock.checkTitle')}
+				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
+				values={off ? ASK : null}
+				onClose={() => setOff(false)}
+				onSave={async (values) =>
+					lock.setState(await window.app.setLock({ enabled: false, current: values.current ?? '' }))
+				}
+			/>
 		</>
 	);
 }

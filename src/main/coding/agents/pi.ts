@@ -176,7 +176,9 @@ const runPi: SdkAdapter = async (run, io) => {
 		settingsManager,
 		extensionFactories: [gate],
 		noExtensions: true,
+		// Only Kucedr's skills, each from its own folder: the repo's and the user's own Pi skills stay out.
 		noSkills: true,
+		additionalSkillPaths: (run.skills ?? []).map((skill) => skill.folder),
 		noPromptTemplates: true,
 		noThemes: true,
 	});
@@ -198,11 +200,19 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.saveSession(sessionManager.getSessionId());
 	const paths = new Map<string, string>();
+	// Each assistant message starts a new paragraph of the session's text.
+	let spoke = false;
+	let gap = false;
 	session.subscribe((event) => {
-		if (event.type === 'message_update') {
+		if (event.type === 'message_start') gap = spoke;
+		else if (event.type === 'message_update') {
 			const delta = event.assistantMessageEvent;
-			if (delta.type === 'text_delta') io.emit({ type: 'text-delta', delta: delta.delta });
-			else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.delta });
+			if (delta.type === 'text_delta') {
+				if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+				gap = false;
+				spoke = true;
+				io.emit({ type: 'text-delta', delta: delta.delta });
+			} else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.delta });
 		} else if (event.type === 'tool_execution_start') {
 			const args = (event.args ?? {}) as Record<string, unknown>;
 			if (typeof args.path === 'string') paths.set(event.toolCallId, path.resolve(run.cwd, args.path));
@@ -234,20 +244,46 @@ const runPi: SdkAdapter = async (run, io) => {
 			}
 		}
 	});
-	io.onSteer((text) => void session.steer(text).catch(() => undefined));
+	// Corrections reach Pi while it works; one that comes between its turns waits for the next turn.
+	let accepting = true;
+	const later: string[] = [];
+	const steers = new Set<Promise<unknown>>();
+	io.onSteer((text) => {
+		if (!accepting) return false;
+		if (session.isStreaming) {
+			const queued = session.steer(text).catch(() => later.push(text));
+			steers.add(queued);
+			void queued.finally(() => steers.delete(queued));
+		} else later.push(text);
+		return true;
+	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
 		await session.prompt(run.input);
-		// A correction that came as the turn ended is still in Pi's queue; it starts the next turn.
-		while (session.pendingMessageCount && !io.signal.aborted) {
+		// A correction that came as the turn ended is still waiting; it starts the next turn.
+		while (!io.signal.aborted) {
+			await Promise.all(steers);
+			if (steers.size) continue;
 			const { steering, followUp } = session.clearQueue();
-			await session.prompt([...steering, ...followUp].join('\n\n'));
+			const next = [...steering, ...followUp, ...later.splice(0)];
+			if (!next.length) break;
+			await session.prompt(next.join('\n\n'));
 		}
+		accepting = false;
 		if (io.signal.aborted) throw new Error('Pi run cancelled.');
 		const last = session.messages.at(-1);
 		if (last?.role === 'assistant' && last.stopReason === 'error') throw new Error(last.errorMessage ?? 'Pi run failed.');
 		return session.getLastAssistantText() ?? '';
 	} finally {
+		// The session's running totals; the cost is Pi's own estimate from its price list.
+		const { tokens, cost } = session.getSessionStats();
+		io.emit({
+			type: 'usage',
+			inputTokens: tokens.input + tokens.cacheRead + tokens.cacheWrite,
+			outputTokens: tokens.output,
+			cachedTokens: tokens.cacheRead,
+			...(cost > 0 ? { cost } : {}),
+		});
 		session.dispose();
 		await runtime.settleCredentialWrites();
 	}

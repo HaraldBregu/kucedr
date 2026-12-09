@@ -1,6 +1,7 @@
 ---
 name: tidy
 description: Tidy one folder on the user's computer, such as Downloads or Desktop. Use when the user asks to clean up, sort, organise or declutter a folder, find duplicate files, or find what takes up space in it. Surveys the folder read-only, finds duplicates by checksum and large or old files, proposes a numbered plan, and only after the user confirms moves files into subfolders or to the Trash. Never deletes and never overwrites, and writes an undo script before it moves anything.
+version: 1.0.0
 license: MIT
 ---
 

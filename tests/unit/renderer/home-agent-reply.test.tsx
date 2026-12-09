@@ -12,6 +12,7 @@ const secondMessage = { id: 'assistant-two', content: 'Another suggestion.' };
 
 jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 	useHomeAgentContext: () => ({ chatState: { messages: [] }, dispatchChat: mockDispatch }),
+	historyToChatMessages: () => [],
 }));
 
 jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
@@ -58,6 +59,7 @@ beforeEach(() => {
 			editUserMessage,
 			cancel: jest.fn().mockResolvedValue(true),
 			getSessionSnapshot: jest.fn().mockResolvedValue({ messages: [] }),
+			getSessionModel: jest.fn().mockResolvedValue(undefined),
 			onResponse: jest.fn(() => () => undefined),
 			onRunStarted: jest.fn(() => () => undefined),
 		},
@@ -132,7 +134,7 @@ it('sends the selected context and displays the same quote without modifying the
 		expect.objectContaining({
 			type: 'submit_user_message',
 			content:
-				'> **Replying to Kucedr**\n>\n> First suggestion.\n> More details.\n\nPlease explain the first suggestion.',
+				'> **Replying to Kucedr**\n> First suggestion.\n\nPlease explain the first suggestion.',
 		})
 	);
 	expect(result.current.replyTo).toBeNull();

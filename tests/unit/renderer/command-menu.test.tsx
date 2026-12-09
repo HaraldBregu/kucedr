@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CommandMenu } from '../../../src/renderer/src/experience/CommandMenu';
 import en from '../../../resources/i18n/en/main.json';
@@ -37,11 +37,19 @@ Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
 	value: jest.fn(),
 });
 
+let emitShortcut: (shortcut: string) => void = () => undefined;
+
 beforeEach(() => {
 	Object.assign(window, {
 		plugins: { list: jest.fn().mockResolvedValue([]) },
 		apps: { list: jest.fn().mockResolvedValue([]) },
 		agent: { listWorkspaceFiles: jest.fn().mockResolvedValue([]) },
+		app: {
+			onShortcut: jest.fn((callback: (shortcut: string) => void) => {
+				emitShortcut = callback;
+				return () => undefined;
+			}),
+		},
 	});
 });
 
@@ -54,7 +62,7 @@ it.each(['/home', '/home/session/1', '/workspace', '/settings'])(
 			</MemoryRouter>
 		);
 
-		fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+		act(() => emitShortcut('commandMenu'));
 
 		expect(screen.getByPlaceholderText('Search routes and settings...')).toBeInTheDocument();
 	}
@@ -77,7 +85,7 @@ it.each(['/start', '/homepage', '/settings-old'])('does not open command search 
 		</MemoryRouter>
 	);
 
-	fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+	act(() => emitShortcut('commandMenu'));
 
 	expect(screen.queryByPlaceholderText('Search routes and settings...')).not.toBeInTheDocument();
 });
@@ -93,7 +101,7 @@ it('opens Settings with the settings shortcut', () => {
 		</MemoryRouter>
 	);
 
-	fireEvent.keyDown(window, { key: ',', metaKey: true });
+	act(() => emitShortcut('settings'));
 
 	expect(screen.getByText('Settings')).toBeInTheDocument();
 });

@@ -49,7 +49,7 @@ Every agent (chat, voice, tasks, health, subagents) calls `runToolCall` (`agent/
 | **PS#7 / SA#10** | **The microphone and full-screen recorders need no approval;** only the camera does. | `agent/execution/capability.ts:53` | `approval: true` for `microphone_recorder` and `screen_recorder`. |
 | **PS#7 / SA#16** | **`update_soul`/`update_user`/`update_identity` are always allowed,** so a prompt injection can rewrite the persona and user profile. | `capability.ts:26-34` | `approval: true` (same as `update_health`). |
 | **N5** | **`mdl__` tools (paid, external) default to allow and can't be set to Ask or Deny.** They have no policy, and `setToolProfileTool` rejects them. | `tools/model/tools.ts:31`; `agent_store.ts:200` | Give them a policy like MCP's, defaulting to `ask`. |
-| **SA#7** | **Voice runs side-effect tools without asking:** the voice profile defaults to allow. | `realtime_voice/tool_runtime.ts:190` | Voice defaults to Ask for write/exec/persist (Decision). |
+| **SA#7** | **Voice runs side-effect tools without asking:** the voice profile defaults to allow. Done 2026-12-09: voice asks before any call that is not read-only (`permissions/decide.ts`). | `realtime_voice/tool_runtime.ts:190` | Voice defaults to Ask for write/exec/persist (Decision). |
 | **SA#14** | **MCP `readOnlyHint` is trusted, and the decision isn't reset** when a tool's definition changes. | `mcp/mcp_tool_permission.ts:12` | Reset the stored permission when the catalog hash changes. |
 | **SA#12** | **`AppIpc` handlers have no caller check.** | `ipc/app.ts:493+` | Use `TrustedRenderer` as voice does. |
 | **SA#17 / SA#18** | **Cloud restore can plant code; there are no Electron fuses; the entitlements allow library injection.** | `storage/storage_protected.ts`; `resources/entitlements.mac.plist`; `electron-builder.json` | Protect `plugins/` and `skills/` from restore; enable fuses (`RunAsNode` off, `EnableNodeOptionsEnvironmentVariable` off, asar integrity). |
@@ -203,6 +203,6 @@ This deletes about four files in `permissions/` and the name lists in six places
 ### Not doing now (Decisions)
 
 - **A network allow-list for the agent.** It breaks browsing; the protected read list addresses the exfiltration risk more cheaply.
-- **Voice asking for every side effect (SA#7).** Real-time voice with cards is a product decision.
+- **Voice asking for every side effect (SA#7).** Real-time voice with cards is a product decision. Decided and built 2026-12-09.
 - **Coder following these rules (PA#10).** Codex has its own sandbox and approvals.
 - **Fuses and entitlements (SA#18).** Release-pipeline work; test notarization first.

@@ -6,7 +6,8 @@ export async function buildRunContext(
 	config: Config,
 	memory = '',
 	clock = true,
-	knowledge = ''
+	knowledge = '',
+	work = ''
 ): Promise<string> {
 	let prompt =
 		'# Run context\nThe application attached this context at the start of the run. It is not written by the user.';
@@ -19,5 +20,6 @@ export async function buildRunContext(
 		.trim();
 	if (body)
 		prompt += `\n\n## Memory\nUse memory as durable background context about the user, preferences, projects, and prior decisions. Apply it only when relevant. Prefer the current user request and live tool results when they conflict with memory.\n${body}`;
+	if (work) prompt += `\n\n${work}`;
 	return prompt;
 }

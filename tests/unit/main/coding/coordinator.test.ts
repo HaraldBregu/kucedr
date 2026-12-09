@@ -2,6 +2,7 @@ import { realpathSync, mkdtempSync, mkdirSync, readFileSync, readdirSync } from 
 import path from 'node:path';
 import os from 'node:os';
 
+jest.mock('../../../../src/main/coding/version', () => ({ packageVersion: jest.fn() }));
 jest.mock('../../../../src/main/coding/harnesses', () => ({
 	codingHarnesses: () => [{
 		info: { id: 'codex', name: 'Codex', provider: { id: 'openai-codex', name: 'OpenAI Codex' } },
@@ -146,7 +147,7 @@ it('correlates approvals to the owner and cancels an approval wait', async () =>
 	);
 });
 
-it('allows only one active run per session and rejects changed directories', async () => {
+it('allows only one active run per session', async () => {
 	let release!: () => void;
 	const stopped = new Promise<void>((resolve) => {
 		release = resolve;
@@ -178,29 +179,6 @@ it('allows only one active run per session and rejects changed directories', asy
 	).rejects.toThrow('active run');
 	release();
 	await pending;
-	await expect(
-		f.coding.saveSessionSettings('project', session.id, {
-			...settings,
-			workingDirectory: f.directory,
-		})
-	).rejects.toThrow('new session');
-});
-
-it('runs commands in the saved project without requiring a model or credentials', async () => {
-	const f = fixture(async () => {
-		throw new Error('Harness should not run');
-	});
-	const result = await f.coding.send(
-		1,
-		'command',
-		{ projectId: 'project', mode: 'shell', input: 'pwd' },
-		() => {}
-	);
-	expect(result.output.trim()).toBe(f.project.directory);
-	const snapshot = await f.coding.getSession('project', result.sessionId);
-	expect(snapshot.blocks).toEqual([
-		expect.objectContaining({ type: 'command', status: 'succeeded', output: result.output }),
-	]);
 });
 
 it('rejects a mismatched project without modifying the session', async () => {

@@ -1,24 +1,25 @@
 import { expect, test } from '@playwright/test';
-import { launchApp } from './helpers';
+import { createServer } from 'node:http';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('reopening a selected model keeps the search field fully visible', async ({ browserName: _browserName }, testInfo) => {
 	test.setTimeout(60_000);
-	const { app, page, userDataDir } = await launchApp();
+	const server = createServer((_request, response) => {
+		response.setHeader('content-type', 'application/json');
+		response.end(JSON.stringify({ data: Array.from({ length: 30 }, (_, index) => ({ id: `test-model-${index + 1}` })) }));
+	});
+	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const address = server.address();
+	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
+	const { app, page, userDataDir } = await launchMain({ baseUrl: `http://127.0.0.1:${address.port}/v1`, modelId: 'test-model-1' });
 	try {
-		await expect(page.getByRole('button', { name: 'Get started', exact: true })).toBeVisible();
-		await page.evaluate(async () => {
-			await window.agent.setProvider({ id: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1' });
-			await window.agent.setModelId('gpt-5.6-luna');
-			localStorage.setItem('kucedr-auth-local-only', 'true');
-			sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		});
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await page.evaluate(() => { location.hash = '#/settings/agent'; });
 		const trigger = page.getByRole('button', { name: 'LLM Model', exact: true });
 		await trigger.click();
 		await page.getByRole('menuitemradio').last().click();
+		await trigger.click();
 		for (const width of [1100, 390]) {
 			await app.evaluate(({ BrowserWindow }, nextWidth) => {
 				const win = BrowserWindow.getAllWindows()[0];
@@ -45,9 +46,11 @@ test('reopening a selected model keeps the search field fully visible', async ({
 				const selectedBounds = selected.getBoundingClientRect();
 				return searchBounds.top >= bounds.top && searchBounds.bottom <= menuBounds.top && selectedBounds.top >= menuBounds.top - 1 && selectedBounds.bottom <= menuBounds.bottom + 1;
 			})).toBe(true);
-			await dialog.getByRole('textbox').press('Escape');
+			await trigger.click();
+			await expect(dialog).toBeHidden();
 		}
 	} finally {
 		await closeApp(app, userDataDir);
+		await new Promise<void>((resolve) => server.close(() => resolve()));
 	}
 });

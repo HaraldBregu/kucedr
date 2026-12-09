@@ -1,6 +1,7 @@
 ---
 name: media
 description: Convert, trim, resize, compress and inspect video, audio and image files on the user's machine with ffmpeg, ffprobe and ImageMagick through the bash tool. Use when the user asks to change a media file's format, cut a clip, shrink a file, pull the audio out of a video, grab frames, make a GIF, build a contact sheet, or resize and re-encode images. Inspects the input first, never overwrites the original, and verifies every output.
+version: 1.0.0
 license: MIT
 ---
 

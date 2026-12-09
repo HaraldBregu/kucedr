@@ -1,6 +1,6 @@
 import type { Message, Tool, ToolCall } from '../../../agent/types';
 import type { ResolvedProvider } from '../../../../shared/provider_types';
-import type { ModelReasoningEffort } from '../../../../shared/agent_types';
+import type { AgentCost, ModelReasoningEffort } from '../../../../shared/agent_types';
 
 export interface LlmRequest {
 	messages: Message[];
@@ -68,12 +68,12 @@ export interface LlmProviderSpec {
 	authentication?: import('../../../../shared/provider_types').AuthenticationType;
 }
 
-export interface LlmUsage {
-	costUsd?: number;
+export interface LlmUsage extends AgentCost {
 	inputTokens: number;
 	outputTokens: number;
 	cachedTokens?: number;
 	cacheWriteTokens?: number;
+	reasoningTokens?: number;
 }
 
 export type LlmProviderEvent =

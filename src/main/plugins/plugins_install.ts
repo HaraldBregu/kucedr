@@ -3,6 +3,9 @@ import { cp, mkdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { PluginInfo } from '../../shared/plugin_types';
+import { isAppId } from '../apps/app_id';
+import { pluginApps } from '../apps/app_plugins';
+import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
 import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
 import { pluginsRoot } from './plugins_root';
@@ -35,12 +38,21 @@ export async function installPlugin(
 		if (expected && manifest.version !== expected.version)
 			throw new Error(`The downloaded plugin is version ${manifest.version}, not the ${expected.version} the catalog lists.`);
 		validatePluginContents(staging, manifest);
+		const apps = pluginApps();
+		for (const id of manifest.contributes.apps) {
+			if (!isAppId(id))
+				throw new Error(`apps/${id}: app ids must use lowercase letters, digits, - and _.`);
+			const other = apps.find((app) => app.id === id && app.plugin.id !== manifest.id);
+			if (other) throw new Error(`apps/${id} is already provided by ${other.plugin.name}.`);
+		}
 		const destination = path.join(root, manifest.id);
 		signal?.throwIfAborted();
 		if (existsSync(destination)) {
+			approvedCapabilities(manifest.id);
 			backup = path.join(root, `.backup-${manifest.id}.${randomUUID()}`);
 			await rename(destination, backup);
 		} else {
+			approveCapabilities(manifest.id, manifest.capabilities ?? []);
 			pluginsStore.set(
 				'enabled',
 				pluginsStore.get('enabled').filter((item) => item !== manifest.id)

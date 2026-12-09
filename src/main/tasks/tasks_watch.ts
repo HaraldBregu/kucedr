@@ -1,0 +1,64 @@
+import fs from 'node:fs';
+import { resolveWorkspace } from '../workspaces/resolve';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { exists } from './tasks_exists';
+import { fire } from './tasks_fire';
+import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from './tasks_limits';
+import { ended, running, watchers } from './tasks_module_state';
+import { requireSchedule } from './tasks_require_schedule';
+import { acceptChange } from './tasks_trigger_accept';
+import { triggerDelay } from './tasks_trigger_delay';
+import { triggerFolder } from './tasks_trigger_folder';
+import { unwatch } from './tasks_unwatch';
+import type { TaskSchedule } from './tasks_types';
+
+export function watch(schedule: TaskSchedule): void {
+	unwatch(schedule.id);
+	const trigger = schedule.fileTrigger;
+	if (!trigger) return;
+	const id = schedule.id;
+	try {
+		const folder = triggerFolder(
+			resolveWorkspace(schedule.workspaceId ?? DEFAULT_WORKSPACE).files,
+			trigger.folder
+		);
+		const changed = new Set<string>();
+		let timer: NodeJS.Timeout | undefined;
+		const watcher = fs.watch(
+			folder,
+			{ recursive: process.platform !== 'linux' },
+			(_event, file) => {
+				const name = file === null ? null : String(file);
+				if (
+					!acceptChange(trigger, name, {
+						running: running.has(id),
+						endedAt: ended.get(id),
+						now: Date.now(),
+					})
+				)
+					return;
+				if (changed.size < MAX_TRIGGER_PATHS) changed.add(name!);
+				clearTimeout(timer);
+				const quietMs = (trigger.quietSeconds ?? DEFAULT_QUIET_SECONDS) * 1000;
+				timer = setTimeout(
+					() => {
+						const names = [...changed];
+						changed.clear();
+						if (exists(id)) fire(id, 'files', names);
+					},
+					triggerDelay(quietMs, requireSchedule(id).lastRun?.at, Date.now())
+				);
+				timer.unref();
+			}
+		);
+		watcher.on('error', () => unwatch(id));
+		watchers.set(id, {
+			close: () => {
+				clearTimeout(timer);
+				watcher.close();
+			},
+		});
+	} catch (error) {
+		console.warn('[Task]', `Schedule ${id} file trigger not started.`, error);
+	}
+}

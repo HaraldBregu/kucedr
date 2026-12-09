@@ -16,11 +16,13 @@ import {
 	Library,
 	ListChecks,
 	MessageCircle,
+	MessagesSquare,
 	PenLine,
 	Boxes,
 	Plug,
 	PlugZap,
 	ServerCog,
+	SlidersHorizontal,
 	ShieldCheck,
 	Sparkles,
 	ToggleRight,
@@ -151,6 +153,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.application.chatTextSize.description',
 		keywords: 'chat font text size readability',
 		targetId: 'settings-chat-text-size',
+	},
+	{
+		path: '/settings/general',
+		labelKey: 'settings.application.font.title',
+		descriptionKey: 'settings.application.font.description',
+		keywords: 'font family typeface inter atkinson system readability',
+		targetId: 'settings-font',
 	},
 	{
 		path: '/settings/browser/passwords',
@@ -294,6 +303,12 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		keywords: 'scheduled task history runs sessions',
 	},
 	{
+		path: '/settings/tasks/inbox',
+		labelKey: 'settings.cron.inbox.pageTitle',
+		descriptionKey: 'settings.cron.inbox.pageDescription',
+		keywords: 'scheduled task reports inbox unread results',
+	},
+	{
 		path: '/settings/cloud',
 		labelKey: 'settings.cron.schedulesTitle',
 		descriptionKey: 'settings.cron.schedulesDescription',
@@ -422,6 +437,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: Monitor,
 	},
 	{
+		path: '/settings/messaging',
+		labelKey: 'settings.messaging.title',
+		descriptionKey: 'settings.messaging.description',
+		icon: MessagesSquare,
+	},
+	{
 		path: '/settings/tasks',
 		labelKey: 'settings.tabs.taskScheduler',
 		descriptionKey: 'settings.overview.descriptions.cron',
@@ -481,5 +502,11 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.modes',
 		descriptionKey: 'settings.overview.descriptions.modes',
 		icon: ToggleRight,
+	},
+	{
+		path: '/settings/orchestrator',
+		labelKey: 'settings.orchestrator.title',
+		descriptionKey: 'settings.orchestrator.description',
+		icon: SlidersHorizontal,
 	},
 ] satisfies readonly SettingsNavigationItem[];

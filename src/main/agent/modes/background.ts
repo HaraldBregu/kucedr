@@ -13,12 +13,28 @@ export async function modeBackgroundResponse(request: Request): Promise<Response
 		const url = new URL(request.url);
 		const root = listModes().find(({ id }) => id === url.host)?.background;
 		if (!root) return new Response(null, { status: 404 });
-		const resolvedRoot = await fs.realpath(root);
-		const target = await fs.realpath(
-			path.resolve(root, decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html')
+		const requested = path.resolve(
+			root,
+			decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html'
 		);
+		const lexicalRelative = path.relative(root, requested);
+		if (
+			!lexicalRelative ||
+			lexicalRelative === '..' ||
+			lexicalRelative.startsWith(`..${path.sep}`) ||
+			path.isAbsolute(lexicalRelative)
+		) {
+			return new Response(null, { status: 403 });
+		}
+		const resolvedRoot = await fs.realpath(root);
+		const target = await fs.realpath(requested);
 		const relative = path.relative(resolvedRoot, target);
-		if (!relative || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+		if (
+			!relative ||
+			relative === '..' ||
+			relative.startsWith(`..${path.sep}`) ||
+			path.isAbsolute(relative)
+		) {
 			return new Response(null, { status: 403 });
 		}
 		const response = await net.fetch(pathToFileURL(target).toString());

@@ -3,7 +3,6 @@ import path from 'node:path';
 import { realpathSync, statSync } from 'node:fs';
 import type {
 	CodingSettings,
-	CodingProjectCreate,
 	CodingRunRequest,
 	CodingResponseEvent,
 	CodingRunResult,
@@ -12,31 +11,24 @@ import type {
 	CodingAccount,
 	CoderHarness,
 	CoderInteractionResponse,
-	CodingProjectInstructionsUpdate,
 } from '../../shared/coding_types';
 import { isCodingSettings } from '../../shared/coding_types';
-import type { CoderLayout } from '../../shared/coder_layout';
 import { userDataLocation } from '../shared/user_data_location';
+import { recordCoderUse } from '../agent/permissions/coder';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
 import { CoderCredentials } from './credentials';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
 import { sdkSetup } from './sdk_setup';
+import { packageVersion } from './version';
 import { pluginIcon } from '../plugins/plugins_icon';
 import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
+import type { HostSkill } from './host/protocol';
+import { offeredSkills } from './skills/offered';
 import type { CodingHarness, HarnessContext, HarnessEvent } from './harness/types';
-import { executeCommand } from './shell';
-import { CodingInstructions } from './instructions';
-import { listMarkdownFiles } from './markdown';
-import { createProjectFile, listProjectFiles } from './files';
-import { readProjectFile } from './read';
-import { saveMarkdownFile } from './save';
-import { readMarkdownFile } from './load';
-import { createMarkdownFile } from './create';
-import { deleteMarkdownFile } from './delete';
 
 interface CodingDependencies {
 	readonly store: CodingStore;
@@ -45,14 +37,15 @@ interface CodingDependencies {
 	readonly sessions?: CoderSessions;
 	readonly credentials?: Pick<CoderCredentials, 'get' | 'set'>;
 	readonly environment?: () => Promise<Record<string, string>>;
+	readonly skills?: (harness: string) => HostSkill[];
 }
 interface ActiveRun {
 	ownerId: number;
 	controller: AbortController;
 	sessionId: string;
 	projectId: string;
-	steer?: (text: string) => void;
-	queued?: string[];
+	steer?: (text: string) => Promise<boolean>;
+	queued?: { text: string; taken: (value: boolean) => void }[];
 }
 interface PendingInteraction {
 	runId: string;
@@ -69,7 +62,6 @@ export class Coder {
 	private readonly auth = new Map<number, AbortController>();
 	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly signedIn = new Set<string>();
-	private readonly instructions = new CodingInstructions();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
@@ -78,8 +70,9 @@ export class Coder {
 	}
 	listHarnesses() {
 		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
-		return codingHarnesses().map(({ info }) => ({
+		return codingHarnesses().map(({ info, agent }) => ({
 			...info,
+			...(agent && packageVersion(agent.program) ? { version: packageVersion(agent.program) } : {}),
 			icon: icon(`${info.id}-light.svg`),
 			iconDark: icon(`${info.id}-dark.svg`),
 		}));
@@ -91,12 +84,6 @@ export class Coder {
 	saveSettings(settings: CodingSettings): CodingSettings {
 		this.validateSettings(settings);
 		return this.dependencies.store.set(settings);
-	}
-	getLayout(): CoderLayout | null {
-		return this.dependencies.store.getLayout();
-	}
-	saveLayout(layout: CoderLayout): CoderLayout {
-		return this.dependencies.store.setLayout(layout);
 	}
 	setApiKey(key: string, runtime?: CoderHarness, provider?: string): void {
 		const value = provider ? this.savedKey(provider) : key;
@@ -133,85 +120,10 @@ export class Coder {
 	async checkSignIns(): Promise<void> {
 		await Promise.allSettled(this.listHarnesses().map((harness) => this.listModels(harness.id)));
 	}
-	listProjects() {
-		return this.dependencies.projects.list();
-	}
-	addProject(input?: CodingProjectCreate) {
-		if (input?.settings && !this.isKnown(input.settings))
-			throw new Error('Invalid Coder workspace configuration.');
-		return this.dependencies.projects.create(input);
-	}
-	updateProject(id: string, input: CodingProjectCreate) {
-		if (input?.settings && !this.isKnown(input.settings))
-			throw new Error('Invalid Coder workspace configuration.');
-		return this.dependencies.projects.update(id, input);
-	}
-	removeProject(id: string) {
-		if ([...this.runs.values()].some((r) => r.projectId === id))
-			throw new Error('Stop the project run first.');
-		return this.dependencies.projects.remove(id);
-	}
-	async readProjectFile(id: string, file: string) {
-		return readProjectFile(this.requireProject(id), file);
-	}
-	async listProjectFiles(id: string) {
-		return listProjectFiles(this.requireProject(id));
-	}
-	listMarkdownFiles(id: string) {
-		return listMarkdownFiles(this.requireProject(id));
-	}
-	readMarkdownFile(id: string, file: string) {
-		return readMarkdownFile(this.requireProject(id), file);
-	}
-	createMarkdownFile(id: string, file: string) {
-		return createMarkdownFile(this.requireProject(id), file);
-	}
-	deleteMarkdownFile(id: string, file: string) {
-		return deleteMarkdownFile(this.requireProject(id), file);
-	}
-	saveMarkdownFile(id: string, file: string, content: string, expectedContent: string) {
-		return saveMarkdownFile(this.requireProject(id), file, content, expectedContent);
-	}
-	async createProjectFile(id: string, file: string) {
-		return createProjectFile(this.requireProject(id), file);
-	}
-	getProjectInstructions(id: string, runtime?: CoderHarness) {
-		this.validateHarness(runtime);
-		const selected = runtime ?? this.getSettings().runtime;
-		return this.instructions.get(this.requireProject(id), selected, this.instructionFiles(selected));
-	}
-	saveProjectInstructions(
-		id: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) {
-		this.validateHarness(runtime);
-		const selected = runtime ?? this.getSettings().runtime;
-		return this.instructions.save(
-			this.requireProject(id),
-			update,
-			selected,
-			this.instructionFiles(selected)
-		);
-	}
-	async listSessions(projectId: string) {
-		this.requireProject(projectId);
-		return this.sessions.list(projectId);
-	}
 	async getSession(projectId: string, id: string) {
 		const session = this.requireSession(id);
 		this.assertProject(session, projectId);
 		return this.sessions.snapshot(session);
-	}
-	async renameSession(projectId: string, id: string, title: string) {
-		this.assertIdle(id);
-		if (typeof title !== 'string' || !title.trim() || title.trim().length > 120)
-			throw new Error('Invalid Coder session title.');
-		const session = this.requireSession(id);
-		this.assertProject(session, projectId);
-		const next = { ...session, title: title.trim(), updatedAt: new Date().toISOString() };
-		this.sessions.save(next);
-		return next;
 	}
 	async deleteSession(projectId: string, id: string) {
 		this.assertIdle(id);
@@ -220,25 +132,6 @@ export class Coder {
 		if (session.nativeSessionId)
 			await this.requireHarness(session.runtime).deleteSession?.(session.nativeSessionId);
 		return this.sessions.delete(id);
-	}
-	async saveSessionSettings(projectId: string, id: string, settings: CodingSettings) {
-		this.assertIdle(id);
-		this.validateSettings(settings);
-		const session = this.requireSession(id);
-		this.assertProject(session, projectId);
-		if (
-			session.runtime !== settings.runtime ||
-			(settings.workingDirectory &&
-				path.resolve(settings.workingDirectory) !== session.workingDirectory)
-		)
-			throw new Error('Create a new session to change harness or directory.');
-		const next = {
-			...session,
-			settings: { ...settings, workingDirectory: session.workingDirectory },
-			updatedAt: new Date().toISOString(),
-		};
-		this.sessions.save(next);
-		return next;
 	}
 	private canonicalDirectory(directory: string): string {
 		if (!path.isAbsolute(directory)) throw new Error('Working directory must be absolute.');
@@ -279,7 +172,8 @@ export class Coder {
 				event.type === 'status' ||
 				event.type === 'error' ||
 				event.type === 'interaction-resolved' ||
-				event.type === 'command-end'
+				event.type === 'command-end' ||
+				event.type === 'usage'
 			)
 				emit(value);
 		};
@@ -318,13 +212,21 @@ export class Coder {
 			run.projectId = session.projectId;
 			eventContext = { ...eventContext, projectId: session.projectId };
 			run.controller.signal.throwIfAborted();
-			this.sessions.append(id, { type: 'prompt', runId, input: request.input, mode: request.mode });
+			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
+			this.sessions.append(id, {
+				type: 'prompt',
+				runId,
+				input: request.input,
+				mode: request.mode,
+				skills: skills.map(({ name, version }) => ({ name, ...(version ? { version } : {}) })),
+			});
 			publish({ type: 'status', status: 'started' });
 			const context: HarnessContext = {
 				projectId: session.projectId,
 				cwd: session.workingDirectory,
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
+				skills,
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {
@@ -333,11 +235,14 @@ export class Coder {
 				},
 				onSteer: (steer) => {
 					run.steer = steer;
-					for (const text of run.queued?.splice(0) ?? []) steer(text);
+					for (const { text, taken } of run.queued?.splice(0) ?? []) void steer(text).then(taken);
 				},
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
-					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') return { approved: true };
+					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') {
+						recordCoderUse(interaction.toolName, 'allow');
+						return { approved: true };
+					}
 					const requestId = randomUUID();
 					const response = await new Promise<CoderInteractionResponse>((resolve) => {
 						const abort = (): void => {
@@ -357,14 +262,13 @@ export class Coder {
 						publish({ ...interaction, type: 'interaction', requestId });
 					});
 					publish({ type: 'interaction-resolved', requestId, approved: response.approved });
+					if (interaction.kind !== 'input')
+						recordCoderUse(interaction.toolName, response.approved ? 'approve' : 'reject');
 					run.controller.signal.throwIfAborted();
 					return response;
 				},
 			};
-			const output =
-				request.mode === 'shell'
-					? await executeCommand(request.input, context)
-					: await this.requireHarness(session.runtime).run(request.input, context);
+			const output = await this.requireHarness(session.runtime).run(request.input, context);
 			run.controller.signal.throwIfAborted();
 			publish({ type: 'status', status: 'completed' });
 			this.dependencies.projects.touch(session.projectId);
@@ -380,6 +284,7 @@ export class Coder {
 		} finally {
 			run.controller.abort();
 			this.runs.delete(runId);
+			for (const { taken } of run.queued?.splice(0) ?? []) taken(false);
 			if (session) {
 				const snapshot = this.sessions.snapshot(session);
 				this.sessions.save({
@@ -417,19 +322,21 @@ export class Coder {
 		run.controller.abort();
 		return true;
 	}
-	// Hands a correction to a running turn; the session log keeps it as the user's next message.
-	steer(runId: string, text: string, ownerId: number): boolean {
+	// Hands a correction to a running turn and says whether the turn took it; the session log keeps
+	// a taken one as the user's next message.
+	async steer(runId: string, text: string, ownerId: number): Promise<boolean> {
 		const run = this.runs.get(runId);
 		if (!run || run.ownerId !== ownerId || run.controller.signal.aborted) return false;
-		this.sessions.append(run.sessionId, {
-			type: 'prompt',
-			runId: `${runId}:${randomUUID()}`,
-			input: text,
-			mode: 'agent',
-		});
-		if (run.steer) run.steer(text);
-		else (run.queued ??= []).push(text);
-		return true;
+		const taken = await (run.steer?.(text) ??
+			new Promise<boolean>((resolve) => (run.queued ??= []).push({ text, taken: resolve })));
+		if (taken)
+			this.sessions.append(run.sessionId, {
+				type: 'prompt',
+				runId: `${runId}:${randomUUID()}`,
+				input: text,
+				mode: 'agent',
+			});
+		return taken;
 	}
 	cancelWindow(ownerId: number): void {
 		for (const [id, run] of this.runs) if (run.ownerId === ownerId) this.cancel(id, ownerId);
@@ -538,11 +445,6 @@ export class Coder {
 		const entry = codingHarnesses().find((item) => item.info.id === runtime);
 		if (!entry) throw new Error('Invalid Coder harness.');
 		return entry;
-	}
-	private instructionFiles(runtime: CoderHarness): readonly string[] {
-		const files = this.entry(runtime).agent?.instructionFiles;
-		if (!files?.length) throw new Error('Coder harness has no instruction files.');
-		return files;
 	}
 	private requireHarness(runtime: CoderHarness): CodingHarness {
 		const cached = this.harnesses.get(runtime);

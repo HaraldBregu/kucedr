@@ -2,6 +2,8 @@ import { authorizeRagDisclosure } from '../agent/knowledge/rag/disclosure';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { readRunInsights } from '../agent/session/insights';
 import { readSpendReport } from '../agent/session/spend_report';
+import { readUsageEvents } from '../agent/session/events';
+import { summary } from '../agent/session/summary';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { watch } from 'node:fs';
@@ -38,23 +40,30 @@ import type {
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
 	AgentUserInputScope,
+	ChatCategories,
 	ModelReasoningEffort,
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
 } from '../../shared/agent_types';
-import type {
-	AgentToolConfiguration,
-	AgentToolProfileId,
-	AgentToolReference,
+import {
+	AGENT_TOOL_PROFILE_IDS,
+	isAgentToolConfigurable,
+	type AgentToolConfiguration,
+	type AgentToolGrant,
+	type AgentToolProfileId,
+	type AgentToolReference,
 } from '../../shared/agent_tools';
 import { normalizeAgentInputFiles } from '../../shared/agent_files';
 import { listModes } from '../agent/modes/list';
 import { modeInfo } from '../agent/modes/info';
+import { specialistModes } from '../specialists/modes';
 import {
+	readCategories,
 	requireUuidSessionId,
 	resolveStoredSessionId,
 	searchSessions,
 	sessionPath,
+	writeCategories,
 } from '../agent/session';
 import { workspacePath } from '../agent/system';
 import { readWorkspaces } from '../workspaces/read';
@@ -76,6 +85,7 @@ import {
 import { resolveContextWindow } from '../models/context';
 import { getResolvedProvider } from '../settings_store';
 import {
+	AGENT_RUNTIME_TOOL_IDS,
 	getModelId,
 	clearModelOverride,
 	getModelOptions,
@@ -95,6 +105,10 @@ import {
 	setToolModel,
 } from '../agent/agent_store';
 import { modelTools } from '../agent/tools/model/tools';
+import { listAgentProfileGrants, revokeAgentProfileGrants } from '../agent/agent_profiles';
+import { builtinCapability } from '../agent/execution/capability';
+import { capabilityScope } from '../agent/permissions/scope';
+import { readUses } from '../agent/permissions/uses';
 import {
 	getRagConfiguration,
 	runRagIndexing,
@@ -144,6 +158,7 @@ const TOOL_PERMISSION_DECISIONS: readonly AgentToolPermissionDecision[] = [
 	'approve',
 	'reject',
 	'approve_always',
+	'approve_hour',
 ];
 
 function isToolPermissionDecision(value: unknown): value is AgentToolPermissionDecision {
@@ -285,7 +300,17 @@ function toToolConfiguration(value: unknown): AgentToolConfiguration {
 		(value.permission !== 'ask' && value.permission !== 'allow' && value.permission !== 'deny')
 	)
 		throw new Error('Invalid tool configuration.');
-	return { permission: value.permission };
+	if (value.permission !== 'allow' || value.expiresAt === undefined)
+		return { permission: value.permission };
+	if (typeof value.expiresAt !== 'string' || Number.isNaN(Date.parse(value.expiresAt)))
+		throw new Error('Invalid tool configuration.');
+	return { permission: value.permission, expiresAt: new Date(value.expiresAt).toISOString() };
+}
+
+function toolGrants(): Record<AgentToolProfileId, AgentToolGrant[]> {
+	return Object.fromEntries(
+		AGENT_TOOL_PROFILE_IDS.map((profileId) => [profileId, listAgentProfileGrants(profileId)])
+	) as Record<AgentToolProfileId, AgentToolGrant[]>;
 }
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
@@ -504,7 +529,14 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 
 		ipcMain.handle(
 			AgentChannels.listModes,
-			wrapAgentHandler(mainAccess, () => listModes().map(modeInfo), AgentChannels.listModes)
+			wrapAgentHandler(
+				mainAccess,
+				(chips?: unknown) => {
+					const modes = listModes().map(modeInfo);
+					return chips === true ? specialistModes(modes) : modes;
+				},
+				AgentChannels.listModes
+			)
 		);
 
 		ipcMain.handle(
@@ -584,6 +616,24 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				() => readSpendReport(agent.config.workspace.sessions, agent.listSessions('all')),
 				AgentChannels.getSpendReport
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getSpendSummary,
+			wrapAgentHandler(
+				mainAccess,
+				async () => {
+					const sessions = agent.listSessions('all');
+					return summary(
+						await readUsageEvents(
+							agent.config.workspace.sessions,
+							sessions.map((session) => session.id)
+						),
+						new Map(sessions.map((session) => [session.id, session.title]))
+					);
+				},
+				AgentChannels.getSpendSummary
 			)
 		);
 
@@ -715,6 +765,41 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				(sessionId: unknown, category: unknown): Promise<void> =>
 					agent.categorizeSession(requireUuidSessionId(sessionId), optionalTrimmedString(category) ?? null),
 				AgentChannels.categorizeSession
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.getCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(workspaceId: unknown): Promise<ChatCategories | null> =>
+					Promise.resolve(
+						readCategories(
+							(optionalTrimmedString(workspaceId)
+								? resolveWorkspace(String(workspaceId))
+								: currentWorkspace()
+							).sessions
+						)
+					),
+				AgentChannels.getCategories
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.setCategories,
+			wrapAgentHandler(
+				mainAccess,
+				(categories: unknown, workspaceId: unknown): Promise<void> => {
+					writeCategories(
+						(optionalTrimmedString(workspaceId)
+							? resolveWorkspace(String(workspaceId))
+							: currentWorkspace()
+						).sessions,
+						categories as ChatCategories
+					);
+					return Promise.resolve();
+				},
+				AgentChannels.setCategories
 			)
 		);
 
@@ -1111,13 +1196,17 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.transferWorkspaceEntry,
 			wrapAgentHandler(
 				workspaceAccess,
-				async (sourcePath: unknown, workspaceId: unknown): Promise<void> => {
+				async (sourcePath: unknown, workspaceId: unknown, mode: unknown, collision?: unknown): Promise<'done' | 'exists'> => {
 					const normalizedSourcePath = optionalTrimmedString(sourcePath);
 					if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
+					if (mode !== 'move' && mode !== 'copy') throw new Error('Invalid workspace transfer mode.');
+					if (collision !== undefined && collision !== 'keep' && collision !== 'replace') {
+						throw new Error('Invalid workspace transfer collision choice.');
+					}
 					const target = resolveWorkspace(String(workspaceId));
 					if (target.id === agent.config.workspace.id) throw new Error('Choose another workspace.');
 					if (!existsSync(target.files)) throw new Error('This workspace folder was not found.');
-					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files);
+					return transferWorkspaceEntry(workspacePath(agent.config), normalizedSourcePath, target.files, mode, collision);
 				},
 				AgentChannels.transferWorkspaceEntry
 			)
@@ -1344,10 +1433,16 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						...profile,
 						tools: {
 							...Object.fromEntries(
-								modelTools().map((tool) => [
-									tool.id,
-									getToolConfiguration(id, { kind: 'builtin', id: tool.id }),
-								])
+								[...AGENT_RUNTIME_TOOL_IDS, ...modelTools().map((tool) => tool.id)]
+									.filter((toolId) => isAgentToolConfigurable({ kind: 'builtin', id: toolId }))
+									.map((toolId) => [
+										toolId,
+										getToolConfiguration(
+											id,
+											{ kind: 'builtin', id: toolId },
+											capabilityScope(builtinCapability(toolId, {}))
+										),
+									])
 							),
 							...profile.tools,
 						},
@@ -1404,6 +1499,28 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				},
 				AgentChannels.policyReset
 			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyGrants,
+			wrapAgentHandler(mainAccess, toolGrants, AgentChannels.policyGrants)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyRevoke,
+			wrapAgentHandler(
+				mainAccess,
+				(profileId: unknown) => {
+					revokeAgentProfileGrants(toToolProfileId(profileId));
+					return toolGrants();
+				},
+				AgentChannels.policyRevoke
+			)
+		);
+
+		ipcMain.handle(
+			AgentChannels.policyUses,
+			wrapAgentHandler(mainAccess, () => readUses(), AgentChannels.policyUses)
 		);
 
 		ipcMain.handle(

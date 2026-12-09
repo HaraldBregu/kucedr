@@ -77,8 +77,31 @@ export interface PromptAttachmentRule {
 	readonly maxTotalBytes?: number;
 }
 
+export interface ModelPricingRates {
+	readonly input: number;
+	readonly cachedInput?: number;
+	readonly cacheWrite?: number;
+	readonly output: number;
+}
+
+/** List prices in USD per 1M tokens. */
+export interface ModelPricing extends ModelPricingRates {
+	/** Day the prices were read from `url`, as YYYY-MM-DD. */
+	readonly date: string;
+	readonly url?: string;
+	/** Day the prices took effect, as YYYY-MM-DD; absent when they always applied. */
+	readonly from?: string;
+	/** Prices for the whole call when its input exceeds `inputTokens`. */
+	readonly above?: ModelPricingRates & { readonly inputTokens: number };
+	/** Prices in force before `from`. */
+	readonly earlier?: readonly Omit<ModelPricing, 'earlier'>[];
+}
+
 export interface ModelMetadata {
 	readonly costUsdPath?: string;
+	/** The response at `costUsdPath` comes from a gateway that bills on the provider's behalf. */
+	readonly gateway?: boolean;
+	readonly pricing?: ModelPricing;
 	readonly description?: string;
 	/** Official provider page that documents this service's request contract. */
 	readonly documentationUrl: string;

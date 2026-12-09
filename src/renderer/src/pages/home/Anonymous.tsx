@@ -5,7 +5,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 // Anonymous mode for this chat only: no memory, no history, and the chat is deleted on the next launch.
-export function ChatAnonymous({ sessionId }: { readonly sessionId: string }): React.JSX.Element {
+export function ChatAnonymous({ sessionId, empty }: { readonly sessionId: string; readonly empty: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [enabled, setEnabled] = useState(false);
 	useEffect(() => {
@@ -16,6 +16,7 @@ export function ChatAnonymous({ sessionId }: { readonly sessionId: string }): Re
 			current = false;
 		};
 	}, [sessionId]);
+	if (!empty && !enabled) return null;
 	const label = enabled ? t('navigationBar.anonymous.on') : t('navigationBar.anonymous.off');
 
 	return (

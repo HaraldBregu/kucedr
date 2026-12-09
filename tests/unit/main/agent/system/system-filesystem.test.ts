@@ -8,6 +8,7 @@ import { buildSystemPrompt } from '../../../../../src/main/agent/system/system_b
 import { buildWorkspaceContext } from '../../../../../src/main/agent/system/system_build_workspace_context';
 import { workspacePath } from '../../../../../src/main/agent/system/system_workspace_path';
 import type { Config } from '../../../../../src/main/agent/types';
+import { updateProfile } from '../../../../../src/main/profile';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 describe('agent filesystem prompt', () => {
@@ -91,10 +92,10 @@ describe('agent filesystem prompt', () => {
 	});
 
 	it('refreshes the inventory in minimal system prompts without adding it to runtime context', async () => {
-		const before = await buildSystemPrompt(config, [], [], undefined, 'minimal');
+		const before = await buildSystemPrompt(config, [], undefined, 'minimal');
 		await fs.mkdir(path.join(root, 'project'));
 		await fs.writeFile(path.join(root, 'notes.txt'), 'notes');
-		const after = await buildSystemPrompt(config, [], [], undefined, 'minimal');
+		const after = await buildSystemPrompt(config, [], undefined, 'minimal');
 		const context = await buildWorkspaceContext(config);
 
 		expect(before).toContain('## Agent filesystem');
@@ -106,14 +107,14 @@ describe('agent filesystem prompt', () => {
 
 	it('includes bootstrap until its completion file is removed', async () => {
 		await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# Bootstrap questions');
-		await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-		await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-		await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+		await updateProfile('IDENTITY.md', '# Identity');
+		await updateProfile('SOUL.md', '# Soul');
+		await updateProfile('USER.md', '- **Name:** Alice');
 
 		const bootstrapContext = await buildWorkspaceContext(config);
 		expect(bootstrapContext).toContain('# Agent runtime context');
-		expect(bootstrapContext).toContain('- **Name:** Identity');
-		expect(bootstrapContext).toContain('- **Tone:** # Soul');
+		expect(bootstrapContext).toContain('### IDENTITY\n# Identity');
+		expect(bootstrapContext).toContain('### SOUL\n# Soul');
 		expect(bootstrapContext).toContain('- **Name:** Alice');
 		expect(bootstrapContext).toContain('# Bootstrap questions');
 
@@ -152,7 +153,7 @@ describe('agent filesystem prompt', () => {
 	});
 
 	it('keeps the user profile out of the system prompt', async () => {
-		await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+		await updateProfile('USER.md', '- **Name:** Alice');
 
 		const prompt = await buildSystemPrompt(config);
 		const context = await buildWorkspaceContext(config);

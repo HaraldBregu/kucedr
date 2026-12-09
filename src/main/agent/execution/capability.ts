@@ -30,7 +30,6 @@ const WRITE = new Set(['write', 'edit', 'patch', 'undo', 'redo', 'complete_boots
 const PERSIST = new Set([
 	'create_task',
 	'update_task',
-	'delete_task',
 	'remember',
 	'forget',
 ]);
@@ -52,10 +51,16 @@ export function builtinCapability(
 	if (WRITE.has(id)) return { effects: ['write'] };
 	if (PERSIST.has(id)) return { effects: ['write', 'persistence'] };
 	if (PROFILE.has(id)) return { effects: ['write', 'persistence'], approval: true };
+	if (id === 'delete_task') return { effects: ['write', 'persistence'], approval: true };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
-	if (id === 'subagent' || id === 'run_task_now') return { effects: ['execute'] };
+	// Text leaves the machine for someone else's agent, so every call asks first.
+	if (id === 'send_message') return { effects: ['external'], approval: true };
+	if (id === 'read_messages') return { effects: ['read'] };
+	if (id === 'plan') return { effects: [input.save === true ? 'write' : 'read'] };
+	if (id === 'subagent') return { effects: ['execute'] };
+	if (id === 'run_task_now') return { effects: ['execute'], approval: true };
 	if (RECORD.has(id)) return { effects: ['sensor', 'write'], approval: true };
 	if (CONTROL.has(id)) return { effects: ['sensor'] };
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };

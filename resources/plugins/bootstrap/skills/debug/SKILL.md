@@ -1,6 +1,7 @@
 ---
 name: debug
 description: Find and fix the root cause of a bug. Reproduces it first, narrows it down, tests one hypothesis at a time, and verifies the fix against the same reproduction. Use when the user reports an error, a crash, a failing test, wrong output, a regression ("it worked yesterday"), flaky behaviour, or asks why something does not work. Makes the smallest fix at the cause, runs the existing tests, and reports the cause, the fix and the evidence.
+version: 1.0.0
 license: MIT
 ---
 

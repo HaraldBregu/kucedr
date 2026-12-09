@@ -19,6 +19,9 @@ import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
 import { readPick } from '../pick/read';
 import { savePick } from '../pick/save';
+import { moveDraft } from '../draft/move';
+import { readDraft } from '../draft/read';
+import { saveDraft } from '../draft/save';
 import { providerModels, providers } from '@/lib/providers';
 import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
@@ -29,6 +32,7 @@ type WindowWithOptionalAgent = Window & {
 };
 
 const HOME_AGENT_ID = 'main';
+const DRAFT_DELAY_MS = 400;
 
 function getAgentApi(): Window['agent'] | undefined {
 	return (window as WindowWithOptionalAgent).agent;
@@ -48,7 +52,15 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	}, [modes]);
 	const [modeIds, setModeIds] = useState<string[]>([]);
 	const adoptedSessionIdRef = useRef<string | undefined>(undefined);
-	const [input, setInput] = useState('');
+	const [input, setInput] = useState(() => readDraft(sessionId));
+	const draftRef = useRef({ sessionId, text: input, dirty: false });
+	const unsentRef = useRef<{ runId: string; sessionId: string } | undefined>(undefined);
+	const flushDraft = useCallback((): void => {
+		const draft = draftRef.current;
+		if (!draft.dirty) return;
+		draft.dirty = false;
+		saveDraft(draft.sessionId, draft.text);
+	}, []);
 	const [replyTo, setReplyTo] = useState<Pick<AgentMessage, 'id' | 'content'> | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const [historyLoading, setHistoryLoading] = useState(false);
@@ -83,9 +95,29 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		currentSessionIdRef.current = sessionId;
 		updateFollowUps([]);
 		setReplyTo(null);
-		if (adoptedSessionIdRef.current !== sessionId) setModeIds([]);
+		flushDraft();
+		if (adoptedSessionIdRef.current !== sessionId) {
+			setModeIds([]);
+			setInput(readDraft(sessionId));
+		}
 		adoptedSessionIdRef.current = undefined;
-	}, [sessionId, updateFollowUps]);
+	}, [flushDraft, sessionId, updateFollowUps]);
+	useEffect(() => {
+		draftRef.current = {
+			sessionId: resolvedSessionRef.current?.sessionId ?? sessionId,
+			text: input,
+			dirty: Boolean(input) || unsentRef.current?.sessionId !== sessionId,
+		};
+		const timer = window.setTimeout(flushDraft, DRAFT_DELAY_MS);
+		return () => window.clearTimeout(timer);
+	}, [flushDraft, input, sessionId]);
+	useEffect(() => {
+		window.addEventListener('beforeunload', flushDraft);
+		return () => {
+			window.removeEventListener('beforeunload', flushDraft);
+			flushDraft();
+		};
+	}, [flushDraft]);
 
 	const focusInput = useCallback((): void => {
 		inputRef.current?.focus();
@@ -132,6 +164,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			sendOptions: {
 				modeIds?: readonly string[];
 				preserveInput?: boolean;
+				onUnsent?: () => void;
 				replyTo?: string;
 				replaceMessageId?: string;
 				resend?: boolean;
@@ -151,8 +184,25 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			sentRunIdsRef.current.add(runId);
 			localInteractionRef.current = true;
 			const submittedAtMs = Date.now();
+			const held = draftRef.current.text;
+			const restoreDraft = (): void => {
+				if (unsentRef.current?.runId !== runId) return;
+				unsentRef.current = undefined;
+				if (currentSessionIdRef.current !== sessionId) return;
+				setInput((current) => current || held);
+				sendOptions.onUnsent?.();
+			};
+			const clearDraft = (): void => {
+				if (unsentRef.current?.runId !== runId) return;
+				unsentRef.current = undefined;
+				if (draftRef.current.sessionId !== sessionId || !draftRef.current.text)
+					saveDraft(sessionId, '');
+			};
 
 			if (!sendOptions.preserveInput) {
+				flushDraft();
+				unsentRef.current = { runId, sessionId };
+				draftRef.current = { sessionId, text: '', dirty: false };
 				setInput('');
 				setReplyTo(null);
 				setModeIds(
@@ -202,6 +252,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					errorText: 'Agent API is unavailable.',
 					completedAtMs: Date.now(),
 				});
+				restoreDraft();
 				return false;
 			}
 
@@ -256,11 +307,20 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 							followUpsRef.current.filter((followUp) => followUp.id !== event.id)
 						);
 					if (event.type === 'run_started') {
+						clearDraft();
 						resolvedSessionId = event.sessionId;
 						if (pick) savePick(sessionId);
 						if (event.sessionId !== sessionId) {
 							resolvedSessionRef.current = { requestId, sessionId: event.sessionId };
-							if (currentSessionIdRef.current === sessionId) persistChatSessionId(event.sessionId);
+							if (currentSessionIdRef.current === sessionId) {
+								persistChatSessionId(event.sessionId);
+								draftRef.current = {
+									...draftRef.current,
+									sessionId: event.sessionId,
+									dirty: Boolean(draftRef.current.text),
+								};
+								flushDraft();
+							}
 						}
 					}
 					if (
@@ -291,6 +351,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				};
 				playSound('send');
 				response = await agent.send(trimmed, runtimeOptions, onEvent);
+				clearDraft();
 				if (activeRunIdRef.current === runId) activeRunIdRef.current = undefined;
 				requestActiveRef.current = false;
 				if (isCurrentSession()) {
@@ -317,9 +378,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 				return false;
 			} finally {
+				restoreDraft();
 				const resolved = resolvedSessionRef.current;
 				if (resolved?.requestId === requestId) {
 					resolvedSessionRef.current = undefined;
+					flushDraft();
+					moveDraft(sessionId, resolved.sessionId);
 					if (currentSessionIdRef.current === sessionId) {
 						adoptedSessionIdRef.current = resolved.sessionId;
 						setSessionId(resolved.sessionId);
@@ -327,7 +391,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, modeIds, modes, restoreFollowUps, sessionId, setSessionId, updateFollowUps]
+		[dispatchChat, flushDraft, modeIds, modes, restoreFollowUps, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
@@ -425,7 +489,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	// }, [dispatchChat]);
 
 	const handleSubmit = useCallback(
-		(files?: File[]): Promise<boolean> => {
+		(files?: File[], onUnsent?: () => void): Promise<boolean> => {
 			if (isLoading) {
 				const runId = activeRunIdRef.current;
 				const agent = getAgentApi();
@@ -452,6 +516,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			return sendPrompt(leading.prompt, files, {
 				modeIds: [...new Set([...modeIds, ...leading.modeIds])],
 				replyTo: replyTo?.content,
+				onUnsent,
 			});
 		},
 		[input, isLoading, modeIds, modes, replyTo, sendPrompt, stopResponse, updateFollowUps]

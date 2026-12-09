@@ -1,6 +1,8 @@
 ---
 name: weekly-review
 description: Run a personal weekly review with the user. Use when the user asks for a weekly review, a week recap, a planning session for next week, or wants to tidy their scheduled tasks. Reads scheduled tasks, the user profile and relevant notes from the knowledge index, summarises what was done, what slipped and what is next, then proposes task changes and applies them only after the user confirms.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

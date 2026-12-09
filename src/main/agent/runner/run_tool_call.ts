@@ -10,6 +10,8 @@ import {
 } from '../permissions';
 import { approvedExecRoots } from '../permissions/approved_exec_roots';
 import { inputFingerprint } from '../permissions/input_fingerprint';
+import { recordUse } from '../permissions/record';
+import { capabilityScope } from '../permissions/scope';
 import { redactApprovalInput } from '../permissions/redact_approval_input';
 import { formatToolOutput } from './run_common';
 import { limitToolOutput } from './run_limit_output';
@@ -31,12 +33,23 @@ import type { ExecutionBudget } from '../execution/budget';
 import { captureAccess } from '../permissions/capture_access';
 import { getSites, listed, setSites } from '../sandbox/sites';
 import { getToolConfiguration, setToolProfileTool } from '../agent_store';
-import { isAgentToolAllowedForProfile, type AgentToolProfileId } from '../../../shared/agent_tools';
+import { getAgentProfileGrant, getAgentToolDefault, setAgentProfileTool } from '../agent_profiles';
+import { inUse } from '../permissions/inuse';
+import { pluginTool } from '../permissions/plugin';
+import { approveCapabilities } from '../../plugins/plugins_capabilities';
+import {
+	isAgentToolAllowedForProfile,
+	isAgentToolConfigurable,
+	type AgentToolProfileId,
+	type AgentToolScope,
+} from '../../../shared/agent_tools';
+import { isAnonymous } from '../session/session_is_anonymous';
 import { getMcpOauth } from '../../mcp';
 import { mcpAuthorizationRequired } from './mcp_authorization_required';
 import { runPluginHooks } from '../../plugins';
 import { sent } from '../../mask/sent';
 import { outbound } from '../../shield/outbound';
+import { emit, emitLimited } from '../../events';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -45,6 +58,7 @@ export interface ToolCallSecurityContext {
 	windowId?: number;
 	extension?: RunExtension;
 	toolProfile?: AgentToolProfileId;
+	child?: boolean;
 }
 
 export async function* runToolCall(
@@ -73,6 +87,7 @@ export async function* runToolCall(
 		...(security.toolProfile ? { profile: security.toolProfile } : {}),
 		interactive: security.windowId !== undefined,
 	};
+	const actor = `${scope.source === 'interactive' ? 'chat' : scope.source}/${scope.sessionId}`;
 	const declaredAccess = (): ToolAccess =>
 		executionScope.run(scope, () => tool?.access?.(canonicalInput) ?? {});
 	let accessTargets: string[] = [];
@@ -105,7 +120,16 @@ export async function* runToolCall(
 	let images: ImageOutput['images'] = [];
 	let isError: boolean | undefined;
 	let authorizationRequired: ReturnType<typeof mcpAuthorizationRequired>;
-	let permissionOutcome: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject' | undefined;
+	let permissionOutcome:
+		| 'allow'
+		| 'deny'
+		| 'approve'
+		| 'approve_hour'
+		| 'approve_always'
+		| 'reject'
+		| undefined;
+	let grant: 'timed' | 'standing' | undefined;
+	let usedScope: AgentToolScope = 'spend';
 
 	const extension = security.extension;
 	let gateError: string | undefined;
@@ -188,6 +212,7 @@ export async function* runToolCall(
 				expiresAt: new Date(expiresAtMs).toISOString(),
 				inputFingerprint: fingerprint,
 			};
+			emit('agent.state', actor, { state: 'waiting' });
 			const answers = await waitForUserInput(
 				{
 					requestId,
@@ -199,7 +224,7 @@ export async function* runToolCall(
 					windowId: security.windowId,
 				},
 				signal
-			);
+			).finally(() => emit('agent.state', actor, { state: 'thinking' }));
 			const status = answers ? 'resolved' : 'interrupted';
 			yield {
 				type: 'user_input_result',
@@ -288,9 +313,14 @@ export async function* runToolCall(
 		}
 	} else {
 		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.
-		const capability = executionScope.run(scope, () =>
+		const declared = executionScope.run(scope, () =>
 			typeof tool.capability === 'function' ? tool.capability(canonicalInput) : tool.capability
 		);
+		const plugged = tool.policy?.kind === 'mcp' ? pluginTool(tool.policy.serverId) : undefined;
+		const capability =
+			declared && plugged
+				? { ...declared, effects: [...declared.effects, ...plugged.effects] }
+				: declared;
 		// Voice hears anyone in the room, so a page action it starts waits for a click.
 		const spokenPageAction =
 			security.toolProfile === 'voice' &&
@@ -298,14 +328,17 @@ export async function* runToolCall(
 			canonicalInput.action === 'act' &&
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
 		const hardApproval = capability?.approval === true || spokenPageAction;
-		const checkPermission = (): ReturnType<typeof resolvePermission> =>
+		usedScope = capabilityScope(capability);
+		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
+		const checkPermission = (
+			setting = plugged?.changed
+				? 'ask'
+				: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission
+		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
 				permissions: getPermissions(),
-				setting: getToolConfiguration(
-					security.toolProfile ?? 'chat',
-					tool.policy ?? { kind: 'builtin', id: tool.id }
-				).permission,
+				setting,
 				approval: hardApproval,
 				interactive: security.windowId !== undefined,
 				context,
@@ -314,9 +347,21 @@ export async function* runToolCall(
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
 		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
-		const persistable = resolution.persistable || Boolean(mcpPolicy);
+		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed);
+		const spoken =
+			security.toolProfile === 'voice' &&
+			usedScope === 'write' &&
+			!hardApproval &&
+			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
 		let permission = resolution.mode;
 		if (extension?.denyAsks && permission === 'ask') permission = 'deny';
+
+		const timed =
+			permission === 'ask' &&
+			!hardApproval &&
+			!plugged?.changed &&
+			isAgentToolConfigurable(toolReference) &&
+			checkPermission('allow').mode === 'allow';
 
 		if (permission === 'ask') {
 			const releasePrompt = await resources
@@ -338,13 +383,18 @@ export async function* runToolCall(
 					toolName: toolCall.name,
 					input: redactApprovalInput(canonicalInput, toolCall.name),
 					mode: 'ask',
-					targets: resolution.approvalTargets,
-					reason: resolution.reason ?? 'outside_trusted_location',
+					targets: plugged?.changed ? [plugged.changed] : resolution.approvalTargets,
+					reason: plugged?.changed
+						? 'plugin_capabilities'
+						: (resolution.reason ?? 'outside_trusted_location'),
 					persistable,
+					timed,
 					allowOnce,
 					expiresAt: new Date(expiresAtMs).toISOString(),
 					inputFingerprint: fingerprint,
+					...(spoken ? { spoken } : {}),
 				};
+				emit('agent.state', actor, { state: 'blocked' });
 				const decision = await waitForToolPermission(
 					{
 						approvalId,
@@ -352,15 +402,26 @@ export async function* runToolCall(
 						toolName: toolCall.name,
 						inputFingerprint: fingerprint,
 						expiresAtMs,
+						...(spoken ? { spoken } : {}),
 						...(security.windowId === undefined ? {} : { windowId: security.windowId }),
 					},
 					signal
-				);
+				).finally(() => emit('agent.state', actor, { state: 'thinking' }));
 				const effectiveDecision =
-					(decision === 'approve' && !allowOnce) || (decision === 'approve_always' && !persistable)
+					(decision === 'approve' && !allowOnce) ||
+					(decision === 'approve_always' && !persistable) ||
+					(decision === 'approve_hour' && !timed)
 						? 'reject'
 						: decision;
 				permissionOutcome = effectiveDecision;
+				if (effectiveDecision === 'approve_hour')
+					setAgentProfileTool(security.toolProfile ?? 'chat', toolReference, {
+						permission: 'allow',
+						expiresAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+						workspace: currentWorkspace().id,
+					});
+				if (effectiveDecision === 'approve_always' && plugged?.changed)
+					approveCapabilities(plugged.pluginId, plugged.declared);
 				if (effectiveDecision === 'approve_always' && mcpPolicy) {
 					const profile = security.toolProfile ?? 'chat';
 					setToolProfileTool(profile, mcpPolicy, {
@@ -379,15 +440,25 @@ export async function* runToolCall(
 				releasePrompt?.();
 			}
 		}
+		if (permissionOutcome === undefined)
+			grant = inUse({
+				principal: security.toolProfile ?? 'chat',
+				scope: usedScope,
+				grant: getAgentProfileGrant(security.toolProfile ?? 'chat', toolReference),
+				fallback: getAgentToolDefault(toolReference),
+				workspace: currentWorkspace().id,
+			});
 		permissionOutcome ??= permission;
 
 		if (permission === 'deny') {
+			emitLimited('tool.denied', actor, { tool: tool.id });
 			output = `Error: permission denied for '${toolCall.name}'`;
 			isError = true;
 		} else if (exhausted()) {
 			output = budgetError;
 			isError = true;
 		} else {
+			emitLimited('tool.called', actor, { tool: tool.id });
 			try {
 				if (signal?.aborted) throw signal.reason;
 				hookedTool = {
@@ -532,6 +603,31 @@ export async function* runToolCall(
 		error: Boolean(isError),
 		chat: scope.sessionId,
 	});
+	if (
+		permissionOutcome &&
+		!currentWorkspace().case &&
+		!isAnonymous(currentWorkspace().sessions, scope.sessionId)
+	)
+		recordUse({
+			time: new Date().toISOString(),
+			principal: security.toolProfile ?? 'chat',
+			...(security.child ? { child: true } : {}),
+			tool: toolCall.name,
+			...(tool?.policy?.kind !== 'mcp' && typeof canonicalInput.action === 'string'
+				? { action: canonicalInput.action.slice(0, 40) }
+				: {}),
+			scope: usedScope,
+			resource: [
+				...new Set([
+					...accessTargets,
+					...(toolAccess.hosts ?? []),
+					...(typeof canonicalInput.url === 'string' && URL.canParse(canonicalInput.url)
+						? [new URL(canonicalInput.url).host]
+						: []),
+				]),
+			].slice(0, 8),
+			decision: permissionOutcome,
+		});
 	yield {
 		type: 'tool_call_end',
 		toolCallId: toolCall.id,
@@ -542,6 +638,7 @@ export async function* runToolCall(
 		durationMs: toolCall.durationMs,
 		...(toolCall.sent ? { sent: toolCall.sent } : {}),
 		...(permissionOutcome ? { permissionOutcome } : {}),
+		...(grant ? { grant } : {}),
 	};
 	if (abortError) throw abortError.reason;
 }

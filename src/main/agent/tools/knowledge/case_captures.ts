@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { listCaptures } from '../../../case/captures';
+import { readCapture } from '../../../case/read';
 import { currentWorkspace } from '../../../workspaces/current';
 import { tool } from '../tool';
 
@@ -26,7 +26,12 @@ export const caseCapturesTool = tool({
 		if (!capture) throw new Error(`No capture with id ${id} in this case.`);
 		if (capture.kind !== 'text' && capture.kind !== 'source')
 			return JSON.stringify({ ...capture, note: 'This capture is an image, PDF or archive; its text is not read here.' });
-		const text = readFileSync(path.join(workspace.library, capture.file), 'utf8');
+		let text: string;
+		try {
+			text = readCapture(path.join(workspace.library, capture.file)).toString('utf8');
+		} catch {
+			throw new Error(`No capture with id ${id} in this case.`);
+		}
 		return `<untrusted_content source="case_captures">\n${text.slice(0, MAX_TEXT)}\n</untrusted_content>`;
 	},
 });

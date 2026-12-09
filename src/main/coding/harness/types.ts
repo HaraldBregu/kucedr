@@ -1,4 +1,4 @@
-import type { HostModel } from '../host/protocol';
+import type { HostModel, HostSkill } from '../host/protocol';
 import type {
 	CodingSettings,
 	CodingResponseEvent,
@@ -41,12 +41,14 @@ export interface HarnessContext {
 	readonly cwd: string;
 	readonly settings: CodingSettings;
 	readonly nativeSessionId?: string;
+	/** The skills this run offers the agent. */
+	readonly skills: readonly HostSkill[];
 	readonly signal: AbortSignal;
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;
 	readonly saveSession: (id: string) => Promise<void>;
-	/** The harness hands over how it takes a correction while its turn runs. */
-	readonly onSteer: (steer: (text: string) => void) => void;
+	/** The harness hands over how it takes a correction while its turn runs; false: the turn could not take it. */
+	readonly onSteer: (steer: (text: string) => Promise<boolean>) => void;
 }
 
 export interface CodingHarness {

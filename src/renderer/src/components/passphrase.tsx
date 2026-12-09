@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useLock } from '@/hooks/lock';
 import { SettingsField, SettingsNotice } from '@/pages/settings/components';
 
 export function Passphrase({
@@ -23,6 +24,8 @@ export function Passphrase({
 	onSaved: (state: LockState) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
+	const enabled = useLock().state?.enabled;
+	const [current, setCurrent] = useState<string | null>(null);
 	const [passphrase, setPassphrase] = useState('');
 	const [confirm, setConfirm] = useState('');
 	const [busy, setBusy] = useState(false);
@@ -30,10 +33,11 @@ export function Passphrase({
 
 	useEffect(() => {
 		if (!open) return;
+		setCurrent(enabled ? '' : null);
 		setPassphrase('');
 		setConfirm('');
 		setError(null);
-	}, [open]);
+	}, [open, enabled]);
 
 	const submit = async (event: React.FormEvent): Promise<void> => {
 		event.preventDefault();
@@ -42,7 +46,9 @@ export function Passphrase({
 		setBusy(true);
 		setError(null);
 		try {
-			onSaved(await window.app.setLock({ enabled: true, passphrase }));
+			onSaved(
+				await window.app.setLock({ enabled: true, passphrase, current: current ?? undefined })
+			);
 			onClose();
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : t('settings.privacy.lock.saveFailed'));
@@ -64,11 +70,23 @@ export function Passphrase({
 					<DialogDescription>{t('settings.privacy.lock.dialogDescription')}</DialogDescription>
 				</DialogHeader>
 				<form className="space-y-4" onSubmit={(event) => void submit(event)}>
+					{current !== null && (
+						<SettingsField id="lock-current" label={t('settings.privacy.lock.current')}>
+							<Input
+								id="lock-current"
+								type="password"
+								autoFocus
+								autoComplete="current-password"
+								value={current}
+								onChange={(event) => setCurrent(event.target.value)}
+							/>
+						</SettingsField>
+					)}
 					<SettingsField id="lock-passphrase" label={t('settings.privacy.lock.passphrase')}>
 						<Input
 							id="lock-passphrase"
 							type="password"
-							autoFocus
+							autoFocus={current === null}
 							autoComplete="new-password"
 							value={passphrase}
 							onChange={(event) => setPassphrase(event.target.value)}

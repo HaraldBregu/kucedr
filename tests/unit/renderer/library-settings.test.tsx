@@ -76,7 +76,6 @@ beforeEach(() => {
 		value: { getPathForFile: (file: File) => `/tmp/${file.name}` },
 	});
 	Object.defineProperty(window, 'win', { configurable: true, value: { showContextMenu } });
-	window.confirm = jest.fn(() => true);
 });
 
 it('shows the view controls and file actions in the header with list selected by default', async () => {
@@ -390,6 +389,7 @@ it('shows selection actions and downloads or deletes selected files', async () =
 	await user.click(
 		within(toolbar).getByRole('button', { name: 'settings.library.deleteSelected' })
 	);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 	expect(
 		screen.queryByRole('toolbar', { name: 'settings.library.selectionActions' })
@@ -448,8 +448,10 @@ it('deletes a folder through the list context menu after warning about its conte
 	const row = await screen.findByRole('row', { name: /Projects/ });
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(row);
+	const dialog = await screen.findByRole('dialog');
+	expect(within(dialog).getByText('settings.library.confirmDeleteFolder')).toBeInTheDocument();
+	fireEvent.click(within(dialog).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
-	expect(window.confirm).toHaveBeenCalledWith('settings.library.confirmDeleteFolder');
 	expect(showContextMenu).toHaveBeenCalledWith(
 		expect.arrayContaining([expect.objectContaining({ id: 'delete' })])
 	);
@@ -472,17 +474,18 @@ it('deletes a folder through its collection tile context menu', async () => {
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'Projects' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('Projects'));
 });
 
 it('keeps the file when deletion is cancelled', async () => {
-	window.confirm = jest.fn(() => false);
 	const user = userEvent.setup();
 	render(<LibraryPage />);
 	await user.click(screen.getByRole('button', { name: 'settings.library.collections' }));
 
 	showContextMenu.mockResolvedValueOnce('delete');
 	fireEvent.contextMenu(await screen.findByRole('article', { name: 'notes.txt' }));
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 
 	expect(deleteFile).not.toHaveBeenCalled();
 	expect(screen.getByRole('article', { name: 'notes.txt' })).toBeInTheDocument();
@@ -655,6 +658,7 @@ it('opens the native file context menu and handles preview and delete', async ()
 	await user.keyboard('{Escape}');
 	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	fireEvent.contextMenu(card);
+	await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.delete' }));
 	await waitFor(() => expect(deleteFile).toHaveBeenCalledWith('notes.txt'));
 });
 

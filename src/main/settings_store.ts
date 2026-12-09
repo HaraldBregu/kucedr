@@ -26,6 +26,8 @@ import {
 	READER_HEADING_FONTS,
 	CHAT_TEXT_SIZES,
 	type ChatTextSize,
+	APP_FONTS,
+	type AppFont,
 	ZOOM_FACTORS,
 	type ZoomFactor,
 } from '../shared/app_types';
@@ -53,10 +55,12 @@ export type AppSettingsState = {
 	agentCursor: boolean;
 	reopenTabs: boolean;
 	computerUse: boolean;
+	agentMessaging: boolean;
 	keepLess: boolean;
 	updateChannel: UpdateChannel;
 	updatesAsked: boolean;
 	chatTextSize: ChatTextSize;
+	font: AppFont;
 	zoomFactor: ZoomFactor;
 	workspaceWideContent: boolean;
 	sidebarTranslucency: boolean;
@@ -82,10 +86,12 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
+	agentMessaging: false,
 	keepLess: false,
 	updateChannel: 'stable',
 	updatesAsked: false,
 	chatTextSize: 'medium',
+	font: 'inter',
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
@@ -238,6 +244,15 @@ export function setComputerUse(enabled: boolean): void {
 	store.set('computerUse', enabled);
 }
 
+export function getAgentMessaging(): boolean {
+	return store.get('agentMessaging') === true;
+}
+
+export function setAgentMessaging(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid agent messaging setting.');
+	store.set('agentMessaging', enabled);
+}
+
 export function getKeepLess(): boolean {
 	return store.get('keepLess') === true;
 }
@@ -271,6 +286,16 @@ export function getChatTextSize(): ChatTextSize {
 export function setChatTextSize(size: ChatTextSize): void {
 	if (!CHAT_TEXT_SIZES.includes(size)) throw new Error('Invalid chat text size setting.');
 	store.set('chatTextSize', size);
+}
+
+export function getFont(): AppFont {
+	const font = store.get('font');
+	return APP_FONTS.includes(font) ? font : 'inter';
+}
+
+export function setFont(font: AppFont): void {
+	if (!APP_FONTS.includes(font)) throw new Error('Invalid font setting.');
+	store.set('font', font);
 }
 
 export function getZoomFactor(): ZoomFactor {

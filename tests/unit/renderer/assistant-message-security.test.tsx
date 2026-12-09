@@ -48,11 +48,15 @@ beforeEach(() => {
 				colors: { background: '#ffffff', foreground: '#111111', 'chart-1': '#19635f' },
 			}),
 			onThemeModeChanged: jest.fn(() => () => undefined),
+			hidden: jest.fn().mockResolvedValue([]),
 		},
 	});
 	Object.defineProperty(window, 'scripts', {
 		configurable: true,
-		value: { render: jest.fn().mockResolvedValue('<html><head></head><body>Chart</body></html>') },
+		value: {
+			render: jest.fn().mockResolvedValue('<html><head></head><body>Chart</body></html>'),
+			frame: jest.fn().mockResolvedValue('kucedr-script://frame/chart'),
+		},
 	});
 });
 
@@ -67,11 +71,11 @@ function message(content: string, tools: AgentMessage['tools'] = []): AgentMessa
 	};
 }
 
-it('shows the active Churning label with its timer', () => {
+it('shows the active Thinking label with its timer', () => {
 	const thinking = { ...message(''), state: 'thinking' as const };
 	render(<AssistantMessage message={thinking} isStreaming />);
 
-	expect(screen.getByText('Churning')).toBeInTheDocument();
+	expect(screen.getByText('Thinking')).toBeInTheDocument();
 	expect(screen.getByRole('timer')).toBeInTheDocument();
 });
 
@@ -108,7 +112,7 @@ it('shows a failed MCP tool before its authorization request', () => {
 		/>
 	);
 
-	fireEvent.click(screen.getByRole('button', { name: 'Thought for 1 sec' }));
+	fireEvent.click(screen.getByRole('button', { name: 'Finished in 1s · 1 step' }));
 	const failedCall = screen.getByText('Search Gmail');
 	const authorization = screen.getByText('Authorize Gmail');
 	expect(failedCall.compareDocumentPosition(authorization) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

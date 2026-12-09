@@ -77,7 +77,7 @@ const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
 	targetId: targetId.optional(),
-	command: z.enum(['back', 'forward', 'reload', 'stop', 'navigate', 'focus', 'close', 'new', 'move']),
+	command: z.enum(['back', 'forward', 'reload', 'stop', 'navigate', 'focus', 'close', 'new', 'move', 'handoff', 'dismiss']),
 	url: z.string().max(4096).optional(),
 	chat: z.string().min(1).max(256).optional(),
 	index: z.number().int().min(0).max(10_000).optional(),
@@ -270,13 +270,13 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			}
 		});
 		trusted.command(BrowserChannels.passwordsLock, () => lockPasswords());
-		trusted.command(BrowserChannels.passwordsPrimarySet, (current, next, touch) =>
-			setPrimary(
-				z.string().max(1024).parse(current),
-				z.string().max(1024).nullable().parse(next),
-				z.boolean().parse(touch)
-			)
-		);
+		trusted.command(BrowserChannels.passwordsPrimarySet, async (current, next, touch) => {
+			const typed = z.string().max(1024).parse(current);
+			const nextValue = z.string().max(1024).nullable().parse(next);
+			const touchValue = z.boolean().parse(touch);
+			if (!primaryState().set && userCheck() !== 'none') await verifyUser(typed);
+			setPrimary(typed, nextValue, touchValue);
+		});
 		trusted.commandWithEvent(BrowserChannels.passwordsImport, async ({ sender }) => {
 			const window = BrowserWindow.fromWebContents(sender);
 			const options = {

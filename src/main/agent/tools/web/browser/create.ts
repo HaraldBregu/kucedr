@@ -16,12 +16,16 @@ import { prepare } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
+import { workspaceTabs } from './local';
+import { opens } from './opens';
+import { popup } from './popup';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
 
 const CONSOLE_BUFFER_MAX = 100;
+const TABS_MAX = 50;
 let disposable = 0;
 
 // Direct tabs share the profile with the user's logins. Every other tab gets its own in-memory
@@ -84,11 +88,25 @@ export function createTab(
 	contents.setWindowOpenHandler(({ url }) => {
 		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
 			block(tab, url, 'tracker');
+		} else if (
+			opens({
+				route,
+				agent: tab.agent === true || (tab.chat !== undefined && acting.has(tab.chat)),
+				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
+				touched: tab.touched,
+				top: contents.getURL(),
+				url,
+			})
+		) {
+			return { action: 'allow', createWindow: (options) => popup(tab, options) };
+		} else if (/^https?:/i.test(url) && workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX) {
+			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
 		} else if (/^https?:/i.test(url)) {
 			const popup = workspaceScope.run(workspace, () =>
 				createTab(tab.chat, tab.owner, route, partition)
 			);
 			popup.agent = tab.agent;
+			popup.opener = contents.getURL();
 			const target = popup.view.webContents;
 			void popup.ready
 				.then(async () => {
@@ -98,11 +116,14 @@ export function createTab(
 		}
 		return { action: 'deny' };
 	});
+	contents.on('input-event', (_event, input) => {
+		if (input.type !== 'mouseMove' && input.type !== 'mouseWheel') tab.touched = Date.now();
+	});
 	contents.on('will-navigate', (event, url) => {
 		if (!/^https?:/i.test(url)) event.preventDefault();
 	});
 	contents.on('console-message', (event) => {
-		if (workspaceScope.run(workspace, () => readCapture(tab, event.message))) return;
+		if (workspaceScope.run(workspace, () => readCapture(tab, event.message)) || tab.filled) return;
 		tab.logs.push(`[${event.level}] ${event.message}`);
 		if (tab.logs.length > CONSOLE_BUFFER_MAX) tab.logs.shift();
 	});
@@ -112,9 +133,9 @@ export function createTab(
 		tab.trackers = 0;
 		tab.danger = undefined;
 		tab.error = undefined;
+		tab.refused = undefined;
 		tab.icon = undefined;
 		tab.pointer = undefined;
-		tab.filled = false;
 		resetAutofill(tab);
 		changed();
 	});
@@ -148,10 +169,13 @@ export function createTab(
 	const user = (): boolean => route === 'direct' && !(tab.chat && (acting.has(tab.chat) || isAnonymous(workspace.sessions, tab.chat)));
 	const record = (url: string, title?: string): void =>
 		workspaceScope.run(workspace, () => visit(url, title));
-	contents.on('did-navigate', (_event, url) => {
+	contents.on('did-navigate', (_event, url, code) => {
 		if (/^https?:/i.test(url))
 			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
+		tab.refused = /^https?:/i.test(url) && (code === 403 || code === 429);
 		tab.granted = undefined;
+		tab.filled = false;
+		tab.scripted = false;
 		answerPermission(tab, 'dismiss');
 		if (user()) record(url);
 	});
@@ -176,6 +200,7 @@ export function createTab(
 		drop(tab);
 		paneTabs.delete(tab.id);
 		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);
+		if (tab.popup && !tab.popup.isDestroyed()) tab.popup.close();
 		if (tab.download?.state === 'asking') answerDownload(tab, 'cancel');
 		answerPermission(tab, 'dismiss');
 		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))

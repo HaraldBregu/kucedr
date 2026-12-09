@@ -47,7 +47,7 @@ export default function CodingSettingsPage(): React.JSX.Element {
 						return harness.setup === 'model' ? (
 							<SettingsRow
 								key={harness.id}
-								title={harness.name}
+								title={harness.version ? `${harness.name} ${harness.version}` : harness.name}
 								media={<CodingAvatar harness={harness} />}
 								description={t('settings.coding.modelDescription')}
 								onClick={open}

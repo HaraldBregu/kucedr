@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { frontMatter } from './skills_front_matter';
+import { SKILL_HARNESSES } from '../../../shared/skills_types';
 import type { SkillValidationIssue, SkillValidationResult } from '../../../shared/skills_types';
 import { SKILL_FILE, SKILL_MAX_BYTES } from './skills_limits';
 
@@ -12,7 +13,10 @@ const STANDARD_FIELDS = new Set([
 	'compatibility',
 	'metadata',
 	'allowed-tools',
+	'version',
+	'harnesses',
 ]);
+const HARNESSES: readonly string[] = ['all', ...SKILL_HARNESSES];
 
 export function validateSkill(folder: string): SkillValidationResult {
 	const issues: SkillValidationIssue[] = [];
@@ -143,6 +147,20 @@ export function validateSkill(folder: string): SkillValidationResult {
 		issues.push({
 			code: 'invalid-allowed-tools',
 			message: '"allowed-tools" must be a non-empty space-separated string.',
+		});
+	}
+	if (data.version !== undefined && !['string', 'number'].includes(typeof data.version)) {
+		issues.push({ code: 'invalid-version', message: '"version" must be a string or a number.' });
+	}
+	if (
+		data.harnesses !== undefined &&
+		(!Array.isArray(data.harnesses) ||
+			data.harnesses.length === 0 ||
+			data.harnesses.some((harness) => !HARNESSES.includes(harness)))
+	) {
+		issues.push({
+			code: 'invalid-harnesses',
+			message: `"harnesses" must be a non-empty list of: ${HARNESSES.join(', ')}.`,
 		});
 	}
 	const warnings = Object.keys(data)

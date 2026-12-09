@@ -114,6 +114,16 @@ export function VoiceWindow({
 						{formatDuration(voice.elapsedMs)}
 					</span>
 				</div>
+				{voice.isActive ? (
+					<button
+						type="button"
+						disabled={isEnding}
+						onClick={() => void voice.continueAsText()}
+						className="self-center text-xs text-muted-foreground underline-offset-4 transition hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/55 disabled:pointer-events-none disabled:opacity-50"
+					>
+						Continue as text
+					</button>
+				) : null}
 			</div>
 		</main>
 	);

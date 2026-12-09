@@ -63,11 +63,15 @@ it('persists independent configuration and invokes the configured provider direc
 	await first.capture(sessionId, [{ role: 'user', content: 'Remember this run.' }]);
 	expect(atomicWrite).toHaveBeenCalledWith(
 		`/home/test/.kucedr/memory/${sessionId}.md`,
-		expect.stringContaining('> Remember this run.')
+		expect.any(Buffer)
 	);
+	expect(String((atomicWrite as jest.Mock).mock.calls[0][1])).toContain('> Remember this run.');
 	expect(scanSources).toHaveBeenCalledWith('/home/test/.kucedr/memory', undefined);
 	await first.edit('# Memory\n');
-	expect(atomicWrite).toHaveBeenCalledWith('/home/test/.kucedr/memory/MEMORY.md', '# Memory\n');
+	expect(atomicWrite).toHaveBeenCalledWith(
+		'/home/test/.kucedr/memory/MEMORY.md',
+		Buffer.from('# Memory\n')
+	);
 	expect(Store).toHaveBeenCalledWith(
 		expect.objectContaining({ name: 'settings', cwd: '/home/test/.kucedr/memory' })
 	);

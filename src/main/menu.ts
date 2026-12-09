@@ -6,9 +6,11 @@ import { getWindowSize, setWindowSize } from './settings_store';
 import { paneTabs } from './agent/tools/web/browser/pane';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
+	APP_FONTS,
 	CHAT_TEXT_SIZES,
 	ZOOM_FACTORS,
 	getShortcutAccelerator,
+	type AppFont,
 	type ChatTextSize,
 	type ZoomFactor,
 } from '../shared/app_types';
@@ -30,6 +32,8 @@ interface MenuManagerCallbacks {
 	onKeepAwakeChange?: (enabled: boolean) => void;
 	getSoundFeedbackEnabled?: () => boolean;
 	onSoundFeedbackEnabledChange?: (enabled: boolean) => void;
+	getFont?: () => AppFont;
+	onFontChange?: (font: AppFont) => void;
 	getChatTextSize?: () => ChatTextSize;
 	onChatTextSizeChange?: (size: ChatTextSize) => void;
 	getZoomFactor?: () => ZoomFactor;
@@ -238,6 +242,16 @@ export class Menu {
 								click: (): void => switchTheme(theme),
 							})),
 						],
+					},
+					{
+						label: m.font,
+						submenu: APP_FONTS.map((font) => ({
+							id: `font-${font}`,
+							label: m[`font-${font}`],
+							type: 'radio' as const,
+							checked: (this.callbacks.getFont?.() ?? 'inter') === font,
+							click: (): void => this.callbacks.onFontChange?.(font),
+						})),
 					},
 					{
 						label: m.chatTextSize,

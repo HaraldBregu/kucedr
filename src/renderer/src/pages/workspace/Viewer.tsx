@@ -157,15 +157,24 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	}, [filePath, kind, media, t]);
 	useEffect(() => {
 		if (!searchable) return undefined;
+		const find = (): void => {
+			setFindOpen(true);
+			findInputRef.current?.select();
+		};
 		const handler = (event: KeyboardEvent): void => {
 			if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
 			event.preventDefault();
 			event.stopPropagation();
-			setFindOpen(true);
-			findInputRef.current?.select();
+			find();
 		};
 		window.addEventListener('keydown', handler, true);
-		return () => window.removeEventListener('keydown', handler, true);
+		const off = window.app.onShortcut((shortcut) => {
+			if (shortcut === 'commandMenu') find();
+		});
+		return () => {
+			window.removeEventListener('keydown', handler, true);
+			off();
+		};
 	}, [searchable]);
 	const codeEditor = file ? (
 		<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
@@ -192,7 +201,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 			{file && !loading ? (
 				<div className={`pointer-events-auto flex items-start gap-2 rounded-lg border bg-background/70 p-1 shadow-sm backdrop-blur-md ${toolbarVisible ? 'w-full' : ''}`}>
 					{toolbarVisible ? <div ref={setToolbarTarget} className="min-w-0 flex-1" /> : null}
-					<WorkspaceViewActions wide={wide} onWideChange={onWideChange} onFind={openFind} name={file.name} content={content} markdown={kind === 'markdown'} toolbar={toolbarVisible} onToolbarChange={toolbarAvailable ? (next) => { setToolbar(next); localStorage.setItem('workspace-toolbar', String(next)); } : undefined} />
+					<WorkspaceViewActions wide={wide} onWideChange={onWideChange} onFind={openFind} name={file.name} path={file.path} content={content} markdown={kind === 'markdown'} toolbar={toolbarVisible} onToolbarChange={toolbarAvailable ? (next) => { setToolbar(next); localStorage.setItem('workspace-toolbar', String(next)); } : undefined} />
 				</div>
 			) : null}
 			{findOpen ? (

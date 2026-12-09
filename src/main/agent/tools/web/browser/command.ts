@@ -6,7 +6,9 @@ import { getLanguage } from '../../../../settings_store';
 import { onion } from '../../../../shield/onion';
 import { closeTab } from './close';
 import { createTab } from './create';
+import { dismissed } from './dismissed';
 import { findTab } from './find';
+import { handoff } from './handoff';
 import { workspaceTabs } from './local';
 import { pane, paneEvents } from './pane';
 
@@ -68,6 +70,14 @@ export async function command(request: BrowserPaneCommand): Promise<void> {
 		case 'close':
 			closeTab(tab);
 			break;
+		case 'handoff':
+			await handoff(tab);
+			break;
+		case 'dismiss': {
+			const url = tab.view.webContents.getURL();
+			if (URL.canParse(url)) dismissed.add(new URL(url).hostname);
+			break;
+		}
 	}
 	paneEvents.emit('change');
 }

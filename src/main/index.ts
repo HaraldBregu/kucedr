@@ -11,6 +11,7 @@ import { restrictUserData } from './shared/restrict_user_data';
 // A debugging port would let any local process drive the app and open its keychain secrets.
 if (
 	app.isPackaged &&
+	process.env.KUCEDR_NETWORK_CHECK !== '1' &&
 	(app.commandLine.hasSwitch('remote-debugging-port') || app.commandLine.hasSwitch('remote-debugging-pipe'))
 ) {
 	app.exit(1);
@@ -30,6 +31,11 @@ if (process.defaultApp && process.argv[1]) {
 } else {
 	app.setAsDefaultProtocolClient('kucedr');
 }
+
+app.on('select-client-certificate', (event, _contents, _url, _list, callback) => {
+	event.preventDefault();
+	callback();
+});
 
 if (!authLinks.pushArguments(process.argv)) pluginLinks.pushArguments(process.argv);
 app.on('open-url', (event, url) => {

@@ -4,7 +4,9 @@ import {
 	ArrowLeft,
 	ArrowRight,
 	BookMarked,
+	ExternalLink,
 	Globe,
+	Info,
 	KeyRound,
 	PanelRightClose,
 	RotateCw,
@@ -20,6 +22,7 @@ import type { ContextMenuDescriptor } from '../../../../../shared/window_types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { ROUTE_LOOKS } from './routes';
 
@@ -36,6 +39,7 @@ const BLOCKED_REASONS: Record<BrowserBlocked['reason'], string> = {
 	onion: 'browserPane.blocked.onion',
 	tracker: 'browserPane.blocked.tracker',
 	dangerous: 'browserPane.blocked.dangerous',
+	popup: 'browserPane.blocked.popup',
 };
 
 export function BrowserToolbar({
@@ -64,6 +68,7 @@ export function BrowserToolbar({
 	const [active, setActive] = useState(-1);
 	const [hasLogins, setHasLogins] = useState(false);
 	const [saved, setSaved] = useState(false);
+	const [info, setInfo] = useState(false);
 	const web = /^https?:/i.test(tab.url);
 	const refreshSaved = (): void =>
 		void window.browserPane.bookmarks().then((bookmarks) => setSaved(bookmarks.some((place) => place.url === tab.url)));
@@ -92,7 +97,7 @@ export function BrowserToolbar({
 	};
 	const list = suggestions.slice(0, 8);
 	const showing = open && list.length > 0;
-	useEffect(() => onSuggestionsOpen(showing), [showing, onSuggestionsOpen]);
+	useEffect(() => onSuggestionsOpen(showing || info), [showing, info, onSuggestionsOpen]);
 	useEffect(() => {
 		void window.browserPane.passwordsMatch(tab.targetId).then((logins) => setHasLogins(logins.length > 0));
 	}, [tab.targetId, tab.url]);
@@ -198,6 +203,12 @@ export function BrowserToolbar({
 							.passwordsFill(tab.targetId, choice)
 							.catch((cause: unknown) => onError(cause instanceof Error ? cause.message : String(cause)));
 				}),
+		},
+		{
+			label: t('browserPane.handoff.open'),
+			icon: ExternalLink,
+			show: web && tab.route === 'direct',
+			run: () => onCommand('handoff'),
 		},
 		{ label: 'Hide browser', icon: PanelRightClose, show: true, run: onClose },
 	];
@@ -314,6 +325,37 @@ export function BrowserToolbar({
 						</ul>
 					) : null}
 				</div>
+				<Popover open={info} onOpenChange={setInfo}>
+					<PopoverTrigger asChild>
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={t('browserPane.about.title')}
+							title={t('browserPane.about.title')}
+							style={NO_DRAG}
+						>
+							<Info />
+						</Button>
+					</PopoverTrigger>
+					<PopoverContent align="end" className="flex flex-col gap-2 text-xs">
+						<p className="font-medium">{t('browserPane.about.title')}</p>
+						<p>{t('browserPane.about.supports')}</p>
+						<p>{t('browserPane.about.limits')}</p>
+						{web && tab.route === 'direct' ? (
+							<Button
+								type="button"
+								size="sm"
+								onClick={() => {
+									setInfo(false);
+									onCommand('handoff');
+								}}
+							>
+								{t('browserPane.handoff.open')}
+							</Button>
+						) : null}
+					</PopoverContent>
+				</Popover>
 				{trailing
 					.filter((item) => item.show)
 					.map(({ label, icon: Icon, run }) => (

@@ -10,17 +10,21 @@ const triggerFileUpload = jest.fn();
 
 jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: () => null }));
 jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
+jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
-let messages: { id: string; role: string; tools?: [] }[] = [
-	{ id: 'agent-welcome', role: 'agent', tools: [] },
+let messages: { id: string; role: string; content: string; tools?: [] }[] = [
+	{ id: 'agent-welcome', role: 'agent', content: '', tools: [] },
 ];
 
 jest.mock('react-i18next', () => ({
 	useTranslation: () => ({
 		t: (key: string) => key,
 	}),
+	initReactI18next: { type: '3rdParty', init: () => undefined },
 }));
+
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
 
 jest.mock('../../../src/renderer/src/pages/home/hooks', () => ({
 	useHomeAgent: () => ({
@@ -207,6 +211,8 @@ describe('Home prompt attachments', () => {
 				getPathForFile: (file: File) => `/tmp/${file.name}`,
 				getThemeData: jest.fn(async () => ({ colors: {} })),
 				onThemeModeChanged: jest.fn(() => () => undefined),
+				getUpdatesAsked: jest.fn(async () => true),
+				getVault: jest.fn(async () => ({ notice: false })),
 			},
 		});
 		Object.defineProperty(window, 'browserPane', {
@@ -228,7 +234,10 @@ describe('Home prompt attachments', () => {
 			configurable: true,
 			value: {
 				readPromptFile: jest.fn(async () => new Uint8Array([112, 110, 103])),
+				dropPromptFile: jest.fn(async () => undefined),
 				getPromptInputCapabilities: jest.fn(() => new Promise(() => undefined)),
+				getWorkspaceLocation: jest.fn(async () => '/tmp/workspace'),
+				listWorkspaceFiles: jest.fn(async () => []),
 				listSessions: jest.fn(async () => [
 					{
 						id: 'session-1',
@@ -239,6 +248,17 @@ describe('Home prompt attachments', () => {
 					},
 				]),
 			},
+		});
+		Object.defineProperty(window, 'coder', {
+			configurable: true,
+			value: {
+				activity: jest.fn(async () => ({ sessions: [], approvals: [] })),
+				onActivityChanged: jest.fn(() => () => undefined),
+			},
+		});
+		Object.defineProperty(window, 'events', {
+			configurable: true,
+			value: { board: jest.fn(async () => []), onChanged: jest.fn(() => () => undefined) },
 		});
 		Object.defineProperty(window, 'library', {
 			configurable: true,
@@ -266,11 +286,11 @@ describe('Home prompt attachments', () => {
 		useSuggestion.mockClear();
 		replyTo = null;
 		input = '';
-		messages = [{ id: 'agent-welcome', role: 'agent', tools: [] }];
+		messages = [{ id: 'agent-welcome', role: 'agent', content: '', tools: [] }];
 	});
 
 	it('shows the discovery rows only for an empty chat', () => {
-		messages = [{ id: 'user-message', role: 'user' }];
+		messages = [{ id: 'user-message', role: 'user', content: '' }];
 		renderPage();
 		expect(screen.queryByRole('heading', { name: 'Recent chats' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
@@ -348,7 +368,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.change(picker, {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
 
 		expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
@@ -372,7 +392,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['png'], 'diagram.png', { type: 'image/png' })] },
 		});
 
-		const card = screen.getByText('diagram.png').closest('[data-slot="attachment"]');
+		const card = (await screen.findByText('diagram.png')).closest('[data-slot="attachment"]');
 		expect(card).toHaveAttribute('data-state', 'done');
 		expect(picker.parentElement).not.toContainElement(card);
 		expect(card?.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -409,7 +429,7 @@ describe('Home prompt attachments', () => {
 			target: { files: [new File(['binary'], 'archive.zip', { type: 'application/zip' })] },
 		});
 
-		expect(screen.getByText('archive.zip')).toBeInTheDocument();
+		expect(await screen.findByText('archive.zip')).toBeInTheDocument();
 		expect(screen.getByText('archive.zip').closest('[data-slot="attachment"]')).toHaveAttribute(
 			'data-state',
 			'done'
@@ -452,7 +472,7 @@ describe('Home prompt attachments', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 		await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
 		await waitFor(() => expect(screen.queryByText('diagram.png')).not.toBeInTheDocument());
-		expect(handleSubmit).toHaveBeenCalledWith([file]);
+		expect(handleSubmit).toHaveBeenCalledWith([file], expect.any(Function));
 		resolveSubmit(false);
 	});
 
@@ -470,7 +490,7 @@ describe('Home prompt attachments', () => {
 		expect(screen.getByRole('group', { name: 'Replying to Kucedr' })).toHaveTextContent(
 			'The answer being discussed.'
 		);
-		expect(screen.getByText('diagram.png')).toBeInTheDocument();
+		expect(await screen.findByText('diagram.png')).toBeInTheDocument();
 		fireEvent.click(screen.getByRole('button', { name: 'Cancel reply' }));
 		expect(clearReply).toHaveBeenCalledTimes(1);
 		expect(screen.getByText('diagram.png')).toBeInTheDocument();

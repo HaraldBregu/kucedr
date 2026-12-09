@@ -17,11 +17,3 @@ export async function fileToSttAudioInput(file: File): Promise<SttAudioInput> {
 		byteLength: file.size,
 	};
 }
-
-export function appendTranscriptionText(baseText: string, transcript: string): string {
-	const trimmedTranscript = transcript.trim();
-	if (!trimmedTranscript) return baseText;
-	if (!baseText) return trimmedTranscript;
-	const separator = /\s$/.test(baseText) ? '' : ' ';
-	return `${baseText}${separator}${trimmedTranscript}`;
-}

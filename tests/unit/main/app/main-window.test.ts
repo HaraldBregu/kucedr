@@ -49,13 +49,13 @@ it('shows the native menu bar when the main window gains focus', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('focus')?.();
 	listeners.get('blur')?.();
 
 	expect(windowFactory.create).toHaveBeenCalledWith(
 		expect.objectContaining({ width: 1200, height: 800, fullscreenable: true }),
-		expect.objectContaining({ hash: 'start' })
+		expect.objectContaining({ hash: 'home' })
 	);
 	expect(win.setMenuBarVisibility).toHaveBeenCalledWith(true);
 	expect(win.setMenuBarVisibility).not.toHaveBeenCalledWith(false);
@@ -73,10 +73,10 @@ it('uses the stored size for a newly created window', () => {
 			{ create: jest.fn() } as never
 		);
 
-		main.create();
+		main.openMain();
 		expect(windowFactory.create).toHaveBeenCalledWith(
 			expect.objectContaining({ width: 900, height: 700 }),
-			expect.objectContaining({ hash: 'start' })
+			expect.objectContaining({ hash: 'home' })
 		);
 	} finally {
 		setWindowSize('1200x800');
@@ -91,7 +91,7 @@ it('moves through route history for mouse back and forward commands', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('app-command')?.({} as never, 'browser-backward' as never);
 	listeners.get('app-command')?.({} as never, 'browser-forward' as never);
 
@@ -107,7 +107,7 @@ it('moves through route history for macOS mouse swipe events', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('swipe')?.({} as never, 'left' as never);
 	listeners.get('swipe')?.({} as never, 'right' as never);
 
@@ -125,7 +125,7 @@ it('does not navigate beyond route history', () => {
 		{ create: jest.fn() } as never
 	);
 
-	main.create();
+	main.openMain();
 	listeners.get('app-command')?.({} as never, 'browser-backward' as never);
 	listeners.get('app-command')?.({} as never, 'browser-forward' as never);
 	listeners.get('swipe')?.({} as never, 'left' as never);

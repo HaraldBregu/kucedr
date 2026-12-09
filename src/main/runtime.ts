@@ -1,4 +1,5 @@
-import { app, BrowserWindow, crashReporter, nativeTheme, shell } from 'electron';
+import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
+import { interruptRuns } from './runs';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -12,6 +13,8 @@ import {
 	setSoundFeedbackEnabled,
 	getChatTextSize,
 	setChatTextSize,
+	getFont,
+	setFont,
 	getZoomFactor,
 	setZoomFactor,
 	getLanguage,
@@ -43,7 +46,7 @@ import { registerIpcHandlers } from './ipc/core/register_ipc_handlers';
 import { setupEventLogging, setupProcessSafetyNet } from './shared/error_reporter';
 import { setupMemoryMonitor } from './shared/metrics';
 import { bootstrapServices, cleanup } from './bootstrap';
-import { startStorageSync, stopStorageSync } from './backup';
+import { startStorageSync, stopStorageSync, sweepUploads } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
@@ -252,6 +255,11 @@ const menuManager = new Menu({
 		setSoundFeedbackEnabled(enabled);
 		eventBus.broadcast(AppChannels.soundFeedbackEnabledChanged, enabled);
 	},
+	getFont,
+	onFontChange: (font) => {
+		setFont(font);
+		eventBus.broadcast(AppChannels.fontChanged, font);
+	},
 	getChatTextSize,
 	onChatTextSizeChange: (size) => {
 		setChatTextSize(size);
@@ -279,7 +287,11 @@ voiceBrowsing.on('use', () => {
 registerVaultHook(rewriteTaskPrompts);
 
 app.whenReady().then(async () => {
-	normalizeAgentProfiles();
+	try {
+		normalizeAgentProfiles();
+	} catch (error) {
+		logger.error('Agent', 'Agent profiles could not be normalized', error);
+	}
 	try {
 		enableVaultOnFreshInstall();
 	} catch (error) {
@@ -299,6 +311,7 @@ app.whenReady().then(async () => {
 	void findBrowserProfiles().catch((error) => logger.error('Permissions', 'Browser profile scan failed', error));
 	recordAppLaunch();
 	if (app.isPackaged) startUpdater(eventBus, logger);
+	void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
 	startStorageSync(logger, services.storageOperations);
 	services.cloudService.initialize();
 	const authInitialization = services.authService.initialize();
@@ -369,10 +382,11 @@ app.whenReady().then(async () => {
 	});
 
 	app.on('activate', () => {
-		if (BrowserWindow.getAllWindows().length === 0 && !trayManager.isCreated()) {
-			mainWindow.create();
-		}
+		if (!mainWindow.isVisible()) mainWindow.showOrCreate();
 	});
+}).catch((error: unknown) => {
+	dialog.showErrorBox('Kucedr could not start', error instanceof Error ? error.message : String(error));
+	app.exit(1);
 });
 
 // Core window and quit-state handlers are managed by setupAppLifecycle.
@@ -389,6 +403,7 @@ app.on('before-quit', (event) => {
 	event.preventDefault();
 	if (shutdownPromise) return;
 	shutdownPromise = Promise.resolve().then(async () => {
+		interruptRuns();
 		destroyAllApps();
 		stopStorageSync();
 		stopRagSchedule();

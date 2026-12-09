@@ -1,6 +1,8 @@
 ---
 name: briefing
 description: A one-minute daily briefing covering today's calendar, email that needs the user, changes found by page watches, and news on the user's topics. Use when the user asks for a briefing, a morning summary, "what's on today", a daily digest, or wants such a summary prepared every morning as a scheduled task. Reads only and works with whatever is connected (Google Calendar, Gmail), skipping the rest with a note. Never sends, accepts or changes anything.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

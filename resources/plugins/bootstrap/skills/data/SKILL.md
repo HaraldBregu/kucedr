@@ -1,6 +1,7 @@
 ---
 name: data
 description: Explore, clean and summarise tabular data in CSV, TSV, JSON or SQLite files on the user's machine. Use when the user asks what is in a data file, wants rows filtered, deduplicated, joined, grouped or aggregated, wants a cleaned export, or wants numbers from a file shown as a chart. Profiles the data first (rows, columns, types, empty values, duplicates), states assumptions, transforms with sqlite3 or Python, writes results to a new file and charts them with the bundled chart script.
+version: 1.0.0
 license: MIT
 ---
 

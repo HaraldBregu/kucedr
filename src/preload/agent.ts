@@ -9,6 +9,7 @@ import type {
 	AgentRunOptions,
 	AgentSessionSearchResult,
 	AgentSessionSummary,
+	ChatCategories,
 	AgentToolPermissionDecision,
 	AgentToolPermissionScope,
 	AgentUserInputAnswer,
@@ -146,7 +147,7 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.respondUserInput, scope, answers);
 	},
 	getContextWindow: () => typedInvokeUnwrap(AgentChannels.getContextWindow),
-	listModes: () => typedInvokeUnwrap(AgentChannels.listModes),
+	listModes: (chips?: boolean) => typedInvokeUnwrap(AgentChannels.listModes, chips),
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }): Promise<AgentPromptInputCapabilities | null> => {
 		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},
@@ -155,6 +156,7 @@ export const agent: AgentApi = {
 	},
 	getRunInsights: (sessionId, run) => typedInvokeUnwrap(AgentChannels.getRunInsights, sessionId, run),
 	getSpendReport: () => typedInvokeUnwrap(AgentChannels.getSpendReport),
+	getSpendSummary: () => typedInvokeUnwrap(AgentChannels.getSpendSummary),
 	searchSessions: (query: string): Promise<AgentSessionSearchResult[]> => {
 		return typedInvokeUnwrap(AgentChannels.searchSessions, query);
 	},
@@ -201,6 +203,10 @@ export const agent: AgentApi = {
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
 		return typedInvokeUnwrap(AgentChannels.categorizeSession, normalizedSessionId, category);
 	},
+	getCategories: (workspaceId?: string): Promise<ChatCategories | null> =>
+		typedInvokeUnwrap(AgentChannels.getCategories, workspaceId),
+	setCategories: (categories: ChatCategories, workspaceId?: string): Promise<void> =>
+		typedInvokeUnwrap(AgentChannels.setCategories, categories, workspaceId),
 	archiveSession: (sessionId: string, archived: boolean): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
@@ -340,10 +346,10 @@ export const agent: AgentApi = {
 	},
 	importWorkspaceEntries: (destinationDirectoryPath, sourcePaths) =>
 		typedInvokeUnwrap(AgentChannels.importWorkspaceEntries, destinationDirectoryPath.trim(), sourcePaths),
-	transferWorkspaceEntry: (sourcePath, workspaceId) => {
+	transferWorkspaceEntry: (sourcePath, workspaceId, mode, collision) => {
 		const normalizedSourcePath = optionalTrimmedString(sourcePath);
 		if (!normalizedSourcePath) throw new Error('Invalid workspace source path.');
-		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId);
+		return typedInvokeUnwrap(AgentChannels.transferWorkspaceEntry, normalizedSourcePath, workspaceId, mode, collision);
 	},
 	moveWorkspaceEntry: (sourcePath, destinationDirectoryPath) => {
 		const normalizedSourcePath = optionalTrimmedString(sourcePath);
@@ -428,6 +434,9 @@ export const agent: AgentApi = {
 	policyReset: (): Promise<PermissionsView> => {
 		return typedInvokeUnwrap(AgentChannels.policyReset);
 	},
+	policyGrants: () => typedInvokeUnwrap(AgentChannels.policyGrants),
+	policyRevoke: (profileId) => typedInvokeUnwrap(AgentChannels.policyRevoke, profileId),
+	policyUses: () => typedInvokeUnwrap(AgentChannels.policyUses),
 	policyPickDirectory: (): Promise<string | undefined> => {
 		return typedInvokeUnwrap(AgentChannels.policyPickDirectory);
 	},

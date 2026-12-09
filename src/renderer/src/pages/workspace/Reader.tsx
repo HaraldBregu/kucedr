@@ -24,7 +24,7 @@ export function ReaderOption({ name, value, onChange }: ReaderOptionProps): Reac
 	}
 	return (
 		<ToggleGroup type="single" variant="outline" value={value[name]} aria-label={t(`settings.editor.${name}`)} className="flex-wrap justify-start" onValueChange={(next) => { if (next) onChange({ ...value, [name]: next }); }}>
-			{OPTIONS[name].map((option) => <ToggleGroupItem key={option} value={option} className="h-7 min-w-0 px-2.5 text-xs">{FONTS[option] ?? t(`settings.editor.${option}`)}</ToggleGroupItem>)}
+			{OPTIONS[name].map((option) => <ToggleGroupItem key={option} value={option} className="h-7 min-w-0 px-2.5 text-xs">{name === 'font' && option === 'system' ? t('settings.editor.appFont') : (FONTS[option] ?? t(`settings.editor.${option}`))}</ToggleGroupItem>)}
 		</ToggleGroup>
 	);
 }

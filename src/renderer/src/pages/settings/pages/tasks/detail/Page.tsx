@@ -18,13 +18,20 @@ import {
 	SettingsPageShell,
 	SettingsSection,
 } from '../../../components';
+import { describeCost } from '../cost';
 import { describeSchedule } from '../schedule';
+import { describeSpend } from '../spend';
+import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 
-type Task = Awaited<ReturnType<typeof window.tasks.list>>[number];
+type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
 
+const TOOL_NAMES = new Map(
+	ORDERED_AGENT_TOOL_GROUPS.flatMap((group) => group.tools.map(([name, id]) => [id, name] as const))
+);
+
 const TaskDetailsPage: React.FC = () => {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
 	const navigate = useNavigate();
 	const chat = useChatSession();
@@ -43,7 +50,7 @@ const TaskDetailsPage: React.FC = () => {
 	useEffect(() => {
 		let mounted = true;
 
-		void Promise.all([window.tasks.list(), window.tasks.history(decodedTaskId)])
+		void Promise.all([window.tasks.status(), window.tasks.history(decodedTaskId)])
 			.then(([tasks, taskHistory]) => {
 				if (mounted) {
 					const selected = tasks.find((item) => item.id === decodedTaskId) ?? null;
@@ -147,7 +154,8 @@ const TaskDetailsPage: React.FC = () => {
 		setToggling(true);
 		setError(null);
 		try {
-			setTask(await window.tasks.setEnabled(task.id, !task.enabled));
+			await window.tasks.setEnabled(task.id, !task.enabled);
+			setTask((await window.tasks.status()).find((item) => item.id === task.id) ?? null);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		} finally {
@@ -216,6 +224,22 @@ const TaskDetailsPage: React.FC = () => {
 				</SettingsNotice>
 			)}
 
+			{task.disarmed && (
+				<SettingsNotice variant="destructive" icon={AlertTriangle}>
+					{t('settings.cron.ceilings.disarmed', { count: task.failures })}
+				</SettingsNotice>
+			)}
+
+			{task.held && (
+				<SettingsNotice icon={AlertTriangle}>
+					{t(
+						task.held === 'month'
+							? 'settings.cron.ceilings.heldMonth'
+							: 'settings.cron.ceilings.heldUnknown'
+					)}
+				</SettingsNotice>
+			)}
+
 			{task.lastRun?.error && (
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
 					{t('settings.cron.detail.lastRunFailed', {
@@ -273,6 +297,87 @@ const TaskDetailsPage: React.FC = () => {
 					<pre className="whitespace-pre-wrap break-words font-sans text-xs leading-5 text-foreground">
 						{task.prompt}
 					</pre>
+				</Card>
+			</SettingsSection>
+
+			<SettingsSection title={t('settings.cron.form.tools')}>
+				<Card size="sm" className="p-4!">
+					<p className="text-xs leading-5 text-foreground">
+						{task.toolsAllow === undefined
+							? t('settings.cron.detail.allTools')
+							: task.toolsAllow.length === 0
+								? t('settings.cron.detail.noTools')
+								: task.toolsAllow.map((id) => TOOL_NAMES.get(id) ?? id).join(', ')}
+					</p>
+				</Card>
+			</SettingsSection>
+
+			{task.queue && (
+				<SettingsSection title={t('settings.cron.queue.title')}>
+					<Card size="sm" className="gap-2 p-4!">
+						<p className="text-xs leading-5 text-foreground">
+							{task.queue.items.length === 0
+								? t('settings.cron.queue.empty')
+								: t('settings.cron.queue.pending', { count: task.queue.items.length })}
+						</p>
+						{task.queue.items.map((item) => (
+							<p key={item.id} className="text-xs break-words text-muted-foreground">
+								{item.text}
+								{item.attempts > 0 && ` (${t('settings.cron.queue.attempts', { count: item.attempts })})`}
+							</p>
+						))}
+						{task.queue.dead.length > 0 && (
+							<>
+								<p className="mt-2 text-xs font-medium">{t('settings.cron.queue.deadTitle')}</p>
+								<p className="text-xs text-muted-foreground">{t('settings.cron.queue.deadHint')}</p>
+								{task.queue.dead.map((item) => (
+									<p key={item.id} className="text-xs break-words text-destructive">
+										{item.text}
+										{item.error && `: ${item.error}`}
+									</p>
+								))}
+							</>
+						)}
+					</Card>
+				</SettingsSection>
+			)}
+
+			<SettingsSection title={t('settings.cron.ceilings.title')}>
+				<Card size="sm" className="gap-0! p-0!">
+					<Item variant="outline" size="md" className="border-b border-border/60 px-5 py-4">
+						<ItemContent>
+							<ItemTitle>{t('settings.cron.ceilings.runTokens')}</ItemTitle>
+						</ItemContent>
+						<ItemActions className="ml-auto justify-end">
+							<span className="text-xs">
+								{task.ceilings?.runTokens === undefined
+									? t('settings.cron.ceilings.none')
+									: t('settings.cron.spend.tokens', {
+											tokens: task.ceilings.runTokens.toLocaleString(i18n.language),
+										})}
+							</span>
+						</ItemActions>
+					</Item>
+					<Item variant="outline" size="md" className="border-b border-border/60 px-5 py-4">
+						<ItemContent>
+							<ItemTitle>{t('settings.cron.ceilings.monthCost')}</ItemTitle>
+						</ItemContent>
+						<ItemActions className="ml-auto justify-end">
+							<span className="text-xs">
+								{task.ceilings?.monthMicros === undefined
+									? t('settings.cron.ceilings.none')
+									: describeCost(task.ceilings.monthMicros, i18n.language)}
+							</span>
+						</ItemActions>
+					</Item>
+					<Item variant="outline" size="md" className="px-5 py-4">
+						<ItemContent>
+							<ItemTitle>{t('settings.cron.ceilings.spent')}</ItemTitle>
+						</ItemContent>
+						<ItemActions className="ml-auto justify-end">
+							<span className="text-xs">{describeSpend(task.spend, t, i18n.language)}</span>
+						</ItemActions>
+					</Item>
 				</Card>
 			</SettingsSection>
 

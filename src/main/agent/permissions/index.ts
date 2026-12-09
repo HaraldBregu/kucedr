@@ -9,6 +9,7 @@ export { permissionsView } from './permissions_view';
 export {
 	rejectPendingToolPermissions,
 	respondToolPermission,
+	settleSpokenPermission,
 	waitForToolPermission,
 } from './permissions_pending';
 export {

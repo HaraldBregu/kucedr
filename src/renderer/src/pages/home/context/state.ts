@@ -38,10 +38,13 @@ export interface PendingToolPermission {
 		| 'destructive_operation'
 		| 'sensitive_operation'
 		| 'network_access'
-		| 'credential_file';
+		| 'credential_file'
+		| 'plugin_capabilities';
 	readonly persistable: boolean;
+	readonly timed: boolean;
 	readonly allowOnce: boolean;
 	readonly expiresAt: string;
+	readonly spoken?: boolean;
 }
 
 export interface PendingUserInput extends AgentUserInputScope {

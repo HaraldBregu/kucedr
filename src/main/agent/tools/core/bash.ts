@@ -19,6 +19,8 @@ import { readOnlyShellError } from './readonly';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { SITE_HOST } from '../../../../shared/sites';
 import { opened } from '../../sandbox/sites';
+import { finishRun, startRun } from '../../../runs';
+import { emitOutput } from '../../../events';
 
 interface ExecResult {
 	command: string;
@@ -127,13 +129,15 @@ async function runExec(
 			throw new Error('Read-only commands must run inside the workspace.');
 	}
 	const readOnlyTimeoutSeconds = Math.min(timeoutInput ?? 60, 120);
-	const yieldMs = yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS);
+	const yieldMs =
+		backgroundInput === true ? 0 : (yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS));
 	const timeoutMs = readOnly
 		? readOnlyTimeoutSeconds * 1000
 		: timeoutInput === undefined
 			? undefined
 			: timeoutInput * 1000;
 	const startedAt = Date.now();
+	const workspaceId = currentWorkspace().id;
 	const pty = ptyInput === true && process.platform !== 'win32';
 	const executionMode: ExecutionMode = elevatedInput === true ? 'host' : 'sandbox';
 	const hostCommand = pty ? 'script' : command;
@@ -173,68 +177,6 @@ async function runExec(
 		sandbox.cleanup(commandId);
 	};
 
-	if (backgroundInput === true) {
-		const child = spawn(spawnCommand, spawnArgs, {
-			cwd,
-			env,
-			shell,
-			detached: process.platform !== 'win32',
-			stdio: 'ignore',
-		});
-		superviseProcess(child, abortSignal);
-		if (executionMode === 'sandbox') sandbox.track(child);
-		registry.track(scope, child);
-		let timeoutTimer: NodeJS.Timeout | undefined;
-		if (timeoutMs !== undefined) {
-			timeoutTimer = setTimeout(() => terminateProcessTree(child), timeoutMs);
-			timeoutTimer.unref();
-		}
-		return await new Promise<ExecResult>((resolve, reject) => {
-			let settled = false;
-			const cleanup = (): void => {
-				if (timeoutTimer) clearTimeout(timeoutTimer);
-				abortSignal?.removeEventListener('abort', abort);
-			};
-			const abort = (): void => {
-				terminateProcessTree(child);
-				if (settled) return;
-				settled = true;
-				cleanup();
-				reject(abortSignal?.reason ?? new Error('Exec cancelled.'));
-			};
-			abortSignal?.addEventListener('abort', abort, { once: true });
-			if (abortSignal?.aborted) abort();
-			child.once('error', (error) => {
-				if (settled) return;
-				settled = true;
-				cleanup();
-				cleanupSandbox();
-				reject(error);
-			});
-			child.once('exit', () => {
-				cleanupSandbox();
-				cleanup();
-			});
-			child.once('spawn', () => {
-				if (settled || abortSignal?.aborted) return;
-				settled = true;
-				child.unref();
-				resolve({
-					command,
-					workdir: cwd,
-					roots,
-					background: true,
-					pty,
-					executionMode,
-					pid: child.pid,
-					stdout: '',
-					stderr: '',
-					durationMs: Date.now() - startedAt,
-				});
-			});
-		});
-	}
-
 	const child = spawn(spawnCommand, spawnArgs, {
 		cwd,
 		env,
@@ -246,7 +188,7 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
-	if (readOnly) child.stdin.end();
+	if (readOnly || backgroundInput === true) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
 	const maxOutputLength = 90000;
@@ -297,12 +239,14 @@ async function runExec(
 
 			child.stdout.removeAllListeners('data');
 			child.stderr.removeAllListeners('data');
-			child.stdout.on('data', (chunk: string) =>
-				registry.append(session, 'stdout', chunk)
-			);
-			child.stderr.on('data', (chunk: string) =>
-				registry.append(session, 'stderr', chunk)
-			);
+			child.stdout.on('data', (chunk: string) => {
+				registry.append(session, 'stdout', chunk);
+				emitOutput(`script/${sessionId}`, chunk);
+			});
+			child.stderr.on('data', (chunk: string) => {
+				registry.append(session, 'stderr', chunk);
+				emitOutput(`script/${sessionId}`, chunk);
+			});
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {
 					session.stderr = sandbox.annotate(commandId, session.stderr);
@@ -311,7 +255,23 @@ async function runExec(
 				session.exited = true;
 				session.exitCode = exitCode;
 				session.exitSignal = signal;
+				finishRun(sessionId, exitCode, signal);
 			});
+			startRun(
+				{
+					id: sessionId,
+					command,
+					workdir: cwd,
+					workspaceId,
+					chatId: scope.sessionId,
+					source: scope.source,
+					startedAt: new Date(startedAt).toISOString(),
+				},
+				{
+					stop: () => terminateProcessTree(child),
+					output: () => [session.stdout, session.stderr].filter(Boolean).join('\n'),
+				}
+			);
 
 			resolve({
 				command,

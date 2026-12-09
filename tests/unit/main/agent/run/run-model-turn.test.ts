@@ -55,6 +55,8 @@ describe('runModelTurn', () => {
 					model: 'model',
 					stopReason: 'end_turn',
 					usage: { inputTokens: 2, outputTokens: 1 },
+					durationMs: 5,
+					firstTokenLatencyMs: 2,
 				};
 			})()
 		);

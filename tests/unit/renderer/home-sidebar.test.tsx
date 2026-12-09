@@ -20,6 +20,8 @@ jest.mock('react-i18next', () => ({
 	useTranslation: () => ({ t: (key: string): string => key }),
 }));
 
+jest.mock('@/lib/html', () => ({ html: jest.fn() }));
+
 const listSessions = jest.fn();
 const renameSession = jest.fn();
 const deleteSession = jest.fn();
@@ -82,6 +84,8 @@ beforeEach(() => {
 			clearMessages,
 			openSessionFolder,
 			categorizeSession: jest.fn().mockResolvedValue(undefined),
+			getCategories: jest.fn().mockResolvedValue(null),
+			setCategories: jest.fn().mockResolvedValue(undefined),
 		},
 	});
 	Object.defineProperty(window, 'win', {
@@ -108,6 +112,27 @@ beforeEach(() => {
 	Object.defineProperty(window, 'auth', {
 		configurable: true,
 		value: { signOut },
+	});
+	Object.defineProperty(window, 'coder', {
+		configurable: true,
+		value: {
+			activity: jest.fn().mockResolvedValue({ sessions: [], approvals: [] }),
+			onActivityChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'scripts', {
+		configurable: true,
+		value: {
+			runs: jest.fn().mockResolvedValue([]),
+			onRunsChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
 	});
 });
 
@@ -150,7 +175,7 @@ it('loads chat history, marks the latest default session, and switches sessions'
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]') as HTMLElement;
 	expect(footer).toHaveClass('px-2', 'pt-1', 'pb-3');
 	expect(accountMenu).toHaveClass('h-10', 'p-2');
-	expect(within(accountMenu).getByText('settings.title')).toBeInTheDocument();
+	expect(within(accountMenu).getByText('settings.tabs.account')).toBeInTheDocument();
 });
 
 it.each<[AuthState, string]>([
@@ -310,13 +335,12 @@ it('clears only the chosen chat after confirmation and refreshes its transcript'
 			</ChatSessionContext.Provider>
 		</MemoryRouter>
 	);
-	const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
 	const chat = await screen.findByRole('button', { name: 'Latest chat' });
 	fireEvent.contextMenu(chat);
-	await waitFor(() => expect(confirm).toHaveBeenCalled());
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.cancel' }));
 	expect(clearMessages).not.toHaveBeenCalled();
-	confirm.mockReturnValue(true);
 	fireEvent.contextMenu(chat);
+	fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'common.clear' }));
 	await waitFor(() => expect(clearMessages).toHaveBeenCalledWith('session-latest'));
 	expect(refresh).toHaveBeenCalled();
 	expect(screen.getByRole('button', { name: 'Latest chat' })).toBeInTheDocument();
@@ -484,20 +508,20 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 	expect(toggle).toHaveClass('size-8', 'rounded-full', 'aria-expanded:bg-transparent');
 	expect(toggle).not.toHaveClass('size-7', 'text-muted-foreground');
 	expect(sidebar).toHaveClass('border-r', 'bg-sidebar');
-	expect(resizer).toHaveAttribute('aria-valuenow', '256');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '256px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '288');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '288px' });
 
 	fireEvent.keyDown(resizer, { key: 'ArrowRight' });
-	expect(resizer).toHaveAttribute('aria-valuenow', '264');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '264px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '296');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '296px' });
 
-	fireEvent.pointerDown(resizer, { button: 0, clientX: 264 });
-	fireEvent.pointerMove(window, { clientX: 320 });
+	fireEvent.pointerDown(resizer, { button: 0, clientX: 296 });
+	fireEvent.pointerMove(window, { clientX: 352 });
 	fireEvent.pointerUp(window);
 
-	expect(resizer).toHaveAttribute('aria-valuenow', '320');
-	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('320px');
-	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('320');
+	expect(resizer).toHaveAttribute('aria-valuenow', '352');
+	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('352px');
+	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('352');
 
 	fireEvent.click(toggle);
 	expect(toggle).toHaveAttribute('aria-expanded', 'false');

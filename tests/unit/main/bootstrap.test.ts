@@ -1,3 +1,4 @@
+jest.mock('../../../src/main/coding/version', () => ({ packageVersion: jest.fn() }));
 jest.mock('../../../src/main/memory', () => ({ createMemory: jest.fn() }));
 jest.mock('../../../src/main/agent/sandbox', () => ({ ExecSandbox: jest.fn() }));
 

@@ -2,15 +2,14 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('production Apps search works in Electron', async ({
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
 		const fixtures = [
 			{
 				id: 'orbit-notes',
@@ -23,39 +22,23 @@ test('production Apps search works in Electron', async ({
 				description: 'Keep track of deep work sessions.',
 			},
 		];
-		const sources: string[] = [];
 		for (const fixture of fixtures) {
-			const source = path.join(userDataDir, 'upload', fixture.id);
+			const source = path.join(userDataDir, 'apps', fixture.id);
 			await mkdir(source, { recursive: true });
 			await writeFile(
 				path.join(source, 'manifest.json'),
 				JSON.stringify({
 					title: fixture.title,
 					description: fixture.description,
+					mode: 'window',
 					metadata: { version: '1.0.0', category: 'utility', entry: 'index.html' },
 				})
 			);
 			await writeFile(path.join(source, 'index.html'), `<h1>${fixture.title}</h1>`);
-			sources.push(source);
 		}
-		await app.evaluate(({ dialog }, folders) => {
-			dialog.showOpenDialog = async () => ({ canceled: false, filePaths: folders });
-		}, sources);
-		const imported = await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-			return window.apps.import();
-		});
-		expect(imported?.imported.map(({ id }) => id).sort()).toEqual(['orbit-notes', 'timer-desk']);
-		expect(imported?.skipped).toEqual([]);
+		await page.evaluate(() => window.app.setUpdateChannel('off'));
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await app.evaluate(({ BrowserWindow }) => {
 			BrowserWindow.getAllWindows()[0].setSize(1100, 850);
 		});
@@ -65,7 +48,7 @@ test('production Apps search works in Electron', async ({
 		const workspace = page.locator('[data-slot="settings-workspace"]');
 		const notes = workspace.getByRole('link', { name: /Orbit Notes/ });
 		const timer = workspace.getByRole('link', { name: /Focus Timer/ });
-		const search = workspace.getByRole('searchbox', { name: 'Search apps' });
+		const search = workspace.getByRole('searchbox', { name: 'Search', exact: true });
 		await expect(notes).toBeVisible();
 		await expect(timer).toBeVisible();
 		await expect(search).toBeVisible();
@@ -82,20 +65,20 @@ test('production Apps search works in Electron', async ({
 		});
 		await expect(extensions.getByRole('link', { name: 'Apps', exact: true })).toBeVisible();
 		await expect(extensions.getByRole('link', { name: 'Plugins', exact: true })).toBeVisible();
-		await expect(extensions.getByRole('link')).toHaveCount(2);
+		await expect(extensions.getByRole('link')).toHaveCount(9);
 		await extensions.getByRole('link', { name: 'Apps', exact: true }).scrollIntoViewIfNeeded();
 		await page.screenshot({ path: testInfo.outputPath('apps-desktop.png'), fullPage: true });
 
-		for (const query of ['  ORBIT NOTES  ', 'CHECKLISTS', 'ORBIT-NOTES']) {
+		for (const query of ['  ORBIT NOTES  ', 'CHECKLISTS', 'ORBIT IDEAS']) {
 			await search.fill(query);
 			await expect(notes).toBeVisible();
 			await expect(timer).toHaveCount(0);
 		}
-		await search.fill('TIMER-DESK');
+		await search.fill('DEEP WORK');
 		await expect(timer).toBeVisible();
 		await expect(notes).toHaveCount(0);
 		await search.fill('does-not-exist');
-		await expect(workspace.getByText('No apps found', { exact: true })).toBeVisible();
+		await expect(workspace.getByText('No results found', { exact: true })).toBeVisible();
 		await expect(notes).toHaveCount(0);
 		await expect(timer).toHaveCount(0);
 		await workspace.getByRole('button', { name: 'Clear search', exact: true }).click();

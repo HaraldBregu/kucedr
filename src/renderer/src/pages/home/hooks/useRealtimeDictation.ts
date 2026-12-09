@@ -1,6 +1,7 @@
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SttRealtimeEvent } from '@shared/stt_transcription';
+import { dictationLanguage } from './language';
 
 export type RealtimeDictationStatus =
 	| 'idle'
@@ -45,13 +46,6 @@ function dictationErrorMessage(error: unknown): string {
 	}
 
 	return 'Live dictation failed.';
-}
-
-function mergeDictationText(baseText: string, transcript: string): string {
-	if (!baseText) return transcript;
-	if (!transcript) return baseText;
-	const separator = /\s$/.test(baseText) || /^\s/.test(transcript) ? '' : ' ';
-	return `${baseText}${separator}${transcript}`;
 }
 
 function stopStream(stream: MediaStream | null): void {
@@ -99,17 +93,15 @@ function pcm16ToBase64(pcm: Int16Array): string {
 }
 
 function preferredLanguage(): string | undefined {
-	const language = navigator.language?.trim();
+	const language = (dictationLanguage() ?? navigator.language)?.trim();
 	if (!language) return undefined;
 	return language.slice(0, 2).toLowerCase();
 }
 
 export function useRealtimeDictation({
-	value,
-	onValueChange,
+	onTranscript,
 }: {
-	readonly value: string;
-	readonly onValueChange: (value: string) => void;
+	readonly onTranscript: (transcript: string) => void;
 }) {
 	const [status, setStatus] = useState<RealtimeDictationStatus>('idle');
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -117,10 +109,8 @@ export function useRealtimeDictation({
 	const [isMuted, setIsMuted] = useState(false);
 	const [stream, setStream] = useState<MediaStream | null>(null);
 
-	const valueRef = useRef(value);
-	const onValueChangeRef = useRef(onValueChange);
+	const onTranscriptRef = useRef(onTranscript);
 	const sessionIdRef = useRef<string | null>(null);
-	const baseTextRef = useRef('');
 	const itemOrderRef = useRef<string[]>([]);
 	const itemTextRef = useRef<Map<string, string>>(new Map());
 	const streamRef = useRef<MediaStream | null>(null);
@@ -132,12 +122,8 @@ export function useRealtimeDictation({
 	const mutedRef = useRef(false);
 
 	useEffect(() => {
-		valueRef.current = value;
-	}, [value]);
-
-	useEffect(() => {
-		onValueChangeRef.current = onValueChange;
-	}, [onValueChange]);
+		onTranscriptRef.current = onTranscript;
+	}, [onTranscript]);
 
 	const stopClock = useCallback((): void => {
 		if (clockRef.current === null) return;
@@ -171,11 +157,12 @@ export function useRealtimeDictation({
 	}, []);
 
 	const applyTranscript = useCallback((): void => {
-		const transcript = itemOrderRef.current
-			.map((itemId) => itemTextRef.current.get(itemId)?.trim() ?? '')
-			.filter(Boolean)
-			.join(' ');
-		onValueChangeRef.current(mergeDictationText(baseTextRef.current, transcript));
+		onTranscriptRef.current(
+			itemOrderRef.current
+				.map((itemId) => itemTextRef.current.get(itemId)?.trim() ?? '')
+				.filter(Boolean)
+				.join(' ')
+		);
 	}, []);
 
 	const ensureItem = useCallback((itemId: string): void => {
@@ -251,7 +238,6 @@ export function useRealtimeDictation({
 		setErrorMessage(null);
 		setElapsedMs(0);
 		resetTranscript();
-		baseTextRef.current = valueRef.current;
 
 		try {
 			const transcriptionApi = window.models.transcribe;
@@ -320,7 +306,7 @@ export function useRealtimeDictation({
 		sessionIdRef.current = null;
 		stopClock();
 		stopAudio();
-		onValueChangeRef.current(baseTextRef.current);
+		onTranscriptRef.current('');
 		setIsMuted(false);
 		mutedRef.current = false;
 		setElapsedMs(0);

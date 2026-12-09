@@ -1,0 +1,29 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { Stats } from 'node:fs';
+
+const SKIPPED = new Set(['.git', 'node_modules']);
+const MAX_FILES = 5000;
+const MAX_BYTES = 200 * 1024 * 1024;
+
+export async function walk(root: string): Promise<Map<string, Stats>> {
+	const files = new Map<string, Stats>();
+	let bytes = 0;
+	const visit = async (directory: string): Promise<void> => {
+		for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+			if (SKIPPED.has(entry.name) || entry.isSymbolicLink()) continue;
+			const full = path.join(directory, entry.name);
+			if (entry.isDirectory()) await visit(full);
+			else if (entry.isFile()) {
+				const stats = await fs.stat(full);
+				bytes += stats.size;
+				if (files.size >= MAX_FILES || bytes > MAX_BYTES) {
+					throw new Error('The folder is too large to work on a copy.');
+				}
+				files.set(path.relative(root, full), stats);
+			}
+		}
+	};
+	await visit(root);
+	return files;
+}

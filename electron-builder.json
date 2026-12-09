@@ -8,7 +8,8 @@
 		"THIRD_PARTY_NOTICES.md",
 		"!resources/bin/**",
 		"!resources/sounds/**",
-		"!resources/svgs/**"
+		"!resources/svgs/**",
+		"!node_modules/@sap/**"
 	],
 	"icon": "./resources/icons/win/icon.ico",
 	"fileAssociations": [

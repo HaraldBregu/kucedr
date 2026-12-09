@@ -41,6 +41,7 @@ export interface RealtimeVoiceManagerDependencies {
 	createConversation: RealtimeVoiceConversationFactory;
 	resources: KeyedMutex;
 	memoryContext?(query: string): Promise<string>;
+	continueAsText?(voiceSessionId: string): boolean;
 	emit(windowId: number, event: RealtimeVoiceEvent): void;
 }
 
@@ -237,6 +238,14 @@ export class RealtimeVoiceManager {
 		await this.close(active, true);
 	}
 
+	async continueAsText(windowId: number, sessionId: string): Promise<string | undefined> {
+		const voiceSessionId = this.owned(windowId, sessionId)?.conversation.persistenceSessionId;
+		await this.stop(windowId, sessionId);
+		return voiceSessionId && this.dependencies.continueAsText?.(voiceSessionId)
+			? voiceSessionId
+			: undefined;
+	}
+
 	async stopWindow(windowId: number): Promise<void> {
 		this.generations.set(windowId, (this.generations.get(windowId) ?? 0) + 1);
 		const active = this.byWindow.get(windowId);
@@ -298,6 +307,7 @@ export class RealtimeVoiceManager {
 			return;
 		}
 		if (event.type === 'input_speech_stopped') {
+			active.toolRuntime.heard();
 			active.conversation.beginUserTurn(event.itemId);
 			this.emit(active, { type: event.type, sessionId, itemId: event.itemId });
 			this.emit(active, { type: 'user_turn', sessionId, itemId: event.itemId });

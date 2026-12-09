@@ -1,6 +1,12 @@
 import type { BrowserPaneState, BrowserPaneTab } from '../../../../../shared/browser';
 import { workspaceTabs } from './local';
+import { dismissed } from './dismissed';
 import { acting } from './pane';
+import { signin } from './signin';
+
+function hostname(url: string): string {
+	return URL.canParse(url) ? new URL(url).hostname : '';
+}
 
 export function tabs(): BrowserPaneState {
 	const list: BrowserPaneTab[] = [];
@@ -27,6 +33,13 @@ export function tabs(): BrowserPaneState {
 				: {}),
 			...(tab.permission ? { permission: { site: tab.permission.site, kinds: [...tab.permission.kinds] } } : {}),
 			...(tab.icon ? { icon: tab.icon } : {}),
+			...(tab.route !== 'direct'
+				? {}
+				: signin(contents.getURL())
+					? { handoff: 'signin' as const }
+					: tab.refused && !dismissed.has(hostname(contents.getURL()))
+						? { handoff: 'refused' as const }
+						: {}),
 			...(tab.offer
 				? { offer: { username: tab.offer.username, site: new URL(tab.offer.url).host, update: tab.offer.update } }
 				: {}),

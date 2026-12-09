@@ -27,6 +27,7 @@ export interface MemoryState {
 export interface MemoryDependencies {
 	store: { load(): MemoryState; save(state: MemoryState): void };
 	prepare?(): Promise<void>;
+	sweep?(): Promise<void>;
 	sources(sessionId?: string): Promise<SourceSession[]>;
 	exists(): Promise<boolean>;
 	read(): Promise<string>;
@@ -50,4 +51,6 @@ export interface StoredEntry {
 	section?: string;
 	source?: string;
 	createdAt?: string;
+	retiredAt?: string;
+	reason?: string;
 }

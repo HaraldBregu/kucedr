@@ -210,6 +210,11 @@ it('pauses automatic triggers when disabled and permits manual refresh', async (
 it('automatically generates memory from only the changed session snapshot', async () => {
 	const h = setup();
 	await h.memory.start();
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	await h.memory.capture('chat', [], h.sessions[0].route);
+	jest.advanceTimersByTime(120_000);
+	jest.useRealTimers();
+	while (h.memory.status().running) await new Promise((resolve) => setImmediate(resolve));
 	h.sessions.push({
 		id: 'other',
 		route: h.sessions[0].route,
@@ -379,8 +384,8 @@ it('accepts a corrected document that replaces superseded information and prunes
 	await h.memory.refresh();
 	expect(h.markdown()).toContain('Uses TypeScript');
 	expect(h.markdown()).toContain('Lives in Rome');
-	expect(h.markdown()).not.toContain('Uses JavaScript');
-	expect(h.markdown()).not.toContain('Completed old launch');
+	expect(h.markdown()).toMatch(/- Uses JavaScript\. <!-- kucedr:retired:\S+ --> <!-- kucedr:reason:superseded:/);
+	expect(await h.memory.context('JavaScript old launch')).not.toMatch(/JavaScript|old launch/);
 });
 
 it('preserves memory and pending checkpoints when generation is cancelled', async () => {

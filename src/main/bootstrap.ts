@@ -13,13 +13,19 @@ import { modeExtension } from './agent/modes/extension';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
 import { StorageOperations, forkSync } from './backup';
+import { readBackupFailure, writeBackupFailure } from './backup/failure';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
 import { preventStorageSuspension } from './storage/storage_suspension';
 import { AgentChannels, StorageChannels } from '../shared/ipc_channels_definitions';
 import type { StoragePullResult, StoragePushResult } from '../shared/storage_types';
+import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { Coding, CodingProjectStore, CodingStore } from './coding';
 import { CodingSessions } from './coding/background';
+import { eventListeners, reportRun, reportTask } from './events';
+import { startMessaging } from './messaging/wire';
+import type { WorkEvent } from '../shared/event_types';
+import { readWorkspaces } from './workspaces/read';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
 import { PtyManager } from './terminal/manager';
@@ -49,6 +55,7 @@ export interface MainServices {
 	terminalManager: PtyManager;
 	authService: AuthService;
 	cloudService: CloudService;
+	stopMessaging?: () => void;
 }
 
 export interface BootstrapResult extends MainServices {}
@@ -70,18 +77,34 @@ export function bootstrapServices(): BootstrapResult {
 	const codingSessions = new CodingSessions(codingService);
 	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
-	codingSessions.onSettled = (sessionId, workspaceId, report) => {
-		const run = withinWorkspace(workspaceId, () =>
-			agentService.send('', 'main', {
-				type: 'default',
-				sessionId,
-				internal: report,
-				streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
-			})
+	const wake = (sessionId: string, workspaceId: string, report: string): Promise<unknown> => {
+		const run = Promise.resolve().then(() => {
+			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
+				? workspaceId
+				: DEFAULT_WORKSPACE;
+			const sent = withinWorkspace(target, () =>
+				agentService.send('', 'main', {
+					type: 'default',
+					sessionId,
+					internal: report,
+					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
+				})
+			);
+			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
+			return sent;
+		});
+		return run.catch((error: unknown) =>
+			logger.error('Agent', 'Could not report finished background work', error)
 		);
-		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
-		run.catch((error: unknown) => logger.error('Coding', 'Could not report a coding session', error));
 	};
+	codingSessions.onSettled = wake;
+	eventListeners.add((event) => eventBus.emit('work:event', event));
+	const busy = (chatId: string, workspaceId: string): boolean =>
+		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);
+	eventBus.on('work:event', ({ payload }) => {
+		reportRun(payload as WorkEvent, busy, wake);
+		reportTask(payload as WorkEvent, busy, wake);
+	});
 	const windowContextManager = new WindowContextManager(logger, eventBus);
 	const realtimeVoiceManager = createRealtimeVoiceManager(agentService, eventBus);
 	const cloudConfig = loadCloudConfig();
@@ -93,6 +116,7 @@ export function bootstrapServices(): BootstrapResult {
 			? new SupabaseAccountProvider(cloudClient, cloudConfig, authStorage)
 			: undefined;
 	const authService = new AuthService(accountProvider ?? null);
+	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
 			eventBus.broadcastToWindows(StorageChannels.operationStatusChanged, status);
@@ -102,6 +126,7 @@ export function bootstrapServices(): BootstrapResult {
 			restore: () => holdRestoredCode(() => forkSync<StoragePullResult>('restore')),
 			lock: withStorageLock,
 			preventSuspension: preventStorageSuspension,
+			lastFailure: { read: readBackupFailure, write: writeBackupFailure },
 		}
 	);
 	const terminalManager = new PtyManager(
@@ -137,6 +162,7 @@ export function bootstrapServices(): BootstrapResult {
 		terminalManager,
 		authService,
 		cloudService,
+		stopMessaging,
 	};
 }
 
@@ -156,6 +182,7 @@ export async function cleanup(services: MainServices): Promise<void> {
 	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
+	eventListeners.clear();
 	agentService.destroy();
 	mcpPool.closeAll();
 	codingService.destroy();
@@ -163,6 +190,7 @@ export async function cleanup(services: MainServices): Promise<void> {
 	await windowContextManager.destroyAll();
 	await storageOperations.settle();
 	await recorderCleanup;
+	services.stopMessaging?.();
 	await cloudService.destroy();
 	authService.destroy();
 	logger.info('Bootstrap', 'Cleanup complete');

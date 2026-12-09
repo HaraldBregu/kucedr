@@ -128,7 +128,11 @@ it('configures Supabase to restore sessions from encrypted main-process storage'
 			}),
 		})
 	);
-	expect(service.getState()).toEqual({ status: 'signedOut', persistence: 'encrypted' });
+	expect(service.getState()).toEqual({
+		status: 'signedOut',
+		persistence: 'encrypted',
+		host: 'project.supabase.co',
+	});
 });
 
 it('restores a persisted session without exposing its tokens in public auth state', async () => {
@@ -161,6 +165,7 @@ it('restores a persisted session without exposing its tokens in public auth stat
 	expect(service.getState()).toEqual({
 		status: 'signedIn',
 		persistence: 'encrypted',
+		host: 'project.supabase.co',
 		user: { id: 'user-id', email: 'user@example.test' },
 	});
 	expect(JSON.stringify(service.getState())).not.toMatch(/access-secret|refresh-secret/);
@@ -227,6 +232,7 @@ it('exchanges a Google callback code for a token-free signed-in state', async ()
 	).resolves.toEqual({
 		status: 'signedIn',
 		persistence: 'encrypted',
+		host: 'project.supabase.co',
 		user: { id: 'google-user-id', email: 'user@gmail.com' },
 	});
 	expect(exchangeCodeForSession).toHaveBeenCalledWith('google-authorization-code');

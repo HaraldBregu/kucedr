@@ -35,7 +35,8 @@ export const win: WindowApi = {
 	},
 	confirmSignOut: (): Promise<boolean> => typedInvokeUnwrap(WindowChannels.confirmSignOut),
 	confirmDelete: (message: string, detail: string): Promise<boolean> => typedInvokeUnwrap(WindowChannels.confirmDelete, message, detail),
-	confirmSwitch: (message: string, detail: string): Promise<boolean> => typedInvokeUnwrap(WindowChannels.confirmSwitch, message, detail),
+	confirmSwitch: (message: string, detail: string, confirmLabel?: string): Promise<boolean> =>
+		typedInvokeUnwrap(WindowChannels.confirmSwitch, message, detail, confirmLabel),
 	isMaximized: (): Promise<boolean> => {
 		return typedInvokeUnwrap(WindowChannels.isMaximized);
 	},

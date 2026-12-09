@@ -8,6 +8,7 @@ import { act, type BrowserAct } from './act';
 import { closeTab } from './close';
 import { createTab } from './create';
 import { cursor } from './cursor';
+import { dismissAutofill } from './dismiss';
 import { locate } from './locate';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
@@ -18,6 +19,7 @@ import { shown } from './shown';
 import { SNAPSHOT_SCRIPT } from './snapshot';
 
 const SNAPSHOT_MAX_TEXT = 4_000;
+const FILLED = 'Captures are blocked on this page because a saved password was filled here. Reload the page or open another one first.';
 
 export interface BrowserRun extends Omit<BrowserAct, 'kind'> {
 	action:
@@ -196,7 +198,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			const snapshot = (await tab.view.webContents.executeJavaScript(SNAPSHOT_SCRIPT, true)) as {
 				title: string;
 				text: string;
-				elements: unknown[];
+				elements: { tag: string; text?: string }[];
 				elementsTruncated?: string;
 			};
 			const maxText = params.maxChars ?? SNAPSHOT_MAX_TEXT;
@@ -210,12 +212,15 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				title: snapshot.title,
 				text: snapshot.text.slice(0, maxText),
 				textTruncated: snapshot.text.length > maxText,
-				elements: snapshot.elements,
+				elements: tab.filled
+					? snapshot.elements.map((element) => (element.tag === 'input' ? { ...element, text: undefined } : element))
+					: snapshot.elements,
 				elementsTruncated: snapshot.elementsTruncated,
 			});
 		}
 		case 'screenshot': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			await cursor(tab, 'clear');
 			let shot: Capture;
 			if (params.ref) {
@@ -241,11 +246,13 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'pdf': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			const data = await tab.view.webContents.printToPDF({});
 			return save(tab, 'pdf', data.toString('base64'));
 		}
 		case 'archive': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			const { data } = (await tab.view.webContents.debugger.sendCommand('Page.captureSnapshot', {
 				format: 'mhtml',
 			})) as { data: string };
@@ -262,7 +269,8 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		case 'act': {
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
 			const tab = await current();
-			const result = await act(tab, { ...params, kind: params.kind }, signal);
+			await dismissAutofill(tab);
+			const result = await act(tab, { ...params, kind: params.kind }, signal).finally(() => dismissAutofill(tab));
 			return JSON.stringify({ result, ...(tab.route === 'direct' ? {} : { route: tab.route }) });
 		}
 		// Kucedr fills a login the user saved, after the user approved the call; the model gets the
@@ -276,7 +284,8 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			const login = params.username ? logins.find((item) => item.username === params.username) : logins[0];
 			if (!login)
 				throw new Error(`No saved login with that username here. Saved: ${logins.map((item) => item.username || '(no username)').join(', ')}.`);
-			await fillOrUnlock(tab, login.id);
+			await dismissAutofill(tab);
+			await fillOrUnlock(tab, login.id).finally(() => dismissAutofill(tab));
 			return JSON.stringify({
 				targetId: tab.id,
 				username: login.username,

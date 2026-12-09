@@ -28,7 +28,7 @@ it('captures finalized realtime voice turns in their persisted order', () => {
 				role: 'assistant',
 				content: [expect.objectContaining({ text: 'Spoken answer.' })],
 			}),
-		]);
+		], undefined);
 		conversation.dispose?.();
 	} finally {
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });
@@ -47,7 +47,7 @@ it('persists only finalized voice transcripts at their reserved turn position', 
 			JSON.parse(
 				fs.readFileSync(path.join(temporaryRoot, 'sessions', voiceSessionId!, 'info.json'), 'utf8')
 			)
-		).toEqual({ type: 'voice' });
+		).toEqual({ type: 'voice', workspace: 'default' });
 		conversation.beginUserTurn('user-1');
 		conversation.addAssistantTranscript('First answer.');
 		expect(loadMessagesBySessionId(voiceSessionId!, config.workspace.sessions)).toEqual([
@@ -110,7 +110,7 @@ it('refines an existing final transcript after late user insertion without dupli
 			expect.objectContaining({ role: 'assistant' }),
 			expect.objectContaining({ role: 'user', content: 'Hello, what is two plus two?' }),
 			expect.objectContaining({ role: 'assistant' }),
-		]);
+		], undefined);
 	} finally {
 		conversation.dispose?.();
 		fs.rmSync(temporaryRoot, { recursive: true, force: true });

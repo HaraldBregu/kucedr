@@ -16,6 +16,14 @@ export interface HostModel {
 	readonly baseUrl?: string;
 }
 
+// A skill Kucedr offers the agent: one folder with a SKILL.md, the same folder for every harness.
+export interface HostSkill {
+	readonly name: string;
+	readonly description: string;
+	readonly version?: string;
+	readonly folder: string;
+}
+
 export interface HostRun {
 	readonly type: 'run';
 	readonly entry: string;
@@ -29,6 +37,7 @@ export interface HostRun {
 	readonly modelId?: string;
 	readonly model?: HostModel;
 	readonly apiKey?: string;
+	readonly skills?: readonly HostSkill[];
 	readonly env: Record<string, string>;
 }
 
@@ -47,7 +56,7 @@ export type ToHost =
 	| HostRun
 	| HostCall
 	| { readonly type: 'approval'; readonly requestId: string; readonly response: CoderInteractionResponse }
-	| { readonly type: 'steer'; readonly text: string }
+	| { readonly type: 'steer'; readonly id: string; readonly text: string }
 	| { readonly type: 'abort' };
 
 export type FromHost =
@@ -55,6 +64,7 @@ export type FromHost =
 	| { readonly type: 'auth'; readonly event: CodingAuthEvent }
 	| { readonly type: 'session'; readonly id: string }
 	| { readonly type: 'approve'; readonly requestId: string; readonly request: CoderInteraction }
+	| { readonly type: 'steered'; readonly id: string; readonly taken: boolean }
 	| { readonly type: 'done'; readonly output: unknown }
 	| { readonly type: 'error'; readonly message: string };
 
@@ -66,7 +76,10 @@ export interface HostIO {
 	saveSession(id: string): void;
 	approve(toolName: string, input: unknown): Promise<boolean>;
 	ask(request: CoderInteraction): Promise<CoderInteractionResponse>;
-	onSteer(listener: (text: string) => void): void;
+	/** The listener returns false once the turn is ending and can no longer act on a correction. */
+	onSteer(listener: (text: string) => boolean): void;
+	/** Ends the commands the agent's own processes started; call it before ending those processes. */
+	reap(): Promise<void>;
 }
 
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;

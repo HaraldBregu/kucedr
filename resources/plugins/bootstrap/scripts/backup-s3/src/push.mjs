@@ -4,7 +4,9 @@ import path from 'node:path';
 import { derive } from './derive.mjs';
 import { describe } from './describe.mjs';
 import { list } from './list.mjs';
+import { BACKUP } from './magic.mjs';
 import { remove } from './remove.mjs';
+import { since } from './since.mjs';
 import { upload } from './upload.mjs';
 import { walk } from './walk.mjs';
 
@@ -15,15 +17,21 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey, m
 	const encryption = provider.passphrase
 		? { key: await derive(provider.passphrase, salt), salt, vaultKey }
 		: undefined;
+	const after = encryption ? await since(client, provider.bucket, encryption, provider.passphrase) : 0;
+	const overhead = encryption ? BACKUP.length + 44 : 0;
 	const uploaded = [];
 	const deleted = [];
 	const skipped = [];
 	const failed = [];
+	let unchanged = 0;
 	for (const { path: root, prefix } of roots) {
 		try {
 			const stat = await fs.lstat(root);
 			if (stat.isSymbolicLink()) throw new Error(`Selected path is a symbolic link: ${root}`);
 			const sources = stat.isDirectory() ? await walk(root, protectedRoot) : [root];
+			const stored = new Map(
+				stat.isDirectory() ? (await list(client, provider.bucket, prefix)).map((item) => [item.key, item]) : []
+			);
 			const keys = new Set();
 			let complete = true;
 			for (const source of sources) {
@@ -31,31 +39,37 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey, m
 					const relative = stat.isDirectory()
 						? path.relative(root, source).split(path.sep).join('/')
 						: path.basename(root);
-					if (
-						excludes.some((exclude) => exclude.test(relative)) ||
-						(await fs.stat(source)).size > maxBytes
-					) {
+					const local = excludes.some((exclude) => exclude.test(relative)) ? undefined : await fs.stat(source);
+					if (!local || local.size > maxBytes) {
 						skipped.push(source);
 						continue;
 					}
 					const key = stat.isDirectory() ? `${prefix}${relative}` : relative;
-					await upload(client, provider.bucket, source, key, encryption);
+					const current = stored.get(key);
+					if (
+						current &&
+						current.size === local.size + overhead &&
+						current.modified > after &&
+						current.modified >= Math.max(local.mtimeMs, local.ctimeMs)
+					) {
+						unchanged += 1;
+					} else {
+						await upload(client, provider.bucket, source, key, encryption);
+						uploaded.push(source);
+					}
 					keys.add(key);
-					uploaded.push(source);
 				} catch (error) {
 					complete = false;
 					failed.push({ path: source, error: describe(error) });
 				}
 			}
 			if (!stat.isDirectory() || !complete) continue;
-			const stale = (await list(client, provider.bucket, prefix))
-				.map((item) => item.key)
-				.filter((key) => !keys.has(key));
+			const stale = [...stored.keys()].filter((key) => !keys.has(key));
 			await remove(client, provider.bucket, stale);
 			deleted.push(...stale);
 		} catch (error) {
 			failed.push({ path: root, error: describe(error) });
 		}
 	}
-	return { uploaded, deleted, skipped, failed };
+	return { uploaded, deleted, skipped, unchanged, failed };
 }

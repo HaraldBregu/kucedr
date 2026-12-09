@@ -60,13 +60,17 @@ async function type(tab: BrowserTab, frame: FrameWorld | undefined, which: 'user
 			return true;
 		})()`
 	)) as boolean;
-	if (focused) await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
+	if (focused) {
+		if (which === 'password') tab.filled = true;
+		await tab.view.webContents.debugger.sendCommand('Input.insertText', { text: value }, frame?.session);
+	}
 	return focused;
 }
 
 // The password is read from the sealed store here and inserted straight into the field.
 // It is never returned to the renderer, and the tab is marked so the agent cannot script-read it.
 export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld): Promise<boolean> {
+	if (tab.scripted) throw new Error('Saved passwords are not filled on this page because a script was run here. Reload the page first.');
 	const login = secretFor(id);
 	if (!login) throw new Error('That saved password is no longer available.');
 	try {
@@ -76,10 +80,7 @@ export async function fillLogin(tab: BrowserTab, id: string, frame?: FrameWorld)
 		const found = (await run(tab, frame, LOCATE)) as boolean;
 		if (!found) throw new Error('No sign-in field is visible on this page.');
 		if (login.username) await type(tab, frame, 'username', login.username);
-		if (await type(tab, frame, 'password', login.password.toString('utf8'))) {
-			tab.filled = true;
-			markUsed(id);
-		}
+		if (await type(tab, frame, 'password', login.password.toString('utf8'))) markUsed(id);
 	} finally {
 		login.password.fill(0);
 	}

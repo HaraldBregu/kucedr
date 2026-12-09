@@ -1,4 +1,5 @@
 import { promptMemory } from '../../memory/prompt';
+import { scrubRunContext } from '../session/session_scrub_run_context';
 import type { MemoryService } from '../../../shared/memory_types';
 import { getResolvedProvider } from '../../settings_store';
 import { isAnonymous } from '../session/session_is_anonymous';
@@ -50,6 +51,9 @@ import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
+import { activeSpecialist } from '../../specialists/active';
+import { specialistSkills } from '../../specialists/skills';
+import { addSpecialistPrompt } from '../system/specialist';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
 import { createSkillRegistrySnapshot, inspectSkill } from '../skills';
@@ -81,6 +85,8 @@ import { rememberTool } from '../tools/memory/remember';
 import { forgetTool } from '../tools/memory/forget';
 import { agentTool } from '../tools/agent/agent';
 import type { CodingSessions } from '../../coding/background';
+import { digest } from '../../events/digest';
+import { getMessaging } from '../../messaging/current';
 import { requestsSkillTools } from './run_skill_request';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
@@ -224,6 +230,8 @@ async function* loop(
 		!restricted &&
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
 		(await profileStatus()).missing.length > 0;
+	const specialist = bootstrap ? undefined : activeSpecialist();
+	const specialistTools = specialist?.manifest.requires?.tools;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
@@ -232,6 +240,8 @@ async function* loop(
 		!bootstrap &&
 		(input.toolsAllow === undefined || input.toolsAllow.includes(id)) &&
 		!input.toolsDeny?.includes(id) &&
+		(specialistTools?.allow === undefined || specialistTools.allow.includes(id)) &&
+		!specialistTools?.deny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
 	const chatTexts = [input.message, ...userTexts(session.messages)];
@@ -249,7 +259,7 @@ async function* loop(
 	const searchEnabled = toolIdEnabled('tool_search');
 	const skillSnapshot =
 		skillLoadingEnabled || skillListingEnabled
-			? createSkillRegistrySnapshot()
+			? specialistSkills(createSkillRegistrySnapshot('kucedr'), specialist)
 			: { skills: [], invalid: [], diagnostics: [] };
 
 	if (!provider || !modelId) {
@@ -306,9 +316,11 @@ async function* loop(
 	const extensionTools = extended ? (extension?.tools ?? []) : [];
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
 		return filterRuntimeTools(
-			filterTools(candidates, input.toolsAllow, input.toolsDeny).filter(
-				(tool) => !extension || extension.allows(tool)
-			)
+			filterTools(
+				filterTools(candidates, input.toolsAllow, input.toolsDeny),
+				specialistTools?.allow,
+				specialistTools?.deny
+			).filter((tool) => !extension || extension.allows(tool))
 		);
 	};
 	let search: ToolSearch | undefined;
@@ -333,6 +345,7 @@ async function* loop(
 			canonicalRoot: skill.canonicalRoot,
 			instructions: skill.instructions,
 			hash: skill.hash,
+			...(skill.version ? { version: skill.version } : {}),
 			resources: skill.resources,
 			warnings: skill.warnings,
 		});
@@ -355,7 +368,7 @@ async function* loop(
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
-				const mcp = await loadMcpTools(signal);
+				const mcp = await loadMcpTools(signal, specialist?.manifest.requires?.mcp);
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
@@ -491,6 +504,7 @@ async function* loop(
 				id: skill.id,
 				name: skill.name,
 				hash: skill.hash,
+				...(skill.version ? { version: skill.version } : {}),
 			})),
 			...(mcpDiscovery ? { mcpDiscovery } : {}),
 		};
@@ -544,7 +558,7 @@ async function* loop(
 			}
 			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
 				await closeMcp?.();
-				const refreshed = await loadMcpTools(signal);
+				const refreshed = await loadMcpTools(signal, specialist?.manifest.requires?.mcp);
 				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
 				mcpEntries = refreshed.entries;
 				closeMcp = refreshed.close;
@@ -567,9 +581,17 @@ async function* loop(
 		let notedSynthesis = false;
 		let notedExtensionContext = '';
 		let synthesisRetries = 1;
+		const storedMemory =
+			options.memory && session.category === 'main' && !anonymous
+				? await options.memory.read().catch(() => null)
+				: null;
+		if (storedMemory !== null) scrubRunContext(session, storedMemory);
 		const memoryContext =
-			session.category === 'main' && !anonymous && options.memory?.getConfig().includeInPrompt
-				? promptMemory(await options.memory.read().catch(() => ''), input.message)
+			session.category === 'main' &&
+			!anonymous &&
+			storedMemory !== null &&
+			options.memory?.getConfig().includeInPrompt
+				? promptMemory(storedMemory, input.message)
 				: '';
 		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'query_knowledge');
 		if (knowledge) warmRag();
@@ -579,7 +601,10 @@ async function* loop(
 				config,
 				memoryContext,
 				options.instructions === undefined,
-				knowledge ? knowledgeCard() : ''
+				knowledge ? knowledgeCard() : '',
+				session.category === 'main'
+					? [digest(session.id, config.workspace.id), getMessaging()?.digest() ?? ''].filter(Boolean).join('\n\n')
+					: ''
 			)
 		);
 		const compactable = session.category === 'main' && input.task === 'chat' && !restricted;
@@ -618,14 +643,17 @@ async function* loop(
 				.map((list) => list.map((tool) => tool.id).join())
 				.join('|');
 			if (turnKey !== promptKey) {
-				builtPrompt = await buildSystemPrompt(
-					config,
-					turnTools,
-					options.instructions,
-					contextMode,
-					turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
-					eligibleTurnTools,
-					false
+				builtPrompt = addSpecialistPrompt(
+					await buildSystemPrompt(
+						config,
+						turnTools,
+						options.instructions,
+						contextMode,
+						turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
+						eligibleTurnTools,
+						false
+					),
+					specialist
 				);
 				promptKey = turnKey;
 			}
@@ -831,6 +859,7 @@ async function* loop(
 				budget,
 				...(extension ? { extension } : {}),
 				toolProfile,
+				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 			};
 			try {

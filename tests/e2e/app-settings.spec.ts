@@ -1,7 +1,7 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchApp, launchMain } from './helpers';
 import { closeApp } from './close';
 
 const isLinux = process.platform === 'linux';
@@ -10,36 +10,24 @@ test('uploaded app settings persist in manifests and control new windows', async
 	browserName: _browserName,
 }, testInfo) => {
 	test.setTimeout(90_000);
-	const launched = await launchApp();
+	const launched = await launchMain();
 	let { app, page } = launched;
 	const { userDataDir } = launched;
 	try {
-		const source = path.join(userDataDir, 'upload', 'window-demo');
+		const source = path.join(userDataDir, 'apps', 'window-demo');
 		await mkdir(source, { recursive: true });
 		const manifest = {
 			title: 'Window Demo',
 			description: 'Window configuration test app',
+			mode: 'window',
 			metadata: { version: '1.0.0', category: 'utility', entry: 'index.html' },
 			window: { width: 900, height: 650, minWidth: 500, minHeight: 300 },
 		};
 		await writeFile(path.join(source, 'manifest.json'), JSON.stringify(manifest));
 		await writeFile(path.join(source, 'index.html'), '<h1>Window demo</h1>');
-		await app.evaluate(({ dialog }, folder) => {
-			dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
-		}, source);
-		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-			await window.apps.import();
-		});
+		await page.evaluate(() => window.app.setUpdateChannel('off'));
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
 		await page.evaluate(() => {
 			window.location.hash = '#/settings/apps/window-demo';
 		});
@@ -107,18 +95,12 @@ test('uploaded app settings persist in manifests and control new windows', async
 				maximizable: isLinux,
 			});
 		await app.close();
-		app = await electron.launch({
-			args: [`--user-data-dir=${userDataDir}`, path.resolve('.')],
-			env: {
-				...process.env,
-				NODE_ENV: 'production',
-				ELECTRON_RENDERER_URL: '',
-				KUCEDR_E2E_DATA_ROOT: userDataDir,
-			},
-		});
-		page = await app.firstWindow();
-		await page.waitForLoadState('domcontentloaded');
-		await expect(page).toHaveURL(/#\/?start$/);
+		const relaunched = await launchApp([], userDataDir);
+		app = relaunched.app;
+		page =
+			app.windows().find((item) => item !== relaunched.page) ??
+			(await app.waitForEvent('window'));
+		await expect(page).toHaveURL(/#\/?home$/);
 		expect(await page.evaluate(() => window.apps.getSettings('window-demo'))).toMatchObject({
 			width: 1000,
 			height: 720,
@@ -128,21 +110,11 @@ test('uploaded app settings persist in manifests and control new windows', async
 			path.join(source, 'manifest.json'),
 			JSON.stringify({ ...manifest, window: { width: 920, height: 680 } })
 		);
-		await app.evaluate(({ dialog }, folder) => {
-			dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
-		}, source);
-		await page.evaluate(() => window.apps.import());
 		expect(await page.evaluate(() => window.apps.getSettings('window-demo'))).toMatchObject({
 			width: 920,
 			height: 680,
 			resizable: true,
 		});
-		await page.evaluate(() => {
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		});
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
 		await page.evaluate(() => {
 			window.location.hash = '#/settings/apps/window-demo';
 		});

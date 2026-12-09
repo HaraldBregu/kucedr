@@ -42,7 +42,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'access',
 		titleKey: 'settings.overview.groups.access',
-		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser']),
+		items: byPath(['/settings/agent/permissions', '/settings/computer', '/settings/browser', '/settings/messaging']),
 	},
 	{
 		id: 'extensions',
@@ -53,6 +53,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 			'/settings/skills',
 			'/settings/mcp',
 			'/settings/modes',
+			'/settings/orchestrator',
 			'/settings/scripts',
 			'/settings/services',
 			'/settings/apps',

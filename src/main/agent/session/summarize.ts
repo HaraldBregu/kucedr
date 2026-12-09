@@ -1,5 +1,7 @@
 import type { AgentRunInsights } from '../../../shared/agent_types';
 import { metric } from './metric';
+import { totals } from './totals';
+import { usageEvent } from './usage';
 
 interface TraceEvent {
 	type: string;
@@ -7,7 +9,7 @@ interface TraceEvent {
 	model?: unknown;
 	toolName?: unknown;
 	toolCallId?: unknown;
-	usage?: Partial<Record<'inputTokens' | 'outputTokens' | 'cachedTokens' | 'costUsd', unknown>>;
+	usage?: Partial<Record<'inputTokens' | 'outputTokens' | 'cachedTokens' | 'costPriceDate', unknown>>;
 	numTurns?: unknown;
 	durationMs?: unknown;
 	firstTokenLatencyMs?: unknown;
@@ -83,7 +85,18 @@ export function summarizeRun(events: TimedRunEvent[], terminal: TraceEvent): Age
 	}
 
 	result.turns = metric(terminal.numTurns) ?? (calls.length || undefined);
-	for (const key of ['inputTokens', 'outputTokens', 'cachedTokens', 'costUsd'] as const) {
+	const all = [...calls, ...extra];
+	const spent = all.map((call) => usageEvent(call, { sessionId: '', ts: '' }));
+	const total = calls.length === result.turns ? totals(spent, 'message')[0] : undefined;
+	result.costPrecision = total?.precision ?? 'unknown';
+	if (total?.costMicros !== undefined && total.unknownCalls === 0) {
+		result.costUsd = total.costMicros / 1_000_000;
+		spent.forEach((call, index) => {
+			const date = call.price?.date ?? all[index].usage?.costPriceDate;
+			if (typeof date === 'string' && date > (result.costPriceDate ?? '')) result.costPriceDate = date;
+		});
+	}
+	for (const key of ['inputTokens', 'outputTokens', 'cachedTokens'] as const) {
 		const total = metric(terminal.usage?.[key]);
 		if (total !== undefined) result[key] = total;
 		else if (calls.length && calls.length === result.turns) {

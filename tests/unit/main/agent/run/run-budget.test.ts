@@ -69,7 +69,6 @@ it('stops before invoking the provider when the first prompt exceeds the token b
 		undefined,
 		undefined,
 		undefined,
-		[],
 		undefined,
 		budget
 	);
@@ -114,7 +113,6 @@ it('caps the outgoing output allowance and warns using the provider-reported usa
 		undefined,
 		undefined,
 		undefined,
-		[],
 		undefined,
 		budget
 	))

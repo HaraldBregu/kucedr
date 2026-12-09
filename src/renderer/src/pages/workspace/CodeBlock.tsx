@@ -44,6 +44,7 @@ export function WorkspaceCodeBlock({ node, editor, getPos }: NodeViewProps): Rea
 		editor.view.dispatch(
 			editor.state.tr
 				.replaceWith(pos + 1, pos + node.nodeSize - 1, editor.schema.text(JSON.stringify({ script: stamped, input }, null, 2)))
+				.setMeta('preventUpdate', true)
 				.setMeta('addToHistory', false)
 		);
 	}, [script, input, ref, editor, getPos, node.nodeSize]);

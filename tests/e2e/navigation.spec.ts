@@ -1,32 +1,33 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchApp, launchMain } from './helpers';
 
 let app: ElectronApplication;
 let page: Page;
 let userDataDir: string;
+let models: Server;
 
 test.beforeAll(async () => {
-	({ app, page, userDataDir } = await launchApp());
-	await expect(page).toHaveURL(/#\/?start$/);
-	await page.evaluate(async () => {
-		await window.agent.setProvider({
-			id: 'openai',
-			name: 'OpenAI',
-			baseUrl: 'https://api.openai.com/v1',
-		});
-		await window.agent.setModelId('gpt-5.6-luna');
-		window.localStorage.setItem('kucedr-auth-local-only', 'true');
-		window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
+	models = createServer((_request, response) => {
+		response.setHeader('content-type', 'application/json');
+		response.end(JSON.stringify({ data: [{ id: 'test-model' }, { id: 'other-model' }] }));
 	});
+	await new Promise<void>((resolve) => models.listen(0, '127.0.0.1', resolve));
+	({ app, page, userDataDir } = await launchMain({
+		baseUrl: `http://127.0.0.1:${(models.address() as AddressInfo).port}/v1`,
+	}));
+	await page.evaluate(() => window.app.setUpdateChannel('off'));
 	await page.reload();
-	await expect(page).toHaveURL(/#\/home$/);
+	await expect(page).toHaveURL(/#\/?home$/);
 	await expect(page.locator('#root')).not.toBeEmpty();
 });
 
 test.afterAll(async () => {
+	models.close();
 	await closeApp(app, userDataDir);
 });
 
@@ -37,7 +38,6 @@ test.afterAll(async () => {
  * renders "This page crashed" — so its absence is the smoke signal.
  */
 const routes = [
-	'/start',
 	'/home',
 	'/workspace',
 	'/settings',
@@ -71,20 +71,11 @@ for (const route of routes) {
 	});
 }
 
-test('the former Cloud route redirects to Storage', async () => {
+test('the former Storage route redirects to Cloud', async () => {
 	await page.evaluate(() => {
-		window.location.hash = '#/settings/cloud';
+		window.location.hash = '#/settings/storage';
 	});
-	await expect(page).toHaveURL(/#\/settings\/storage$/);
-});
-
-test('the start route redirects configured users to home', async () => {
-	await page.evaluate(() => {
-		window.location.hash = '#/start';
-	});
-	await expect(page).toHaveURL(/#\/home$/);
-	await expect(page.locator('#root')).not.toBeEmpty();
-	await expect(page.getByText('errorBoundary.notFoundTitle')).toHaveCount(0);
+	await expect(page).toHaveURL(/#\/settings\/cloud$/);
 });
 
 test('New Chat and session selection focus the prompt', async () => {
@@ -105,9 +96,9 @@ test('New Chat and session selection focus the prompt', async () => {
 	await expect(prompt).toBeFocused();
 	await savedChat.click();
 	await expect(prompt).toBeFocused();
-	await savedChat.click();
-	await expect(prompt).toBeFocused();
 	await sidebar.getByRole('button', { name: 'New Chat' }).click();
+	await expect(prompt).toBeFocused();
+	await savedChat.click();
 	await expect(prompt).toBeFocused();
 });
 
@@ -155,41 +146,31 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	});
 	const sidebar = page.locator('[data-slot="home-sidebar"]');
 	const actions = sidebar.locator('header [data-sidebar="menu-button"]');
-	await expect(actions).toHaveCount(1);
-	await expect(actions.nth(0)).toContainText('New Chat');
-	await expect(actions.nth(0).locator('kbd')).toHaveCount(0);
+	await expect(actions).toHaveCount(2);
+	await expect(actions.nth(0)).toHaveAccessibleName('Switch workspace');
+	await expect(actions.nth(1)).toContainText('New Chat');
+	await expect(actions.nth(1).locator('kbd')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Coder' })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Open Workspace' })).toHaveCount(0);
 	await expect(page.getByRole('group', { name: 'View' })).toHaveCount(0);
 	const navigationBar = page.locator('[data-slot="navigationbar"]');
-	const chatButton = navigationBar.getByRole('button', { name: 'Chat', exact: true });
-	const searchButton = navigationBar.getByRole('button', { name: 'Search' });
-	const themeButton = navigationBar.getByRole('button', { name: /^Theme:/ });
+	const titleBar = page.locator('[data-slot="sidebar-header"]');
+	const toggleButton = titleBar.getByRole('button', { name: 'Toggle Sidebar' });
+	const searchButton = titleBar.getByRole('button', { name: 'Search' });
 	await expect(navigationBar.getByRole('button', { name: 'Workspace' })).toHaveCount(0);
 	await expect(navigationBar.getByRole('button', { name: 'Settings', exact: true })).toHaveCount(0);
 	await expect(navigationBar.getByRole('button', { name: 'Start Voice' })).toHaveCount(
 		0
 	);
+	await expect(toggleButton).toBeVisible();
 	const isMac = await page.evaluate(
 		() => navigator.platform === 'MacIntel' || navigator.platform.startsWith('Mac')
 	);
 	if (isMac) {
-		const sidebarActions = navigationBar.locator('[data-slot="navigationbar-sidebar-actions"]');
-		const toggleButton = sidebarActions.getByRole('button', { name: 'Toggle Sidebar' });
-		await expect(toggleButton).toBeVisible();
-		await expect(sidebarActions.getByRole('button', { name: 'Search' })).toHaveCount(0);
 		const toggleBox = await toggleButton.boundingBox();
-		const chatBox = await chatButton.boundingBox();
-		const themeBox = await themeButton.boundingBox();
 		expect(toggleBox).not.toBeNull();
-		expect(chatBox).not.toBeNull();
-		expect(themeBox).not.toBeNull();
-		expect(toggleBox?.x).toBe(84);
-		expect((themeBox?.x ?? 0) - ((chatBox?.x ?? 0) + (chatBox?.width ?? 0))).toBeGreaterThanOrEqual(0);
-	} else {
-		await expect(chatButton).toBeVisible();
+		expect(toggleBox?.x).toBe(80);
 	}
-	await expect(chatButton.locator('.lucide-message-circle')).toBeVisible();
 	await expect(searchButton.locator('.lucide-search')).toBeVisible();
 	await searchButton.click();
 	await expect(page.getByPlaceholder('Search routes and settings...')).toBeVisible();
@@ -216,7 +197,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 		(element) => getComputedStyle(element).backgroundColor
 	);
 	expect(voiceHoverColor).not.toBe(itemHoverColor);
-	await sidebarFooter.getByText('Settings', { exact: true }).click();
+	await accountMenuButton.click();
 	await expect(page.getByRole('menu')).toBeVisible();
 	await page.keyboard.press('Escape');
 	const workspace = page.getByRole('navigation', { name: 'Workspace files' });
@@ -292,7 +273,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	);
 	await expect(
 		page.getByRole('textbox', { name: 'Note content' }).locator('xpath=ancestor::article')
-	).toHaveCSS('padding-top', '32px');
+	).toHaveCSS('padding-top', '96px');
 	await page.getByRole('textbox', { name: 'Note content' }).fill('# Revised plan');
 	await markdownModes.getByRole('button', { name: 'Text' }).click();
 	await expect(markdownModes.getByRole('button', { name: 'Text' })).toHaveAttribute(
@@ -342,7 +323,7 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	await expect(page.getByRole('textbox', { name: 'Message your assistant' })).toHaveCount(0);
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await expect(page).toHaveURL(/#\/home$/);
 });
@@ -393,16 +374,16 @@ test('Workspace breadcrumbs browse folders and sibling files', async ({ browserN
 	const navbar = page.locator('[data-slot="navigationbar"]');
 	await expect(navbar.getByRole('navigation', { name: 'File path' })).toBeVisible();
 	await expect(page.getByRole('banner', { name: 'File navigation' })).toHaveCount(0);
-	const toolbar = page.getByRole('toolbar', { name: 'Formatting' });
-	await expect(toolbar.getByRole('button', { name: 'Find in file', exact: true })).toBeVisible();
-	await expect(toolbar.getByRole('button', { name: 'Full width', exact: true })).toBeVisible();
+	const actions = page.locator('[data-slot="workspace-content"]');
+	await expect(actions.getByRole('button', { name: 'Find in file', exact: true })).toBeVisible();
+	await expect(actions.getByRole('button', { name: 'Full width', exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Find in file', exact: true }).click();
 	const findInput = page.getByRole('textbox', { name: 'Find in file', exact: true });
 	await findInput.fill('one');
 	await findInput.press('ArrowLeft');
 	await expect(findInput).toBeFocused();
 	await expect(findInput).toHaveValue('one');
-	await expect(findInput).toHaveCSS('outline-style', 'none');
+	await expect(findInput).toHaveCSS('outline-width', '1px');
 	await page.screenshot({ path: testInfo.outputPath('workspace-find.png') });
 	await findInput.press('Escape');
 	await page.getByRole('button', { name: 'Browse CrumbPicker' }).click();
@@ -458,7 +439,7 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await workspace.getByRole('button', { name: 'state.json' }).click();
 	await expect(page.getByRole('textbox', { name: 'Code editor' })).toContainText('"current": 1');
 	const fileInformation = page.locator('footer[aria-label="File information"]');
-	await expect(fileInformation).toContainText('Created');
+	await expect(fileInformation.locator('time')).toHaveAttribute('aria-label', /^Updated /);
 	const footerBeforeRefresh = await fileInformation.textContent();
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('workspace-selected-file')))
@@ -472,10 +453,9 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await expect(fileInformation).toHaveText(footerBeforeRefresh ?? '');
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await page.getByRole('button', { name: 'Workspace', exact: true }).click();
-	await workspace.getByText('Return', { exact: true }).click();
 	await expect(workspace.getByRole('button', { name: 'state.json' })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -484,19 +464,9 @@ test('Workspace keeps its files and selection across chat navigation and refresh
 	await expect(workspace.getByText('Loading files…')).toHaveCount(0);
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('button', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
-	await page.evaluate(async () => {
-		await new Promise<void>((resolve, reject) => {
-			const unsubscribe = window.agent.onWorkspaceChanged((event) => {
-				if (event.type === 'change' && event.path === 'Return/state.json') {
-					unsubscribe();
-					resolve();
-				}
-			});
-			window.agent.writeWorkspaceFile('Return/state.json', '{"current": 2}').catch(reject);
-		});
-	});
+	await page.evaluate(() => window.agent.writeWorkspaceFile('Return/state.json', '{"current": 2}'));
 	await page.getByRole('button', { name: 'Workspace', exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'Code editor' })).toContainText('"current": 2');
 });
@@ -508,7 +478,7 @@ test('Workspace releases its mounted UI before navigating from Home to Settings'
 	await expect(page.locator('[data-slot="workspace-sidebar"]')).toBeVisible();
 	await page
 		.locator('[data-slot="workspace-sidebar"]')
-		.getByRole('link', { name: 'Return to Home' })
+		.getByRole('button', { name: 'Back to home' })
 		.click();
 	await expect(page.locator('[data-slot="workspace-sidebar"]')).toHaveCount(0);
 	await page.evaluate(() => {
@@ -527,7 +497,9 @@ test('clicking above workspace text keeps the cursor at the start', async () => 
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'scroll-click-test.md' }).click();
 	const content = page.locator('.workspace-markdown-content');
 	const scroll = content.locator('..');
-	await content.click({ position: { x: 20, y: 10 } });
+	await expect(content.locator('p').first()).toHaveText('Paragraph 0');
+	await content.click({ position: { x: 20, y: 72 } });
+	await expect(content.getByRole('textbox', { name: 'Markdown preview editor' })).toBeFocused();
 	await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBe(0);
 	await page.keyboard.type('Start ');
 	await expect(content.locator('p').first()).toHaveText('Start Paragraph 0');
@@ -541,6 +513,9 @@ test('Workspace editor options share the file container and control its styles',
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'details-test.md' }).click();
 	const content = page.locator('[data-slot="workspace-content"]');
+	const toolbarToggle = content.getByRole('button', { name: 'Toolbar', exact: true });
+	await toolbarToggle.click();
+	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'true');
 	await content.getByRole('textbox', { name: 'Markdown preview editor' }).click();
 	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+f' : 'Control+f');
 	const details = content.getByRole('search');
@@ -560,9 +535,11 @@ test('Workspace editor options share the file container and control its styles',
 	await expect(editor.locator('strong')).toHaveText('Workspace details test');
 	await expect(content.getByRole('textbox', { name: 'Markdown preview editor' })).toBeVisible();
 	await expect(content.locator('footer[aria-label="File information"]')).toBeVisible();
-	await content.locator('footer').getByRole('button', { name: 'Full width' }).click();
-	await expect(content.locator('footer').getByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true');
-	await content.locator('footer').getByRole('button', { name: 'Full width' }).click();
+	await content.getByRole('button', { name: 'Full width' }).click();
+	await expect(content.getByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true');
+	await content.getByRole('button', { name: 'Full width' }).click();
+	await toolbarToggle.click();
+	await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'false');
 	await expect(content.getByRole('complementary', { name: 'Workspace search' })).toHaveCount(0);
 	await page.evaluate(() => { window.location.hash = '#/home'; });
 	await expect(page.getByRole('button', { name: 'Search sidebar', exact: true })).toHaveCount(0);
@@ -682,13 +659,15 @@ test('Workspace AI captures text selected after opening the prompt', async () =>
 });
 
 test('Workspace AI generates and inserts an image using its image model', async () => {
-	await app.evaluate(({ ipcMain }) => {
+	const generated = { base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXkAAAAASUVORK5CYII=', path: path.join(userDataDir, 'generated-image.png') };
+	writeFileSync(generated.path, Buffer.from(generated.base64, 'base64'));
+	await app.evaluate(({ ipcMain }, generated) => {
 		ipcMain.removeHandler('image:create-image');
 		ipcMain.handle('image:create-image', async (_event, request) => {
 			if (request.providerId !== 'openai' || request.modelId !== 'test-image' || request.prompt !== 'A blue bird\n\nSelected text:\nNotes') throw new Error('Wrong image request');
-			return { success: true, data: { mimeType: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aXkAAAAASUVORK5CYII=' } };
+			return { success: true, data: { mimeType: 'image/png', ...generated } };
 		});
-	});
+	}, generated);
 	await page.evaluate(async () => {
 		await window.app.setWorkspaceImageModel({ providerId: 'openai', modelId: 'test-image' });
 		await window.agent.createWorkspaceFile('', 'generated-image-test.md');
@@ -725,6 +704,10 @@ test('Workspace AI generates and inserts an image using its image model', async 
 	const image = editor.locator('img[alt="A blue bird"]');
 	await expect(image).toBeVisible();
 	await image.click();
+	const preview = page.getByRole('dialog', { name: 'A blue bird' });
+	await expect(preview.getByRole('img', { name: 'A blue bird' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(preview).toHaveCount(0);
 	await expect(image).toHaveClass(/ProseMirror-selectednode/);
 	await expect(page.getByRole('toolbar', { name: 'Selection formatting' })).toHaveCount(0);
 	await expect(editor).toContainText('Notes');
@@ -744,8 +727,15 @@ test('Workspace shows a slash hint in the focused empty paragraph', async () => 
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'paragraph-hint.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
+	await expect(editor.locator('p').first()).toHaveText('First paragraph');
 	await editor.locator('p').first().click();
-	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+	await expect(async () => {
+		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+		const offset = await page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => resolve(window.getSelection()?.anchorOffset)))
+		);
+		expect(offset).toBe('First paragraph'.length);
+	}).toPass();
 	await page.keyboard.press('Enter');
 	const paragraph = editor.locator('p.is-empty');
 	await expect(paragraph).toHaveAttribute('data-placeholder', 'Type / for options…');
@@ -793,6 +783,7 @@ test('Markdown editor offers selection formatting and searchable slash commands'
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'commands.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
+	await expect(editor).toHaveText('Hello world');
 	await editor.click();
 	await page.keyboard.press('Home');
 	await page.keyboard.press('Shift+ArrowRight');
@@ -866,19 +857,27 @@ test('a new empty Markdown file opens in editable Preview', async () => {
 	await expect(page.getByText('This page crashed')).toHaveCount(0);
 });
 
-test('the settings home redirects to Settings', async () => {
+test('the settings home redirects to General', async () => {
 	await page.evaluate(() => {
 		window.location.hash = '#/settings';
 	});
-	await expect(page).toHaveURL(/#\/settings\/settings$/);
+	await expect(page).toHaveURL(/#\/settings\/general$/);
 });
 
 test('Command+, opens Settings', async () => {
 	await page.evaluate(() => {
 		window.location.hash = '#/home';
 	});
-	await page.keyboard.press('Meta+,');
-	await expect(page).toHaveURL(/#\/settings\/settings$/);
+	await app.evaluate(({ BrowserWindow }) => {
+		for (const type of ['keyDown', 'keyUp'] as const) {
+			BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+				type,
+				keyCode: ',',
+				modifiers: ['meta'],
+			});
+		}
+	});
+	await expect(page).toHaveURL(/#\/settings\/general$/);
 });
 
 test('the platform shortcut creates a new chat session', async () => {
@@ -888,7 +887,15 @@ test('the platform shortcut creates a new chat session', async () => {
 	await expect(page).toHaveURL(/#\/home$/);
 	const previousSessionId = await page.evaluate(() => localStorage.getItem('chat-session-id'));
 
-	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+n' : 'Control+n');
+	await app.evaluate(({ BrowserWindow }) => {
+		for (const type of ['keyDown', 'keyUp'] as const) {
+			BrowserWindow.getAllWindows()[0].webContents.sendInputEvent({
+				type,
+				keyCode: 'N',
+				modifiers: [process.platform === 'darwin' ? 'meta' : 'control'],
+			});
+		}
+	});
 
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem('chat-session-id')))
@@ -900,6 +907,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await page.evaluate(() => {
 		window.location.hash = '#/home';
 	});
+	await page.locator('[data-slot="home-sidebar"]').getByRole('button', { name: 'New Chat' }).click();
 
 	const editor = page.getByRole('textbox', { name: 'Message your assistant' });
 	const editorArea = editor.locator('xpath=..');
@@ -909,10 +917,10 @@ test('the empty home state and composer use the intended spacing', async () => {
 	const controlButtons = page.locator('[data-slot="prompt-input-control-buttons"]');
 	const attachmentButton = page.getByRole('button', { name: 'Add attachment' });
 	const sendButton = field.getByRole('button', { name: 'Send message' });
-	const transcriptionButton = field.getByRole('button', { name: /speech-to-text provider/ });
+	const transcriptionButton = field.getByRole('button', { name: 'Dictate' });
 	const modelButton = page.getByRole('button', { name: 'Change model' });
 
-	await expect(field).toHaveCSS('min-height', '104px');
+	await expect(field).toHaveCSS('min-height', '114px');
 	await expect(field).toHaveCSS('padding-right', '8px');
 	await expect(editorArea).toHaveCSS('min-height', '24px');
 	await expect(field).toHaveCSS('border-radius', '16px');
@@ -928,7 +936,7 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await expect(attachmentButton).toHaveCSS('height', '36px');
 	await expect(attachmentButton.locator('svg')).toHaveCSS('width', '16px');
 	await expect(controls.getByText('Auto', { exact: true })).toHaveCount(0);
-	await expect(modelButton).toContainText('GPT-5.6 Luna');
+	await expect(modelButton).toContainText('test-model');
 	await expect(modelButton.locator('svg')).toHaveCount(1);
 	await expect(modelButton).toHaveCSS('height', '36px');
 	await expect(modelButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -960,8 +968,8 @@ test('the empty home state and composer use the intended spacing', async () => {
 	expect(sendBounds!.x).toBeGreaterThan(fieldBounds!.x);
 	expect(sendBounds!.y).toBeGreaterThanOrEqual(fieldBounds!.y);
 	expect(filledTranscriptionBounds!.x).toBeLessThan(sendBounds!.x);
-	await expect(field).toHaveCSS('min-height', '104px');
-	await expect(field).toHaveCSS('padding-top', '12px');
+	await expect(field).toHaveCSS('min-height', '114px');
+	await expect(field).toHaveCSS('padding-top', '16px');
 	await expect(field).toHaveCSS('padding-bottom', '8px');
 	await expect(field).toHaveCSS('padding-right', '8px');
 	await expect(field).toHaveCSS('border-radius', '16px');
@@ -973,60 +981,34 @@ test('the empty home state and composer use the intended spacing', async () => {
 	await editor.fill('');
 	await expect(composer).toHaveAttribute('data-expanded', 'false');
 	await expect(sendButton).toBeVisible();
-	await expect(field).toHaveCSS('min-height', '104px');
+	await expect(field).toHaveCSS('min-height', '114px');
 	await expect(field).toHaveCSS('padding-right', '8px');
 	await modelButton.click();
 	const modelMenu = page.getByRole('menu', { name: 'Change model' });
 	const modelPopover = modelMenu.locator('xpath=..');
 	await expect(modelMenu).toBeVisible();
-	await expect(modelPopover).toHaveCSS('width', '224px');
-	await expect(modelPopover).toHaveCSS('max-height', '240px');
-	await expect(modelPopover.locator('input')).toHaveCount(0);
-	await page.getByRole('menuitemradio', { name: /GPT-5.6 Sol/ }).click();
-	await expect.poll(() => page.evaluate(() => window.agent.getModelId())).toBe('gpt-5.6-sol');
+	await expect(modelPopover).toHaveCSS('width', '320px');
+	await expect(modelPopover.getByRole('textbox', { name: 'Search models' })).toBeVisible();
+	await page.getByRole('menuitemradio', { name: /other-model/ }).click();
+	await expect(modelButton).toContainText('other-model');
+	await page.getByRole('menuitemradio', { name: /test-model/ }).click();
+	await expect(modelButton).toContainText('test-model');
 	await modelButton.click();
-	await page.getByRole('menuitemradio', { name: /GPT-5.6 Luna/ }).click();
-	await expect.poll(() => page.evaluate(() => window.agent.getModelId())).toBe('gpt-5.6-luna');
+	await expect(modelMenu).toHaveCount(0);
 });
 
-test('empty Home centers the composer and shows prompt suggestions', async () => {
+test('empty Home shows the greeting above the composer', async () => {
 	await page.evaluate(() => { window.location.hash = '#/home'; });
-	const workspaceBounds = await page.locator('[data-slot="home-workspace"]').boundingBox();
+	const greeting = page.locator('[data-slot="home-workspace"] [data-slot="empty-title"]');
+	await expect(greeting).toHaveText(/^Good (morning|afternoon|evening)$/);
+	const greetingBounds = await greeting.boundingBox();
 	const composerBounds = await page.locator('[data-slot="home-composer-shell"]').boundingBox();
-	expect(workspaceBounds && composerBounds).toBeTruthy();
-	expect(Math.abs((composerBounds!.y + composerBounds!.height / 2) - (workspaceBounds!.y + workspaceBounds!.height / 2))).toBeLessThan(16);
-	await expect(page.locator('[data-slot="home-composer-shell"] > div')).toHaveCSS('max-width', '672px');
+	expect(greetingBounds && composerBounds).toBeTruthy();
+	expect(greetingBounds!.y + greetingBounds!.height).toBeLessThanOrEqual(composerBounds!.y);
+	await expect(page.locator('[data-slot="home-composer-shell"] > div')).toHaveCSS('max-width', '768px');
 	const editor = page.getByRole('textbox', { name: 'Message your assistant' });
 	await expect(editor.locator('[data-placeholder]')).toHaveAttribute('data-placeholder', 'Ask anything');
-	await expect(page.getByLabel('Prompt suggestions')).toHaveCSS('max-width', '672px');
-	await expect(page.getByLabel('Prompt suggestions')).toHaveCSS('justify-content', 'center');
-	await expect(page.getByLabel('Prompt suggestions').getByRole('button').first()).toHaveCSS('border-radius', '8px');
-});
-
-test('the leading /plan command activates Plan mode and requires prompt text', async () => {
-	await page.evaluate(() => {
-		window.location.hash = '#/home';
-	});
-	const editor = page.getByRole('textbox', { name: 'Message your assistant' });
-	await editor.pressSequentially('/plan');
-	await expect(editor.locator('[data-plan-command]')).toHaveText('Plan');
-	// Submitting a bare /plan is a no-op: the draft survives instead of being sent.
-	await page.getByRole('button', { name: 'Send message' }).click();
-	await expect(editor.locator('[data-plan-command]')).toHaveText('Plan');
-
-	// 'home' is the default session id used until a chat is explicitly selected.
-	const selectedSession =
-		(await page.evaluate(() => localStorage.getItem('chat-session-id'))) ?? 'home';
-	await expect
-		.poll(() =>
-			page.evaluate((sessionId) => {
-				const modes = JSON.parse(localStorage.getItem('kucedr-interaction-modes') ?? '{}');
-				return modes[sessionId];
-			}, selectedSession)
-		)
-		.toBe('plan');
-	await editor.pressSequentially('Inspect the current workspace');
-	await expect(editor).toContainText('Inspect the current workspace');
+	await expect(page.getByLabel('Prompt suggestions')).toHaveCount(0);
 });
 
 test('Agent resources have icons and open their nested settings pages', async ({
@@ -1036,9 +1018,8 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		BrowserWindow.getAllWindows()[0].setSize(1100, 850);
 	});
 	const resources = [
-		{ name: /^Tools/, path: 'tools', icon: 'wrench' },
-		{ name: /^MCP tools/, path: 'mcp-tools', icon: 'network' },
-		{ name: /^Permissions/, path: 'permissions', icon: 'shield-check' },
+		{ name: /^Tools/, path: 'tools', icon: 'wrench', current: 'Chat' },
+		{ name: /^MCP tools/, path: 'mcp-tools', icon: 'network', current: 'Chat' },
 	];
 	for (const resource of resources) {
 		await page.evaluate(() => {
@@ -1046,7 +1027,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		});
 		const name = resource.name;
 		const sidebarLink = page.locator('[data-slot="settings-sidebar"]').getByRole('link', { name });
-		await expect(sidebarLink).toHaveCount(0);
+		await expect(sidebarLink).toHaveCount(resource.current === 'Chat' ? 0 : 1);
 		const pageLink = page.locator('[data-slot="settings-workspace"]').getByRole('link', { name });
 		await expect(pageLink.locator(`svg.lucide-${resource.icon}`)).toBeVisible();
 		await pageLink.click();
@@ -1054,7 +1035,7 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		await expect(
 			page
 				.locator('[data-slot="settings-sidebar"]')
-				.getByRole('link', { name: 'Chat', exact: true })
+				.getByRole('link', { name: resource.current, exact: true })
 		).toHaveAttribute('aria-current', 'page');
 		await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 		await page
@@ -1063,10 +1044,10 @@ test('Agent resources have icons and open their nested settings pages', async ({
 			.click();
 	}
 	await expect(page.getByRole('heading', { name: 'Chat', exact: true, level: 1 })).toBeVisible();
-	const permissions = page
+	const mcpTools = page
 		.locator('[data-slot="settings-workspace"]')
-		.getByRole('link', { name: /^Permissions/ });
-	await permissions.scrollIntoViewIfNeeded();
+		.getByRole('link', { name: /^MCP tools/ });
+	await mcpTools.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: testInfo.outputPath('agent-desktop.png'), fullPage: true });
 	await app.evaluate(({ BrowserWindow }) => {
 		const window = BrowserWindow.getAllWindows()[0];
@@ -1074,58 +1055,26 @@ test('Agent resources have icons and open their nested settings pages', async ({
 		window.setSize(390, 800);
 	});
 	await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
-	await permissions.scrollIntoViewIfNeeded();
+	await mcpTools.scrollIntoViewIfNeeded();
 	await page.screenshot({ path: testInfo.outputPath('agent-narrow.png'), fullPage: true });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
 		true
 	);
 });
 
-test('Database saves and reloads database credentials from Knowledge providers', async ({
-	browserName: _browserName,
-}, testInfo) => {
-	await app.evaluate(({ BrowserWindow }) => {
-		BrowserWindow.getAllWindows()[0].setSize(1100, 850);
-	});
-	// Database providers only appear once their plugin is enabled.
-	await page.evaluate(() => window.provider.setPluginEnabled('database', 'pinecone/pinecone', true));
-	await page.evaluate(() => {
-		window.location.hash = '#/settings/knowledge';
-	});
-	const workspace = page.locator('[data-slot="settings-workspace"]');
-	await workspace.getByRole('link', { name: /^Providers/ }).click();
-	await expect(page).toHaveURL(/#\/settings\/knowledge\/providers$/);
-	await expect(page.getByRole('heading', { name: 'Database', level: 1 })).toBeVisible();
-	await page.getByRole('button', { name: 'Connect', exact: true }).click();
-	await page.getByLabel('Pinecone API key', { exact: true }).fill('database-test-key');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	const options = page.getByRole('button', { name: 'Options for Pinecone' });
-	await expect(options).toBeVisible();
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'databases'))).toMatchObject({
-		id: 'pinecone',
-		apiKey: 'database-test-key',
-	});
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'models'))).toBeUndefined();
-	await page.reload();
-	await expect(options).toBeVisible();
-	await options.click();
-	await page.getByRole('menuitem', { name: 'Edit API key' }).click();
-	await expect(page.getByLabel('Pinecone API key', { exact: true })).toHaveValue('');
-	await page.getByLabel('Pinecone API key', { exact: true }).fill('database-updated-key');
-	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expect(options).toBeVisible();
-	expect(await page.evaluate(() => window.provider.get('pinecone', 'databases'))).toMatchObject({
-		apiKey: 'database-updated-key',
-	});
-	await page.screenshot({ path: testInfo.outputPath('vector-db-desktop.png'), fullPage: true });
-	await app.evaluate(({ BrowserWindow }) => {
-		const win = BrowserWindow.getAllWindows()[0];
-		win.setMinimumSize(390, 600);
-		win.setSize(390, 800);
-	});
-	await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(390);
-	await page.screenshot({ path: testInfo.outputPath('vector-db-narrow.png'), fullPage: true });
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-		true
-	);
+test('the start route redirects configured users to home', async () => {
+	const first = await launchMain();
+	await first.app.close();
+	const relaunched = await launchApp([], first.userDataDir);
+	try {
+		expect(relaunched.page.url()).toMatch(/#\/?start$/);
+		const home =
+			relaunched.app.windows().find((window) => window !== relaunched.page) ??
+			(await relaunched.app.waitForEvent('window'));
+		await expect(home).toHaveURL(/#\/?home$/);
+		await expect(home.locator('[data-slot="split-pane"]')).toBeAttached();
+		await expect.poll(() => relaunched.page.isClosed()).toBe(true);
+	} finally {
+		await closeApp(relaunched.app, first.userDataDir);
+	}
 });

@@ -39,12 +39,17 @@ import type {
 	PluginTraffic,
 } from './plugin_types';
 import type {
+	TaskReport,
 	TaskRuntime,
+	TaskProposal,
 	TaskSchedule,
 	TaskScheduleCreateRequest,
 	TaskScheduledTask,
 	TaskScheduleUpdateRequest,
+	TaskStatus,
 } from '../main/tasks/tasks_types';
+import type { ScriptRun } from './run_types';
+import type { BoardEntry } from './event_types';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from './rag_types';
 import type { RagStatus } from './rag_status';
@@ -59,6 +64,7 @@ import type {
 	AgentRunOptions,
 	AgentResponseEvent,
 	AgentSessionSummary,
+	ChatCategories,
 	AgentRunInsights,
 	AgentSessionSearchResult,
 	AgentSessionSnapshot,
@@ -125,18 +131,12 @@ import type { ContextMenuDescriptor, AppNavigationBarOptions } from './window_ty
 import type { WorkspaceAsset } from './workspace';
 import type { AppStorageApi, AppStoreValue } from './app_store_types';
 import type { SandboxStatus } from './sandbox';
-import type { CoderLayout } from './coder_layout';
 import type {
 	CoderHarness,
 	CodingAuthEvent,
 	CodingAuthStatus,
 	CodingCatalog,
 	CodingHarnessInfo,
-	CodingProject,
-	CodingProjectCreate,
-	CodingProjectFile,
-	CodingProjectInstructions,
-	CodingProjectInstructionsUpdate,
 	CodingSessionSnapshot,
 	CodingSettings,
 } from './coding_types';
@@ -158,7 +158,7 @@ export interface WindowApi {
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;
 	confirmDelete: (message: string, detail: string) => Promise<boolean>;
-	confirmSwitch: (message: string, detail: string) => Promise<boolean>;
+	confirmSwitch: (message: string, detail: string, confirmLabel?: string) => Promise<boolean>;
 	isMaximized: () => Promise<boolean>;
 	onMaximizeChange: (callback: (isMaximized: boolean) => void) => () => void;
 	isFullScreen: () => Promise<boolean>;
@@ -197,10 +197,11 @@ export interface AgentApi {
 	) => Promise<boolean>;
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
-	listModes: () => Promise<import('./agent_types').AgentModeInfo[]>;
+	listModes: (chips?: boolean) => Promise<import('./agent_types').AgentModeInfo[]>;
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;
+	getSpendSummary: () => Promise<import('./agent_types').AgentSpendSummary>;
 	searchSessions: (query: string) => Promise<AgentSessionSearchResult[]>;
 	viewSession: (sessionId: string | null) => Promise<void>;
 	onOpenSession: (
@@ -216,6 +217,8 @@ export interface AgentApi {
 	setSessionModel: (sessionId: string, model: { providerId: string; modelId: string }) => Promise<boolean>;
 	moveSession: (sessionId: string, workspaceId: string) => Promise<void>;
 	categorizeSession: (sessionId: string, category: string | null) => Promise<void>;
+	getCategories: (workspaceId?: string) => Promise<ChatCategories | null>;
+	setCategories: (categories: ChatCategories, workspaceId?: string) => Promise<void>;
 	archiveSession: (sessionId: string, archived: boolean) => Promise<void>;
 	getLastMessages: (sessionId: string) => Promise<AgentHistoryMessage[]>;
 	getSessionSnapshot: (sessionId: string) => Promise<AgentSessionSnapshot>;
@@ -245,7 +248,7 @@ export interface AgentApi {
 	archiveWorkspaceEntry: (entryPath: string, action: 'compress' | 'extract' | 'export-downloads' | 'export-choose') => Promise<string>;
 	createWorkspaceDirectory: (parentPath: string, name: string) => Promise<string>;
 	moveWorkspaceEntry: (sourcePath: string, destinationDirectoryPath: string) => Promise<string>;
-	transferWorkspaceEntry: (sourcePath: string, workspaceId: string) => Promise<void>;
+	transferWorkspaceEntry: (sourcePath: string, workspaceId: string, mode: 'move' | 'copy', collision?: 'keep' | 'replace') => Promise<'done' | 'exists'>;
 	importWorkspaceEntries: (destinationDirectoryPath: string, sourcePaths?: string[]) => Promise<string[]>;
 	renameWorkspaceEntry: (sourcePath: string, name: string) => Promise<string>;
 	revealWorkspaceEntry: (entryPath: string) => Promise<void>;
@@ -283,6 +286,11 @@ export interface AgentApi {
 	policyGet: () => Promise<PermissionsView>;
 	policySet: (permissions: PermissionsSchema) => Promise<PermissionsView>;
 	policyReset: () => Promise<PermissionsView>;
+	policyGrants: () => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyRevoke: (
+		profileId: AgentToolProfileId
+	) => Promise<Record<AgentToolProfileId, import('./agent_tools').AgentToolGrant[]>>;
+	policyUses: () => Promise<import('./agent_tools').AgentToolUse[]>;
 	policyPickDirectory: () => Promise<string | undefined>;
 	policyNormalizeDirectory: (value: string) => Promise<string>;
 	ragIndex: () => Promise<RagIndexResult>;
@@ -300,39 +308,9 @@ export interface CodingApi {
 	setApiKey: (key: string, runtime?: CoderHarness, provider?: string) => Promise<void>;
 	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
 	listHarnesses: () => Promise<CodingHarnessInfo[]>;
-	pickDirectory: () => Promise<string | undefined>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
-	getLayout: () => Promise<CoderLayout | null>;
-	saveLayout: (layout: CoderLayout) => Promise<CoderLayout>;
 	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
-	listProjects: () => Promise<CodingProject[]>;
-	addProject: (input?: CodingProjectCreate) => Promise<CodingProject | undefined>;
-	updateProject: (projectId: string, input: CodingProjectCreate) => Promise<CodingProject>;
-	openProject: (projectId: string) => Promise<void>;
-	removeProject: (projectId: string) => Promise<boolean>;
-	readProjectFile: (projectId: string, filePath: string) => Promise<string>;
-	listProjectFiles: (projectId: string) => Promise<CodingProjectFile[]>;
-	listMarkdownFiles: (projectId: string) => Promise<string[]>;
-	readMarkdownFile: (projectId: string, fileName: string) => Promise<string>;
-	createMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	deleteMarkdownFile: (projectId: string, fileName: string) => Promise<void>;
-	saveMarkdownFile: (
-		projectId: string,
-		filePath: string,
-		content: string,
-		expectedContent: string
-	) => Promise<void>;
-	createProjectFile: (projectId: string, filePath: string) => Promise<CodingProjectFile>;
-	getProjectInstructions: (
-		projectId: string,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
-	saveProjectInstructions: (
-		projectId: string,
-		update: CodingProjectInstructionsUpdate,
-		runtime?: CoderHarness
-	) => Promise<CodingProjectInstructions>;
 	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness
@@ -350,9 +328,14 @@ export interface CodingApi {
 
 export interface TaskApi {
 	list: () => Promise<TaskSchedule[]>;
+	status: () => Promise<TaskStatus[]>;
 	create: (request: TaskScheduleCreateRequest) => Promise<TaskSchedule>;
 	update: (scheduleId: string, request: TaskScheduleUpdateRequest) => Promise<TaskSchedule>;
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
+	inbox: () => Promise<TaskReport[]>;
+	markRead: (scheduleId: string, at?: string) => Promise<TaskSchedule>;
+	acceptProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
+	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
@@ -402,6 +385,15 @@ export interface ScriptsApi {
 	frame: (html: string) => Promise<string>;
 	getSettings: (name: string) => Promise<Record<string, string>>;
 	saveSettings: (name: string, values: Record<string, string>) => Promise<void>;
+	runs: () => Promise<ScriptRun[]>;
+	runLog: (id: string) => Promise<string>;
+	stopRun: (id: string) => Promise<boolean>;
+	onRunsChanged: (listener: () => void) => () => void;
+}
+
+export interface EventsApi {
+	board: () => Promise<BoardEntry[]>;
+	onChanged: (listener: () => void) => () => void;
 }
 
 export interface ServicesApi {
@@ -614,6 +606,7 @@ export interface ModelsApi {
 		appendAudio: (sessionId: string, audio: string) => Promise<void>;
 		interruptSession: (sessionId: string) => Promise<void>;
 		stopSession: (sessionId: string) => Promise<void>;
+		continueAsText: (sessionId: string) => Promise<void>;
 		onSessionEvent: (callback: (event: RealtimeVoiceEvent) => void) => () => void;
 		getOptions: () => Promise<Record<string, unknown>>;
 		setOptions: (options: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -647,6 +640,15 @@ export interface AppApi extends AppStorageApi {
 	computerStatus: () => Promise<import('./computer').ComputerStatus>;
 	computerSet: (enabled: boolean) => Promise<import('./computer').ComputerStatus>;
 	computerAskAccessibility: () => Promise<import('./computer').ComputerStatus>;
+	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
+	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
+	messagingSync: () => Promise<import('./messaging').MessagingStatus>;
+	messagingDecide: (
+		handle: string,
+		decision: 'accepted' | 'blocked'
+	) => Promise<import('./messaging').MessagingStatus>;
+	messagingRead: (id: string) => Promise<import('./messaging').MessagingStatus>;
+	messagingRemove: (id: string) => Promise<import('./messaging').MessagingStatus>;
 	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
 	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;
 	restart: () => Promise<void>;
@@ -670,6 +672,14 @@ export interface AppApi extends AppStorageApi {
 	setMask: (settings: import('./mask').MaskSettings) => Promise<import('./mask').MaskSettings>;
 	getKeepLess: () => Promise<boolean>;
 	setKeepLess: (enabled: boolean) => Promise<boolean>;
+	getPresets: () => Promise<import('./orchestrator').PresetInfo[]>;
+	setPreset: (id: string, enabled: boolean) => Promise<import('./orchestrator').PresetInfo[]>;
+	getPresetOptions: () => Promise<import('./orchestrator').PresetOption[]>;
+	savePreset: (
+		name: string,
+		switches: Record<string, boolean>
+	) => Promise<import('./orchestrator').PresetInfo[]>;
+	removePreset: (id: string) => Promise<import('./orchestrator').PresetInfo[]>;
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;
@@ -682,6 +692,7 @@ export interface AppApi extends AppStorageApi {
 	getSoundFeedbackEnabled: () => Promise<boolean>;
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	setNotificationsEnabled: (enabled: boolean) => Promise<void>;
+	notify: (body: string) => Promise<void>;
 	getNotificationsEnabled: () => Promise<boolean>;
 	setAnonymousMode: (sessionId: string, enabled: boolean) => Promise<void>;
 	getAnonymousMode: (sessionId: string) => Promise<boolean>;
@@ -690,6 +701,9 @@ export interface AppApi extends AppStorageApi {
 	onChatTextSizeChanged: (
 		callback: (size: import('./app_types').ChatTextSize) => void
 	) => () => void;
+	setFont: (font: import('./app_types').AppFont) => Promise<void>;
+	getFont: () => Promise<import('./app_types').AppFont>;
+	onFontChanged: (callback: (font: import('./app_types').AppFont) => void) => () => void;
 	setZoomFactor: (factor: import('./app_types').ZoomFactor) => Promise<void>;
 	getZoomFactor: () => Promise<import('./app_types').ZoomFactor>;
 	onZoomFactorChanged: (
@@ -707,7 +721,7 @@ export interface AppApi extends AppStorageApi {
 	getWorkspaceWideContent: () => Promise<boolean>;
 	getSidebarTranslucency: () => Promise<boolean>;
 	setSidebarTranslucency: (enabled: boolean) => Promise<void>;
-	exportDocument: (name: string, format: 'md' | 'html' | 'pdf', content: string) => Promise<boolean>;
+	exportDocument: (name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string) => Promise<boolean>;
 	setWorkspaceReader: (reader: import('./app_types').WorkspaceReader) => Promise<void>;
 	getWorkspaceReader: () => Promise<import('./app_types').WorkspaceReader>;
 	setLanguage: (language: AppLanguage) => Promise<void>;

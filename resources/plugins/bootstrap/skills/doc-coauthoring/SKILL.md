@@ -1,6 +1,7 @@
 ---
 name: doc-coauthoring
 description: Staged procedure for writing a long document together with the user. Gathers context and the intended reader, agrees an outline, drafts one section at a time into a Markdown file, then tests the draft as a cold reader (optionally with a subagent that sees only the document) and fixes what was misunderstood. Use when the user wants to write a proposal, design document, specification, report, decision memo, guide, README, or any multi-section document where structure and reader comprehension matter.
+version: 1.0.0
 license: MIT
 ---
 

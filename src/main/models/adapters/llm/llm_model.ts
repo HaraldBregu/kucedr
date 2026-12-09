@@ -12,8 +12,10 @@ import { restore } from '../../../mask/restore';
 import { merge } from './merge';
 import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
+import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
+import { price } from './price';
 import { tokens } from './tokens';
 import { url } from './url';
 import OpenAI from 'openai';
@@ -226,7 +228,11 @@ export class LlmModel implements LlmAdapter {
 					type: 'model_call_end',
 					model: request.model,
 					stopReason: event.stopReason,
-					usage: event.usage,
+					usage: price(
+						event.usage,
+						metadata(request.provider.id, request.model)?.pricing,
+						local(request.provider.id, request.model)
+					),
 					durationMs: Math.round(endedAt - startedAt),
 					...(firstTokenAt !== undefined
 						? { firstTokenLatencyMs: Math.round(firstTokenAt - startedAt) }
@@ -748,7 +754,7 @@ export class LlmModel implements LlmAdapter {
 					usage.cachedTokens =
 						chunk.usage.prompt_tokens_details?.cached_tokens ??
 						(chunk.usage as { prompt_cache_hit_tokens?: number }).prompt_cache_hit_tokens;
-					Object.assign(usage, tokens(usage, chunk, model?.cache, model?.costUsdPath));
+					Object.assign(usage, tokens(usage, chunk, model?.cache, model?.costUsdPath, model?.gateway));
 				}
 
 				const choice = chunk.choices?.[0];

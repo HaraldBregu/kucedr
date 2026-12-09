@@ -42,6 +42,7 @@ import {
 	SkillsChannels,
 	PluginsChannels,
 	ScriptsChannels,
+	EventsChannels,
 	ServicesChannels,
 	LibraryChannels,
 	StorageChannels,
@@ -76,19 +77,6 @@ export interface CodingInvokeChannelMap {
 		args: [];
 		result: import('./coding_types').CodingHarnessInfo[];
 	};
-	[CodingChannels.pickDirectory]: { args: []; result: string | undefined };
-	[CodingChannels.respond]: {
-		args: [
-			runId: string,
-			requestId: string,
-			response: import('./coding_types').CoderInteractionResponse,
-		];
-		result: boolean;
-	};
-	[CodingChannels.saveSessionSettings]: {
-		args: [projectId: string, sessionId: string, settings: import('./coding_types').CodingSettings];
-		result: import('./coding_types').CodingSessionSummary;
-	};
 	[CodingChannels.getSettings]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingSettings;
@@ -97,85 +85,10 @@ export interface CodingInvokeChannelMap {
 		args: [settings: import('./coding_types').CodingSettings];
 		result: import('./coding_types').CodingSettings;
 	};
-	[CodingChannels.getLayout]: { args: []; result: import('./coder_layout').CoderLayout | null };
-	[CodingChannels.saveLayout]: {
-		args: [layout: import('./coder_layout').CoderLayout];
-		result: import('./coder_layout').CoderLayout;
-	};
 	[CodingChannels.listModels]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingCatalog;
 	};
-	[CodingChannels.listProjects]: { args: []; result: import('./coding_types').CodingProject[] };
-	[CodingChannels.addProject]: {
-		args: [input?: import('./coding_types').CodingProjectCreate];
-		result: import('./coding_types').CodingProject | undefined;
-	};
-	[CodingChannels.updateProject]: {
-		args: [projectId: string, input: import('./coding_types').CodingProjectCreate];
-		result: import('./coding_types').CodingProject;
-	};
-	[CodingChannels.openProject]: { args: [projectId: string]; result: void };
-	[CodingChannels.removeProject]: { args: [projectId: string]; result: boolean };
-	[CodingChannels.readProjectFile]: { args: [projectId: string, filePath: string]; result: string };
-	[CodingChannels.listProjectFiles]: {
-		args: [projectId: string];
-		result: import('./coding_types').CodingProjectFile[];
-	};
-	[CodingChannels.listMarkdownFiles]: { args: [projectId: string]; result: string[] };
-	[CodingChannels.readMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: string;
-	};
-	[CodingChannels.createMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: void;
-	};
-	[CodingChannels.deleteMarkdownFile]: {
-		args: [projectId: string, fileName: string];
-		result: void;
-	};
-	[CodingChannels.saveMarkdownFile]: {
-		args: [projectId: string, filePath: string, content: string, expectedContent: string];
-		result: void;
-	};
-	[CodingChannels.createProjectFile]: {
-		args: [projectId: string, filePath: string];
-		result: import('./coding_types').CodingProjectFile;
-	};
-	[CodingChannels.getProjectInstructions]: {
-		args: [projectId: string, runtime?: import('./coding_types').CoderHarness];
-		result: import('./coding_types').CodingProjectInstructions;
-	};
-	[CodingChannels.saveProjectInstructions]: {
-		args: [
-			projectId: string,
-			update: import('./coding_types').CodingProjectInstructionsUpdate,
-			runtime?: import('./coding_types').CoderHarness,
-		];
-		result: import('./coding_types').CodingProjectInstructions;
-	};
-	[CodingChannels.listSessions]: {
-		args: [projectId: string];
-		result: import('./coding_types').CodingSessionSummary[];
-	};
-	[CodingChannels.getSession]: {
-		args: [projectId: string, sessionId: string];
-		result: import('./coding_types').CodingSessionSnapshot;
-	};
-	[CodingChannels.renameSession]: {
-		args: [projectId: string, sessionId: string, title: string];
-		result: import('./coding_types').CodingSessionSummary;
-	};
-	[CodingChannels.deleteSession]: {
-		args: [projectId: string, sessionId: string];
-		result: boolean;
-	};
-	[CodingChannels.send]: {
-		args: [request: import('./coding_types').CodingRunRequest, runId: string];
-		result: import('./coding_types').CodingRunResult;
-	};
-	[CodingChannels.cancel]: { args: [runId: string]; result: boolean };
 	[CodingChannels.connect]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingAuthStatus;
@@ -197,7 +110,6 @@ export interface CodingInvokeChannelMap {
 }
 
 export interface CodingEventChannelMap {
-	[CodingChannels.response]: { data: import('./coding_types').CodingResponseEvent };
 	[CodingChannels.authEvent]: { data: import('./coding_types').CodingAuthEvent };
 	[CodingChannels.activityChanged]: { data: null };
 }
@@ -206,6 +118,10 @@ export interface AgentInvokeChannelMap {
 	[AgentChannels.getSpendReport]: {
 		args: [];
 		result: import('./agent_types').AgentSpendReport;
+	};
+	[AgentChannels.getSpendSummary]: {
+		args: [];
+		result: import('./agent_types').AgentSpendSummary;
 	};
 	[AgentChannels.getRunInsights]: {
 		args: [sessionId: string, run: string | number];
@@ -247,7 +163,7 @@ export interface AgentInvokeChannelMap {
 		result: import('./agent_types').AgentPromptInputCapabilities | null;
 	};
 	[AgentChannels.listModes]: {
-		args: [];
+		args: [chips?: boolean];
 		result: import('./agent_types').AgentModeInfo[];
 	};
 	[AgentChannels.lastMessages]: {
@@ -318,8 +234,8 @@ export interface AgentInvokeChannelMap {
 		result: string[];
 	};
 	[AgentChannels.transferWorkspaceEntry]: {
-		args: [sourcePath: string, workspaceId: string];
-		result: void;
+		args: [sourcePath: string, workspaceId: string, mode: 'move' | 'copy', collision?: 'keep' | 'replace'];
+		result: 'done' | 'exists';
 	};
 	[AgentChannels.moveWorkspaceEntry]: {
 		args: [sourcePath: string, destinationDirectoryPath: string];
@@ -416,6 +332,21 @@ export interface AgentInvokeChannelMap {
 		args: [];
 		result: import('../main/agent/permissions/permissions_types').PermissionsView;
 	};
+	[AgentChannels.policyGrants]: {
+		args: [];
+		result: Record<
+			import('./agent_tools').AgentToolProfileId,
+			import('./agent_tools').AgentToolGrant[]
+		>;
+	};
+	[AgentChannels.policyRevoke]: {
+		args: [profileId: import('./agent_tools').AgentToolProfileId];
+		result: Record<
+			import('./agent_tools').AgentToolProfileId,
+			import('./agent_tools').AgentToolGrant[]
+		>;
+	};
+	[AgentChannels.policyUses]: { args: []; result: import('./agent_tools').AgentToolUse[] };
 	[AgentChannels.policyPickDirectory]: { args: []; result: string | undefined };
 	[AgentChannels.policyNormalizeDirectory]: { args: [value: string]; result: string };
 	[AgentChannels.ragIndex]: {
@@ -469,6 +400,7 @@ export interface RecorderEventChannelMap {
 
 export interface TaskInvokeChannelMap {
 	[TaskChannels.list]: { args: []; result: import('../main/tasks').TaskSchedule[] };
+	[TaskChannels.status]: { args: []; result: import('../main/tasks').TaskStatus[] };
 	[TaskChannels.create]: {
 		args: [request: import('../main/tasks').TaskScheduleCreateRequest];
 		result: import('../main/tasks').TaskSchedule;
@@ -480,6 +412,19 @@ export interface TaskInvokeChannelMap {
 	[TaskChannels.history]: {
 		args: [scheduleId: string];
 		result: import('./agent_types').AgentSessionSummary[];
+	};
+	[TaskChannels.inbox]: { args: []; result: import('../main/tasks').TaskReport[] };
+	[TaskChannels.markRead]: {
+		args: [scheduleId: string, at?: string];
+		result: import('../main/tasks').TaskSchedule;
+	};
+	[TaskChannels.acceptProposal]: {
+		args: [scheduleId: string, proposalId: string];
+		result: import('../main/tasks').TaskProposal;
+	};
+	[TaskChannels.discardProposal]: {
+		args: [scheduleId: string, proposalId: string];
+		result: import('../main/tasks').TaskProposal;
 	};
 	[TaskChannels.runNow]: {
 		args: [scheduleId: string];
@@ -589,6 +534,21 @@ export interface ScriptsInvokeChannelMap {
 		args: [name: string, values: Record<string, string>];
 		result: void;
 	};
+	[ScriptsChannels.runs]: { args: []; result: import('./run_types').ScriptRun[] };
+	[ScriptsChannels.runLog]: { args: [id: string]; result: string };
+	[ScriptsChannels.stopRun]: { args: [id: string]; result: boolean };
+}
+
+export interface ScriptsEventChannelMap {
+	[ScriptsChannels.runsChanged]: { data: null };
+}
+
+export interface EventsInvokeChannelMap {
+	[EventsChannels.board]: { args: []; result: import('./event_types').BoardEntry[] };
+}
+
+export interface EventsEventChannelMap {
+	[EventsChannels.changed]: { data: null };
 }
 
 export interface ServicesInvokeChannelMap {
@@ -709,6 +669,15 @@ export interface AppInvokeChannelMap {
 	[AppChannels.computerStatus]: { args: []; result: import('./computer').ComputerStatus };
 	[AppChannels.computerSet]: { args: [enabled: boolean]; result: import('./computer').ComputerStatus };
 	[AppChannels.computerAskAccessibility]: { args: []; result: import('./computer').ComputerStatus };
+	[AppChannels.messagingStatus]: { args: []; result: import('./messaging').MessagingStatus };
+	[AppChannels.messagingSet]: { args: [enabled: boolean]; result: import('./messaging').MessagingStatus };
+	[AppChannels.messagingSync]: { args: []; result: import('./messaging').MessagingStatus };
+	[AppChannels.messagingDecide]: {
+		args: [handle: string, decision: 'accepted' | 'blocked'];
+		result: import('./messaging').MessagingStatus;
+	};
+	[AppChannels.messagingRead]: { args: [id: string]; result: import('./messaging').MessagingStatus };
+	[AppChannels.messagingRemove]: { args: [id: string]; result: import('./messaging').MessagingStatus };
 	[AppChannels.setPrivacy]: { args: [enabled: boolean]; result: import('./privacy').PrivacyState };
 	[AppChannels.restart]: { args: []; result: void };
 	[AppChannels.getVault]: { args: []; result: import('./vault').VaultState };
@@ -739,6 +708,23 @@ export interface AppInvokeChannelMap {
 	};
 	[AppChannels.getKeepLess]: { args: []; result: boolean };
 	[AppChannels.setKeepLess]: { args: [enabled: boolean]; result: boolean };
+	[AppChannels.getPresets]: { args: []; result: import('./orchestrator').PresetInfo[] };
+	[AppChannels.setPreset]: {
+		args: [id: string, enabled: boolean];
+		result: import('./orchestrator').PresetInfo[];
+	};
+	[AppChannels.getPresetOptions]: {
+		args: [];
+		result: import('./orchestrator').PresetOption[];
+	};
+	[AppChannels.savePreset]: {
+		args: [name: string, switches: Record<string, boolean>];
+		result: import('./orchestrator').PresetInfo[];
+	};
+	[AppChannels.removePreset]: {
+		args: [id: string];
+		result: import('./orchestrator').PresetInfo[];
+	};
 	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {
 		args: [update: import('./lock').LockUpdate];
@@ -759,6 +745,10 @@ export interface AppInvokeChannelMap {
 	[AppChannels.getSoundFeedbackEnabled]: {
 		args: [];
 		result: boolean;
+	};
+	[AppChannels.notify]: {
+		args: [body: string];
+		result: void;
 	};
 	[AppChannels.setNotificationsEnabled]: {
 		args: [enabled: boolean];
@@ -796,6 +786,14 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: import('./app_types').ChatTextSize;
 	};
+	[AppChannels.setFont]: {
+		args: [font: import('./app_types').AppFont];
+		result: void;
+	};
+	[AppChannels.getFont]: {
+		args: [];
+		result: import('./app_types').AppFont;
+	};
 	[AppChannels.setZoomFactor]: {
 		args: [factor: import('./app_types').ZoomFactor];
 		result: void;
@@ -822,7 +820,7 @@ export interface AppInvokeChannelMap {
 		result: void;
 	};
 	[AppChannels.exportDocument]: {
-		args: [name: string, format: 'md' | 'html' | 'pdf', content: string];
+		args: [name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string];
 		result: boolean;
 	};
 	[AppChannels.getWorkspaceWideContent]: {
@@ -1397,6 +1395,10 @@ export interface RealtimeVoiceInvokeChannelMap {
 		args: [sessionId: string];
 		result: void;
 	};
+	[RealtimeVoiceChannels.continueAsText]: {
+		args: [sessionId: string];
+		result: void;
+	};
 	[RealtimeVoiceChannels.stopSession]: {
 		args: [sessionId: string];
 		result: void;
@@ -1467,7 +1469,7 @@ export interface WindowInvokeChannelMap {
 	};
 	[WindowChannels.confirmSignOut]: { args: []; result: boolean };
 	[WindowChannels.confirmDelete]: { args: [message: string, detail: string]; result: boolean };
-	[WindowChannels.confirmSwitch]: { args: [message: string, detail: string]; result: boolean };
+	[WindowChannels.confirmSwitch]: { args: [message: string, detail: string, confirmLabel?: string]; result: boolean };
 }
 
 export interface WindowSendChannelMap {
@@ -1675,6 +1677,7 @@ export interface InvokeChannelMap
 		SkillsInvokeChannelMap,
 		PluginsInvokeChannelMap,
 		ScriptsInvokeChannelMap,
+		EventsInvokeChannelMap,
 		ServicesInvokeChannelMap,
 		LibraryInvokeChannelMap,
 		McpInvokeChannelMap,
@@ -1718,6 +1721,7 @@ export interface AppEventChannelMap {
 	[AppChannels.lockChanged]: { data: import('./lock').LockState };
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };
+	[AppChannels.fontChanged]: { data: import('./app_types').AppFont };
 	[AppChannels.zoomFactorChanged]: { data: import('./app_types').ZoomFactor };
 	[AppChannels.themesChanged]: { data: void };
 	[AppChannels.themeModeChanged]: { data: import('./app_types').AppThemeData };
@@ -1751,8 +1755,14 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.openWindow]: { args: [id: string]; result: void };
 	[WorkspacesChannels.pickImage]: { args: [id: string]; result: boolean };
 	[WorkspacesChannels.removeImage]: { args: [id: string]; result: void };
+	[WorkspacesChannels.setPreset]: { args: [id: string, preset: number]; result: void };
 	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
+	[WorkspacesChannels.specialists]: { args: [id: string]; result: import('./specialists').SpecialistsState };
+	[WorkspacesChannels.setSpecialist]: { args: [id: string, name: string | null, hash?: string]; result: void };
+	[WorkspacesChannels.exportSpecialist]: { args: [name: string]; result: boolean };
+	[WorkspacesChannels.reviewSpecialist]: { args: []; result: import('./specialists').SpecialistReview | null };
+	[WorkspacesChannels.importSpecialist]: { args: [hash: string, overwrite: boolean]; result: string };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
 	[WorkspacesChannels.caseOpen]: { args: [id: string, file: string]; result: void };
 	[WorkspacesChannels.caseExport]: { args: [id: string]; result: string | null };
@@ -1807,6 +1817,8 @@ export interface EventChannelMap
 		AuthEventChannelMap,
 		CloudEventChannelMap,
 		PluginsEventChannelMap,
+		ScriptsEventChannelMap,
+		EventsEventChannelMap,
 		WorkspacesEventChannelMap {}
 
 export interface MemoryInvokeChannelMap {

@@ -12,7 +12,7 @@ import { readSkill } from './skills_read';
 import { validateSkill } from './skills_validate';
 import { pluginDirs } from '../../plugins/plugins_dirs';
 
-export function createSkillRegistrySnapshot(): SkillRegistrySnapshot {
+export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnapshot {
 	const skills: SkillInfo[] = [];
 	const invalid: SkillInfo[] = [];
 	const diagnostics: SkillDiagnostic[] = [];
@@ -55,6 +55,8 @@ export function createSkillRegistrySnapshot(): SkillRegistrySnapshot {
 				});
 				continue;
 			}
+			const { harnesses } = skill.manifest;
+			if (harness && harnesses && !harnesses.includes('all') && !harnesses.includes(harness)) continue;
 			const existing = skills.find(
 				(candidate) => candidate.name.toLowerCase() === skill.name.toLowerCase()
 			);

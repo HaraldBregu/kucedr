@@ -1,4 +1,5 @@
 import type { ProviderManifest } from '../provider_types';
+import { validatePricing } from './pricing';
 
 const MODEL_SERVICE_TYPES = [
 	'large-language-model',
@@ -263,6 +264,9 @@ export function validateProviderManifest(value: unknown): string[] {
 						errors.push(
 							...validatePromptAttachments(attachments, `${itemPath}.metadata.promptAttachments`)
 						);
+					const pricing = (metadata as Record<string, unknown>).pricing;
+					if (pricing !== undefined)
+						errors.push(...validatePricing(pricing, `${itemPath}.metadata.pricing`));
 				}
 			}
 		});

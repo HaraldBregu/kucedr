@@ -12,6 +12,12 @@ export const app: AppApi = {
 	computerStatus: () => typedInvokeUnwrap(AppChannels.computerStatus),
 	computerSet: (enabled) => typedInvokeUnwrap(AppChannels.computerSet, enabled),
 	computerAskAccessibility: () => typedInvokeUnwrap(AppChannels.computerAskAccessibility),
+	messagingStatus: () => typedInvokeUnwrap(AppChannels.messagingStatus),
+	messagingSet: (enabled) => typedInvokeUnwrap(AppChannels.messagingSet, enabled),
+	messagingSync: () => typedInvokeUnwrap(AppChannels.messagingSync),
+	messagingDecide: (handle, decision) => typedInvokeUnwrap(AppChannels.messagingDecide, handle, decision),
+	messagingRead: (id) => typedInvokeUnwrap(AppChannels.messagingRead, id),
+	messagingRemove: (id) => typedInvokeUnwrap(AppChannels.messagingRemove, id),
 	setPrivacy: (enabled) => typedInvokeUnwrap(AppChannels.setPrivacy, enabled),
 	onPrivacyChanged: (callback) => typedOn(AppChannels.privacyChanged, callback),
 	restart: () => typedInvokeUnwrap(AppChannels.restart),
@@ -117,6 +123,11 @@ export const app: AppApi = {
 	setMask: (settings) => typedInvokeUnwrap(AppChannels.setMask, settings),
 	getKeepLess: () => typedInvokeUnwrap(AppChannels.getKeepLess),
 	setKeepLess: (enabled) => typedInvokeUnwrap(AppChannels.setKeepLess, enabled),
+	getPresets: () => typedInvokeUnwrap(AppChannels.getPresets),
+	setPreset: (id, enabled) => typedInvokeUnwrap(AppChannels.setPreset, id, enabled),
+	getPresetOptions: () => typedInvokeUnwrap(AppChannels.getPresetOptions),
+	savePreset: (name, switches) => typedInvokeUnwrap(AppChannels.savePreset, name, switches),
+	removePreset: (id) => typedInvokeUnwrap(AppChannels.removePreset, id),
 	hidden: (text) => typedInvokeUnwrap(AppChannels.hidden, text),
 	unlock: (passphrase) => typedInvokeUnwrap(AppChannels.unlock, passphrase),
 	unlockWithTouchId: () => typedInvokeUnwrap(AppChannels.unlockWithTouchId),
@@ -134,6 +145,9 @@ export const app: AppApi = {
 	onSoundFeedbackEnabledChanged: (callback: (enabled: boolean) => void): (() => void) => {
 		return typedOn(AppChannels.soundFeedbackEnabledChanged, callback);
 	},
+	notify: (body: string): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.notify, body);
+	},
 	setNotificationsEnabled: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setNotificationsEnabled, enabled);
 	},
@@ -145,6 +159,9 @@ export const app: AppApi = {
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),
 	getChatTextSize: () => typedInvokeUnwrap(AppChannels.getChatTextSize),
 	onChatTextSizeChanged: (callback) => typedOn(AppChannels.chatTextSizeChanged, callback),
+	setFont: (font) => typedInvokeUnwrap(AppChannels.setFont, font),
+	getFont: () => typedInvokeUnwrap(AppChannels.getFont),
+	onFontChanged: (callback) => typedOn(AppChannels.fontChanged, callback),
 	setZoomFactor: (factor) => typedInvokeUnwrap(AppChannels.setZoomFactor, factor),
 	getZoomFactor: () => typedInvokeUnwrap(AppChannels.getZoomFactor),
 	onZoomFactorChanged: (callback) => typedOn(AppChannels.zoomFactorChanged, callback),

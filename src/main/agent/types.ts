@@ -252,7 +252,7 @@ export type RuntimeEvent =
 			tools: string[];
 			mcpDiscovery?: McpDiscoveryDiagnostics;
 			skillDiagnostics?: readonly SkillDiagnostic[];
-			skillActivations?: { id: string; name: string; hash: string }[];
+			skillActivations?: { id: string; name: string; hash: string; version?: string }[];
 	  }
 	| {
 			type: 'user_input_request';
@@ -290,11 +290,14 @@ export type RuntimeEvent =
 				| 'destructive_operation'
 				| 'sensitive_operation'
 				| 'network_access'
-				| 'credential_file';
+				| 'credential_file'
+				| 'plugin_capabilities';
 			persistable: boolean;
+			timed: boolean;
 			allowOnce: boolean;
 			expiresAt: string;
 			inputFingerprint: string;
+			spoken?: boolean;
 	  }
 	| {
 			type: 'tool_call_end';
@@ -305,6 +308,7 @@ export type RuntimeEvent =
 			isError?: boolean;
 			durationMs: number;
 			sent?: string[];
-			permissionOutcome?: 'allow' | 'deny' | 'approve' | 'approve_always' | 'reject';
+			permissionOutcome?: 'allow' | 'deny' | 'approve' | 'approve_hour' | 'approve_always' | 'reject';
+			grant?: 'timed' | 'standing';
 	  }
 	| { type: 'run_finished'; result: RuntimeOutput };

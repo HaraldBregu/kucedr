@@ -117,6 +117,8 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
   `stop` and `sessions` only see the calling chat's sessions, as `process` does.
 - **One running session per folder.** A second `start` in the same folder is refused with the
   running session's ID. No generic resource lock, which would block every other chat's bash.
+  Read-only sessions (`review: true`) are the exception: they cannot collide, so several can run
+  in one folder, such as the same task given to two agents.
 - **Killed when the app quits** and when the chat is deleted. The journal stays.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the
   harness's native session ID.
@@ -416,12 +418,72 @@ Each has a recommendation, used above unless changed:
   candidate for steering Claude (20.9).
 - Not built: Pi's own RPC mode for steering, `authenticate` for agent sign-in methods, and steering.
 
+## Session control built 2026-12-08
+
+The harnesses are now Codex, Claude, Pi and Cline, each run through its own SDK or protocol in a
+utility process per turn ([agents](../src/main/coding/agents)). The ACP adapter and the Codex SDK
+are gone.
+
+- **Only through the `agent` tool.** The IPC that ran a harness turn or changed its sessions outside
+  the tool is removed (`coding:send`, `coding:cancel`, `coding:response`, `coder:interaction:respond`,
+  `coder:sessions:settings`, `coding:sessions:*`), and so is the rest of the old coding page's API
+  (projects, files, Markdown, instructions, layout) with the code only it used. Settings > Coding
+  keeps sign-in, model, effort and full access; Activity keeps Allow, Deny, Stop and resume.
+- **Own folders.** Each harness keeps its settings and sessions under Kucedr's data, never in the
+  user's own: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, Pi's agent folder, and `CLINE_DIR` for Cline, which
+  otherwise reads and writes `~/.cline`.
+- **Actions:** `agents`, `models`, `start` (with `model` and `effort`), `status`, `send`, `stop`,
+  `sessions`, `log` and `delete`. A `model` is checked against the agent's `models` before start.
+- **Steer:** `send` on a running session hands the text to the turn: Codex `turn/steer`, Claude
+  streaming input, Pi `steer`, Cline's pending user message. The worker reports whether the agent
+  took it; one that comes as the turn ends is refused, and `send` then waits for the turn to end and
+  runs the text as the next turn. The session log shows a taken correction as a user message.
+- **Codex** runs over its bundled `codex app-server`, with the granular approval policy of its
+  experimental API (the codex version is pinned). Ask: `workspace-write` sandbox; a command the
+  sandbox refuses, such as a write outside the folder, comes to Activity as a request, and so do the
+  model's own requests for more access. With `on-request` such a command was dropped silently,
+  unasked and unlogged. Read only: `read-only` sandbox; a refused command is declined at once and
+  logged. Full access: `danger-full-access`, never asks. Questions (`requestUserInput`) go to the chat agent. The effort
+  is mapped to the nearest level the model supports, and the model list comes from `model/list`.
+- **Claude** gets Claude Code's own system prompt (the `claude_code` preset: without one the SDK
+  sends an empty prompt) and the project's `CLAUDE.md` files read as text, up to the home folder.
+  Project settings, hooks and permission rules stay off. `AskUserQuestion` is reported as a question
+  and declined. The run ends when Claude reports idle with nothing left to read: the conversation is
+  closed then, because its CLI would otherwise wait up to ten minutes for a background shell. Its
+  tools are set by Kucedr: the coding ones (read, search, edit, write, bash, subagents, tasks, web);
+  Workflow, ScheduleWakeup, worktrees and the like start work Kucedr cannot see or end. Commands run
+  in bash with the login environment Kucedr resolved, since snapshotting the user's zsh config cost
+  about ten seconds a turn. Following Anthropic's branding rules, it is described as Claude Agent,
+  not Claude Code.
+- **Cline** has no `ask_question` tool: it asks in its reply, which the chat agent reads. A command
+  it reports with `success: false` is logged as failed.
+- **Stop** ends the turn and every process the harness started; so does the end of every turn. The
+  commands go first (`reap` in the worker): once a CLI or server exits, what it was running belongs to
+  the system and could no longer be found. The process tree is ended last (`harness/tree.ts`).
+- **Delete** removes a session that is not running, its log, and the harness's own copy (Codex
+  `thread/delete`, Claude `deleteSession`, Pi and Cline session files).
+- Checked 2026-12-08 and 2026-12-09 outside the app, each adapter driving its real program: Pi with
+  live models; Codex's app-server with a live model, then against a scripted Responses API; the Claude
+  CLI against a scripted Messages API; Cline's SDK against a scripted chat completions API. For each:
+  a turn with an approval (allowed and declined for Codex), a correction taken mid-turn and one
+  refused after the end, Stop with no process left, read only, resume and delete. Also Claude's
+  system prompt (preset and `CLAUDE.md`) and tool list, AskUserQuestion, a background shell ending
+  with the turn, and the user's `~/.cline` and `~/.pi` left untouched. On 2026-12-09 the whole path
+  also ran inside Electron for Claude, Codex and Cline: `CodingSessions` (the agent tool's calls),
+  `Coder`, `SdkHarness`, a utility process running the built `coder.js`, and the real program against
+  a scripted model. Not yet run with a live model: Claude and Cline (no API key or sign-in here) and
+  Codex after the move to the granular policy (its account had reached its usage limit).
+
 ## Known limitations
 
 - Until step 1, harnesses run with their own sandbox only (Codex: `workspace-write`).
-- A request left unanswered ends with the run's 30-minute limit in `Coder.send`.
+- A coding session's turn has no time limit, so a request left unanswered waits until the user
+  answers or stops the session. A read-only session's turn is stopped after 30 minutes
+  (`CodingSessions`).
 - Sessions do not survive quitting; a stored session can be resumed with `send`.
 - ACP is young and its adapters are early. Resume support varies by harness.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
 - The model may delegate small edits, which is slower and spends the user's harness quota. The tool
   description keeps small edits on the built-in tools.
+- Codex in Ask mode runs commands inside its sandbox without asking; it asks only when the sandbox
+  refuses one or the model wants more access.

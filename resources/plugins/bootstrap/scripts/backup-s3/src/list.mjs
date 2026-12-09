@@ -16,7 +16,8 @@ export async function list(client, bucket, prefix) {
 			)
 			.catch(requestError);
 		for (const object of response.Contents ?? []) {
-			if (object.Key) objects.push({ key: object.Key, size: object.Size ?? 0 });
+			if (object.Key)
+				objects.push({ key: object.Key, size: object.Size ?? 0, modified: object.LastModified?.getTime() ?? 0 });
 		}
 		if (!response.IsTruncated) return objects;
 		continuation = response.NextContinuationToken;

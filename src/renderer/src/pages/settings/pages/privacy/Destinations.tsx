@@ -54,7 +54,9 @@ export function Destinations(): React.JSX.Element {
 						accounts: await window.coding
 							.listModels(harness.id)
 							.then((catalog) =>
-								catalog.providers.filter((provider) => provider.configured).flatMap((provider) => provider.accounts ?? [])
+								catalog.providers
+									.filter((provider) => provider.configured)
+									.flatMap((provider) => (provider.accounts?.length ? provider.accounts : [provider]))
 							)
 							.catch(() => []),
 					}))

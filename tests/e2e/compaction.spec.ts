@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 test('automatic compaction preserves history and sends the summary to the model', async () => {
@@ -36,7 +36,7 @@ test('automatic compaction preserves history and sends the summary to the model'
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
 
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
 		const baseUrl = `http://127.0.0.1:${address.port}/v1`;
 		const plugin = path.join(userDataDir, 'plugins', 'compact-fixture');
@@ -44,11 +44,11 @@ test('automatic compaction preserves history and sends the summary to the model'
 		await mkdir(model, { recursive: true });
 		await writeFile(path.join(plugin, 'manifest.json'), JSON.stringify({
 			schemaVersion: 5, id: 'compact-fixture', title: 'Compaction fixture',
-			version: '1.0.0', description: 'Test model', author: 'Test', authentication: 'api-key',
+			version: '1.0.0', description: 'Test model', author: 'Test', authentication: 'none',
 		}));
 		await writeFile(path.join(model, 'manifest.json'), JSON.stringify({
 			id: 'fixture', name: 'Fixture', type: 'large-language-model',
-			authentication: 'api-key', location: 'local', url: baseUrl, baseUrl,
+			authentication: 'none', location: 'local', url: baseUrl, baseUrl,
 			metadata: { protocol: 'chat-completions', contextWindow: 48_000, defaultOutputTokens: 1024, promptAttachments: [] },
 		}));
 
@@ -63,19 +63,19 @@ test('automatic compaction preserves history and sends the summary to the model'
 				{ role: 'assistant', content: `Earlier answer ${index}.` },
 			]).flat(),
 		]));
-		await expect(page).toHaveURL(/#\/?start$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
 		await page.evaluate(async (id) => {
 			await window.plugins.setEnabled('compact-fixture', true);
-			await window.provider.set({ kind: 'models', id: 'compact-fixture', apiKey: 'fixture-key' });
 			await window.agent.setProvider({ id: 'compact-fixture', name: 'Compaction fixture', baseUrl: '' });
 			await window.agent.setModelId('fixture');
 			await window.agent.setCompactModel({ providerId: 'compact-fixture', modelId: 'fixture', options: {} });
 			localStorage.setItem('chat-session-id', id);
-			localStorage.setItem('kucedr-auth-local-only', 'true');
-			sessionStorage.setItem('kucedr-onboarding-started', 'true');
 		}, sessionId);
 		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
 		await expect(page.locator('[data-chat-turn]').getByText(original, { exact: true })).toBeVisible();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill('Continue the discussion.');

@@ -86,6 +86,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 
 	switch (params.kind) {
 		case 'click': {
+			if (tab.filled && params.doubleClick)
+				throw new Error('Double-clicks are blocked on this page because a saved password was filled here.');
 			const at = await find(requireRef());
 			const button = params.button ?? 'left';
 			await travel(at);
@@ -102,6 +104,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			return 'typed';
 		case 'press':
 			if (!params.key) throw new Error('act "press" requires a key (e.g. "Enter", "Tab").');
+			if (tab.filled && params.key !== '+' && params.key.includes('+'))
+				throw new Error('Key combinations are blocked on this page because a saved password was filled here.');
 			await press(tab, params.key);
 			return `pressed ${params.key}`;
 		case 'hover':
@@ -145,6 +149,8 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			return `filled ${params.fields.length} field(s)`;
 		case 'wait':
 			if (params.selector) {
+				if (tab.filled)
+					throw new Error('Waiting for a selector is blocked on this page because a saved password was filled here.');
 				const selector = JSON.stringify(params.selector);
 				await until(
 					() =>
@@ -196,6 +202,7 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			if (!params.fn) throw new Error('act "evaluate" requires fn (a JS expression or function).');
 			if (tab.filled)
 				throw new Error('Running scripts is blocked on this page because a saved password was filled here.');
+			tab.scripted = true;
 			const run = (expression: string): Promise<Evaluation> =>
 				contents.debugger.sendCommand('Runtime.evaluate', {
 					expression,

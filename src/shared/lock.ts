@@ -19,6 +19,7 @@ export type UserCheck = 'touchId' | 'hello' | 'passphrase' | 'primary' | 'none';
 export interface LockUpdate {
 	readonly enabled: boolean;
 	readonly passphrase?: string;
+	readonly current?: string;
 	readonly touchId?: boolean;
 	readonly hello?: boolean;
 	readonly idleMinutes?: number;

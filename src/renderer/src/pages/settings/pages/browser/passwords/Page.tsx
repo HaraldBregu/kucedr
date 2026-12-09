@@ -337,9 +337,11 @@ export default function BrowserPasswordsPage(): React.JSX.Element {
 				title={t(`settings.browser.passwordsPage.primary${primaryEditing === 'set' ? 'Set' : primaryEditing === 'remove' ? 'Remove' : 'Change'}`)}
 				description={primaryEditing === 'remove' ? undefined : t('settings.browser.passwordsPage.primaryWarning')}
 				fields={[
-					...(primaryEditing === 'set'
-						? []
-						: [{ name: 'current', label: t('settings.browser.passwordsPage.primaryCurrent'), type: 'password' as const }]),
+					...(primaryEditing !== 'set'
+						? [{ name: 'current', label: t('settings.browser.passwordsPage.primaryCurrent'), type: 'password' as const }]
+						: status?.check === 'passphrase'
+							? [{ name: 'current', label: t('settings.browser.passwordsPage.lockPassphrase'), type: 'password' as const }]
+							: []),
 					...(primaryEditing === 'remove'
 						? []
 						: [

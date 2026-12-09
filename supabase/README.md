@@ -17,6 +17,11 @@ before deploying the storage Edge Functions. These migrations add only `storage_
 do not change existing chat or backup tables. Deploy `storage-provider`, `storage-upload`,
 `storage-publish`, and `storage-download` with Supabase JWT verification enabled.
 
+`migrations/20261209120000_agent_messaging.sql` is separate and optional: it adds the `agent_*` tables, row-level
+security and RPCs behind Settings > Agent messaging. It has not been applied or tested against a database;
+review it and apply it to a non-production project first. The app sends nothing until the user signs in and
+turns the setting on.
+
 ## Backend Secrets
 
 Set these secrets in the Edge Function environment:

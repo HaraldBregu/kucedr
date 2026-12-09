@@ -30,6 +30,7 @@ export function ToolPermissionCard({
 	const { t } = useTranslation();
 	const [responding, setResponding] = useState(false);
 	const [error, setError] = useState<string>();
+	const [expanded, setExpanded] = useState(false);
 	const input = permission.input && typeof permission.input === 'object'
 		? permission.input as Record<string, unknown>
 		: {};
@@ -43,6 +44,8 @@ export function ToolPermissionCard({
 			: typeof input.directory === 'string'
 				? input.directory
 				: processPayload || JSON.stringify(input, null, 2);
+	const lines = detail.split('\n').length;
+	const collapsed = !expanded && (lines > 5 || detail.length > 400);
 	const action = t(`toolPermission.actions.${permission.toolName}`, {
 		defaultValue: TOOL_ACTIONS[permission.toolName] ?? `use ${permission.toolName}`,
 	});
@@ -51,7 +54,10 @@ export function ToolPermissionCard({
 	const destructiveOperation = permission.reason === 'destructive_operation';
 	const networkAccess = permission.reason === 'network_access';
 	const credentialFile = permission.reason === 'credential_file';
-	const reasonKey = credentialFile
+	const pluginChange = permission.reason === 'plugin_capabilities';
+	const reasonKey = pluginChange
+		? 'toolPermission.pluginReason'
+		: credentialFile
 		? 'toolPermission.credentialReason'
 		: hostExecution
 		? 'toolPermission.hostReason'
@@ -60,7 +66,9 @@ export function ToolPermissionCard({
 			: networkAccess
 				? 'toolPermission.networkReason'
 				: 'toolPermission.outsideReason';
-	const badgeKey = credentialFile
+	const badgeKey = pluginChange
+		? 'toolPermission.pluginChange'
+		: credentialFile
 		? 'toolPermission.credentialFile'
 		: hostExecution
 		? 'toolPermission.hostAccess'
@@ -109,7 +117,7 @@ export function ToolPermissionCard({
 			<CardContent className="space-y-2">
 				{permission.targets.length > 0 && (
 					<div>
-						<p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(networkAccess ? 'toolPermission.sites' : 'toolPermission.location')}</p>
+						<p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(networkAccess ? 'toolPermission.sites' : pluginChange ? 'toolPermission.pluginCapabilities' : 'toolPermission.location')}</p>
 						<div className="space-y-1">
 							{permission.targets.map((target) => (
 								<p key={target} className="break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs">{target}</p>
@@ -120,16 +128,20 @@ export function ToolPermissionCard({
 				<p className="text-xs text-muted-foreground">
 					{sensitiveOperation ? t('toolPermission.sensitiveReason', { defaultValue: 'Approve this specific action before the assistant accesses a service, records media, spends money, or saves lasting changes.' }) : t(reasonKey)}
 				</p>
-				{detail && <pre className="max-h-24 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-muted-foreground"><code>{detail}</code></pre>}
+				{detail && <pre className={`${collapsed ? 'max-h-24 overflow-hidden' : 'overflow-auto'} whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 font-mono text-xs text-muted-foreground`}><code>{detail}</code></pre>}
+				{collapsed && <Button type="button" variant="link" size="xs" className="h-auto p-0" onClick={() => setExpanded(true)}>{t('toolPermission.showAll', { count: lines })}</Button>}
 				{error && <p className="text-xs text-destructive" aria-live="polite">{error}</p>}
 			</CardContent>
 			<CardFooter className="flex flex-wrap justify-end gap-2">
 				<Button type="button" variant="ghost" size="sm" disabled={responding} onClick={() => respond('reject')}>{t('toolPermission.deny')}</Button>
+				{permission.timed && (
+					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_hour')}>{t('toolPermission.allowHour')}</Button>
+				)}
 				{permission.persistable && (
-					<Button type="button" variant="outline" size="sm" disabled={responding} onClick={() => respond('approve_always')}>{t(permission.targets.length > 0 && !networkAccess ? 'toolPermission.trustLocation' : 'toolPermission.allowAlways')}</Button>
+					<Button type="button" variant="outline" size="sm" disabled={responding || collapsed} onClick={() => respond('approve_always')}>{t(permission.targets.length > 0 && !networkAccess ? 'toolPermission.trustLocation' : 'toolPermission.allowAlways')}</Button>
 				)}
 				{permission.allowOnce && (
-					<Button type="button" size="sm" disabled={responding} onClick={() => respond('approve')}>{t('toolPermission.allowOnce')}</Button>
+					<Button type="button" size="sm" disabled={responding || collapsed} onClick={() => respond('approve')}>{t('toolPermission.allowOnce')}</Button>
 				)}
 			</CardFooter>
 		</Card>

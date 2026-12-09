@@ -1,6 +1,7 @@
 ---
 name: meeting
 description: Turn a meeting transcript, notes or recording into a short summary with decisions, action items and open questions, each traced back to the transcript. Use when the user shares meeting notes, a transcript (.txt, .vtt, .srt, .md) or an audio or video recording and asks for minutes, a summary, action items, next steps or a follow-up email. Transcribes recordings only on this machine and only when whisper is installed, invents no owners or dates, and saves notes, Gmail drafts or calendar events only after the user confirms.
+version: 1.0.0
 license: MIT
 ---
 

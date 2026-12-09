@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -11,9 +11,11 @@ jest.mock('electron-store', () => {
 
 		constructor(options: { cwd: string; name: string; defaults: Record<string, unknown> }) {
 			this.path = paths.join(options.cwd, `${options.name}.json`);
-			this.value = fs.existsSync(this.path)
-				? JSON.parse(fs.readFileSync(this.path, 'utf8'))
-				: { ...options.defaults };
+			if (!fs.existsSync(this.path)) {
+				fs.mkdirSync(paths.dirname(this.path), { recursive: true });
+				fs.writeFileSync(this.path, JSON.stringify({ ...options.defaults }));
+			}
+			this.value = JSON.parse(fs.readFileSync(this.path, 'utf8'));
 		}
 
 		get store(): Record<string, unknown> {
@@ -64,12 +66,13 @@ it('copies existing cloud settings into storage/settings.json and removes the ap
 	jest.isolateModules(() => {
 		const settings =
 			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
-		expect(settings.getStorageSettings()).toEqual(legacy);
+		expect(settings.getStorageSettings()).toEqual({ ...legacy, maxFileMb: 0 });
 	});
 
-	expect(JSON.parse(readFileSync(path.join(root, 'storage', 'settings.json'), 'utf8'))).toEqual(
-		legacy
-	);
+	expect(JSON.parse(readFileSync(path.join(root, 'storage', 'settings.json'), 'utf8'))).toEqual({
+		...legacy,
+		maxFileMb: 0,
+	});
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).toMatchObject({ trayEnabled: false });
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });
@@ -99,14 +102,14 @@ it('keeps an existing dedicated store authoritative during migration', () => {
 	jest.isolateModules(() => {
 		const settings =
 			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
-		expect(settings.getStorageSettings()).toEqual(selected);
+		expect(settings.getStorageSettings()).toEqual({ ...selected, maxFileMb: 0 });
 	});
 
 	expect(JSON.parse(readFileSync(storageFile, 'utf8'))).toEqual(selected);
 	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });
 
-it('leaves legacy settings untouched when the dedicated file is corrupt', () => {
+it('sets a corrupt dedicated file aside and migrates the legacy settings into a new one', () => {
 	const appFile = path.join(root, 'settings', 'app.json');
 	const storageFile = path.join(root, 'storage', 'settings.json');
 	mkdirSync(path.dirname(appFile), { recursive: true });
@@ -121,8 +124,19 @@ it('leaves legacy settings untouched when the dedicated file is corrupt', () => 
 	writeFileSync(appFile, original);
 	writeFileSync(storageFile, '{broken');
 
-	expect(() => jest.isolateModules(() => require('../../../../src/main/settings_store'))).toThrow();
-	expect(readFileSync(appFile, 'utf8')).toBe(original);
-	expect(readFileSync(storageFile, 'utf8')).toBe('{broken');
-	expect(existsSync(storageFile)).toBe(true);
+	jest.isolateModules(() => {
+		const settings =
+			require('../../../../src/main/settings_store') as typeof import('../../../../src/main/settings_store');
+		expect(settings.getStorageSettings()).toMatchObject({
+			paths: ['/data/old'],
+			syncCronExpression: '0 3 * * *',
+		});
+	});
+
+	const damaged = readdirSync(path.dirname(storageFile)).filter((name) =>
+		name.startsWith('settings.json.damaged-')
+	);
+	expect(damaged).toHaveLength(1);
+	expect(readFileSync(path.join(path.dirname(storageFile), damaged[0]), 'utf8')).toBe('{broken');
+	expect(JSON.parse(readFileSync(appFile, 'utf8'))).not.toHaveProperty('cloud');
 });

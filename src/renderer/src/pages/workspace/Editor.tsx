@@ -438,7 +438,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
 
 		useEffect(() => {
 			const view = viewRef.current;
-			if (!view || view.state.doc.toString() === value) return;
+			if (!view || view.state.doc.toString() === value.replace(/\r\n?/g, '\n')) return;
 			view.dispatch({
 				changes: { from: 0, to: view.state.doc.length, insert: value },
 			});

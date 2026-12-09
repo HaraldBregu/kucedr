@@ -8,10 +8,7 @@ jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 
 jest.mock('../../../src/renderer/src/hooks/use-modes', () => ({ useModes: () => [] }));
 
-it.each([
-	['Command+N', { metaKey: true }],
-	['Ctrl+N', { ctrlKey: true }],
-])('creates a new chat session when %s is pressed', (_label, modifier) => {
+it('creates a new chat session on the new chat shortcut', () => {
 	const setSessionId = jest.fn();
 	const sessionId = '00000000-0000-4000-8000-000000000001';
 	Object.defineProperty(window, 'requestAnimationFrame', {
@@ -37,7 +34,7 @@ it.each([
 		</ChatSessionContext.Provider>
 	);
 
-	fireEvent.keyDown(window, { key: 'n', ...modifier });
+	fireEvent(window, new Event('kucedr:new-chat'));
 
 	expect(setSessionId).toHaveBeenCalledWith(sessionId);
 	expect(screen.getByRole('textbox', { name: 'Message your assistant' })).toHaveFocus();

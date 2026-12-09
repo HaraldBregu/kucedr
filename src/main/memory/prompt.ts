@@ -1,14 +1,15 @@
 import { rankTools } from '../agent/runner/rank';
+import { generic } from './generic';
 import { privateContent } from './private';
 
-const generic = new Set(
-	'about again are can could did do does from have hello help how i is it me my our please remember that their them there they this us was we what when where which who why would you your'.split(
-		' '
-	)
-);
+const MAX_RECORDS = 20;
+const MAX_CHARS = 3000;
+const markers = / <!-- kucedr:(?:fact|summary|source|created|retired|reason):[^ ]* -->/g;
 
 export function promptMemory(markdown: string, query: string): string {
-	const durable: string[] = [];
+	const durable: { text: string; group: number; bullet: boolean; rank: string }[] = [];
+	let group = -1;
+	let explicit = false;
 	const summaries: string[] = [];
 	let summaryLevel = 0;
 	let record = -1;
@@ -23,10 +24,12 @@ export function promptMemory(markdown: string, query: string): string {
 			)
 				summaryLevel = heading[1].length;
 			record = -1;
+			group = durable.length;
+			explicit = heading[2].toLowerCase() === 'remembered';
 		}
 		if (heading && summaryLevel) continue;
 		if (summaryLevel || /<!-- kucedr:summary:/.test(line)) {
-			const clean = line.replace(/ <!-- kucedr:(?:fact|summary|source|created):[^ ]* -->/g, '').trim();
+			const clean = line.replace(markers, '').trim();
 			if (!clean) {
 				record = -1;
 			} else if (record < 0 || /^[-*+]\s|^\d+[.)]\s/.test(clean)) {
@@ -34,11 +37,34 @@ export function promptMemory(markdown: string, query: string): string {
 			} else {
 				summaries[record] += '\n' + clean;
 			}
-		} else {
-			durable.push(line);
+		} else if (!privateContent(line) && !line.includes('<!-- kucedr:retired:')) {
+			durable.push({
+				text: line.replace(markers, ''),
+				group: heading ? durable.length : group,
+				bullet: !heading && /^\s*[-*+]\s/.test(line),
+				rank: `${explicit ? 1 : 0}${line.match(/kucedr:created:(\S+)/)?.[1] ?? ''}`,
+			});
 		}
 	}
-	if (!summaries.length) return markdown;
+	let size = 0;
+	const kept = new Set(
+		durable
+			.map((item, index) => ({ item, index }))
+			.filter(({ item }) => item.bullet)
+			.sort(
+				(left, right) => right.item.rank.localeCompare(left.item.rank) || left.index - right.index
+			)
+			.filter(({ item }, count) => {
+				size += item.text.length;
+				return count < MAX_RECORDS && (count === 0 || size <= MAX_CHARS);
+			})
+			.map(({ index }) => index)
+	);
+	const listed = new Set(durable.filter((item) => item.bullet).map((item) => item.group));
+	const shown = new Set([...kept].map((index) => durable[index].group));
+	const lines = durable.filter((item, index) =>
+		item.bullet ? kept.has(index) : item.group !== index || !listed.has(index) || shown.has(index)
+	);
 	const terms = (query.toLocaleLowerCase().match(/[\p{L}\p{N}_-]+/gu) ?? [])
 		.filter((word) => word.length >= 3 && !generic.has(word))
 		.join(' ');
@@ -51,7 +77,13 @@ export function promptMemory(markdown: string, query: string): string {
 		.slice(0, 12)
 		.join('\n')
 		.slice(0, 4000);
-	return [durable.join('\n').trimEnd(), relevant && '## Summaries\n' + relevant]
+	return [
+		lines
+			.map((item) => item.text)
+			.join('\n')
+			.trimEnd(),
+		relevant && '## Summaries\n' + relevant,
+	]
 		.filter(Boolean)
 		.join('\n\n');
 }

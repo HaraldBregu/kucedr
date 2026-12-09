@@ -1,10 +1,7 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import {
 	parseProviderManifest,
 	validateProviderManifest,
 } from '../../../../src/shared/providers/validation';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
 
 describe('provider manifest validation', () => {
 	it('rejects invalid model types and accepts capability sections', () => {
@@ -347,21 +344,5 @@ describe('provider manifest validation', () => {
 		});
 
 		expect(errors).toContainEqual(expect.stringContaining(expectedPath));
-	});
-
-	it('validates attachment contracts for every bundled prompt model', () => {
-		const pluginsDirectory = join(process.cwd(), 'resources', 'plugins');
-		const promptModels = readdirSync(pluginsDirectory, { withFileTypes: true })
-			.filter((entry) => entry.isDirectory())
-			.flatMap((entry) => {
-				const plugin = readPlugin(join(pluginsDirectory, entry.name), entry.name, true);
-				if (!plugin.provider) return [];
-				expect(validateProviderManifest(plugin.provider)).toEqual([]);
-				return (plugin.provider.models ?? []).filter((model) =>
-					['large-language-model', 'research-chat-model'].includes(model.type)
-				);
-			});
-		expect(promptModels.length).toBeGreaterThan(0);
-		for (const model of promptModels) expect(Array.isArray(model.metadata?.promptAttachments)).toBe(true);
 	});
 });

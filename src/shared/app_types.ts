@@ -64,6 +64,10 @@ export const CHAT_TEXT_SIZES = ['extra-small', 'small', 'medium', 'large', 'extr
 
 export type ChatTextSize = (typeof CHAT_TEXT_SIZES)[number];
 
+export const APP_FONTS = ['inter', 'atkinson', 'system'] as const;
+
+export type AppFont = (typeof APP_FONTS)[number];
+
 export const ZOOM_FACTORS = [1, 1.1, 1.25, 1.5, 1.75, 2] as const;
 
 export type ZoomFactor = (typeof ZOOM_FACTORS)[number];
@@ -103,6 +107,7 @@ export const SHORTCUTS = [
 	{ id: 'settings', area: 'app', target: 'renderer', labelKey: 'settings', accelerator: 'Cmd+,', mac: '⌘,', win: '', linux: '' },
 	{ id: 'newChat', area: 'chat', target: 'renderer', labelKey: 'newChat', accelerator: 'CmdOrCtrl+N', mac: '⌘N', win: 'Ctrl+N', linux: 'Ctrl+N' },
 	{ id: 'focusComposer', area: 'chat', target: 'renderer', labelKey: 'focusComposer', accelerator: 'CmdOrCtrl+/', mac: '⌘/', win: 'Ctrl+/', linux: 'Ctrl+/' },
+	{ id: 'dictate', area: 'chat', target: 'renderer', labelKey: 'dictate', accelerator: 'CmdOrCtrl+Shift+D', mac: '⌘⇧D', win: 'Ctrl+Shift+D', linux: 'Ctrl+Shift+D' },
 	{ id: 'chatHistory', area: 'chat', target: 'renderer', labelKey: 'chatHistory', accelerator: 'CmdOrCtrl+D', mac: '⌘D', win: 'Ctrl+D', linux: 'Ctrl+D' },
 	{ id: 'newWindow', area: 'app', target: 'menu', labelKey: 'newWindow', accelerator: 'CmdOrCtrl+Shift+N', mac: '⌘⇧N', win: 'Ctrl+Shift+N', linux: 'Ctrl+Shift+N' },
 	{ id: 'lockNow', area: 'app', target: 'menu', labelKey: 'lockNow', accelerator: 'CmdOrCtrl+Shift+L', mac: '⌘⇧L', win: 'Ctrl+Shift+L', linux: 'Ctrl+Shift+L' },

@@ -119,7 +119,7 @@ export function useRealtimeVoice({
 	}, [releasePlayback, stopCapture, stopClock]);
 
 	const closeSession = useCallback(
-		async (notify = true): Promise<void> => {
+		async (notify = true, asText = false): Promise<void> => {
 			startRunRef.current += 1;
 			const sessionId = sessionIdRef.current;
 			sessionIdRef.current = null;
@@ -127,7 +127,10 @@ export function useRealtimeVoice({
 			if (mountedRef.current && statusRef.current !== 'error') setStatus('ending');
 			releaseAudio();
 			if (sessionId) {
-				await window.models.realtimeVoice.stopSession(sessionId).catch((error) => {
+				const stopping = asText
+					? window.models.realtimeVoice.continueAsText(sessionId)
+					: window.models.realtimeVoice.stopSession(sessionId);
+				await stopping.catch((error) => {
 					if (!mountedRef.current) return;
 					const message = dictationErrorMessage(error);
 					setErrorMessage(message);
@@ -193,7 +196,7 @@ export function useRealtimeVoice({
 					setStatus(event.status);
 					return;
 				case 'input_speech_started':
-					setPendingPermission(undefined);
+					setPendingPermission((pending) => (pending?.spoken ? pending : undefined));
 					stopPlayback();
 					setStatus('listening');
 					return;
@@ -407,6 +410,7 @@ export function useRealtimeVoice({
 	return {
 		analyser,
 		elapsedMs,
+		continueAsText: () => closeSession(true, true),
 		end: closeSession,
 		errorMessage,
 		isActive,

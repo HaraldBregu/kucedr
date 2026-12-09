@@ -4,6 +4,21 @@ const successfulTurn = async function* () {
 };
 const runModelTurnMock = jest.fn(successfulTurn);
 
+jest.mock('electron-store', () => {
+	const fs = jest.requireActual('node:fs');
+	const path = jest.requireActual('node:path');
+	const Store = jest.requireActual('../../../../mocks/electron-store').default;
+	return class extends Store {
+		get store() {
+			return super.store;
+		}
+		set store(value: Record<string, unknown>) {
+			super.store = value;
+			fs.mkdirSync(path.dirname(this.path), { recursive: true });
+			fs.writeFileSync(this.path, JSON.stringify(value));
+		}
+	};
+});
 jest.mock('../../../../../src/main/agent/session/session_session_dir', () => ({
 	sessionDir: () => '/nonexistent-session',
 }));

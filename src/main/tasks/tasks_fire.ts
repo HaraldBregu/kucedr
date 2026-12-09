@@ -1,13 +1,27 @@
+import { randomUUID } from 'node:crypto';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { emit } from '../events/emit';
+import { charge } from './tasks_charge';
 import { exists } from './tasks_exists';
-import { MAX_RUNNING_TASKS } from './tasks_limits';
+import { held } from './tasks_held';
+import { DISARM_AFTER_FAILURES, MAX_RUNNING_TASKS } from './tasks_limits';
+import { propose } from './tasks_propose';
 import { requireSchedule } from './tasks_require_schedule';
-import { runner, running } from './tasks_module_state';
+import { ended as endedAt, runner, running } from './tasks_module_state';
+import { settleQueue } from './tasks_settle_queue';
+import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
 import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
-import type { TaskScheduledTask } from './tasks_types';
+import { withItem } from './tasks_with_item';
+import { withPaths } from './tasks_with_paths';
+import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
 
-export function fire(scheduleId: string): TaskScheduledTask | undefined {
+export function fire(
+	scheduleId: string,
+	by: TaskTrigger = 'schedule',
+	changed?: string[]
+): TaskScheduledTask | undefined {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
 		unscheduleJob(scheduleId);
@@ -21,37 +35,93 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
 	} else if (running.size >= MAX_RUNNING_TASKS) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: ${running.size} tasks already running.`);
+	} else if (held(schedule)) {
+		console.warn('[Task]', `Schedule ${scheduleId} skipped: held by its monthly cost ceiling.`);
+	} else if (schedule.queue && schedule.queue.items.length === 0) {
+		console.warn('[Task]', `Schedule ${scheduleId} skipped: its queue is empty.`);
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
+		const startedAt = Date.now();
+		let failed = false;
+		let ended: TaskRunResult = {};
+		emit('task.started', `task/${scheduleId}`, {
+			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
+		});
 		const before = schedule.sessionIds.at(-1);
-		const settle = (error?: string): void => {
+		const item = schedule.queue?.items[0];
+		const proposalId = schedule.propose ? randomUUID() : undefined;
+		const settle = (result: TaskRunResult): void => {
+			ended = result;
+			const { error, stopped, usage, proposal } = result;
 			if (!exists(scheduleId)) return;
 			const current = requireSchedule(scheduleId);
 			// A schedule never runs twice at once, so a new last chat belongs to this run.
 			const sessionId = current.sessionIds.at(-1);
 			const at = new Date().toISOString();
+			const failures = strike(current.failures, Boolean(error));
+			const disarm = current.enabled && failures >= DISARM_AFTER_FAILURES;
+			if (disarm) {
+				console.warn('[Task]', `Schedule ${scheduleId} paused after ${failures} failed runs in a row.`);
+				unscheduleJob(scheduleId);
+			}
 			update(scheduleId, {
 				lastRun: { at, ...(error ? { error } : {}) },
 				runs: [
-					{ at, ...(sessionId && sessionId !== before ? { sessionId } : {}), ...(error ? { error } : {}) },
+					{
+						at,
+						...(sessionId && sessionId !== before ? { sessionId } : {}),
+						...(error ? { error } : {}),
+						trigger: by,
+						durationMs: Date.now() - startedAt,
+						...(usage ? { usage } : {}),
+						...(stopped ? { stopped } : {}),
+						...(proposal ? { proposal } : {}),
+						read: false,
+					},
 					...(current.runs ?? []),
 				].slice(0, 20),
+				spend: charge(current, usage),
+				failures,
+				...(item && current.queue ? { queue: settleQueue(current.queue, item.id, error) } : {}),
+				...(disarm ? { enabled: false } : {}),
 			});
 		};
 		void Promise.resolve()
 			.then(() => {
 				update(scheduleId, { lastRun: { at: new Date().toISOString() } });
-				return run(schedule, controller.signal);
+				const target = withPaths(withItem(schedule, item?.text), changed);
+				return proposalId
+					? propose(run, target, controller.signal, proposalId)
+					: run(target, controller.signal);
 			})
 			.then(
-				() => settle(),
+				(result) => {
+					failed = Boolean(result.error);
+					settle(result);
+				},
 				(error) => {
+					failed = true;
 					console.error('[Task]', `Schedule ${scheduleId} agent run failed.`, error);
-					settle(error instanceof Error ? error.message : String(error));
+					settle({ error: error instanceof Error ? error.message : String(error) });
 				}
 			)
-			.finally(() => running.delete(scheduleId));
+			.finally(() => {
+				running.delete(scheduleId);
+				endedAt.set(scheduleId, Date.now());
+				emit(failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
+					durationMs: Date.now() - startedAt,
+					...(schedule.originChatId
+						? {
+								originChatId: schedule.originChatId,
+								workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
+								name: schedule.name,
+								...(ended.error ? { error: ended.error } : {}),
+								...(ended.report ? { report: ended.report } : {}),
+							}
+						: {}),
+				});
+			});
 	}
 	return trigger(scheduleId);
 }

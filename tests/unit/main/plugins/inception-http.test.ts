@@ -1,14 +1,33 @@
-import path from 'node:path';
 import OpenAI from 'openai';
-import { readPlugin } from '../../../../src/main/plugins/plugins_read';
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 
 jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
-	pluginProviders: () => {
-		const directory = path.resolve('resources/plugins/inception');
-		const plugin = readPlugin(directory, 'inception', true);
-		return [{ directory, manifest: plugin.provider, plugin: { id: 'inception', name: 'Inception' } }];
-	},
+	pluginProviders: () => [
+		{
+			directory: '/plugins/inception',
+			manifest: {
+				providerId: 'inception',
+				providerName: 'Inception',
+				models: [
+					{
+						id: 'mercury-3',
+						name: 'Mercury 3',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.inceptionlabs.ai/v1',
+						location: 'remote',
+						metadata: {
+							protocol: 'chat-completions',
+							effort: { path: 'reasoning_effort' },
+							outputTokensField: 'max_completion_tokens',
+							promptAttachments: [],
+						},
+					},
+				],
+			},
+			plugin: { id: 'inception', name: 'Inception' },
+		},
+	],
 }));
 
 it('sends the documented streaming chat request through the OpenAI SDK', async () => {

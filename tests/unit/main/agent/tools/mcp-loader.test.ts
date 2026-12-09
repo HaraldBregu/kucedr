@@ -20,11 +20,14 @@ import {
 	MCP_MAX_SCHEMA_BYTES,
 	MCP_MAX_TOOLS,
 } from '../../../../../src/main/agent/tools/mcp/limits';
+import { mcpPool } from '../../../../../src/main/agent/tools/mcp/pool';
 
 const schema = { type: 'object', properties: {} };
 const catalog = (...names: string[]) => names.map((name) => ({ name, inputSchema: schema }));
 
 describe('loadMcpTools from persisted catalog', () => {
+	afterEach(() => mcpPool.closeAll());
+
 	beforeEach(() => {
 		jest.clearAllMocks();
 		getMcpServersMock.mockReturnValue({
@@ -115,7 +118,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		);
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
 	it('connects once when multiple selected tools on a server execute', async () => {
@@ -128,7 +131,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
 	it('preserves read-only annotations and approval gates', async () => {
@@ -154,10 +157,10 @@ describe('loadMcpTools from persisted catalog', () => {
 		expect(connectMock).toHaveBeenCalledTimes(2);
 		expect(listToolsMock).not.toHaveBeenCalled();
 		await result.close();
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 	});
 
-	it('closes a connection that completes after the run ends', async () => {
+	it('refuses a call whose connection completes after the run ends', async () => {
 		let resolveConnection: ((client: { id: string }) => void) | undefined;
 		connectMock.mockImplementation(
 			() => new Promise((resolve) => { resolveConnection = resolve; })
@@ -168,7 +171,7 @@ describe('loadMcpTools from persisted catalog', () => {
 		resolveConnection?.({ id: 'safe' });
 		await expect(execution).rejects.toThrow('MCP run has ended');
 		await closing;
-		expect(closeMock).toHaveBeenCalledTimes(1);
+		expect(closeMock).not.toHaveBeenCalled();
 		expect(callToolMock).not.toHaveBeenCalled();
 	});
 

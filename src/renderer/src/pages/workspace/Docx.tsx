@@ -9,7 +9,7 @@ export function DocxViewer({ path, zoom }: { readonly path: string; readonly zoo
 		let active = true;
 		setError('');
 		void window.agent.readWorkspaceAsset(path)
-			.then(({ data }) => (active && ref.current ? renderAsync(data, ref.current, undefined, { useBase64URL: true }) : undefined))
+			.then(({ data }) => (active && ref.current ? renderAsync(data, ref.current, undefined, { useBase64URL: true, renderAltChunks: false }) : undefined))
 			.catch((cause: unknown) => {
 				if (active) setError(cause instanceof Error ? cause.message : 'Unable to open file.');
 			});

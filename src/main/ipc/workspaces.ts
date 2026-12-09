@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import type { WorkspaceContents } from '../../shared/workspaces_types';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
-import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
-import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { AppChannels, WorkspacesChannels } from '../../shared/ipc_channels_definitions';
+import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
@@ -12,11 +12,17 @@ import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
 import { createWorkspace } from '../workspaces/create';
 import { setWorkspaceImage } from '../workspaces/image';
+import { setWorkspacePreset } from '../workspaces/preset';
 import { listWorkspaces } from '../workspaces/list';
 import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
+import { listSpecialists } from '../specialists/list';
+import { setSpecialist } from '../specialists/set';
+import { exportSpecialist } from '../specialists/export';
+import { installSpecialist } from '../specialists/install';
+import { reviewSpecialist } from '../specialists/review';
 import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
@@ -45,7 +51,7 @@ export interface WorkspacesIpcDeps {
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
+	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -56,6 +62,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const result = await dialog.showOpenDialog(window, options);
 			return result.canceled ? undefined : result.filePaths[0];
 		};
+		let reviewing: string | undefined;
 		agent.onActivity = changed;
 		registerQueryWithEvent(WorkspacesChannels.list, (event) => {
 			trusted.assert(event);
@@ -169,6 +176,11 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			setWorkspaceImage(identifier.parse(id));
 			changed();
 		});
+		registerCommandWithEvent(WorkspacesChannels.setPreset, (event, id, preset) => {
+			trusted.assert(event);
+			setWorkspacePreset(identifier.parse(id), z.number().int().min(0).max(WORKSPACE_PRESETS - 1).parse(preset));
+			changed();
+		});
 		registerCommandWithEvent(WorkspacesChannels.setRoute, (event, id, route) => {
 			trusted.assert(event);
 			const workspaceId = identifier.parse(id);
@@ -237,6 +249,47 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			trusted.assert(event);
 			setSealed(identifier.parse(id), z.boolean().parse(sealed));
 			changed();
+		});
+		registerQueryWithEvent(WorkspacesChannels.specialists, (event, id) => {
+			trusted.assert(event);
+			return listSpecialists(identifier.parse(id));
+		});
+		registerCommandWithEvent(WorkspacesChannels.setSpecialist, (event, id, name, hash) => {
+			trusted.assert(event);
+			const workspaceId = identifier.parse(id);
+			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
+			setSpecialist(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
+			eventBus.broadcast(AppChannels.modelsChanged);
+			changed();
+		});
+		registerCommandWithEvent(WorkspacesChannels.exportSpecialist, async (event, name) => {
+			const window = trusted.assert(event);
+			const specialist = z.string().max(64).parse(name);
+			const result = await dialog.showSaveDialog(window, {
+				defaultPath: specialist,
+				buttonLabel: 'Export',
+				properties: ['createDirectory'],
+			});
+			if (result.canceled || !result.filePath) return false;
+			exportSpecialist(specialist, result.filePath);
+			return true;
+		});
+		registerCommandWithEvent(WorkspacesChannels.reviewSpecialist, async (event) => {
+			const window = trusted.assert(event);
+			reviewing = undefined;
+			const folder = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Review' });
+			if (!folder) return null;
+			const review = reviewSpecialist(folder);
+			reviewing = folder;
+			return review;
+		});
+		registerCommandWithEvent(WorkspacesChannels.importSpecialist, (event, hash, overwrite) => {
+			trusted.assert(event);
+			if (!reviewing) throw new Error('Review a specialist folder first.');
+			const name = installSpecialist(reviewing, z.string().max(64).parse(hash), z.boolean().parse(overwrite));
+			reviewing = undefined;
+			changed();
+			return name;
 		});
 	}
 }

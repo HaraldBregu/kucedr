@@ -170,7 +170,16 @@ it('shows OpenRouter model-specific options from the model response', async () =
 	const inputs = openrouterInputs({
 		supported_parameters: ['reasoning', 'temperature'],
 		reasoning: { supported_efforts: ['max', 'low'], default_effort: 'max', supports_max_tokens: true },
-	}, require('../../../resources/plugins/openrouter/models/remote/manifest.json').metadata.discoveryInputs as Record<string, ModelInputSchema>);
+	}, {
+		temperature: { type: 'number', minimum: 0, maximum: 2 },
+		reasoning: {
+			type: 'object',
+			properties: {
+				effort: { type: 'string', enum: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] },
+				max_tokens: { type: 'integer', minimum: 0 },
+			},
+		},
+	} as Record<string, ModelInputSchema>);
 	render(<ModelOptions inputs={inputs} values={{}} inlineAdvanced onChange={jest.fn()} />);
 	expect(screen.getByText('reasoning max tokens')).toBeInTheDocument();
 	expect(screen.getByText('temperature')).toBeInTheDocument();

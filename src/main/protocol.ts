@@ -26,10 +26,10 @@ import { frameResponse } from './frames/response';
 
 const LOCAL_RESOURCE_SCHEME = 'local-resource';
 const MEDIA_FILE =
-	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|flac|m4a|aac|opus|pdf)$/i;
+	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
 export const APP_RESOURCE_SCHEME = 'kucedr-app';
-const MODE_BACKGROUND_SCHEME = 'kucedr-mode';
-const SCRIPT_FRAME_SCHEME = 'kucedr-script';
+export const MODE_BACKGROUND_SCHEME = 'kucedr-mode';
+export const SCRIPT_FRAME_SCHEME = 'kucedr-script';
 export const APP_SESSION_PARTITION = 'persist:kucedr-apps';
 
 export function registerLocalResourceProtocolScheme(): void {
@@ -95,16 +95,19 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 					pathname = await resolveWorkspaceFile(workspace.files, pathname.replace(/^\/+/, ''));
 				} else {
 					if (process.platform === 'win32' && /^\/[A-Za-z]:/.test(pathname)) pathname = pathname.slice(1);
+					if (process.platform === 'win32' && /^[\\/]{2}/.test(pathname)) return new Response(null, { status: 403 });
 					// Absolute paths serve only the media the app shows; the link target decides, not the name.
 					pathname = await fs.realpath(pathname);
-					if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
 				}
+				if (!MEDIA_FILE.test(pathname)) return new Response(null, { status: 403 });
 				const range = request.headers.get('range');
-				const partial = range ? await rangeResponse(pathname, range) : null;
-				if (partial) return partial;
-				return await net.fetch(pathToFileURL(pathname).toString(), {
-					headers: request.headers,
-				});
+				const response =
+					(range ? await rangeResponse(pathname, range) : null) ??
+					(await net.fetch(pathToFileURL(pathname).toString(), { headers: request.headers }));
+				const headers = new Headers(response.headers);
+				headers.set('X-Content-Type-Options', 'nosniff');
+				if (/\.svg$/i.test(pathname)) headers.set('Content-Security-Policy', "script-src 'none'");
+				return new Response(response.body, { status: response.status, headers });
 			} catch (err) {
 				logger.error('App', `${LOCAL_RESOURCE_SCHEME} fetch failed for ${request.url}`, err);
 				return new Response(null, { status: 500 });
@@ -124,6 +127,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const lexicalRelative = path.relative(root, target);
 			if (
 				!pathname ||
+				lexicalRelative === '..' ||
 				lexicalRelative.startsWith(`..${path.sep}`) ||
 				path.isAbsolute(lexicalRelative)
 			) {
@@ -132,7 +136,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 			const resolvedRoot = await fs.realpath(root);
 			const resolvedTarget = await fs.realpath(target);
 			const relative = path.relative(resolvedRoot, resolvedTarget);
-			if (relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+			if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
 				return new Response(null, { status: 403 });
 			}
 			return await net.fetch(pathToFileURL(resolvedTarget).toString(), {

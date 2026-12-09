@@ -1,6 +1,7 @@
 import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { z } from 'zod';
 import { BROWSER_ROUTES } from '../../../../shared/browser';
+import { dangerous } from '../../../shield/dangerous';
 import { ONION_RULES } from '../../../shield/onion';
 import { refuse } from '../../../shield/refuse';
 import { sinkhole } from '../../../shield/sinkhole';
@@ -92,6 +93,10 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		session.pages.delete(id);
 		session.consoleLogs.delete(id);
 	});
+	if (process.platform === 'win32')
+		page.on('request', (request) => {
+			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
+		});
 	return id;
 }
 
@@ -109,7 +114,7 @@ async function ensureStarted(signal?: AbortSignal): Promise<BrowserContext> {
 			timeout: DEFAULT_TIMEOUT_MS,
 			chromiumSandbox: true,
 			args: [
-				`--host-resolver-rules=${ONION_RULES}, ${sinkhole()}`,
+				`--host-resolver-rules=${process.platform === 'win32' ? ONION_RULES : `${ONION_RULES}, ${sinkhole()}`}`,
 				`--webrtc-ip-handling-policy=${webrtc(false)}`,
 				`--disable-features=${DISABLED_FEATURES.join(',')}`,
 			],
@@ -403,7 +408,7 @@ export const useWebBrowserTool = tool({
 			.describe('sign_in: which saved login to use when the site has several. Default: the first.'),
 	}),
 	access: ({ action, directory }) =>
-		action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
+		action === 'snapshot' || action === 'screenshot' || action === 'pdf' || action === 'archive' ? mediaAccess(directory) : {},
 	execute: async (params, signal) => {
 		signal?.throwIfAborted();
 		if (!browserSessions.getStore()) return observe(() => run(params, signal));

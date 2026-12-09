@@ -65,6 +65,9 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		{ logger, appRegistry, openVoiceConversation, openMain, openStart }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
+		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
+			event.senderFrame === event.sender.mainFrame && !appRegistry.has(event.sender);
+
 		// --- Send handlers (fire-and-forget) ---
 
 		ipcMain.on(WindowChannels.minimize, (event) => {
@@ -89,13 +92,18 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 			if (win) win.close();
 		});
 
-		ipcMain.on(WindowChannels.openMain, () => openMain?.());
+		ipcMain.on(WindowChannels.openMain, (event) => {
+			if (trusted(event)) openMain?.();
+		});
 
-		ipcMain.on(WindowChannels.openStart, () => openStart?.());
+		ipcMain.on(WindowChannels.openStart, (event) => {
+			if (trusted(event)) openStart?.();
+		});
 
 		ipcMain.handle(
 			WindowChannels.openVoiceConversation,
-			wrapIpcHandler((_event, chatSessionId: string) => {
+			wrapIpcHandler((event, chatSessionId: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				if (typeof chatSessionId !== 'string' || !chatSessionId.trim()) {
 					throw new Error('Invalid Voice session id.');
 				}
@@ -173,6 +181,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.setSize,
 			wrapIpcHandler((event, size: WindowSize) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				if (!Object.hasOwn(WINDOW_SIZES, size)) throw new Error('Invalid window size.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) throw new Error('Window unavailable.');
@@ -186,6 +195,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.showContextMenu,
 			wrapIpcHandler((event, items: ContextMenuDescriptor[]) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				if (!win) return null;
 				const count = (list: ContextMenuDescriptor[]): number =>
@@ -291,6 +301,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmSignOut,
 			wrapIpcHandler(async (event) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win
 					? await dialog.showMessageBox(win, {
@@ -318,6 +329,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.handle(
 			WindowChannels.confirmDelete,
 			wrapIpcHandler(async (event, message: string, detail: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
 				const options = { type: 'warning' as const, message, detail, buttons: ['Cancel', 'Delete'], defaultId: 0, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
@@ -327,8 +339,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 
 		ipcMain.handle(
 			WindowChannels.confirmSwitch,
-			wrapIpcHandler(async (event, message: string, detail: string) => {
-				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', 'Switch'], defaultId: 1, cancelId: 0 };
+			wrapIpcHandler(async (event, message: string, detail: string, confirmLabel?: string) => {
+				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
+				const label = typeof confirmLabel === 'string' && confirmLabel.trim() ? confirmLabel.slice(0, 40) : 'Switch';
+				const options = { type: 'question' as const, message, detail, buttons: ['Cancel', label], defaultId: 1, cancelId: 0 };
 				const win = BrowserWindow.fromWebContents(event.sender);
 				const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
 				return result.response === 1;

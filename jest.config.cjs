@@ -37,7 +37,6 @@ module.exports = {
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
 			moduleNameMapper: {
 				'^node-pty$': '<rootDir>/tests/mocks/node-pty.ts',
-				'^shell-env$': '<rootDir>/tests/mocks/shell-env.ts',
 				'^electron$': '<rootDir>/tests/mocks/electron.ts',
 				'^electron-store$': '<rootDir>/tests/mocks/electron-store.ts',
 				// Source code outside an agent run or an IPC call has no workspace bound; tests

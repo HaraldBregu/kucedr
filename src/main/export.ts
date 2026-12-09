@@ -1,7 +1,7 @@
 import { BrowserWindow, dialog } from 'electron';
 import { writeFile } from 'node:fs/promises';
 
-export async function exportDocument(name: string, format: 'md' | 'html' | 'pdf', content: string): Promise<boolean> {
+export async function exportDocument(name: string, format: 'md' | 'html' | 'pdf' | 'csv', content: string): Promise<boolean> {
 	const result = await dialog.showSaveDialog({ defaultPath: `${name}.${format}`, filters: [{ name: format.toUpperCase(), extensions: [format] }] });
 	if (result.canceled || !result.filePath) return false;
 	if (format !== 'pdf') {

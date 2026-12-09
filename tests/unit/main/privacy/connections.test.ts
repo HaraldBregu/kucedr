@@ -46,6 +46,7 @@ const LISTED: Record<string, string> = {
 	'src/main/unfurl.ts': 'previews',
 	'src/main/remote_image.ts': 'previews',
 	'src/main/cloud/': 'account',
+	'src/main/messaging/': 'account',
 	'src/main/storage/cloud/': 'backup',
 	'src/main/drive/': 'drive',
 	'src/main/updater.ts': 'updates',
@@ -57,6 +58,7 @@ const LISTED: Record<string, string> = {
 	'src/main/plugins/plugins_download.ts': 'catalogue',
 	'src/main/privacy/websocket.ts': 'media',
 	'src/main/search/': 'search',
+	'src/main/coding/': 'coding',
 };
 
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');

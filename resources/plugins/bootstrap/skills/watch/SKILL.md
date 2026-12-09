@@ -1,6 +1,8 @@
 ---
 name: watch
 description: Watch a web page for changes with a scheduled task. Use when the user wants to know when a price drops, a product is back in stock, a job or listing appears, a changelog or status page updates, or any part of a page changes. Reads the page once to agree what is tracked, saves a baseline under ~/.kucedr/watch, and creates a scheduled task that compares each run with the baseline and logs only real changes. Also lists, pauses and removes existing watches.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

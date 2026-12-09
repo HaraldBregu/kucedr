@@ -1,6 +1,7 @@
 ---
 name: deep-research
 description: Run a deep, multi-source research on a question and deliver a cited report. Use when the user asks for deep research, a thorough investigation, a literature or market scan, or a question that one search cannot settle.
+version: 1.0.0
 license: MIT
 ---
 

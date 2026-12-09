@@ -12,6 +12,7 @@ import type {
 	AgentToolProfile,
 	AgentToolProfileId,
 	AgentToolReference,
+	AgentToolScope,
 } from '../../shared/agent_tools';
 import { isAgentToolConfigurable } from '../../shared/agent_tools';
 import { agentLocation } from '../shared/agent_location';
@@ -20,6 +21,8 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
+import { specialistModel } from '../specialists/model';
+import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
 import { migratePermissions } from './permissions/migrate_permissions';
@@ -37,8 +40,9 @@ import {
 	getAgentProfileDocument,
 	getCompactChatModel,
 	getAgentProfileModel,
-	getAgentProfileTool,
+	getAgentProfileGrant,
 	getAgentProfileTools,
+	getAgentToolDefault,
 	setAgentProfileDocument,
 	setCompactChatModel,
 	setAgentProfileModel,
@@ -74,6 +78,8 @@ const RUNTIME_TOOL_KEYS = {
 	case_captures: 'case_captures',
 	screen_entity: 'screen_entity',
 	scan_link: 'scan_link',
+	send_message: 'send_message',
+	read_messages: 'read_messages',
 	create_image: 'create_image',
 	create_video: 'create_video',
 	create_sound: 'create_sound',
@@ -99,6 +105,7 @@ const RUNTIME_TOOL_KEYS = {
 	create_task: 'create_task',
 	update_task: 'update_task',
 	delete_task: 'delete_task',
+	plan: 'plan',
 	list_tasks: 'list_tasks',
 	run_task_now: 'run_task_now',
 	list_skills: 'list_skills',
@@ -117,16 +124,21 @@ function isSearchEngineSettings(value: unknown): value is SearchEngineSettings {
 	);
 }
 
-function chatModel(): AgentMediaModelSettings {
+function savedChatModel(): AgentMediaModelSettings {
 	const saved = chatOverride()?.get('llm');
 	return saved && getResolvedProvider(saved.providerId)
 		? structuredClone(saved)
 		: getAgentProfileModel('chat', 'textToText');
 }
+function chatModel(): AgentMediaModelSettings {
+	const saved = savedChatModel();
+	const specialist = specialistModel();
+	return specialist ? { ...saved, ...specialist, options: {} } : saved;
+}
 function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	const store = chatOverride();
-	if (store) store.set('llm', { ...chatModel(), ...change });
-	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
+	if (store) store.set('llm', { ...savedChatModel(), ...change });
+	else setAgentProfileModel('chat', 'textToText', { ...savedChatModel(), ...change });
 }
 export function isModelOverridden(): boolean {
 	return chatOverride()?.has('llm') === true;
@@ -249,10 +261,19 @@ export function setToolProfileTool(
 }
 export function getToolConfiguration(
 	profileId: AgentToolProfileId,
-	tool: AgentToolReference
+	tool: AgentToolReference,
+	scope: AgentToolScope = 'spend'
 ): AgentToolConfiguration {
 	if (!isAgentToolConfigurable(tool)) return { permission: 'allow' };
-	return getAgentProfileTool(profileId, tool);
+	return {
+		permission: decide({
+			principal: profileId,
+			scope,
+			grant: getAgentProfileGrant(profileId, tool),
+			fallback: getAgentToolDefault(tool),
+			workspace: currentWorkspace().id,
+		}),
+	};
 }
 
 export function getPermissions(): PermissionsSchema {

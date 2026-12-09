@@ -6,6 +6,9 @@ export const tasks: TaskApi = {
 	list: () => {
 		return typedInvokeUnwrap(TaskChannels.list);
 	},
+	status: () => {
+		return typedInvokeUnwrap(TaskChannels.status);
+	},
 	create: (request) => {
 		return typedInvokeUnwrap(TaskChannels.create, request);
 	},
@@ -14,6 +17,18 @@ export const tasks: TaskApi = {
 	},
 	history: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.history, scheduleId);
+	},
+	inbox: () => {
+		return typedInvokeUnwrap(TaskChannels.inbox);
+	},
+	markRead: (scheduleId: string, at?: string) => {
+		return typedInvokeUnwrap(TaskChannels.markRead, scheduleId, at);
+	},
+	acceptProposal: (scheduleId: string, proposalId: string) => {
+		return typedInvokeUnwrap(TaskChannels.acceptProposal, scheduleId, proposalId);
+	},
+	discardProposal: (scheduleId: string, proposalId: string) => {
+		return typedInvokeUnwrap(TaskChannels.discardProposal, scheduleId, proposalId);
 	},
 	runNow: (scheduleId: string) => {
 		return typedInvokeUnwrap(TaskChannels.runNow, scheduleId);

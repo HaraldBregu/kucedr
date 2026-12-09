@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createServer } from 'node:http';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('a token budget pauses before sending and lets the user stop or continue', async () => {
 	let calls = 0;
@@ -31,18 +31,16 @@ test('a token budget pauses before sending and lets the user stop or continue', 
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain({
+		baseUrl: `http://127.0.0.1:${address.port}/v1`,
+		modelId: 'budget-test',
+	});
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async (baseUrl) => {
-			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
-			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
-			await window.agent.setModelId('budget-test');
-			localStorage.setItem('kucedr-auth-local-only', 'true');
-			sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		}, `http://127.0.0.1:${address.port}/v1`);
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
 		await page.evaluate(() => {
 			location.hash = '#/settings/agent';
 		});

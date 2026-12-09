@@ -40,6 +40,9 @@ jest.mock('electron-store', () =>
 			set store(value: Record<string, unknown>) {
 				backing = value;
 				stores.set(name, value);
+				const fs = jest.requireActual('node:fs');
+				fs.mkdirSync(options.cwd, { recursive: true });
+				fs.writeFileSync(this.path, JSON.stringify(value));
 			},
 		};
 	})
@@ -55,10 +58,12 @@ import {
 	agentProfileStorePath,
 	getAgentProfileDocument,
 	getAgentProfileModel,
+	normalizeAgentProfiles,
 	setAgentProfileModel,
 } from '../../../../src/main/agent/agent_profiles';
 
 it('creates clean independent agent profile stores without migration metadata', () => {
+	normalizeAgentProfiles();
 	expect(getProviderId()).toBeUndefined();
 	expect(getAgentProfileModel('chat', 'textToText')).toEqual({
 		providerId: '',

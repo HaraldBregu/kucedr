@@ -28,6 +28,7 @@ import type { AgentModeInfo } from '@shared/agent_types';
 
 const NO_MODES: readonly AgentModeInfo[] = [];
 import { Hidden } from './Hidden';
+import { Granted } from './Granted';
 import { Sent } from './Sent';
 import { ImageGallery } from './ImageGallery';
 import { generatedMedia } from './media';
@@ -330,7 +331,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 
 	const reply = message.runId ?? message.completedAtMs;
 	const insights = sessionId && reply !== undefined && !isStreaming && message.state !== 'idle'
-		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} />
+		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} message={message} />
 		: null;
 	return (
 		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
@@ -414,7 +415,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 								</CardHeader>
 								<CardContent className="px-4">
 									<Markdown
-										className="min-w-0 max-w-full break-words text-(length:--chat-text-size) text-foreground/90 [overflow-wrap:anywhere]"
+										className="min-w-0 max-w-full break-words text-(length:--chat-text-size) leading-[1.55] text-foreground/90 [overflow-wrap:anywhere]"
 										components={messageMarkdownComponents}
 										urlTransform={transformImageUrl}
 									>
@@ -432,9 +433,9 @@ export const AssistantMessage = memo(function AssistantMessage({
 						) : markdownContent ? (
 							<Markdown
 								className={cn(
-									'min-w-0 max-w-full break-words text-(length:--chat-text-size) text-foreground/90 [overflow-wrap:anywhere]',
+									'min-w-0 max-w-full break-words text-(length:--chat-text-size) leading-[1.55] text-foreground/90 [overflow-wrap:anywhere]',
 									isRunning &&
-										"[&>:last-child]:after:ml-0.5 [&>:last-child]:after:inline-block [&>:last-child]:after:h-[15px] [&>:last-child]:after:w-[7px] [&>:last-child]:after:animate-caret [&>:last-child]:after:bg-foreground [&>:last-child]:after:align-[-2px] [&>:last-child]:after:content-['']"
+										"[&>:last-child]:after:ml-0.5 [&>:last-child]:after:inline-block [&>:last-child]:after:h-[1.07em] [&>:last-child]:after:w-[0.5em] [&>:last-child]:after:animate-caret [&>:last-child]:after:bg-foreground [&>:last-child]:after:align-[-0.14em] [&>:last-child]:after:content-['']"
 								)}
 								components={messageMarkdownComponents}
 								urlTransform={transformImageUrl}
@@ -527,6 +528,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						)}
 					{insights}
 					{!isRunning && <Hidden text={messageText} />}
+					<Granted tools={message.tools} />
 					{!isRunning && <Sent tools={message.tools} />}
 					{!isRunning && message.completedAtMs !== undefined && (
 						<span className="ml-auto text-[11.5px] tabular-nums">{messageTime(message.completedAtMs)}</span>

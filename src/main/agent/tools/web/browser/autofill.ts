@@ -9,9 +9,9 @@ import { randomBytes } from 'node:crypto';
 import { BrowserChannels } from '../../../../../shared/ipc_channels_definitions';
 import { CAPTURE_PREFIX } from './capture';
 import { evaluate, frameWorlds } from './frames';
-import type { BrowserTab, FrameWorld } from './pane';
+import { acting, type BrowserTab, type FrameWorld } from './pane';
 
-const WORLD = 4118;
+export const WORLD = 4118;
 
 function hostOf(url: string): string {
 	try {
@@ -166,7 +166,7 @@ const SCRIPT = `((payloadJson) => {
 				: af.mode === 'form'
 					? af.all.filter((it) => it.label.toLowerCase().startsWith(text) && it.label.toLowerCase() !== text)
 					: af.all.filter((it) => it.label.toLowerCase().includes(text));
-			af.active = af.items.length ? 0 : -1;
+			af.active = -1;
 			af.show();
 		};
 		af.apply = (items) => {
@@ -187,7 +187,7 @@ const SCRIPT = `((payloadJson) => {
 		};
 		af.move = (d) => {
 			const count = af.items.length + (af.mode === 'login' ? 1 : 0);
-			af.active = (af.active + d + count) % count;
+			af.active = af.active < 0 ? (d > 0 ? 0 : count - 1) : (af.active + d + count) % count;
 			af.render();
 		};
 		af.choose = (i) => {
@@ -408,7 +408,7 @@ async function install(tab: BrowserTab, frame: FrameWorld | undefined): Promise<
 async function pollWorld(tab: BrowserTab, frame: FrameWorld | undefined): Promise<State | null> {
 	const key = frame?.key ?? 'top';
 	const state = await install(tab, frame);
-	if (!state) return null;
+	if (!state || (tab.chat && acting.has(tab.chat))) return state;
 	if (state.pick === 'manage') {
 		tab.host?.webContents.send(BrowserChannels.managePasswords, null);
 		return state;

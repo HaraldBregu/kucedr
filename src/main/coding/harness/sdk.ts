@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { app, utilityProcess } from 'electron';
@@ -43,6 +44,7 @@ export class SdkHarness implements CodingHarness {
 					...(context.settings.modelId ? { modelId: context.settings.modelId } : {}),
 					...(model ? { model } : {}),
 					...(apiKey ? { apiKey } : {}),
+					skills: context.skills,
 					env: {},
 				},
 				{ signal: context.signal, context }
@@ -143,14 +145,25 @@ export class SdkHarness implements CodingHarness {
 			stopTimer = setTimeout(() => void end(), 3000);
 		};
 		signal?.addEventListener('abort', abort, { once: true });
-		context?.onSteer((text) => post({ type: 'steer', text }));
+		const steers = new Map<string, (taken: boolean) => void>();
+		context?.onSteer(
+			(text) =>
+				new Promise<boolean>((resolve) => {
+					const id = randomUUID();
+					steers.set(id, resolve);
+					post({ type: 'steer', id, text });
+				})
+		);
 		try {
 			return await new Promise<unknown>((resolve, reject) => {
 				child.on('exit', (code) => reject(new Error(`${this.options.name} stopped (${code}).`)));
 				child.on('message', (reply: FromHost) => {
 					if (reply.type === 'done') resolve(reply.output);
 					else if (reply.type === 'error') reject(new Error(reply.message));
-					else if (reply.type === 'auth') auth?.(reply.event);
+					else if (reply.type === 'steered') {
+						steers.get(reply.id)?.(reply.taken);
+						steers.delete(reply.id);
+					} else if (reply.type === 'auth') auth?.(reply.event);
 					else if (reply.type === 'approve' && ask) {
 						const question = reply.request.questions?.[0];
 						void ask({
@@ -182,6 +195,7 @@ export class SdkHarness implements CodingHarness {
 		} finally {
 			signal?.removeEventListener('abort', abort);
 			clearTimeout(stopTimer);
+			for (const resolve of steers.values()) resolve(false);
 			await end();
 		}
 	}

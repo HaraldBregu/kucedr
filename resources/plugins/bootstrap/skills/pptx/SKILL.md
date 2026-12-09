@@ -1,6 +1,7 @@
 ---
 name: pptx
 description: Create, read and edit PowerPoint presentations (.pptx, legacy .ppt). Use when the user asks for a slide deck or pitch, wants the text or speaker notes pulled out of a presentation, wants slides added, removed, reordered or reworded in an existing deck, wants a deck built on their own template, or wants a presentation converted to PDF or images.
+version: 1.0.0
 license: MIT
 ---
 

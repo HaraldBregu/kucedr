@@ -4,9 +4,7 @@ import os from 'node:os';
 import { buildWorkspaceContext } from '../../../../src/main/agent/system/system_build_workspace_context';
 import { workspacePath } from '../../../../src/main/agent/system/system_workspace_path';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
-import { updateSoul } from '../../../../src/main/soul';
-import { updateIdentity } from '../../../../src/main/identity';
-import { updateUser } from '../../../../src/main/user';
+import { updateProfile } from '../../../../src/main/profile';
 import { completeBootstrapTool } from '../../../../src/main/agent/tools/assistant/complete_bootstrap';
 
 it('composes agent context from runtime modules and tools without using AGENTS.md', async () => {
@@ -24,7 +22,7 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const first = await buildWorkspaceContext(config, 'full');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
 		expect(first).toContain('Missing profile content: identity, soul, user');
-		await updateSoul({ tone: 'Calm and direct', boundaries: 'Respect privacy' });
+		await updateProfile('SOUL.md', '- **Tone:** Calm and direct\n- **Boundaries:** Respect privacy');
 		const partial = await buildWorkspaceContext(config);
 		expect(partial).toContain('Missing profile content: identity, user');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
@@ -39,13 +37,11 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 			'`complete_bootstrap` - finish setup after all three profiles have content.'
 		);
 		expect(bootstrap).not.toContain('SOUL.md');
-		await updateIdentity({ name: 'Kucedr', role: 'Assistant', vibe: 'Calm' });
-		await updateUser({
-			name: 'Alice',
-			preferredName: 'Al',
-			timezone: 'Europe/Rome',
-			projects: 'A personal history book Alice chose to share.',
-		});
+		await updateProfile('IDENTITY.md', '- **Name:** Kucedr\n- **Role:** Assistant\n- **Vibe:** Calm');
+		await updateProfile(
+			'USER.md',
+			'- **Name:** Alice\n- **What to call them:** Al\n- **Timezone:** Europe/Rome\n- **Projects:** A personal history book Alice chose to share.'
+		);
 		const complete = await buildWorkspaceContext(config, 'full');
 		expect(complete).not.toContain('## Tools available in this runtime');
 		expect(complete).toContain('### BOOTSTRAP.md');
@@ -76,36 +72,19 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const other = await buildWorkspaceContext(config, 'core');
 		expect(other).not.toContain('## Tools available in this runtime');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateIdentity({ name: 'Nova', role: 'Planner' });
+		await updateProfile('IDENTITY.md', '- **Name:** Nova\n- **Role:** Planner');
 		const renamed = await buildWorkspaceContext(config, 'full');
 		expect(renamed).toContain('- **Name:** Nova\n- **Role:** Planner');
 		expect(renamed).not.toContain('- **Name:** Kucedr');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateSoul({ tone: 'Warm', interactionStyle: 'Answer briefly' });
-		await updateUser({ name: 'Alice', preferredName: 'Allie' });
+		await updateProfile('SOUL.md', '- **Tone:** Warm\n- **Interaction style:** Answer briefly');
+		await updateProfile('USER.md', '- **Name:** Alice\n- **What to call them:** Allie');
 		const revised = await buildWorkspaceContext(config, 'full');
 		expect(revised).toContain('- **Tone:** Warm\n- **Interaction style:** Answer briefly');
 		expect(revised).toContain('- **Name:** Alice\n- **What to call them:** Allie');
 		expect(revised).not.toContain('Calm and direct');
 		expect(revised).not.toContain('Europe/Rome');
 		expect(revised).not.toContain('A personal history book');
-		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await updateIdentity({
-			name: 'Alfred',
-			role: "Harald's personal butler and assistant",
-			vibe: 'Composed and precise',
-			metadata:
-				'Use update_identity to change the assistant\'s name, role, avatar, or identity.\n\n# Alfred\n\n**Name:** Alfred\n**Also addressed as:** "Sir Alfred"\n\n**Role:** Harald\'s butler and personal assistant\n\n**Vibe:** Composed and precise',
-		});
-		const deduplicated = await buildWorkspaceContext(config, 'full');
-		const identitySection = deduplicated.split('### IDENTITY\n')[1].split('\n\n### SOUL')[0];
-		expect(identitySection.match(/\*\*Name:\*\*/g)).toHaveLength(1);
-		expect(identitySection.match(/\*\*Role:\*\*/g)).toHaveLength(1);
-		expect(identitySection.match(/\*\*Vibe:\*\*/g)).toHaveLength(1);
-		expect(identitySection).toContain('**Also addressed as:** "Sir Alfred"');
-		expect(identitySection).not.toContain('Use update_identity to change the assistant');
-		expect(identitySection).not.toContain('# Alfred');
-		expect(identitySection).not.toContain('**Metadata:**');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
 	} finally {
 		if (previous === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;

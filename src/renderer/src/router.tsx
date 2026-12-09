@@ -30,6 +30,7 @@ import { cn } from './lib/utils';
 import HomePage from './pages/home/Page';
 import StartPage from './pages/start/StartPage';
 import { StartupGate } from './auth/Gate';
+import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
 
@@ -48,6 +49,7 @@ const CloudPage = lazy(() => import('./pages/settings/pages/cloud/Page'));
 const TasksPage = lazy(() => import('./pages/settings/pages/tasks/Page'));
 const TaskDetailsPage = lazy(() => import('./pages/settings/pages/tasks/detail/Page'));
 const TaskEditPage = lazy(() => import('./pages/settings/pages/tasks/edit/Page'));
+const TaskInboxPage = lazy(() => import('./pages/settings/pages/tasks/inbox/Page'));
 const GeneralPage = lazy(() => import('./pages/settings/pages/general/Page'));
 const PersonaPage = lazy(() => import('./pages/settings/pages/general/persona/Page'));
 const GeneralMediaDetailPage = lazy(() => import('./pages/settings/pages/general/media/Page'));
@@ -66,6 +68,7 @@ const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Pa
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
 const ComputerSettingsPage = lazy(() => import('./pages/settings/pages/computer/Page'));
+const MessagingSettingsPage = lazy(() => import('./pages/settings/pages/messaging/Page'));
 const AssistantPage = lazy(() => import('./pages/settings/pages/assistant/Page'));
 const EditorPage = lazy(() => import('./pages/settings/pages/editor/Page'));
 const ShortcutsPage = lazy(() => import('./pages/settings/pages/shortcuts/Page'));
@@ -80,6 +83,7 @@ const WorkspaceDetailsPage = lazy(() => import('./pages/settings/pages/workspace
 const ScriptsPage = lazy(() => import('./pages/settings/pages/scripts/Page'));
 const ScriptDetailsPage = lazy(() => import('./pages/settings/pages/scripts/details/Page'));
 const ModesPage = lazy(() => import('./pages/settings/pages/modes/Page'));
+const OrchestratorPage = lazy(() => import('./pages/settings/pages/orchestrator/Page'));
 const ServicesPage = lazy(() => import('./pages/settings/pages/services/Page'));
 const ServiceDetailsPage = lazy(() => import('./pages/settings/pages/services/details/Page'));
 
@@ -198,14 +202,6 @@ function RootRouteComponent(): React.JSX.Element {
 			}),
 		[navigate, selectSession]
 	);
-	useEffect(
-		() =>
-			window.win.onOpenRoute((route) =>
-				route === 'activity' ? window.dispatchEvent(new Event('kucedr:open-activity')) : navigate(`/${route}`)
-			),
-		[navigate]
-	);
-
 	return (
 		<CommandMenuProvider value={{ open: () => setCommandMenuOpen(true) }}>
 			<ChatModeContext.Provider value={{ mode: chatMode, setMode: setChatMode }}>
@@ -254,11 +250,14 @@ function RootRouteComponent(): React.JSX.Element {
 const routes: RouteObject[] = [
 	{
 		element: (
-			<StartupGate>
-				<SpacesGate>
-					<RootRouteComponent />
-				</SpacesGate>
-			</StartupGate>
+			<>
+				<OpenRoute />
+				<StartupGate>
+					<SpacesGate>
+						<RootRouteComponent />
+					</SpacesGate>
+				</StartupGate>
+			</>
 		),
 		errorElement: (
 			<div className="app-translucent-window flex h-screen flex-col text-foreground">
@@ -650,6 +649,14 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
+						path: 'messaging',
+						element: (
+							<SettingsRouteWrapper>
+								<MessagingSettingsPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
 						path: 'tasks',
 						children: [
 							{
@@ -689,6 +696,14 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<ChatHistoryPage category="task" />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'inbox',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskInboxPage />
 									</SettingsRouteWrapper>
 								),
 							},
@@ -855,6 +870,14 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<ModesPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'orchestrator',
+						element: (
+							<SettingsRouteWrapper>
+								<OrchestratorPage />
 							</SettingsRouteWrapper>
 						),
 					},

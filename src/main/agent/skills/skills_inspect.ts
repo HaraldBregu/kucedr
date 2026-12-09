@@ -62,6 +62,7 @@ export async function inspectSkill(
 		instructions,
 		source: skill.source,
 		hash,
+		...(skill.manifest.version ? { version: skill.manifest.version } : {}),
 		resources,
 		warnings,
 	};

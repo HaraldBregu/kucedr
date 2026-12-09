@@ -37,6 +37,8 @@ jest.mock('../../../../../src/main/settings_store', () => ({
 	getModelId: jest.fn(() => 'test-model'),
 	getResolvedProvider: jest.fn(() => ({ id: 'test-provider', apiKey: 'key' })),
 	getProvider: jest.fn(),
+	getComputerUse: jest.fn(() => false),
+	getAgentMessaging: jest.fn(() => false),
 }));
 
 jest.mock('../../../../../src/main/agent/runner/run_model_turn', () => ({
@@ -64,6 +66,7 @@ import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget';
 import * as authorizeModule from '../../../../../src/main/agent/tools/mcp/authorize';
 import * as mcpModule from '../../../../../src/main/mcp';
+import { updateProfile } from '../../../../../src/main/profile';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
 
 const sandbox = {} as ExecSandbox;
@@ -209,7 +212,7 @@ describe('run stream system prompt', () => {
 		))
 			void event;
 
-		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith();
+		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith('kucedr');
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toEqual(expect.arrayContaining(['load_skill']));
@@ -221,11 +224,11 @@ describe('run stream system prompt', () => {
 			(tool) => tool.id === 'load_skill'
 		)?.description;
 		expect(loadSkillDescription).toBe(
-			'Load one Agent Skill by exact name for this run only when the user explicitly asks to load or use it. Its protected instructions and canonical resource root are injected on the next model turn.'
+			'Load one Agent Skill by exact name when the request matches its description or the user asks for it. Its protected instructions and canonical resource root are injected on the next model turn.'
 		);
 		expect(loadSkillDescription).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Available skill routing metadata');
-		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Draft polished documents');
+		expect(runModelTurnMock.mock.calls[0][3]).toContain('Draft polished documents');
 		expect(requiredContext(runModelTurnMock.mock.calls[0])).not.toContain(
 			'EXACT WRITER INSTRUCTIONS'
 		);
@@ -379,7 +382,7 @@ describe('run stream system prompt', () => {
 		expect(events[0].tools).not.toContain('load_skill');
 	});
 
-	it('does not expose skill tools for an unrelated Gmail request', async () => {
+	it('does not expose skill listing for an unrelated Gmail request', async () => {
 		createSkillRegistrySnapshotMock.mockReturnValue({
 			skills: [registrySkill],
 			invalid: [],
@@ -405,8 +408,6 @@ describe('run stream system prompt', () => {
 		expect(events[0]).toMatchObject({ type: 'run_started' });
 		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
 		expect(events[0].tools).not.toContain('list_skills');
-		expect(events[0].tools).not.toContain('load_skill');
-		expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
 	});
 
 	it('can expose skill listing without exposing skill loading', async () => {
@@ -482,12 +483,14 @@ describe('run stream system prompt', () => {
 
 	it('composes runtime context without duplicating the model tool schemas', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-prompt-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
 			const memory = `# Memory\n${Array.from({ length: 500 }, (_, index) => `- Memory ${index}`).join('\n')}\n`;
 			const read = jest.fn(async () => memory);
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			const session = createSessionState();
 			session.id = '11111111-1111-4111-8111-111111111111';
 			session.folderName = session.id;
@@ -561,21 +564,26 @@ describe('run stream system prompt', () => {
 				await fs.stat(path.join(session.sessionsPath, session.folderName, 'run.jsonl'))
 			).toBeDefined();
 			expect(memory.length).toBeGreaterThan(4_000);
-			expect(runContext).toContain('- Memory 499');
+			expect(runContext).toContain('- Memory 19');
+			expect(runContext).not.toContain('- Memory 20');
 			expect(read).toHaveBeenCalledTimes(1);
 			expect(JSON.stringify(messages)).not.toContain('"kind":"skill"');
 			expect(messages[1]).toEqual({ role: 'user', content: 'Current request' });
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
 
 	it('includes the user profile in a minimal main-agent turn', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-profile-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			const session = createSessionState();
 			session.messages = [{ role: 'user', content: 'Hello' }];
 
@@ -604,12 +612,16 @@ describe('run stream system prompt', () => {
 			expect(systemPrompt).toContain('### IDENTITY');
 			expect(systemPrompt).toContain('### SOUL');
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
 
 	it('loads a pending bootstrap for a minimal main-agent turn', async () => {
 		const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kucedr-run-bootstrap-'));
+		const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		try {
 			await fs.writeFile(path.join(root, 'BOOTSTRAP.md'), '# First-run conversation');
 			const session = createSessionState();
@@ -640,9 +652,9 @@ describe('run stream system prompt', () => {
 				code: 'ENOENT',
 			});
 
-			await fs.writeFile(path.join(root, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(root, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(root, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			await fs.rm(path.join(root, 'BOOTSTRAP.md'));
 			runModelTurnMock.mockClear();
 			for await (const event of stream(
@@ -670,6 +682,8 @@ describe('run stream system prompt', () => {
 			expect(completePrompt).toContain('### USER');
 			expect(completePrompt).not.toContain('### BOOTSTRAP.md');
 		} finally {
+			if (previousRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+			else process.env.KUCEDR_E2E_DATA_ROOT = previousRoot;
 			await fs.rm(root, { recursive: true, force: true });
 		}
 	});
@@ -724,9 +738,9 @@ describe('run stream system prompt', () => {
 		try {
 			const workspace = path.join(root, 'workspace');
 			await fs.mkdir(workspace, { recursive: true });
-			await fs.writeFile(path.join(workspace, 'IDENTITY.md'), '# Identity');
-			await fs.writeFile(path.join(workspace, 'SOUL.md'), '# Soul');
-			await fs.writeFile(path.join(workspace, 'USER.md'), '- **Name:** Alice');
+			await updateProfile('IDENTITY.md', '# Identity');
+			await updateProfile('SOUL.md', '# Soul');
+			await updateProfile('USER.md', '- **Name:** Alice');
 			for await (const event of stream(
 				{ location: workspace, workspace: buildWorkspace('default', root, workspace) },
 				createSessionState(),
@@ -800,7 +814,8 @@ describe('run stream system prompt', () => {
 				void event;
 			expect(read).toHaveBeenCalledTimes(1);
 			const messages = JSON.stringify(runModelTurnMock.mock.calls[0][4]);
-			expect(messages).toContain('- Memory 499');
+			expect(messages).toContain('- Memory 19');
+			expect(messages).not.toContain('- Memory 20');
 			expect(messages).toContain('- Discussed the correction.');
 			expect(messages).not.toContain('lavender');
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);

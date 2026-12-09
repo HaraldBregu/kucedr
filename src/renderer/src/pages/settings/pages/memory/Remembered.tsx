@@ -57,56 +57,99 @@ export function Remembered(): React.JSX.Element {
 				</p>
 			)}
 			<SettingsPanel>
-				{entries?.length === 0 ? (
+				{entries?.filter((entry) => !entry.retiredAt).length === 0 ? (
 					<SettingsEmptyState icon={BrainCircuit} title={t('settings.memory.rememberedEmpty')} />
 				) : null}
-				{entries?.map((entry) => (
-					<SettingsRow
-						key={entry.id}
-						title={entry.fact}
-						description={[
-							entry.section,
-							entry.source && origin(entry.source),
-							entry.createdAt && new Date(entry.createdAt).toLocaleDateString(),
-						]
-							.filter(Boolean)
-							.map((part, index) => (
-								<Fragment key={index}>
-									{index > 0 && ' · '}
-									{part}
-								</Fragment>
-							))}
-						actionClassName="w-auto justify-end gap-1"
-						actions={
-							<>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t('common.edit')}
-									title={t('common.edit')}
-									onClick={() => setEditing({ id: entry.id, values: { fact: entry.fact } })}
-								>
-									<Pencil />
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t('common.delete')}
-									title={t('common.delete')}
-									onClick={() => {
-										setError(null);
-										void window.memory.forget(entry.id).then(reload).catch(fail);
-									}}
-								>
-									<Trash2 />
-								</Button>
-							</>
-						}
-					/>
-				))}
+				{entries
+					?.filter((entry) => !entry.retiredAt)
+					.map((entry) => (
+						<SettingsRow
+							key={entry.id}
+							title={entry.fact}
+							description={[
+								entry.section,
+								entry.conflict && t('settings.memory.conflict', { fact: entry.conflict }),
+								entry.source && origin(entry.source),
+								entry.createdAt && new Date(entry.createdAt).toLocaleDateString(),
+							]
+								.filter(Boolean)
+								.map((part, index) => (
+									<Fragment key={index}>
+										{index > 0 && ' · '}
+										{part}
+									</Fragment>
+								))}
+							actionClassName="w-auto justify-end gap-1"
+							actions={
+								<>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t('common.edit')}
+										title={t('common.edit')}
+										onClick={() => setEditing({ id: entry.id, values: { fact: entry.fact } })}
+									>
+										<Pencil />
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t('common.delete')}
+										title={t('common.delete')}
+										onClick={() => {
+											setError(null);
+											void window.memory.forget(entry.id).then(reload).catch(fail);
+										}}
+									>
+										<Trash2 />
+									</Button>
+								</>
+							}
+						/>
+					))}
 			</SettingsPanel>
+			{entries?.some((entry) => entry.retiredAt) ? (
+				<SettingsSection
+					title={t('settings.memory.retired')}
+					description={t('settings.memory.retiredDescription')}
+				>
+					<SettingsPanel>
+						{entries
+							.filter((entry) => entry.retiredAt)
+							.map((entry) => (
+								<SettingsRow
+									key={entry.id}
+									title={entry.fact}
+									description={[
+										entry.reason === 'expired'
+											? t('settings.memory.expired')
+											: entry.replacedBy
+												? t('settings.memory.replacedBy', { fact: entry.replacedBy })
+												: t('settings.memory.replaced'),
+										new Date(entry.retiredAt!).toLocaleDateString(),
+									].join(' · ')}
+									actions={
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-sm"
+											aria-label={t('common.delete')}
+											title={t('common.delete')}
+											onClick={() => {
+												setError(null);
+												void window.memory.forget(entry.id).then(reload).catch(fail);
+											}}
+										>
+											<Trash2 />
+										</Button>
+									}
+								/>
+							))}
+					</SettingsPanel>
+				</SettingsSection>
+			) : null}
 			<EditDialog
 				title={t('settings.memory.editFact')}
 				description={t('settings.memory.editFactDescription')}

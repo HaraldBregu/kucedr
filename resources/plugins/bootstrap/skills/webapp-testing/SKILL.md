@@ -1,6 +1,8 @@
 ---
 name: webapp-testing
 description: Tests a locally running web app by driving a real Chrome browser with use_web_browser. Starts the dev server in the background, waits until it responds, walks a user flow step by step, checks the browser console and failed requests, captures screenshots as evidence, reports pass or fail for each step, and stops the server afterwards. Use when the user asks to test, verify, smoke-test, or reproduce a bug in a web app or page on localhost, or to confirm that a frontend change works in the browser.
+version: 1.0.0
+harnesses: [kucedr]
 license: MIT
 ---
 

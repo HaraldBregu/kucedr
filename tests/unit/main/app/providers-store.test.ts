@@ -136,6 +136,7 @@ describe('storage sync in its dedicated settings store', () => {
 		const settings = {
 			providerId: 'a00c674a-c8c8-4d01-930f-ad690b3d0123',
 			paths: ['/data/agent'],
+			maxFileMb: 0,
 			syncEnabled: true,
 			syncCronExpression: '0 3 * * *',
 		};

@@ -26,18 +26,24 @@ export default function MarketplacePage(): React.JSX.Element {
 	const [error, setError] = useState('');
 
 	useEffect(() => {
+		let active = true;
 		window.plugins
 			.available()
 			.then((plugins) => {
+				if (!active) return;
 				const found = plugins.find((item) => item.id === pluginId);
 				// Already installed and up to date: its own page shows it.
 				if (!found) navigate(`/settings/plugins/${pluginId}`, { replace: true });
 				else setPlugin(found);
 			})
 			.catch((caught) => {
+				if (!active) return;
 				setError(caught instanceof Error ? caught.message : String(caught));
 				setPlugin(null);
 			});
+		return () => {
+			active = false;
+		};
 	}, [navigate, pluginId]);
 
 	const install = async (id: string): Promise<void> => {

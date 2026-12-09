@@ -277,6 +277,7 @@ it('refreshes generic OAuth tokens without losing a refresh token omitted by the
 		access_token: 'renewed',
 		token_type: 'Bearer',
 		refresh_token: 'keep-refresh',
+		issuer: 'https://issuer.example',
 	});
 });
 

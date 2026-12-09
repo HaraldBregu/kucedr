@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import {
 	AudioWaveform,
 	Bell,
+	CaseSensitive,
 	ChevronRight,
 	CircleHelp,
 	Coffee,
@@ -25,8 +26,10 @@ import {
 import { WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
 import type { PluginTheme } from '@shared/plugin_types';
 import {
+	APP_FONTS,
 	UPDATE_CHANNELS,
 	ZOOM_FACTORS,
+	type AppFont,
 	type UpdateChannel,
 	type ZoomFactor,
 } from '../../../../../../shared/app_types';
@@ -79,6 +82,8 @@ const GeneralPage: React.FC = () => {
 		setSoundFeedbackEnabled,
 		chatTextSize,
 		setChatTextSize,
+		font,
+		setFont,
 	} = useApp();
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(
@@ -178,6 +183,10 @@ const GeneralPage: React.FC = () => {
 
 	const handleChatTextSizeChange = (next: string | null): void => {
 		if (next && Object.hasOwn(CHAT_TEXT_SIZES, next)) setChatTextSize(next as ChatTextSize);
+	};
+
+	const handleFontChange = (next: AppFont | null): void => {
+		if (next) setFont(next);
 	};
 
 	const handleZoomFactorChange = (next: ZoomFactor | null): void => {
@@ -443,6 +452,31 @@ const GeneralPage: React.FC = () => {
 									{Object.keys(CHAT_TEXT_SIZES).map((size) => (
 										<SelectItem key={size} value={size}>
 											{t(`settings.application.chatTextSize.${size}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.font.title')}
+						id="settings-font"
+						description={t('settings.application.font.description')}
+						media={<CaseSensitive className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Select value={font} onValueChange={handleFontChange}>
+								<SelectTrigger
+									size="sm"
+									className="w-28 text-xs [&_svg]:size-3"
+									aria-label={t('settings.application.font.title')}
+								>
+									<SelectValue>{t(`settings.application.font.${font}`)}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{APP_FONTS.map((item) => (
+										<SelectItem key={item} value={item}>
+											{t(`settings.application.font.${item}`)}
 										</SelectItem>
 									))}
 								</SelectContent>

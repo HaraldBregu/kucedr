@@ -56,7 +56,7 @@ it.each([
 			sessionId: SESSION_ID,
 			replyTo: 'Earlier answer',
 		});
-		const expected = `> **Replying to Kucedr**\n>\n> Earlier answer\n\n${prompt}`;
+		const expected = `> **Replying to Kucedr**\n> Earlier answer\n\n${prompt}`;
 		const [, session, input] = mockStream.mock.calls[0];
 		expect(input.message).toBe(expected);
 		expect(input.explicitSkill).toBe(skill);
@@ -86,7 +86,7 @@ it('includes reply context when restoring an active run', async () => {
 		replyTo: 'Earlier answer',
 	});
 	expect(agent.getSessionSnapshot(SESSION_ID).activeRun?.message).toBe(
-		'> **Replying to Kucedr**\n>\n> Earlier answer\n\nExplain this'
+		'> **Replying to Kucedr**\n> Earlier answer\n\nExplain this'
 	);
 	release();
 	await response;

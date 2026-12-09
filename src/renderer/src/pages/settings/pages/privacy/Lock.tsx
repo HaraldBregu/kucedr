@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LOCK_IDLE_MINUTES, type LockState } from '@shared/lock';
+import { LOCK_IDLE_MINUTES, type LockState, type LockUpdate } from '@shared/lock';
 import { Button } from '@/components/ui/button';
 import {
 	Select,
@@ -18,6 +18,9 @@ import {
 	SettingsPanel,
 	SettingsRow,
 } from '../../components';
+import { EditDialog } from '../browser/EditDialog';
+
+const ASK: Record<string, string> = {};
 
 export function Lock(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -39,6 +42,7 @@ export function Lock(): React.JSX.Element {
 	}, [setState]);
 	const [error, setError] = useState<string | null>(null);
 	const [dialog, setDialog] = useState(false);
+	const [pending, setPending] = useState<LockUpdate | null>(null);
 
 	const run = async (action: () => Promise<LockState>): Promise<boolean> => {
 		setBusy(true);
@@ -87,7 +91,7 @@ export function Lock(): React.JSX.Element {
 							disabled={busy}
 							onCheckedChange={(enabled) => {
 								if (enabled) open();
-								else void run(() => window.app.setLock({ enabled: false }));
+								else setPending({ enabled: false });
 							}}
 						/>
 					}
@@ -136,9 +140,12 @@ export function Lock(): React.JSX.Element {
 									disabled={busy}
 									onValueChange={(value) => {
 										if (value !== null) {
-											void run(() =>
-												window.app.setLock({ enabled: true, idleMinutes: Number(value) })
-											);
+											const update = { enabled: true, idleMinutes: Number(value) };
+											if ((update.idleMinutes || Infinity) > (state.idleMinutes || Infinity)) {
+												setPending(update);
+											} else {
+												void run(() => window.app.setLock(update));
+											}
 										}
 									}}
 								>
@@ -187,6 +194,16 @@ export function Lock(): React.JSX.Element {
 			</SettingsPanel>
 			{error && !dialog && <SettingsNotice variant="destructive">{error}</SettingsNotice>}
 			<Passphrase open={dialog} onClose={() => setDialog(false)} onSaved={setState} />
+			<EditDialog
+				title={t('settings.privacy.lock.checkTitle')}
+				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
+				values={pending ? ASK : null}
+				onClose={() => setPending(null)}
+				onSave={async (values) => {
+					if (pending)
+						setState(await window.app.setLock({ ...pending, current: values.current ?? '' }));
+				}}
+			/>
 		</>
 	);
 }

@@ -7,6 +7,7 @@ import { BrowserImportOffer } from './ImportOffer';
 import { BrowserDanger } from './Danger';
 import { BrowserDownloadBar } from './Download';
 import { BrowserPermissionBar } from './Permission';
+import { BrowserHandoffBar } from './Handoff';
 import { BrowserOffer } from './Offer';
 import { BrowserScreen } from './Screen';
 import { BrowserTabs } from './Tabs';
@@ -141,6 +142,13 @@ export function BrowserPane({
 							.permissionAnswer(active.targetId, answer)
 							.catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
 					}
+				/>
+			) : null}
+			{active.handoff ? (
+				<BrowserHandoffBar
+					reason={active.handoff}
+					onOpen={() => run(active.targetId, 'handoff')}
+					onDismiss={() => run(active.targetId, 'dismiss')}
 				/>
 			) : null}
 			{error ? (

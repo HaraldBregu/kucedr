@@ -39,6 +39,20 @@ beforeEach(() => {
 			onActivityChanged: jest.fn(() => jest.fn()),
 		},
 	});
+	Object.defineProperty(window, 'scripts', {
+		configurable: true,
+		value: {
+			runs: jest.fn().mockResolvedValue([]),
+			onRunsChanged: jest.fn(() => jest.fn()),
+		},
+	});
+	Object.defineProperty(window, 'events', {
+		configurable: true,
+		value: {
+			board: jest.fn().mockResolvedValue([]),
+			onChanged: jest.fn(() => jest.fn()),
+		},
+	});
 });
 
 it('hides application navigation during onboarding', () => {
@@ -55,7 +69,7 @@ it('hides application navigation during onboarding', () => {
 	expect(screen.queryByRole('button', { name: 'navigationBar.chat' })).not.toBeInTheDocument();
 });
 
-it('omits the Account icon but keeps Search on Home', () => {
+it('omits the Account icon on Home', () => {
 	render(
 		<PageProvider><MemoryRouter initialEntries={['/home']}>
 			<NavigationBar showWorkspace />
@@ -63,7 +77,6 @@ it('omits the Account icon but keeps Search on Home', () => {
 	);
 
 	expect(screen.queryByRole('button', { name: 'settings.title' })).not.toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'navigationBar.search' })).toBeInTheDocument();
 });
 
 it.each(['/home', '/settings/general'])(

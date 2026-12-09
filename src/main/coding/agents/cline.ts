@@ -13,8 +13,9 @@ import {
 	RuntimeOAuthTokenManager,
 } from '@cline/sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { skillsExecutor } from '../skills/executor';
 
-const READ_ONLY = ['read_files', 'search_codebase'];
+const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
 const OAUTH: Record<string, string> = {
 	cline: 'Cline account',
 	'openai-codex': 'ChatGPT subscription',
@@ -22,8 +23,12 @@ const OAUTH: Record<string, string> = {
 };
 type AgentMessage = NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
-const settings = (home: string): ProviderSettingsManager =>
-	new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+// Every use of Cline starts here, so this is where its own folder moves from the user's ~/.cline,
+// with their settings, hooks and data, to Kucedr's data.
+const settings = (home: string): ProviderSettingsManager => {
+	process.env.CLINE_DIR = path.join(home, 'cline');
+	return new ProviderSettingsManager({ filePath: path.join(home, 'providers.json') });
+};
 
 const signedIn = (manager: ProviderSettingsManager): string[] =>
 	Object.keys(OAUTH).filter((id) => getProviderAuthHandler(id)?.isConfigured(manager.getProviderSettings(id)));
@@ -106,8 +111,9 @@ const runCline: SdkAdapter = async (run, io) => {
 				.then((content) => JSON.parse(content) as AgentMessage[])
 				.catch(() => [])
 		: [];
+	const skills = run.skills ?? [];
 	const tools = createDefaultTools({
-		executors: createDefaultExecutors(),
+		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
 		cwd: run.cwd,
 		enableReadFiles: true,
 		enableSearch: true,
@@ -115,7 +121,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		enableEditor: !run.readOnly,
 		enableApplyPatch: !run.readOnly,
 		enableWebFetch: false,
-		enableSkills: false,
+		enableSkills: skills.length > 0,
 		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
 		enableAskQuestion: false,
 	});
@@ -156,9 +162,13 @@ const runCline: SdkAdapter = async (run, io) => {
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);
+	// Cline takes corrections until its last turn ends; the chat agent's next one starts a new turn.
+	let accepting = true;
 	io.onSteer((text) => {
+		if (!accepting) return false;
 		steering.push(text);
 		agent.notifyPendingUserMessage();
+		return true;
 	});
 	io.signal.addEventListener('abort', () => agent.abort(new Error('Cline run cancelled.')), { once: true });
 	const paths = (input: unknown): string[] => {
@@ -168,9 +178,17 @@ const runCline: SdkAdapter = async (run, io) => {
 			for (const match of value.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) found.push(match[1]);
 		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(run.cwd, item));
 	};
+	// Each turn of the loop starts a new paragraph of the session's text.
+	let spoke = false;
+	let gap = false;
 	agent.subscribe((event) => {
-		if (event.type === 'assistant-text-delta') io.emit({ type: 'text-delta', delta: event.text });
-		else if (event.type === 'assistant-reasoning-delta' && !event.redacted)
+		if (event.type === 'turn-started') gap = spoke;
+		else if (event.type === 'assistant-text-delta') {
+			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+			gap = false;
+			spoke = true;
+			io.emit({ type: 'text-delta', delta: event.text });
+		} else if (event.type === 'assistant-reasoning-delta' && !event.redacted)
 			io.emit({ type: 'thinking-delta', delta: event.text });
 		else if (event.type === 'tool-started') {
 			const { toolCallId, toolName, input } = event.toolCall;
@@ -194,7 +212,16 @@ const runCline: SdkAdapter = async (run, io) => {
 						commandId: toolCallId,
 						delta: typeof output === 'string' ? output : JSON.stringify(output, null, 2),
 					});
-				io.emit({ type: 'command-end', commandId: toolCallId, exitCode: failed ? 1 : 0, cancelled: false, truncated: false });
+				// Cline marks a failed or stopped command in its output, not as a tool error.
+				const commandFailed =
+					failed || (Array.isArray(output) && output.some((item) => (item as { success?: unknown }).success === false));
+				io.emit({
+					type: 'command-end',
+					commandId: toolCallId,
+					exitCode: commandFailed ? 1 : 0,
+					cancelled: io.signal.aborted,
+					truncated: false,
+				});
 			} else
 				io.emit({
 					type: 'tool-end',
@@ -209,6 +236,17 @@ const runCline: SdkAdapter = async (run, io) => {
 	// A correction that came as the turn ended was never picked up; it starts the next turn.
 	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
 		result = await agent.continue(steering.splice(0).join('\n\n'));
+	accepting = false;
+	// The session's running totals, from what Cline notes on each of its replies; the cost is its own figure.
+	const spent = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, cost: 0 };
+	for (const { metrics } of result.messages) {
+		spent.inputTokens += metrics?.inputTokens ?? 0;
+		spent.outputTokens += metrics?.outputTokens ?? 0;
+		spent.cachedTokens += metrics?.cacheReadTokens ?? 0;
+		spent.cost += metrics?.cost ?? 0;
+	}
+	const { cost, ...tokens } = spent;
+	io.emit({ type: 'usage', ...tokens, ...(cost > 0 ? { cost } : {}) });
 	await mkdir(path.dirname(file), { recursive: true });
 	await writeFile(`${file}.tmp`, JSON.stringify(result.messages), { mode: 0o600 });
 	await rename(`${file}.tmp`, file);

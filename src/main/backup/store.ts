@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { openStore } from '../shared/open_store';
 import type { StorageSyncSettings } from '../../shared/storage_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
@@ -7,6 +8,7 @@ import { normalizeStorageSettings } from './normalize';
 import { pluginScripts } from '../plugins';
 import { storageProviders } from '../storage/providers';
 import { DEFAULT_SYNC_CRON_EXPRESSION } from './types';
+import { isValidJson } from './valid';
 
 const defaults: StorageSyncSettings = {
 	paths: [],
@@ -14,6 +16,7 @@ const defaults: StorageSyncSettings = {
 	syncCronExpression: DEFAULT_SYNC_CRON_EXPRESSION,
 };
 
+const settled = isValidJson(path.join(storageLocation(), 'settings.json'));
 const store = openStore<StorageSyncSettings>({
 	name: 'settings',
 	cwd: storageLocation(),
@@ -26,7 +29,7 @@ export const storageSettingsStorePath = store.path;
 
 export function migrateStorageSettings(legacy: unknown): void {
 	if (legacy === undefined) return;
-	if (!existsSync(store.path)) {
+	if (!settled) {
 		if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) {
 			throw new Error('Invalid legacy storage settings.');
 		}

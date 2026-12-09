@@ -17,6 +17,7 @@ import { writeMemoryFile } from './file';
 import { unseal } from '../vault/unseal';
 import { traceCall } from '../agent/session/trace';
 import { localProvider } from './local';
+import { sweepLeftovers } from './sweep';
 
 export { memoryPath } from './path';
 
@@ -39,6 +40,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 		local: localProvider,
 		validate: validateConfiguration,
 		prepare: () => migrateWorkspaceMemory(workspace),
+		sweep: () => sweepLeftovers(workspace.memory),
 		sources: (sessionId) => scanSources(workspace.memory, sessionId),
 		exists: () =>
 			fs
@@ -66,7 +68,8 @@ export function createMemory(workspace: Workspace): MemoryService {
 			const provider = getResolvedProvider(config.providerId);
 			if (!provider) throw new Error('Memory provider is not configured.');
 			const call = { purpose: 'memory', providerId: config.providerId, model: config.modelId };
-			if (sessionId) traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
+			if (sessionId)
+				traceCall(workspace.sessions, sessionId, { type: 'model_call_start', ...call });
 			const startedAt = Date.now();
 			const response = await model.generate({
 				provider,

@@ -163,7 +163,7 @@ it.each(['camera_recorder', 'microphone_recorder', 'screen_recorder'])('retains 
 	expect(run).not.toHaveBeenCalled();
 });
 
-it.each(['create_task', 'update_task', 'delete_task'])('allows direct %s requests without approval', async (id) => {
+it.each(['create_task', 'update_task'])('allows direct %s requests without approval', async (id) => {
 	const run = jest.fn().mockResolvedValue('done');
 	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
 	expect((await execute(tool, {})).at(-1)).toMatchObject({
@@ -210,7 +210,7 @@ it('reuses a saved outside location for create, edit, move, delete, undo and red
 	const directory = path.join(outsideRoot, 'trusted-outside');
 	fs.mkdirSync(directory, { recursive: true });
 	const permissions = getPermissions();
-	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(directory), recursive: true }] } });
+	setPermissions({ ...permissions, read: { ...permissions.read, allow: [...permissions.read.allow, { root: realPath(directory), recursive: true }] }, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(directory), recursive: true }] } });
 	const original = path.join(directory, 'original.txt');
 	const moved = path.join(directory, 'moved.txt');
 	const history: FileHistory = { operations: [] };

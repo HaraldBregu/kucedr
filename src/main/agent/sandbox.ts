@@ -18,12 +18,14 @@ import { ruleMatches } from './permissions/rule_matches';
 import type { PermissionRule } from './permissions/permissions_types';
 import { currentWorkspace } from '../workspaces/current';
 import { sandboxSystemReads } from './sandbox/reads';
+import { privateKeys } from './sandbox/keys';
+import { configWrites } from './sandbox/configs';
+import { sandboxCredentials } from './sandbox/credentials';
 import { egress } from './sandbox/egress';
 import { refused } from './sandbox/sites';
 import { realPath } from '../shared/real_path';
 import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
-import { credentialRoots } from './permissions/credential';
 
 const WINDOWS_SANDBOX_GUIDANCE =
 	'Open Settings > Permissions and complete Windows sandbox setup; administrator or IT approval may be required. Chat and non-command tools remain available.';
@@ -44,7 +46,8 @@ export class ExecSandbox {
 	private transition: Promise<void> = Promise.resolve();
 	private readonly children = new Set<ChildProcess>();
 	private readonly temporaryDirectory = path.join(userDataLocation(), 'sandbox');
-	private readonly readOnlySettings = new Map<string, string>();
+	private readonly readOnlyDirectory = path.join(userDataLocation(), 'readonly');
+	private readonly readOnlyFolders = new Map<string, string>();
 
 	requiredRoots(roots: readonly string[]): string[] {
 		const resolved = roots.map(realPath);
@@ -127,10 +130,10 @@ export class ExecSandbox {
 
 	cleanup(commandId?: string): void {
 		if (commandId) {
-			const settings = this.readOnlySettings.get(commandId);
-			if (settings) {
-				this.readOnlySettings.delete(commandId);
-				void fs.unlink(settings).catch(() => undefined);
+			const folder = this.readOnlyFolders.get(commandId);
+			if (folder) {
+				this.readOnlyFolders.delete(commandId);
+				void fs.rm(folder, { recursive: true, force: true }).catch(() => undefined);
 				return;
 			}
 		}
@@ -244,6 +247,7 @@ export class ExecSandbox {
 		config: SandboxRuntimeConfig;
 		fingerprint: string;
 	}> {
+		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
 		const permissions = getPermissions();
 		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
 		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
@@ -265,8 +269,9 @@ export class ExecSandbox {
 				!writable.some((rule) => ruleMatches(rule, value))
 			),
 			...(await this.protectedWrites(guarded.write, [...guarded.writable, realPath(this.temporaryDirectory)])),
+			...configWrites([...roots(permissions.exec.allow), ...approvedRoots]),
 		];
-		const denyRead = [...explicitReadDenies, ...guarded.read, ...credentialRoots()];
+		const denyRead = [...explicitReadDenies, ...guarded.read, ...sandboxCredentials(), ...privateKeys()];
 		const allowRead: string[] = [];
 		const windowsPath = this.vendoredWindowsPath();
 		const seccompPath = this.vendoredSeccompPath();
@@ -304,10 +309,14 @@ export class ExecSandbox {
 		const permissions = getPermissions();
 		const deniedReads = [...permissions.exec.deny, ...permissions.read.deny];
 		await fs.mkdir(this.temporaryDirectory, { recursive: true });
-		const settingsPath = path.join(this.temporaryDirectory, `${commandId}.json`);
+		const folder = await fs.mkdtemp(`${this.readOnlyDirectory}${path.sep}`);
+		const home = path.join(folder, 'home');
+		await fs.mkdir(home);
+		const settingsPath = path.join(folder, 'settings.json');
 		const readPaths = [
 			currentWorkspace().files,
 			this.temporaryDirectory,
+			home,
 			...sandboxSystemReads(),
 			...(process.platform === 'linux' ? [this.vendoredSeccompPath()] : []),
 		].filter((value) => !deniedReads.some((rule) => ruleMatches(rule, value)));
@@ -323,15 +332,18 @@ export class ExecSandbox {
 				allowAllUnixSockets: false,
 			},
 			filesystem: {
-				denyRead: [path.parse(currentWorkspace().files).root, ...deniedReads.map((rule) => rule.root), ...protectedRoots().read],
+				denyRead: [path.parse(currentWorkspace().files).root, ...deniedReads.map((rule) => rule.root), ...protectedRoots().read, ...sandboxCredentials(), ...privateKeys()],
 				allowRead: readPaths,
-				allowWrite: [this.temporaryDirectory],
+				allowWrite: [this.temporaryDirectory, home],
 				denyWrite: [currentWorkspace().files, ...persistentDefaults],
 			},
 			enableWeakerNestedSandbox: false,
 			enableWeakerNetworkIsolation: false,
 			allowAppleEvents: false,
 			allowPty: false,
+			javaAgentJarPath: this.unpackedPath(
+				path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', 'java-proxy-agent', 'srt-proxy-agent.jar')
+			),
 			...(process.platform === 'win32'
 				? { windows: { srtWin: { path: this.vendoredWindowsPath() } } }
 				: {}),
@@ -340,16 +352,14 @@ export class ExecSandbox {
 				: {}),
 		};
 		await fs.writeFile(settingsPath, JSON.stringify(config), { mode: 0o600 });
-		this.readOnlySettings.set(commandId, settingsPath);
-		const cliPath = this.unpackedPath(
-			path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js')
-		);
+		this.readOnlyFolders.set(commandId, folder);
+		const cliPath = path.resolve(path.dirname(VENDORED_SRT_WIN_EXE), '..', '..', '..', 'dist', 'cli.js');
 		return {
 			command: process.execPath,
 			args: [cliPath, '--settings', settingsPath, '-c', command],
 			env: {
 				ELECTRON_RUN_AS_NODE: '1',
-				HOME: this.temporaryDirectory,
+				HOME: home,
 				TMPDIR: this.temporaryDirectory,
 				TMP: this.temporaryDirectory,
 				TEMP: this.temporaryDirectory,

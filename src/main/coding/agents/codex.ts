@@ -5,6 +5,7 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
+import { mountSkills } from '../skills/mount';
 import { rpc, type Params, type Rpc } from './rpc';
 
 const CHATGPT = 'ChatGPT account';
@@ -114,7 +115,11 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
 		{ cwd, env, name: 'Codex' }
 	);
-	await connection.request('initialize', { clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' }, capabilities: null });
+	// The experimental API carries the granular approval policy; the codex version is pinned in package.json.
+	await connection.request('initialize', {
+		clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' },
+		capabilities: { experimentalApi: true, requestAttestation: false },
+	});
 	connection.notify('initialized');
 	return connection;
 };
@@ -176,13 +181,23 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 // inside its sandbox and asks Kucedr before it needs more, such as the network or a write outside the
 // folder; a read-only session never asks and cannot write, a full-access session lifts the sandbox.
 const runCodex: SdkAdapter = async (run, io) => {
+	// Codex finds Kucedr's skills in its own skills folder, under its home.
+	await mountSkills('codex', run.home, run.skills ?? []);
 	const connection = await server(run.home, run.cwd);
 	const cancelled = (): Error => new Error('Codex run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
+	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
+	let closed = false;
 	const done = new Promise<void>((resolve, reject) => {
-		finish = resolve;
-		fail = reject;
+		finish = () => {
+			closed = true;
+			resolve();
+		};
+		fail = (error) => {
+			closed = true;
+			reject(error);
+		};
 	});
 	void done.catch(() => undefined);
 	let threadId = '';
@@ -197,7 +212,19 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const options = {
 			cwd: run.cwd,
 			...(run.modelId ? { model: run.modelId } : {}),
-			approvalPolicy: run.readOnly || run.fullAccess ? 'never' : 'on-request',
+			// A command the sandbox refuses comes back as a request: the user answers it, and a read-only
+			// session declines it. With on-request Codex dropped it silently, unasked and unreported.
+			approvalPolicy: run.fullAccess
+				? 'never'
+				: {
+						granular: {
+							sandbox_approval: true,
+							rules: !run.readOnly,
+							skill_approval: false,
+							request_permissions: !run.readOnly,
+							mcp_elicitations: false,
+						},
+					},
 			approvalsReviewer: 'user',
 			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
@@ -206,7 +233,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 			run.sessionId ? { threadId: run.sessionId, ...options } : options
 		);
 		threadId = opened.thread.id;
-		io.saveSession(threadId);
+		// A new thread is written to disk with its first turn; until then it cannot be resumed.
+		let saved = Boolean(run.sessionId);
 		const supported =
 			(await models(connection).catch(() => []))
 				.find((model) => model.model === opened.model)
@@ -242,6 +270,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const begin = (id: string): void => {
 			if (!active || turnId === id) return;
 			turnId = id;
+			if (!saved) io.saveSession(threadId);
+			saved = true;
 			for (const text of queued.splice(0)) steer(text);
 		};
 		const start = (text: string): void => {
@@ -250,7 +280,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
 				.then(({ turn }) => begin(turn.id), fail);
 		};
-		io.onSteer((text) => (active && turnId ? steer(text) : void queued.push(text)));
+		io.onSteer((text) => {
+			if (closed) return false;
+			if (active && turnId) steer(text);
+			else queued.push(text);
+			return true;
+		});
 		const item = (started: boolean, value: Params): void => {
 			const id = String(value.id);
 			if (value.type === 'agentMessage') {
@@ -260,15 +295,17 @@ const runCodex: SdkAdapter = async (run, io) => {
 				output = String(value.text ?? '');
 				if (!streamed.has(id) && output) io.emit({ type: 'text-delta', delta: output });
 			} else if (value.type === 'commandExecution') {
-				if (started) io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
-				else
-					io.emit({
-						type: 'command-end',
-						commandId: id,
-						...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
-						cancelled: value.status === 'declined',
-						truncated: false,
-					});
+				if (started) return io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
+				// Short commands report their output only when they end.
+				const aggregated = String(value.aggregatedOutput ?? '');
+				if (aggregated && !streamed.has(id)) io.emit({ type: 'command-output', commandId: id, delta: aggregated });
+				io.emit({
+					type: 'command-end',
+					commandId: id,
+					...(typeof value.exitCode === 'number' ? { exitCode: value.exitCode } : {}),
+					cancelled: value.status === 'declined',
+					truncated: false,
+				});
 			} else if (value.type === 'fileChange') {
 				const paths = ((value.changes ?? []) as { path: string }[]).map((change) => path.resolve(run.cwd, change.path));
 				if (started) {
@@ -296,9 +333,23 @@ const runCodex: SdkAdapter = async (run, io) => {
 				io.emit({ type: 'text-delta', delta: String(params.delta ?? '') });
 			} else if (method === 'item/reasoning/summaryTextDelta')
 				io.emit({ type: 'thinking-delta', delta: String(params.delta ?? '') });
-			else if (method === 'item/commandExecution/outputDelta')
+			else if (method === 'item/commandExecution/outputDelta') {
+				streamed.add(String(params.itemId));
 				io.emit({ type: 'command-output', commandId: String(params.itemId), delta: String(params.delta ?? '') });
+			}
 			else if (method === 'item/started' || method === 'item/completed') item(method === 'item/started', params.item as Params);
+			else if (method === 'thread/tokenUsage/updated') {
+				// The thread's running totals; Codex reports tokens and no cost.
+				const { total } = params.tokenUsage as {
+					total: { inputTokens: number; cachedInputTokens: number; outputTokens: number };
+				};
+				io.emit({
+					type: 'usage',
+					inputTokens: total.inputTokens,
+					outputTokens: total.outputTokens,
+					cachedTokens: total.cachedInputTokens,
+				});
+			}
 			else if (method === 'turn/completed') {
 				const turn = params.turn as { status: string; error?: { message?: string } | null };
 				active = false;
@@ -309,6 +360,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 			}
 		};
 		connection.onRequest = async (method, params) => {
+			if (run.readOnly && method.endsWith('/requestApproval'))
+				return method === 'item/permissions/requestApproval' ? { permissions: {}, scope: 'turn' } : { decision: 'decline' };
 			if (method === 'item/commandExecution/requestApproval') {
 				const approved = await io.approve('command', {
 					command: String(params.command ?? ''),
@@ -354,6 +407,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 		return output;
 	} finally {
 		io.signal.removeEventListener('abort', abort);
+		// Commands the server started end with the turn; once the server exits they could not be found.
+		await io.reap();
 		connection.close();
 	}
 };

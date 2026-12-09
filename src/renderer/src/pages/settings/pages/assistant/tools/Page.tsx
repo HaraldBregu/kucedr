@@ -156,6 +156,14 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 	): void => {
 		updateProfileTool({ kind: 'builtin', id: toolId }, settings);
 	};
+	const timed = (
+		toolId: string
+	): { expiresAt?: string; workspace?: string; onAllowFor: (expiresAt: string) => void } => ({
+		expiresAt: toolProfile?.tools?.[toolId]?.expiresAt,
+		workspace: toolProfile?.tools?.[toolId]?.workspace,
+		onAllowFor: (expiresAt) =>
+			handleFileToolsPermissionChange(toolId, { permission: 'allow', expiresAt }),
+	});
 
 	return (
 		<SettingsPageShell>
@@ -205,6 +213,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 									onChange={(permission) =>
 										handleFileToolsPermissionChange('search_web', { permission })
 									}
+									{...timed('search_web')}
 								/>
 							</div>
 							{profile === 'chat' && (
@@ -282,6 +291,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 											onChange={(permission) =>
 												handleFileToolsPermissionChange(id, { permission })
 											}
+											{...timed(id)}
 										/>
 									) : undefined
 								}
@@ -305,6 +315,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 								onChange={(permission) =>
 									handleFileToolsPermissionChange('create_image', { permission })
 								}
+								{...timed('create_image')}
 							/>
 						}
 					/>
@@ -324,6 +335,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 								onChange={(permission) =>
 									handleFileToolsPermissionChange('create_sound', { permission })
 								}
+								{...timed('create_sound')}
 							/>
 						}
 					/>
@@ -343,6 +355,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 								onChange={(permission) =>
 									handleFileToolsPermissionChange('create_video', { permission })
 								}
+								{...timed('create_video')}
 							/>
 						}
 					/>
@@ -361,6 +374,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 									onChange={(permission) =>
 										handleFileToolsPermissionChange(id, { permission })
 									}
+									{...timed(id)}
 								/>
 							}
 						/>

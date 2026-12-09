@@ -1,14 +1,41 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { deleteSession, query, type SDKResultMessage, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import type { CodingModel } from '../../../shared/coding_types';
+import {
+	deleteSession,
+	query,
+	type ModelUsage,
+	type SDKResultMessage,
+	type SDKUserMessage,
+} from '@anthropic-ai/claude-agent-sdk';
+import type { CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
+import { mountSkills } from '../skills/mount';
 
-const READ_ONLY = ['Read', 'Grep', 'Glob'];
+// Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
+const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
+// The tools a coding session needs. Claude's others, such as Workflow, ScheduleWakeup or EnterWorktree,
+// start work Kucedr cannot see or end, or leave the session's folder.
+const TOOLS = [
+	...READ_ONLY,
+	'Agent',
+	'AskUserQuestion',
+	'Bash',
+	'Edit',
+	'NotebookEdit',
+	'TaskCreate',
+	'TaskGet',
+	'TaskList',
+	'TaskStop',
+	'TaskUpdate',
+	'WebFetch',
+	'WebSearch',
+	'Write',
+];
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
 // ponytail: glibc binary only, musl Linux falls back to the SDK's own lookup and its error.
@@ -42,11 +69,34 @@ const memory = async (cwd: string): Promise<string> => {
 	return parts.join('\n\n');
 };
 
+// The SDK words a failed turn for its own CLI; the session shows only the reason.
+async function* plain<T>(messages: AsyncIterable<T>): AsyncGenerator<T> {
+	try {
+		yield* messages;
+	} catch (error) {
+		if (error instanceof Error) error.message = error.message.replace(/^Claude Code returned an error result: /, '');
+		throw error;
+	}
+}
+
 const user = (text: string): SDKUserMessage => ({
 	type: 'user',
 	message: { role: 'user', content: text },
 	parent_tool_use_id: null,
 });
+
+// The session's running totals, every model Claude used counted in; the cost is its own estimate.
+const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUsage => {
+	const sum = (count: (model: ModelUsage) => number): number =>
+		Object.values(modelUsage).reduce((total, model) => total + count(model), 0);
+	const cachedTokens = sum((model) => model.cacheReadInputTokens);
+	return {
+		inputTokens: sum((model) => model.inputTokens + model.cacheCreationInputTokens) + cachedTokens,
+		outputTokens: sum((model) => model.outputTokens),
+		cachedTokens,
+		...(cost > 0 ? { cost } : {}),
+	};
+};
 
 // Claude runs with the API key saved in Settings > Coding. Its settings and sessions stay under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first. The prompt and any
@@ -56,30 +106,37 @@ const runClaude: SdkAdapter = async (run, io) => {
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
 	const inbox = [run.input];
-	let open = true;
+	let finished = false;
+	// A message sent since Claude last started working: it may have joined that work or still be on its way.
+	let late = false;
+	let grace: NodeJS.Timeout | undefined;
 	let wake: (() => void) | undefined;
-	const close = (): void => {
-		open = false;
-		wake?.();
-	};
 	io.onSteer((text) => {
+		if (finished) return false;
+		clearTimeout(grace);
 		inbox.push(text);
 		wake?.();
+		return true;
 	});
 	async function* prompt(): AsyncGenerator<SDKUserMessage> {
-		for (;;) {
-			while (inbox.length) yield user(inbox.shift()!);
-			if (!open) return;
+		while (!finished) {
+			while (inbox.length) {
+				late = true;
+				yield user(inbox.shift()!);
+			}
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
 	const append = await memory(run.cwd);
+	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();
 	let saved = false;
 	let states = false;
+	let spoke = false;
+	let gap = false;
 	let result: SDKResultMessage | undefined;
-	for await (const message of query({
+	const conversation = query({
 		prompt: prompt(),
 		options: {
 			cwd: run.cwd,
@@ -94,15 +151,24 @@ const runClaude: SdkAdapter = async (run, io) => {
 				CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
 				// Commands the agent runs, a repo's test script among them, do not see the API key.
 				CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1',
+				// Commands run in bash with the login environment Kucedr already resolved: with the user's
+				// zsh, Claude snapshots its interactive config first, which can take seconds every turn.
+				...(process.platform !== 'win32' && existsSync('/bin/bash') ? { CLAUDE_CODE_SHELL: '/bin/bash' } : {}),
 			},
 			// Claude's own coding instructions; without a preset the SDK sends an empty system prompt.
 			systemPrompt: { type: 'preset', preset: 'claude_code', ...(append ? { append } : {}) },
 			// A cloned repo's .claude/settings.json would otherwise run its hooks at every turn and
 			// allow tools past Kucedr's approval.
 			settingSources: [],
+			// Kucedr's skills come in as the skills of a local plugin, the folder above them, and only
+			// they are on: Claude's own, such as loop or update-config, are not. A command written
+			// inline in a skill would run on load, before Kucedr could ask, so none does.
+			plugins: [{ type: 'local', path: path.dirname(skills) }],
+			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
+			settings: { disableSkillShellExecution: true },
 			includePartialMessages: true,
 			permissionMode: 'default',
-			...(run.readOnly ? { tools: READ_ONLY } : {}),
+			tools: run.readOnly ? READ_ONLY : TOOLS,
 			...(run.modelId ? { model: run.modelId } : {}),
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
@@ -135,20 +201,41 @@ const runClaude: SdkAdapter = async (run, io) => {
 				return approved ? { behavior: 'allow', updatedInput: input } : { behavior: 'deny', message: 'The user declined this.' };
 			},
 		},
-	})) {
+	});
+	// Claude has answered and nothing is waiting: closing the conversation stops the CLI, which would
+	// otherwise wait up to ten minutes for a shell it left running in the background. That shell ends first.
+	const finish = (): void => {
+		finished = true;
+		wake?.();
+		void io.reap().finally(() => conversation.close());
+	};
+	for await (const message of plain(conversation)) {
 		if (!saved && 'session_id' in message && message.session_id) {
 			saved = true;
 			io.saveSession(message.session_id);
 		}
 		if (message.type === 'system' && message.subtype === 'session_state_changed') {
 			states = true;
-			if (message.state === 'idle' && result) close();
+			if (message.state === 'running') {
+				late = false;
+				clearTimeout(grace);
+			} else if (message.state === 'idle' && result && !inbox.length) {
+				// A late message still on its way sets Claude running again within moments.
+				if (late) grace = setTimeout(finish, 2000);
+				else finish();
+			}
 		}
 		if ('parent_tool_use_id' in message && message.parent_tool_use_id) continue;
-		if (message.type === 'stream_event' && message.event.type === 'content_block_delta') {
+		if (message.type === 'stream_event' && message.event.type === 'message_start') gap = spoke;
+		else if (message.type === 'stream_event' && message.event.type === 'content_block_delta') {
 			const { delta } = message.event;
-			if (delta.type === 'text_delta') io.emit({ type: 'text-delta', delta: delta.text });
-			else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.thinking });
+			if (delta.type === 'text_delta') {
+				// Each response of the model starts a new paragraph of the session's text.
+				if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+				gap = false;
+				spoke = true;
+				io.emit({ type: 'text-delta', delta: delta.text });
+			} else if (delta.type === 'thinking_delta') io.emit({ type: 'thinking-delta', delta: delta.thinking });
 		} else if (message.type === 'assistant') {
 			for (const block of message.message.content) {
 				if (block.type !== 'tool_use') continue;
@@ -184,10 +271,12 @@ const runClaude: SdkAdapter = async (run, io) => {
 			}
 		} else if (message.type === 'result') {
 			result = message;
+			io.emit({ type: 'usage', ...spent(message) });
 			// A Claude that reports no session states ends with its first result.
-			if (!states) close();
+			if (!states) finish();
 		}
 	}
+	clearTimeout(grace);
 	if (io.signal.aborted || !result) throw new Error('Claude run cancelled.');
 	if (result.subtype === 'success' && !result.is_error) return result.result;
 	if (result.subtype === 'success') throw new Error(result.result);

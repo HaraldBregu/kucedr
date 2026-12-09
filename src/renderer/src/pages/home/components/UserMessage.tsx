@@ -152,7 +152,7 @@ export function UserMessage({
 						className="relative min-w-0 w-fit max-w-full overflow-hidden rounded-[18px] rounded-br-sm bg-primary"
 					>
 						<Markdown
-							className="min-w-0 max-w-full break-words px-3.5 py-2 text-(length:--chat-text-size) font-medium leading-relaxed text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
+							className="min-w-0 max-w-full break-words px-[1em] py-[0.55em] text-(length:--chat-text-size) font-medium leading-[1.55] text-primary-foreground [overflow-wrap:anywhere] selection:bg-primary-foreground selection:text-primary"
 							components={userMarkdownComponents}
 						>
 							{content}

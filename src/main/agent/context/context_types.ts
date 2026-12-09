@@ -4,6 +4,7 @@ export interface LoadedSkill {
 	canonicalRoot: string;
 	instructions: string;
 	hash: string;
+	version?: string;
 	resources: string[];
 	warnings?: { code: string; message: string }[];
 }

@@ -14,6 +14,7 @@ if (!executable || !(idleMinutes >= 0)) {
 }
 
 const ALLOWED = { setup: ['raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com'] };
+const SYSTEM = process.platform === 'win32' ? ['wpad'] : [];
 const PORT = 11434;
 const MODEL = 'network-check';
 const END = 'Network check complete.';
@@ -42,7 +43,7 @@ await new Promise((resolve) => {
 		console.error(`Could not listen on port ${PORT} (${error.code}). Quit Ollama first.`);
 		process.exit(1);
 	});
-	server.listen(PORT, '127.0.0.1', resolve);
+	server.listen(PORT, '::', resolve);
 });
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'kucedr-network-'));
@@ -98,8 +99,6 @@ try {
 		await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach((window) => window.show()));
 		await start.click();
 		await page.getByRole('button', { name: 'Skip', exact: true }).click();
-		await page.getByRole('heading', { name: 'Restore from backup' }).waitFor();
-		await page.getByRole('button', { name: 'Skip', exact: true }).click();
 		await page.getByRole('heading', { name: 'Add plugins' }).waitFor();
 		await page.getByRole('tab', { name: 'Download plugins' }).click();
 		await page
@@ -112,7 +111,7 @@ try {
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
 		await page.getByRole('heading', { name: 'Connect a model' }).waitFor();
 		await page.getByRole('button', { name: 'Continue', exact: true }).click();
-		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor();
+		await page.getByRole('heading', { name: 'Set up your chat' }).waitFor({ timeout: 120_000 });
 		await page.getByTestId('setup-assistant').getByRole('button', { name: 'Chat model' }).click();
 		await page.getByRole('menuitemradio', { name: new RegExp(MODEL, 'i') }).first().click();
 		const [chat] = await Promise.all([
@@ -175,7 +174,8 @@ const remote = [
 			.filter(
 				({ phase, host }) =>
 					!/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) &&
-					!ALLOWED[phase]?.includes(host)
+					!ALLOWED[phase]?.includes(host) &&
+					!SYSTEM.includes(host)
 			)
 			.map(({ phase, host }) => `${phase}: ${host}`)
 	),
@@ -198,11 +198,11 @@ const report = {
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
-		`setup: Get started, skip sign-in, skip restore, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
+		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],
-	allowed: ALLOWED,
+	allowed: { ...ALLOWED, system: SYSTEM },
 	connections,
 	remote,
 	controls,

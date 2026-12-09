@@ -66,7 +66,12 @@ export function convertVault(): void {
 	convert(path.join(data, 'memory'), false, (file) => (file.endsWith('.md') ? 'file' : undefined));
 	convert(path.join(data, 'system'), false, named('IDENTITY.md', 'SOUL.md', 'USER.md'));
 	convert(path.join(data, 'settings'), false, named('mask.json', 'picked-files.json'));
+	convert(path.join(data, 'settings'), false, (file) =>
+		path.basename(file) === 'permission-uses.jsonl' ? 'lines' : undefined
+	);
 	convert(path.join(data, 'attachments'), true, () => 'file');
+	convert(path.join(data, 'logs', 'runs'), false, () => 'file');
+	convert(path.join(data, 'logs', 'events'), false, () => 'lines');
 	convert(path.join(data, 'browser'), true, named('history.json', 'tabs.json', 'library.json', 'library.json.bak', 'forms.json', 'passwords.json', 'passwords.json.bak', 'addresses.json'));
 	convert(path.join(data, 'coder', 'sessions', 'records'), false, coder);
 	convert(path.join(data, 'coder', 'workspaces'), true, (file) =>

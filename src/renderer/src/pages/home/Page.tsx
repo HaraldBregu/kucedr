@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import type { LibraryFile } from '../../../../shared/library_types';
 import type { AgentPromptInputCapabilities } from '../../../../shared/agent_types';
@@ -92,6 +93,7 @@ import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
+import { ChatBackground } from './Background';
 import { useActivity } from '@/hooks/activity';
 import { ImageViewer } from '@/components/image-viewer';
 import { libraryFileUrl } from '../settings/pages/library/url';
@@ -103,7 +105,7 @@ import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
 import { accepts } from './attachments/accepts';
 import { largeAttachmentError } from './attachments/large';
-import { Provider, welcomeMessage, type AgentMessage } from './context';
+import { Provider, welcomeMessage } from './context';
 import {
 	useAudioRecorder,
 	useHomeAgent,
@@ -111,7 +113,11 @@ import {
 	useVoiceButtonMode,
 	type VoiceButtonMode,
 } from './hooks';
-import { appendTranscriptionText, fileToSttAudioInput } from './hooks/stt';
+import { fileToSttAudioInput } from './hooks/stt';
+import { dictationLanguage } from './hooks/language';
+import { voiceButtonMode as readVoiceButtonMode } from './hooks/mode';
+import { useInsertion } from './hooks/useInsertion';
+import { useSilence } from './hooks/useSilence';
 import type { PromptAttachment } from './attachments/types';
 import { Preview } from './attachments/Preview';
 import { formatFileSize } from './attachments/size';
@@ -451,10 +457,9 @@ function PageContent(): ReactElement {
 		});
 		return () => window.cancelAnimationFrame(frame);
 	}, [focusRequest, chatSessionId, agent.historyLoading, updateMode]);
-	const dictation = useRealtimeDictation({
-		value: agent.input,
-		onValueChange: agent.setInput,
-	});
+	const [editor, setEditor] = useState<Editor | null>(null);
+	const insertion = useInsertion(editor);
+	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
 	const recorder = useAudioRecorder();
 	const voiceButtonMode = useVoiceButtonMode();
 	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
@@ -620,12 +625,11 @@ function PageContent(): ReactElement {
 	useEffect(() => {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
 	}, [chatSessionId]);
-	const replies = useMemo(() => visibleMessages.filter((message): message is AgentMessage => message.type === 'agent' && message.state === 'completed' && message.startedAtMs !== undefined && message.completedAtMs !== undefined), [visibleMessages]);
 	const activity = useActivity();
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
-	const sources = (links.length > 0 || replies.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
+	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const sidePanel = sources && !linksHidden && !browserCovers;
-	const showCoding = codingSessions.length > 0 && (codingView || (links.length === 0 && replies.length === 0));
+	const showCoding = codingSessions.length > 0 && (codingView || links.length === 0);
 	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
@@ -796,12 +800,15 @@ function PageContent(): ReactElement {
 			);
 			return;
 		}
+		const submitted = attachments;
 		const submittedFiles = attachments.map((attachment) => attachment.file);
 		setAttachmentError(null);
 		setChatSearch({ query: '' });
 		saveDraftAttachments(chatSessionId, []);
 		clearAttachments();
-		await agent.handleSubmit(submittedFiles);
+		await agent.handleSubmit(submittedFiles, () =>
+			setAttachments((current) => [...submitted, ...current])
+		);
 	};
 
 	const returnToChat = (): void => {
@@ -810,15 +817,19 @@ function PageContent(): ReactElement {
 
 	const startDictation = async (): Promise<void> => {
 		setTranscriptionErrorMessage(null);
-		if (voiceButtonMode === 'disabled') {
+		const buttonMode =
+			voiceButtonMode === 'disabled'
+				? await readVoiceButtonMode().catch(() => voiceButtonMode)
+				: voiceButtonMode;
+		if (buttonMode === 'disabled') {
 			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
 			return;
 		}
-		setActiveDictationMode(voiceButtonMode);
+		insertion.begin();
+		setActiveDictationMode(buttonMode);
 		setVoiceMode('dictation');
 		updateMode('voice');
-		const started =
-			voiceButtonMode === 'record' ? await recorder.start() : await dictation.start();
+		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start();
 		if (!started) updateMode('chat');
 	};
 
@@ -850,10 +861,9 @@ function PageContent(): ReactElement {
 				try {
 					const result = await window.models.transcribe.transcribe({
 						audio: await fileToSttAudioInput(recording.file),
+						language: dictationLanguage(),
 					});
-					if (transcriptionRunRef.current === runId) {
-						agent.setInput(appendTranscriptionText(agent.input, result.text));
-					}
+					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
 				} finally {
 					if (recording.url) URL.revokeObjectURL(recording.url);
 				}
@@ -875,6 +885,26 @@ function PageContent(): ReactElement {
 		await dictation.finish();
 		returnToChat();
 	};
+
+	useSilence(voiceMode === 'dictation' ? activeVoiceStream : null, (heard) =>
+		void (heard ? confirmDictation() : cancelDictation())
+	);
+	useEffect(() => {
+		const toggle = (): void => {
+			if (voiceMode === 'dictation') {
+				if (!voiceBusy) void confirmDictation();
+			} else if (mode === 'chat' && !voiceBusy && !agent.isLoading) void startDictation();
+		};
+		const cancel = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape' && voiceMode === 'dictation') void cancelDictation();
+		};
+		window.addEventListener('kucedr:dictate', toggle);
+		window.addEventListener('keydown', cancel);
+		return () => {
+			window.removeEventListener('kucedr:dictate', toggle);
+			window.removeEventListener('keydown', cancel);
+		};
+	});
 
 	const attachmentButton =
 		voiceMode === 'dictation' ? undefined : (
@@ -948,6 +978,7 @@ function PageContent(): ReactElement {
 						need a connection.
 					</p>
 				)}
+				<ChatBackground sessionId={chatSessionId} />
 				{attachmentError && <p role="alert" className="mb-2 text-xs text-destructive">{attachmentError}</p>}
 				<RecorderErrorMessage
 					message={voiceErrorMessage}
@@ -979,6 +1010,7 @@ function PageContent(): ReactElement {
 						maxHeight={360}
 						onSubmit={() => void submitPrompt()}
 						textareaRef={agent.inputRef}
+						onEditorReady={setEditor}
 						header={
 							agent.replyTo ? (
 								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />
@@ -1035,7 +1067,12 @@ function PageContent(): ReactElement {
 						)}
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								{showEmptyConversation ? voiceButton : null}
+								{showEmptyConversation ? (
+									<div className="group/mic flex items-center">
+										{voiceButton}
+										<Microphone disabled={voiceBusy} />
+									</div>
+								) : null}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim() && attachments.length === 0} onAction={() => void submitPrompt()} />
 							</PromptInputActions>
@@ -1062,14 +1099,14 @@ function PageContent(): ReactElement {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
 	};
-	const sourcesPopoverButton = sources && browserCovers ? (
+	const sourcesPopoverButton = sources && links.length > 0 && browserCovers ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
 				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
 				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
 			</Tooltip>
 			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
-				<ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />
+				<ChatDetails links={links} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />
 			</PopoverContent>
 		</Popover>
 	) : undefined;
@@ -1100,7 +1137,7 @@ function PageContent(): ReactElement {
 	);
 	const panelButtons = (
 		<>
-			{sources && !browserCovers && (links.length > 0 || replies.length > 0) ? (
+			{sources && !browserCovers && links.length > 0 ? (
 				<Tooltip>
 					<TooltipTrigger render={sourcesButton} />
 					<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
@@ -1112,7 +1149,7 @@ function PageContent(): ReactElement {
 					<TooltipContent side="bottom">{codingLabel}</TooltipContent>
 				</Tooltip>
 			) : null}
-			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} /> : null}
+			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
 		</>
 	);
 
@@ -1232,7 +1269,7 @@ function PageContent(): ReactElement {
 					)}
 					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{sidePanel ? (
-						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-80 flex-col">{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
+						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-80 flex-col">{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>

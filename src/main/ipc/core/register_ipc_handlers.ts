@@ -9,6 +9,7 @@ import { ModelsIpc } from '../models';
 import { SkillsIpc } from '../skills';
 import { PluginsIpc } from '../plugins';
 import { ScriptsIpc } from '../scripts';
+import { EventsIpc } from '../events';
 import { ServicesIpc } from '../services';
 import { LibraryIpc } from '../library';
 import { ProviderStoreIpc } from '../provider';
@@ -23,6 +24,7 @@ import { CoderIpc } from '../coder';
 import { TerminalIpc } from '../terminal';
 import { BrowserIpc } from '../browser';
 import { ComputerIpc } from '../computer';
+import { MessagingIpc } from '../messaging';
 import { AuthIpc } from '../auth';
 import { CloudIpc } from '../cloud';
 import { WorkspacesIpc } from '../workspaces';
@@ -150,6 +152,7 @@ export function registerIpcHandlers(
 				voice: realtimeVoiceManager,
 				windows: windowContextManager,
 				apps: appRegistry,
+				openMain: options.openMain,
 			},
 			eventBus
 		)
@@ -161,7 +164,10 @@ export function registerIpcHandlers(
 		new PluginsIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 	safeRegister('scripts', () =>
-		new ScriptsIpc().register({ windows: windowContextManager, apps: appRegistry })
+		new ScriptsIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+	);
+	safeRegister('events', () =>
+		new EventsIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 	safeRegister('services', () => new ServicesIpc().register());
 	safeRegister('library', () =>
@@ -232,6 +238,9 @@ export function registerIpcHandlers(
 	);
 	safeRegister('computer', () =>
 		new ComputerIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+	);
+	safeRegister('messaging', () =>
+		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
 	);
 
 	logger.info('Bootstrap', 'Registered IPC modules');

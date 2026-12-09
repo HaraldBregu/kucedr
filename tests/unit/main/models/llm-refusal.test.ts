@@ -1,6 +1,30 @@
 import { LlmModel } from '../../../../src/main/models/adapters/llm/llm_model';
 import type { LlmEvent } from '../../../../src/main/models/adapters/llm/llm_types';
 
+jest.mock('../../../../src/main/plugins/plugins_providers', () => ({
+	pluginProviders: () => [
+		{
+			directory: '/plugins/openai',
+			plugin: { id: 'openai', name: 'OpenAI' },
+			manifest: {
+				providerId: 'openai',
+				providerName: 'OpenAI',
+				models: [
+					{
+						id: 'gpt-5.4',
+						name: 'GPT-5.4',
+						type: 'large-language-model',
+						authentication: 'api-key',
+						url: 'https://api.openai.com/v1',
+						location: 'remote',
+						metadata: { protocol: 'responses', promptAttachments: [] },
+					},
+				],
+			},
+		},
+	],
+}));
+
 describe('OpenAI Responses refusal delivery', () => {
 	it.each([true, false])('preserves refusal text with streaming=%s', async (streaming) => {
 		const refusal = 'I cannot help with that request.';

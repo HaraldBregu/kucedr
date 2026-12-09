@@ -1,6 +1,7 @@
 ---
 name: code-review
 description: Reviews a diff or a set of files for correctness bugs first and simplification second. Every finding is verified against the code before it is reported, ranked by severity, and given with file:line, a concrete failure scenario, and a suggested fix. Does not rewrite code unless asked. Use when the user asks to review code, a pull request, a branch, a commit, uncommitted changes, or specific files, or asks whether a change is safe to merge.
+version: 1.0.0
 license: MIT
 ---
 

@@ -2,6 +2,7 @@ import type { Tool } from '../types';
 import { getToolConfiguration } from '../agent_store';
 import { resolvePermission } from '../permissions';
 import { EMPTY_PERMISSIONS } from '../permissions/permissions_types';
+import { capabilityScope } from '../permissions/scope';
 import type { AgentToolProfileId } from '../../../shared/agent_tools';
 
 export function filterTools(
@@ -25,8 +26,11 @@ export function filterProfileTools(
 		return (
 			resolvePermission({
 				permissions: EMPTY_PERMISSIONS,
-				setting: getToolConfiguration(profileId, tool.policy ?? { kind: 'builtin', id: tool.id })
-					.permission,
+				setting: getToolConfiguration(
+					profileId,
+					tool.policy ?? { kind: 'builtin', id: tool.id },
+					capabilityScope(capability)
+				).permission,
 				approval: capability?.approval === true,
 				interactive,
 			}).mode !== 'deny'

@@ -2,6 +2,7 @@ node_modules
 .cache
 out
 dist
+dist-check
 resources/bin
 .env
 .DS_Store

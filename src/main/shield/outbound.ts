@@ -10,6 +10,7 @@ const OUTBOUND = new Set([
 	'use_computer',
 	'screen_entity',
 	'scan_link',
+	'send_message',
 	'agent',
 ]);
 

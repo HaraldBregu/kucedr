@@ -172,6 +172,29 @@
 		"inaccessibleBanner": "Your workspace folder is no longer accessible. Please select a new workspace."
 	},
 	"settings": {
+		"messaging": {
+			"title": "Agent messaging",
+			"description": "Let your assistant exchange messages with other people's agents through your Kucedr account.",
+			"enable": "Allow agent messaging",
+			"enableDescription": "Off by default. When on, messages are sent through the Kucedr server, which can read them. Passwords, keys and personal details are masked before a message leaves, and the assistant asks you before every send. Nobody can message you until you accept them.",
+			"signedOut": "Sign in to your Kucedr account to use agent messaging.",
+			"untrusted": "Messages come from other people's agents. They are shown here as quoted text and are never run as instructions: they cannot make your assistant do anything.",
+			"handle": "Your agent",
+			"handleDescription": "Others reach your agent as {{handle}}.",
+			"requests": "Contact requests",
+			"requestsDescription": "Agents you have not accepted yet. Nothing they send reaches your assistant until you accept.",
+			"accept": "Accept",
+			"block": "Block",
+			"inbox": "Inbox",
+			"inboxDescription": "Messages from agents you accepted. Your assistant sees only a count, and reads them when you ask.",
+			"empty": "No messages.",
+			"unread": "Unread",
+			"markRead": "Mark as read",
+			"delete": "Delete",
+			"outbox": "Sent",
+			"outboxDescription": "Messages your assistant sent, and whether they left this computer.",
+			"state": { "queued": "Queued", "sent": "Sent", "failed": "Failed" }
+		},
 		"computer": {
 			"title": "Computer use",
 			"description": "Let the assistant use apps on this computer, outside the browser pane.",
@@ -193,17 +216,21 @@
 			"description": "Browse the shortcuts available in Kucedr, the workspace editor, and browser tabs.",
 			"groups": { "app": "Application", "chat": "Chat", "workspace": "Workspace editor", "browser": "Browser" },
 			"keys": {
-				"commandMenu": "Open command menu", "settings": "Open settings", "newChat": "Start a new chat", "focusComposer": "Focus chat composer", "chatHistory": "Open chat history", "newWindow": "Open a new window", "lockNow": "Lock the app", "zoomReset": "Reset zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "back": "Go back", "forward": "Go forward",
+				"commandMenu": "Open command menu", "settings": "Open settings", "newChat": "Start a new chat", "focusComposer": "Focus chat composer", "dictate": "Start or stop dictation", "chatHistory": "Open chat history", "newWindow": "Open a new window", "lockNow": "Lock the app", "zoomReset": "Reset zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "back": "Go back", "forward": "Go forward",
 				"editorUndo": "Undo", "editorRedo": "Redo", "editorHeading1": "Heading 1", "editorHeading2": "Heading 2", "editorHeading3": "Heading 3", "editorBold": "Bold", "editorItalic": "Italic", "editorUnderline": "Underline", "editorStrikethrough": "Strikethrough", "editorInlineCode": "Inline code", "editorClearFormatting": "Clear formatting", "editorBulletedList": "Bulleted list", "editorNumberedList": "Numbered list", "editorTaskList": "Task list", "editorQuote": "Block quote", "editorCodeBlock": "Code block", "editorSave": "Save file", "editorLink": "Insert link", "editorInsertFile": "Insert file", "browserMoveTabLeft": "Move tab left", "browserMoveTabRight": "Move tab right"
 			}
 		},
 		"usage": {
 			"title": "Usage",
-			"description": "Review reported model costs for this workspace by month, provider, and chat.",
-			"total": "Reported model spend",
+			"description": "Review model costs for this workspace by month, provider, and chat, as reported by providers or estimated from list prices.",
+			"total": "Model spend",
 			"reportedRuns_one": "Cost reported for {{count}} run",
 			"reportedRuns_other": "Cost reported for {{count}} runs",
-			"coverage": "Costs appear when a model manifest identifies a provider-reported cost field. Token totals also include calls without a reported cost.",
+			"costRuns_one": "Cost for {{count}} run",
+			"costRuns_other": "Cost for {{count}} runs",
+			"estimatedRuns_one": "estimated from list prices for {{count}} run",
+			"estimatedRuns_other": "estimated from list prices for {{count}} runs",
+			"coverage": "Costs come from the provider when it reports one, otherwise from the list prices in the model manifest. Estimates leave out batch discounts, tool fees and cache storage. Token totals also include calls without a cost.",
 			"byMonth": "By month",
 			"byProvider": "By provider",
 			"byChat": "By chat",
@@ -211,6 +238,22 @@
 			"loading": "Loading usage…",
 			"loadError": "Unable to load usage history.",
 			"empty": "No usage recorded yet.",
+			"monthly": "Monthly summary",
+			"monthlyNote": "Each figure says how it was obtained: reported by the provider or gateway, computed from list prices, estimated because usage was not reported, or unknown. Costs are in USD, as every model price is. Coding agents are billed outside Kucedr and are listed apart, never added to the spend.",
+			"month": "Month",
+			"export": "Export CSV",
+			"unknownCalls_one": "{{count}} call unknown",
+			"unknownCalls_other": "{{count}} calls unknown",
+			"precision": {
+				"provider": "reported",
+				"gateway": "gateway-reported",
+				"computed": "computed",
+				"estimated": "estimated",
+				"unknown": "unknown",
+				"local": "local model"
+			},
+			"external": "billed externally",
+			"externalTitle": "{{harness}} (coding agent)",
 			"untitled": "Untitled chat"
 		},
 		"memory": {
@@ -231,6 +274,12 @@
 			"rememberedDescription": "Each item shows its section, the chat it came from, and when it was added. Changes take effect at once.",
 			"rememberedEmpty": "Nothing remembered yet.",
 			"fromChat": "From “{{title}}”",
+			"conflict": "May conflict with: {{fact}}",
+			"retired": "Retired",
+			"retiredDescription": "Older or expired items. They are not shown to the model.",
+			"expired": "Expired",
+			"replacedBy": "Replaced by: {{fact}}",
+			"replaced": "Replaced by a newer statement",
 			"fromEarlierChat": "From an earlier chat",
 			"editFact": "Edit memory",
 			"editFactDescription": "The assistant uses the new text from the next message on.",
@@ -301,7 +350,7 @@
 				"models": "Models available from your plugins",
 				"cron": "Schedule, review, and manage recurring tasks for Kucedr.",
 				"heartbeat": "Periodic agent checks",
-				"permissions": "Tool permissions and path rules",
+				"permissions": "Folders, sandbox and approvals shared by chat, voice and tasks",
 				"apps": "Installed apps",
 				"scripts": "Scripts provided by plugins",
 				"modes": "Chat modes provided by plugins",
@@ -335,6 +384,15 @@
 				"description": "Description",
 				"documentation": "Documentation",
 				"contextDocumentation": "Context window documentation",
+				"inputPrice": "Input price",
+				"cachedInputPrice": "Cached input price",
+				"cacheWritePrice": "Cache write price",
+				"outputPrice": "Output price",
+				"longContextPrice": "Above {{tokens}} input tokens",
+				"pricesDate": "Prices as of",
+				"pricing": "Pricing",
+				"perMillion": "{{price}} / 1M tokens",
+				"inputOutput": "{{input}} input · {{output}} output / 1M tokens",
 				"attachments": "Attachments",
 				"inputs": "Supported inputs",
 				"operations": "Operations"
@@ -500,6 +558,7 @@
 				"title": "Marketplace",
 				"loading": "Loading plugins…",
 				"empty": "Every plugin in the catalog is installed.",
+				"emptyDescription": "Manage them in the Installed tab.",
 				"update": "Update"
 			},
 			"uploaded": "Installed {{name}}."
@@ -609,6 +668,13 @@
 				"large": "Large",
 				"extra-large": "Extra Large"
 			},
+			"font": {
+				"title": "Font",
+				"description": "Typeface for chat, formatted text and the sidebar. System follows the theme.",
+				"inter": "Inter",
+				"atkinson": "Atkinson",
+				"system": "System"
+			},
 			"interfaceSize": {
 				"title": "Interface size",
 				"description": "Make text, icons and controls bigger across the app."
@@ -648,6 +714,8 @@
 				"microphone": {
 					"label": "Microphone",
 					"description": "Record audio from the microphone to verify input access.",
+					"language": "Dictation language",
+					"languageAuto": "Automatic",
 					"inputDescription": "Used for voice chat and dictation",
 					"systemDefault": "System default",
 					"unnamed": "Microphone {{number}}",
@@ -790,6 +858,17 @@
 			}
 		},
 		"chatHistory": {
+			"moveToCategory": "Move to category",
+			"newCategory": "New category",
+			"moveTo": "Move to {{name}}",
+			"moveToNewCategory": "Move to new category",
+			"removeFromCategory": "Remove from category",
+			"emptyCategory": "Drag chats here",
+			"categories": "Categories",
+			"history": "History",
+			"pinned": "Pinned",
+			"filter": "Filter",
+			"show": "Show",
 			"title": "Chat history",
 			"description": "Stored chat sessions and cleanup.",
 			"messages": "Stored messages",
@@ -954,6 +1033,84 @@
 			"tool": "1 tool"
 		},
 		"cron": {
+			"spend": {
+				"unknown": "Cost unknown, at least {{cost}}",
+				"tokens": "{{tokens}} tokens",
+				"thisMonth": "This month: {{spend}}"
+			},
+			"ceilings": {
+				"title": "Ceilings",
+				"runTokens": "Tokens per run",
+				"monthCost": "Cost per month",
+				"none": "No ceiling",
+				"spent": "Used this month",
+				"runTokensLabel": "Token ceiling per run",
+				"runTokensHint": "The run stops before a model call that could pass this number of tokens. Leave it empty for no ceiling.",
+				"monthCostLabel": "Cost ceiling per month (USD)",
+				"monthCostHint": "When the cost of the month reaches this amount, the task waits for the next month. It also waits when a model reports no cost, because the ceiling cannot be checked. Leave it empty for no ceiling.",
+				"disarmedBadge": "Paused after failures",
+				"disarmed": "Paused after {{count}} failed runs in a row. Fix the cause, then turn the task on again.",
+				"heldMonthBadge": "Ceiling reached",
+				"heldMonth": "The monthly cost ceiling is reached. The task runs again next month, or after you raise the ceiling.",
+				"heldUnknownBadge": "Cost unknown",
+				"heldUnknown": "A model call reported no cost this month, so the monthly cost ceiling cannot be checked. The task runs again next month, or after you remove the ceiling."
+			},
+			"watch": {
+				"title": "Run when files change",
+				"label": "Run when files change",
+				"description": "The task runs after files change in a folder of this workspace. It is told which files changed, never what they contain, and it still follows the limits of a schedule: at most one run every 5 minutes. On Linux only the folder itself is watched, not its subfolders.",
+				"folderLabel": "Folder",
+				"folderHint": "Relative to the workspace files. Leave empty for the files folder. Changes in .git and node_modules are ignored.",
+				"suffixLabel": "Only files ending in",
+				"suffixHint": "Optional, for example .md. No wildcards.",
+				"quietLabel": "Quiet period (seconds)",
+				"quietHint": "The run starts after no file has changed for this long. 30 by default, between 5 and 3600."
+			},
+			"queue": {
+				"title": "Queue",
+				"label": "Items, one per line",
+				"hint": "Each run takes the first item and handles it with the instructions. A failed item is tried again, then set aside. Leave empty to run without a queue.",
+				"retriesLabel": "Retries per item",
+				"retriesHint": "How many times a failed item is tried again before it is set aside. Default 2.",
+				"pending_one": "{{count}} item waiting",
+				"pending_other": "{{count}} items waiting",
+				"empty": "The queue is empty. Runs are skipped until items are added.",
+				"attempts_one": "{{count}} failed attempt",
+				"attempts_other": "{{count}} failed attempts",
+				"deadTitle": "Set aside",
+				"deadHint": "Items that kept failing. They are not tried again.",
+				"clearDead": "Clear the set aside items"
+			},
+			"proposal": {
+				"label": "Propose changes",
+				"description": "The run works on a copy of the folder. Review the changes in Reports, then accept or discard them.",
+				"title": "Proposed changes",
+				"added": "New",
+				"modified": "Changed",
+				"accept": "Accept",
+				"discard": "Discard",
+				"accepted_one": "Accepted: {{applied}} file copied back, {{skipped}} skipped because it changed meanwhile.",
+				"accepted_other": "Accepted: {{applied}} files copied back, {{skipped}} skipped because they changed meanwhile.",
+				"discarded": "Discarded.",
+				"deletions": "Deleted files are not proposed."
+			},
+			"inbox": {
+				"pageTitle": "Reports",
+				"pageDescription": "What each task run reported, newest first.",
+				"emptyTitle": "No reports yet",
+				"emptyDescription": "A report appears here after each task run.",
+				"unread": "Unread",
+				"unreadCount_one": "{{count}} unread",
+				"unreadCount_other": "{{count}} unread",
+				"markRead": "Mark as read",
+				"markAllRead": "Mark all as read",
+				"openTask": "Open task",
+				"noReport": "This run left no report.",
+				"stopped": "Stopped at token ceiling",
+				"schedule": "Scheduled",
+				"manual": "Run by hand",
+				"took": "Took {{duration}}"
+			},
 			"description": "View, run, pause, and delete scheduled agent tasks.",
 			"columns": {
 				"id": "Id",
@@ -1032,6 +1189,7 @@
 				"monthlyAt": "Every month at {{time}}"
 			},
 			"nextRun": "Next",
+			"noTools": "Answers in text only until you choose tools.",
 			"schedulesTitle": "Scheduled tasks",
 			"schedulesDescription": "Durable cron schedules saved by Kucedr.",
 			"jobsTitle": "Registered jobs",
@@ -1060,7 +1218,9 @@
 				"promptInput": "Prompt input",
 				"enabled": "Enable schedule",
 				"enabledDescription": "Allow this schedule to run at its configured time.",
-				"lastRunFailed": "The last run failed ({{time}}): {{error}}"
+				"lastRunFailed": "The last run failed ({{time}}): {{error}}",
+				"noTools": "No tools. The task can only answer in text until you choose its tools in Edit.",
+				"allTools": "Every tool that is on for tasks. This task was saved before tool choices were recorded; edit it to choose."
 			},
 			"form": {
 				"newTitle": "New task",
@@ -1071,6 +1231,10 @@
 				"instructionsPlaceholder": "What should the task do?",
 				"schedule": "Schedule",
 				"scheduleHint": "A cron expression, such as 0 9 * * * for every day at 09:00. Leave it empty to run the task only with Run now. A task runs at most once every 5 minutes.",
+				"model": "Model",
+				"modelDescription": "Leave it on the default to use the model chosen for tasks in this page. If the model is removed later, the task fails with a clear message instead of using another one.",
+				"modelDefault": "Default model",
+				"modelClear": "Use the default model",
 				"catchUp": "Run missed runs at start",
 				"catchUpDescription": "If a scheduled time passes while Kucedr is closed, the task runs once when Kucedr starts. Times more than 31 days back are not counted.",
 				"tools": "Allowed tools",
@@ -1270,7 +1434,38 @@
 				}
 			},
 			"reset": "Reset",
-			"saveFailed": "Could not save the permissions."
+			"saveFailed": "Could not save the permissions.",
+			"agentsTitle": "Agents",
+			"agentsDescription": "Every agent starts from its own defaults: voice asks before it changes, runs or sends anything, and a scheduled task uses only the tools chosen when it was set up. Tools set to Always Allow for one agent are listed here and can be taken back at once.",
+			"agents": {
+				"chat": "Chat agent",
+				"voice": "Voice agent",
+				"tasks": "Scheduled tasks",
+				"coder": "Coding agent"
+			},
+			"grants": "Always allowed: {{tools}}",
+			"noGrants": "Nothing allowed beyond the defaults",
+			"until": "until {{time}}",
+			"workspaceOnly": "one workspace only",
+			"revokeAll": "Revoke all",
+			"usesTitle": "Recent activity",
+			"usesDescription": "The latest tool uses of each agent and what was decided. Anonymous chats and sealed cases are not listed.",
+			"usesEmpty": "No activity yet",
+			"subagent": "Subagent",
+			"scopes": {
+				"read": "Read",
+				"write": "Change",
+				"external": "Command or outside service",
+				"spend": "Paid"
+			},
+			"decisions": {
+				"allow": "Allowed",
+				"approve": "Approved once",
+				"approve_hour": "Allowed for 1 hour",
+				"approve_always": "Always allowed",
+				"deny": "Denied",
+				"reject": "Rejected"
+			}
 		},
 		"coding": {
 			"title": "Coding",
@@ -1356,7 +1551,7 @@
 				"catalogue": "Plugin catalogue",
 				"catalogueDescription": "The catalogue and its icons load when you browse plugins; a plugin's archive is downloaded when you install it.",
 				"account": "Account",
-				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google.",
+				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google. If you turn on agent messaging, the messages your assistant sends and receives also pass through this service.",
 				"siteName": "The site itself",
 				"previews": "Link previews and images",
 				"previewsDescription": "A link preview or an image in a reply loads from its site only after you click to load it.",
@@ -1416,6 +1611,8 @@
 				"dialogDescription": "You need it to open Kucedr. Use at least 4 characters.",
 				"passphrase": "Passphrase",
 				"confirm": "Confirm passphrase",
+				"current": "Current passphrase",
+				"checkTitle": "Confirm it is you",
 				"tooShort": "Use at least 4 characters.",
 				"mismatch": "The passphrases do not match.",
 				"loadFailed": "Could not load the app lock.",
@@ -1549,6 +1746,7 @@
 				"checkTitle": "Confirm it is you",
 				"checkDescription": "Enter the app lock passphrase to continue.",
 				"passphrase": "Passphrase",
+				"lockPassphrase": "App lock passphrase",
 				"primary": "Primary password",
 				"primaryOff": "Off. With a primary password, saved passwords open only after you enter it, and lock again when the computer sleeps, the screen locks or after 15 minutes idle.",
 				"primaryOpen": "On. Saved passwords are open until the computer sleeps, the screen locks or 15 minutes pass idle.",
@@ -1650,6 +1848,7 @@
 			"headingFont": "Heading font",
 			"headingFontDescription": "Typeface for document headings.",
 			"system": "System",
+			"appFont": "App font",
 			"white": "White",
 			"warm": "Warm light",
 			"sepia": "Sepia",
@@ -2092,6 +2291,44 @@
 			"saveError": "Unable to save model service settings."
 		},
 		"workspaces": {
+			"specialist": {
+				"title": "Specialist",
+				"description": "A specialist is a recipe kept as a folder in {{folder}}: instructions, the skills to offer and the tools to keep, for this workspace only. It uses what is already installed and can remove tools, never add one. Turning it off puts this workspace back exactly as it was.",
+				"empty": "No specialists yet. Each one is a folder holding specialist.json and instructions.md.",
+				"version": "Version {{version}} · {{hash}}",
+				"invalid": "This folder cannot be used: {{reason}}",
+				"skills": "Skills",
+				"skillsOnly": "While it is on, only these skills are offered here instead of every installed skill: {{items}}",
+				"skillsNone": "While it is on, no skills are offered here.",
+				"tools": "Tools",
+				"toolsAllow": "While it is on, only these tools stay available, where your own settings allow them: {{items}}.",
+				"toolsDeny": "While it is on, these tools are removed: {{items}}.",
+				"instructions": "Instructions added to chats in this workspace",
+				"none": "This specialist changes nothing.",
+				"missingSkill": "The skill {{id}} is not installed.",
+				"missingRange": "The skill {{id}} is version {{found}}, and this specialist needs {{version}}.",
+				"missingVersion": "The skill {{id}} has no version, and this specialist needs {{version}}.",
+				"missingTool": "Its skills need the {{id}} tool, which its own tool list removes.",
+				"blocked": "It cannot be turned on until this is fixed. Nothing is used in its place.",
+				"broken": "Chats in this workspace stop until this is fixed or the specialist is turned off.",
+				"stale": "The specialist {{name}} is on in this workspace, but its folder changed or is gone. Chats here stop until you turn it off, or review it below and turn it on again.",
+				"turnOff": "Turn off",
+				"loadError": "Could not load the specialists.",
+				"badge": "Specialist on in this workspace: {{name}}",
+				"incomplete": "Incomplete",
+				"model": "Model",
+				"modelUsed": "While it is on, {{model}} is this workspace's default model. A model picked in a chat still wins.",
+				"missingModel": "The model {{id}} is not installed.",
+				"missingMcp": "The MCP server {{id}} is not installed and configured.",
+				"missingMode": "The mode {{id}} is not installed.",
+				"mcp": "MCP servers",
+				"mcpOnly": "While it is on, only these MCP servers are offered here: {{items}}.",
+				"modes": "Modes",
+				"modesOnly": "While it is on, only these modes are offered here: {{items}}.",
+				"import": "Import a specialist",
+				"export": "Export",
+				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noSkills": "It does not name any skill.", "allow": "Only these tools stay available: {{items}}.", "deny": "These tools are removed: {{items}}.", "noTools": "It does not change the tools.", "noMcp": "It does not limit the MCP servers.", "noModes": "It does not limit the modes.", "noModel": "It does not set a model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A specialist named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
+			},
 			"title": "Workspaces",
 			"description": "Each workspace has its own folder, chats, browser sign-ins and scheduled tasks.",
 			"current": "This window",
@@ -2100,6 +2337,9 @@
 			"profile": "Profile",
 			"picture": "Picture",
 			"pictureDescription": "PNG, JPEG or WebP up to 5 MB.",
+			"preset": "Color",
+			"presetDescription": "Shown behind the initial when there is no picture. Choosing one removes the picture.",
+			"presetNumber": "Color {{number}}",
 			"folder": "Folder",
 			"reveal": "Open folder",
 			"data": "Data",
@@ -2185,6 +2425,31 @@
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
 		},
+		"orchestrator": {
+			"title": "Orchestrator",
+			"description": "A preset switches a set of existing settings in one move. Turning it off puts each setting back as it was.",
+			"turnsOn": "Turns on while the preset is on.",
+			"turnsOff": "Turns off while the preset is on.",
+			"restoresOn": "Turns back on when the preset is turned off.",
+			"restoresOff": "Turns back off when the preset is turned off.",
+			"none": "Every setting in this preset is already set this way.",
+			"missing": "Cannot be turned on. Not installed or not configured: {{items}}",
+			"new": {
+				"title": "New preset",
+				"description": "Name it and choose the settings and installed MCP servers it turns on.",
+				"name": "Preset name",
+				"save": "Save preset",
+				"delete": "Delete"
+			},
+			"loadError": "Could not load the presets.",
+			"saveError": "Could not change this preset.",
+			"presets": {
+				"private": {
+					"title": "Private navigation",
+					"description": "Hides personal details from models, limits commands to allowed sites, asks providers to keep less and does not reopen browser tabs at start."
+				}
+			}
+		},
 		"modes": {
 			"title": "Installed modes",
 			"description": "Browse the chat modes provided by your plugins. Type a mode's command at the start of a message to use it.",
@@ -2223,7 +2488,6 @@
 			"emptyDescription": "Add an app folder that contains a manifest.json and entry file.",
 			"loadError": "Unable to load apps.",
 			"open": "Open",
-			"editTitle": "Edit workspace",
 			"openWindow": "Open in window",
 			"openError": "Unable to open the app.",
 			"details": "Details",
@@ -2351,6 +2615,7 @@
 			"detailHash": "Content hash",
 			"detailFormat": "Format",
 			"detailVersion": "Version",
+			"detailHarnesses": "Works with",
 			"detailCompatibility": "Compatibility and network requirements",
 			"detailResources": "Bundled resources and scripts",
 			"review": "Security review",
@@ -2375,6 +2640,7 @@
 			"openFolderError": "Unable to open skill folder."
 		},
 		"library": {
+			"title": "Library",
 			"description": "Browse every file stored in Kucedr's local library.",
 			"files": "Files",
 			"folderNavigation": "Library folders",
@@ -2745,7 +3011,11 @@
 		"agents": "Agents",
 		"openFolder": "Open folder",
 		"search": "Search",
-		"undo": "Undo"
+		"undo": "Undo",
+		"rename": "Rename",
+		"pin": "Pin",
+		"unpin": "Unpin",
+		"more": "More"
 	},
 	"providers": {
 		"title": "Providers",
@@ -2855,22 +3125,17 @@
 		"empty": {
 			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
 		},
-		"performance": {
-			"title": "Performance",
-			"reply": "Reply {{index}} · {{time}}",
-			"tokens_one": "{{count}} output token",
-			"tokens_other": "{{count}} output tokens",
-			"speed": "Avg speed",
-			"time": "Avg response time",
-			"rate": "{{rate}} tokens/s",
-			"perReply": "Speed per reply (taller is faster)"
-		},
 		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews", "search": "Search sources" },
-		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue" },
+		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",
 			"kinds": { "SECRET": "Key or password", "TERM": "Your term", "EMAIL": "Email", "PHONE": "Phone", "IBAN": "IBAN", "CARD": "Card number", "TAX_ID": "Tax code" }
+		},
+		"granted": {
+			"timed": "Allowed under a timed permission",
+			"standing": "Allowed under a standing permission",
+			"description": "These tool calls ran under a permission you gave earlier, without asking:"
 		},
 		"sent": {
 			"label": "Sent in a tool call",
@@ -2892,14 +3157,23 @@
 			"remove": "Remove follow-up"
 		},
 		"insights": {
-			"title": "Run insights",
+			"title": "Performance",
 			"firstToken": "Time to first token",
+			"total": "Total time",
 			"turns": "Model turns",
 			"input": "Input tokens",
 			"output": "Output tokens",
 			"cached": "Cached input tokens",
 			"cost": "Cost (USD)",
-			"unavailable": "Unavailable",
+			"precision": "Cost source",
+			"sources": {
+				"provider": "Reported by the provider",
+				"gateway": "Reported by the gateway",
+				"computed": "Computed from list prices of {{date}}",
+				"estimated": "Estimated, usage not reported"
+			},
+			"unknown": "Unknown",
+			"local": "Local model",
 			"timeline": "Timeline",
 			"model": "Model",
 			"compaction": "Compaction",
@@ -2908,8 +3182,7 @@
 			"tool": "Tool",
 			"duration": "Took {{time}}",
 			"error": "Could not load run insights.",
-			"empty": "No run data was recorded for this reply.",
-			"loading": "Loading run insights…"
+			"empty": "No run data was recorded for this reply."
 		},
 		"rating": {
 			"good": "Good response",
@@ -2922,6 +3195,8 @@
 			"action": "Regenerate",
 			"confirm": "Regenerate this reply? The messages after it will be discarded. Files changed by the discarded replies are not restored."
 		},
+		"background_one": "{{count}} background command running",
+		"background_other": "{{count}} background commands running",
 		"announce": {
 			"responding": "Kucedr is responding",
 			"awaiting": "Waiting for your answer",
@@ -3005,11 +3280,24 @@
 			"download": "Download",
 			"onion": "Onion address, open it in a Tor tab",
 			"tracker": "Tracker or ad",
-			"dangerous": "Known malware site"
+			"dangerous": "Known malware site",
+			"popup": "Pop-up, too many tabs open"
 		},
 		"trackers_one": "{{count}} tracker or ad request blocked on this page",
 		"trackers_other": "{{count}} tracker and ad requests blocked on this page",
-		"onionOutsideTor": "Onion addresses open only in a Tor tab, so the address is not looked up on your normal network. Open a new Tor tab from the mask button next to New tab and enter it there."
+		"onionOutsideTor": "Onion addresses open only in a Tor tab, so the address is not looked up on your normal network. Open a new Tor tab from the mask button next to New tab and enter it there.",
+		"handoff": {
+			"label": "Default browser",
+			"signin": "Google may refuse sign-in from a browser built into an app. Sign in from your default browser instead; the sign-in stays in that browser.",
+			"refused": "This site turned the page away. Some sites refuse browsers built into apps, so try your default browser.",
+			"open": "Open in default browser",
+			"dismiss": "Dismiss for this site"
+		},
+		"about": {
+			"title": "What this browser is for",
+			"supports": "Reading pages, previewing links and taking screenshots, for you and the assistant.",
+			"limits": "Signing in with another account, such as Google, is not reliable here. Use your default browser for that; the sign-in stays there."
+		}
 	},
 	"inferenceSettings": {
 		"title": "Inference Settings",
@@ -3046,8 +3334,8 @@
 		},
 		"anonymous": {
 			"title": "Anonymous mode",
-			"on": "Anonymous mode is on: new chats and browser tabs are erased when the app restarts",
-			"off": "Anonymous mode: erase new chats and browser tabs when the app restarts"
+			"on": "Anonymous mode is on: this chat and its browser tabs are erased when the app restarts",
+			"off": "Anonymous mode: erase this chat and its browser tabs when the app restarts"
 		},
 		"chat": "Chat",
 		"home": "Home",
@@ -3091,13 +3379,41 @@
 		"revealInFileManager": "Show in file manager",
 		"exportToDownloads": "Export ZIP to Downloads",
 		"exportToFolder": "Export ZIP to…",
+		"moveTo": "Move to",
+		"copyTo": "Copy to",
+		"moveToWorkspace": "Move to {{workspace}}",
+		"copyToWorkspace": "Copy to {{workspace}}",
+		"items_one": "{{count}} item",
+		"items_other": "{{count}} items",
+		"moveConfirm": "Move {{name}} to {{workspace}}?",
+		"copyConfirm": "Copy {{name}} to {{workspace}}?",
+		"moveWarning": "It is removed from this workspace and placed in {{workspace}}. A move cannot be undone with a second click.",
+		"copyWarning": "A copy is placed in {{workspace}}. The original stays in this workspace.",
+		"move": "Move",
+		"copy": "Copy",
+		"moveProgress": "Moving {{name}} to {{workspace}}…",
+		"copyProgress": "Copying {{name}} to {{workspace}}…",
+		"moveDone": "Moved {{name}} to {{workspace}}.",
+		"copyDone": "Copied {{name}} to {{workspace}}.",
+		"collision": "{{name}} already exists in {{workspace}}",
+		"collisionWarning": "Keep both to add this one under a new name, or replace the existing item. A replaced item cannot be recovered.",
+		"keepBoth": "Keep both",
+		"replace": "Replace",
 		"deleteEntry": "Delete {{name}}?",
 		"deleteWarning": "This permanently deletes the item and its contents.",
 		"namePrompt": "Enter a name for the item.",
 		"name": "Name",
 		"create": "Create",
 		"actionError": "Unable to change Workspace files.",
-		"unsupported": "This file cannot be previewed."
+		"unsupported": "This file cannot be previewed.",
+		"toolbar": "Toolbar",
+		"findInFile": "Find in file",
+		"fullWidth": "Full width",
+		"moreActions": "More actions",
+		"copyFormatted": "Copy as formatted text",
+		"exportMarkdown": "Export as Markdown",
+		"exportHtml": "Export as formatted text (HTML)",
+		"exportPdf": "Export as PDF"
 	},
 	"documents": {
 		"title": "Documents",
@@ -3580,7 +3896,13 @@
 		"deny": "Deny",
 		"trustLocation": "Trust this location",
 		"allowOnce": "Allow once",
+		"pluginReason": "This plugin changed what its tools can do since you last approved it. Allow always accepts the new list.",
+		"pluginChange": "Plugin changed",
+		"pluginCapabilities": "Approved, then now",
+		"allowHour": "Allow for 1 hour",
 		"allowAlways": "Allow always",
+		"showAll_one": "Show in full",
+		"showAll_other": "Show all {{count}} lines",
 		"expired": "This permission request expired or is no longer active.",
 		"responseFailed": "Could not record your response.",
 		"actions": {
@@ -3632,6 +3954,7 @@
 		"switch": "Switch workspace",
 		"create": "New workspace…",
 		"edit": "Edit workspace…",
+		"editTitle": "Edit workspace",
 		"openWindow": "Open in new window",
 		"name": "Workspace name",
 		"locate": "Locate folder…",
@@ -3640,6 +3963,11 @@
 		"missing": "Folder not found",
 		"running": "{{count}} running",
 		"moveTo": "Move to workspace {{name}}",
+		"confirmMoveTitle_one": "Move {{count}} chat to {{name}}?",
+		"confirmMoveTitle_other": "Move {{count}} chats to {{name}}?",
+		"confirmMoveDetail": "The chats leave this workspace and no longer appear here.",
+		"confirmMove": "Move",
+		"moveToWorkspace": "Move to workspace",
 		"errors": {
 			"move": "The chat could not be moved."
 		},
@@ -3661,6 +3989,28 @@
 		"openChat": "Open chat",
 		"switchTitle": "Switch to {{name}}?",
 		"switchDetail": "This chat belongs to another workspace. Kucedr will switch to it and open the chat.",
+		"tabs": {
+			"agents": "Agents",
+			"scripts": "Scripts",
+			"tasks": "Tasks"
+		},
+		"runs": {
+			"empty": "No background scripts yet",
+			"took": "Took {{duration}}",
+			"exit": "Exit code {{code}}",
+			"log": "Log",
+			"noOutput": "No output"
+		},
+		"tasks": {
+			"empty": "No scheduled tasks",
+			"lastRun": "Last run {{time}}",
+			"neverRun": "Never run",
+			"nextRun": "Next run {{time}}",
+			"failures_one": "{{count}} failed run",
+			"failures_other": "{{count}} failed runs",
+			"reports": "Reports",
+			"open": "Open task"
+		},
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting for you",

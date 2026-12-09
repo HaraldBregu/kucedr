@@ -150,6 +150,12 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			{ label: t('settings.cron.history.pageTitle') },
 		];
 	}
+	if (location.pathname === '/settings/tasks/inbox') {
+		return [
+			{ label: t('settings.tabs.taskScheduler'), path: '/settings/tasks' },
+			{ label: t('settings.cron.inbox.pageTitle') },
+		];
+	}
 	if (location.pathname === '/settings/tasks/tools') {
 		return [
 			{ label: t('settings.tabs.taskScheduler'), path: '/settings/tasks' },

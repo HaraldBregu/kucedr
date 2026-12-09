@@ -9,6 +9,7 @@ export function resumeSchedule(scheduleId: string): TaskSchedule {
 	return activate(
 		update(scheduleId, {
 			enabled: true,
+			failures: 0,
 			updatedAt: now,
 		})
 	);

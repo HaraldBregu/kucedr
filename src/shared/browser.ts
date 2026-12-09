@@ -20,7 +20,7 @@ export type BrowserRoute = (typeof BROWSER_ROUTES)[number];
 
 export interface BrowserBlocked {
 	readonly url: string;
-	readonly reason: 'local' | 'secret' | 'route' | 'download' | 'onion' | 'tracker' | 'dangerous';
+	readonly reason: 'local' | 'secret' | 'route' | 'download' | 'onion' | 'tracker' | 'dangerous' | 'popup';
 }
 
 export interface BrowserDownload {
@@ -65,6 +65,7 @@ export interface BrowserPaneTab {
 	readonly danger?: string;
 	readonly download?: BrowserDownload;
 	readonly permission?: BrowserPermissionRequest;
+	readonly handoff?: 'signin' | 'refused';
 }
 
 export interface BrowserPaneState {
@@ -74,7 +75,7 @@ export interface BrowserPaneState {
 
 export interface BrowserPaneCommand {
 	readonly targetId?: string;
-	readonly command: 'back' | 'forward' | 'reload' | 'stop' | 'navigate' | 'focus' | 'close' | 'new' | 'move';
+	readonly command: 'back' | 'forward' | 'reload' | 'stop' | 'navigate' | 'focus' | 'close' | 'new' | 'move' | 'handoff' | 'dismiss';
 	readonly url?: string;
 	readonly chat?: string;
 	readonly index?: number;

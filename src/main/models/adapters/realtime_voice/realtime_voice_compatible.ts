@@ -214,6 +214,15 @@ class CompatibleRealtimeVoiceConnection implements RealtimeVoiceConnection {
 		this.continueToolResponse(responseId, tools);
 	}
 
+	async say(text: string): Promise<void> {
+		if (this.closed) return;
+		this.realtime.send({
+			type: 'conversation.item.create',
+			item: { type: 'message', role: 'user', content: [{ type: 'input_text', text }] },
+		});
+		this.createResponse();
+	}
+
 	async stop(): Promise<void> {
 		if (this.closed) return;
 		this.closed = true;
