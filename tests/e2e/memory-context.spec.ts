@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { closeApp } from './close';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 
 test('a new chat includes durable memory and recalls a matching summary on demand', async () => {
 	const requests: string[] = [];
@@ -29,7 +29,10 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain({
+		baseUrl: 'http://127.0.0.1:' + address.port + '/v1',
+		modelId: 'memory-test',
+	});
 	try {
 		const durable = 'Permanent fixture preference';
 		const detail = 'archived greenhouse detail';
@@ -40,16 +43,8 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 			'## Preferences', '- ' + durable, '## Summaries',
 			'- Heliotrope ' + detail, '- Aubergine ' + unrelated,
 		].join('\n'));
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async (baseUrl) => {
-			await window.provider.set({ kind: 'models', id: 'custom', apiKey: 'local-test', baseUrl });
-			await window.agent.setProvider({ id: 'custom', name: 'Custom model provider', baseUrl });
-			await window.agent.setModelId('memory-test');
-			localStorage.setItem('kucedr-auth-local-only', 'true');
-			sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		}, 'http://127.0.0.1:' + address.port + '/v1');
-		await page.reload();
-		await expect(page).toHaveURL(/#\/home$/);
+		await expect(page).toHaveURL(/#\/?home$/);
+		await page.getByRole('button', { name: 'Not now' }).click();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill('Say hello.');
 		await editor.press('Enter');
