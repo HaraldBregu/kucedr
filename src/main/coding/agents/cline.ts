@@ -210,7 +210,16 @@ const runCline: SdkAdapter = async (run, io) => {
 						commandId: toolCallId,
 						delta: typeof output === 'string' ? output : JSON.stringify(output, null, 2),
 					});
-				io.emit({ type: 'command-end', commandId: toolCallId, exitCode: failed ? 1 : 0, cancelled: false, truncated: false });
+				// Cline marks a failed or stopped command in its output, not as a tool error.
+				const commandFailed =
+					failed || (Array.isArray(output) && output.some((item) => (item as { success?: unknown }).success === false));
+				io.emit({
+					type: 'command-end',
+					commandId: toolCallId,
+					exitCode: commandFailed ? 1 : 0,
+					cancelled: io.signal.aborted,
+					truncated: false,
+				});
 			} else
 				io.emit({
 					type: 'tool-end',
