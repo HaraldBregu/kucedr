@@ -47,7 +47,8 @@ export function importLocalMcpServers(
 				)}\n`,
 				'utf8'
 			);
-			renameSync(temporary, destination);
+			renameSync(staged, destination);
+			rmSync(temporary, { recursive: true, force: true });
 			temporary = undefined;
 			const installed = readLocalMcpServer(destination);
 			if (installed.data.type !== 'stdio') throw new Error('Expected a local MCP server.');
