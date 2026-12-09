@@ -112,6 +112,7 @@ export function checkPassphrase(passphrase: string): void {
 	if (!config.enabled) throw new Error('Turn on the app lock first.');
 	const wait = Math.ceil((blockedUntil - Date.now()) / 1000);
 	if (wait > 0) throw new Error(`Too many attempts. Try again in ${wait} seconds.`);
+	if (!passphrase) throw new Error('Enter the passphrase.');
 	const expected = Buffer.from(config.hash, 'base64');
 	const actual = derive(String(passphrase), config.salt);
 	if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
