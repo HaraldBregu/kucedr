@@ -1416,6 +1416,8 @@
 				"dialogDescription": "Ti servirà per aprire Kucedr. Usa almeno 4 caratteri.",
 				"passphrase": "Passphrase",
 				"confirm": "Conferma passphrase",
+				"current": "Passphrase attuale",
+				"checkTitle": "Conferma la tua identità",
 				"tooShort": "Usa almeno 4 caratteri.",
 				"mismatch": "Le passphrase non coincidono.",
 				"loadFailed": "Impossibile caricare il blocco app.",
