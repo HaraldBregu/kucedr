@@ -3023,7 +3023,8 @@
 			"download": "Download",
 			"onion": "Onion address, open it in a Tor tab",
 			"tracker": "Tracker or ad",
-			"dangerous": "Known malware site"
+			"dangerous": "Known malware site",
+			"popup": "Pop-up, too many tabs open"
 		},
 		"trackers_one": "{{count}} tracker or ad request blocked on this page",
 		"trackers_other": "{{count}} tracker and ad requests blocked on this page",
