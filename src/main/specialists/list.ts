@@ -1,6 +1,7 @@
 import { readdirSync } from 'node:fs';
 import type { SpecialistInfo, SpecialistsState } from '../../shared/specialists';
 import { createSkillRegistrySnapshot } from '../agent/skills';
+import { modelInstalled } from './installed';
 import { readSpecialist } from './read';
 import { resolveSpecialist } from './resolve';
 import { specialistsRoot } from './root';
@@ -29,7 +30,7 @@ export function listSpecialists(workspaceId: string): SpecialistsState {
 					name,
 					...specialist,
 					active: active?.name === name && active.hash === specialist.hash,
-					missing: resolveSpecialist(specialist.manifest, skills),
+					missing: resolveSpecialist(specialist.manifest, skills, modelInstalled),
 				};
 			} catch (error) {
 				return {

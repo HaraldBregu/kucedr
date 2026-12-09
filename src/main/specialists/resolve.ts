@@ -1,10 +1,11 @@
 import type { SkillInfo } from '../../shared/skills_types';
-import type { SpecialistManifest, SpecialistMissing } from '../../shared/specialists';
+import type { SpecialistManifest, SpecialistMissing, SpecialistModel } from '../../shared/specialists';
 import { satisfies } from './satisfies';
 
 export function resolveSpecialist(
 	manifest: SpecialistManifest,
-	installed: readonly Pick<SkillInfo, 'id' | 'manifest'>[]
+	installed: readonly Pick<SkillInfo, 'id' | 'manifest'>[],
+	hasModel: (model: SpecialistModel) => boolean = () => true
 ): SpecialistMissing[] {
 	const skills = manifest.requires?.skills ?? [];
 	const tools = manifest.requires?.tools;
@@ -21,5 +22,8 @@ export function resolveSpecialist(
 		((tools?.allow && !tools.allow.includes('load_skill')) || tools?.deny?.includes('load_skill'))
 	)
 		missing.push({ kind: 'tool', id: 'load_skill' });
+	const { model } = manifest;
+	if (model && !hasModel(model))
+		missing.push({ kind: 'model', id: `${model.providerId}/${model.modelId}` });
 	return missing;
 }

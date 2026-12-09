@@ -20,6 +20,9 @@ import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
 import { listSpecialists } from '../specialists/list';
 import { setSpecialist } from '../specialists/set';
+import { exportSpecialist } from '../specialists/export';
+import { installSpecialist } from '../specialists/install';
+import { reviewSpecialist } from '../specialists/review';
 import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
@@ -59,6 +62,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const result = await dialog.showOpenDialog(window, options);
 			return result.canceled ? undefined : result.filePaths[0];
 		};
+		let reviewing: string | undefined;
 		agent.onActivity = changed;
 		registerQueryWithEvent(WorkspacesChannels.list, (event) => {
 			trusted.assert(event);
@@ -256,6 +260,35 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
 			setSpecialist(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
 			changed();
+		});
+		registerCommandWithEvent(WorkspacesChannels.exportSpecialist, async (event, name) => {
+			const window = trusted.assert(event);
+			const specialist = z.string().max(64).parse(name);
+			const result = await dialog.showSaveDialog(window, {
+				defaultPath: specialist,
+				buttonLabel: 'Export',
+				properties: ['createDirectory'],
+			});
+			if (result.canceled || !result.filePath) return false;
+			exportSpecialist(specialist, result.filePath);
+			return true;
+		});
+		registerCommandWithEvent(WorkspacesChannels.reviewSpecialist, async (event) => {
+			const window = trusted.assert(event);
+			reviewing = undefined;
+			const folder = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Review' });
+			if (!folder) return null;
+			const review = reviewSpecialist(folder);
+			reviewing = folder;
+			return review;
+		});
+		registerCommandWithEvent(WorkspacesChannels.importSpecialist, (event, hash, overwrite) => {
+			trusted.assert(event);
+			if (!reviewing) throw new Error('Review a specialist folder first.');
+			const name = installSpecialist(reviewing, z.string().max(64).parse(hash), z.boolean().parse(overwrite));
+			reviewing = undefined;
+			changed();
+			return name;
 		});
 	}
 }

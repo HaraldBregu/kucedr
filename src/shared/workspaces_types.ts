@@ -52,6 +52,9 @@ export interface WorkspacesApi {
 	setSealed(id: string, sealed: boolean): Promise<void>;
 	specialists(id: string): Promise<import('./specialists').SpecialistsState>;
 	setSpecialist(id: string, name: string | null, hash?: string): Promise<void>;
+	exportSpecialist(name: string): Promise<boolean>;
+	reviewSpecialist(): Promise<import('./specialists').SpecialistReview | null>;
+	importSpecialist(hash: string, overwrite: boolean): Promise<string>;
 	// A sealed case's captures and log; open a capture, export the evidence bundle, check a bundle.
 	caseInfo(id: string): Promise<import('./case').CaseInfo>;
 	caseOpen(id: string, file: string): Promise<void>;

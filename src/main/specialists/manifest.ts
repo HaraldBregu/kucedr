@@ -22,6 +22,12 @@ const schema = z.strictObject({
 			tools: z.strictObject({ allow: tools.optional(), deny: tools.optional() }).optional(),
 		})
 		.optional(),
+	model: z
+		.strictObject({
+			providerId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+			modelId: z.string().regex(/^[^\p{Cc}\s]{1,200}$/u),
+		})
+		.optional(),
 	instructions: z.literal('instructions.md').optional(),
 });
 

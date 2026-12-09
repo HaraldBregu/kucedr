@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import type { SpecialistInfo, SpecialistMissing, SpecialistsState } from '@shared/specialists';
+import type { SpecialistInfo, SpecialistMissing, SpecialistReview, SpecialistsState } from '@shared/specialists';
+import { Review } from './Review';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 
 export function Specialist({ workspaceId }: { readonly workspaceId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [state, setState] = useState<SpecialistsState>();
 	const [error, setError] = useState('');
+	const [review, setReview] = useState<SpecialistReview>();
 
 	const load = useCallback(
 		(): Promise<void> =>
@@ -30,8 +32,19 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 			.catch((cause: unknown) => setError(cause instanceof Error ? cause.message : String(cause)))
 			.then(load);
 	};
+	const fail = (cause: unknown): void => setError(cause instanceof Error ? cause.message : String(cause));
+	const choose = (): void => {
+		setError('');
+		void window.workspaces.reviewSpecialist().then((next) => next && setReview(next), fail);
+	};
+	const send = (name: string): void => {
+		setError('');
+		void window.workspaces.exportSpecialist(name).catch(fail);
+	};
 	const missing = ({ kind, id, version, found }: SpecialistMissing): string =>
-		kind === 'tool'
+		kind === 'model'
+			? t('settings.workspaces.specialist.missingModel', { id })
+			: kind === 'tool'
 			? t('settings.workspaces.specialist.missingTool', { id })
 			: found === undefined
 				? t('settings.workspaces.specialist.missingSkill', { id: [id, version].filter(Boolean).join(' ') })
@@ -43,6 +56,20 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 			title={t('settings.workspaces.specialist.title')}
 			description={t('settings.workspaces.specialist.description', { folder: state?.folder ?? '' })}
 		>
+			{review ? (
+				<Review
+					review={review}
+					onDone={() => {
+						setReview(undefined);
+						void load();
+					}}
+					onError={setError}
+				/>
+			) : (
+				<Button type="button" variant="outline" size="sm" className="self-start" onClick={choose}>
+					{t('settings.workspaces.specialist.import')}
+				</Button>
+			)}
 			{stale && (
 				<SettingsNotice variant="destructive">
 					<span className="flex flex-wrap items-center gap-2">
@@ -86,12 +113,20 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								.join(' · ')}
 							actionClassName="w-auto justify-end"
 							actions={
-								<Switch
-									aria-label={manifest.title}
-									checked={info.active}
-									disabled={!info.active && info.missing.length > 0}
-									onCheckedChange={(next) => save(next ? info : null)}
-								/>
+								<span className="flex items-center gap-2">
+									{info.missing.length > 0 && (
+										<span className="text-xs text-destructive">{t('settings.workspaces.specialist.incomplete')}</span>
+									)}
+									<Button type="button" variant="outline" size="sm" onClick={() => send(info.name)}>
+										{t('settings.workspaces.specialist.export')}
+									</Button>
+									<Switch
+										aria-label={manifest.title}
+										checked={info.active}
+										disabled={!info.active && info.missing.length > 0}
+										onCheckedChange={(next) => save(next ? info : null)}
+									/>
+								</span>
 							}
 						/>
 						{info.missing.map((item) => (
@@ -117,6 +152,14 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								}
 							/>
 						)}
+						{manifest.model && (
+							<SettingsRow
+								title={t('settings.workspaces.specialist.model')}
+								description={t('settings.workspaces.specialist.modelUsed', {
+									model: `${manifest.model.providerId}/${manifest.model.modelId}`,
+								})}
+							/>
+						)}
 						{tools && (tools.allow || tools.deny?.length) ? (
 							<SettingsRow
 								title={t('settings.workspaces.specialist.tools')}
@@ -136,7 +179,7 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								}
 							/>
 						)}
-						{!skills && !tools?.allow && !tools?.deny?.length && !info.instructions && (
+						{!skills && !manifest.model && !tools?.allow && !tools?.deny?.length && !info.instructions && (
 							<SettingsRow title={t('settings.workspaces.specialist.none')} />
 						)}
 					</SettingsPanel>

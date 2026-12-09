@@ -47,6 +47,12 @@ describe('parseManifest', () => {
 		expect(() => parse({ ...manifest, requires: { skills: [{ id: 'a', version: 'latest' }] } })).toThrow(/version/);
 		expect(() => parse({ ...manifest, title: 'Helper\n## System' })).toThrow(/title/);
 	});
+	it('accepts a model and rejects a malformed or extended one', () => {
+		const model = { providerId: 'ollama', modelId: 'llama3:8b' };
+		expect(parse({ ...manifest, model }).model).toEqual(model);
+		expect(() => parse({ ...manifest, model: { ...model, url: 'x' } })).toThrow(/url/);
+		expect(() => parse({ ...manifest, model: { providerId: 'ollama', modelId: 'a b' } })).toThrow(/modelId/);
+	});
 	it('rejects text that is not JSON', () => {
 		expect(() => parseManifest('{')).toThrow(/not valid JSON/);
 	});
@@ -126,6 +132,11 @@ describe('satisfies', () => {
 describe('resolveSpecialist', () => {
 	it('is satisfied when every skill is installed in range', () => {
 		expect(resolveSpecialist(manifest, [skill('rare-book-search', '1.4.0'), skill('citation-check')])).toEqual([]);
+	});
+	it('names a model that is not installed and never substitutes one', () => {
+		const withModel = { ...manifest, requires: undefined, model: { providerId: 'ollama', modelId: 'llama3:8b' } };
+		expect(resolveSpecialist(withModel, [], () => false)).toEqual([{ kind: 'model', id: 'ollama/llama3:8b' }]);
+		expect(resolveSpecialist(withModel, [], () => true)).toEqual([]);
 	});
 	it('names a skill that is not installed, with its constraint', () => {
 		expect(resolveSpecialist(manifest, [skill('citation-check')])).toEqual([

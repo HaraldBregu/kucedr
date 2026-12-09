@@ -3,6 +3,11 @@ export interface SpecialistSkill {
 	readonly version?: string;
 }
 
+export interface SpecialistModel {
+	readonly providerId: string;
+	readonly modelId: string;
+}
+
 export interface SpecialistManifest {
 	readonly name: string;
 	readonly title: string;
@@ -12,6 +17,7 @@ export interface SpecialistManifest {
 		readonly skills?: readonly SpecialistSkill[];
 		readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
 	};
+	readonly model?: SpecialistModel;
 	readonly instructions?: 'instructions.md';
 }
 
@@ -22,7 +28,7 @@ export interface Specialist {
 }
 
 export interface SpecialistMissing {
-	readonly kind: 'skill' | 'tool';
+	readonly kind: 'skill' | 'tool' | 'model';
 	readonly id: string;
 	readonly version?: string;
 	readonly found?: string;
@@ -39,4 +45,10 @@ export interface SpecialistsState {
 	readonly folder: string;
 	readonly active?: string;
 	readonly specialists: readonly SpecialistInfo[];
+}
+
+export interface SpecialistReview {
+	readonly specialist: Specialist;
+	readonly exists: boolean;
+	readonly missing: readonly SpecialistMissing[];
 }

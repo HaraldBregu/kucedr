@@ -1,5 +1,6 @@
 import { createSkillRegistrySnapshot } from '../agent/skills';
 import { describeMissing } from './describe';
+import { modelInstalled } from './installed';
 import { readSpecialist } from './read';
 import { resolveSpecialist } from './resolve';
 import { setActiveSpecialist } from './state';
@@ -11,7 +12,8 @@ export function setSpecialist(workspaceId: string, name: string | null, hash?: s
 		throw new Error('This specialist changed since it was shown. Review it again, then turn it on.');
 	const missing = resolveSpecialist(
 		specialist.manifest,
-		createSkillRegistrySnapshot('kucedr').skills
+		createSkillRegistrySnapshot('kucedr').skills,
+		modelInstalled
 	);
 	if (missing.length > 0)
 		throw new Error(

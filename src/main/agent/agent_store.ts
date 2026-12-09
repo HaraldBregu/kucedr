@@ -269,6 +269,7 @@ export function getToolConfiguration(
 			scope,
 			grant: getAgentProfileGrant(profileId, tool),
 			fallback: getAgentToolDefault(tool),
+			workspace: currentWorkspace().id,
 		}),
 	};
 }
