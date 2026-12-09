@@ -246,11 +246,14 @@ function RootRouteComponent(): React.JSX.Element {
 const routes: RouteObject[] = [
 	{
 		element: (
-			<StartupGate>
-				<SpacesGate>
-					<RootRouteComponent />
-				</SpacesGate>
-			</StartupGate>
+			<>
+				<OpenRoute />
+				<StartupGate>
+					<SpacesGate>
+						<RootRouteComponent />
+					</SpacesGate>
+				</StartupGate>
+			</>
 		),
 		errorElement: (
 			<div className="app-translucent-window flex h-screen flex-col text-foreground">
