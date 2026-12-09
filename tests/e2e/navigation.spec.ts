@@ -499,6 +499,7 @@ test('clicking above workspace text keeps the cursor at the start', async () => 
 	const scroll = content.locator('..');
 	await expect(content.locator('p').first()).toHaveText('Paragraph 0');
 	await content.click({ position: { x: 20, y: 72 } });
+	await expect(content.getByRole('textbox', { name: 'Markdown preview editor' })).toBeFocused();
 	await expect.poll(() => scroll.evaluate((element) => element.scrollTop)).toBe(0);
 	await page.keyboard.type('Start ');
 	await expect(content.locator('p').first()).toHaveText('Start Paragraph 0');
@@ -728,7 +729,13 @@ test('Workspace shows a slash hint in the focused empty paragraph', async () => 
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
 	await expect(editor.locator('p').first()).toHaveText('First paragraph');
 	await editor.locator('p').first().click();
-	await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+	await expect(async () => {
+		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowRight' : 'End');
+		const offset = await page.evaluate(
+			() => new Promise((resolve) => requestAnimationFrame(() => resolve(window.getSelection()?.anchorOffset)))
+		);
+		expect(offset).toBe('First paragraph'.length);
+	}).toPass();
 	await page.keyboard.press('Enter');
 	const paragraph = editor.locator('p.is-empty');
 	await expect(paragraph).toHaveAttribute('data-placeholder', 'Type / for options…');
@@ -776,6 +783,7 @@ test('Markdown editor offers selection formatting and searchable slash commands'
 	});
 	await page.getByRole('navigation', { name: 'Workspace files' }).getByRole('button', { name: 'commands.md' }).click();
 	const editor = page.getByRole('textbox', { name: 'Markdown preview editor' });
+	await expect(editor).toHaveText('Hello world');
 	await editor.click();
 	await page.keyboard.press('Home');
 	await page.keyboard.press('Shift+ArrowRight');
