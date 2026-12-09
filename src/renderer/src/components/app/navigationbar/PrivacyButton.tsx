@@ -59,12 +59,9 @@ export function PrivacyButton(): React.JSX.Element {
 			checked: lock.state?.enabled ?? false,
 			disabled: !lock.state,
 			onChange: (enabled: boolean) => {
-				if (!enabled) {
-					void run(() => window.app.setLock({ enabled: false }).then(lock.setState));
-					return;
-				}
 				setOpen(false);
-				setPassphrase(true);
+				if (enabled) setPassphrase(true);
+				else setOff(true);
 			},
 		},
 		{
