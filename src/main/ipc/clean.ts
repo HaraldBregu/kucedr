@@ -30,6 +30,7 @@ export async function cleanWorkspaceAssets(
 	for (const asset of assets) {
 		const assetPath = path.join(directory, asset.name);
 		if (!asset.isFile() || referenced.has(assetPath)) continue;
+		if ((await fs.realpath(directory)) !== resolvedDirectory) break;
 		await trash(assetPath);
 		removed += 1;
 	}
