@@ -147,6 +147,15 @@ export function PrivacyButton(): React.JSX.Element {
 				</PopoverContent>
 			</Popover>
 			<Passphrase open={passphrase} onClose={() => setPassphrase(false)} onSaved={lock.setState} />
+			<EditDialog
+				title={t('settings.privacy.lock.checkTitle')}
+				fields={[{ name: 'current', label: t('settings.privacy.lock.current'), type: 'password' }]}
+				values={off ? {} : null}
+				onClose={() => setOff(false)}
+				onSave={async (values) =>
+					lock.setState(await window.app.setLock({ enabled: false, current: values.current ?? '' }))
+				}
+			/>
 		</>
 	);
 }
