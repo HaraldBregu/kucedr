@@ -227,6 +227,7 @@ export type CodingResponseEvent =
 			readonly cancelled: boolean;
 			readonly truncated: boolean;
 	  })
+	| (CodingResponseEventBase & CodingUsage & { readonly type: 'usage' })
 	| (CodingResponseEventBase & { readonly type: 'error'; readonly message: string });
 
 export type CodingAuthEvent =
@@ -285,6 +286,7 @@ export interface CodingActivitySession {
 	readonly startedAt: string;
 	readonly lastEvent?: string;
 	readonly changedFiles: readonly string[];
+	readonly usage?: CodingUsage;
 	readonly error?: string;
 }
 
