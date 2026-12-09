@@ -331,7 +331,7 @@ describe('LlmModel non-streaming transport', () => {
 			events.push(event);
 		expect(events).toContainEqual(expect.objectContaining({
 			type: 'model_call_end',
-			usage: expect.objectContaining({ costUsd: 0.00012 }),
+			usage: expect.objectContaining({ costMicros: 120, currency: 'USD', reportedBy: 'provider' }),
 		}));
 	});
 

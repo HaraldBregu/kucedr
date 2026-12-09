@@ -2,17 +2,18 @@ import { open } from 'node:fs/promises';
 import type { AgentSessionSummary, AgentSpendReport } from '../../../shared/agent_types';
 import { unsealLine } from '../../vault/unseal_line';
 import { sessionPath } from './session_session_path';
+import { usageEvent } from './usage';
 
 export async function readSpendReport(
 	root: string,
 	sessions: readonly AgentSessionSummary[]
 ): Promise<AgentSpendReport> {
-	type Totals = { costUsd: number; inputTokens: number; outputTokens: number; runCount: number };
+	type Totals = { costMicros: number; inputTokens: number; outputTokens: number; runCount: number };
 	type Run = Totals & { providerId: string; month: string; hasReportedCost: boolean; hasEstimatedCost: boolean };
-	const byMonth = new Map<string, { costUsd: number; runCount: number }>();
+	const byMonth = new Map<string, { costMicros: number; runCount: number }>();
 	const byProvider = new Map<string, Totals>();
 	const bySession = new Map<string, Totals>();
-	let totalCostUsd = 0;
+	let totalMicros = 0;
 	let reportedRunCount = 0;
 	let estimatedRunCount = 0;
 	const monthOf = (timestamp: unknown): string => {
@@ -21,9 +22,9 @@ export async function readSpendReport(
 	};
 	const commit = (entry: Run, sessionId: string, counted: boolean): void => {
 		if (entry.hasReportedCost) {
-			totalCostUsd += entry.costUsd;
-			const month = byMonth.get(entry.month) ?? { costUsd: 0, runCount: 0 };
-			month.costUsd += entry.costUsd;
+			totalMicros += entry.costMicros;
+			const month = byMonth.get(entry.month) ?? { costMicros: 0, runCount: 0 };
+			month.costMicros += entry.costMicros;
 			if (counted) {
 				entry.runCount = 1;
 				if (entry.hasEstimatedCost) estimatedRunCount += 1;
@@ -32,14 +33,14 @@ export async function readSpendReport(
 			}
 			byMonth.set(entry.month, month);
 		}
-		const provider = byProvider.get(entry.providerId) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
-		provider.costUsd += entry.costUsd;
+		const provider = byProvider.get(entry.providerId) ?? { costMicros: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
+		provider.costMicros += entry.costMicros;
 		provider.inputTokens += entry.inputTokens;
 		provider.outputTokens += entry.outputTokens;
 		provider.runCount += entry.runCount;
 		byProvider.set(entry.providerId, provider);
-		const chat = bySession.get(sessionId) ?? { costUsd: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
-		chat.costUsd += entry.costUsd;
+		const chat = bySession.get(sessionId) ?? { costMicros: 0, inputTokens: 0, outputTokens: 0, runCount: 0 };
+		chat.costMicros += entry.costMicros;
 		chat.inputTokens += entry.inputTokens;
 		chat.outputTokens += entry.outputTokens;
 		chat.runCount += entry.runCount;
@@ -69,7 +70,7 @@ export async function readSpendReport(
 					run = {
 						providerId: typeof event.providerId === 'string' ? event.providerId : 'unknown',
 						month: monthOf(row.timestamp),
-						costUsd: 0,
+						costMicros: 0,
 						inputTokens: 0,
 						outputTokens: 0,
 						runCount: 0,
@@ -84,7 +85,7 @@ export async function readSpendReport(
 						? {
 								providerId: typeof event.providerId === 'string' ? event.providerId : (run?.providerId ?? 'unknown'),
 								month: monthOf(row.timestamp),
-								costUsd: 0,
+								costMicros: 0,
 								inputTokens: 0,
 								outputTokens: 0,
 								runCount: 0,
@@ -93,14 +94,15 @@ export async function readSpendReport(
 							}
 						: run;
 					if (!call) continue;
-					const usage = event.usage as Record<string, unknown>;
-					if (typeof usage.costUsd === 'number' && Number.isFinite(usage.costUsd) && usage.costUsd >= 0) {
-						call.costUsd += usage.costUsd;
+					const usage = usageEvent(event, { sessionId: session.id, ts: '' });
+					if (usage.costMicros !== undefined) {
+						call.costMicros += usage.costMicros;
 						call.hasReportedCost = true;
-						if (typeof usage.costPriceDate === 'string') call.hasEstimatedCost = true;
+						if (usage.reportedBy === 'computed' || usage.reportedBy === 'estimated')
+							call.hasEstimatedCost = true;
 					}
-					if (typeof usage.inputTokens === 'number' && Number.isFinite(usage.inputTokens)) call.inputTokens += usage.inputTokens;
-					if (typeof usage.outputTokens === 'number' && Number.isFinite(usage.outputTokens)) call.outputTokens += usage.outputTokens;
+					call.inputTokens += usage.inputTokens;
+					call.outputTokens += usage.outputTokens;
 					if (extra) commit(call, session.id, false);
 					continue;
 				}
@@ -115,19 +117,24 @@ export async function readSpendReport(
 	}
 
 	return {
-		totalCostUsd,
+		totalCostUsd: totalMicros / 1_000_000,
 		reportedRunCount,
 		estimatedRunCount,
 		byMonth: [...byMonth.entries()]
-			.map(([month, totals]) => ({ month, ...totals }))
+			.map(([month, { costMicros, runCount }]) => ({ month, costUsd: costMicros / 1_000_000, runCount }))
 			.sort((left, right) => right.month.localeCompare(left.month)),
 		byProvider: [...byProvider.entries()]
-			.map(([providerId, totals]) => ({ providerId, ...totals }))
+			.map(([providerId, { costMicros, ...totals }]) => ({
+				providerId,
+				costUsd: costMicros / 1_000_000,
+				...totals,
+			}))
 			.sort((left, right) => right.costUsd - left.costUsd),
 		bySession: [...bySession.entries()]
-			.map(([sessionId, totals]) => ({
+			.map(([sessionId, { costMicros, ...totals }]) => ({
 				sessionId,
 				title: sessions.find((session) => session.id === sessionId)?.title ?? sessionId,
+				costUsd: costMicros / 1_000_000,
 				...totals,
 			}))
 			.sort((left, right) => right.costUsd - left.costUsd),

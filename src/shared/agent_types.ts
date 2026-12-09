@@ -170,14 +170,69 @@ export interface AgentContextUsage {
 	contextWindow?: number;
 }
 
-export interface AgentTokenUsage {
-	costUsd?: number;
-	costPriceDate?: string;
+export type AgentCostSource = 'provider' | 'gateway' | 'computed' | 'estimated';
+
+export type AgentCostPrecision = AgentCostSource | 'local' | 'unknown';
+
+/** The per 1M token rates a cost was computed from. */
+export interface AgentPriceSnapshot {
+	input: number;
+	output: number;
+	cachedInput: number;
+	cacheWrite: number;
+	from?: string;
+	date: string;
+	url?: string;
+}
+
+export interface AgentCost {
+	/** Millionths of `currency`. */
+	costMicros?: number;
+	currency?: string;
+	reportedBy?: AgentCostSource;
+	price?: AgentPriceSnapshot;
+	/** The model ran on this machine, so the call has no price. */
+	local?: boolean;
+}
+
+export interface AgentTokenUsage extends AgentCost {
 	context?: AgentContextUsage;
 	inputTokens?: number;
 	outputTokens?: number;
 	cachedTokens?: number;
 	cacheWriteTokens?: number;
+	/** Already part of `outputTokens`. */
+	reasoningTokens?: number;
+}
+
+/** One model call, as recorded in a session's run trace. */
+export interface AgentUsageEvent extends AgentCost {
+	sessionId: string;
+	runId?: string;
+	providerId: string;
+	modelId: string;
+	ts: string;
+	inputTokens: number;
+	outputTokens: number;
+	cachedTokens: number;
+	cacheWriteTokens: number;
+	reasoningTokens: number;
+}
+
+export interface AgentUsageTotal {
+	key: string;
+	calls: number;
+	/** Calls with neither a cost nor a local model. */
+	unknownCalls: number;
+	inputTokens: number;
+	outputTokens: number;
+	cachedTokens: number;
+	cacheWriteTokens: number;
+	reasoningTokens: number;
+	/** Sum over the calls with a cost; absent when none has one. */
+	costMicros?: number;
+	currency?: string;
+	precision: AgentCostPrecision;
 }
 
 export type AgentHistoryContentBlock =
@@ -244,8 +299,9 @@ export interface AgentRunInsights {
 	outputTokens?: number;
 	cachedTokens?: number;
 	costUsd?: number;
-	/** List-price date when any part of `costUsd` is an estimate. */
+	/** List-price date when any part of `costUsd` is computed from list prices. */
 	costPriceDate?: string;
+	costPrecision?: AgentCostPrecision;
 	steps: {
 		kind: 'model' | 'tool';
 		purpose?: 'compaction' | 'subagent' | 'memory';

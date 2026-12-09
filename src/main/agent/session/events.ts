@@ -36,7 +36,7 @@ export async function readUsageEvents(
 						...(typeof event.providerId === 'string' ? { providerId: event.providerId } : {}),
 						...(typeof event.model === 'string' ? { modelId: event.model } : {}),
 					};
-				if (event.type === 'model_call_end' && event.usage && typeof event.usage === 'object')
+				if (event.type === 'model_call_end')
 					events.push(usageEvent(event, { ...run, sessionId, ts: row.timestamp }));
 			}
 		} finally {

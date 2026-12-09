@@ -89,8 +89,12 @@ export interface ModelPricing extends ModelPricingRates {
 	/** Day the prices were read from `url`, as YYYY-MM-DD. */
 	readonly date: string;
 	readonly url?: string;
+	/** Day the prices took effect, as YYYY-MM-DD; absent when they always applied. */
+	readonly from?: string;
 	/** Prices for the whole call when its input exceeds `inputTokens`. */
 	readonly above?: ModelPricingRates & { readonly inputTokens: number };
+	/** Prices in force before `from`. */
+	readonly earlier?: readonly Omit<ModelPricing, 'earlier'>[];
 }
 
 export interface ModelMetadata {

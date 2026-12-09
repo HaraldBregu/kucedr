@@ -31,17 +31,18 @@ it('reads only the selected reply and aggregates its model and tool steps', asyn
 		row(1000, { type: 'run_started', runId: 'second', model: 'example' }),
 		row(1030, { type: 'model_call_start' }),
 		row(1130, { type: 'model_call_end', durationMs: 100, firstTokenLatencyMs: 40,
-			usage: { inputTokens: 12, outputTokens: 2, cachedTokens: 5, costUsd: 0.5 } }),
+			usage: { inputTokens: 12, outputTokens: 2, cachedTokens: 5, costMicros: 500000, reportedBy: 'provider' } }),
 		row(1131, { type: 'tool_call_start', toolCallId: 'a', toolName: 'read' }),
 		row(1151, { type: 'tool_call_end', toolCallId: 'a' }),
 		row(1170, { type: 'model_call_start' }),
 		row(1270, { type: 'model_call_end', durationMs: 100, firstTokenLatencyMs: 15,
-			usage: { inputTokens: 15, outputTokens: 6, cachedTokens: 9, costUsd: 0 } }),
+			usage: { inputTokens: 15, outputTokens: 6, cachedTokens: 9, costMicros: 0, reportedBy: 'provider' } }),
 		row(1280, { type: 'run_finished', result: { numTurns: 2, usage: { inputTokens: 27 } } }),
 	].join('\n'));
 	const result = await readRunInsights(sessions,id, 'second');
 	expect(result).toEqual({
 		turns: 2, firstTokenMs: 70, inputTokens: 27, outputTokens: 8, cachedTokens: 14, costUsd: 0.5,
+		costPrecision: 'provider',
 		steps: [
 			{ kind: 'model', name: 'example', offsetMs: 30, durationMs: 100 },
 			{ kind: 'tool', name: 'read', offsetMs: 131, durationMs: 20 },
@@ -55,13 +56,15 @@ it('reads only the selected reply and aggregates its model and tool steps', asyn
 it('keeps incomplete cost unknown and rejects ambiguous historical timestamps', async () => {
 	await writeFile(trace, [
 		row(0, { type: 'run_started', runId: 'one' }),
-		row(30, { type: 'model_call_end', usage: { costUsd: 0.45 } }),
+		row(30, { type: 'model_call_end', usage: { costMicros: 450000 } }),
 		row(60, { type: 'model_call_end', usage: { inputTokens: 15 } }),
 		row(70, { type: 'run_finished', result: { numTurns: 2 } }),
 		row(70, { type: 'run_started' }),
 		row(100, { type: 'run_finished', result: { numTurns: 1 } }),
 	].join('\n'));
-	expect(await readRunInsights(sessions,id, 'one')).not.toHaveProperty('costUsd');
+	const incomplete = await readRunInsights(sessions,id, 'one');
+	expect(incomplete).not.toHaveProperty('costUsd');
+	expect(incomplete).toMatchObject({ costPrecision: 'unknown' });
 	expect(await readRunInsights(sessions,id, start + 70)).toBeNull();
 	expect(await readRunInsights(sessions,id, start + 90)).toMatchObject({ turns: 1 });
 });
