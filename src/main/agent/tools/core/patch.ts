@@ -8,6 +8,7 @@ import { writeAuthorizedFile } from '../../files/write';
 import { removeAuthorizedFile } from '../../files/remove';
 import { readFileBounded } from '../../files/read';
 import { authorizeFilePath } from '../../files/authorize';
+import { isCredentialTarget } from '../../permissions/credential_target';
 
 import { parsePatch } from './patch/parse';
 import { applyUpdateChunks } from './patch/update';
