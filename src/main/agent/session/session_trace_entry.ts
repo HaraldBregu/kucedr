@@ -143,10 +143,11 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(usage
 				? {
 						usage: {
-							...(typeof usage.costUsd === 'number' ? { costUsd: usage.costUsd } : {}),
-							...(typeof usage.costPriceDate === 'string'
-								? { costPriceDate: usage.costPriceDate }
-								: {}),
+							...(typeof usage.costMicros === 'number' ? { costMicros: usage.costMicros } : {}),
+							...(typeof usage.currency === 'string' ? { currency: usage.currency } : {}),
+							...(typeof usage.reportedBy === 'string' ? { reportedBy: usage.reportedBy } : {}),
+							...(usage.price && typeof usage.price === 'object' ? { price: usage.price } : {}),
+							...(usage.local === true ? { local: true } : {}),
 							...(typeof usage.inputTokens === 'number' ? { inputTokens: usage.inputTokens } : {}),
 							...(typeof usage.cachedTokens === 'number'
 								? { cachedTokens: usage.cachedTokens }
