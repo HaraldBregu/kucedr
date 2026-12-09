@@ -6,21 +6,26 @@ import type { CodingActivitySession } from '@shared/coding_types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
+import { useRuns } from '@/hooks/runs';
 import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
+import { ActivityRuns } from './ActivityRuns';
 import { ActivityStatus } from './ActivityStatus';
+import { ActivityTasks } from './ActivityTasks';
 
-// Background work: spins while a coding agent runs, and holds its requests and sessions.
+// Background work: spins while a coding agent or a script runs, and holds requests, sessions, script runs and tasks.
 export function ActivityButton(): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { setSessionId } = useChatSession();
 	const { current, workspaces, select } = useSpaces();
 	const { sessions, approvals } = useActivity();
+	const runs = useRuns();
 	const [open, setOpen] = useState(false);
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
@@ -32,7 +37,7 @@ export function ActivityButton(): React.JSX.Element {
 		return () => window.removeEventListener('kucedr:open-activity', show);
 	}, []);
 
-	const openChat = async (session: CodingActivitySession): Promise<void> => {
+	const openChat = async (session: Pick<CodingActivitySession, 'workspaceId' | 'chatId'>): Promise<void> => {
 		setOpen(false);
 		if (session.workspaceId !== current) {
 			const name = workspaces.find((item) => item.id === session.workspaceId)?.name ?? session.workspaceId;
@@ -54,7 +59,7 @@ export function ActivityButton(): React.JSX.Element {
 					render={
 						<PopoverTrigger asChild>
 							<Button type="button" variant="ghost" size="icon" className="relative size-8 rounded-full" aria-label={title}>
-								{sessions.some(live) ? (
+								{sessions.some(live) || runs.some((run) => run.state === 'running') ? (
 									<Loader2 strokeWidth={1.8} className="animate-spin" />
 								) : (
 									<Activity strokeWidth={1.8} />
@@ -97,57 +102,76 @@ export function ActivityButton(): React.JSX.Element {
 						))}
 					</section>
 				)}
-				<p className="px-2 py-1 text-xs font-medium text-muted-foreground">{title}</p>
-				{sessions.length === 0 ? (
-					<p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.empty')}</p>
-				) : (
-					sessions.map((session) => (
-						<div key={session.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
-							<div className="pt-0.5">
-								<ActivityStatus status={session.status} />
-							</div>
-							<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-								<p className="line-clamp-2 font-medium break-words">{session.task}</p>
-								<div className="flex flex-wrap items-center gap-1.5 text-xs">
-									<Badge variant={session.status === 'failed' ? 'destructive' : 'outline'}>
-										{t(`activity.status.${session.status}`)}
-									</Badge>
-									{session.harness && <span className="text-muted-foreground">{session.harness}</span>}
+				<Tabs defaultValue="agents">
+					<TabsList className="w-full">
+						<TabsTrigger value="agents">{t('activity.tabs.agents')}</TabsTrigger>
+						<TabsTrigger value="scripts">{t('activity.tabs.scripts')}</TabsTrigger>
+						<TabsTrigger value="tasks">{t('activity.tabs.tasks')}</TabsTrigger>
+					</TabsList>
+					<TabsContent value="agents" className="flex flex-col gap-2">
+						{sessions.length === 0 ? (
+							<p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.empty')}</p>
+						) : (
+							sessions.map((session) => (
+								<div key={session.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
+									<div className="pt-0.5">
+										<ActivityStatus status={session.status} />
+									</div>
+									<div className="flex min-w-0 flex-1 flex-col gap-1.5">
+										<p className="line-clamp-2 font-medium break-words">{session.task}</p>
+										<div className="flex flex-wrap items-center gap-1.5 text-xs">
+											<Badge variant={session.status === 'failed' ? 'destructive' : 'outline'}>
+												{t(`activity.status.${session.status}`)}
+											</Badge>
+											{session.harness && <span className="text-muted-foreground">{session.harness}</span>}
+										</div>
+										<p className="truncate text-xs text-muted-foreground" title={session.folder}>
+											{session.folder}
+										</p>
+										<p className="text-xs text-muted-foreground">
+											{[
+												t('activity.started', { time: new Date(session.startedAt).toLocaleString() }),
+												session.changedFiles.length
+													? t('activity.changedFiles', { count: session.changedFiles.length })
+													: '',
+											]
+												.filter(Boolean)
+												.join(' · ')}
+										</p>
+										{(session.error ?? session.lastEvent) && (
+											<p className={cn('line-clamp-2 text-xs break-words', session.error ? 'text-destructive' : 'text-muted-foreground')}>
+												{session.error ?? session.lastEvent}
+											</p>
+										)}
+										<div className="mt-1 flex gap-2">
+											{session.chatId && (
+												<Button type="button" variant="outline" size="sm" onClick={() => void openChat(session)}>
+													{t('activity.openChat')}
+												</Button>
+											)}
+											{live(session) && (
+												<Button type="button" variant="outline" size="sm" onClick={() => void window.coder.stopActivity(session.id)}>
+													{t('activity.stop')}
+												</Button>
+											)}
+										</div>
+									</div>
 								</div>
-								<p className="truncate text-xs text-muted-foreground" title={session.folder}>
-									{session.folder}
-								</p>
-								<p className="text-xs text-muted-foreground">
-									{[
-										t('activity.started', { time: new Date(session.startedAt).toLocaleString() }),
-										session.changedFiles.length
-											? t('activity.changedFiles', { count: session.changedFiles.length })
-											: '',
-									]
-										.filter(Boolean)
-										.join(' · ')}
-								</p>
-								{(session.error ?? session.lastEvent) && (
-									<p className={cn('line-clamp-2 text-xs break-words', session.error ? 'text-destructive' : 'text-muted-foreground')}>
-										{session.error ?? session.lastEvent}
-									</p>
-								)}
-								<div className="mt-1 flex gap-2">
-									{session.chatId && (
-										<Button type="button" variant="outline" size="sm" onClick={() => void openChat(session)}>
-											{t('activity.openChat')}
-										</Button>
-									)}
-									{live(session) && (
-										<Button type="button" variant="outline" size="sm" onClick={() => void window.coder.stopActivity(session.id)}>
-											{t('activity.stop')}
-										</Button>
-									)}
-								</div>
-							</div>
-						</div>
-					))
-				)}
+							))
+						)}
+					</TabsContent>
+					<TabsContent value="scripts">
+						<ActivityRuns runs={runs} onOpenChat={(run) => void openChat(run)} />
+					</TabsContent>
+					<TabsContent value="tasks">
+						<ActivityTasks
+							onOpen={(taskId) => {
+								setOpen(false);
+								navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
+							}}
+						/>
+					</TabsContent>
+				</Tabs>
 			</PopoverContent>
 		</Popover>
 	);
