@@ -149,6 +149,16 @@ export class CodingSessions {
 		);
 	}
 
+	fullAccess(workspaceId: string, request: { name?: string; type?: string; review?: boolean; session?: string }): boolean {
+		try {
+			const entry = request.session ? this.owned(workspaceId, request.session) : undefined;
+			if (request.review || entry?.review) return false;
+			return this.coder.getSettings(entry ? entry.harness : this.agent(request.name, request.type).id).toolMode === 'auto';
+		} catch {
+			return false;
+		}
+	}
+
 	private agent(name?: string, type?: string) {
 		const signedIn = this.coder.signedInHarnesses();
 		const agent = name
