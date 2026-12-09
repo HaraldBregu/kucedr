@@ -69,6 +69,8 @@ export interface HostIO {
 	ask(request: CoderInteraction): Promise<CoderInteractionResponse>;
 	/** The listener returns false once the turn is ending and can no longer act on a correction. */
 	onSteer(listener: (text: string) => boolean): void;
+	/** Ends the commands the agent's own processes started; call it before ending those processes. */
+	reap(): Promise<void>;
 }
 
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
