@@ -20,6 +20,8 @@ import {
 } from '../../components';
 import { EditDialog } from '../browser/EditDialog';
 
+const ASK: Record<string, string> = {};
+
 export function Lock(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { state, failed, setState } = useLock();
