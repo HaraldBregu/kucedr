@@ -72,8 +72,7 @@ export function mcpTool(
 					}
 				}
 				if (
-					message === 'Not connected' ||
-					(error instanceof McpError && error.code === ErrorCode.ConnectionClosed) ||
+					(connected !== undefined && connected.transport === undefined) ||
 					(error instanceof StreamableHTTPError && error.code === 404)
 				) {
 					await resetConnection?.();
