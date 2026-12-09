@@ -174,7 +174,8 @@ const remote = [
 			.filter(
 				({ phase, host }) =>
 					!/^(localhost|.+\.localhost|127(\.\d+){3}|::1)$/.test(host) &&
-					!ALLOWED[phase]?.includes(host)
+					!ALLOWED[phase]?.includes(host) &&
+					!SYSTEM.includes(host)
 			)
 			.map(({ phase, host }) => `${phase}: ${host}`)
 	),
