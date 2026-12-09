@@ -23,6 +23,7 @@ import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
 
 const CONSOLE_BUFFER_MAX = 100;
+const TABS_MAX = 50;
 let disposable = 0;
 
 // Direct tabs share the profile with the user's logins. Every other tab gets its own in-memory
