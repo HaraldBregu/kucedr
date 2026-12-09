@@ -128,11 +128,7 @@ export class CodingSessions {
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
 			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
 		// Checked after the last wait, so two starts in one folder cannot both get through.
-		// Read-only sessions cannot collide, so the same task can go to two agents at once.
-		const running = [...this.live.values()].find(
-			(entry) => this.active(entry) && entry.folder === folder && !(request.review && entry.review)
-		);
-		if (running) throw new Error(`Session ${running.id} is already running in ${folder}.`);
+		this.claim(folder, request.review);
 		const settings = this.coder.getSettings(agent.id);
 		return this.summary(
 			await this.run(chatId, request.workspaceId ?? '', {
