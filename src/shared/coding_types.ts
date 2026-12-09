@@ -155,6 +155,16 @@ interface CodingResponseEventBase {
 	readonly sessionId: string;
 }
 
+/** A session's tokens so far, as its coding agent counts them. The agent's provider bills them, not Kucedr. */
+export interface CodingUsage {
+	/** Every input token, those read from the cache included. */
+	readonly inputTokens: number;
+	readonly outputTokens: number;
+	readonly cachedTokens?: number;
+	/** US dollars by the agent's own estimate; absent when it gives none. */
+	readonly cost?: number;
+}
+
 export interface CoderInteraction {
 	readonly toolName: string;
 	readonly input: unknown;
