@@ -195,6 +195,12 @@ export class Agent {
 			);
 			if (failure) throw new Error(failure);
 		});
+		try {
+			initTask();
+		} catch (error) {
+			logger.error('Task', 'Failed to initialize persistent tasks', error);
+			return;
+		}
 		void startTask().catch((error) => {
 			logger.error('Task', 'Failed to start persistent tasks scheduler', error);
 		});
