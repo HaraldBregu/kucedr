@@ -43,7 +43,7 @@ await new Promise((resolve) => {
 		console.error(`Could not listen on port ${PORT} (${error.code}). Quit Ollama first.`);
 		process.exit(1);
 	});
-	server.listen(PORT, '127.0.0.1', resolve);
+	server.listen(PORT, '::', resolve);
 });
 
 const dataDir = await mkdtemp(path.join(os.tmpdir(), 'kucedr-network-'));
