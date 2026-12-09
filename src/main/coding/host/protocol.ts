@@ -16,6 +16,14 @@ export interface HostModel {
 	readonly baseUrl?: string;
 }
 
+// A skill Kucedr offers the agent: one folder with a SKILL.md, the same folder for every harness.
+export interface HostSkill {
+	readonly name: string;
+	readonly description: string;
+	readonly version?: string;
+	readonly folder: string;
+}
+
 export interface HostRun {
 	readonly type: 'run';
 	readonly entry: string;
