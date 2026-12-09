@@ -56,7 +56,7 @@ export function Insights({ sessionId, reply }: {
 					<dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
 						{metrics.map(([key, value]) => (
 							<div className="contents" key={key}>
-								<dt className="text-muted-foreground">{t(`chat.insights.${key}`, { date: data.costPriceDate })}</dt>
+								<dt className="text-muted-foreground">{t(`chat.insights.${key}`)}</dt>
 								<dd className="text-right tabular-nums">{value ?? t('chat.insights.unavailable')}</dd>
 							</div>
 						))}
