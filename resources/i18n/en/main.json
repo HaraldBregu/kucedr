@@ -1551,6 +1551,7 @@
 				"checkTitle": "Confirm it is you",
 				"checkDescription": "Enter the app lock passphrase to continue.",
 				"passphrase": "Passphrase",
+				"lockPassphrase": "App lock passphrase",
 				"primary": "Primary password",
 				"primaryOff": "Off. With a primary password, saved passwords open only after you enter it, and lock again when the computer sleeps, the screen locks or after 15 minutes idle.",
 				"primaryOpen": "On. Saved passwords are open until the computer sleeps, the screen locks or 15 minutes pass idle.",
