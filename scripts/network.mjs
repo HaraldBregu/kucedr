@@ -202,7 +202,7 @@ const report = {
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],
-	allowed: ALLOWED,
+	allowed: { ...ALLOWED, system: SYSTEM },
 	connections,
 	remote,
 	controls,
