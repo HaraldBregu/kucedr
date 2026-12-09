@@ -5,6 +5,7 @@ import { app } from 'electron';
 import type { Workspace } from '../workspaces/types';
 import { listCaptures } from './captures';
 import { readCaseLog } from './log';
+import { readCapture } from './read';
 
 const csv = (value: unknown): string => {
 	const text = String(value ?? '');
