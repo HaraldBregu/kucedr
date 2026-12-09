@@ -18,6 +18,7 @@ export function Review({
 	const { manifest, instructions, hash } = review.specialist;
 	const skills = manifest.requires?.skills;
 	const tools = manifest.requires?.tools;
+	const mcp = manifest.requires?.mcp;
 	const install = (): void => {
 		if (review.exists && !replacing) return setReplacing(true);
 		void window.workspaces
@@ -61,6 +62,14 @@ export function Review({
 						? `${manifest.model.providerId}/${manifest.model.modelId}`
 						: t('settings.workspaces.specialist.review.noModel')
 				}
+			/>
+			<SettingsRow
+				title={t('settings.workspaces.specialist.mcp')}
+				description={mcp ? mcp.join(', ') || '-' : t('settings.workspaces.specialist.review.noMcp')}
+			/>
+			<SettingsRow
+				title={t('settings.workspaces.specialist.modes')}
+				description={manifest.modes ? manifest.modes.join(', ') || '-' : t('settings.workspaces.specialist.review.noModes')}
 			/>
 			<SettingsRow
 				title={t('settings.workspaces.specialist.instructions')}

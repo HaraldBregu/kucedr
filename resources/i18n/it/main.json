@@ -1032,6 +1032,17 @@
 				"heldUnknownBadge": "Costo sconosciuto",
 				"heldUnknown": "Questo mese una chiamata al modello non ha riportato il costo, quindi il tetto di costo mensile non si può verificare. L'attività riparte il mese prossimo, o dopo che togli il tetto."
 			},
+			"watch": {
+				"title": "Esegui quando i file cambiano",
+				"label": "Esegui quando i file cambiano",
+				"description": "L'attività viene eseguita dopo che dei file cambiano in una cartella di questo spazio di lavoro. Riceve l'elenco dei file cambiati, mai il loro contenuto, e rispetta i limiti di una pianificazione: al massimo un'esecuzione ogni 5 minuti. Su Linux viene osservata solo la cartella stessa, non le sottocartelle.",
+				"folderLabel": "Cartella",
+				"folderHint": "Relativa ai file dello spazio di lavoro. Lascia vuoto per la cartella dei file. Le modifiche in .git e node_modules sono ignorate.",
+				"suffixLabel": "Solo file che finiscono con",
+				"suffixHint": "Facoltativo, ad esempio .md. Nessun carattere jolly.",
+				"quietLabel": "Attesa (secondi)",
+				"quietHint": "L'esecuzione parte quando nessun file cambia da questo tempo. 30 per impostazione predefinita, tra 5 e 3600."
+			},
 			"queue": {
 				"title": "Coda",
 				"label": "Elementi, uno per riga",
@@ -2285,9 +2296,15 @@
 				"model": "Modello",
 				"modelUsed": "Finché è attivo, {{model}} è il modello predefinito di questo spazio di lavoro. Un modello scelto in una chat ha la precedenza.",
 				"missingModel": "Il modello {{id}} non è installato.",
+				"missingMcp": "Il server MCP {{id}} non è installato e configurato.",
+				"missingMode": "La modalità {{id}} non è installata.",
+				"mcp": "Server MCP",
+				"mcpOnly": "Finché è attivo, qui sono offerti solo questi server MCP: {{items}}.",
+				"modes": "Modalità",
+				"modesOnly": "Finché è attivo, qui sono offerte solo queste modalità: {{items}}.",
 				"import": "Importa uno specialista",
 				"export": "Esporta",
-				"review": {"title": "Controlla {{title}} prima di installarlo", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noSkills": "Non indica nessuna skill.", "allow": "Restano disponibili solo questi strumenti: {{items}}.", "deny": "Questi strumenti vengono rimossi: {{items}}.", "noTools": "Non cambia gli strumenti.", "noModel": "Non imposta un modello.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarlo, ma non si può attivare finché non è risolto.", "replace": "Uno specialista chiamato {{name}} è già installato. Installarlo lo sostituisce, e gli spazi di lavoro che lo usano devono riattivarlo.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
+				"review": {"title": "Controlla {{title}} prima di installarlo", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noSkills": "Non indica nessuna skill.", "allow": "Restano disponibili solo questi strumenti: {{items}}.", "deny": "Questi strumenti vengono rimossi: {{items}}.", "noTools": "Non cambia gli strumenti.", "noMcp": "Non limita i server MCP.", "noModes": "Non limita le modalità.", "noModel": "Non imposta un modello.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarlo, ma non si può attivare finché non è risolto.", "replace": "Uno specialista chiamato {{name}} è già installato. Installarlo lo sostituisce, e gli spazi di lavoro che lo usano devono riattivarlo.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
 			},
 			"title": "Spazi di lavoro",
 			"description": "Ogni spazio di lavoro ha la sua cartella, le sue chat, gli accessi del browser e le attività pianificate.",

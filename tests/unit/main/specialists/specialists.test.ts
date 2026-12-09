@@ -30,7 +30,8 @@ describe('parseManifest', () => {
 	});
 	it('rejects fields it does not know, at every level', () => {
 		expect(() => parse({ ...manifest, roles: { chat: 'some-model' } })).toThrow(/roles/);
-		expect(() => parse({ ...manifest, requires: { mcp: ['catalogue'] } })).toThrow(/mcp/);
+		expect(() => parse({ ...manifest, requires: { apps: ['library'] } })).toThrow(/apps/);
+		expect(() => parse({ ...manifest, themes: ['parchment'], theme: 'x' })).toThrow(/theme/);
 		expect(() => parse({ ...manifest, requires: { skills: [{ id: 'a', path: '/tmp' }] } })).toThrow(/path/);
 		expect(() => parse({ ...manifest, requires: { tools: { allow: [], run: 'x' } } })).toThrow(/run/);
 	});
@@ -52,6 +53,14 @@ describe('parseManifest', () => {
 		expect(parse({ ...manifest, model }).model).toEqual(model);
 		expect(() => parse({ ...manifest, model: { ...model, url: 'x' } })).toThrow(/url/);
 		expect(() => parse({ ...manifest, model: { providerId: 'ollama', modelId: 'a b' } })).toThrow(/modelId/);
+	});
+	it('accepts MCP server and mode references and rejects ids that could be paths or too many', () => {
+		const withRefs = { ...manifest, requires: { ...manifest.requires, mcp: ['library-catalogue'] }, modes: ['research'] };
+		expect(parse(withRefs)).toEqual(withRefs);
+		expect(() => parse({ ...withRefs, requires: { mcp: ['../x'] } })).toThrow(/mcp/);
+		expect(() => parse({ ...withRefs, modes: ['Research'] })).toThrow(/modes/);
+		expect(() => parse({ ...withRefs, modes: Array(33).fill('a') })).toThrow(/modes/);
+		expect(() => parse({ ...withRefs, requires: { mcp: [{ command: 'x' }] } })).toThrow(/mcp/);
 	});
 	it('rejects text that is not JSON', () => {
 		expect(() => parseManifest('{')).toThrow(/not valid JSON/);
@@ -150,6 +159,15 @@ describe('resolveSpecialist', () => {
 		expect(resolveSpecialist(manifest, [skill('rare-book-search'), skill('citation-check')])).toEqual([
 			{ kind: 'skill', id: 'rare-book-search', version: '>=1.2 <2', found: '' },
 		]);
+	});
+	it('names an MCP server or mode that is not installed and never substitutes one', () => {
+		const refs = { ...manifest, requires: { mcp: ['catalogue'] }, modes: ['research'] };
+		const have = (mcp: boolean, mode: boolean) => ({ mcp: () => mcp, mode: () => mode });
+		expect(resolveSpecialist(refs, [], () => true, have(false, false))).toEqual([
+			{ kind: 'mcp', id: 'catalogue' },
+			{ kind: 'mode', id: 'research' },
+		]);
+		expect(resolveSpecialist(refs, [], () => true, have(true, true))).toEqual([]);
 	});
 	it('refuses skills whose loading tool its own list removes', () => {
 		const installed = [skill('rare-book-search', '1.4.0'), skill('citation-check')];

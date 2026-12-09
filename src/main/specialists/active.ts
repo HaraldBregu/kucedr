@@ -4,6 +4,7 @@ import { workspaceScope } from '../workspaces/scope';
 import { describeMissing } from './describe';
 import { modelInstalled } from './installed';
 import { readSpecialist } from './read';
+import { references } from './references';
 import { resolveSpecialist } from './resolve';
 import { getActiveSpecialist } from './state';
 
@@ -29,7 +30,8 @@ export function activeSpecialist(): Specialist | undefined {
 	const missing = resolveSpecialist(
 		specialist.manifest,
 		specialist.manifest.requires?.skills?.length ? createSkillRegistrySnapshot('kucedr').skills : [],
-		modelInstalled
+		modelInstalled,
+		references
 	);
 	if (missing.length > 0)
 		throw new Error(

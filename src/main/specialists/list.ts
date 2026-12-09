@@ -3,6 +3,7 @@ import type { SpecialistInfo, SpecialistsState } from '../../shared/specialists'
 import { createSkillRegistrySnapshot } from '../agent/skills';
 import { modelInstalled } from './installed';
 import { readSpecialist } from './read';
+import { references } from './references';
 import { resolveSpecialist } from './resolve';
 import { specialistsRoot } from './root';
 import { getActiveSpecialist } from './state';
@@ -30,7 +31,7 @@ export function listSpecialists(workspaceId: string): SpecialistsState {
 					name,
 					...specialist,
 					active: active?.name === name && active.hash === specialist.hash,
-					missing: resolveSpecialist(specialist.manifest, skills, modelInstalled),
+					missing: resolveSpecialist(specialist.manifest, skills, modelInstalled, references),
 				};
 			} catch (error) {
 				return {

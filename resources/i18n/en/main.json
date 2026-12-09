@@ -1032,6 +1032,17 @@
 				"heldUnknownBadge": "Cost unknown",
 				"heldUnknown": "A model call reported no cost this month, so the monthly cost ceiling cannot be checked. The task runs again next month, or after you remove the ceiling."
 			},
+			"watch": {
+				"title": "Run when files change",
+				"label": "Run when files change",
+				"description": "The task runs after files change in a folder of this workspace. It is told which files changed, never what they contain, and it still follows the limits of a schedule: at most one run every 5 minutes. On Linux only the folder itself is watched, not its subfolders.",
+				"folderLabel": "Folder",
+				"folderHint": "Relative to the workspace files. Leave empty for the files folder. Changes in .git and node_modules are ignored.",
+				"suffixLabel": "Only files ending in",
+				"suffixHint": "Optional, for example .md. No wildcards.",
+				"quietLabel": "Quiet period (seconds)",
+				"quietHint": "The run starts after no file has changed for this long. 30 by default, between 5 and 3600."
+			},
 			"queue": {
 				"title": "Queue",
 				"label": "Items, one per line",
@@ -2285,9 +2296,15 @@
 				"model": "Model",
 				"modelUsed": "While it is on, {{model}} is this workspace's default model. A model picked in a chat still wins.",
 				"missingModel": "The model {{id}} is not installed.",
+				"missingMcp": "The MCP server {{id}} is not installed and configured.",
+				"missingMode": "The mode {{id}} is not installed.",
+				"mcp": "MCP servers",
+				"mcpOnly": "While it is on, only these MCP servers are offered here: {{items}}.",
+				"modes": "Modes",
+				"modesOnly": "While it is on, only these modes are offered here: {{items}}.",
 				"import": "Import a specialist",
 				"export": "Export",
-				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noSkills": "It does not name any skill.", "allow": "Only these tools stay available: {{items}}.", "deny": "These tools are removed: {{items}}.", "noTools": "It does not change the tools.", "noModel": "It does not set a model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A specialist named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
+				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noSkills": "It does not name any skill.", "allow": "Only these tools stay available: {{items}}.", "deny": "These tools are removed: {{items}}.", "noTools": "It does not change the tools.", "noMcp": "It does not limit the MCP servers.", "noModes": "It does not limit the modes.", "noModel": "It does not set a model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A specialist named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
 			},
 			"title": "Workspaces",
 			"description": "Each workspace has its own folder, chats, browser sign-ins and scheduled tasks.",

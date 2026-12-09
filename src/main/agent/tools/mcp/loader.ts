@@ -6,7 +6,10 @@ import { mcpToolName } from './name';
 import { mcpPool, type PooledMcpClient } from './pool';
 import { mcpTool } from './tool';
 
-export async function loadMcpTools(signal?: AbortSignal): Promise<{
+export async function loadMcpTools(
+	signal?: AbortSignal,
+	only?: readonly string[]
+): Promise<{
 	tools: Tool[];
 	entries: DiscoveredMcpTool[];
 	uncataloged: Array<{ serverId: string; serverName: string }>;
@@ -19,9 +22,9 @@ export async function loadMcpTools(signal?: AbortSignal): Promise<{
 	const entries: DiscoveredMcpTool[] = [];
 	const uncataloged: Array<{ serverId: string; serverName: string }> = [];
 	const held = new Map<string, PooledMcpClient>();
-	const servers = Object.entries(getMcpServers()).sort(([left], [right]) =>
-		left.localeCompare(right)
-	);
+	const servers = Object.entries(getMcpServers())
+		.filter(([id]) => !only || only.includes(id))
+		.sort(([left], [right]) => left.localeCompare(right));
 	const enabledServers = servers.filter(([, data]) => data.enabled !== false);
 	const diagnostics: McpDiscoveryDiagnostics = {
 		configuredServers: servers.length,

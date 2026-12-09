@@ -44,6 +44,10 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 	const missing = ({ kind, id, version, found }: SpecialistMissing): string =>
 		kind === 'model'
 			? t('settings.workspaces.specialist.missingModel', { id })
+			: kind === 'mcp'
+			? t('settings.workspaces.specialist.missingMcp', { id })
+			: kind === 'mode'
+			? t('settings.workspaces.specialist.missingMode', { id })
 			: kind === 'tool'
 			? t('settings.workspaces.specialist.missingTool', { id })
 			: found === undefined
@@ -98,6 +102,7 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 					);
 				const skills = manifest.requires?.skills;
 				const tools = manifest.requires?.tools;
+				const mcp = manifest.requires?.mcp;
 				return (
 					<SettingsPanel key={info.name}>
 						<SettingsRow
@@ -160,6 +165,18 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								})}
 							/>
 						)}
+						{mcp && (
+							<SettingsRow
+								title={t('settings.workspaces.specialist.mcp')}
+								description={t('settings.workspaces.specialist.mcpOnly', { items: mcp.join(', ') || '-' })}
+							/>
+						)}
+						{manifest.modes && (
+							<SettingsRow
+								title={t('settings.workspaces.specialist.modes')}
+								description={t('settings.workspaces.specialist.modesOnly', { items: manifest.modes.join(', ') || '-' })}
+							/>
+						)}
 						{tools && (tools.allow || tools.deny?.length) ? (
 							<SettingsRow
 								title={t('settings.workspaces.specialist.tools')}
@@ -179,7 +196,7 @@ export function Specialist({ workspaceId }: { readonly workspaceId: string }): R
 								}
 							/>
 						)}
-						{!skills && !manifest.model && !tools?.allow && !tools?.deny?.length && !info.instructions && (
+						{!skills && !manifest.model && !mcp && !manifest.modes && !tools?.allow && !tools?.deny?.length && !info.instructions && (
 							<SettingsRow title={t('settings.workspaces.specialist.none')} />
 						)}
 					</SettingsPanel>

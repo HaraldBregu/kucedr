@@ -5,7 +5,11 @@ import { satisfies } from './satisfies';
 export function resolveSpecialist(
 	manifest: SpecialistManifest,
 	installed: readonly Pick<SkillInfo, 'id' | 'manifest'>[],
-	hasModel: (model: SpecialistModel) => boolean = () => true
+	hasModel: (model: SpecialistModel) => boolean = () => true,
+	has: { readonly mcp: (id: string) => boolean; readonly mode: (id: string) => boolean } = {
+		mcp: () => true,
+		mode: () => true,
+	}
 ): SpecialistMissing[] {
 	const skills = manifest.requires?.skills ?? [];
 	const tools = manifest.requires?.tools;
@@ -25,5 +29,7 @@ export function resolveSpecialist(
 	const { model } = manifest;
 	if (model && !hasModel(model))
 		missing.push({ kind: 'model', id: `${model.providerId}/${model.modelId}` });
+	for (const id of manifest.requires?.mcp ?? []) if (!has.mcp(id)) missing.push({ kind: 'mcp', id });
+	for (const id of manifest.modes ?? []) if (!has.mode(id)) missing.push({ kind: 'mode', id });
 	return missing;
 }

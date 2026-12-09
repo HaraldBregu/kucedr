@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { SpecialistReview } from '../../shared/specialists';
 import { createSkillRegistrySnapshot } from '../agent/skills';
 import { modelInstalled } from './installed';
+import { references } from './references';
 import { resolveSpecialist } from './resolve';
 import { specialistsRoot } from './root';
 import { stageSpecialist } from './stage';
@@ -13,6 +14,6 @@ export function reviewSpecialist(folder: string): SpecialistReview {
 	return {
 		specialist,
 		exists: lstatSync(path.join(specialistsRoot(), specialist.manifest.name), { throwIfNoEntry: false }) !== undefined,
-		missing: resolveSpecialist(specialist.manifest, createSkillRegistrySnapshot('kucedr').skills, modelInstalled),
+		missing: resolveSpecialist(specialist.manifest, createSkillRegistrySnapshot('kucedr').skills, modelInstalled, references),
 	};
 }

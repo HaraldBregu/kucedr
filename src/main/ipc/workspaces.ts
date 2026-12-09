@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import type { WorkspaceContents } from '../../shared/workspaces_types';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
-import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
+import { AppChannels, WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
@@ -51,7 +51,7 @@ export interface WorkspacesIpcDeps {
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
+	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -259,6 +259,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const workspaceId = identifier.parse(id);
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
 			setSpecialist(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
+			eventBus.broadcast(AppChannels.modelsChanged);
 			changed();
 		});
 		registerCommandWithEvent(WorkspacesChannels.exportSpecialist, async (event, name) => {

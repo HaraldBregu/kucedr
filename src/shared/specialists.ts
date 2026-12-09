@@ -16,8 +16,10 @@ export interface SpecialistManifest {
 	readonly requires?: {
 		readonly skills?: readonly SpecialistSkill[];
 		readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
+		readonly mcp?: readonly string[];
 	};
 	readonly model?: SpecialistModel;
+	readonly modes?: readonly string[];
 	readonly instructions?: 'instructions.md';
 }
 
@@ -28,7 +30,7 @@ export interface Specialist {
 }
 
 export interface SpecialistMissing {
-	readonly kind: 'skill' | 'tool' | 'model';
+	readonly kind: 'skill' | 'tool' | 'model' | 'mcp' | 'mode';
 	readonly id: string;
 	readonly version?: string;
 	readonly found?: string;
