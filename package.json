@@ -66,6 +66,7 @@
 		"build:dev": "cross-env NODE_ENV=development npm run typecheck && electron-vite build --mode development",
 		"build:staging": "cross-env NODE_ENV=staging npm run typecheck && electron-vite build --mode staging",
 		"lint": "eslint .",
+		"lint:skills": "jest --config jest.config.cjs tests/unit/main/coding/skills.test.ts",
 		"quality:audit:report": "npm audit || true",
 		"quality:audit": "npm run quality:audit:report",
 		"quality:check": "npm run quality:audit && npm run typecheck && npm run lint && npm run test:main && npm run test:renderer && npm run test:packages",
