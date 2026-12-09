@@ -54,11 +54,17 @@ export function fire(scheduleId: string): TaskScheduledTask | undefined {
 			.then(
 				() => settle(),
 				(error) => {
+					failed = true;
 					console.error('[Task]', `Schedule ${scheduleId} agent run failed.`, error);
 					settle(error instanceof Error ? error.message : String(error));
 				}
 			)
-			.finally(() => running.delete(scheduleId));
+			.finally(() => {
+				running.delete(scheduleId);
+				emit(failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
+					durationMs: Date.now() - startedAt,
+				});
+			});
 	}
 	return trigger(scheduleId);
 }
