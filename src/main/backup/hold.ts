@@ -22,12 +22,18 @@ export async function holdRestoredCode<T>(restore: () => Promise<T>): Promise<T>
 	const hold = restoreHold();
 	const before = (name: string): string => path.join(hold, 'before', name);
 	const restored = (name: string): string => path.join(hold, 'restored', name);
-	rmSync(hold, { recursive: true, force: true });
+	const mark = (marker: string, folder: string, names: string[]): void => {
+		flush(path.join(hold, folder));
+		writeFileAtomic(path.join(hold, marker), JSON.stringify(names));
+		sync(hold);
+	};
+	settleHold(Object.keys(CODE));
+	mkdirSync(path.join(hold, 'before'), { recursive: true });
 	mkdirSync(path.join(hold, 'restored'), { recursive: true });
 	const existing = Object.keys(CODE).filter((name) => existsSync(path.join(data, name)));
 	for (const name of existing)
 		cpSync(path.join(data, name), before(name), { recursive: true, verbatimSymlinks: true });
-	writeFileSync(path.join(hold, 'ready'), JSON.stringify(existing));
+	mark('ready', 'before', existing);
 	try {
 		return await restore();
 	} finally {
