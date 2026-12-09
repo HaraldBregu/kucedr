@@ -303,6 +303,21 @@ export class CodingSessions {
 		return entry.status === 'running' || entry.status === 'waiting';
 	}
 
+	// One writer per path: a folder cannot hold, or sit inside, the folder of another running session.
+	// Read-only sessions cannot collide, so the same task can go to two agents at once.
+	private claim(folder: string, review?: boolean, id?: string): void {
+		const running = [...this.live.values()].find(
+			(entry) =>
+				entry.id !== id &&
+				this.active(entry) &&
+				!(review && entry.review) &&
+				(entry.folder === folder ||
+					entry.folder.startsWith(folder + path.sep) ||
+					folder.startsWith(entry.folder + path.sep))
+		);
+		if (running) throw new Error(`Session ${running.id} is already running in ${running.folder}.`);
+	}
+
 	private async wait(entry: Live, signal?: AbortSignal): Promise<void> {
 		let timer: NodeJS.Timeout | undefined;
 		let wake: (() => void) | undefined;
