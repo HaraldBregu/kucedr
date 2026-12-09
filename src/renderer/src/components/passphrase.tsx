@@ -68,11 +68,23 @@ export function Passphrase({
 					<DialogDescription>{t('settings.privacy.lock.dialogDescription')}</DialogDescription>
 				</DialogHeader>
 				<form className="space-y-4" onSubmit={(event) => void submit(event)}>
+					{current !== null && (
+						<SettingsField id="lock-current" label={t('settings.privacy.lock.current')}>
+							<Input
+								id="lock-current"
+								type="password"
+								autoFocus
+								autoComplete="current-password"
+								value={current}
+								onChange={(event) => setCurrent(event.target.value)}
+							/>
+						</SettingsField>
+					)}
 					<SettingsField id="lock-passphrase" label={t('settings.privacy.lock.passphrase')}>
 						<Input
 							id="lock-passphrase"
 							type="password"
-							autoFocus
+							autoFocus={current === null}
 							autoComplete="new-password"
 							value={passphrase}
 							onChange={(event) => setPassphrase(event.target.value)}
