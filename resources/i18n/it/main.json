@@ -2884,16 +2884,6 @@
 		"empty": {
 			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
 		},
-		"performance": {
-			"title": "Prestazioni",
-			"reply": "Risposta {{index}} · {{time}}",
-			"tokens_one": "{{count}} token in uscita",
-			"tokens_other": "{{count}} token in uscita",
-			"speed": "Velocità media",
-			"time": "Tempo medio di risposta",
-			"rate": "{{rate}} token/s",
-			"perReply": "Velocità per risposta (più alta è più veloce)"
-		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "hide": "Nascondi fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
 		"coding": { "title": "Coding", "show": "Mostra le sessioni di coding", "hide": "Mostra le fonti", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
 		"hidden": {

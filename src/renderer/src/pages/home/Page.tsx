@@ -104,7 +104,7 @@ import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
 import { accepts } from './attachments/accepts';
 import { largeAttachmentError } from './attachments/large';
-import { Provider, welcomeMessage, type AgentMessage } from './context';
+import { Provider, welcomeMessage } from './context';
 import {
 	useAudioRecorder,
 	useHomeAgent,
@@ -624,12 +624,11 @@ function PageContent(): ReactElement {
 	useEffect(() => {
 		setChatSearch((current) => (!current.query || current.session === chatSessionId ? current : current.session === undefined ? { ...current, session: chatSessionId } : { query: '' }));
 	}, [chatSessionId]);
-	const replies = useMemo(() => visibleMessages.filter((message): message is AgentMessage => message.type === 'agent' && message.state === 'completed' && message.startedAtMs !== undefined && message.completedAtMs !== undefined), [visibleMessages]);
 	const activity = useActivity();
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
-	const sources = (links.length > 0 || replies.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
+	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
 	const sidePanel = sources && !linksHidden && !browserCovers;
-	const showCoding = codingSessions.length > 0 && (codingView || (links.length === 0 && replies.length === 0));
+	const showCoding = codingSessions.length > 0 && (codingView || links.length === 0);
 	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
@@ -1090,14 +1089,14 @@ function PageContent(): ReactElement {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
 	};
-	const sourcesPopoverButton = sources && browserCovers ? (
+	const sourcesPopoverButton = sources && links.length > 0 && browserCovers ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
 				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
 				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
 			</Tooltip>
 			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
-				<ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />
+				<ChatDetails links={links} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />
 			</PopoverContent>
 		</Popover>
 	) : undefined;
@@ -1128,7 +1127,7 @@ function PageContent(): ReactElement {
 	);
 	const panelButtons = (
 		<>
-			{sources && !browserCovers && (links.length > 0 || replies.length > 0) ? (
+			{sources && !browserCovers && links.length > 0 ? (
 				<Tooltip>
 					<TooltipTrigger render={sourcesButton} />
 					<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
@@ -1260,7 +1259,7 @@ function PageContent(): ReactElement {
 					)}
 					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{sidePanel ? (
-						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-80 flex-col">{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} replies={replies} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
+						<div className="absolute bottom-4 right-4 top-3 z-30 flex w-80 flex-col">{showCoding ? <ChatCoding sessions={codingSessions} /> : <ChatDetails links={links} previews={Boolean(chatSessionId) && previewsFor === chatSessionId} busy={agent.isLoading} onPreviews={() => setPreviewsFor(chatSessionId)} onOpen={openLink} />}</div>
 					) : null}
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
