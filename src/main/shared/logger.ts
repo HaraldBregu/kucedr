@@ -218,7 +218,8 @@ export class LoggerService implements Disposable {
 		let fullMessage = message;
 		if (data !== undefined) {
 			try {
-				const dataStr = typeof data === 'string' ? data : JSON.stringify(data);
+				const text = data instanceof Error ? data.message : data;
+				const dataStr = typeof text === 'string' ? text : JSON.stringify(text);
 				fullMessage = `${message} ${dataStr}`;
 			} catch {
 				fullMessage = `${message} [Unserializable data]`;
