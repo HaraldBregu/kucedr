@@ -2390,6 +2390,7 @@
 			"openFolderError": "Unable to open skill folder."
 		},
 		"library": {
+			"title": "Library",
 			"description": "Browse every file stored in Kucedr's local library.",
 			"files": "Files",
 			"folderNavigation": "Library folders",
