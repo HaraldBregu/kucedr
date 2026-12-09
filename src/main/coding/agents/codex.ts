@@ -374,6 +374,8 @@ const runCodex: SdkAdapter = async (run, io) => {
 		return output;
 	} finally {
 		io.signal.removeEventListener('abort', abort);
+		// Commands the server started end with the turn; once the server exits they could not be found.
+		await io.reap();
 		connection.close();
 	}
 };

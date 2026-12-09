@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { CoderInteractionResponse } from '../../../shared/coding_types';
+import { processLevels } from '../harness/levels';
+import { stopProcesses } from '../harness/stop';
 import type { AgentModule, FromHost, HostCall, HostIO, ToHost } from './protocol';
 
 // Runs one coding-agent SDK turn in a utility process, so a hang or crash in the agent or its
@@ -50,6 +52,9 @@ const io: HostIO = {
 		steering.add(listener);
 		for (const { id, text } of early.splice(0)) steer(id, text);
 	},
+	// The agent's CLI or server is a child of this process; what they started sits below them. Once they
+	// exit, their commands belong to the system and the end of the turn could no longer find them.
+	reap: async () => stopProcesses((await processLevels(process.pid)).slice(1).flat()),
 };
 
 const call = async (agent: AgentModule, message: HostCall): Promise<unknown> => {
@@ -76,7 +81,7 @@ process.parentPort.on('message', ({ data }) => {
 	} else if (message.type === 'steer') {
 		if (steering.size || settled) steer(message.id, message.text);
 		else early.push(message);
-	} else if (message.type === 'abort') controller.abort();
+	} else if (message.type === 'abort') void io.reap().finally(() => controller.abort());
 	else if (message.type === 'run') {
 		Object.assign(process.env, message.env);
 		finish(load(message.entry).then((agent) => agent.run(message, io)));

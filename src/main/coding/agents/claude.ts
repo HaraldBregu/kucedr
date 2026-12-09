@@ -175,11 +175,11 @@ const runClaude: SdkAdapter = async (run, io) => {
 		},
 	});
 	// Claude has answered and nothing is waiting: closing the conversation stops the CLI, which would
-	// otherwise wait up to ten minutes for a shell it left running in the background.
+	// otherwise wait up to ten minutes for a shell it left running in the background. That shell ends first.
 	const finish = (): void => {
 		finished = true;
 		wake?.();
-		conversation.close();
+		void io.reap().finally(() => conversation.close());
 	};
 	for await (const message of plain(conversation)) {
 		if (!saved && 'session_id' in message && message.session_id) {
