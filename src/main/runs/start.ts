@@ -8,4 +8,5 @@ export function startRun(run: Omit<ScriptRun, 'state'>, live: LiveRun): void {
 	runRecords().set(run.id, { ...run, state: 'running' });
 	liveRuns.set(run.id, live);
 	saveRuns();
+	emit('script.started', `script/${run.id}`, { workspaceId: run.workspaceId, chatId: run.chatId });
 }
