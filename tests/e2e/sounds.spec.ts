@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { launchApp } from './helpers';
+import { launchMain } from './helpers';
 import { closeApp } from './close';
 
 declare global {
