@@ -73,6 +73,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 			(reason: unknown) => setCaseNotice({ text: String(reason instanceof Error ? reason.message : reason), failed: true })
 		);
 	const title = personal ? t('spaces.personal') : workspace.name;
+	const ground = presets[workspace.preset ?? 0];
 	const routeLabel = (route: BrowserRoute): string =>
 		route === 'direct' ? t('settings.workspaces.routeDirect') : t(`browserPane.routes.${route}.label`);
 	const attempt = (action: Promise<unknown>): Promise<boolean> => {
