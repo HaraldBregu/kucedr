@@ -437,12 +437,17 @@ function validatedAgentImagePath(requestedPath: string): string {
 		try {
 			const realRoot = realpathSync(path.resolve(root));
 			const real = realpathSync(path.resolve(root, requestedPath));
-			if (real.startsWith(realRoot + path.sep)) return real;
+			if (
+				real.startsWith(realRoot + path.sep) &&
+				workspaceFileType(real).kind === 'image' &&
+				statSync(real).isFile()
+			)
+				return real;
 		} catch {
 			// Root or file missing under this root; try the next one.
 		}
 	}
-	throw new Error('Image path must be inside the agent or library data directory.');
+	throw new Error('Image path must be an image file inside the agent or library data directory.');
 }
 
 function showImageContextMenu(event: IpcMainInvokeEvent, requestedPath: string): void {
