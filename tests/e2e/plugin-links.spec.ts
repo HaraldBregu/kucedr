@@ -1,27 +1,33 @@
 import { expect, test } from '@playwright/test';
 import { spawn } from 'node:child_process';
-import { launchApp } from './helpers';
+import { launchApp, launchMain } from './helpers';
 import { closeApp } from './close';
 
 const details = (id: string): RegExp => new RegExp(`#/?settings/plugins/(marketplace/)?${id}$`);
 
+test('a plugin link before setup opens onboarding in the start window', async () => {
+	const { app, userDataDir } = await launchApp(['kucedr://plugins/cartesia']);
+	try {
+		await expect
+			.poll(() =>
+				app.evaluate(({ BrowserWindow }) =>
+					BrowserWindow.getAllWindows().map((win) => [win.webContents.getURL(), win.isVisible()])
+				)
+			)
+			.toEqual([[expect.stringMatching(/#\/?start$/), true]]);
+	} finally {
+		await closeApp(app, userDataDir);
+	}
+});
+
 test('plugin links open plugin details on cold and warm launch without installing', async () => {
 	test.setTimeout(90_000);
-	const { app, page, userDataDir } = await launchApp(['kucedr://plugins/cartesia']);
+	const setup = await launchMain();
+	await setup.app.close();
+	const { app, page, userDataDir } = await launchApp(['kucedr://plugins/cartesia'], setup.userDataDir);
 	try {
-		await expect(page).toHaveURL(/#\/?start$/);
-		await page.evaluate(async () => {
-			await window.agent.setProvider({
-				id: 'openai',
-				name: 'OpenAI',
-				baseUrl: 'https://api.openai.com/v1',
-			});
-			await window.agent.setModelId('gpt-5.6-luna');
-			window.localStorage.setItem('kucedr-auth-local-only', 'true');
-			window.sessionStorage.setItem('kucedr-onboarding-started', 'true');
-		});
-		await page.reload();
 		await expect(page).toHaveURL(details('cartesia'));
+		expect(app.windows()).toHaveLength(1);
 		const installedIds = (): Promise<string[]> =>
 			page.evaluate(async () => (await window.plugins.list()).map((plugin) => plugin.id));
 		const before = await installedIds();
