@@ -477,7 +477,9 @@ are gone.
 ## Known limitations
 
 - Until step 1, harnesses run with their own sandbox only (Codex: `workspace-write`).
-- A request left unanswered ends with the run's 30-minute limit in `Coder.send`.
+- A coding session's turn has no time limit, so a request left unanswered waits until the user
+  answers or stops the session. A read-only session's turn is stopped after 30 minutes
+  (`CodingSessions`).
 - Sessions do not survive quitting; a stored session can be resumed with `send`.
 - ACP is young and its adapters are early. Resume support varies by harness.
 - Harnesses with terminal-only sign-in must be signed in outside the app until area 14.
