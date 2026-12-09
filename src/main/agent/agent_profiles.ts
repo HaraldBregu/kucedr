@@ -45,6 +45,8 @@ const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
 	camera_recorder: { permission: 'ask' },
 	microphone_recorder: { permission: 'ask' },
 	screen_recorder: { permission: 'ask' },
+	remember: { permission: 'ask' },
+	forget: { permission: 'ask' },
 };
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
 const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
