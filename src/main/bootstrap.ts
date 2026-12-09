@@ -73,15 +73,21 @@ export function bootstrapServices(): BootstrapResult {
 	void codingService.checkSignIns();
 	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
 	codingSessions.onSettled = (sessionId, workspaceId, report) => {
-		const run = withinWorkspace(workspaceId, () =>
-			agentService.send('', 'main', {
-				type: 'default',
-				sessionId,
-				internal: report,
-				streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
-			})
-		);
-		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
+		const run = Promise.resolve().then(() => {
+			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
+				? workspaceId
+				: DEFAULT_WORKSPACE;
+			const sent = withinWorkspace(target, () =>
+				agentService.send('', 'main', {
+					type: 'default',
+					sessionId,
+					internal: report,
+					streamEvent: (event) => eventBus.broadcastToWindows(AgentChannels.response, event),
+				})
+			);
+			eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId: target });
+			return sent;
+		});
 		run.catch((error: unknown) => logger.error('Coding', 'Could not report a coding session', error));
 	};
 	const windowContextManager = new WindowContextManager(logger, eventBus);
