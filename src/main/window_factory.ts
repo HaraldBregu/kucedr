@@ -118,6 +118,18 @@ export class WindowFactory {
 				});
 			}
 		});
+		webContents.on('will-frame-navigate', (event) => {
+			if (event.isMainFrame) return;
+			try {
+				const { protocol, host } = new URL(event.frame?.url ?? '');
+				const scheme = protocol.slice(0, -1);
+				if (![APP_RESOURCE_SCHEME, MODE_BACKGROUND_SCHEME, SCRIPT_FRAME_SCHEME].includes(scheme)) return;
+				if (event.url.startsWith(`${protocol}//${host}/`)) return;
+			} catch {
+				return;
+			}
+			event.preventDefault();
+		});
 	}
 
 	/**
