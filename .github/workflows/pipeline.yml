@@ -64,7 +64,7 @@ jobs:
 
   prepare:
     # Only main and its release tags go past verify.
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     needs: [verify, links]
     runs-on: ubuntu-latest
     outputs:
@@ -82,7 +82,7 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
   build:
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     needs: [prepare]
     strategy:
       fail-fast: false
