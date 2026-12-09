@@ -1,11 +1,8 @@
 import { rankTools } from '../agent/runner/rank';
+import { generic } from './generic';
 import { privateContent } from './private';
 
-const generic = new Set(
-	'about again are can could did do does from have hello help how i is it me my our please remember that their them there they this us was we what when where which who why would you your'.split(
-		' '
-	)
-);
+const markers = / <!-- kucedr:(?:fact|summary|source|created):[^ ]* -->/g;
 
 export function promptMemory(markdown: string, query: string): string {
 	const durable: string[] = [];
@@ -26,7 +23,7 @@ export function promptMemory(markdown: string, query: string): string {
 		}
 		if (heading && summaryLevel) continue;
 		if (summaryLevel || /<!-- kucedr:summary:/.test(line)) {
-			const clean = line.replace(/ <!-- kucedr:(?:fact|summary|source|created):[^ ]* -->/g, '').trim();
+			const clean = line.replace(markers, '').trim();
 			if (!clean) {
 				record = -1;
 			} else if (record < 0 || /^[-*+]\s|^\d+[.)]\s/.test(clean)) {
@@ -34,11 +31,10 @@ export function promptMemory(markdown: string, query: string): string {
 			} else {
 				summaries[record] += '\n' + clean;
 			}
-		} else {
-			durable.push(line);
+		} else if (!privateContent(line)) {
+			durable.push(line.replace(markers, ''));
 		}
 	}
-	if (!summaries.length) return markdown;
 	const terms = (query.toLocaleLowerCase().match(/[\p{L}\p{N}_-]+/gu) ?? [])
 		.filter((word) => word.length >= 3 && !generic.has(word))
 		.join(' ');

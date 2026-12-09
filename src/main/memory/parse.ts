@@ -16,7 +16,7 @@ export function parseMemories(text: string): StoredEntry[] {
 		const createdAt = match[3];
 		return [
 			{
-				id: `memory-${fingerprint(fact).slice(0, 16)}`,
+				id: `memory-${fingerprint(fact.toLowerCase().replace(/[.!?]+$/, '')).slice(0, 16)}`,
 				fact,
 				lineIndex,
 				...(section ? { section } : {}),

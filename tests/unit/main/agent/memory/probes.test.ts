@@ -173,8 +173,8 @@ const probes: Record<string, Probe> = {
 	},
 };
 
-describe.each(Object.entries(probes))('%s', (name, probe) => {
-	(probe.miss ? it.failing : it)(`${probe.path}: ${probe.query}`, () => {
+for (const [name, probe] of Object.entries(probes))
+	(probe.miss ? it.failing : it)(`${probe.path}: ${name}`, () => {
 		const store = probe.store ?? STORE;
 		const result =
 			probe.path === 'voice' ? recall(store, probe.query) : promptMemory(store, probe.query);
@@ -185,9 +185,7 @@ describe.each(Object.entries(probes))('%s', (name, probe) => {
 				probe.lines
 			);
 		if (probe.once) expect(result.split(probe.once)).toHaveLength(2);
-		expect(name).toBeTruthy();
 	});
-});
 
 it('holds twenty probes', () => {
 	expect(Object.keys(probes)).toHaveLength(20);

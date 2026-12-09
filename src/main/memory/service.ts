@@ -188,16 +188,22 @@ export class Memory implements MemoryService {
 	async update(id: string, fact: string): Promise<void> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
 		if (!text || text.length > 2000) throw new Error('A memory fact is required.');
+		if (privateContent(text))
+			throw new Error('Memory does not store credentials or sensitive private information.');
 		this.invalidate();
 		await this.lock(async () => {
 			const markdown = await this.read();
-			const entry = parseMemories(markdown).find((item) => item.id === id);
+			const entries = parseMemories(markdown);
+			const entry = entries.find((item) => item.id === id);
 			if (!entry) throw new Error('Memory changed while editing. Reload before saving.');
 			const lines = markdown.split('\n');
-			lines[entry.lineIndex] = lines[entry.lineIndex].replace(
-				/^(\s*[-*]\s+)(?:\[memory-[a-f0-9]{16}\] )?.+?((?: <!-- kucedr:[^>]* -->)*)$/i,
-				(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
-			);
+			const next = parseMemories(`- ${text}`)[0].id;
+			if (next !== id && entries.some((item) => item.id === next)) lines.splice(entry.lineIndex, 1);
+			else
+				lines[entry.lineIndex] = lines[entry.lineIndex].replace(
+					/^(\s*[-*]\s+)(?:\[memory-[a-f0-9]{16}\] )?.+?((?: <!-- kucedr:[^>]* -->)*)$/i,
+					(_line, bullet: string, markers: string) => `${bullet}${text}${markers}`
+				);
 			await this.replace(stampMemories(lines.join('\n'), markdown), [id]);
 		});
 	}
@@ -205,12 +211,14 @@ export class Memory implements MemoryService {
 		const query = match.trim().toLowerCase();
 		if (!query) throw new Error('A memory ID or text match is required.');
 		this.invalidate();
+		const words = new RegExp(
+			`(?<![\\p{L}\\p{N}])${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+			'iu'
+		);
 		return this.lock(async () => {
 			const markdown = await this.read();
 			const entries = parseMemories(markdown).filter((entry) =>
-				query.startsWith('memory-')
-					? entry.id === query
-					: entry.fact.toLowerCase().includes(query)
+				query.startsWith('memory-') ? entry.id === query : words.test(entry.fact)
 			);
 			if (!entries.length) return { removed: 0, facts: [] };
 			const lines = new Set(entries.map((entry) => entry.lineIndex));

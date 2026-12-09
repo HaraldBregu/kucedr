@@ -1,7 +1,10 @@
+import { generic } from './generic';
 import { privateContent } from './private';
 
 export function recall(markdown: string, query: string): string {
-	const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])];
+	const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].filter(
+		(term) => !generic.has(term)
+	);
 	let section = '';
 	const records = markdown.split('\n').flatMap((source, index) => {
 		const heading = source.match(/^#{1,6}\s+(.+?)\s*$/);
