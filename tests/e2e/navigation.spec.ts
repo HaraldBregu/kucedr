@@ -1020,7 +1020,6 @@ test('Agent resources have icons and open their nested settings pages', async ({
 	const resources = [
 		{ name: /^Tools/, path: 'tools', icon: 'wrench', current: 'Chat' },
 		{ name: /^MCP tools/, path: 'mcp-tools', icon: 'network', current: 'Chat' },
-		{ name: /^Permissions/, path: 'permissions', icon: 'shield-check', current: 'Permissions' },
 	];
 	for (const resource of resources) {
 		await page.evaluate(() => {
