@@ -112,13 +112,14 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 				page.evaluate(() => window.feedbackPlayback.filter((record) => record.ended).length)
 			)
 			.toBe(5);
-		await page.getByRole('button', { name: /^Theme:/ }).click();
+		const theme = page.getByRole('radiogroup', { name: 'Theme', exact: true });
+		await theme.getByRole('radio', { checked: false }).first().click();
 		await expect
 			.poll(() =>
 				page.evaluate(() => window.feedbackPlayback.filter((record) => record.ended).length)
 			)
 			.toBe(6);
-		await page.getByRole('button', { name: 'Search', exact: true }).click();
+		await page.keyboard.press(process.platform === 'darwin' ? 'Meta+f' : 'Control+f');
 		await expect(page.getByRole('dialog')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect
