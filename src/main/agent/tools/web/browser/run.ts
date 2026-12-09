@@ -253,6 +253,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'archive': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			const { data } = (await tab.view.webContents.debugger.sendCommand('Page.captureSnapshot', {
 				format: 'mhtml',
 			})) as { data: string };
