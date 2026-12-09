@@ -1,5 +1,5 @@
 import type { WorkEvent } from '../../shared/event_types';
-import { listRuns } from '../runs';
+import { listRuns } from '../runs/list';
 
 const MIN_GAP_MS = 60_000;
 const reported = new Map<string, number>();
