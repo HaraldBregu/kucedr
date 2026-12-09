@@ -22,5 +22,5 @@ export function isConfigTarget(target: string): boolean {
 	return target
 		.toLowerCase()
 		.split(path.sep)
-		.some((name) => NAMES.includes(name.replace(/[. ]+$/, '')));
+		.some((name) => CONFIG_NAMES.includes(name.replace(/[. ]+$/, '')));
 }
