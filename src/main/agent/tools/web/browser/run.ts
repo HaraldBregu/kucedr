@@ -221,6 +221,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'screenshot': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			await cursor(tab, 'clear');
 			let shot: Capture;
 			if (params.ref) {
