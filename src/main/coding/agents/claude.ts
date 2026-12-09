@@ -128,6 +128,9 @@ const runClaude: SdkAdapter = async (run, io) => {
 				CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
 				// Commands the agent runs, a repo's test script among them, do not see the API key.
 				CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1',
+				// Commands run in bash with the login environment Kucedr already resolved: with the user's
+				// zsh, Claude snapshots its interactive config first, which can take seconds every turn.
+				...(process.platform !== 'win32' && existsSync('/bin/bash') ? { CLAUDE_CODE_SHELL: '/bin/bash' } : {}),
 			},
 			// Claude's own coding instructions; without a preset the SDK sends an empty system prompt.
 			systemPrompt: { type: 'preset', preset: 'claude_code', ...(append ? { append } : {}) },
