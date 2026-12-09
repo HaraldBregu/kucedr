@@ -247,6 +247,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'pdf': {
 			const tab = await current();
+			if (tab.filled) throw new Error(FILLED);
 			const data = await tab.view.webContents.printToPDF({});
 			return save(tab, 'pdf', data.toString('base64'));
 		}
