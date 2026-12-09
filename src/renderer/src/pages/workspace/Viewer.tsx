@@ -157,15 +157,24 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	}, [filePath, kind, media, t]);
 	useEffect(() => {
 		if (!searchable) return undefined;
+		const find = (): void => {
+			setFindOpen(true);
+			findInputRef.current?.select();
+		};
 		const handler = (event: KeyboardEvent): void => {
 			if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
 			event.preventDefault();
 			event.stopPropagation();
-			setFindOpen(true);
-			findInputRef.current?.select();
+			find();
 		};
 		window.addEventListener('keydown', handler, true);
-		return () => window.removeEventListener('keydown', handler, true);
+		const off = window.app.onShortcut((shortcut) => {
+			if (shortcut === 'commandMenu') find();
+		});
+		return () => {
+			window.removeEventListener('keydown', handler, true);
+			off();
+		};
 	}, [searchable]);
 	const codeEditor = file ? (
 		<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
