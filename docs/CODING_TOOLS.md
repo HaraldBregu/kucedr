@@ -117,6 +117,8 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
   `stop` and `sessions` only see the calling chat's sessions, as `process` does.
 - **One running session per folder.** A second `start` in the same folder is refused with the
   running session's ID. No generic resource lock, which would block every other chat's bash.
+  Read-only sessions (`review: true`) are the exception: they cannot collide, so several can run
+  in one folder, such as the same task given to two agents.
 - **Killed when the app quits** and when the chat is deleted. The journal stays.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the
   harness's native session ID.
