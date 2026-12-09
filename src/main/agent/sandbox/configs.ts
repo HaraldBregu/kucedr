@@ -8,7 +8,7 @@ export function configWrites(roots: readonly string[]): string[] {
 	);
 	return roots.flatMap((root) =>
 		process.platform === 'darwin'
-			? names.map((name) => `${root}/**/${name}`)
+			? names.map((name) => path.join(root, '**', name))
 			: names.map((name) => path.join(root, name)).filter((target) => existsSync(target))
 	);
 }
