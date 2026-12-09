@@ -23,7 +23,6 @@ import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
 import { modeBackgroundResponse } from './agent/modes/background';
 import { frameResponse } from './frames/response';
-import { isUncPath } from './shared/unc';
 
 const LOCAL_RESOURCE_SCHEME = 'local-resource';
 const MEDIA_FILE =
