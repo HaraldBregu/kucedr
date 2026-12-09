@@ -10,6 +10,7 @@ jest.mock('react-i18next', () => ({
 			if (typeof fallback === 'string') return fallback;
 			return fallback?.name ? `${key} ${fallback.name}` : key;
 		},
+		i18n: { language: 'en' },
 	}),
 }));
 
