@@ -28,8 +28,8 @@ const LOCAL_RESOURCE_SCHEME = 'local-resource';
 const MEDIA_FILE =
 	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
 export const APP_RESOURCE_SCHEME = 'kucedr-app';
-const MODE_BACKGROUND_SCHEME = 'kucedr-mode';
-const SCRIPT_FRAME_SCHEME = 'kucedr-script';
+export const MODE_BACKGROUND_SCHEME = 'kucedr-mode';
+export const SCRIPT_FRAME_SCHEME = 'kucedr-script';
 export const APP_SESSION_PARTITION = 'persist:kucedr-apps';
 
 export function registerLocalResourceProtocolScheme(): void {
