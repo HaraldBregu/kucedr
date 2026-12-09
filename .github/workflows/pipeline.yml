@@ -26,10 +26,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run build:packages
       - run: npm run quality:check
       - run: npm run build
       - run: xvfb-run -a npm run test:e2e
-      - run: npm run build:packages
 
   links:
     # kucedr://plugins/<id> must open on every desktop platform before a release publishes the link.
