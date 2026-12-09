@@ -36,7 +36,7 @@ test('automatic compaction preserves history and sends the summary to the model'
 	const address = server.address();
 	if (!address || typeof address === 'string') throw new Error('Local test server unavailable');
 
-	const { app, page, userDataDir } = await launchApp();
+	const { app, page, userDataDir } = await launchMain();
 	try {
 		const baseUrl = `http://127.0.0.1:${address.port}/v1`;
 		const plugin = path.join(userDataDir, 'plugins', 'compact-fixture');
@@ -44,11 +44,11 @@ test('automatic compaction preserves history and sends the summary to the model'
 		await mkdir(model, { recursive: true });
 		await writeFile(path.join(plugin, 'manifest.json'), JSON.stringify({
 			schemaVersion: 5, id: 'compact-fixture', title: 'Compaction fixture',
-			version: '1.0.0', description: 'Test model', author: 'Test', authentication: 'api-key',
+			version: '1.0.0', description: 'Test model', author: 'Test', authentication: 'none',
 		}));
 		await writeFile(path.join(model, 'manifest.json'), JSON.stringify({
 			id: 'fixture', name: 'Fixture', type: 'large-language-model',
-			authentication: 'api-key', location: 'local', url: baseUrl, baseUrl,
+			authentication: 'none', location: 'local', url: baseUrl, baseUrl,
 			metadata: { protocol: 'chat-completions', contextWindow: 48_000, defaultOutputTokens: 1024, promptAttachments: [] },
 		}));
 
