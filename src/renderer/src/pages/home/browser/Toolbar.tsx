@@ -36,6 +36,7 @@ const BLOCKED_REASONS: Record<BrowserBlocked['reason'], string> = {
 	onion: 'browserPane.blocked.onion',
 	tracker: 'browserPane.blocked.tracker',
 	dangerous: 'browserPane.blocked.dangerous',
+	popup: 'browserPane.blocked.popup',
 };
 
 export function BrowserToolbar({
