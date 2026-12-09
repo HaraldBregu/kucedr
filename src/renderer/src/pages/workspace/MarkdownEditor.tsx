@@ -133,7 +133,9 @@ export function WorkspaceMarkdownEditor({
 		],
 		content: value,
 		contentType: 'markdown',
-		onUpdate: ({ editor: updatedEditor }) => onChangeRef.current(updatedEditor.getMarkdown()),
+		onUpdate: ({ editor: updatedEditor, transaction }) => {
+			if (transaction.docChanged) onChangeRef.current(updatedEditor.getMarkdown());
+		},
 		editorProps: {
 			attributes: {
 				role: 'textbox',
