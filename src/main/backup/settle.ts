@@ -12,15 +12,21 @@ export function settleHold(names: string[]): void {
 	if (use || existsSync(ready)) {
 		const existing: string[] =
 			!use && isValidJson(ready) ? JSON.parse(readFileSync(ready, 'utf8')) : names;
+		let failure: unknown;
 		for (const name of names) {
 			const live = path.join(data, name);
 			const copy = path.join(hold, use ? 'restored' : 'before', name);
 			const aside = path.join(hold, use ? 'before' : 'restored', name);
 			if (existing.includes(name) && !existsSync(copy)) continue;
-			rmSync(aside, { recursive: true, force: true });
-			if (existsSync(live)) renameSync(live, aside);
-			if (existsSync(copy)) renameSync(copy, live);
+			try {
+				rmSync(aside, { recursive: true, force: true });
+				if (existsSync(live)) renameSync(live, aside);
+				if (existsSync(copy)) renameSync(copy, live);
+			} catch (error) {
+				failure ??= error;
+			}
 		}
+		if (failure) throw failure;
 	}
 	rmSync(hold, { recursive: true, force: true });
 }
