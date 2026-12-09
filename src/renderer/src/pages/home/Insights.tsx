@@ -35,9 +35,14 @@ export function Insights({ sessionId, reply }: {
 		['input', data.inputTokens?.toLocaleString(locale)],
 		['output', data.outputTokens?.toLocaleString(locale)],
 		['cached', data.cachedTokens?.toLocaleString(locale)],
-		[data.costPriceDate ? 'costEstimated' : 'cost', data.costUsd?.toLocaleString(locale, {
-			style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 8,
-		})],
+		['cost', data.costUsd === undefined
+			? t(`chat.insights.${data.costPrecision === 'local' ? 'local' : 'unknown'}`)
+			: data.costUsd.toLocaleString(locale, {
+				style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6,
+			})],
+		...(data.costUsd === undefined || !data.costPrecision ? [] : [
+			['precision', t(`chat.insights.sources.${data.costPrecision}`, { date: data.costPriceDate })] as [string, string],
+		]),
 	] : [];
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
