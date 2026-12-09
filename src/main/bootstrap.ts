@@ -181,6 +181,7 @@ export async function cleanup(services: MainServices): Promise<void> {
 	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
+	eventListeners.clear();
 	agentService.destroy();
 	mcpPool.closeAll();
 	codingService.destroy();
