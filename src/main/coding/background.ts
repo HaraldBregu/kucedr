@@ -177,6 +177,7 @@ export class CodingSessions {
 			}
 			await entry.turn;
 		}
+		this.claim(entry.folder, entry.review, id);
 		return this.summary(
 			await this.run(chatId, entry.workspaceId, {
 				task: entry.task,
