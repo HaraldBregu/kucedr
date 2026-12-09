@@ -37,6 +37,10 @@ test('a token budget pauses before sending and lets the user stop or continue', 
 	});
 	try {
 		await expect(page).toHaveURL(/#\/?home$/);
+		await page
+			.getByRole('dialog', { name: 'Check for updates?' })
+			.getByRole('button', { name: 'Not now' })
+			.click();
 		await page.evaluate(() => {
 			location.hash = '#/settings/agent';
 		});
