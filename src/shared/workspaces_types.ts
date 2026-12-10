@@ -22,7 +22,6 @@ export interface WorkspaceInfo {
 	/** The connection new browser tabs in this workspace take unless one is chosen. */
 	route: import('./browser').BrowserRoute;
 	sealed?: boolean;
-	persona?: string;
 	running?: number;
 	waiting?: number;
 }
@@ -50,11 +49,6 @@ export interface WorkspacesApi {
 	setPreset(id: string, preset: number): Promise<void>;
 	setRoute(id: string, route: import('./browser').BrowserRoute): Promise<void>;
 	setSealed(id: string, sealed: boolean): Promise<void>;
-	personas(id: string): Promise<import('./personas').PersonasState>;
-	setPersona(id: string, name: string | null, hash?: string): Promise<void>;
-	exportPersona(name: string): Promise<boolean>;
-	reviewPersona(): Promise<import('./personas').PersonaReview | null>;
-	importPersona(hash: string, overwrite: boolean): Promise<string>;
 	// A sealed case's captures and log; open a capture, export the evidence bundle, check a bundle.
 	caseInfo(id: string): Promise<import('./case').CaseInfo>;
 	caseOpen(id: string, file: string): Promise<void>;

@@ -62,7 +62,6 @@ function normalizeAgentSendRuntimeOptions(options?: AgentRunOptions): AgentRunOp
 			? { model: optionalTrimmedString(options.model) }
 			: {}),
 		...(isModelReasoningEffort(options.effort) ? { effort: options.effort } : {}),
-		...(options.modeIds === undefined ? {} : { modeIds: options.modeIds }),
 		...(options.contextMode === 'minimal' || options.contextMode === 'workspace'
 			? { contextMode: options.contextMode }
 			: typeof options.lightContext === 'boolean'
@@ -147,7 +146,6 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.respondUserInput, scope, answers);
 	},
 	getContextWindow: () => typedInvokeUnwrap(AgentChannels.getContextWindow),
-	listModes: () => typedInvokeUnwrap(AgentChannels.listModes),
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }): Promise<AgentPromptInputCapabilities | null> => {
 		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},

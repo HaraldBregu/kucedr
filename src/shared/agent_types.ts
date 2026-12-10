@@ -126,24 +126,11 @@ export interface AgentRunOptions {
 	modelOptions?: Record<string, unknown>;
 	effort?: ModelReasoningEffort;
 	contextMode?: AgentContextMode;
-	modeIds?: string[];
 	toolsAllow?: string[];
 	toolsDeny?: string[];
 	files?: AgentInputFile[];
 	/** @deprecated Use contextMode. */
 	lightContext?: boolean;
-}
-
-export interface AgentModeInfo {
-	id: string;
-	title: string;
-	description: string;
-	command: string;
-	persistent: boolean;
-	plugin: string;
-	background: boolean;
-	output?: { envelope: string };
-	action?: { label: string; prompt: string };
 }
 
 export interface WorkspaceChangeEvent {
@@ -285,7 +272,6 @@ export interface AgentHistoryMessage {
 	output?: unknown;
 	usage?: AgentTokenUsage;
 	model?: string;
-	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';
 	truncated?: boolean;
@@ -446,7 +432,6 @@ export type AgentRunStreamEvent =
 	| {
 			type: 'run_started';
 			sessionId: string;
-			modeIds: readonly string[];
 			skillIds?: readonly string[];
 	  }
 	| { type: 'run_state'; state: AgentRunState; label?: string }

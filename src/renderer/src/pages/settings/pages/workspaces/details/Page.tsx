@@ -25,7 +25,6 @@ import {
 	SettingsValue,
 } from '../../../components';
 import { Delete } from './Delete';
-import { Persona } from './Persona';
 
 const WorkspaceDetailsPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -431,8 +430,6 @@ const WorkspaceDetailsPage: React.FC = () => {
 					) : null}
 				</SettingsSection>
 			) : null}
-
-			<Persona workspaceId={workspace.id} />
 
 			<SettingsSection title={t('settings.workspaces.browser')}>
 				<SettingsPanel>

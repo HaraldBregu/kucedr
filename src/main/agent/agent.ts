@@ -27,7 +27,6 @@ import { SessionCoordinator } from './session/coordinator';
 import { sessionWorkspace } from './session/session_session_workspace';
 import { isAnonymous } from './session/session_is_anonymous';
 import { releaseSession } from './session/release';
-import type { RunExtender } from './extension';
 import { stream } from './runner/run_stream';
 import {
 	allowance,
@@ -79,8 +78,6 @@ import { preflightPromptAttachments, resolvePromptInputCapabilities } from './at
 import { workspacePath } from './system';
 import { compactConversation } from './compaction/compact';
 import { sessionType } from './session/session_session_type';
-import { sessionFolderName } from './session/session_session_folder_name';
-import { sessionPath } from './session/session_session_path';
 import { toHistoryMessages } from './session/session_to_history_messages';
 import { formatReplyMessage } from '../../shared/reply';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
@@ -147,7 +144,6 @@ export class Agent {
 	constructor(
 		readonly sandbox: ExecSandbox,
 		private readonly memories?: (workspace: Workspace) => MemoryService,
-		private readonly extend?: RunExtender,
 		private readonly coding?: CodingSessions
 	) {
 		const workspace = resolveWorkspace(DEFAULT_WORKSPACE);
@@ -351,22 +347,10 @@ export class Agent {
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const providerId = options.providerId;
-			const extension = this.extend?.({
-				category: request.category,
-				modeIds: options.modeIds ?? [],
-				sessionDirectory: sessionPath(
-					currentWorkspace().sessions,
-					sessionFolderName(request.sessionId)
-				),
-				...(providerId ? { providerId } : {}),
-				...((options.model ?? options.modelId) ? { modelId: options.model ?? options.modelId } : {}),
-			});
-			if (!extension && options.modeIds?.length)
-				throw new Error('Modes are unavailable for this run.');
 			const parsedSkillCommand = parseSkillCommand(request.message);
-			const modelId = extension?.model ?? options.model ?? options.modelId;
+			const modelId = options.model ?? options.modelId;
 			if (providerId && modelId) route = { providerId, modelId };
-			const effort = extension?.effort ?? options.effort;
+			const effort = options.effort;
 			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
 			const files = options.files?.length
 				? promptCapabilities
@@ -396,7 +380,6 @@ export class Agent {
 				contextMode:
 					options.contextMode ??
 					(options.lightContext === true || request.category !== 'main' ? 'minimal' : 'workspace'),
-				...(extension ? { extension } : {}),
 				...(effort ? { effort } : {}),
 				...(options.toolsDeny ? { toolsDeny: options.toolsDeny } : {}),
 				...(files.length ? { files } : {}),
@@ -445,7 +428,6 @@ export class Agent {
 				request.category,
 				this.sessions
 			);
-			if (request.category === 'main') session.modeIds = extension?.ids ?? [];
 			tryAppendRun(session, {
 				type: 'run_queue_metrics',
 				queueDelayMs: Date.now() - request.queuedAt,
@@ -908,7 +890,6 @@ function runtimeEventToAgentEvents(
 			{
 				type: 'run_started',
 				sessionId: event.sessionId,
-				modeIds: event.modeIds,
 				skillIds: (event.skillActivations ?? []).map((skill) => skill.id),
 				agentId,
 				runId,

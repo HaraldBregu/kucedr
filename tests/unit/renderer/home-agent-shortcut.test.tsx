@@ -6,7 +6,6 @@ jest.mock('../../../src/renderer/src/pages/home/context', () => ({
 	useHomeAgentContext: () => ({ chatState: {}, dispatchChat: jest.fn() }),
 }));
 
-jest.mock('../../../src/renderer/src/hooks/use-modes', () => ({ useModes: () => [] }));
 
 it('creates a new chat session on the new chat shortcut', () => {
 	const setSessionId = jest.fn();

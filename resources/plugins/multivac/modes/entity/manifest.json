@@ -1,7 +1,0 @@
-{
-	"title": "Entity",
-	"description": "Research a named entity, such as a company, person or product, and answer with a cited profile.",
-	"command": "/entity",
-	"persistent": true,
-	"effort": "high"
-}

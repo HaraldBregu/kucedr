@@ -354,7 +354,6 @@
 				"permissions": "Cartelle, sandbox e approvazioni condivise da chat, voce e attività",
 				"apps": "App installate",
 				"scripts": "Script forniti dai plugin",
-				"modes": "Modalità della chat fornite dai plugin",
 				"knowledge": "Indicizza i documenti per cercare risposte basate sui file.",
 				"plugins": "Plugin installabili",
 				"configurationDescription": "Configura modelli, archiviazione e integrazioni"
@@ -455,7 +454,6 @@
 			"skills": "Abilità",
 			"apps": "App",
 			"scripts": "Script",
-			"modes": "Modalità",
 			"plugins": "Plugin",
 			"knowledge": "Knowledge"
 		},
@@ -2328,42 +2326,6 @@
 			"saveError": "Impossibile salvare le impostazioni dei servizi modello."
 		},
 		"workspaces": {
-			"persona": {
-				"title": "Persona",
-				"description": "Una persona è una ricetta tenuta come cartella in {{folder}}: istruzioni e le app, modalità, script, skill, server MCP e modelli che richiede o preferisce, solo per questo spazio di lavoro. Ciò che richiede deve essere installato prima di poterla attivare; ciò che preferisce viene usato se installato. L'agente li usa per primi e tutto il resto che hai installato resta disponibile. Il suo modello è quello predefinito finché non ne scegli un altro. Non installa nulla.",
-				"empty": "Nessuna persona per ora. Ognuna è una cartella con manifest.json e instructions.md.",
-				"version": "Versione {{version}} · {{hash}}",
-				"invalid": "Questa cartella non può essere usata: {{reason}}",
-				"skills": "Skill",
-				"instructions": "Istruzioni aggiunte alle chat di questo spazio di lavoro",
-				"none": "Questa persona non cambia nulla.",
-				"missingSkill": "La skill {{id}} non è installata.",
-				"missingRange": "La skill {{id}} è alla versione {{found}}, e questa persona richiede {{version}}.",
-				"missingVersion": "La skill {{id}} non ha una versione, e questa persona richiede {{version}}.",
-				"blocked": "Non può essere attivato finché non è risolto. Nulla viene usato al suo posto.",
-				"broken": "Le chat di questo spazio di lavoro si fermano finché non è risolto o la persona non viene disattivata.",
-				"stale": "La persona {{name}} è attiva in questo spazio di lavoro, ma la sua cartella è cambiata o non c'è più. Le chat qui si fermano finché non la disattivi, oppure la rivedi qui sotto e la riattivi.",
-				"turnOff": "Disattiva",
-				"loadError": "Impossibile caricare le personas.",
-				"badge": "Persona attiva in questo spazio di lavoro: {{name}}",
-				"incomplete": "Incompleto",
-				"missingModel": "Il modello {{id}} non è installato.",
-				"missingMcp": "Il server MCP {{id}} non è installato e configurato.",
-				"missingMode": "La modalità {{id}} non è installata.",
-				"apps": "App",
-				"scripts": "Script",
-				"theme": "Tema",
-				"models": "Modelli",
-				"required": "Richiesti: {{items}}.",
-				"preferred": "Preferiti, usati se installati: {{items}}.",
-				"missingApp": "L'app {{id}} non è installata.",
-				"missingScript": "Lo script {{id}} non è installato.",
-				"mcp": "Server MCP",
-				"modes": "Modalità",
-				"import": "Importa una persona",
-				"export": "Esporta",
-				"review": {"title": "Controlla {{title}} prima di installarla", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noRefs": "Non indica app, modalità, script, skill, server MCP o modelli.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarla, ma non si può attivare finché non è risolto.", "replace": "Una persona chiamata {{name}} è già installata. Installarla la sostituisce, e gli spazi di lavoro che la usano devono riattivarla.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
-			},
 			"title": "Spazi di lavoro",
 			"description": "Ogni spazio di lavoro ha la sua cartella, le sue chat, gli accessi del browser e le attività pianificate.",
 			"current": "Questa finestra",
@@ -2459,32 +2421,6 @@
 			"apiKeySaved": "Salvata",
 			"save": "Salva",
 			"setupRequired": "Compila le impostazioni obbligatorie qui sotto. Lo script non viene eseguito finché non sono salvate."
-		},
-		"personas": {
-			"title": "Personas",
-			"description": "Le personas della tua cartella e dei plugin. Ognuna indica le app, modalità, script, skill, server MCP e modelli che richiede o preferisce. Attivane una per uno spazio di lavoro in Impostazioni → Spazi di lavoro.",
-			"empty": "Nessuna persona",
-			"emptyDescription": "Installa un plugin con delle personas, o importane una in Impostazioni → Spazi di lavoro.",
-			"loadError": "Impossibile caricare le personas.",
-			"yours": "Tue",
-			"required": "Richiesto",
-			"preferred": "Preferito",
-			"installed": "Installato",
-			"notInstalled": "Non installato",
-			"from": "Da {{plugin}}",
-			"get": "Ottieni {{plugin}}",
-			"models": { "text": "Modello di chat", "voice": "Modello vocale", "transcribe": "Modello di trascrizione", "realtime": "Modello di trascrizione dal vivo", "realtimeVoice": "Modello di conversazione vocale", "image": "Modello di immagini", "sound": "Modello di suoni", "video": "Modello video" },
-			"kinds": { "model": "Modello", "skill": "Skill", "mcp": "Server MCP", "mode": "Modalità", "app": "App", "script": "Script", "theme": "Tema" }
-		},
-		"modes": {
-			"title": "Modalità installate",
-			"description": "Sfoglia le modalità della chat fornite dai tuoi plugin. Digita il comando di una modalità all'inizio di un messaggio per usarla.",
-			"empty": "Nessuna modalità installata",
-			"emptyDescription": "Installa un plugin che fornisce modalità.",
-			"loadError": "Impossibile caricare le modalità.",
-			"command": "Comando",
-			"persistent": "Resta attiva",
-			"plugin": "Plugin"
 		},
 		"services": {
 			"title": "Servizi installati",
@@ -3986,7 +3922,6 @@
 		"resetReason": "reimpostare il blocco app di Kucedr"
 	},
 	"slash": {
-		"noPersona": "Nessuna persona",
 		"skills": "Skill",
 		"tasks": "Attività"
 	},

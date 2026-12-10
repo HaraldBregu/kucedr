@@ -1,6 +1,5 @@
 import { useState, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
-import type { AgentModeInfo } from '@shared/agent_types';
 import {
 	PromptInput,
 	usePromptInput,
@@ -12,9 +11,6 @@ import { TextEditor } from './text-editor';
 export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
-	readonly modes?: readonly AgentModeInfo[];
-	readonly modeIds?: readonly string[];
-	readonly onModeIdsChange?: (modeIds: string[]) => void;
 	readonly skillIds?: readonly string[];
 	readonly hideEditor?: boolean;
 	readonly onEditorReady?: (editor: Editor) => void;
@@ -24,18 +20,12 @@ function PromptEditorArea({
 	placeholder,
 	ariaLabel,
 	onVisualLineChange,
-	modes,
-	modeIds,
-	onModeIdsChange,
 	skillIds,
 	onEditorReady,
 }: {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
-	readonly modes?: readonly AgentModeInfo[];
-	readonly modeIds?: readonly string[];
-	readonly onModeIdsChange?: (modeIds: string[]) => void;
 	readonly skillIds?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
@@ -50,9 +40,6 @@ function PromptEditorArea({
 			placeholder={placeholder}
 			ariaLabel={ariaLabel}
 			onVisualLineChange={onVisualLineChange}
-			modes={modes}
-			modeIds={modeIds}
-			onModeIdsChange={onModeIdsChange}
 			onEditorReady={(editor) => {
 				// ponytail: PromptInput uses this ref to focus the editor and locate its container
 				textareaRef.current = editor.view.dom as unknown as HTMLTextAreaElement;
@@ -62,8 +49,8 @@ function PromptEditorArea({
 		/>
 	);
 
-	return modes && onModeIdsChange ? (
-		<PromptSlash modes={modes} modeIds={modeIds ?? []} onModeIdsChange={onModeIdsChange} skillIds={skillIds ?? []}>
+	return skillIds ? (
+		<PromptSlash skillIds={skillIds}>
 			{editor}
 		</PromptSlash>
 	) : (
@@ -74,9 +61,6 @@ function PromptEditorArea({
 function PromptEditor({
 	placeholder,
 	ariaLabel,
-	modes,
-	modeIds,
-	onModeIdsChange,
 	skillIds,
 	expanded,
 	value,
@@ -97,9 +81,6 @@ function PromptEditor({
 				placeholder={placeholder}
 				ariaLabel={ariaLabel}
 				onVisualLineChange={autoExpand ? setHasMultipleVisualLines : undefined}
-				modes={modes}
-				modeIds={modeIds}
-				onModeIdsChange={onModeIdsChange}
 				skillIds={skillIds}
 				onEditorReady={onEditorReady}
 			/>}

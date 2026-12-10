@@ -19,7 +19,6 @@ jest.mock('../../../src/renderer/src/contexts/chat-session', () => ({
 	useChatSession: () => ({ sessionId: mockSessionId, setSessionId: mockSetSessionId }),
 }));
 
-jest.mock('../../../src/renderer/src/hooks/use-modes', () => ({ useModes: () => [] }));
 
 jest.mock('../../../src/renderer/src/lib/providers', () => ({
 	providers: () => [],

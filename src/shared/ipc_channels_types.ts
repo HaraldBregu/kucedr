@@ -164,10 +164,6 @@ export interface AgentInvokeChannelMap {
 		args: [model?: { providerId: string; modelId: string }];
 		result: import('./agent_types').AgentPromptInputCapabilities | null;
 	};
-	[AgentChannels.listModes]: {
-		args: [];
-		result: import('./agent_types').AgentModeInfo[];
-	};
 	[AgentChannels.lastMessages]: {
 		args: [sessionId: string];
 		result: import('./agent_types').AgentHistoryMessage[];
@@ -1767,11 +1763,6 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.setPreset]: { args: [id: string, preset: number]; result: void };
 	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
-	[WorkspacesChannels.personas]: { args: [id: string]; result: import('./personas').PersonasState };
-	[WorkspacesChannels.setPersona]: { args: [id: string, name: string | null, hash?: string]; result: void };
-	[WorkspacesChannels.exportPersona]: { args: [name: string]; result: boolean };
-	[WorkspacesChannels.reviewPersona]: { args: []; result: import('./personas').PersonaReview | null };
-	[WorkspacesChannels.importPersona]: { args: [hash: string, overwrite: boolean]; result: string };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
 	[WorkspacesChannels.caseOpen]: { args: [id: string, file: string]; result: void };
 	[WorkspacesChannels.caseExport]: { args: [id: string]; result: string | null };

@@ -45,7 +45,7 @@ import { caseServices } from '../../case/services';
 
 export function builtinTools(
 	sandbox: ExecSandbox,
-	limits: { ask?: boolean; readOnlyShell?: boolean; restricted?: boolean } = {}
+	limits: { ask?: boolean; restricted?: boolean } = {}
 ): Tool[] {
 	const microphone = recorderTools('microphone');
 	const camera = recorderTools('camera');
@@ -58,7 +58,7 @@ export function builtinTools(
 		writeTool,
 		editTool,
 		applyPatchTool,
-		execTool(sandbox, limits.readOnlyShell === true),
+		execTool(sandbox),
 		processTool,
 		...getSearchWebTools(),
 		fetchWebPageTool,

@@ -8,7 +8,6 @@ import { getAgentProfileModel } from '../agent_profiles';
 import {
 	addAssistantMessage,
 	addToolResults,
-	addUserMessage,
 	addRunContext,
 	addInternalMessage,
 	isExhausted,
@@ -51,8 +50,6 @@ import { runToolCalls } from './run_tool_calls';
 import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
-import { activePersona } from '../../personas/active';
-import { addPersonaPrompt } from '../system/persona';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
 import { createSkillRegistrySnapshot, inspectSkill } from '../skills';
@@ -65,7 +62,6 @@ import { knowledgeCard } from '../knowledge/rag/card';
 import { warmRag } from '../knowledge/rag/warm';
 import { undoFileTool } from '../tools/core/undo';
 import { redoFileTool } from '../tools/core/redo';
-import type { RunStop } from '../extension';
 import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
 import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
@@ -217,19 +213,15 @@ async function* loop(
 			);
 	};
 	const toolProfile = input.toolProfile ?? 'chat';
-	const extension = input.extension;
-	const restricted = extension?.restricted === true;
-	const ask = input.type !== 'background' && extension?.ask !== false;
+	const ask = input.type !== 'background';
 	let mcpServerHint: string | undefined;
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bootstrap =
 		!anonymous &&
 		!options.tools &&
 		session.category === 'main' &&
-		!restricted &&
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
 		(await profileStatus()).missing.length > 0;
-	const persona = bootstrap ? undefined : activePersona();
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
@@ -276,7 +268,6 @@ async function* loop(
 				config,
 				input.contextMode,
 				session.category,
-				restricted,
 				options.instructions !== undefined
 			);
 
@@ -290,14 +281,10 @@ async function* loop(
 					})),
 					completeBootstrapTool,
 				]
-			: builtinTools(options.sandbox!, {
-					ask,
-					readOnlyShell: extension?.readOnlyShell === true,
-					restricted,
-				});
+			: builtinTools(options.sandbox!, { ask });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
-	if (!options.tools && !bootstrap && !restricted) {
+	if (!options.tools && !bootstrap) {
 		tools.push(
 			undoFileTool(session.runContext.fileHistory),
 			redoFileTool(session.runContext.fileHistory)
@@ -308,13 +295,9 @@ async function* loop(
 			tools.push(agentTool(options.coding));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
-	const extended = !options.tools && !bootstrap;
-	const extensionTools = extended ? (extension?.tools ?? []) : [];
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
 		return filterRuntimeTools(
-			filterTools(candidates, input.toolsAllow, input.toolsDeny).filter(
-				(tool) => !extension || extension.allows(tool)
-			)
+			filterTools(candidates, input.toolsAllow, input.toolsDeny)
 		);
 	};
 	let search: ToolSearch | undefined;
@@ -358,7 +341,6 @@ async function* loop(
 		if (!options.tools) {
 			if (
 				!bootstrap &&
-				!restricted &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
@@ -375,11 +357,9 @@ async function* loop(
 			];
 			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
 			preloadedMcpServers = mcpServerHints(mcpServers);
-			const childTools = (): Tool[] =>
-				(search?.eligible() ?? tools).filter((tool) => !extensionTools.includes(tool));
+			const childTools = (): Tool[] => search?.eligible() ?? tools;
 			const childRuntime = {
 				type: input.type,
-				...(extension ? { extension: extension.child() } : {}),
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
@@ -395,7 +375,6 @@ async function* loop(
 				trace: recordCall,
 			};
 			if (!bootstrap) tools.push(subagentTool(config, childTools, childRuntime));
-			tools.push(...extensionTools);
 		}
 		if (options.tools) {
 			const mcpServers = tools.flatMap((tool) =>
@@ -434,7 +413,6 @@ async function* loop(
 				'load_script',
 				'run_script',
 				...(ask ? ['ask'] : []),
-				...extensionTools.map((tool) => tool.id),
 				...(skillListingEnabled ? ['list_skills'] : []),
 				...(skillLoadingEnabled ? ['load_skill'] : []),
 			]);
@@ -491,7 +469,6 @@ async function* loop(
 			type: 'run_started',
 			...(input.runId ? { runId: input.runId } : {}),
 			sessionId: session.id,
-			modeIds: session.modeIds ?? [],
 			model: modelId,
 			providerId: provider.id,
 			tools: (search?.active() ?? tools).map((tool) => tool.id),
@@ -509,8 +486,7 @@ async function* loop(
 		);
 		if (
 			requestedUncatalogedMcp &&
-			input.approvalWindowId !== undefined &&
-			!restricted
+			input.approvalWindowId !== undefined
 		) {
 			const authorizationCall: ToolCall = {
 				id: crypto.randomUUID(),
@@ -525,7 +501,6 @@ async function* loop(
 				{
 					runId,
 					budget,
-					...(extension ? { extension } : {}),
 					toolProfile,
 					windowId: input.approvalWindowId,
 				},
@@ -569,13 +544,10 @@ async function* loop(
 		}
 
 		let finalization: { instruction: string; stopReason?: string } | undefined;
-		let continued = false;
-		let nudges = 3;
 		let promptKey: string | undefined;
 		let builtPrompt = '';
 		let notedFinalization: typeof finalization;
 		let notedSynthesis = false;
-		let notedExtensionContext = '';
 		let synthesisRetries = 1;
 		const storedMemory =
 			options.memory && session.category === 'main' && !anonymous
@@ -603,7 +575,7 @@ async function* loop(
 					: ''
 			)
 		);
-		const compactable = session.category === 'main' && input.task === 'chat' && !restricted;
+		const compactable = session.category === 'main' && input.task === 'chat';
 		let attemptCompaction = compactable && !options.compactionFailed?.has(session.id);
 		const modelHistory = (): Message[] => {
 			const history = projectHistory(session.messages).filter(
@@ -639,26 +611,18 @@ async function* loop(
 				.map((list) => list.map((tool) => tool.id).join())
 				.join('|');
 			if (turnKey !== promptKey) {
-				builtPrompt = addPersonaPrompt(
-					await buildSystemPrompt(
-						config,
-						turnTools,
-						options.instructions,
-						contextMode,
-						turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
-						eligibleTurnTools,
-						false
-					),
-					persona
+				builtPrompt = await buildSystemPrompt(
+					config,
+					turnTools,
+					options.instructions,
+					contextMode,
+					turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
+					eligibleTurnTools,
+					false
 				);
 				promptKey = turnKey;
 			}
 			let systemPrompt = builtPrompt;
-			const extensionContext = extended ? (extension?.context() ?? '') : '';
-			if (extensionContext && extensionContext !== notedExtensionContext) {
-				addInternalMessage(session, extensionContext);
-				notedExtensionContext = extensionContext;
-			}
 			if (finalization && finalization !== notedFinalization) {
 				addInternalMessage(session, finalization.instruction);
 				notedFinalization = finalization;
@@ -677,7 +641,6 @@ async function* loop(
 				);
 				systemPrompt += `\n\n${workspaceContext}`;
 			}
-			if (extension?.prompt) systemPrompt += `\n\n${extension.prompt}`;
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
@@ -697,7 +660,7 @@ async function* loop(
 				signal,
 				modelOptions,
 				undefined,
-				extension?.protectedPrompt ?? '',
+				'',
 				[],
 				options.streaming ?? true,
 				options.providerLimiter,
@@ -748,35 +711,6 @@ async function* loop(
 				};
 				continue;
 			}
-			const stop: RunStop =
-				turn.toolCalls.length === 0 && extension
-					? extension.stop(turn.content, {
-							retry: !finalization,
-							continue:
-								extended && !synthesisOnly && !continued && nudges > 0 && !isExhausted(session),
-						})
-					: { kind: 'accept' };
-			if (stop.kind === 'retry') {
-				recordTurn(session, turn);
-				finalization = { instruction: stop.instruction };
-				continue;
-			}
-			if (stop.kind === 'continue') {
-				recordTurn(session, turn);
-				yield { type: 'assistant_message', content: turn.content, toolCalls: turn.toolCalls };
-				addAssistantMessage(session, turn.content, turn.toolCalls, turn.providerItems, {
-					context: turn.usage?.context,
-					inputTokens: turn.usage?.inputTokens ?? 0,
-					outputTokens: turn.usage?.outputTokens ?? 0,
-					cachedTokens: turn.usage?.cachedTokens,
-					cacheWriteTokens: turn.usage?.cacheWriteTokens,
-				}, input.runId);
-				addUserMessage(session, [{ type: 'text', internal: true, text: stop.message }]);
-				continued = true;
-				nudges -= 1;
-				continue;
-			}
-			continued = false;
 
 			if (turn.toolCalls.length === 0) {
 				recordTurn(session, turn);
@@ -853,7 +787,6 @@ async function* loop(
 				runId,
 				...(input.scope ? { scope: input.scope } : {}),
 				budget,
-				...(extension ? { extension } : {}),
 				toolProfile,
 				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
@@ -880,8 +813,7 @@ async function* loop(
 			let recovered = false;
 			if (
 				failedMcpCall &&
-				input.approvalWindowId !== undefined &&
-				!restricted
+				input.approvalWindowId !== undefined
 			) {
 				const recovery = yield* runMcpRecovery({
 					session,

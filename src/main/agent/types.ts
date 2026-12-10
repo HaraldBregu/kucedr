@@ -113,7 +113,6 @@ export interface Message {
 	createdAtMs?: number;
 	followUp?: boolean;
 	model?: string;
-	modeIds?: readonly string[];
 	skillIds?: readonly string[];
 	rating?: 'good' | 'bad';
 	truncated?: boolean;
@@ -175,7 +174,6 @@ type RuntimeInputBase = Pick<
 	providerId?: string;
 	agentId: string;
 	contextMode: 'minimal' | 'workspace';
-	extension?: import('./extension').RunExtension;
 	toolProfile?: AgentToolProfileId;
 	toolsDeny?: string[];
 	approvalWindowId?: number;
@@ -246,7 +244,6 @@ export type RuntimeEvent =
 			type: 'run_started';
 			runId?: string;
 			sessionId: string;
-			modeIds: readonly string[];
 			model: string;
 			providerId: string;
 			tools: string[];

@@ -26,7 +26,6 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 				contentBlocks: toHistoryContentBlocks(message),
 				...(message.usage ? { usage: message.usage } : {}),
 				...(message.model ? { model: message.model } : {}),
-				...(message.modeIds ? { modeIds: message.modeIds } : {}),
 				...(message.skillIds ? { skillIds: message.skillIds } : {}),
 				...(message.rating ? { rating: message.rating } : {}),
 				...(message.truncated ? { truncated: true } : {}),

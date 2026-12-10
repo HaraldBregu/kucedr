@@ -21,7 +21,6 @@ import type { ChildOutcome } from '../tools/core/subagents';
 import type { KeyedMutex } from '../mutex';
 import type { AgentUserInputQuestion } from '../../../shared/agent_types';
 import { waitForUserInput } from '../user_input/user_input_pending';
-import type { RunExtension } from '../extension';
 import { realPath } from '../../shared/real_path';
 import { captureFiles } from '../history/capture';
 import { recordFileOperation } from '../history/record';
@@ -57,7 +56,6 @@ export interface ToolCallSecurityContext {
 	scope?: ExecutionScope;
 	budget?: ExecutionBudget;
 	windowId?: number;
-	extension?: RunExtension;
 	toolProfile?: AgentToolProfileId;
 	child?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
@@ -133,8 +131,6 @@ export async function* runToolCall(
 	let grant: 'timed' | 'standing' | undefined;
 	let usedScope: AgentToolScope = 'spend';
 
-	const extension = security.extension;
-	let gateError: string | undefined;
 	const holder = (targets: readonly string[]) => security.coding?.holder(currentWorkspace().id, targets);
 	let held: ReturnType<typeof holder>;
 	let hookedTool: Record<string, unknown> | undefined;
@@ -163,9 +159,6 @@ export async function* runToolCall(
 	} else if ((held = holder(toolAccess.write ?? []))) {
 		output = `Error: coding session ${held.session} is writing in ${held.folder}, so files there cannot be changed until it ends or is stopped. Reading them is still allowed.`;
 		isError = true;
-	} else if ((gateError = extension?.gate(tool, canonicalInput, currentWorkspace().files))) {
-		output = `Error: ${gateError}`;
-		isError = true;
 	} else if (
 		security.toolProfile &&
 		!isAgentToolAllowedForProfile(
@@ -183,14 +176,10 @@ export async function* runToolCall(
 		isError = true;
 	} else if (toolCall.name === 'ask' || toolCall.name === 'select_screen_source') {
 		const screenSelection = toolCall.name === 'select_screen_source';
-		if (
-			security.windowId === undefined ||
-			(!screenSelection && extension?.ask === false) ||
-			(screenSelection && extension?.restricted)
-		) {
+		if (security.windowId === undefined) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
-				: 'Error: structured user input is only available in an interactive run of a mode that asks.';
+				: 'Error: structured user input is only available in an interactive run.';
 			isError = true;
 		} else {
 			const questions = screenSelection
@@ -249,7 +238,7 @@ export async function* runToolCall(
 			isError = !answers;
 		}
 	} else if (toolCall.name === 'request_mcp_authorization') {
-		if (security.windowId === undefined || extension?.restricted) {
+		if (security.windowId === undefined) {
 			output = 'Error: MCP authorization is only available in an interactive chat run.';
 			isError = true;
 		} else {
@@ -363,7 +352,6 @@ export async function* runToolCall(
 			!hardApproval &&
 			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
 		let permission = resolution.mode;
-		if (extension?.denyAsks && permission === 'ask') permission = 'deny';
 
 		const timed =
 			permission === 'ask' &&

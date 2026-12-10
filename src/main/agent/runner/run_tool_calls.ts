@@ -44,7 +44,6 @@ export async function* runToolCalls(
 				(toolCall) =>
 					mcpAuthorizationStopped(toolCall) ||
 					(security?.windowId !== undefined &&
-						!security.extension?.restricted &&
 						Boolean(toolCall.result?.authorizationRequired))
 			)
 		) break;

@@ -21,8 +21,6 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
-import { personaModel } from '../personas/model';
-import { markModelPicked } from '../personas/picked';
 import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
@@ -126,21 +124,16 @@ function isSearchEngineSettings(value: unknown): value is SearchEngineSettings {
 	);
 }
 
-function savedChatModel(): AgentMediaModelSettings {
+function chatModel(): AgentMediaModelSettings {
 	const saved = chatOverride()?.get('llm');
 	return saved && getResolvedProvider(saved.providerId)
 		? structuredClone(saved)
 		: getAgentProfileModel('chat', 'textToText');
 }
-function chatModel(): AgentMediaModelSettings {
-	const saved = savedChatModel();
-	const persona = personaModel();
-	return persona ? { ...saved, ...persona, options: {} } : saved;
-}
 function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	const store = chatOverride();
-	if (store) store.set('llm', { ...savedChatModel(), ...change });
-	else setAgentProfileModel('chat', 'textToText', { ...savedChatModel(), ...change });
+	if (store) store.set('llm', { ...chatModel(), ...change });
+	else setAgentProfileModel('chat', 'textToText', { ...chatModel(), ...change });
 }
 export function isModelOverridden(): boolean {
 	return chatOverride()?.has('llm') === true;
@@ -152,14 +145,12 @@ export function getProviderId(): string | undefined {
 	return chatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
-	markModelPicked();
 	setChatModel({ providerId });
 }
 export function getModelId(): string | undefined {
 	return chatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
-	markModelPicked();
 	setChatModel({ modelId });
 }
 export function getModelOptions(): Record<string, unknown> {

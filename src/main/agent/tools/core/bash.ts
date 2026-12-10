@@ -14,8 +14,6 @@ import type { ExecutionMode } from '../../../../shared/sandbox';
 import { approvedExecRoots } from '../../permissions/approved_exec_roots';
 import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
 import { namedCredentials } from '../../permissions/named';
-import path from 'node:path';
-import { readOnlyShellError } from './readonly';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { SITE_HOST } from '../../../../shared/sites';
 import { opened } from '../../sandbox/sites';
@@ -97,8 +95,7 @@ const execInputSchema = z.object({
 async function runExec(
 	sandbox: ExecSandbox,
 	input: z.infer<typeof execInputSchema>,
-	abortSignal?: AbortSignal,
-	readOnly = false
+	abortSignal?: AbortSignal
 ): Promise<ExecResult> {
 	abortSignal?.throwIfAborted();
 	requireUnrestrictedNetwork();
@@ -114,28 +111,14 @@ async function runExec(
 		pty: ptyInput,
 		elevated: elevatedInput,
 	} = input;
-	if (readOnly) {
-		const policyError = readOnlyShellError(input, currentWorkspace().files);
-		if (policyError) throw new Error(policyError);
-	}
 
 	const env = commandEnvironment(envInput);
 
 	const roots = resolveExecRoots(input, currentWorkspace().files);
 	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', currentWorkspace().files);
-	if (readOnly) {
-		const relative = path.relative(currentWorkspace().files, cwd);
-		if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative))
-			throw new Error('Read-only commands must run inside the workspace.');
-	}
-	const readOnlyTimeoutSeconds = Math.min(timeoutInput ?? 60, 120);
 	const yieldMs =
 		backgroundInput === true ? 0 : (yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS));
-	const timeoutMs = readOnly
-		? readOnlyTimeoutSeconds * 1000
-		: timeoutInput === undefined
-			? undefined
-			: timeoutInput * 1000;
+	const timeoutMs = timeoutInput === undefined ? undefined : timeoutInput * 1000;
 	const startedAt = Date.now();
 	const workspaceId = currentWorkspace().id;
 	const pty = ptyInput === true && process.platform !== 'win32';
@@ -159,8 +142,7 @@ async function runExec(
 					cwd,
 					commandId,
 					abortSignal,
-					approvedRoots,
-					readOnly
+					approvedRoots
 				)
 			: undefined;
 	const spawnCommand = wrapped?.command ?? hostCommand;
@@ -188,7 +170,7 @@ async function runExec(
 	if (executionMode === 'sandbox') sandbox.track(child);
 	registry.track(scope, child);
 	child.stdin.on('error', () => undefined);
-	if (readOnly || backgroundInput === true) child.stdin.end();
+	if (backgroundInput === true) child.stdin.end();
 	child.stdout.setEncoding('utf8');
 	child.stderr.setEncoding('utf8');
 	const maxOutputLength = 90000;
@@ -214,7 +196,7 @@ async function runExec(
 		let aborted = false;
 		let ownedSession: ProcessSession | undefined;
 		let timeoutTimer: NodeJS.Timeout | undefined;
-		const yieldTimer = readOnly ? undefined : setTimeout(() => {
+		const yieldTimer = setTimeout(() => {
 			if (settled || aborted) return;
 			settled = true;
 
@@ -352,10 +334,7 @@ async function runExec(
 	});
 }
 
-export function execTool(
-	sandbox: ExecSandbox,
-	readOnly = false
-) {
+export function execTool(sandbox: ExecSandbox) {
 	const configured = tool({
 		id: 'bash',
 		category: 'core',
@@ -365,7 +344,6 @@ export function execTool(
 			'Writes are confined to the workspace; list outside write directories in additionalRoots. ' +
 			'Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az) are hidden from the sandbox: for those and for host operations, retry with elevated: true. ' +
 			'background or yieldMs for long commands, timeout to stop slow ones, pty for TTY-only CLIs.',
-		readOnly,
 		inputSchema: execInputSchema,
 		access: (input) => {
 			const [workdir, ...roots] = resolveExecRoots(input, currentWorkspace().files);
@@ -381,7 +359,7 @@ export function execTool(
 		},
 		execute: async (input, signal) => {
 			// The model already knows the command, workdir and roots it sent; echoing them doubles tokens per call.
-			const { command, workdir, roots, pty, executionMode, ...result } = await runExec(sandbox, input, signal, readOnly);
+			const { command, workdir, roots, pty, executionMode, ...result } = await runExec(sandbox, input, signal);
 			if (!result.background) {
 				const { background, pid, ...foreground } = result;
 				return foreground;
@@ -395,7 +373,7 @@ export function execTool(
 			const input = configured.parseInput(raw);
 			if (input.elevated === true && input.env && typeof input.env === 'object' && Object.keys(input.env).length > 0)
 				throw new Error('Elevated commands cannot override the environment.');
-			if (readOnly || input.elevated === true) return input;
+			if (input.elevated === true) return input;
 			const roots = resolveExecRoots(input, currentWorkspace().files);
 			const requested = ((input.additionalRoots as string[] | undefined) ?? []).map((root) => resolveUserPath(root, roots[0] ?? currentWorkspace().files));
 			const required = sandbox.requiredRoots(requested);

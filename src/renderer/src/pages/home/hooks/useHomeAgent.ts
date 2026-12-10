@@ -7,14 +7,12 @@ import {
 } from '@/contexts/chat-session';
 import type { AgentResponseEvent } from '@/lib/compat';
 import type { AgentFollowUp } from '@shared/agent_types';
-import { useModes } from '@/hooks/use-modes';
 import { playSound } from '@/lib/sounds/play';
 import { formatReplyMessage } from '@shared/reply';
 import { historyToChatMessages, useHomeAgentContext, type AgentMessage } from '../context';
 import { expandTaskCommand } from './commands';
 import { filesToAgentInput } from './files';
 import { attachmentPath } from '../attachments/path';
-import { leadingModes } from './leading';
 import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
 import { readPick } from '../pick/read';
@@ -45,12 +43,6 @@ function messageId(prefix: string): string {
 export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) => void }) {
 	const { chatState, dispatchChat } = useHomeAgentContext();
 	const { sessionId, setSessionId } = useChatSession();
-	const modes = useModes();
-	const modesRef = useRef(modes);
-	useEffect(() => {
-		modesRef.current = modes;
-	}, [modes]);
-	const [modeIds, setModeIds] = useState<string[]>([]);
 	const adoptedSessionIdRef = useRef<string | undefined>(undefined);
 	const [input, setInput] = useState(() => readDraft(sessionId));
 	const draftRef = useRef({ sessionId, text: input, dirty: false });
@@ -96,10 +88,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		updateFollowUps([]);
 		setReplyTo(null);
 		flushDraft();
-		if (adoptedSessionIdRef.current !== sessionId) {
-			setModeIds([]);
-			setInput(readDraft(sessionId));
-		}
+		if (adoptedSessionIdRef.current !== sessionId) setInput(readDraft(sessionId));
 		adoptedSessionIdRef.current = undefined;
 	}, [flushDraft, sessionId, updateFollowUps]);
 	useEffect(() => {
@@ -162,7 +151,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			prompt: string,
 			files: File[] = [],
 			sendOptions: {
-				modeIds?: readonly string[];
 				preserveInput?: boolean;
 				onUnsent?: () => void;
 				replyTo?: string;
@@ -172,7 +160,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		): Promise<boolean> => {
 			const trimmed = expandTaskCommand(prompt.trim());
 			if (!trimmed && files.length === 0 && !sendOptions.replaceMessageId) return false;
-			const runModeIds = [...(sendOptions.modeIds ?? modeIds)];
 			const displayContent = formatReplyMessage(trimmed, sendOptions.replyTo);
 
 			const requestId = requestIdRef.current + 1;
@@ -205,9 +192,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				draftRef.current = { sessionId, text: '', dirty: false };
 				setInput('');
 				setReplyTo(null);
-				setModeIds(
-					runModeIds.filter((id) => modes.find((mode) => mode.id === id)?.persistent === true)
-				);
 			}
 			setIsLoading(true);
 			const agentMessageId = messageId('agent');
@@ -285,7 +269,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					runId,
 					sessionId,
 					workspaceId,
-					modeIds: runModeIds,
 					...(pick ? { providerId: pick.providerId, model: pick.modelId } : {}),
 					...(sendOptions.replyTo ? { replyTo: sendOptions.replyTo } : {}),
 					...(sendOptions.replaceMessageId && !sendOptions.resend
@@ -391,7 +374,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 				}
 			}
 		},
-		[dispatchChat, flushDraft, modeIds, modes, restoreFollowUps, sessionId, setSessionId, updateFollowUps]
+		[dispatchChat, flushDraft, restoreFollowUps, sessionId, setSessionId, updateFollowUps]
 	);
 	useEffect(() => {
 		sendPromptRef.current = sendPrompt;
@@ -415,14 +398,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const unloadSkill = useCallback(
 		(skillId: string): void => {
 			void sendPrompt(`/skill off ${skillId}`, [], { preserveInput: true });
-		},
-		[sendPrompt]
-	);
-
-	const runModeAction = useCallback(
-		(prompt: string): void => {
-			setModeIds([]);
-			void sendPrompt(prompt, [], { modeIds: [], preserveInput: true });
 		},
 		[sendPrompt]
 	);
@@ -512,14 +487,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 						return false;
 					});
 			}
-			const leading = leadingModes(input, modes);
-			return sendPrompt(leading.prompt, files, {
-				modeIds: [...new Set([...modeIds, ...leading.modeIds])],
+			return sendPrompt(input, files, {
 				replyTo: replyTo?.content,
 				onUnsent,
 			});
 		},
-		[input, isLoading, modeIds, modes, replyTo, sendPrompt, stopResponse, updateFollowUps]
+		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
 	const resetChat = useCallback((): void => {
@@ -530,7 +503,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		localInteractionRef.current = true;
 		setInput('');
 		setReplyTo(null);
-		setModeIds([]);
 		setIsLoading(false);
 		dispatchChat({ type: 'reset' });
 	}, [dispatchChat]);
@@ -576,14 +548,6 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 							? snapshot.messages.slice(0, runStart + 1)
 							: snapshot.messages,
 				});
-				const lastModeIds = snapshot.messages.findLast(
-					(message) => message.role !== 'user' && message.modeIds !== undefined
-				)?.modeIds;
-				setModeIds(
-					(lastModeIds ?? []).filter(
-						(id) => modesRef.current.find((mode) => mode.id === id)?.persistent === true
-					)
-				);
 				const active = snapshot.activeRun;
 				if (!active) return;
 				activeRunIdRef.current = active.runId;
@@ -688,17 +652,13 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		input,
 		inputRef,
 		isLoading,
-		modeIds,
-		modes,
 		regenerate,
 		removeFollowUp,
 		replyTo,
 		replyToMessage,
 		resetChat,
 		retryHistory,
-		runModeAction,
 		setInput,
-		setModeIds,
 		stopResponse,
 		switchToTyping,
 		unloadSkill,

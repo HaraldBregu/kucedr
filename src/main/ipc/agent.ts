@@ -56,8 +56,6 @@ import {
 	type AgentToolReference,
 } from '../../shared/agent_tools';
 import { normalizeAgentInputFiles } from '../../shared/agent_files';
-import { listModes } from '../agent/modes/list';
-import { modeInfo } from '../agent/modes/info';
 import {
 	readCategories,
 	requireUuidSessionId,
@@ -357,17 +355,10 @@ function wrapAgentHandler<TArgs extends unknown[], TResult>(
 export function normalizeAgentSendRuntimeOptions(options: unknown): AgentRunOptions {
 	if (options === undefined || options === null) return {};
 	if (!isRecord(options)) throw new Error('Invalid assistant runtime options.');
-	if (
-		options.modeIds !== undefined &&
-		(!Array.isArray(options.modeIds) || options.modeIds.some((id) => typeof id !== 'string'))
-	)
-		throw new Error('Invalid assistant modes.');
-
 	const sessionId =
 		optionalTrimmedString(options.sessionId) ?? optionalTrimmedString(options.agentRuntime);
 	const files = normalizeAgentInputFiles(options.files);
 	return {
-		...(options.modeIds === undefined ? {} : { modeIds: options.modeIds as string[] }),
 		...(optionalTrimmedString(options.runId)
 			? { runId: optionalTrimmedString(options.runId) }
 			: {}),
@@ -525,15 +516,6 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					return { providerId, modelId, contextWindow };
 				},
 				AgentChannels.getContextWindow
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.listModes,
-			wrapAgentHandler(
-				mainAccess,
-				() => listModes().map(modeInfo),
-				AgentChannels.listModes
 			)
 		);
 

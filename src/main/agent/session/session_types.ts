@@ -81,7 +81,6 @@ export interface SessionState {
 	numTurns: number;
 	finalText: string;
 	stopReason?: string;
-	modeIds?: readonly string[];
 	sessionsPath: string;
 	workspace: string;
 	folderName: string;

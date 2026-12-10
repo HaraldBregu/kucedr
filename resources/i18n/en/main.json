@@ -354,7 +354,6 @@
 				"permissions": "Folders, sandbox and approvals shared by chat, voice and tasks",
 				"apps": "Installed apps",
 				"scripts": "Scripts provided by plugins",
-				"modes": "Chat modes provided by plugins",
 				"knowledge": "Index your documents for search and grounded answers.",
 				"plugins": "Installable app plugins",
 				"configurationDescription": "Configure models, storage, and integrations"
@@ -455,7 +454,6 @@
 			"skills": "Skills",
 			"apps": "Apps",
 			"scripts": "Scripts",
-			"modes": "Modes",
 			"plugins": "Plugins",
 			"knowledge": "Knowledge"
 		},
@@ -2328,42 +2326,6 @@
 			"saveError": "Unable to save model service settings."
 		},
 		"workspaces": {
-			"persona": {
-				"title": "Persona",
-				"description": "A persona is a recipe kept as a folder in {{folder}}: instructions and the apps, modes, scripts, skills, MCP servers and models it requires or prefers, for this workspace only. What it requires must be installed before it can be turned on; what it prefers is used when installed. The agent reaches for them first, and everything else you have installed stays available. Its model is the default until you pick another. It installs nothing.",
-				"empty": "No personas yet. Each one is a folder holding manifest.json and instructions.md.",
-				"version": "Version {{version}} · {{hash}}",
-				"invalid": "This folder cannot be used: {{reason}}",
-				"skills": "Skills",
-				"instructions": "Instructions added to chats in this workspace",
-				"none": "This persona changes nothing.",
-				"missingSkill": "The skill {{id}} is not installed.",
-				"missingRange": "The skill {{id}} is version {{found}}, and this persona needs {{version}}.",
-				"missingVersion": "The skill {{id}} has no version, and this persona needs {{version}}.",
-				"blocked": "It cannot be turned on until this is fixed. Nothing is used in its place.",
-				"broken": "Chats in this workspace stop until this is fixed or the persona is turned off.",
-				"stale": "The persona {{name}} is on in this workspace, but its folder changed or is gone. Chats here stop until you turn it off, or review it below and turn it on again.",
-				"turnOff": "Turn off",
-				"loadError": "Could not load the personas.",
-				"badge": "Persona on in this workspace: {{name}}",
-				"incomplete": "Incomplete",
-				"missingModel": "The model {{id}} is not installed.",
-				"missingMcp": "The MCP server {{id}} is not installed and configured.",
-				"missingMode": "The mode {{id}} is not installed.",
-				"apps": "Apps",
-				"scripts": "Scripts",
-				"theme": "Theme",
-				"models": "Models",
-				"required": "Required: {{items}}.",
-				"preferred": "Preferred, used when installed: {{items}}.",
-				"missingApp": "The app {{id}} is not installed.",
-				"missingScript": "The script {{id}} is not installed.",
-				"mcp": "MCP servers",
-				"modes": "Modes",
-				"import": "Import a persona",
-				"export": "Export",
-				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noRefs": "It does not name any app, mode, script, skill, MCP server or model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A persona named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
-			},
 			"title": "Workspaces",
 			"description": "Each workspace has its own folder, chats, browser sign-ins and scheduled tasks.",
 			"current": "This window",
@@ -2459,32 +2421,6 @@
 			"apiKeySaved": "Saved",
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
-		},
-		"personas": {
-			"title": "Personas",
-			"description": "Personas from your folder and from plugins. Each names the apps, modes, scripts, skills, MCP servers and models it requires or prefers. Turn one on for a workspace in Settings → Workspaces.",
-			"empty": "No personas",
-			"emptyDescription": "Install a plugin with personas, or import one in Settings → Workspaces.",
-			"loadError": "Could not load the personas.",
-			"yours": "Yours",
-			"required": "Required",
-			"preferred": "Preferred",
-			"installed": "Installed",
-			"notInstalled": "Not installed",
-			"from": "From {{plugin}}",
-			"get": "Get {{plugin}}",
-			"models": { "text": "Chat model", "voice": "Speech model", "transcribe": "Transcription model", "realtime": "Live transcription model", "realtimeVoice": "Voice conversation model", "image": "Image model", "sound": "Sound model", "video": "Video model" },
-			"kinds": { "model": "Model", "skill": "Skill", "mcp": "MCP server", "mode": "Mode", "app": "App", "script": "Script", "theme": "Theme" }
-		},
-		"modes": {
-			"title": "Installed modes",
-			"description": "Browse the chat modes provided by your plugins. Type a mode's command at the start of a message to use it.",
-			"empty": "No modes installed",
-			"emptyDescription": "Install a plugin that provides modes.",
-			"loadError": "Unable to load modes.",
-			"command": "Command",
-			"persistent": "Stays on",
-			"plugin": "Plugin"
 		},
 		"services": {
 			"title": "Installed services",
@@ -3986,7 +3922,6 @@
 		"resetReason": "reset the Kucedr app lock"
 	},
 	"slash": {
-		"noPersona": "No persona",
 		"skills": "Skills",
 		"tasks": "Tasks"
 	},

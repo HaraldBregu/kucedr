@@ -8,13 +8,11 @@ export async function resolveContextMode(
 	config: Config,
 	requestedMode: AgentContextMode,
 	category: SessionCategory,
-	restricted: boolean,
 	hasCustomInstructions: boolean
 ): Promise<AgentContextMode> {
 	if (
 		requestedMode === 'workspace' ||
 		category !== 'main' ||
-		restricted ||
 		hasCustomInstructions
 	) {
 		return requestedMode;

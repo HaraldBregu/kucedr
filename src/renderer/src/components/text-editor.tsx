@@ -3,9 +3,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import type { AgentModeInfo } from '@shared/agent_types';
 import { cn } from '@/lib/utils';
-import { ModeCommand } from './mode-command';
 
 export type TextEditorProps = {
 	readonly value?: string;
@@ -17,13 +15,7 @@ export type TextEditorProps = {
 	readonly ariaLabel?: string;
 	readonly onEditorReady?: (editor: Editor) => void;
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
-	readonly modes?: readonly AgentModeInfo[];
-	readonly modeIds?: readonly string[];
-	readonly onModeIdsChange?: (modeIds: string[]) => void;
 };
-
-const NO_MODES: readonly AgentModeInfo[] = [];
-const NO_MODE_IDS: readonly string[] = [];
 
 function TextEditor({
 	value,
@@ -35,51 +27,17 @@ function TextEditor({
 	ariaLabel,
 	onEditorReady,
 	onVisualLineChange,
-	modes = NO_MODES,
-	modeIds = NO_MODE_IDS,
-	onModeIdsChange,
 }: TextEditorProps): ReactElement {
 	const onValueChangeRef = useRef(onValueChange);
 	const onSubmitRef = useRef(onSubmit);
 	const onVisualLineChangeRef = useRef(onVisualLineChange);
-	const onModeIdsChangeRef = useRef(onModeIdsChange);
-	const modesRef = useRef(modes);
-	const modeIdsRef = useRef(modeIds);
 	const lastEditorValueRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		onValueChangeRef.current = onValueChange;
 		onSubmitRef.current = onSubmit;
 		onVisualLineChangeRef.current = onVisualLineChange;
-		onModeIdsChangeRef.current = onModeIdsChange;
-		modesRef.current = modes;
-		modeIdsRef.current = modeIds;
-	}, [modeIds, modes, onModeIdsChange, onSubmit, onValueChange, onVisualLineChange]);
-
-	const chipIds = (target: Editor): string[] => {
-		const ids: string[] = [];
-		target.state.doc.descendants((node) => {
-			if (node.type.name === ModeCommand.name) ids.push(node.attrs.id as string);
-		});
-		return ids;
-	};
-
-	const chips = (ids: readonly string[]) =>
-		ids.flatMap((id) => [
-			{
-				type: ModeCommand.name,
-				attrs: {
-					id,
-					command: modesRef.current.find((mode) => mode.id === id)?.command ?? `/${id}`,
-				},
-			},
-			{ type: 'text', text: ' ' },
-		]);
-
-	const reportModeIds = (updatedEditor: Editor): void => {
-		const ids = chipIds(updatedEditor);
-		if (ids.join('\n') !== modeIdsRef.current.join('\n')) onModeIdsChangeRef.current?.(ids);
-	};
+	}, [onSubmit, onValueChange, onVisualLineChange]);
 
 	const reportVisualLineChange = (updatedEditor: Editor): void => {
 		if (!onVisualLineChangeRef.current) return;
@@ -97,7 +55,6 @@ function TextEditor({
 		extensions: [
 			StarterKit,
 			Placeholder.configure({ placeholder }),
-			ModeCommand,
 			Markdown,
 		],
 		content: value ?? '',
@@ -112,7 +69,6 @@ function TextEditor({
 			const markdown = updatedEditor.getMarkdown();
 			lastEditorValueRef.current = markdown;
 			onValueChangeRef.current?.(markdown);
-			reportModeIds(updatedEditor);
 			reportVisualLineChange(updatedEditor);
 		},
 		editorProps: {
@@ -169,33 +125,11 @@ function TextEditor({
 			emitUpdate: false,
 			contentType: 'markdown',
 		});
-		if (modeIdsRef.current.length > 0) chain.insertContentAt(1, chips(modeIdsRef.current));
 		if (editor.isFocused) chain.focus('end');
 		chain.run();
 		lastEditorValueRef.current = value ?? '';
 		reportVisualLineChange(editor);
 	}, [editor, value]);
-
-	useEffect(() => {
-		if (!editor || chipIds(editor).join('\n') === modeIds.join('\n')) return;
-		const chain = editor.chain().command(({ tr }) => {
-			const positions: number[] = [];
-			tr.doc.descendants((node, position) => {
-				if (node.type.name === ModeCommand.name) positions.push(position);
-			});
-			for (const position of positions.reverse()) {
-				const end = tr.doc.textBetween(position + 1, position + 2) === ' ' ? 2 : 1;
-				tr.delete(position, position + end);
-			}
-			return true;
-		});
-		if (modeIds.length > 0) chain.insertContentAt(1, chips(modeIds));
-		chain.run();
-	}, [editor, modeIds]);
-
-	useEffect(() => {
-		editor?.commands.setModes(modes);
-	}, [editor, modes]);
 
 	useEffect(() => {
 		editor?.setEditable(!disabled);

@@ -127,7 +127,6 @@ import { saveDraftAttachments } from './attachments/save';
 import { keepAttachment } from './attachments/keep';
 import { HomeSidebar } from './Sidebar';
 import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
-import { ModeBackground } from './components/ModeBackground';
 import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
@@ -600,7 +599,6 @@ function PageContent(): ReactElement {
 		return [];
 	}, [agent.chatState.messages]);
 	const lastMessage = agent.chatState.messages.at(-1);
-	const runStatus = agent.isLoading && lastMessage?.role === 'agent' ? lastMessage.state : 'idle';
 	const showEmptyConversation =
 		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading;
 	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
@@ -782,7 +780,6 @@ function PageContent(): ReactElement {
 			await agent.handleSubmit();
 			return;
 		}
-		if (agent.modeIds.length > 0 && !hasPromptText) return;
 		const unsupported = attachments.filter((attachment) => !accepts(attachment.file.name, filesAccept));
 		const limitError =
 			attachmentLimitError(
@@ -1002,9 +999,6 @@ function PageContent(): ReactElement {
 						value={agent.input}
 						expanded={false}
 						onValueChange={agent.setInput}
-						modes={agent.modes}
-						modeIds={agent.modeIds}
-						onModeIdsChange={agent.setModeIds}
 						skillIds={activeSkillIds}
 						isLoading={agent.isLoading}
 						maxHeight={360}
@@ -1178,7 +1172,6 @@ function PageContent(): ReactElement {
 						showEmptyConversation && 'overflow-y-auto'
 					)}
 				>
-					<ModeBackground modes={agent.modes} modeIds={agent.modeIds} status={runStatus} />
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
 					<UpdatesOffer />
 					<EncryptedNotice />
@@ -1247,8 +1240,6 @@ function PageContent(): ReactElement {
 										onEdit={agent.editUserMessage}
 										onReply={agent.replyToMessage}
 										onRegenerate={agent.regenerate}
-										modes={agent.modes}
-										onAction={agent.runModeAction}
 										onContinue={agent.continueReply}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />

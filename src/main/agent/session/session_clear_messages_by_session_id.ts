@@ -27,10 +27,6 @@ export function clearMessagesBySessionId(
 		storeTitle(root, sessionId, []);
 		const attachmentsPath = sessionPath(root, sessionFolderName(sessionId), 'attachments');
 		if (existsSync(attachmentsPath)) rmSync(attachmentsPath, { recursive: true, force: true });
-		rmSync(sessionPath(root, sessionFolderName(sessionId), 'modes'), {
-			recursive: true,
-			force: true,
-		});
 	} else writeFileSync(filePath, seal('[]\n'));
 
 	if (!isUuid(sessionId)) return;

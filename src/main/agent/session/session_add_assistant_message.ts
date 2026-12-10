@@ -27,7 +27,6 @@ export function addAssistantMessage(
 		...(toolCalls.length > 0 ? { toolCalls } : {}),
 		...(usage ? { usage } : {}),
 		...(state.model !== 'default' ? { model: state.model } : {}),
-		...(state.modeIds ? { modeIds: state.modeIds } : {}),
 		...(state.runContext.skillsTracked ? { skillIds } : {}),
 		...(truncated ? { truncated: true } : {}),
 	});

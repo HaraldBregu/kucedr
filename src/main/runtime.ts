@@ -48,10 +48,7 @@ import { setupMemoryMonitor } from './shared/metrics';
 import { bootstrapServices, cleanup } from './bootstrap';
 import { startStorageSync, stopStorageSync, sweepUploads } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
-import { AppChannels, WorkspacesChannels } from '../shared/ipc_channels_definitions';
-import { listPersonas } from './personas/list';
-import { readPersona } from './personas/read';
-import { setPersona } from './personas/set';
+import { AppChannels } from '../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { openWorkspace } from './workspaces/open';
 import { normalizeAgentProfiles } from './agent/agent_profiles';
@@ -229,24 +226,6 @@ const menuManager = new Menu({
 	onWorkspaceSelect: (id) => {
 		const win = mainWindow.getFocusedAppWindow();
 		if (win) switchWorkspace(win.webContents, id);
-		eventBus.emit('theme:changed', {});
-		menuManager.create();
-	},
-	getPersonas: (workspaceId) =>
-		listPersonas(workspaceId).personas.flatMap((persona) =>
-			persona.manifest
-				? [{ name: persona.name, title: persona.manifest.title, active: persona.active, ready: persona.missing.length === 0 }]
-				: []
-		),
-	onPersonaSelect: (workspaceId, name) => {
-		try {
-			setPersona(workspaceId, name, name === null ? undefined : readPersona(name).hash);
-		} catch (error) {
-			logger.warn('Menu', 'Could not change the persona', error);
-		}
-		eventBus.broadcast(AppChannels.modelsChanged);
-		eventBus.broadcast(WorkspacesChannels.changed);
-		eventBus.emit('theme:changed', {});
 		menuManager.create();
 	},
 	getLockEnabled: () => getLock().enabled,

@@ -82,8 +82,6 @@ const WorkspacesPage = lazy(() => import('./pages/settings/pages/workspaces/Page
 const WorkspaceDetailsPage = lazy(() => import('./pages/settings/pages/workspaces/details/Page'));
 const ScriptsPage = lazy(() => import('./pages/settings/pages/scripts/Page'));
 const ScriptDetailsPage = lazy(() => import('./pages/settings/pages/scripts/details/Page'));
-const ModesPage = lazy(() => import('./pages/settings/pages/modes/Page'));
-const PersonasPage = lazy(() => import('./pages/settings/pages/personas/Page'));
 const ServicesPage = lazy(() => import('./pages/settings/pages/services/Page'));
 const ServiceDetailsPage = lazy(() => import('./pages/settings/pages/services/details/Page'));
 
@@ -864,22 +862,6 @@ const routes: RouteObject[] = [
 								),
 							},
 						],
-					},
-					{
-						path: 'modes',
-						element: (
-							<SettingsRouteWrapper>
-								<ModesPage />
-							</SettingsRouteWrapper>
-						),
-					},
-					{
-						path: 'personas',
-						element: (
-							<SettingsRouteWrapper>
-								<PersonasPage />
-							</SettingsRouteWrapper>
-						),
 					},
 					{
 						path: 'model-services/:serviceId/details/*',

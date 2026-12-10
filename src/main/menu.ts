@@ -21,8 +21,6 @@ interface MenuManagerCallbacks {
 	getWorkspaces?: () => readonly { id: string; name: string }[];
 	getWindowWorkspace?: () => string | undefined;
 	onWorkspaceSelect?: (id: string) => void;
-	getPersonas?: (workspaceId: string) => readonly { name: string; title: string; active: boolean; ready: boolean }[];
-	onPersonaSelect?: (workspaceId: string, name: string | null) => void;
 	getLockEnabled?: () => boolean;
 	onLockNow?: () => void;
 	onShowShortcutGuide?: () => void;
@@ -101,10 +99,6 @@ export class Menu {
 			if (offset === 1 && history?.canGoForward()) history.goForward();
 		};
 		const currentWorkspace = this.callbacks.getWindowWorkspace?.();
-		const personas = currentWorkspace ? (this.callbacks.getPersonas?.(currentWorkspace) ?? []) : [];
-		const choosePersona = (name: string | null): void => {
-			if (currentWorkspace) this.callbacks.onPersonaSelect?.(currentWorkspace, name);
-		};
 		const zoom = (offset: -1 | 1): void => {
 			const index = ZOOM_FACTORS.indexOf(this.callbacks.getZoomFactor?.() ?? 1) + offset;
 			const factor = ZOOM_FACTORS[index];
@@ -161,29 +155,6 @@ export class Menu {
 					click: (): void => this.callbacks.onWorkspaceSelect?.(workspace.id),
 				})),
 			},
-			...(personas.length > 0
-				? [
-						{
-							label: m.personas,
-							submenu: [
-								{
-									label: m.noPersona,
-									type: 'radio' as const,
-									checked: !personas.some((persona) => persona.active),
-									click: (): void => choosePersona(null),
-								},
-								{ type: 'separator' as const },
-								...personas.map((persona) => ({
-									label: persona.title,
-									type: 'radio' as const,
-									checked: persona.active,
-									enabled: persona.ready || persona.active,
-									click: (): void => choosePersona(persona.name),
-								})),
-							],
-						},
-					]
-				: []),
 			{
 				label: m.edit,
 				submenu: [

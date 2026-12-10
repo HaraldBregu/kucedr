@@ -13,7 +13,6 @@ export interface ChildRuntime extends Pick<
 	'resources' | 'providerLimiter' | 'subagentLimiter' | 'budget' | 'modelOptions' | 'coding'
 > {
 	type: AgentRunType;
-	extension?: import('../../extension').RunExtension;
 	providerId?: string;
 	model?: string;
 	effort?: RuntimeInput['effort'];
@@ -56,7 +55,6 @@ export async function runChild(
 		message: task,
 		agentId: 'subagent',
 		contextMode: 'minimal' as const,
-		...(runtime.extension ? { extension: runtime.extension } : {}),
 		...(runtime.toolProfile ? { toolProfile: runtime.toolProfile } : {}),
 		toolsAllow: [...tools.map((candidate) => candidate.id), 'tool_search'],
 		...(runtime.providerId ? { providerId: runtime.providerId } : {}),

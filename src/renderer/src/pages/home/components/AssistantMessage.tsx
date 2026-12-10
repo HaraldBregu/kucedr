@@ -11,7 +11,6 @@ import { LoadingState } from '@/components/loading-state';
 import { ToolActivityGroup } from './ToolActivityGroup';
 import { ToolPermissionCard } from './ToolPermissionCard';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { isRemoteUrl } from '@/lib/remote';
 import { cn } from '@/lib/utils';
 import { type AgentMessage, type AgentToolPart } from '../context';
@@ -23,10 +22,7 @@ import { UserInputCard } from './UserInputCard';
 import { ScreenSourceCard } from './ScreenSourceCard';
 import { McpAuthorizationCard } from './McpAuthorizationCard';
 import { PluginScriptCard } from './PluginScriptCard';
-import { parseEnvelope, type ParsedEnvelope } from './envelope';
-import type { AgentModeInfo } from '@shared/agent_types';
 
-const NO_MODES: readonly AgentModeInfo[] = [];
 import { Hidden } from './Hidden';
 import { Granted } from './Granted';
 import { Sent } from './Sent';
@@ -166,9 +162,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	onReply,
 	canRegenerate = false,
 	onRegenerate,
-	modes = NO_MODES,
 	canAct = false,
-	onAction,
 	onContinue,
 }: {
 	readonly sessionId?: string;
@@ -179,25 +173,14 @@ export const AssistantMessage = memo(function AssistantMessage({
 	readonly onReply?: (message: Pick<AgentMessage, 'id' | 'content'>) => void;
 	readonly canRegenerate?: boolean;
 	readonly onRegenerate?: (messageId: string) => void;
-	readonly modes?: readonly AgentModeInfo[];
 	readonly canAct?: boolean;
-	readonly onAction?: (prompt: string) => void;
 	readonly onContinue?: (prompt: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { speak, isSpeaking, errorMessage: speakErrorMessage, clearError } = useReadMessageAloud();
 	const isRunning = isStreaming && isRunningState(message.state);
 
-	const output = modes
-		.flatMap((mode) =>
-			mode.output && (message.modeIds?.includes(mode.id) ?? true)
-				? [{ mode, parsed: parseEnvelope(message.content, mode.output.envelope, isStreaming) }]
-				: []
-		)
-		.find(({ parsed }) => parsed.kind !== 'markdown');
-	const parsed: ParsedEnvelope = output?.parsed ?? { kind: 'markdown', content: message.content };
-	const action = output?.mode.action;
-	const displayContent = parsed.content;
+	const displayContent = message.content;
 	const messageText = displayContent.trim();
 	const hasTools = message.tools.length > 0;
 	const cardTools = message.tools.filter(isCardTool);
@@ -215,7 +198,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 		standaloneImagePaths.length > 1
 			? removeGeneratedImageEmbeds(displayContent, standaloneImagePaths)
 			: displayContent;
-	const hasContent = markdownContent.trim().length > 0 || parsed.kind === 'complete';
+	const hasContent = markdownContent.trim().length > 0;
 	const standaloneMediaPaths = generated
 		.filter(({ kind }) => kind !== 'image')
 		.flatMap(({ kind, paths }) => paths.map((path) => ({ kind, path })))
@@ -408,29 +391,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						data-slot="assistant-message-content"
 						className="relative min-w-0 max-w-full"
 					>
-						{output && parsed.kind === 'complete' ? (
-							<Card className="w-full gap-4 border-info/30 py-4">
-								<CardHeader className="px-4">
-									<CardTitle className="text-sm">{output.mode.title}</CardTitle>
-								</CardHeader>
-								<CardContent className="px-4">
-									<Markdown
-										className="min-w-0 max-w-full break-words text-(length:--chat-text-size) leading-[1.55] text-foreground/90 [overflow-wrap:anywhere]"
-										components={messageMarkdownComponents}
-										urlTransform={transformImageUrl}
-									>
-										{normalizeImageLinks(markdownContent)}
-									</Markdown>
-								</CardContent>
-								{canAct && action && onAction ? (
-									<CardFooter className="justify-end px-4">
-										<Button type="button" size="sm" onClick={() => onAction(action.prompt)}>
-											{action.label}
-										</Button>
-									</CardFooter>
-								) : null}
-							</Card>
-						) : markdownContent ? (
+						{markdownContent ? (
 							<Markdown
 								className={cn(
 									'min-w-0 max-w-full break-words text-(length:--chat-text-size) leading-[1.55] text-foreground/90 [overflow-wrap:anywhere]',

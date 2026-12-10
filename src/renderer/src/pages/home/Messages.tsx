@@ -1,6 +1,5 @@
 import { memo, useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { AgentModeInfo } from '@shared/agent_types';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { useConfirmation } from '@/components/ui/confirmation';
 import type { HomeChatMessage } from './context/state';
@@ -17,8 +16,6 @@ export const Messages = memo(function Messages({
 	onEdit,
 	onReply,
 	onRegenerate,
-	modes,
-	onAction,
 	onContinue,
 }: {
 	readonly sessionId?: string;
@@ -33,8 +30,6 @@ export const Messages = memo(function Messages({
 	) => Promise<boolean>;
 	readonly onReply: (message: { id: string; content: string }) => void;
 	readonly onRegenerate: (messageId: string) => Promise<boolean>;
-	readonly modes: readonly AgentModeInfo[];
-	readonly onAction: (prompt: string) => void;
 	readonly onContinue: (prompt: string) => void;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -116,9 +111,7 @@ export const Messages = memo(function Messages({
 						onReply={onReply}
 						canRegenerate={!isLoading && !voiceMode}
 						onRegenerate={firstUser >= 0 && firstUser < index ? regenerate : undefined}
-						modes={modes}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
-						onAction={onAction}
 						onContinue={onContinue}
 					/>
 				);

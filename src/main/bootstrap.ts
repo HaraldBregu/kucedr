@@ -9,7 +9,6 @@ import { LoggerService } from './shared';
 import { AppRegistry, AppStorage } from './apps/app_index';
 
 import { Agent } from './agent/agent';
-import { modeExtension } from './agent/modes/extension';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
 import { StorageOperations, forkSync } from './backup';
@@ -76,7 +75,7 @@ export function bootstrapServices(): BootstrapResult {
 	});
 	const codingSessions = new CodingSessions(codingService);
 	void codingService.checkSignIns();
-	const agentService = new Agent(new ExecSandbox(), memoryFor, modeExtension, codingSessions);
+	const agentService = new Agent(new ExecSandbox(), memoryFor, codingSessions);
 	const wake = (sessionId: string, workspaceId: string, report: string): Promise<unknown> => {
 		const run = Promise.resolve().then(() => {
 			const target = readWorkspaces().some((entry) => entry.id === workspaceId)

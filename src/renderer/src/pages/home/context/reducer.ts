@@ -188,7 +188,6 @@ function applyResponseEvent(
 	if (event.type === 'run_started') {
 		return updateAgentMessage(ensured.state, ensured.message.id, (message) => ({
 			...message,
-			modeIds: event.modeIds,
 			...(event.skillIds ? { skillIds: event.skillIds } : {}),
 		}));
 	}
@@ -496,7 +495,6 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 						: last.content + content,
 				tools: [...last.tools, ...tools],
 				model: message.model ?? last.model,
-				modeIds: message.modeIds ?? last.modeIds,
 				skillIds: message.skillIds ?? last.skillIds,
 				rating: message.rating ?? last.rating,
 				truncated: message.truncated,
@@ -521,7 +519,6 @@ export function historyToChatMessages(history: AgentHistoryMessage[]): HomeChatM
 			state: 'completed',
 			tools,
 			model: message.model,
-			modeIds: message.modeIds,
 			skillIds: message.skillIds,
 			startedAtMs: userCreatedAtMs,
 			completedAtMs: message.createdAtMs,

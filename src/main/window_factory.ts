@@ -18,7 +18,6 @@ import { openExternal } from './handoff';
 import {
 	APP_RESOURCE_SCHEME,
 	APP_SESSION_PARTITION,
-	MODE_BACKGROUND_SCHEME,
 	SCRIPT_FRAME_SCHEME,
 	appResourceUrl,
 } from './protocol';
@@ -122,7 +121,7 @@ export class WindowFactory {
 			if (event.isMainFrame) return;
 			try {
 				const { protocol, host } = new URL(event.frame?.url ?? '');
-				const schemes = [APP_RESOURCE_SCHEME, MODE_BACKGROUND_SCHEME, SCRIPT_FRAME_SCHEME];
+				const schemes = [APP_RESOURCE_SCHEME, SCRIPT_FRAME_SCHEME];
 				if (!schemes.includes(protocol.slice(0, -1))) return;
 				if (event.url.startsWith(`${protocol}//${host}/`)) return;
 			} catch {

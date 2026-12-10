@@ -25,7 +25,6 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(typeof event.runId === 'string' ? { runId: event.runId } : {}),
 			...(typeof event.model === 'string' ? { model: event.model } : {}),
 			...(typeof event.providerId === 'string' ? { providerId: event.providerId } : {}),
-			...(Array.isArray(event.modeIds) ? { modeIds: event.modeIds } : {}),
 			localToolCount: activeTools.filter((id) => !id.startsWith('mcp__')).length,
 			mcpToolCount: activeTools.filter((id) => id.startsWith('mcp__')).length,
 			skillDiagnosticCount: Array.isArray(event.skillDiagnostics)

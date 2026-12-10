@@ -22,10 +22,8 @@ import {
 	Plug,
 	PlugZap,
 	ServerCog,
-	UsersRound,
 	ShieldCheck,
 	Sparkles,
-	ToggleRight,
 	UserRound,
 	type LucideIcon,
 	Globe,
@@ -243,13 +241,6 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		labelKey: 'settings.scripts.title',
 		descriptionKey: 'settings.scripts.description',
 		keywords: 'plugin scripts render code fence',
-	},
-	// Modes
-	{
-		path: '/settings/modes',
-		labelKey: 'settings.modes.title',
-		descriptionKey: 'settings.modes.description',
-		keywords: 'plugin modes commands plan goal slash',
 	},
 	// Skills
 	{
@@ -496,17 +487,5 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.scripts',
 		descriptionKey: 'settings.overview.descriptions.scripts',
 		icon: FileCode,
-	},
-	{
-		path: '/settings/modes',
-		labelKey: 'settings.tabs.modes',
-		descriptionKey: 'settings.overview.descriptions.modes',
-		icon: ToggleRight,
-	},
-	{
-		path: '/settings/personas',
-		labelKey: 'settings.personas.title',
-		descriptionKey: 'settings.personas.description',
-		icon: UsersRound,
 	},
 ] satisfies readonly SettingsNavigationItem[];

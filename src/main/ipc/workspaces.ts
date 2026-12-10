@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import type { WorkspaceContents } from '../../shared/workspaces_types';
 import { listSchedules } from '../tasks/tasks_list_schedules';
 import { z } from 'zod';
-import { AppChannels, WorkspacesChannels } from '../../shared/ipc_channels_definitions';
+import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
@@ -18,11 +18,6 @@ import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
-import { listPersonas } from '../personas/list';
-import { setPersona } from '../personas/set';
-import { exportPersona } from '../personas/export';
-import { installPersona } from '../personas/install';
-import { reviewPersona } from '../personas/review';
 import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
@@ -51,7 +46,7 @@ export interface WorkspacesIpcDeps {
 export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 	readonly name = 'workspaces';
 
-	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, eventBus: EventBus): void {
+	register({ agent, windows, apps, openWindow, onChanged }: WorkspacesIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const identifier = z.string().max(64);
 		const changed = (): void => trusted.broadcast(WorkspacesChannels.changed, undefined);
@@ -62,7 +57,6 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const result = await dialog.showOpenDialog(window, options);
 			return result.canceled ? undefined : result.filePaths[0];
 		};
-		let reviewing: string | undefined;
 		agent.onActivity = changed;
 		registerQueryWithEvent(WorkspacesChannels.list, (event) => {
 			trusted.assert(event);
@@ -84,7 +78,6 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.select, (event, id) => {
 			trusted.assert(event);
 			switchWorkspace(event.sender, identifier.parse(id));
-			eventBus.emit('theme:changed', {});
 			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.create, async (event) => {
@@ -250,49 +243,6 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			trusted.assert(event);
 			setSealed(identifier.parse(id), z.boolean().parse(sealed));
 			changed();
-		});
-		registerQueryWithEvent(WorkspacesChannels.personas, (event, id) => {
-			trusted.assert(event);
-			return listPersonas(identifier.parse(id));
-		});
-		registerCommandWithEvent(WorkspacesChannels.setPersona, (event, id, name, hash) => {
-			trusted.assert(event);
-			const workspaceId = identifier.parse(id);
-			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
-			setPersona(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
-			eventBus.broadcast(AppChannels.modelsChanged);
-			eventBus.emit('theme:changed', {});
-			changed();
-			onChanged?.();
-		});
-		registerCommandWithEvent(WorkspacesChannels.exportPersona, async (event, name) => {
-			const window = trusted.assert(event);
-			const persona = z.string().max(64).parse(name);
-			const result = await dialog.showSaveDialog(window, {
-				defaultPath: persona,
-				buttonLabel: 'Export',
-				properties: ['createDirectory'],
-			});
-			if (result.canceled || !result.filePath) return false;
-			exportPersona(persona, result.filePath);
-			return true;
-		});
-		registerCommandWithEvent(WorkspacesChannels.reviewPersona, async (event) => {
-			const window = trusted.assert(event);
-			reviewing = undefined;
-			const folder = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Review' });
-			if (!folder) return null;
-			const review = reviewPersona(folder);
-			reviewing = folder;
-			return review;
-		});
-		registerCommandWithEvent(WorkspacesChannels.importPersona, (event, hash, overwrite) => {
-			trusted.assert(event);
-			if (!reviewing) throw new Error('Review a persona folder first.');
-			const name = installPersona(reviewing, z.string().max(64).parse(hash), z.boolean().parse(overwrite));
-			reviewing = undefined;
-			changed();
-			return name;
 		});
 	}
 }
