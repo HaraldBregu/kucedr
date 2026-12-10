@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Shuffle } from 'lucide-react';
+import { Palette, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -10,6 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Toggle } from '@/components/ui/toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
@@ -35,6 +36,8 @@ export function BotEdit({
 }): ReactElement {
 	const { t } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
+	const [picking, setPicking] = useState(false);
+	const [choices, setChoices] = useState<BotAvatar[]>([]);
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
