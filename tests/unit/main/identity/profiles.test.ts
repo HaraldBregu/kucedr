@@ -21,23 +21,23 @@ it('creates soul and user profiles only through the profile tool', async () => {
 			['user', '- **Name:** Alice\n- **Timezone:** Europe/Rome'],
 		] as const) {
 			const target = path.join(root, 'system', `${kind.toUpperCase()}.md`);
-			expect(await profileTool.run({ kind })).toBeNull();
+			expect(await profileTool.run({ action: 'read', kind })).toBeNull();
 			await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
-			await profileTool.run({ kind, content });
-			expect(await profileTool.run({ kind })).toEqual(content);
+			await profileTool.run({ action: 'write', kind, content });
+			expect(await profileTool.run({ action: 'read', kind })).toEqual(content);
 			expect(await readFile(target, 'utf8')).toBe(`${content}\n`);
 			await expect(readFile(path.join(root, kind, `${kind.toUpperCase()}.md`))).rejects.toMatchObject({ code: 'ENOENT' });
 			await rm(target);
-			expect(await profileTool.run({ kind })).toBeNull();
+			expect(await profileTool.run({ action: 'read', kind })).toBeNull();
 			await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
 			await expect(
 				readFile(path.join(workspace, `${kind.toUpperCase()}.md`))
 			).rejects.toMatchObject({ code: 'ENOENT' });
 		}
-		await expect(profileTool.run({ kind: 'soul', content: '' })).rejects.toThrow();
-		await expect(profileTool.run({ kind: 'user', content: '' })).rejects.toThrow();
+		await expect(profileTool.run({ action: 'write', kind: 'soul', content: '' })).rejects.toThrow();
+		await expect(profileTool.run({ action: 'write', kind: 'user', content: '' })).rejects.toThrow();
 		await rm(bootstrap);
-		await profileTool.run({ kind: 'user', content: '- **Name:** Alice' });
+		await profileTool.run({ action: 'write', kind: 'user', content: '- **Name:** Alice' });
 		workspacePath(config);
 		await expect(readFile(bootstrap)).rejects.toMatchObject({ code: 'ENOENT' });
 	} finally {

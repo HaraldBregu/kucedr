@@ -46,7 +46,6 @@ export interface AgentToolUse {
 
 export const REQUIRED_SYSTEM_TOOL_IDS = new Set([
 	'ask',
-	'complete_bootstrap',
 	'profile',
 ]);
 

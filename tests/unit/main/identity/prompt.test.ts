@@ -5,7 +5,7 @@ import { buildWorkspaceContext } from '../../../../src/main/agent/system/system_
 import { workspacePath } from '../../../../src/main/agent/system/system_workspace_path';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
 import { updateProfile } from '../../../../src/main/profile';
-import { completeBootstrapTool } from '../../../../src/main/agent/tools/assistant/complete_bootstrap';
+import { profileTool } from '../../../../src/main/agent/tools/assistant/profile';
 
 it('composes agent context from runtime modules and tools without using AGENTS.md', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'kucedr-generated-prompt-'));
@@ -26,15 +26,15 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const partial = await buildWorkspaceContext(config);
 		expect(partial).toContain('Missing profile content: identity, user');
 		expect(await readFile(file, 'utf8')).toBe('Static instructions must not be used');
-		await expect(completeBootstrapTool.run({})).rejects.toThrow('Complete identity, user');
+		await expect(profileTool.run({ action: 'complete' })).rejects.toThrow('Complete identity, user');
 		const bootstrap = await readFile(path.join(config.location, 'BOOTSTRAP.md'), 'utf8');
 		expect(bootstrap).toContain('First Run');
 		expect(bootstrap).toContain(
-			'Assistant soul - tone, boundaries, and interaction style; save with `profile` (kind `soul`)'
+			'Assistant soul - tone, boundaries, and interaction style; save with `profile` (action `write`, kind `soul`)'
 		);
 		expect(bootstrap).toContain('## Tools available during bootstrap');
 		expect(bootstrap).toContain(
-			'`complete_bootstrap` - finish setup after all three profiles have content.'
+			'`profile` with action `complete` - finish setup after all three profiles have content.'
 		);
 		expect(bootstrap).not.toContain('SOUL.md');
 		await updateProfile('IDENTITY.md', '- **Name:** Kucedr\n- **Role:** Assistant\n- **Vibe:** Calm');
@@ -63,7 +63,7 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const voice = await buildWorkspaceContext(config, 'full');
 		expect(voice).toContain('### SOUL');
 		expect(voice).not.toContain('## Tools available in this runtime');
-		await completeBootstrapTool.run({});
+		await profileTool.run({ action: 'complete' });
 		const next = await buildWorkspaceContext(config, 'full');
 		expect(next).toContain('Calm and direct');
 		expect(next).not.toContain('### BOOTSTRAP.md');

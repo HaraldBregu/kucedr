@@ -22,7 +22,7 @@ export async function buildWorkspaceContext(
 						.trim()}`
 			)
 			.join('\n\n');
-		return `# Agent runtime context\n\n# Bootstrap\nComplete the assistant setup before ordinary chat. Missing profile content: ${missing.map((name) => name.slice(0, -3).toLowerCase()).join(', ')}. The application checked these modules; do not call profile without content to discover what is missing. Call profile with content to save complete content for each missing module. Do not call complete_bootstrap until all three modules have content.\n\n${bootstrap}\n\n${existing}`;
+		return `# Agent runtime context\n\n# Bootstrap\nComplete the assistant setup before ordinary chat. Missing profile content: ${missing.map((name) => name.slice(0, -3).toLowerCase()).join(', ')}. The application checked these modules; do not call profile with action read to discover what is missing. Call profile with action write to save complete content for each missing module. Do not call profile with action complete until all three modules have content.\n\n${bootstrap}\n\n${existing}`;
 	}
 	const files = [
 		['BOOTSTRAP.md', await readBootstrap(resolvedWorkspacePath)],

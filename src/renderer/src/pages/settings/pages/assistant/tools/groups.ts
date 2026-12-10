@@ -97,10 +97,9 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		titleKey: 'system',
 		icon: Settings,
 		tools: [
-			['Profile', 'profile', 'Reads or updates the assistant identity, the assistant soul and the user profile.'],
+			['Profile', 'profile', 'Reads or updates the assistant identity, the assistant soul and the user profile, and completes the initial setup.'],
 			['Memory', 'memory', 'Saves or deletes facts in memory when the user asks.'],
 			['Request user input', 'ask', 'Asks the user for information needed to continue.'],
-			['Complete bootstrap', 'complete_bootstrap', 'Marks initial agent setup as complete.'],
 		],
 	},
 ] as const;

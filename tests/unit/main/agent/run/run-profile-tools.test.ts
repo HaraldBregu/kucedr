@@ -190,7 +190,7 @@ describe('chat agent tool controls', () => {
 		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 	});
 
-	it.each(['ask', 'complete_bootstrap'] as const)('keeps required system tool %s visible with stale denied settings', async (toolId) => {
+	it.each(['ask', 'profile'] as const)('keeps required system tool %s visible with stale denied settings', async (toolId) => {
 		setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
 		const requiredTool = jsonTool({
 			id: toolId,

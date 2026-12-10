@@ -633,7 +633,7 @@ describe('run stream system prompt', () => {
 			))
 				events.push(event);
 			const tools = runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>;
-			expect(tools.map((tool) => tool.id)).toEqual(['profile', 'complete_bootstrap']);
+			expect(tools.map((tool) => tool.id)).toEqual(['profile']);
 			expect(mockLoadMcpTools).not.toHaveBeenCalled();
 			expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
 			expect(events[0]).toMatchObject({ type: 'run_started' });
@@ -683,7 +683,6 @@ describe('run stream system prompt', () => {
 					'patch',
 					'history',
 					'profile',
-					'complete_bootstrap',
 					'tool_search',
 				])
 			);
@@ -1228,14 +1227,10 @@ describe('run stream system prompt', () => {
 	});
 
 	it('preloads task-management tools for an explicit scheduled-task update', async () => {
-		const tools = ['read', 'complete_bootstrap', 'task'].map((id) =>
+		const tools = ['read', 'history', 'task'].map((id) =>
 			jsonTool({
 				id,
-				category: id.includes('task')
-					? 'task'
-					: id === 'complete_bootstrap'
-						? 'bootstrap'
-						: 'core',
+				category: id.includes('task') ? 'task' : 'core',
 				name: id,
 				description: `${id} description`,
 				schema: { type: 'object' },
@@ -1262,7 +1257,7 @@ describe('run stream system prompt', () => {
 
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['read', 'complete_bootstrap', 'task', 'tool_search']);
+		).toEqual(['read', 'history', 'task', 'tool_search']);
 	});
 
 	it('activates a searched native tool for the next turn', async () => {

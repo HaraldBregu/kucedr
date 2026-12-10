@@ -455,7 +455,7 @@ it('lists every built-in agent tool on the Tools page', async () => {
 		'Task',
 		'Skill',
 		'Request user input',
-		'Complete bootstrap',
+		'Profile',
 	]) {
 		expect(await screen.findByText(tool)).toBeInTheDocument();
 	}
@@ -478,7 +478,7 @@ it('lists every built-in agent tool on the Tools page', async () => {
 		screen.queryByRole('button', { name: /Request user input: (Always Allow|Ask|Deny)/ })
 	).not.toBeInTheDocument();
 	expect(
-		screen.queryByRole('button', { name: /Complete bootstrap: (Always Allow|Ask|Deny)/ })
+		screen.queryByRole('button', { name: /Profile: (Always Allow|Ask|Deny)/ })
 	).not.toBeInTheDocument();
 	expect(document.querySelectorAll('h2, h3')).toHaveLength(0);
 	expect(screen.getByText('Read file').compareDocumentPosition(screen.getByText('Subagent'))).toBe(
@@ -500,7 +500,7 @@ it.each([
 
 		expect(await screen.findByText('Read file')).toBeInTheDocument();
 		expect(screen.queryByText('Request user input') !== null).toBe(showsAsk);
-		expect(screen.queryByText('Complete bootstrap') !== null).toBe(showsBootstrap);
+		expect(screen.queryByText('Profile') !== null).toBe(showsBootstrap);
 	}
 );
 

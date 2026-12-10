@@ -86,7 +86,6 @@ const RUNTIME_TOOL_KEYS = {
 	skill: 'skill',
 	script: 'script',
 	ask: 'request_user_input',
-	complete_bootstrap: 'complete_bootstrap',
 } as const;
 export const AGENT_RUNTIME_TOOL_IDS = Object.keys(RUNTIME_TOOL_KEYS);
 function isSearchEngineSettings(value: unknown): value is SearchEngineSettings {

@@ -146,7 +146,7 @@ describe('agent store permissions', () => {
 		expect(getToolProfile('chat').mcp.gmail.list_messages).toEqual({ permission: 'ask' });
 	});
 
-	it.each(['ask', 'complete_bootstrap', 'profile'])(
+	it.each(['ask', 'profile'])(
 		'keeps required system tool %s enabled',
 		(toolId) => {
 			setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });

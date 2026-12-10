@@ -4,7 +4,7 @@ jest.mock('../../../../../src/main/agent/agent_store', () => ({
 jest.mock('../../../../../src/main/models/transcribe', () => ({ transcribe: jest.fn() }));
 jest.mock('../../../../../src/main/models/voice', () => ({ synthesize: jest.fn() }));
 
-import { completeBootstrapTool } from '../../../../../src/main/agent/tools/assistant/complete_bootstrap';
+import { profileTool } from '../../../../../src/main/agent/tools/assistant/profile';
 import { editTool } from '../../../../../src/main/agent/tools/core/edit';
 import { mediaTool } from '../../../../../src/main/agent/tools/media/media';
 import { recordTool } from '../../../../../src/main/agent/tools/system/record';
@@ -12,7 +12,7 @@ import { taskTool } from '../../../../../src/main/agent/tools/tasks/task';
 import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_web_browser';
 
 it.each([
-	completeBootstrapTool,
+	profileTool,
 	mediaTool(),
 	recordTool,
 	useWebBrowserTool,

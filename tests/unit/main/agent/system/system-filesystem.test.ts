@@ -148,7 +148,7 @@ describe('agent filesystem prompt', () => {
 		workspacePath(config);
 		const context = await buildWorkspaceContext(config);
 
-		expect(context).toContain('use `complete_bootstrap`');
+		expect(context).toContain('use `profile` with action `complete`');
 		expect(context).not.toContain('startup_files');
 	});
 

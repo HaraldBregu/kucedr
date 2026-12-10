@@ -1,6 +1,5 @@
 import type { Tool } from '../types';
 import type { ExecSandbox } from '../sandbox';
-import { completeBootstrapTool } from '../tools/assistant/complete_bootstrap';
 import { profileTool } from '../tools/assistant/profile';
 import { applyPatchTool } from '../tools/core/patch';
 import { editTool } from '../tools/core/edit';
@@ -53,6 +52,5 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,
-		completeBootstrapTool,
 	];
 }

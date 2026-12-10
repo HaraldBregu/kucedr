@@ -70,7 +70,6 @@ import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discove
 import path from 'node:path';
 import { agentLocation } from '../../shared/agent_location';
 import { profileStatus } from '../system/system_profile_status';
-import { completeBootstrapTool } from '../tools/assistant/complete_bootstrap';
 import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import { agentTool } from '../tools/agent/agent';
@@ -104,7 +103,7 @@ export interface StreamOptions {
 const MAX_TOOL_CALLS = 100;
 const MAX_TOOL_OUTPUT_BYTES = 2_000_000;
 const MAX_PAID_TOOL_CALLS = 3;
-const PERSONAL_TOOL_IDS = new Set(['profile', 'complete_bootstrap', 'memory']);
+const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
 	config: Config,
 	session: SessionState,
@@ -252,10 +251,7 @@ async function* loop(
 	let tools: Tool[] = options.tools
 		? [...options.tools]
 		: bootstrap
-			? [
-					{ ...profileTool, capability: { effects: ['write', 'persistence'] } },
-					completeBootstrapTool,
-				]
+			? [{ ...profileTool, capability: { effects: ['write', 'persistence'] } }]
 			: builtinTools(options.sandbox!, { ask });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
@@ -374,7 +370,6 @@ async function* loop(
 				'subagent',
 				'agent',
 				'history',
-				'complete_bootstrap',
 				'profile',
 				'memory',
 				'script',
