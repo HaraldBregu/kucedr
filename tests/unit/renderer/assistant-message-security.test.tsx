@@ -347,7 +347,7 @@ it('renders browser screenshots while keeping PDFs and unrelated tool paths out 
 
 it('renders embedded microphone WebM as audio', () => {
 	render(<AssistantMessage message={message('![recording](/Users/test/.kucedr/library/capture.webm)', [{
-		toolCallId: 'recording', type: 'microphone_recorder_status', state: 'output-available',
+		toolCallId: 'recording', type: 'record', state: 'output-available', input: { source: 'microphone', action: 'status' },
 		output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 	}])} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);
