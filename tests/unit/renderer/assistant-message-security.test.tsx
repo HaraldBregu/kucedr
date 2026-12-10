@@ -287,26 +287,26 @@ it.each(['live', 'restored'] as const)(
 );
 
 it.each([
-	'microphone_recorder', 'microphone_recorder_status', 'microphone_recorder_stop',
-	'camera_recorder', 'camera_recorder_status', 'camera_recorder_stop',
-	'screen_recorder', 'screen_recorder_status', 'screen_recorder_stop',
-])('renders completed %s output with the correct WebM player', (type) => {
+	['microphone', 'start'], ['microphone', 'status'], ['microphone', 'stop'],
+	['camera', 'start'], ['camera', 'status'], ['camera', 'stop'],
+	['screen', 'start'], ['screen', 'status'], ['screen', 'stop'],
+])('renders completed %s recording %s output with the correct WebM player', (source, action) => {
 	render(<AssistantMessage message={message('', [{
-		toolCallId: 'recording', type, state: 'output-available',
+		toolCallId: 'recording', type: 'record', state: 'output-available', input: { source, action },
 		output: JSON.stringify({ path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' }),
 	}])} />);
-	expect(screen.getByTestId(type.startsWith('microphone') ? 'generated-audio' : 'generated-video'))
+	expect(screen.getByTestId(source === 'microphone' ? 'generated-audio' : 'generated-video'))
 		.toHaveAttribute('data-src', 'local-resource://file/Users/test/.kucedr/library/capture.webm');
 });
 
 it('does not load unfinished, cancelled or failed recordings', () => {
 	const tools: AgentMessage['tools'] = ['selecting', 'recording', 'stopping', 'saving', 'cancelled', 'error']
 		.map((status) => ({
-			toolCallId: status, type: 'microphone_recorder_status', state: 'output-available',
+			toolCallId: status, type: 'record', state: 'output-available', input: { source: 'microphone', action: 'status' },
 			output: { path: `/Users/test/.kucedr/library/${status}.webm`, status },
 		}));
 	tools.push({
-		toolCallId: 'failed', type: 'camera_recorder_status', state: 'output-error',
+		toolCallId: 'failed', type: 'record', state: 'output-error', input: { source: 'camera', action: 'status' },
 		output: { path: '/Users/test/.kucedr/library/failed.webm', status: 'completed' },
 	});
 	render(<AssistantMessage message={message('', tools)} />);
