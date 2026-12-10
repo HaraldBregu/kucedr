@@ -103,19 +103,22 @@ test('restored chat displays library media and custom destinations with working 
 			{ name: 'create_sound', path: path.join(library, 'sound #à.wav'), mimeType: 'audio/wav' },
 			{ name: 'create_sound', path: path.join(custom, 'sound custom.wav'), mimeType: 'audio/wav' },
 			{
-				name: 'microphone_recorder_status',
+				name: 'record',
+				args: { source: 'microphone', action: 'status' },
 				path: path.join(library, 'microphone #à.webm'),
 				mimeType: 'audio/webm',
 				status: 'completed',
 			},
 			{
-				name: 'camera_recorder_status',
+				name: 'record',
+				args: { source: 'camera', action: 'status' },
 				path: path.join(library, 'camera #à.webm'),
 				mimeType: 'video/webm',
 				status: 'completed',
 			},
 			{
-				name: 'screen_recorder_stop',
+				name: 'record',
+				args: { source: 'screen', action: 'stop' },
 				path: path.join(custom, 'screen custom.webm'),
 				mimeType: 'video/webm',
 				status: 'completed',
@@ -124,7 +127,7 @@ test('restored chat displays library media and custom destinations with working 
 		for (const fixture of fixtures) {
 			if (fixture.name === 'create_sound') {
 				await writeFile(fixture.path, audio);
-			} else if (fixture.name.startsWith('microphone')) {
+			} else if (fixture.mimeType === 'audio/webm') {
 				await writeFile(fixture.path, Buffer.from(mediaBytes.audio));
 			} else if (fixture.mimeType === 'video/webm') {
 				await writeFile(fixture.path, Buffer.from(mediaBytes.video));
