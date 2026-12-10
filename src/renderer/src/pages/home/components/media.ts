@@ -16,7 +16,8 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 			}
 		}
 		const record = output as { images?: unknown; path?: unknown; status?: unknown } | null;
-		const recorder = /^(microphone|camera|screen)_recorder(?:_(?:status|stop))?$/.exec(tool.type);
+		const recorder =
+			tool.type === 'record' ? (tool.input as { source?: unknown } | null | undefined)?.source : undefined;
 		let kind: GeneratedMedia['kind'];
 		if (tool.type === 'create_image') kind = 'image';
 		else if (tool.type === 'create_video') kind = 'video';
