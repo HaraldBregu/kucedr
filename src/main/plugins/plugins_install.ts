@@ -21,7 +21,7 @@ export interface ExpectedPlugin {
 
 /**
  * Copies a plugin folder into the plugins root; an existing install with the same id is replaced.
- * A new install stays off until the user enables it; an update keeps its on or off state.
+ * A new install starts enabled; an update keeps its on or off state.
  */
 export async function installPlugin(
 	source: string,
@@ -53,10 +53,7 @@ export async function installPlugin(
 			await rename(destination, backup);
 		} else {
 			approveCapabilities(manifest.id, manifest.capabilities ?? []);
-			pluginsStore.set(
-				'enabled',
-				pluginsStore.get('enabled').filter((item) => item !== manifest.id)
-			);
+			pluginsStore.set('enabled', [...new Set([...pluginsStore.get('enabled'), manifest.id])]);
 		}
 		try {
 			await rename(staging, destination);
