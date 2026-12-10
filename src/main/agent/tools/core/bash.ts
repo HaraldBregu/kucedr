@@ -19,7 +19,7 @@ import { readOnlyShellError } from './readonly';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
 import { SITE_HOST } from '../../../../shared/sites';
 import { opened } from '../../sandbox/sites';
-import { finishRun, startRun } from '../../../runs';
+import { finishRun, noteOutput, startRun } from '../../../runs';
 import { emitOutput } from '../../../events';
 
 interface ExecResult {
@@ -242,10 +242,12 @@ async function runExec(
 			child.stdout.on('data', (chunk: string) => {
 				registry.append(session, 'stdout', chunk);
 				emitOutput(`script/${sessionId}`, chunk);
+				noteOutput(sessionId, chunk);
 			});
 			child.stderr.on('data', (chunk: string) => {
 				registry.append(session, 'stderr', chunk);
 				emitOutput(`script/${sessionId}`, chunk);
+				noteOutput(sessionId, chunk);
 			});
 			child.once('close', (exitCode, signal) => {
 				if (executionMode === 'sandbox') {

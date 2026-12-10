@@ -3220,6 +3220,8 @@
 		},
 		"background_one": "{{count}} comando in background in esecuzione",
 		"background_other": "{{count}} comandi in background in esecuzione",
+		"backgroundTasks_one": "{{count}} attività di questa chat in esecuzione",
+		"backgroundTasks_other": "{{count}} attività di questa chat in esecuzione",
 		"announce": {
 			"responding": "Kucedr sta rispondendo",
 			"awaiting": "In attesa della tua risposta",

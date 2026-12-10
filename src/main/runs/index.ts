@@ -1,5 +1,6 @@
 export { startRun } from './start';
 export { finishRun } from './finish';
+export { noteOutput } from './note';
 export { listRuns } from './list';
 export { readRunLog } from './log';
 export { stopRun } from './stop';

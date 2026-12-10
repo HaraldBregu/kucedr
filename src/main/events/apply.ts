@@ -12,6 +12,9 @@ export function applyEvent(board: Map<string, BoardEntry>, event: WorkEvent): vo
 			startedAt: event.ts,
 			workspaceId: event.payload.workspaceId,
 			...(event.type === 'script.started' ? { chatId: event.payload.chatId } : {}),
+			...(event.type === 'task.started' && event.payload.originChatId
+				? { chatId: event.payload.originChatId }
+				: {}),
 		});
 		for (const [source, entry] of board) {
 			if (board.size <= MAX_ENTRIES) break;

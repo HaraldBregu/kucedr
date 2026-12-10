@@ -8,7 +8,7 @@ export interface TaskEnded {
 }
 
 export interface WorkEventPayloads {
-	'task.started': { workspaceId: string };
+	'task.started': { workspaceId: string; originChatId?: string };
 	'task.progress': { step: number; skipped?: number };
 	'task.finished': TaskEnded;
 	'task.failed': TaskEnded;

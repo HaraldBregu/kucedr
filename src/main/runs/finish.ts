@@ -1,6 +1,7 @@
 import { emit } from '../events/emit';
 import { flushOutput } from '../events/flush';
 import { runRecords } from './records';
+import { flushTail } from './flush';
 import { saveRuns } from './save';
 import { liveRuns } from './state';
 import { saveTail } from './tail';
@@ -9,6 +10,7 @@ export function finishRun(id: string, exitCode: number | null, signal: string | 
 	const run = runRecords().get(id);
 	const live = liveRuns.get(id);
 	liveRuns.delete(id);
+	flushTail(id);
 	if (!run || run.state === 'interrupted') return;
 	if (live) saveTail(id, live);
 	runRecords().set(id, {

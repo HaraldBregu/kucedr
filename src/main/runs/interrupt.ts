@@ -1,6 +1,7 @@
+import { flushTail } from './flush';
 import { runRecords } from './records';
 import { saveRuns } from './save';
-import { liveRuns } from './state';
+import { liveRuns, pendingTails } from './state';
 import { saveTail } from './tail';
 
 export function interruptRuns(): void {
@@ -13,5 +14,6 @@ export function interruptRuns(): void {
 		records.set(id, { ...run, state: 'interrupted', endedAt: new Date().toISOString() });
 	}
 	liveRuns.clear();
+	for (const id of pendingTails.keys()) flushTail(id);
 	saveRuns();
 }

@@ -49,6 +49,7 @@ export function fire(
 		let ended: TaskRunResult = {};
 		emit('task.started', `task/${scheduleId}`, {
 			workspaceId: schedule.workspaceId ?? DEFAULT_WORKSPACE,
+			...(schedule.originChatId ? { originChatId: schedule.originChatId } : {}),
 		});
 		const before = schedule.sessionIds.at(-1);
 		const item = schedule.queue?.items[0];
