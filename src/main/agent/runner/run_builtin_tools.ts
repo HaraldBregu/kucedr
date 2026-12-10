@@ -13,9 +13,7 @@ import { getKnowledgeTools } from '../tools/knowledge';
 import { scriptTool } from '../tools/plugin/scripts';
 import { pluginScripts } from '../../plugins';
 import { modelTools } from '../tools/model/tools';
-import { createImageTool } from '../tools/media/create_image';
-import { createSoundTool } from '../tools/media/create_sound';
-import { createVideoTool } from '../tools/media/create_video';
+import { mediaTool } from '../tools/media/media';
 import { recordTool } from '../tools/system/record';
 import { taskTool } from '../tools/tasks/task';
 import { planTool } from '../tools/plan/plan';
@@ -50,9 +48,7 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {
 		...(services?.screening ? [screenEntityTool] : []),
 		...(services?.scanning ? [scanLinkTool] : []),
 		...modelTools(),
-		createImageTool(),
-		createVideoTool(),
-		createSoundTool(),
+		mediaTool(),
 		...(pluginScripts().length > 0 ? [scriptTool] : []),
 		recordTool,
 		...getKnowledgeTools(),

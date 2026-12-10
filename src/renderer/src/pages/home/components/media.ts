@@ -19,9 +19,10 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 		const recorder =
 			tool.type === 'record' ? (tool.input as { source?: unknown } | null | undefined)?.source : undefined;
 		let kind: GeneratedMedia['kind'];
-		if (tool.type === 'create_image') kind = 'image';
-		else if (tool.type === 'create_video') kind = 'video';
-		else if (tool.type === 'create_sound') kind = 'audio';
+		const generated = tool.type === 'media' ? (tool.input as { kind?: unknown } | null | undefined)?.kind : undefined;
+		if (generated === 'image') kind = 'image';
+		else if (generated === 'video') kind = 'video';
+		else if (generated === 'sound') kind = 'audio';
 		else if (
 			tool.type === 'use_web_browser' &&
 			(tool.input as { action?: unknown } | undefined)?.action === 'screenshot'

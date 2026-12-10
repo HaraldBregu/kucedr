@@ -54,7 +54,7 @@ it('restores an image tool without a result as stopped', () => {
 				{
 					type: 'tool_use',
 					toolUseId: 'image',
-					toolName: 'create_image',
+					toolName: 'media',
 					toolArgs: { prompt: 'A mountain' },
 				},
 			],
@@ -66,7 +66,7 @@ it('restores an image tool without a result as stopped', () => {
 	expect(message?.role).toBe('agent');
 	if (!message || message.role !== 'agent') throw new Error('Expected restored assistant.');
 	expect(message.tools[0]).toMatchObject({
-		type: 'create_image',
+		type: 'media',
 		state: 'output-error',
 		status: 'error',
 	});

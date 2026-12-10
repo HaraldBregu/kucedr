@@ -113,6 +113,8 @@ jest.mock('react-i18next', () => {
 		'settings.modelServices.toolModels': 'Tool models',
 		'settings.modelServices.subtitle': 'Configure model assignments',
 		'settings.modelServices.imageAssistantName': 'Text to image',
+		'settings.modelServices.mediaToolName': 'Create media',
+		'settings.modelServices.mediaToolDescription': 'Images, videos, music and sound effects generated from prompts.',
 		'settings.modelServices.voiceName': 'Speech synthesis',
 		'settings.modelServices.voiceDescription': 'Realtime conversations and spoken output',
 		'settings.tabs.voice': 'Voice',
@@ -402,14 +404,11 @@ it('keeps media permissions and search configuration on Tools without model sele
 		screen.queryByRole('textbox', { name: 'settings.modelServices.agentTools.searchPlaceholder' })
 	).not.toBeInTheDocument();
 
-	for (const name of ['Text to image', 'Text to audio', 'Text to video']) {
+	for (const name of ['Text to image', 'Text to audio', 'Text to video'])
 		expect(screen.queryByRole('combobox', { name })).not.toBeInTheDocument();
-		const permission = await screen.findByRole('button', { name: `${name}: Always Allow` });
-		await waitFor(() => expect(permission).toBeEnabled());
-	}
-	for (const selector of ['.lucide-image', '.lucide-music-2', '.lucide-video']) {
-		expect(document.querySelector(selector)).toHaveClass('size-5', 'text-muted-foreground');
-	}
+	const permission = await screen.findByRole('button', { name: 'Create media: Always Allow' });
+	await waitFor(() => expect(permission).toBeEnabled());
+	expect(document.querySelector('.lucide-image')).toHaveClass('size-5', 'text-muted-foreground');
 	expect(
 		screen.queryByRole('link', { name: /settings\.permissions\.toolsTitle/ })
 	).not.toBeInTheDocument();
@@ -460,7 +459,7 @@ it('lists every built-in agent tool on the Tools page', async () => {
 	]) {
 		expect(await screen.findByText(tool)).toBeInTheDocument();
 	}
-	expect(screen.getByText('Text to image')).toBeInTheDocument();
+	expect(screen.getByText('Create media')).toBeInTheDocument();
 
 	expect(document.querySelectorAll('code')).toHaveLength(0);
 	for (const removed of [

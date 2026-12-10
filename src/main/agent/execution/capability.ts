@@ -12,7 +12,7 @@ export interface ToolCapability {
 const READ = new Set(['case_captures', 'read', 'ask']);
 const WRITE = new Set(['write', 'edit', 'patch', 'history', 'complete_bootstrap', 'plan']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'query_knowledge']);
-const PAID = new Set(['create_image', 'create_sound', 'create_video']);
+const PAID = new Set(['media']);
 
 // Tools with an action: the default (no action yet, as when a profile is filtered) is the heaviest one.
 export function builtinCapability(

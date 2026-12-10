@@ -108,17 +108,20 @@ const session: RealtimeVoiceSession = {
 const mediaTools = [
 	{
 		toolCallId: 'image-call',
-		toolName: 'create_image',
+		toolName: 'media',
+		kind: 'image',
 		restoredPath: '/tmp/restored-image.png',
 	},
 	{
 		toolCallId: 'audio-call',
-		toolName: 'create_sound',
+		toolName: 'media',
+		kind: 'sound',
 		restoredPath: '/tmp/restored-audio.mp3',
 	},
 	{
 		toolCallId: 'video-call',
-		toolName: 'create_video',
+		toolName: 'media',
+		kind: 'video',
 		restoredPath: '/tmp/restored-video.mp4',
 	},
 ] as const;
@@ -617,7 +620,7 @@ describe('useRealtimeVoice', () => {
 	it('restores persisted realtime image, audio, and video tool results', async () => {
 		const history: AgentHistoryMessage[] = [
 			{ role: 'user', content: 'Create three assets.' },
-			...mediaTools.flatMap<AgentHistoryMessage>(({ toolCallId, toolName, restoredPath }) => {
+			...mediaTools.flatMap<AgentHistoryMessage>(({ toolCallId, toolName, kind, restoredPath }) => {
 				const output = JSON.stringify({ path: restoredPath });
 				return [
 					{
@@ -628,7 +631,7 @@ describe('useRealtimeVoice', () => {
 								type: 'tool_use',
 								toolUseId: toolCallId,
 								toolName,
-								toolArgs: { prompt: toolName },
+								toolArgs: { kind, prompt: toolName },
 							},
 						],
 					},

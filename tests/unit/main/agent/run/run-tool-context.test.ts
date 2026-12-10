@@ -36,9 +36,7 @@ const libraryRule = rule(path.resolve(resolveWorkspace('default').library));
 const media = (input: Record<string, unknown>) =>
 	mediaAccess(typeof input.directory === 'string' ? input.directory : undefined);
 const accessFor: Record<string, Tool['access']> = {
-	create_image: media,
-	create_sound: media,
-	create_video: media,
+	media,
 	bash: execTool({} as ExecSandbox).access,
 	read: readTool.access,
 	write: writeTool.access,
@@ -51,7 +49,7 @@ beforeEach(() => {
 });
 
 describe('media path approval', () => {
-	it.each(['create_image', 'create_sound', 'create_video'])(
+	it.each(['media'])(
 		'runs %s in the workspace without an approval event',
 		async (name) => {
 			getPermissions.mockReturnValue({
@@ -81,7 +79,7 @@ describe('media path approval', () => {
 		}
 	);
 
-	it.each(['create_image', 'create_sound', 'create_video'])(
+	it.each(['media'])(
 		'asks before %s writes outside the workspace',
 		async (name) => {
 			getPermissions.mockReturnValue({

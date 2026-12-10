@@ -6,18 +6,14 @@ jest.mock('../../../../../src/main/models/voice', () => ({ synthesize: jest.fn()
 
 import { completeBootstrapTool } from '../../../../../src/main/agent/tools/assistant/complete_bootstrap';
 import { editTool } from '../../../../../src/main/agent/tools/core/edit';
-import { createImageTool } from '../../../../../src/main/agent/tools/media/create_image';
-import { createSoundTool } from '../../../../../src/main/agent/tools/media/create_sound';
-import { createVideoTool } from '../../../../../src/main/agent/tools/media/create_video';
+import { mediaTool } from '../../../../../src/main/agent/tools/media/media';
 import { recordTool } from '../../../../../src/main/agent/tools/system/record';
 import { taskTool } from '../../../../../src/main/agent/tools/tasks/task';
 import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_web_browser';
 
 it.each([
 	completeBootstrapTool,
-	createImageTool(),
-	createVideoTool(),
-	createSoundTool(),
+	mediaTool(),
 	recordTool,
 	useWebBrowserTool,
 ])('%s uses policy permission without forced approval', (tool) => {

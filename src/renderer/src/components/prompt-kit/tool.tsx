@@ -109,9 +109,6 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	fetch_web_page: Globe,
 	use_web_browser: Compass,
 	use_computer: MousePointer2,
-	create_image: Image,
-	create_video: Video,
-	create_sound: AudioLines,
 	task: CalendarSync,
 	create_schedule: CalendarSync,
 	update_schedule: CalendarCog,
@@ -145,6 +142,10 @@ export function toolIcon(
 	if (TOOL_ICONS[type]) return TOOL_ICONS[type];
 	if (type.includes('skill')) return Sparkles;
 	if (type.includes('email')) return Mail;
+	if (type === 'media') {
+		const kind = (toolPart.input as { kind?: unknown } | null | undefined)?.kind;
+		return kind === 'video' ? Video : kind === 'sound' ? AudioLines : Image;
+	}
 	if (type === 'record') {
 		const source = (toolPart.input as { source?: unknown } | null | undefined)?.source;
 		return source === 'microphone' ? Mic : source === 'camera' ? Camera : Monitor;

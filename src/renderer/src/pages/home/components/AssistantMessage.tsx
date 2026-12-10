@@ -108,7 +108,7 @@ function fileName(path: string): string {
 	return path.slice(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
 }
 
-// The create_image tool displays its result automatically via the standalone
+// The media tool displays its result automatically via the standalone
 // block. Suppress that only when the model actually embeds the file as a markdown
 // image (![...](...)); a plain-text mention or link must not hide the image.
 function contentEmbedsImage(content: string, path: string): boolean {

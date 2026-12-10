@@ -151,9 +151,7 @@ const TOOL_DETAILS: Record<string, readonly [name: string, key: string, verb?: s
 	bash: ['Execute command', 'command', 'Running'],
 	search_web: ['Search web', 'query', 'Searching'],
 	fetch_web_page: ['Fetch web page', 'url', 'Loading'],
-	create_image: ['Text to image', 'prompt', 'Generating'],
-	create_video: ['Text to video', 'prompt', 'Generating'],
-	create_sound: ['Text to sound', 'prompt', 'Generating'],
+	media: ['Create media', 'prompt', 'Generating'],
 	memory: ['Memory', 'fact'],
 };
 

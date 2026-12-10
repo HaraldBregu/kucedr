@@ -4,10 +4,8 @@ import { useTranslation } from 'react-i18next';
 import {
 	AlertTriangle,
 	Image as ImageIcon,
-	Music2,
 	Search as SearchIcon,
 	Sparkles,
-	Video,
 } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
@@ -67,15 +65,11 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 		),
 	}));
 	const showSearchWeb = matches('Search web', 'search_web', selectedSearchEngineDescription);
-	const mediaRows = [
-		['create_image', 'imageAssistantName', 'imageModelDescription'],
-		['create_sound', 'musicCreatorName', 'musicModelDescription'],
-		['create_video', 'videoCreatorName', 'videoModelDescription'],
-	]
-		.filter(([id, name, description]) =>
-			matches(id, t(`settings.modelServices.${name}`), t(`settings.modelServices.${description}`))
-		)
-		.map(([id]) => id);
+	const showMediaTool = matches(
+		'media',
+		t('settings.modelServices.mediaToolName'),
+		t('settings.modelServices.mediaToolDescription')
+	);
 	const modelTools = Object.entries(toolProfile?.tools ?? {}).filter(
 		([id]) =>
 			id.startsWith('mdl__') &&
@@ -87,7 +81,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 			group.titleKey !== 'media' &&
 			(group.tools.length > 0 || (group.titleKey === 'web' && showSearchWeb))
 	);
-	const showMedia = profile !== 'tasks' && (mediaRows.length > 0 || modelTools.length > 0);
+	const showMedia = profile !== 'tasks' && (showMediaTool || modelTools.length > 0);
 
 	useEffect(() => {
 		if (profile !== 'chat') return;
@@ -301,61 +295,21 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 					)}
 					{showMedia && (
 						<>
-				{mediaRows.includes('create_image') && (
+				{showMediaTool && (
 					<SettingsRow
-						title={t('settings.modelServices.imageAssistantName')}
-						description={t('settings.modelServices.imageModelDescription')}
+						title={t('settings.modelServices.mediaToolName')}
+						description={t('settings.modelServices.mediaToolDescription')}
 						smallMedia
 						media={<ImageIcon className="size-5 shrink-0 text-muted-foreground" />}
 						actions={
 							<ToolPermissionControl
-								name={t('settings.modelServices.imageAssistantName')}
-								value={toolProfile?.tools?.create_image?.permission ?? 'allow'}
+								name={t('settings.modelServices.mediaToolName')}
+								value={toolProfile?.tools?.media?.permission ?? 'allow'}
 								disabled={!toolProfile || fileToolsSaving}
 								onChange={(permission) =>
-									handleFileToolsPermissionChange('create_image', { permission })
+									handleFileToolsPermissionChange('media', { permission })
 								}
-								{...timed('create_image')}
-							/>
-						}
-					/>
-				)}
-
-				{mediaRows.includes('create_sound') && (
-					<SettingsRow
-						title={t('settings.modelServices.musicCreatorName')}
-						description={t('settings.modelServices.musicModelDescription')}
-						smallMedia
-						media={<Music2 className="size-5 shrink-0 text-muted-foreground" />}
-						actions={
-							<ToolPermissionControl
-								name={t('settings.modelServices.musicCreatorName')}
-								value={toolProfile?.tools?.create_sound?.permission ?? 'allow'}
-								disabled={!toolProfile || fileToolsSaving}
-								onChange={(permission) =>
-									handleFileToolsPermissionChange('create_sound', { permission })
-								}
-								{...timed('create_sound')}
-							/>
-						}
-					/>
-				)}
-
-				{mediaRows.includes('create_video') && (
-					<SettingsRow
-						title={t('settings.modelServices.videoCreatorName')}
-						description={t('settings.modelServices.videoModelDescription')}
-						smallMedia
-						media={<Video className="size-5 shrink-0 text-muted-foreground" />}
-						actions={
-							<ToolPermissionControl
-								name={t('settings.modelServices.videoCreatorName')}
-								value={toolProfile?.tools?.create_video?.permission ?? 'allow'}
-								disabled={!toolProfile || fileToolsSaving}
-								onChange={(permission) =>
-									handleFileToolsPermissionChange('create_video', { permission })
-								}
-								{...timed('create_video')}
+								{...timed('media')}
 							/>
 						}
 					/>

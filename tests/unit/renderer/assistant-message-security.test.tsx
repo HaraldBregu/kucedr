@@ -132,7 +132,8 @@ it('encodes reserved pathname characters in generated media URLs', () => {
 			message={message('', [
 				{
 					toolCallId: 'image-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/generated#draft?.png' },
 				},
@@ -154,7 +155,8 @@ it('shows a generated image picker and switches its selected image', () => {
 				[
 					{
 						toolCallId: 'images-1',
-						type: 'create_image',
+						type: 'media',
+						input: { kind: 'image' },
 						state: 'output-available',
 						output: {
 							images: [
@@ -199,13 +201,15 @@ it('groups images from separate image tool calls into one picker', () => {
 			message={message('', [
 				{
 					toolCallId: 'image-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/first.png' },
 				},
 				{
 					toolCallId: 'image-2',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: { path: '/tmp/second.png' },
 				},
@@ -227,7 +231,8 @@ it('shows image pickers from restored tool output', () => {
 			message={message('', [
 				{
 					toolCallId: 'images-1',
-					type: 'create_image',
+					type: 'media',
+					input: { kind: 'image' },
 					state: 'output-available',
 					output: JSON.stringify({
 						images: [
@@ -251,12 +256,13 @@ it.each(['live', 'restored'] as const)(
 	(mode) => {
 		const locations = ['/Users/test/.kucedr/library', '/Users/test/Chosen #à'];
 		const tools: AgentMessage['tools'] = locations.flatMap((directory, index) =>
-			['create_image', 'create_video', 'create_sound'].map((type) => {
-				const extension = type === 'create_image' ? 'png' : type === 'create_video' ? 'mp4' : 'wav';
+			['image', 'video', 'sound'].map((kind) => {
+				const extension = kind === 'image' ? 'png' : kind === 'video' ? 'mp4' : 'wav';
 				const output = { path: `${directory}/media ${index}.${extension}` };
 				return {
-					toolCallId: `${type}-${index}`,
-					type,
+					toolCallId: `${kind}-${index}`,
+					type: 'media',
+					input: { kind },
 					state: 'output-available' as const,
 					output: mode === 'restored' ? JSON.stringify(output) : output,
 				};

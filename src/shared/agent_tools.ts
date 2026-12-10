@@ -75,9 +75,7 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 ]);
 
 const MODEL_BACKED_TOOL_IDS = new Set([
-	'create_image',
-	'create_video',
-	'create_sound',
+	'media',
 	'query_knowledge',
 ]);
 

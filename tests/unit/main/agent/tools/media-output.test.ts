@@ -21,9 +21,7 @@ jest.mock('../../../../../src/main/models/video', () => ({ createVideo }));
 jest.mock('../../../../../src/main/models/sound', () => ({ createSound }));
 jest.mock('music-metadata', () => ({ parseFile }), { virtual: true });
 
-import { createImageTool } from '../../../../../src/main/agent/tools/media/create_image';
-import { createVideoTool } from '../../../../../src/main/agent/tools/media/create_video';
-import { createSoundTool } from '../../../../../src/main/agent/tools/media/create_sound';
+import { mediaTool } from '../../../../../src/main/agent/tools/media/media';
 import { saveSoundFile } from '../../../../../src/main/models/sound/sound_save';
 import { saveVideoFile } from '../../../../../src/main/models/video/video_save';
 import { listSounds } from '../../../../../src/main/models/sound/sound_list';
@@ -49,14 +47,14 @@ afterAll(async () => {
 });
 
 it.each([
-	['image', createImageTool, 'png', 'pixels'],
-	['video', createVideoTool, 'mp4', 'frames'],
-	['sound', createSoundTool, 'mp3', 'waves'],
+	['image', 'png', 'pixels'],
+	['video', 'mp4', 'frames'],
+	['sound', 'mp3', 'waves'],
 ] as const)(
 	'saves generated %s bytes in Library or the requested destination',
-	async (kind, create, extension, bytes) => {
+	async (kind, extension, bytes) => {
 		for (const directory of [undefined, 'exports', path.join(testRoot, 'Chosen # 雨')]) {
-			const result = (await create().run({ prompt: 'generate this', directory })) as {
+			const result = (await mediaTool().run({ kind, prompt: 'generate this', directory })) as {
 				path: string;
 				mimeType: string;
 			};
@@ -72,7 +70,7 @@ it('returns every saved image for chat galleries', async () => {
 	createImage
 		.mockResolvedValueOnce({ base64: 'Zmlyc3Q=', mimeType: 'image/png' })
 		.mockResolvedValueOnce({ base64: 'c2Vjb25k', mimeType: 'image/jpeg' });
-	const result = (await createImageTool().run({ prompt: 'two images', count: 2 })) as {
+	const result = (await mediaTool().run({ kind: 'image', prompt: 'two images', count: 2 })) as {
 		path: string;
 		images: Array<{ path: string; mimeType: string }>;
 	};

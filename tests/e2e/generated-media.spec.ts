@@ -91,17 +91,18 @@ test('restored chat displays library media and custom destinations with working 
 			);
 		}
 		const fixtures = [
-			{ name: 'create_image', path: libraryImage, mimeType: 'image/png' },
-			{ name: 'create_image', path: customImage, mimeType: 'image/png' },
+			{ name: 'media', args: { kind: 'image' }, path: libraryImage, mimeType: 'image/png' },
+			{ name: 'media', args: { kind: 'image' }, path: customImage, mimeType: 'image/png' },
 			{ name: 'use_web_browser', path: screenshot, args: { action: 'screenshot' } },
-			{ name: 'create_video', path: path.join(library, 'video #à.webm'), mimeType: 'video/webm' },
+			{ name: 'media', args: { kind: 'video' }, path: path.join(library, 'video #à.webm'), mimeType: 'video/webm' },
 			{
-				name: 'create_video',
+				name: 'media',
+				args: { kind: 'video' },
 				path: path.join(custom, 'video custom.webm'),
 				mimeType: 'video/webm',
 			},
-			{ name: 'create_sound', path: path.join(library, 'sound #à.wav'), mimeType: 'audio/wav' },
-			{ name: 'create_sound', path: path.join(custom, 'sound custom.wav'), mimeType: 'audio/wav' },
+			{ name: 'media', args: { kind: 'sound' }, path: path.join(library, 'sound #à.wav'), mimeType: 'audio/wav' },
+			{ name: 'media', args: { kind: 'sound' }, path: path.join(custom, 'sound custom.wav'), mimeType: 'audio/wav' },
 			{
 				name: 'record',
 				args: { source: 'microphone', action: 'status' },
@@ -125,7 +126,7 @@ test('restored chat displays library media and custom destinations with working 
 			},
 		];
 		for (const fixture of fixtures) {
-			if (fixture.name === 'create_sound') {
+			if (fixture.mimeType === 'audio/wav') {
 				await writeFile(fixture.path, audio);
 			} else if (fixture.mimeType === 'audio/webm') {
 				await writeFile(fixture.path, Buffer.from(mediaBytes.audio));

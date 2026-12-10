@@ -59,9 +59,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		titleKey: 'media',
 		icon: ImageIcon,
 		tools: [
-			['Create image', 'create_image', 'Generates or edits an image from instructions.'],
-			['Create video', 'create_video', 'Generates a video from instructions.'],
-			['Create sound', 'create_sound', 'Generates audio or music from instructions.'],
+			['Create media', 'media', 'Generates images, videos, music and sound effects from instructions.'],
 		],
 	},
 	{

@@ -2239,6 +2239,8 @@
 			"textToSpeechModel": "Voice model",
 			"textToSpeechModelDescription": "Text to speech model",
 			"imageAssistantName": "Text to image",
+			"mediaToolName": "Create media",
+			"mediaToolDescription": "Images, videos, music and sound effects generated from prompts.",
 			"imageAssistantDescription": "Create images from prompts",
 			"imageConfigurationSubtitle": "Choose the image-capable provider and model.",
 			"imageProviderDescription": "Provider used for image generation.",
@@ -3891,9 +3893,7 @@
 			"patch": "apply this patch",
 			"bash": "run this command",
 			"process": "send input to this host process",
-			"create_image": "create an image here",
-			"create_video": "create a video here",
-			"create_sound": "create audio here"
+			"media": "create media here"
 		}
 	},
 	"taskCommands": {

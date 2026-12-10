@@ -42,7 +42,6 @@ type StoredModelKey = Exclude<keyof AgentProfileStore, 'permissions' | 'tools' |
 const EMPTY_MODEL: AgentMediaModelSettings = { providerId: '', modelId: '', options: {} };
 const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
-	record: { permission: 'ask' },
 	memory: { permission: 'ask' },
 };
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
