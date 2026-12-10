@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { cn } from '@/lib/utils';
-import { liveProviderModels, providerIdsFor, providerModels, providers } from '@/lib/providers';
+import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { modelContextWindow } from '@shared/model_context';
 import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
@@ -11,6 +11,7 @@ import { DEFAULT_EFFORT } from './effort/default';
 import { readEffort } from './effort/read';
 import { saveEffort } from './effort/save';
 import { readPick } from './pick/read';
+import { modelGroups } from './groups';
 import { savePick } from './pick/save';
 import { DEFAULT_CHAT_SESSION_ID } from '@/contexts/chat-session';
 import type { ProviderModel } from '@shared/model_types';
@@ -79,23 +80,7 @@ export function Model({
 				setProviderId(selection.providerId);
 				setModelId(selection.modelId);
 				setEffort(readEffort(selection.providerId, selection.modelId));
-				const catalogGroups = await Promise.all(
-					groupIds.map(async (id) => ({
-						id,
-						discoveryLabel: discoveryLabel(id),
-						models: await liveProviderModels(id, providerModels(id, 'llm')),
-					}))
-				);
-				if (custom) {
-					const models = await window.provider
-						.listCustomModels({ id: custom.id })
-						.catch(() => []);
-					catalogGroups.push({
-						id: 'custom',
-						discoveryLabel: undefined,
-						models: models.map((id) => ({ id, name: id })),
-					});
-				}
+				const catalogGroups = await modelGroups(custom);
 				if (!active) return;
 				setGroups(catalogGroups);
 				setLocalProvider(custom);

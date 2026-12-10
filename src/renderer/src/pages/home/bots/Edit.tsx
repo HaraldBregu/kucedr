@@ -15,6 +15,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { cn } from '@/lib/utils';
+import { modelGroups, type ModelGroup } from '../groups';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
 const randomAvatar = (): BotAvatar => {
@@ -45,7 +46,7 @@ export function BotEdit({
 	const [query, setQuery] = useState('');
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
-	const groups = providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }));
+	const [groups, setGroups] = useState<ModelGroup[]>([]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -55,6 +56,10 @@ export function BotEdit({
 		setToolsOff([...(bot?.toolsOff ?? [])]);
 		setQuery('');
 		setError('');
+		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
+			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
+			.then(setGroups)
+			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
 		if (bot?.model) setModel(bot.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
@@ -173,6 +178,10 @@ export function BotEdit({
 						modelId={model.modelId}
 						onChange={(providerId, modelId) => setModel({ providerId, modelId })}
 						disabled={groups.length === 0}
+						inline
+						buttonDropdown
+						compactPopover
+						buttonClassName="h-9 w-full justify-between rounded-md border px-3"
 						showFieldLabel={false}
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
