@@ -58,7 +58,9 @@ export function builtinCapability(
 	// Text leaves the machine for someone else's agent, so every call asks first.
 	if (id === 'send_message') return { effects: ['external'], approval: true };
 	if (id === 'read_messages') return { effects: ['read'] };
-	if (id === 'plan') return { effects: [input.save === true ? 'write' : 'read'] };
+	if (id === 'plan') return { effects: ['write'] };
+	// Recording a step as approved stands for the user's consent, so the user confirms it.
+	if (id === 'plan_step') return { effects: ['write'], approval: input.status === 'approved' };
 	if (id === 'subagent') return { effects: ['execute'] };
 	if (id === 'run_task_now') return { effects: ['execute'], approval: true };
 	if (RECORD.has(id)) return { effects: ['sensor', 'write'], approval: true };

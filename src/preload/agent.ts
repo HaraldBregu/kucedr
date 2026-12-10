@@ -254,6 +254,11 @@ export const agent: AgentApi = {
 		if (rating !== null && rating !== 'good' && rating !== 'bad') throw new Error('Invalid rating.');
 		return typedInvokeUnwrap(AgentChannels.rateMessage, normalizedSessionId, normalizedRunId, rating);
 	},
+	stopPlan: (planId: string): Promise<void> => {
+		const normalizedPlanId = optionalTrimmedString(planId);
+		if (!normalizedPlanId) throw new Error('Invalid plan id.');
+		return typedInvokeUnwrap(AgentChannels.stopPlan, normalizedPlanId);
+	},
 	clearMessages: (sessionId: string): Promise<void> => {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');

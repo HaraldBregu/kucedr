@@ -10,7 +10,8 @@ export function renderPlan(plan: Plan): string {
 			`   - Owner: ${owner}`,
 			`   - Done when: ${step.doneWhen}`,
 			`   - Cost: ${step.costClass}`,
-			`   - Needs permission: ${needs}`
+			`   - Needs permission: ${needs}`,
+			`   - Can be undone: ${step.irreversible ? 'no' : 'yes'}`
 		);
 	});
 	lines.push('', '## Assumptions', '', ...bullets(plan.assumptions));

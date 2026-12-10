@@ -182,6 +182,7 @@ export interface AgentInvokeChannelMap {
 		args: [sessionId: string, runId: string, rating: 'good' | 'bad' | null];
 		result: boolean;
 	};
+	[AgentChannels.stopPlan]: { args: [planId: string]; result: void };
 	[AgentChannels.clearMessages]: { args: [sessionId: string]; result: void };
 	[AgentChannels.deleteSession]: { args: [sessionId: string]; result: void };
 	[AgentChannels.getWorkspaceLocation]: { args: []; result: string };

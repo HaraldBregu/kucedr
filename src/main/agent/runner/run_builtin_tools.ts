@@ -27,6 +27,7 @@ import { selectScreenSourceTool } from '../tools/system/screen_source';
 import { createTaskTool } from '../tools/tasks/create_task';
 import { deleteTaskTool } from '../tools/tasks/delete_task';
 import { planTool } from '../tools/plan/plan';
+import { planStepTool } from '../tools/plan/step';
 import { listTasksTool } from '../tools/tasks/list_tasks';
 import { runTaskNowTool } from '../tools/tasks/run_task_now';
 import { updateTaskTool } from '../tools/tasks/update_task';
@@ -93,6 +94,7 @@ export function builtinTools(
 		updateTaskTool,
 		deleteTaskTool,
 		planTool,
+		planStepTool,
 		listTasksTool,
 		runTaskNowTool,
 		completeBootstrapTool,

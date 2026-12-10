@@ -3222,6 +3222,10 @@
 			"error": "Could not load run insights.",
 			"empty": "No run data was recorded for this reply."
 		},
+		"plan": {
+			"stop": "Stop plan",
+			"stopped": "Plan stopped"
+		},
 		"rating": {
 			"good": "Good response",
 			"bad": "Bad response"

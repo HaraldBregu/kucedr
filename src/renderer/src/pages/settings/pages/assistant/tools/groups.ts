@@ -39,6 +39,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['Undo file operation', 'undo', 'Reverts the most recent tracked file operation.'],
 			['Redo file operation', 'redo', 'Reapplies a previously undone file operation.'],
 			['Plan', 'plan', 'Lays out a plan for a goal without running anything.'],
+			['Plan step', 'plan_step', "Records a plan step's outcome in the plan's journal without running anything."],
 			['Execute command', 'bash', 'Runs a shell command in the workspace.'],
 			['Manage process', 'process', 'Inspects, waits for, or stops managed processes.'],
 		],

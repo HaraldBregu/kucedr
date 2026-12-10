@@ -242,13 +242,24 @@ asked, so that run needs explicit approval at that point.
 
 ## Where the goal planner stops
 
-The `plan` tool (`src/main/agent/tools/plan/`) takes a goal and records a structured plan: ordered steps, each with an owner (self, a skill, a task, a coding agent or a subagent), a done-when check, a cost class (low, medium, high or unknown, never a number) and the permissions it would need, plus assumptions and open questions. It is read-only, it starts nothing, and it writes `plans/<date>-<slug>.md` in the workspace folder only when the user asks to keep the plan. It is the first rung of the main brain; a journal, stop conditions and any step running by itself come later.
+The `plan` tool (`src/main/agent/tools/plan/`) takes a goal and records a structured plan: ordered steps, each with an owner (self, a skill, a task, a coding agent or a subagent), a done-when check, a cost class (low, medium, high or unknown, never a number), the permissions it would need and whether it can be undone, plus assumptions and open questions. It starts nothing, and it writes `plans/<date>-<slug>.md` in the workspace folder only when the user asks to keep the plan. It is the first rung of the main brain; any step running by itself comes later.
+
+Every plan keeps a decision journal: append-only JSONL, `plans/<planId>.jsonl` next to a saved plan, or `plans/<workspace>/<planId>.jsonl` in the app data folder while the plan is unsaved (it moves next to the plan once saved). It records the plan made or revised and each step proposed, approved, declined, done or failed, with the time, the reason and the cost class. The `plan` tool writes the first entries; the `plan_step` tool records a step's outcome after the user-approved action ran through the normal tools. `plan_step` records only and runs nothing; recording a step as approved asks the user to confirm, every time. Both tools are local writes.
+
+Every journal write checks the stop conditions and returns `stop` with the reason when one holds:
+
+- The same step failed twice in the current version of the plan.
+- The goal was planned again more than three times without a step done.
+- The chats the plan ran in spent more than $5 since it was made, or made more than 50 model calls of unknown cost (unknown cost counts toward that limit, never as zero). The figures come from the run traces in `src/main/agent/session/` and are fixed in code.
+- A step marked as one that cannot be undone is never recorded done before its approval is in the journal; the record is refused instead.
+
+The **Stop plan** button under a plan in the chat marks the plan stopped. From then on both tools refuse to record anything for it; the journal stays readable.
 
 | | Planner (`plan` tool) | Plan mode (`/plan`) | Presets | Bots | Multi-agent |
 | --- | --- | --- | --- | --- | --- |
 | Is | A tool the chat agent calls | A run mode with read-only tools | A named set of active tools | A fixed job on a trigger | One task split across agents |
-| Output | Steps with owner, check, cost class, permissions | A proposed plan card, then Implement | Nothing, it changes configuration | A report per run | A merged result |
-| Runs anything | Never | Reads only | No | Yes, its one job | Yes, the split |
+| Output | Steps with owner, check, cost class, permissions, and a journal | A proposed plan card, then Implement | Nothing, it changes configuration | A report per run | A merged result |
+| Runs anything | Never (writes its journal) | Reads only | No | Yes, its one job | Yes, the split |
 | Decides | What the steps are | What to change in code | Which tools exist | Nothing | How to split |
 
 Rules that keep the lines apart:

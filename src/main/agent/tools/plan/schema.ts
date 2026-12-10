@@ -44,6 +44,9 @@ const stepSchema = z
 		needsPermission: z
 			.array(z.enum(PERMISSION_SCOPES))
 			.describe('The kinds of permission the step would ask for. Empty when it needs none.'),
+		irreversible: z
+			.boolean()
+			.describe('True when the step cannot be undone. It then needs the user\'s recorded approval before it is marked done.'),
 	})
 	.strict();
 
@@ -59,3 +62,8 @@ export const planSchema = z
 	.strict();
 
 export type Plan = z.infer<typeof planSchema>;
+
+export const planIdSchema = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/)
+	.describe('The plan id from an earlier plan result.');

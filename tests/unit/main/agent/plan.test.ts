@@ -7,6 +7,7 @@ const step = {
 	doneWhen: 'The file opens and has the three sections.',
 	costClass: 'unknown',
 	needsPermission: ['write'],
+	irreversible: false,
 };
 const plan = { goal: 'Ship the report', steps: [step], assumptions: [], openQuestions: [] };
 

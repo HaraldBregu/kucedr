@@ -34,6 +34,7 @@ export const AgentChannels = {
 	compactSession: 'agent:compact-session',
 	editUserMessage: 'agent:edit-user-message',
 	rateMessage: 'agent:rate-message',
+	stopPlan: 'agent:plan:stop',
 	clearMessages: 'agent:clear-messages',
 	deleteSession: 'agent:delete-session',
 	getWorkspaceLocation: 'agent:workspace:location:get',

@@ -106,6 +106,7 @@ const RUNTIME_TOOL_KEYS = {
 	update_task: 'update_task',
 	delete_task: 'delete_task',
 	plan: 'plan',
+	plan_step: 'plan_step',
 	list_tasks: 'list_tasks',
 	run_task_now: 'run_task_now',
 	list_skills: 'list_skills',
