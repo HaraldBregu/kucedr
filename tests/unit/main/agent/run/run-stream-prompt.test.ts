@@ -64,7 +64,7 @@ import { createSessionState } from '../../../../../src/main/agent/session';
 import type { Message, Tool } from '../../../../../src/main/agent/types';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { ExecutionBudget } from '../../../../../src/main/agent/execution/budget';
-import * as authorizeModule from '../../../../../src/main/agent/tools/mcp/authorize';
+import * as authorizeModule from '../../../../../src/main/agent/runner/mcp_authorization_check';
 import * as mcpModule from '../../../../../src/main/mcp';
 import { updateProfile } from '../../../../../src/main/profile';
 import { buildWorkspace } from '../../../../../src/main/workspaces/build';
@@ -1490,16 +1490,7 @@ describe('run stream system prompt', () => {
 			schema: { type: 'object' },
 			execute: jest.fn(),
 		});
-		const authorize = jest.spyOn(authorizeModule, 'requestMcpAuthorizationTool').mockReturnValue(
-			jsonTool({
-				id: 'request_mcp_authorization',
-				category: 'integration',
-				name: 'Request MCP authorization',
-				description: 'Authorize Gmail',
-				schema: { type: 'object' },
-				execute: () => ({ status: 'already_authorized', serverId: 'gmail' }),
-			})
-		);
+		const authorize = jest.spyOn(authorizeModule, 'checkMcpAuthorization').mockReturnValue({ status: 'already_authorized', serverId: 'gmail' });
 		const testServer = jest.spyOn(mcpModule, 'testMcpServer').mockResolvedValue({
 			ok: true,
 			tools: ['search_threads'],

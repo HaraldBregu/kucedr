@@ -45,6 +45,7 @@ import {
 import { isAnonymous } from '../session/session_is_anonymous';
 import { getMcpOauth } from '../../mcp';
 import { mcpAuthorizationRequired } from './mcp_authorization_required';
+import { checkMcpAuthorization } from './mcp_authorization_check';
 import { runPluginHooks } from '../../plugins';
 import { sent } from '../../mask/sent';
 import { outbound } from '../../shield/outbound';
@@ -139,7 +140,77 @@ export async function* runToolCall(
 	let budgetError: string | undefined;
 	const exhausted = (): boolean =>
 		Boolean((budgetError = security.budget?.admit(tool, canonicalInput)));
-	if (!tool && exhausted()) {
+	const authorization = toolCall.name === 'request_mcp_authorization';
+	if (authorization && exhausted()) {
+		output = budgetError;
+		isError = true;
+	} else if (authorization) {
+		if (security.windowId === undefined || (security.toolProfile && security.toolProfile !== 'chat')) {
+			output = 'Error: MCP authorization is only available in an interactive chat run.';
+			isError = true;
+		} else {
+			try {
+				const checked = checkMcpAuthorization(canonicalInput);
+				if (checked.status !== 'authorization_required') {
+					output = checked;
+				} else {
+					const requestId = crypto.randomUUID();
+					const fingerprint = inputFingerprint(canonicalInput);
+					const expiresAtMs = Date.now() + 7 * 24 * 60 * 60_000;
+					const questions: AgentUserInputQuestion[] = [
+						{
+							id: 'mcp-authorization',
+							header: 'MCP',
+							question: `Authorize ${checked.serverName ?? checked.serverId}?`,
+							options: [
+								{ label: 'Authorize', description: 'Continue the run after OAuth succeeds.' },
+								{ label: 'Cancel', description: 'End the run without authorization.' },
+							],
+						},
+					];
+					yield {
+						type: 'user_input_request',
+						requestId,
+						toolCallId: toolCall.id,
+						questions,
+						expiresAt: new Date(expiresAtMs).toISOString(),
+						inputFingerprint: fingerprint,
+					};
+					const answers = await waitForUserInput(
+						{
+							requestId,
+							runId: security.runId,
+							toolCallId: toolCall.id,
+							inputFingerprint: fingerprint,
+							questionIds: ['mcp-authorization'],
+							expiresAtMs,
+							windowId: security.windowId,
+						},
+						signal
+					);
+					yield {
+						type: 'user_input_result',
+						requestId,
+						toolCallId: toolCall.id,
+						status: answers ? 'resolved' : 'interrupted',
+						answers: answers ?? [],
+					};
+					const accepted = answers?.[0]?.answer === 'authorized';
+					const authorized =
+						accepted && Boolean(getMcpOauth(checked.serverId).tokens?.access_token);
+					output = {
+						status: authorized ? 'authorized' : accepted ? 'authorization_failed' : 'cancelled',
+						serverId: checked.serverId,
+						serverName: checked.serverName,
+					};
+					isError = !authorized;
+				}
+			} catch (error) {
+				output = `Error: ${error instanceof Error ? error.message : String(error)}`;
+				isError = true;
+			}
+		}
+	} else if (!tool && exhausted()) {
 		output = budgetError;
 		isError = true;
 	} else if (!tool) {
@@ -170,7 +241,7 @@ export async function* runToolCall(
 		output = `Error: tool '${toolCall.name}' is unavailable for this agent`;
 		isError = true;
 	} else if (
-		(toolCall.name === 'ask' || screenSelection || toolCall.name === 'request_mcp_authorization') &&
+		(toolCall.name === 'ask' || screenSelection) &&
 		exhausted()
 	) {
 		output = budgetError;
@@ -236,76 +307,6 @@ export async function* runToolCall(
 					}
 				: { status, answers: answers ?? [] };
 			isError = !answers;
-		}
-	} else if (toolCall.name === 'request_mcp_authorization') {
-		if (security.windowId === undefined) {
-			output = 'Error: MCP authorization is only available in an interactive chat run.';
-			isError = true;
-		} else {
-			try {
-				const checked = (await tool.run(canonicalInput, signal)) as {
-					status: 'already_authorized' | 'authorization_required';
-					serverId: string;
-					serverName?: string;
-				};
-				if (checked.status !== 'authorization_required') {
-					output = checked;
-				} else {
-					const requestId = crypto.randomUUID();
-					const fingerprint = inputFingerprint(canonicalInput);
-					const expiresAtMs = Date.now() + 7 * 24 * 60 * 60_000;
-					const questions: AgentUserInputQuestion[] = [
-						{
-							id: 'mcp-authorization',
-							header: 'MCP',
-							question: `Authorize ${checked.serverName ?? checked.serverId}?`,
-							options: [
-								{ label: 'Authorize', description: 'Continue the run after OAuth succeeds.' },
-								{ label: 'Cancel', description: 'End the run without authorization.' },
-							],
-						},
-					];
-					yield {
-						type: 'user_input_request',
-						requestId,
-						toolCallId: toolCall.id,
-						questions,
-						expiresAt: new Date(expiresAtMs).toISOString(),
-						inputFingerprint: fingerprint,
-					};
-					const answers = await waitForUserInput(
-						{
-							requestId,
-							runId: security.runId,
-							toolCallId: toolCall.id,
-							inputFingerprint: fingerprint,
-							questionIds: ['mcp-authorization'],
-							expiresAtMs,
-							windowId: security.windowId,
-						},
-						signal
-					);
-					yield {
-						type: 'user_input_result',
-						requestId,
-						toolCallId: toolCall.id,
-						status: answers ? 'resolved' : 'interrupted',
-						answers: answers ?? [],
-					};
-					const accepted = answers?.[0]?.answer === 'authorized';
-					const authorized =
-						accepted && Boolean(getMcpOauth(checked.serverId).tokens?.access_token);
-					output = {
-						status: authorized ? 'authorized' : accepted ? 'authorization_failed' : 'cancelled',
-						serverId: checked.serverId,
-						serverName: checked.serverName,
-					};
-					isError = !authorized;
-				}
-			} catch (error) {
-				output = `Error: ${error instanceof Error ? error.message : String(error)}`;
-				isError = true;
-			}
 		}
 	} else {
 		// In the run's scope, so a rule that depends on the chat (computer use) sees which one it is.

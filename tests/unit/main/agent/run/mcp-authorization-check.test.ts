@@ -10,7 +10,7 @@ jest.mock('../../../../../src/main/mcp/manifest', () => ({
 	findMcpService: (url: string) => findMcpService(url),
 }));
 
-import { requestMcpAuthorizationTool } from '../../../../../src/main/agent/tools/mcp/authorize';
+import { checkMcpAuthorization } from '../../../../../src/main/agent/runner/mcp_authorization_check';
 
 beforeEach(() => {
 	getMcpServers.mockReturnValue({
@@ -20,10 +20,8 @@ beforeEach(() => {
 	findMcpService.mockReturnValue(undefined);
 });
 
-it('requests authorization when tools are available but OAuth is missing', async () => {
-	const result = await requestMcpAuthorizationTool().run({ serverId: 'docs' });
-
-	expect(result).toEqual({
+it('requests authorization when tools are available but OAuth is missing', () => {
+	expect(checkMcpAuthorization({ serverId: 'docs' })).toEqual({
 		status: 'authorization_required',
 		serverId: 'docs',
 		serverName: 'Docs',
@@ -32,28 +30,22 @@ it('requests authorization when tools are available but OAuth is missing', async
 	expect(getMcpOauth).toHaveBeenCalledWith('docs');
 });
 
-it('does not request authorization when an OAuth token is stored', async () => {
+it('does not request authorization when an OAuth token is stored', () => {
 	getMcpOauth.mockReturnValue({ tokens: { access_token: 'token' } });
-	await expect(requestMcpAuthorizationTool().run({ serverId: 'docs' })).resolves.toEqual({
-		status: 'already_authorized',
-		serverId: 'docs',
-	});
+	expect(checkMcpAuthorization({ serverId: 'docs' })).toEqual({ status: 'already_authorized', serverId: 'docs' });
 });
 
-it('requests fresh authorization after a tool rejects a stored token', async () => {
+it('requests fresh authorization after a tool rejects a stored token', () => {
 	getMcpOauth.mockReturnValue({ tokens: { access_token: 'stale-token' } });
-	await expect(requestMcpAuthorizationTool().run({ serverId: 'docs', force: true })).resolves.toMatchObject({
+	expect(checkMcpAuthorization({ serverId: 'docs', force: true })).toMatchObject({
 		status: 'authorization_required',
 		serverId: 'docs',
 	});
 });
 
-it('does not offer OAuth for a server using a configured bearer token', async () => {
+it('does not offer OAuth for a server using a configured bearer token', () => {
 	getMcpServers.mockReturnValue({
 		docs: { type: 'http', url: 'https://mcp.example', name: 'Docs', token: 'configured-token' },
 	});
-	await expect(requestMcpAuthorizationTool().run({ serverId: 'docs' })).resolves.toEqual({
-		status: 'already_authorized',
-		serverId: 'docs',
-	});
+	expect(checkMcpAuthorization({ serverId: 'docs' })).toEqual({ status: 'already_authorized', serverId: 'docs' });
 });

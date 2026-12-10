@@ -3,7 +3,6 @@ import type { FileAccessContext } from '../context';
 import type { FileHistory } from '../history/types';
 import type { KeyedMutex } from '../mutex';
 import type { RuntimeEvent, Tool, ToolCall } from '../types';
-import { requestMcpAuthorizationTool } from '../tools/mcp/authorize';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { runToolCalls } from './run_tool_calls';
 import { skipToolCalls } from './skip';
@@ -49,7 +48,7 @@ export async function* runMcpRecovery({
 		},
 	};
 	yield* runToolCalls(
-		[requestMcpAuthorizationTool()],
+		[],
 		[authorizationCall],
 		signal,
 		context,

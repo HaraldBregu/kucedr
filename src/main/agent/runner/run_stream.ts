@@ -29,7 +29,6 @@ import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
 import { discoveredToolIds } from './run_discovered';
 import { loadMcpTools } from '../tools/mcp/loader';
-import { requestMcpAuthorizationTool } from '../tools/mcp/authorize';
 import { testMcpServer } from '../../mcp';
 import { skillTool } from '../tools/skills/skill';
 import { subagentTool } from '../tools/core/subagents';
@@ -450,7 +449,7 @@ async function* loop(
 				args: { serverId: requestedUncatalogedMcp.serverId },
 			};
 			for await (const event of runToolCalls(
-				[requestMcpAuthorizationTool()],
+				[],
 				[authorizationCall],
 				signal,
 				session.runContext.fileAccess,

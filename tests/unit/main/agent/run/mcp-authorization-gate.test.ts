@@ -2,20 +2,15 @@ const getMcpOauth = jest.fn();
 
 jest.mock('../../../../../src/main/mcp', () => ({
 	getMcpOauth: (id: string) => getMcpOauth(id),
+	getMcpServers: () => ({ gmail: { type: 'http', url: 'https://mcp.example', name: 'Gmail' } }),
 }));
+jest.mock('../../../../../src/main/mcp/manifest', () => ({ findMcpService: () => undefined }));
 
 import { runToolCalls } from '../../../../../src/main/agent/runner/run_tool_calls';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
 import type { RuntimeEvent, ToolCall } from '../../../../../src/main/agent/types';
 
-const authorization = jsonTool({
-	id: 'request_mcp_authorization',
-	name: 'Authorize',
-	description: 'Authorize MCP',
-	schema: { type: 'object' },
-	execute: () => ({ status: 'authorization_required', serverId: 'gmail', serverName: 'Gmail' }),
-});
 const nextRun = jest.fn(() => 'ran');
 const nextTool = jsonTool({
 	id: 'next_tool',
@@ -40,7 +35,7 @@ it.each([
 		{ id: 'next', name: 'next_tool', args: {} },
 	];
 	const events = runToolCalls(
-		[authorization, nextTool],
+		[nextTool],
 		calls,
 		new AbortController().signal,
 		undefined,
