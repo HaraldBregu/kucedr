@@ -16,6 +16,8 @@ import {
 	setVoiceModel,
 } from '../agent/agent_store';
 import { getRagConfiguration, saveRagConfiguration } from '../agent/knowledge/rag/rag_store';
+import { personaModel } from '../personas/model';
+import { markModelPicked } from '../personas/picked';
 
 export type ModelKind =
 	| 'text'
@@ -58,6 +60,7 @@ export function getProviderId(kind: ModelKind): string | undefined {
 }
 
 export function setProviderId(kind: ModelKind, providerId: string): void {
+	if (kind !== 'embedding') markModelPicked(kind);
 	if (kind === 'text') {
 		setAgentProviderId(providerId);
 		return;
@@ -70,6 +73,7 @@ export function getModelId(kind: ModelKind): string | undefined {
 }
 
 export function setModelId(kind: ModelKind, modelId: string): void {
+	if (kind !== 'embedding') markModelPicked(kind);
 	if (kind === 'text') {
 		setAgentModelId(modelId);
 		return;
@@ -78,6 +82,7 @@ export function setModelId(kind: ModelKind, modelId: string): void {
 }
 
 export function setSelection(kind: ModelKind, providerId: string, modelId: string): void {
+	if (kind !== 'embedding') markModelPicked(kind);
 	if (kind === 'text') {
 		setAgentProviderId(providerId);
 		setAgentModelId(modelId);
@@ -101,7 +106,7 @@ export function setSelection(kind: ModelKind, providerId: string, modelId: strin
 }
 
 export function getOptions(kind: MediaModelKind): Record<string, unknown> {
-	return getStoredModel(kind).options;
+	return personaModel(kind) ? {} : getStoredModel(kind).options;
 }
 
 export function setOptions(kind: MediaModelKind, options: Record<string, unknown>): void {
@@ -137,6 +142,8 @@ function selection(kind: ModelKind): ModelSelection {
 			modelId: configuration.embeddingModelId,
 		};
 	}
+	const persona = personaModel(kind);
+	if (persona) return { providerId: persona.providerId, modelId: persona.modelId };
 	const configured = getStoredModel(kind);
 	return { providerId: configured.providerId, modelId: configured.modelId };
 }

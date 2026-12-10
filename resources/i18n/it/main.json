@@ -2466,7 +2466,15 @@
 			"empty": "Nessuna persona",
 			"emptyDescription": "Installa un plugin con delle personas, o importane una in Impostazioni → Spazi di lavoro.",
 			"loadError": "Impossibile caricare le personas.",
-			"yours": "Tue"
+			"yours": "Tue",
+			"required": "Richiesto",
+			"preferred": "Preferito",
+			"installed": "Installato",
+			"notInstalled": "Non installato",
+			"from": "Da {{plugin}}",
+			"get": "Ottieni {{plugin}}",
+			"models": { "text": "Modello di chat", "voice": "Modello vocale", "transcribe": "Modello di trascrizione", "realtime": "Modello di trascrizione dal vivo", "realtimeVoice": "Modello di conversazione vocale", "image": "Modello di immagini", "sound": "Modello di suoni", "video": "Modello video" },
+			"kinds": { "model": "Modello", "skill": "Skill", "mcp": "Server MCP", "mode": "Modalità", "app": "App", "script": "Script", "theme": "Tema" }
 		},
 		"modes": {
 			"title": "Modalità installate",

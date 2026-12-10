@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { PersonaManifest } from '../../shared/personas';
+import { PERSONA_MODEL_KINDS, type PersonaManifest } from '../../shared/personas';
 
 const range = /^(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2})( +(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2}))*$/;
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
@@ -13,7 +13,14 @@ const refs = {
 		.optional(),
 	mcp: z.array(id).max(32).optional(),
 	models: z
-		.array(z.strictObject({ providerId: id, modelId: z.string().regex(/^[^\p{Cc}\s]{1,200}$/u) }))
+		.array(
+			z.strictObject({
+				providerId: id,
+				modelId: z.string().regex(/^[^\p{Cc}\s]{1,200}$/u),
+				kind: z.enum(PERSONA_MODEL_KINDS).optional(),
+				plugin: id.optional(),
+			})
+		)
 		.max(16)
 		.optional(),
 };

@@ -18,7 +18,7 @@ A persona never hides or removes anything: every installed skill, MCP server, mo
 | `scripts` | script folder names |
 | `skills` | `{ "id", "version"? }`; a required skill outside its range makes the persona incomplete |
 | `mcp` | MCP server ids |
-| `models` | `{ "providerId", "modelId" }`; the first installed one, required before preferred, is the workspace's chat model until the user picks another while the persona is on |
+| `models` | `{ "providerId", "modelId", "kind"?, "plugin"? }`; `kind` is `text` (chat, the default), `voice` (speech), `transcribe`, `realtime` (live transcription), `realtimeVoice` (voice conversation), `image`, `sound` or `video`. For each kind, the first installed one, required before preferred, is the workspace's model of that kind until the user picks another of that kind while the persona is on. `plugin` names the plugin that provides it when that is not the plugin whose provider id matches |
 
 ```json
 {
@@ -37,5 +37,7 @@ A persona never hides or removes anything: every installed skill, MCP server, mo
 	"instructions": "instructions.md"
 }
 ```
+
+Each persona's dependencies (models, skills, MCP servers, modes, apps, scripts and theme) are listed on Settings → Extensions → Personas and on the page of the plugin that ships it, with whether each is installed and, for models and themes, a link to the plugin that brings it: its page when installed, the marketplace when not.
 
 Settings → Extensions → Personas lists every persona with where it comes from, what it requires and prefers, and what is missing. Turn one on for the current workspace from the Personas menu in the menu bar (shown when there is at least one persona), by typing `/` in the prompt and choosing it under Personas (or No persona to turn it off), or in Settings → Workspaces. The Bootstrap plugin ships personal-trainer, doctor, mathematician, teacher, researcher and writer. Each requires one skill and prefers the rest, and none names a model, so the user's chat model stays.

@@ -1,9 +1,11 @@
+import type { PersonaModelKind } from '../../shared/personas';
 import { workspaceScope } from '../workspaces/scope';
 import { getActivePersona, setActivePersona } from './state';
 
-/** Records that the user chose a chat model, so the persona's preferred model stops replacing it. */
-export function markModelPicked(): void {
+/** Records that the user chose a model of `kind`, so the persona's own model for it stops applying. */
+export function markModelPicked(kind: PersonaModelKind = 'text'): void {
 	const workspace = workspaceScope.getStore();
 	const active = workspace && getActivePersona(workspace.id);
-	if (active && !active.picked) setActivePersona(workspace.id, { ...active, picked: true });
+	if (active && !active.picked?.includes(kind))
+		setActivePersona(workspace.id, { ...active, picked: [...(active.picked ?? []), kind] });
 }

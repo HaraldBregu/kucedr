@@ -5,6 +5,7 @@ import { modelInstalled } from './installed';
 import { readPersona } from './read';
 import { references } from './references';
 import { resolvePersona } from './resolve';
+import { personaDependencies } from './dependencies';
 import { personasRoot } from './root';
 import { pluginDirs } from '../plugins/plugins_dirs';
 import { getActivePersona } from './state';
@@ -22,9 +23,9 @@ export function listPersonas(workspaceId: string): PersonasState {
 		}
 	};
 	const own = new Set(folders(folder));
-	const plugins = new Map<string, string>();
+	const plugins = new Map<string, { id: string; name: string }>();
 	for (const { directory, plugin } of pluginDirs('personas'))
-		for (const name of folders(directory)) if (!own.has(name) && !plugins.has(name)) plugins.set(name, plugin.name);
+		for (const name of folders(directory)) if (!own.has(name) && !plugins.has(name)) plugins.set(name, { id: plugin.id, name: plugin.name });
 	const names = [...new Set([...own, ...plugins.keys()])].sort();
 	const { skills } = createSkillRegistrySnapshot('kucedr');
 	return {
@@ -39,6 +40,7 @@ export function listPersonas(workspaceId: string): PersonasState {
 					...persona,
 					active: active?.name === name && active.hash === persona.hash,
 					missing: resolvePersona(persona.manifest, skills, modelInstalled, references),
+					dependencies: personaDependencies(persona.manifest, skills, references),
 				};
 			} catch (error) {
 				return {

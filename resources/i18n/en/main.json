@@ -2466,7 +2466,15 @@
 			"empty": "No personas",
 			"emptyDescription": "Install a plugin with personas, or import one in Settings → Workspaces.",
 			"loadError": "Could not load the personas.",
-			"yours": "Yours"
+			"yours": "Yours",
+			"required": "Required",
+			"preferred": "Preferred",
+			"installed": "Installed",
+			"notInstalled": "Not installed",
+			"from": "From {{plugin}}",
+			"get": "Get {{plugin}}",
+			"models": { "text": "Chat model", "voice": "Speech model", "transcribe": "Transcription model", "realtime": "Live transcription model", "realtimeVoice": "Voice conversation model", "image": "Image model", "sound": "Sound model", "video": "Video model" },
+			"kinds": { "model": "Model", "skill": "Skill", "mcp": "MCP server", "mode": "Mode", "app": "App", "script": "Script", "theme": "Theme" }
 		},
 		"modes": {
 			"title": "Installed modes",

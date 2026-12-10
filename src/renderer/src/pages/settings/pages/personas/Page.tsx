@@ -15,7 +15,7 @@ import {
 import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
 import { describeMissing } from '../workspaces/details/missing';
-import { personaRefs } from '../workspaces/details/refs';
+import { Dependencies } from './Dependencies';
 
 const PersonasPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -24,7 +24,7 @@ const PersonasPage: React.FC = () => {
 	const [errorMessage, setErrorMessage] = useState('');
 	const filter = useSettingsFilter(personas, {
 		text: (persona) => `${persona.manifest?.title ?? persona.name} ${persona.manifest?.description ?? ''}`,
-		category: (persona) => persona.plugin ?? t('settings.personas.yours'),
+		category: (persona) => persona.plugin?.name ?? t('settings.personas.yours'),
 	});
 
 	useEffect(() => {
@@ -71,20 +71,15 @@ const PersonasPage: React.FC = () => {
 												{persona.manifest?.description ??
 													t('settings.workspaces.persona.invalid', { reason: persona.error })}
 											</CardDescription>
-											{persona.manifest &&
-												personaRefs(persona.manifest, t).map((row) => (
-													<p key={row.kind} className="text-xs text-muted-foreground">
-														<span className="font-medium text-foreground">{row.title}</span> {row.description}
-													</p>
-												))}
-											{persona.missing.map((item) => (
-												<p key={`${item.kind}:${item.id}`} className="text-xs text-destructive">
-													{describeMissing(item, t)}
+											<Dependencies dependencies={persona.dependencies ?? []} />
+											{persona.missing.length > 0 && (
+												<p className="text-xs text-destructive">
+													{persona.missing.map((item) => describeMissing(item, t)).join(' ')}
 												</p>
-											))}
+											)}
 											<span className="flex items-center gap-1 text-xs text-muted-foreground">
 												<Plug className="size-3" aria-hidden="true" />
-												{persona.plugin ?? t('settings.personas.yours')}
+												{persona.plugin?.name ?? t('settings.personas.yours')}
 											</span>
 										</div>
 									</CardHeader>

@@ -10,7 +10,7 @@ const items = (refs: PersonaRefs | undefined, kind: (typeof PERSONA_REF_KINDS)[n
 				typeof entry === 'string'
 					? entry
 					: 'modelId' in entry
-						? `${entry.providerId}/${entry.modelId}`
+						? `${entry.providerId}/${entry.modelId}${entry.kind && entry.kind !== 'text' ? ` (${entry.kind})` : ''}`
 						: [entry.id, entry.version].filter(Boolean).join(' ')
 			)
 			.join(', ') || '-'

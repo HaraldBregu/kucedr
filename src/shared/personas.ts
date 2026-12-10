@@ -3,9 +3,37 @@ export interface PersonaSkill {
 	readonly version?: string;
 }
 
+/** What a persona model is for: `text` is the chat model, the rest follow Settings → Models. */
+export const PERSONA_MODEL_KINDS = [
+	'text',
+	'voice',
+	'transcribe',
+	'realtime',
+	'realtimeVoice',
+	'image',
+	'sound',
+	'video',
+] as const;
+
+export type PersonaModelKind = (typeof PERSONA_MODEL_KINDS)[number];
+
 export interface PersonaModel {
 	readonly providerId: string;
 	readonly modelId: string;
+	/** Defaults to `text`. */
+	readonly kind?: PersonaModelKind;
+	/** The plugin that provides the model's provider, when it is not obvious from `providerId`. */
+	readonly plugin?: string;
+}
+
+/** Something a persona names, whether it is installed, and the plugin that brings it. */
+export interface PersonaDependency {
+	readonly kind: 'model' | 'skill' | 'mcp' | 'mode' | 'app' | 'script' | 'theme';
+	readonly id: string;
+	readonly modelKind?: PersonaModelKind;
+	readonly required: boolean;
+	readonly installed: boolean;
+	readonly plugin?: { readonly id: string; readonly name?: string; readonly installed: boolean };
 }
 
 /** What a persona names in `requires` (must be installed to turn it on) or `prefers` (used when installed). */
@@ -48,8 +76,9 @@ export interface PersonaMissing {
 
 export interface PersonaInfo extends Partial<Persona> {
 	readonly name: string;
+	readonly dependencies?: readonly PersonaDependency[];
 	/** The plugin that ships it; absent for the user's own. */
-	readonly plugin?: string;
+	readonly plugin?: { readonly id: string; readonly name: string };
 	readonly active: boolean;
 	readonly error?: string;
 	readonly missing: readonly PersonaMissing[];

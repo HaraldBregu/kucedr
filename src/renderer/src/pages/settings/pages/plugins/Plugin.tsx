@@ -24,6 +24,9 @@ import type { CatalogService, CatalogStorage, CatalogWebSearch } from '@shared/p
 import type { App } from '@shared/installed_app_types';
 import type { McpServerInfo } from '@shared/mcp_types';
 import type { SkillInfo } from '@shared/skills_types';
+import type { PersonaInfo } from '@shared/personas';
+import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
+import { Dependencies } from '../personas/Dependencies';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { handleExternalLinkClick } from '@/lib/external-links';
@@ -63,6 +66,7 @@ interface Contents {
 	readonly skills: readonly SkillInfo[];
 	readonly scripts: readonly PluginScriptInfo[];
 	readonly themes: readonly PluginTheme[];
+	readonly personas: readonly PersonaInfo[];
 	readonly remoteProviderIds: readonly string[];
 }
 
@@ -105,6 +109,7 @@ export default function PluginPage(): React.JSX.Element {
 			skills,
 			scripts,
 			themes,
+			personaState,
 			values,
 		] = await Promise.all([
 			window.plugins.list(),
@@ -119,6 +124,7 @@ export default function PluginPage(): React.JSX.Element {
 			window.skills.list(),
 			window.scripts.list(),
 			window.app.themes(),
+			window.workspaces.personas(DEFAULT_WORKSPACE),
 			window.plugins.getSettings(pluginId ?? ''),
 		]);
 		const owned = <T extends { readonly provider: { readonly plugin?: { readonly id: string } } }>(
@@ -136,6 +142,7 @@ export default function PluginPage(): React.JSX.Element {
 			servers: registry.servers.filter((server) => server.plugin?.id === pluginId),
 			skills: skills.filter((skill) => skill.plugin?.id === pluginId),
 			themes: themes.filter((theme) => theme.plugin.id === pluginId),
+			personas: personaState.personas.filter((persona) => persona.plugin?.id === pluginId),
 			scripts: scripts.filter((script) => script.plugin.id === pluginId),
 			remoteProviderIds: modelProviders
 				.filter((provider) => provider.plugin?.id === pluginId && provider.modelsUrl)
@@ -641,6 +648,24 @@ export default function PluginPage(): React.JSX.Element {
 							</SettingsPanel>}
 						</SettingsSection>
 					))}
+				{plugin.enabled && contents.personas.length > 0 && (
+					<SettingsSection title={t('settings.personas.title')}>
+						<SettingsPanel>
+							{contents.personas.map((persona) => (
+								<SettingsRow
+									key={persona.name}
+									title={persona.manifest?.title ?? persona.name}
+									description={
+										<span className="flex flex-col gap-1">
+											{persona.manifest?.description}
+											<Dependencies dependencies={persona.dependencies ?? []} />
+										</span>
+									}
+								/>
+							))}
+						</SettingsPanel>
+					</SettingsSection>
+				)}
 			</div>
 			<Confirm
 				name={plugin.name}
