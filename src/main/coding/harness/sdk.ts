@@ -187,7 +187,10 @@ export class SdkHarness implements CodingHarness {
 					else if (reply.type === 'approve')
 						void context
 							.approve(reply.request)
-							.catch(() => ({ approved: false }))
+							.catch((error: unknown) => {
+								console.error('[coding] The approval failed and was refused', error);
+								return { approved: false };
+							})
 							.then((response) => post({ type: 'approval', requestId: reply.requestId, response }));
 				});
 				post(message);

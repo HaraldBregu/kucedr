@@ -15,6 +15,7 @@ import type {
 import { isCodingSettings } from '../../shared/coding_types';
 import { userDataLocation } from '../shared/user_data_location';
 import { recordCoderUse } from '../agent/permissions/coder';
+import { workspaceScope } from '../workspaces/scope';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
@@ -213,6 +214,7 @@ export class Coder {
 			eventContext = { ...eventContext, projectId: session.projectId };
 			run.controller.signal.throwIfAborted();
 			const skills = (this.dependencies.skills ?? offeredSkills)(session.runtime);
+			const workspace = workspaceScope.getStore();
 			this.sessions.append(id, {
 				type: 'prompt',
 				runId,
@@ -240,7 +242,7 @@ export class Coder {
 				approve: async (interaction) => {
 					run.controller.signal.throwIfAborted();
 					if (session!.settings.toolMode === 'auto' && interaction.kind !== 'input') {
-						recordCoderUse(interaction.toolName, 'allow');
+						recordCoderUse(workspace, interaction.toolName, 'allow');
 						return { approved: true };
 					}
 					const requestId = randomUUID();
@@ -263,7 +265,7 @@ export class Coder {
 					});
 					publish({ type: 'interaction-resolved', requestId, approved: response.approved });
 					if (interaction.kind !== 'input')
-						recordCoderUse(interaction.toolName, response.approved ? 'approve' : 'reject');
+						recordCoderUse(workspace, interaction.toolName, response.approved ? 'approve' : 'reject');
 					run.controller.signal.throwIfAborted();
 					return response;
 				},
