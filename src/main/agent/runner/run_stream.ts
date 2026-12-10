@@ -31,8 +31,7 @@ import { discoveredToolIds } from './run_discovered';
 import { loadMcpTools } from '../tools/mcp/loader';
 import { requestMcpAuthorizationTool } from '../tools/mcp/authorize';
 import { testMcpServer } from '../../mcp';
-import { listSkillsTool } from '../tools/skills/list_skills';
-import { loadSkillTool } from '../tools/skills/load_skill';
+import { skillTool } from '../tools/skills/skill';
 import { subagentTool } from '../tools/core/subagents';
 import type {
 	Config,
