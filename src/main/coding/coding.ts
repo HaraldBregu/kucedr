@@ -379,8 +379,10 @@ export class Coder {
 			return status;
 		} finally {
 			clearTimeout(timer);
-			this.auth.delete(ownerId);
-			this.answers.delete(ownerId);
+			if (this.auth.get(ownerId) === controller) {
+				this.auth.delete(ownerId);
+				this.answers.delete(ownerId);
+			}
 		}
 	}
 	answerLogin(ownerId: number, answer: string, provider?: string): boolean {
