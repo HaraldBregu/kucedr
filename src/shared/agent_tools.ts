@@ -63,11 +63,10 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'search_web',
 	'fetch_web_page',
 	'use_web_browser',
-	'record',
+	'application',
 	'knowledge',
 	'skill',
 	'tool_search',
-	'script',
 	'task',
 	'subagent',
 ]);

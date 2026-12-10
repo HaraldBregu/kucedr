@@ -85,8 +85,8 @@ describe('chat agent tool controls', () => {
 							},
 						],
 					}
-				: toolId === 'record'
-					? { source: 'microphone', action: 'status', id: 'recording' }
+				: toolId === 'application'
+					? { source: 'microphone', action: 'record_status', id: 'recording' }
 					: toolId === 'bash'
 						? { command: 'true' }
 						: toolId === 'patch'

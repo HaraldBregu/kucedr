@@ -3,6 +3,7 @@
 import { createElement, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import {
 	AudioLines,
+	AppWindow,
 	Bookmark,
 	BookOpen,
 	Bot,
@@ -109,8 +110,8 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	run_schedule_now: CalendarCheck,
 	memory: Bookmark,
 	knowledge: BookOpen,
-	script: ScrollText,
 	run_plugin_script: ScrollText,
+	application: AppWindow,
 	profile: UserRound,
 	messages: Mail,
 	coding: Code,
@@ -133,9 +134,12 @@ export function toolIcon(
 		const kind = (toolPart.input as { kind?: unknown } | null | undefined)?.kind;
 		return kind === 'video' ? Video : kind === 'sound' ? AudioLines : Image;
 	}
-	if (type === 'record') {
-		const source = (toolPart.input as { source?: unknown } | null | undefined)?.source;
-		return source === 'microphone' ? Mic : source === 'camera' ? Camera : Monitor;
+	if (type === 'application') {
+		const input = toolPart.input as { action?: unknown; source?: unknown } | null | undefined;
+		if (String(input?.action).startsWith('script_')) return ScrollText;
+		if (String(input?.action).startsWith('record_'))
+			return input?.source === 'microphone' ? Mic : input?.source === 'camera' ? Camera : Monitor;
+		return AppWindow;
 	}
 	return Wrench;
 }

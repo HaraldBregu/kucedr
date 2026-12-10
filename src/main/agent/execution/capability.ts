@@ -33,16 +33,16 @@ export function builtinCapability(
 		if (action === 'run') return { effects: ['execute'], approval: true };
 		return { effects: ['write', 'persistence'], approval: action === 'delete' };
 	}
-	if (id === 'skill' || id === 'script') return { effects: ['read'] };
+	if (id === 'skill') return { effects: ['read'] };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	// Text leaves the machine for someone else's agent, so every send asks first.
 	if (id === 'messages') return action === 'read' ? { effects: ['read'] } : { effects: ['external'], approval: true };
 	if (id === 'subagent') return { effects: ['execute'] };
-	if (id === 'record') {
-		if (action === 'status' || action === 'select_source') return { effects: ['read'] };
-		if (action === 'stop') return { effects: ['sensor'] };
-		return { effects: ['sensor', 'write'], approval: true };
+	if (id === 'application') {
+		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
+		if (action === 'record_stop') return { effects: ['sensor'] };
+		return { effects: ['read'] };
 	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
 	if (id === 'bash') return { effects: ['execute'] };

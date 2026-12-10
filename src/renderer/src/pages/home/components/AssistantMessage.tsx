@@ -91,7 +91,7 @@ function resolveLocalImagePath(
 function isScriptTool(tool: AgentToolPart): boolean {
 	return (
 		tool.type === 'run_plugin_script' ||
-		(tool.type === 'script' && (tool.input as { action?: unknown } | null | undefined)?.action === 'run')
+		(tool.type === 'application' && (tool.input as { action?: unknown } | null | undefined)?.action === 'script_run')
 	);
 }
 

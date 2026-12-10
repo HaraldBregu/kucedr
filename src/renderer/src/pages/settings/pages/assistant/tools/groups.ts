@@ -4,7 +4,6 @@ import {
 	Globe,
 	Image as ImageIcon,
 	ListTodo,
-	Monitor,
 	Network,
 	Settings,
 	Sparkles,
@@ -61,17 +60,6 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		],
 	},
 	{
-		titleKey: 'recording',
-		icon: Monitor,
-		tools: [
-			[
-				'Record',
-				'record',
-				'Starts, checks and stops microphone, camera and screen recordings, letting the user pick the screen or window.',
-			],
-		],
-	},
-	{
 		titleKey: 'knowledge',
 		icon: BookOpen,
 		tools: [
@@ -99,6 +87,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['Profile', 'profile', 'Reads or updates the assistant identity, the assistant soul and the user profile, and completes the initial setup.'],
 			['Memory', 'memory', 'Saves or deletes facts in memory when the user asks.'],
 			['Request user input', 'ask', 'Asks the user for information needed to continue.'],
+			['Application', 'application', 'Reads the application settings, runs plugin scripts and records the microphone, camera or screen.'],
 		],
 	},
 ] as const;
@@ -108,7 +97,6 @@ export const ORDERED_AGENT_TOOL_GROUPS = [
 	'core',
 	'web',
 	'media',
-	'recording',
 	'knowledge',
 	'skills',
 	'tasks',

@@ -156,8 +156,8 @@ it('keeps explicit workspace deny rules effective', async () => {
 
 it.each(['camera', 'microphone', 'screen'])('retains approval for %s recording effects beyond workspace files', async (source) => {
 	const run = jest.fn();
-	const tool = jsonTool({ id: 'record', name: 'record', description: 'record', schema: {}, execute: run });
-	expect((await execute(tool, { source, action: 'start' })).at(-1)).toMatchObject({ type: 'tool_permission_request' });
+	const tool = jsonTool({ id: 'application', name: 'application', description: 'application', schema: {}, execute: run });
+	expect((await execute(tool, { source, action: 'record_start' })).at(-1)).toMatchObject({ type: 'tool_permission_request' });
 	expect(run).not.toHaveBeenCalled();
 });
 

@@ -117,7 +117,7 @@ describe('buildSystemPrompt', () => {
 	it('lists scripts with their instructions path but keeps instructions and schemas out', async () => {
 		const prompt = await buildSystemPrompt(
 			config,
-			[tool('script', 'Script')],
+			[tool('application', 'Application')],
 			undefined,
 			'minimal'
 		);

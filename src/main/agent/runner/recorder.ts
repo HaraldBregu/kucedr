@@ -1,5 +1,5 @@
 export function startsBackgroundRecorder(call: import('../types').ToolCall): boolean {
-	if (call.name !== 'record' || call.args.action !== 'start' || call.result?.isError) return false;
+	if (call.name !== 'application' || call.args.action !== 'record_start' || call.result?.isError) return false;
 	if (typeof call.result?.content !== 'string') return false;
 	try {
 		const result = JSON.parse(call.result.content) as { id?: unknown };

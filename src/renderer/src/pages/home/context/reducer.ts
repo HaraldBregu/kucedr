@@ -253,8 +253,8 @@ function applyResponseEvent(
 				const tool = message.tools.find((candidate) => candidate.toolCallId === event.toolCallId);
 				const screenSource =
 					tool?.type === 'select_screen_source' ||
-					(tool?.type === 'record' &&
-						(tool.input as { action?: unknown } | null | undefined)?.action === 'select_source');
+					(tool?.type === 'application' &&
+						(tool.input as { action?: unknown } | null | undefined)?.action === 'record_select_source');
 				const mcpAuthorization = tool?.type === 'request_mcp_authorization';
 				return {
 					...message,

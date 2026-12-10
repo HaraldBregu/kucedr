@@ -293,12 +293,12 @@ it.each(['live', 'restored'] as const)(
 );
 
 it.each([
-	['microphone', 'start'], ['microphone', 'status'], ['microphone', 'stop'],
-	['camera', 'start'], ['camera', 'status'], ['camera', 'stop'],
-	['screen', 'start'], ['screen', 'status'], ['screen', 'stop'],
+	['microphone', 'record_start'], ['microphone', 'record_status'], ['microphone', 'record_stop'],
+	['camera', 'record_start'], ['camera', 'record_status'], ['camera', 'record_stop'],
+	['screen', 'record_start'], ['screen', 'record_status'], ['screen', 'record_stop'],
 ])('renders completed %s recording %s output with the correct WebM player', (source, action) => {
 	render(<AssistantMessage message={message('', [{
-		toolCallId: 'recording', type: 'record', state: 'output-available', input: { source, action },
+		toolCallId: 'recording', type: 'application', state: 'output-available', input: { source, action },
 		output: JSON.stringify({ path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' }),
 	}])} />);
 	expect(screen.getByTestId(source === 'microphone' ? 'generated-audio' : 'generated-video'))
@@ -308,11 +308,11 @@ it.each([
 it('does not load unfinished, cancelled or failed recordings', () => {
 	const tools: AgentMessage['tools'] = ['selecting', 'recording', 'stopping', 'saving', 'cancelled', 'error']
 		.map((status) => ({
-			toolCallId: status, type: 'record', state: 'output-available', input: { source: 'microphone', action: 'status' },
+			toolCallId: status, type: 'application', state: 'output-available', input: { source: 'microphone', action: 'record_status' },
 			output: { path: `/Users/test/.kucedr/library/${status}.webm`, status },
 		}));
 	tools.push({
-		toolCallId: 'failed', type: 'record', state: 'output-error', input: { source: 'camera', action: 'status' },
+		toolCallId: 'failed', type: 'application', state: 'output-error', input: { source: 'camera', action: 'record_status' },
 		output: { path: '/Users/test/.kucedr/library/failed.webm', status: 'completed' },
 	});
 	render(<AssistantMessage message={message('', tools)} />);
@@ -321,9 +321,9 @@ it('does not load unfinished, cancelled or failed recordings', () => {
 });
 
 it('shows one player when recorder status and stop return the same completed file', () => {
-	render(<AssistantMessage message={message('', ['status', 'stop']
+	render(<AssistantMessage message={message('', ['record_status', 'record_stop']
 		.map((action) => ({
-			toolCallId: action, type: 'record', state: 'output-available', input: { source: 'microphone', action },
+			toolCallId: action, type: 'application', state: 'output-available', input: { source: 'microphone', action },
 			output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 		})))} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);
@@ -353,7 +353,7 @@ it('renders browser screenshots while keeping PDFs and unrelated tool paths out 
 
 it('renders embedded microphone WebM as audio', () => {
 	render(<AssistantMessage message={message('![recording](/Users/test/.kucedr/library/capture.webm)', [{
-		toolCallId: 'recording', type: 'record', state: 'output-available', input: { source: 'microphone', action: 'status' },
+		toolCallId: 'recording', type: 'application', state: 'output-available', input: { source: 'microphone', action: 'record_status' },
 		output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 	}])} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);

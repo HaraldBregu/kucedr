@@ -368,7 +368,7 @@ async function* loop(
 				'agent',
 				'profile',
 				'memory',
-				'script',
+				'application',
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);

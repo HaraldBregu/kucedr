@@ -10,11 +10,9 @@ import { readTool } from '../tools/core/read';
 import { requestUserInputTool } from '../tools/system/ask';
 import { writeTool } from '../tools/core/write';
 import { getKnowledgeTools } from '../tools/knowledge';
-import { scriptTool } from '../tools/plugin/scripts';
-import { pluginScripts } from '../../plugins';
 import { modelTools } from '../tools/model/tools';
 import { mediaTool } from '../tools/media/media';
-import { recordTool } from '../tools/system/record';
+import { applicationTool } from '../tools/application/application';
 import { taskTool } from '../tools/tasks/task';
 import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
@@ -39,8 +37,7 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean; hist
 		...(getAgentMessaging() ? [messagesTool] : []),
 		...modelTools(),
 		mediaTool(),
-		...(pluginScripts().length > 0 ? [scriptTool] : []),
-		recordTool,
+		applicationTool,
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,

@@ -74,13 +74,12 @@ const RUNTIME_TOOL_KEYS = {
 	use_computer: 'use_computer',
 	messages: 'messages',
 	media: 'media',
-	record: 'record',
+	application: 'application',
 	knowledge: 'knowledge',
 	profile: 'profile',
 	memory: 'memory',
 	task: 'task',
 	skill: 'skill',
-	script: 'script',
 	ask: 'request_user_input',
 } as const;
 export const AGENT_RUNTIME_TOOL_IDS = Object.keys(RUNTIME_TOOL_KEYS);

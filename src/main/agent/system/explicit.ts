@@ -6,7 +6,6 @@ export function requiresExplicitRequest(tool: Tool): boolean {
 		'use_web_browser',
 		'use_computer',
 		'media',
-		'record',
 		'memory',
 		'task',
 	].includes(tool.id);

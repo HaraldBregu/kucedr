@@ -2,7 +2,7 @@ import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call'
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { ToolCall } from '../../../../../src/main/agent/types';
 import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
-import { recordTool } from '../../../../../src/main/agent/tools/system/record';
+import { applicationTool } from '../../../../../src/main/agent/tools/application/application';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
 
 describe('runToolCall', () => {
@@ -174,10 +174,10 @@ describe('runToolCall', () => {
 	it('waits for a screen source selection in an interactive chat run', async () => {
 		const call: ToolCall = {
 			id: 'screen-source-call',
-			name: 'record',
+			name: 'application',
 			args: {
 				source: 'screen',
-				action: 'select_source',
+				action: 'record_select_source',
 				sources: [
 					{ id: 'screen:1', name: 'Display 1', type: 'screen' },
 					{ id: 'window:2', name: 'Kucedr', type: 'window' },
@@ -185,7 +185,7 @@ describe('runToolCall', () => {
 			},
 		};
 		const events = runToolCall(
-			recordTool,
+			applicationTool,
 			call,
 			new AbortController().signal,
 			undefined,

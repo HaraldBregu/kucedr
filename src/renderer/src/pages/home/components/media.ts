@@ -17,7 +17,9 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 		}
 		const record = output as { images?: unknown; path?: unknown; status?: unknown } | null;
 		const recorder =
-			tool.type === 'record' ? (tool.input as { source?: unknown } | null | undefined)?.source : undefined;
+			tool.type === 'application' && String((tool.input as { action?: unknown } | null | undefined)?.action).startsWith('record_')
+				? (tool.input as { source?: unknown } | null | undefined)?.source
+				: undefined;
 		let kind: GeneratedMedia['kind'];
 		const generated = tool.type === 'media' ? (tool.input as { kind?: unknown } | null | undefined)?.kind : undefined;
 		if (generated === 'image') kind = 'image';
