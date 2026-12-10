@@ -6,6 +6,7 @@ All bundled plugins load with `builtIn: true`: they can be disabled but not remo
 |---|---|---|---|
 | `bootstrap` | 1.4.0 | CORE | apps, skills, scripts, modes |
 | `kcdr-skills` | 1.0.0 | CORE | skills: every built-in skill except `skill-creator` (see `resources/plugins/kcdr-skills/skills/`) |
+| `kcdr-backups` | 1.0.0 | STORAGE | scripts: `backup-s3` (see [../BACKUP.md](../BACKUP.md)) |
 | `anthropic` | 1.1.0 | LLM | provider: 11 Claude models |
 | `openai` | 1.2.0 | LLM, IMAGE, TTS, STT, REALTIME, EMBEDDING | provider: 30 models |
 | `xai` | 1.2.0 | LLM, IMAGE, VIDEO, TTS, STT, REALTIME | provider: 15 models |
@@ -25,7 +26,7 @@ Model counts are the folders under `models/`.
 |---|---|
 | `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `retro` (17 htmlgames.com retro games, embedded online), `tetris`, `triangle`, `taxes` |
 | `skills` | `skill-creator` |
-| `scripts` | `chart`, `maps`, `draw`, `dither`, `organui` (UI); `backup-s3` (STORAGE) |
+| `scripts` | `chart`, `maps`, `draw`, `dither`, `organui` (UI) |
 | `modes` | `plan`, `goal` (see [modes.md](modes.md)) |
 
 Script folders keep their `src/`, `package.json`, and sometimes `node_modules/` and `example/` for development. Only the built `dist/` entry and `instructions.md` are used at runtime. The `node_modules/.bin` links are why bundled plugins skip the no-links check.

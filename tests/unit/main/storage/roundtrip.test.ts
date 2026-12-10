@@ -12,7 +12,7 @@ jest.setTimeout(120_000);
 
 const script = path.resolve(
 	__dirname,
-	'../../../../resources/plugins/bootstrap/scripts/backup-s3/src/index.mjs'
+	'../../../../resources/plugins/kcdr-backups/scripts/backup-s3/src/index.mjs'
 );
 const driver = path.resolve(__dirname, '../../../fixtures/backup.mjs');
 

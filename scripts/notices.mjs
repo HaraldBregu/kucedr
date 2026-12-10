@@ -4,13 +4,16 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const scripts = path.join(root, 'resources/plugins/bootstrap/scripts');
+const plugins = path.join(root, 'resources/plugins');
 const stack = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies ?? {}).map((name) => [root, name]);
-for (const script of readdirSync(scripts)) {
-	const file = path.join(scripts, script, 'package.json');
+for (const script of readdirSync(plugins).flatMap((plugin) => {
+	const scripts = path.join(plugins, plugin, 'scripts');
+	return existsSync(scripts) ? readdirSync(scripts).map((name) => path.join(scripts, name)) : [];
+})) {
+	const file = path.join(script, 'package.json');
 	if (!existsSync(file)) continue;
 	const { dependencies = {}, devDependencies = {} } = JSON.parse(readFileSync(file, 'utf8'));
-	stack.push(...Object.keys({ ...dependencies, ...devDependencies }).map((name) => [path.join(scripts, script), name]));
+	stack.push(...Object.keys({ ...dependencies, ...devDependencies }).map((name) => [script, name]));
 }
 
 const packages = new Map();

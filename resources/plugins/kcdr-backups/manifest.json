@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 5,
+	"id": "kcdr-backups",
+	"title": "Kucedr Backups",
+	"version": "1.0.0",
+	"description": "Encrypted backups of your Kucedr data to S3-compatible storage.",
+	"categories": [
+		"STORAGE"
+	],
+	"author": "Harald Bregu",
+	"icon": "icon.svg"
+}

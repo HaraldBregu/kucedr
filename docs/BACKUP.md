@@ -1,7 +1,7 @@
 # Backup
 
 Folder backup to S3-compatible storage. A backup **service** is a plugin script of type
-`STORAGE`. The built-in one is `resources/plugins/bootstrap/scripts/backup-s3`.
+`STORAGE`. The built-in one is `resources/plugins/kcdr-backups/scripts/backup-s3`.
 
 - **Settings → Scripts → <script>**: the script's detail page holds the storage connection
   (bucket, region, endpoint, access key, secret key). It saves an S3 provider with
