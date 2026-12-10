@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 5,
+	"id": "kcdr-skills",
+	"title": "Kucedr Skills",
+	"version": "1.0.0",
+	"description": "Kucedr-only developer skills built on the agent's own tools.",
+	"categories": [
+		"CORE"
+	],
+	"author": "Harald Bregu",
+	"icon": "icon.svg"
+}

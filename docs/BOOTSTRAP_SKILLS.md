@@ -28,7 +28,7 @@ A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional
    - `data` — explore and clean CSV/JSON/SQLite, then hand results to the `chart` script
 4. **Developer workflows**
    - `code-review`, `webapp-testing` (drives `use_web_browser`), `frontend-design`
-   - Kucedr-only (`harnesses: [kucedr]`), built on the agent's own tools: `develop` (file tools, `bash`, `undo`, hand-off to a coding agent), `processes` (`bash` background and `process`), `delegate` (`subagent`, `agent`, `create_task`), `explore-code` (read-only survey with parallel subagents), `refactor` (`patch` with tests before and after), `ship` (commit, and push and `gh` with `elevated` access)
+   - Kucedr-only (`harnesses: [kucedr]`), shipped in the `kcdr-skills` plugin, built on the agent's own tools: `develop` (file tools, `bash`, `undo`, hand-off to a coding agent), `processes` (`bash` background and `process`), `delegate` (`subagent`, `agent`, `create_task`), `explore-code` (read-only survey with parallel subagents), `refactor` (`patch` with tests before and after), `ship` (commit, and push and `gh` with `elevated` access)
 5. **Assistant routines tied to app features**
    - `weekly-review` (tasks + memory + `HEALTH.md`), `inbox-triage` and `calendar-planning` once Gmail/Calendar are fully wired
 
