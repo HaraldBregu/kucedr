@@ -20,7 +20,20 @@ import { html } from '@/lib/html';
 import { Input } from '@/components/ui/input';
 import { BotEdit } from './Edit';
 
-const PREVIEW: BotAvatar = { from: '#22c55e', to: '#0ea5e9', angle: 135, shadow: 'soft' };
+const PREVIEWS: BotAvatar[] = [
+	{ from: '#0ea5e9', to: '#6366f1', angle: 135, shadow: 'none' },
+	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none' },
+	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none' },
+];
+const SKIPPED_KEY = 'bots-intro-skipped';
+
+function readSkipped(): boolean {
+	try {
+		return localStorage.getItem(SKIPPED_KEY) === 'true';
+	} catch {
+		return false;
+	}
+}
 
 // The Bots section of the home sidebar: a card per bot, each opening to its own chats.
 export function Bots(): ReactElement {
@@ -34,6 +47,15 @@ export function Bots(): ReactElement {
 	const [editing, setEditing] = useState<{ bot?: Bot }>();
 	const [error, setError] = useState('');
 	const [renaming, setRenaming] = useState<string>();
+	const [skipped, setSkipped] = useState(readSkipped);
+	const skip = (): void => {
+		setSkipped(true);
+		try {
+			localStorage.setItem(SKIPPED_KEY, 'true');
+		} catch {
+			/* empty */
+		}
+	};
 
 	const load = useCallback((): void => {
 		void window.bots
@@ -175,18 +197,29 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			{bots.length === 0 ? (
-				<button
-					type="button"
-					onClick={() => setEditing({})}
-					className="flex min-h-24 items-center gap-3 rounded-lg border border-dashed border-sidebar-border p-4 text-left transition-colors hover:bg-sidebar-accent/50"
-				>
-					<BotAvatarView avatar={PREVIEW} className="size-10 opacity-70" />
-					<span className="min-w-0 flex-1">
-						<span className="block text-sm font-medium text-sidebar-foreground">{t('bots.empty', 'Create a bot')}</span>
-						<span className="block text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</span>
-					</span>
-					<Plus className="size-4 shrink-0 text-muted-foreground" />
-				</button>
+				!skipped && (
+					<div className="grid gap-3 rounded-xl border border-sidebar-border p-3">
+						<div className="flex items-center gap-3">
+							<span className="flex shrink-0 -space-x-2">
+								{PREVIEWS.map((avatar, index) => (
+									<span key={index} className="flex size-8 items-center justify-center rounded-lg border-2 border-sidebar bg-sidebar-accent p-1">
+										<BotAvatarView avatar={avatar} className="size-full" />
+									</span>
+								))}
+							</span>
+							<span className="min-w-0 truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</span>
+						</div>
+						<div className="flex items-center gap-1">
+							<Button type="button" variant="secondary" size="sm" onClick={() => setEditing({})}>
+								<Plus />
+								{t('bots.new', 'New bot')}
+							</Button>
+							<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={skip}>
+								{t('bots.skip', 'Skip')}
+							</Button>
+						</div>
+					</div>
+				)
 			) : (
 				<ul className="flex min-w-0 flex-col gap-1.5">
 					{bots.map((bot) => {
