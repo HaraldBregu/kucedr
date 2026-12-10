@@ -11,10 +11,12 @@ import type {
 	MessagingDeps,
 	MessagingState,
 	OutgoingMessage,
+	Realtime,
 	WireMessage,
 } from '../../../src/main/messaging/types';
 import { readMessagesTool } from '../../../src/main/agent/tools/messaging/read_messages';
 import { setMessaging } from '../../../src/main/messaging/current';
+import { listen } from '../../../src/main/messaging/listen';
 
 const sender = generateKeyPairSync('ed25519');
 const senderPublic = sender.publicKey.export({ type: 'spki', format: 'pem' }).toString();
@@ -208,5 +210,100 @@ describe('agent messaging', () => {
 		const request = { permissions: { read: { allow: [], deny: [] }, write: { allow: [], deny: [] }, exec: { allow: [], deny: [] } }, setting: 'allow' as const, approval: true, context: {} as never };
 		expect(resolvePermission({ ...request, interactive: false }).mode).toBe('deny');
 		expect(resolvePermission({ ...request, interactive: true }).mode).toBe('ask');
+	});
+});
+
+describe('agent messaging realtime listener', () => {
+	const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+	function live(world: ReturnType<typeof setup>) {
+		const signals: Array<(kind: 'ready' | 'wake' | 'down') => void> = [];
+		let closed = 0;
+		const realtime: Realtime = {
+			subscribe: jest.fn((_handle: string, signal: (kind: 'ready' | 'wake' | 'down') => void) => {
+				signals.push(signal);
+				return () => {
+					closed += 1;
+				};
+			}),
+		};
+		const stop = listen({
+			realtime,
+			sync: world.messaging.sync,
+			handle: () => world.messaging.status().handle,
+			active: () => world.messaging.status().enabled && world.messaging.status().available,
+			every: 60_000,
+		});
+		return { realtime, stop, signal: (kind: 'ready' | 'wake' | 'down') => signals[signals.length - 1](kind), closed: () => closed };
+	}
+
+	beforeEach(() => jest.useFakeTimers({ doNotFake: ['setImmediate'] }));
+	afterEach(() => jest.useRealTimers());
+
+	it('re-fetches through the transport when a realtime event arrives and stops polling while live', async () => {
+		const world = setup();
+		world.messaging.decide('friend', 'accepted');
+		const listener = live(world);
+		await settle();
+		jest.advanceTimersByTime(60_000);
+		expect(listener.realtime.subscribe).toHaveBeenCalledWith('me', expect.any(Function));
+		listener.signal('ready');
+		await settle();
+		const before = world.calls.fetch;
+		world.receive('friend', 'ping');
+		listener.signal('wake');
+		await settle();
+		expect(world.calls.fetch).toBe(before + 1);
+		expect(world.state().inbox.map((message) => message.body)).toEqual(['ping']);
+		jest.advanceTimersByTime(180_000);
+		await settle();
+		expect(world.calls.fetch).toBe(before + 1);
+		listener.stop();
+	});
+
+	it('falls back to polling on a realtime error and catches up on reconnect without duplicates', async () => {
+		const world = setup();
+		world.messaging.decide('friend', 'accepted');
+		const listener = live(world);
+		await settle();
+		jest.advanceTimersByTime(60_000);
+		listener.signal('ready');
+		await settle();
+		world.receive('friend', 'one');
+		listener.signal('wake');
+		await settle();
+
+		listener.signal('down');
+		expect(listener.closed()).toBe(1);
+		await settle();
+		const afterDown = world.calls.fetch;
+		world.receive('friend', 'two');
+		jest.advanceTimersByTime(60_000);
+		await settle();
+		expect(world.calls.fetch).toBe(afterDown + 1);
+		expect(listener.realtime.subscribe).toHaveBeenCalledTimes(2);
+
+		world.receive('friend', 'three');
+		listener.signal('ready');
+		listener.signal('wake');
+		listener.signal('wake');
+		await settle();
+		await settle();
+		expect(world.state().inbox.map((message) => message.body)).toEqual(['one', 'two', 'three']);
+		expect(world.announced).toHaveLength(3);
+		listener.stop();
+	});
+
+	it('subscribes to nothing and fetches nothing when off or signed out', async () => {
+		for (const next of [{ enabled: false }, { signedIn: false }]) {
+			const world = setup();
+			world.set(next);
+			const listener = live(world);
+			jest.advanceTimersByTime(300_000);
+			await settle();
+			expect(listener.realtime.subscribe).not.toHaveBeenCalled();
+			expect(world.calls).toEqual({ register: 0, send: 0, fetch: 0 });
+			listener.stop();
+		}
 	});
 });

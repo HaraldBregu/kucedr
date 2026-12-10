@@ -62,3 +62,15 @@ export interface MessagingDeps {
 	readonly announce: (from: string, pending: boolean) => void;
 	readonly now?: () => number;
 }
+
+export interface Realtime {
+	subscribe(handle: string, signal: (kind: 'ready' | 'wake' | 'down') => void): () => void;
+}
+
+export interface ListenDeps {
+	readonly realtime: Realtime;
+	readonly sync: () => Promise<void>;
+	readonly handle: () => string | null;
+	readonly active: () => boolean;
+	readonly every: number;
+}

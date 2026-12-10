@@ -5,8 +5,10 @@ import { session } from '../mask/session';
 import { getAgentMessaging } from '../settings_store';
 import { setMessaging } from './current';
 import { fileLedger } from './ledger';
+import { listen } from './listen';
 import { osKeystore } from './keystore';
 import { createMessaging } from './service';
+import { supabaseRealtime } from './realtime';
 import { supabaseTransport } from './supabase';
 
 const POLL_MS = 60_000;
@@ -22,10 +24,15 @@ export function startMessaging(client: SupabaseClient, auth: AuthService): () =>
 		announce: (from, pending) => emit('message.received', 'messaging', { from, pending }),
 	});
 	setMessaging(messaging);
-	const timer = setInterval(() => void messaging.sync().catch(() => undefined), POLL_MS);
-	timer.unref();
+	const stop = listen({
+		realtime: supabaseRealtime(client),
+		sync: messaging.sync,
+		handle: () => messaging.status().handle,
+		active: () => getAgentMessaging() && auth.getSignedInUserId() !== undefined,
+		every: POLL_MS,
+	});
 	return () => {
-		clearInterval(timer);
+		stop();
 		setMessaging(undefined);
 	};
 }
