@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Bot } from '@shared/bot';
+import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,8 @@ import { cn } from '@/lib/utils';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { savePick } from '../pick/save';
 import { BotEdit } from './Edit';
+
+const PREVIEW: BotAvatar = { from: '#22c55e', to: '#0ea5e9', angle: 135, shadow: 'soft' };
 
 // The Bots section of the home sidebar: a card per bot, each opening to its own chats.
 export function Bots(): ReactElement {
@@ -84,7 +86,7 @@ export function Bots(): ReactElement {
 	};
 
 	return (
-		<SidebarGroup className="pb-3">
+		<SidebarGroup className="shrink-0 border-t border-sidebar-border px-2 pt-2 pb-1">
 			{dialog}
 			<div className="flex items-center">
 				<SidebarGroupLabel className="flex-1 text-sidebar-foreground">{t('bots.title', 'Bots')}</SidebarGroupLabel>
@@ -105,11 +107,20 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			{bots.length === 0 ? (
-				<button type="button" className="px-2 py-1 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => setEditing({})}>
-					{t('bots.empty', 'Create a bot')}
+				<button
+					type="button"
+					onClick={() => setEditing({})}
+					className="flex items-center gap-2 rounded-lg border border-dashed border-sidebar-border p-2 text-left transition-colors hover:bg-sidebar-accent/50"
+				>
+					<BotAvatarView avatar={PREVIEW} className="size-7 opacity-70" />
+					<span className="min-w-0 flex-1">
+						<span className="block truncate text-sm font-medium text-sidebar-foreground">{t('bots.empty', 'Create a bot')}</span>
+						<span className="line-clamp-1 text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</span>
+					</span>
+					<Plus className="size-4 text-muted-foreground" />
 				</button>
 			) : (
-				<ul className="flex min-w-0 flex-col gap-1.5">
+				<ul className="no-scrollbar flex max-h-72 min-w-0 flex-col gap-1.5 overflow-y-auto">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');

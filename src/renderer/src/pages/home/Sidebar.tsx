@@ -815,7 +815,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
-				<Bots />
 				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
 					renderGroup(
 						'pinned',
@@ -895,6 +894,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
+			<Bots />
 			<div role="status">
 				{undo && (
 					<div className="mx-2 mb-2 flex items-center gap-2 rounded-md bg-sidebar-accent py-1 pr-1 pl-2.5 text-xs text-sidebar-accent-foreground">
