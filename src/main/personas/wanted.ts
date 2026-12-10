@@ -1,7 +1,10 @@
-import type { PersonaManifest } from '../../shared/personas';
+import type { PersonaManifest, PersonaRefs } from '../../shared/personas';
 
-/** The ids a persona names for `kind`, required then preferred, or `undefined` when it names none and leaves the list as is. */
-export function wanted(manifest: PersonaManifest, kind: 'modes' | 'mcp'): string[] | undefined {
+/** What a persona names for `kind`, required then preferred, or `undefined` when it names none and leaves the list as is. */
+export function wanted<K extends keyof PersonaRefs>(
+	manifest: PersonaManifest,
+	kind: K
+): NonNullable<PersonaRefs[K]>[number][] | undefined {
 	const required = manifest.requires?.[kind];
 	const preferred = manifest.prefers?.[kind];
 	return required || preferred ? [...(required ?? []), ...(preferred ?? [])] : undefined;

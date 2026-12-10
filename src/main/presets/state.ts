@@ -42,8 +42,7 @@ function read(): Saved {
 	try {
 		const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown> | null;
 		if (!saved) return { active: [], custom: [] };
-		const legacy = validActive(saved);
-		const active = Array.isArray(saved.active) ? saved.active : legacy ? [legacy] : [];
+		const active = Array.isArray(saved.active) ? saved.active : [];
 		const custom = Array.isArray(saved.custom) ? saved.custom : [];
 		return {
 			active: active.map(validActive).filter((entry) => entry !== undefined),
