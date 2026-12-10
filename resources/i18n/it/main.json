@@ -1606,8 +1606,6 @@
 				"codingDescription": "Le sessioni di coding inviano i tuoi prompt e i file letti dall'agente agli account a cui è collegato.",
 				"drive": "Google Drive",
 				"driveDescription": "Le app dei plugin che usano Google Drive elencano, leggono e scrivono i tuoi file tramite Google.",
-				"maps": "Mappe",
-				"mapsDescription": "Quando una risposta mostra una mappa, i suoi riquadri vengono caricati da OpenStreetMap, che vede l'area mostrata.",
 				"caseServices": "Servizi del caso: {{name}}",
 				"caseServicesDescription": "In questo caso sigillato, l'impronta del registro del caso che marchi temporalmente va a questo servizio.",
 				"media": "Media e voce",

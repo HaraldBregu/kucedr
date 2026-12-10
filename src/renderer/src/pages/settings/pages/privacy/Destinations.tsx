@@ -231,11 +231,6 @@ export function Destinations(): React.JSX.Element {
 						description: t('settings.privacy.destinations.driveDescription'),
 					});
 				}
-				next.push({
-					title: t('settings.privacy.destinations.maps'),
-					name: 'tile.openstreetmap.org',
-					description: t('settings.privacy.destinations.mapsDescription'),
-				});
 				for (const entry of cases) {
 					if (!entry.stamp) continue;
 					next.push({

@@ -1606,8 +1606,6 @@
 				"codingDescription": "Coding sessions send your prompts and the files the agent reads to the accounts it is signed in to.",
 				"drive": "Google Drive",
 				"driveDescription": "Plugin apps that use Google Drive list, read and write your files through Google.",
-				"maps": "Maps",
-				"mapsDescription": "When a reply shows a map, its tiles load from OpenStreetMap, which sees the area shown.",
 				"caseServices": "Case services: {{name}}",
 				"caseServicesDescription": "In this sealed case, the digest of the case log you timestamp goes to this service.",
 				"media": "Media and voice",

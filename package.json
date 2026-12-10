@@ -16,7 +16,6 @@
 		"resources/plugins/bootstrap/scripts/chart",
 		"resources/plugins/kcdr-backups/scripts/backup-s3",
 		"resources/plugins/bootstrap/scripts/draw",
-		"resources/plugins/bootstrap/scripts/maps",
 		"resources/plugins/bootstrap/scripts/vector-db"
 	],
 	"packageManager": "npm@11.13.0",

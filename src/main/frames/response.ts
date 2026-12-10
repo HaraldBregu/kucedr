@@ -2,7 +2,7 @@ import { frameDocuments } from './stage';
 
 // The frame's own policy, sent as a header so the app window's stricter one does not apply to it.
 const CSP =
-	"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://tile.openstreetmap.org; font-src data:";
+	"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
 export function frameResponse(request: Request): Response {
 	const html = frameDocuments.get(new URL(request.url).pathname.replace(/^\/+/, ''));
