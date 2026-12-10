@@ -761,14 +761,7 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler(setPriceOverride, AppChannels.setPriceOverride)
 		);
 		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
-		ipcMain.handle(
-			AppChannels.setPreset,
-			wrapTrustedHandler((id: string, enabled: boolean) => {
-				const presets = setPreset(id, enabled);
-				emitThemeChangeEvent();
-				return presets;
-			}, AppChannels.setPreset)
-		);
+		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
 		ipcMain.handle(
 			AppChannels.getPresetOptions,
 			wrapTrustedHandler(listPresetOptions, AppChannels.getPresetOptions)

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Preset, PresetChange, PresetValue } from '../../shared/presets';
+import type { Preset, PresetChange } from '../../shared/presets';
 import { writeFileAtomic } from '../browser/write';
 import { userDataLocation } from '../shared/user_data_location';
 
@@ -16,10 +16,6 @@ interface Saved {
 
 const file = path.join(userDataLocation(), 'settings', 'presets.json');
 
-function isValue(value: unknown): value is PresetValue {
-	return value === null || typeof value === 'boolean' || typeof value === 'string';
-}
-
 function validActive(value: unknown): ActivePreset | undefined {
 	const saved = value as Partial<ActivePreset> | null;
 	if (typeof saved?.id !== 'string' || !Array.isArray(saved.changes)) return undefined;
@@ -27,7 +23,9 @@ function validActive(value: unknown): ActivePreset | undefined {
 		id: saved.id,
 		changes: saved.changes.filter(
 			(change) =>
-				typeof change?.id === 'string' && isValue(change.from) && isValue(change.to)
+				typeof change?.id === 'string' &&
+				typeof change.from === 'boolean' &&
+				typeof change.to === 'boolean'
 		),
 	};
 }

@@ -12,8 +12,6 @@ jest.mock('../../../../src/main/presets/state', () => ({
 	getCustomPresets: () => mem.custom,
 	setCustomPresets: (next: typeof mem.custom) => (mem.custom = [...next]),
 }));
-jest.mock('../../../../src/main/plugins/plugins_scan', () => ({ scanPlugins: () => [] }));
-jest.mock('../../../../src/main/plugins/plugins_disabled', () => ({ disabledPlugins: () => new Set() }));
 jest.mock('../../../../src/main/mcp/mcp_store_state', () => ({
 	getMcpServersState: () => mem.servers,
 	setMcpServersState: (next: Record<string, unknown>[]) => (mem.servers = next),
@@ -57,7 +55,7 @@ describe('custom presets', () => {
 	});
 
 	it('turns an installed MCP server on and restores it', () => {
-		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.custom);
+		const [info] = savePreset('Docs', { 'mcp:docs': true });
 		setPreset(info.id, true);
 		expect(mem.servers[0].enabled).toBe(true);
 		setPreset(info.id, false);
@@ -65,13 +63,13 @@ describe('custom presets', () => {
 	});
 
 	it('refuses a server that is not configured, naming it', () => {
-		const [info] = savePreset('Bare', { 'mcp:bare': true }).filter((p) => p.custom);
+		const [info] = savePreset('Bare', { 'mcp:bare': true });
 		expect(() => setPreset(info.id, true)).toThrow('mcp:bare');
 		expect(mem.servers[1].enabled).toBe(false);
 	});
 
 	it('refuses a server that was removed, naming it', () => {
-		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.custom);
+		const [info] = savePreset('Docs', { 'mcp:docs': true });
 		mem.servers = [];
 		expect(() => setPreset(info.id, true)).toThrow('mcp:docs');
 	});

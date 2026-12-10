@@ -5,8 +5,8 @@ import type { Agent } from '../agent';
 import { builtinTools } from '../runner/run_builtin_tools';
 import { filterProfileTools, filterTools } from '../runner/run_tools';
 import { buildSystemPrompt, buildWorkspaceContext } from '../system';
-import { addSpecialistPrompt } from '../system/specialist';
-import { activeSpecialist } from '../../specialists/active';
+import { addPersonaPrompt } from '../system/persona';
+import { activePersona } from '../../personas/active';
 import type { EventBus } from '../../event_bus';
 import { defaultProviderId, loadModels } from '../../models';
 import {
@@ -83,8 +83,8 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						  supportedVoices.includes(metadataVoice.trim())
 						? metadataVoice.trim()
 						: (supportedVoices[0] ?? '');
-			const specialist = activeSpecialist();
-			const specialistTools = specialist?.manifest.requires?.tools;
+			const persona = activePersona();
+			const personaTools = persona?.manifest.requires?.tools;
 			const tools = protocol.tools
 				? filterTools(
 						filterProfileTools(
@@ -96,13 +96,13 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 								tool.policy ?? { kind: 'builtin', id: tool.id }
 							)
 						),
-						specialistTools?.allow,
-						specialistTools?.deny
+						personaTools?.allow,
+						personaTools?.deny
 					).concat(confirmTool)
 				: [];
-			const instructions = addSpecialistPrompt(
+			const instructions = addPersonaPrompt(
 				await buildSystemPrompt(agent.config, tools),
-				specialist
+				persona
 			);
 			const workspaceContext = await buildWorkspaceContext(agent.config, 'full');
 			return {

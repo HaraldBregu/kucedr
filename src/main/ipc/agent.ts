@@ -58,7 +58,7 @@ import {
 import { normalizeAgentInputFiles } from '../../shared/agent_files';
 import { listModes } from '../agent/modes/list';
 import { modeInfo } from '../agent/modes/info';
-import { specialistModes } from '../specialists/modes';
+import { personaModes } from '../personas/modes';
 import {
 	readCategories,
 	requireUuidSessionId,
@@ -535,7 +535,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(chips?: unknown) => {
 					const modes = listModes().map(modeInfo);
-					return chips === true ? specialistModes(modes) : modes;
+					return chips === true ? personaModes(modes) : modes;
 				},
 				AgentChannels.listModes
 			)

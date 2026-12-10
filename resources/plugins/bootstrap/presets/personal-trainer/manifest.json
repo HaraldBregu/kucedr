@@ -1,9 +1,0 @@
-{
-	"id": "personal-trainer",
-	"title": "Personal trainer",
-	"description": "Plans workouts, tracks progress and keeps you on schedule.",
-	"settings": {
-		"specialist": "personal-trainer",
-		"theme": "bootstrap/brutal"
-	}
-}

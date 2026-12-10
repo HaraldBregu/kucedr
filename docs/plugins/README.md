@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin is a folder with a `manifest.json` and one or more **contribution folders**. It can add AI providers (models, search services, remote MCP servers), windowed apps, local MCP servers, agent skills, render scripts, agent modes, themes, presets, and specialists. The app has no separate extension API: each contribution kind is read by the subsystem that already handles that kind (the app list, the MCP registry, the skills registry, and so on), and that subsystem simply gets the enabled plugins' folders added to the roots it searches.
+A plugin is a folder with a `manifest.json` and one or more **contribution folders**. It can add AI providers (models, search services, remote MCP servers), windowed apps, local MCP servers, agent skills, render scripts, agent modes, themes, and personas. The app has no separate extension API: each contribution kind is read by the subsystem that already handles that kind (the app list, the MCP registry, the skills registry, and so on), and that subsystem simply gets the enabled plugins' folders added to the roots it searches.
 
 This folder describes how plugins work in the current code.
 
@@ -19,7 +19,7 @@ See the [plugin themes plan](../PLUGIN_THEMES_PLAN.md) for implementation and ve
 | [scripts.md](scripts.md) | `scripts/`: `UI` render scripts and `STORAGE` sync scripts |
 | [modes.md](modes.md) | `modes/`: agent modes (`/plan`, `/goal`) |
 | [themes.md](themes.md) | `themes/`: selectable light and dark themes |
-| [presets.md](presets.md) | `presets/`: settings switched together in one move |
+| [personas.md](personas.md) | `personas/`: instructions, skills, MCP servers, modes and model for a workspace |
 | [ipc.md](ipc.md) | Main ↔ renderer API and the Settings UI |
 | [bundled.md](bundled.md) | The plugins that ship in `resources/plugins/` |
 

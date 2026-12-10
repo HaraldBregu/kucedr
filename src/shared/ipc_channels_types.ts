@@ -1782,11 +1782,11 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.setPreset]: { args: [id: string, preset: number]; result: void };
 	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
-	[WorkspacesChannels.specialists]: { args: [id: string]; result: import('./specialists').SpecialistsState };
-	[WorkspacesChannels.setSpecialist]: { args: [id: string, name: string | null, hash?: string]; result: void };
-	[WorkspacesChannels.exportSpecialist]: { args: [name: string]; result: boolean };
-	[WorkspacesChannels.reviewSpecialist]: { args: []; result: import('./specialists').SpecialistReview | null };
-	[WorkspacesChannels.importSpecialist]: { args: [hash: string, overwrite: boolean]; result: string };
+	[WorkspacesChannels.personas]: { args: [id: string]; result: import('./personas').PersonasState };
+	[WorkspacesChannels.setPersona]: { args: [id: string, name: string | null, hash?: string]; result: void };
+	[WorkspacesChannels.exportPersona]: { args: [name: string]; result: boolean };
+	[WorkspacesChannels.reviewPersona]: { args: []; result: import('./personas').PersonaReview | null };
+	[WorkspacesChannels.importPersona]: { args: [hash: string, overwrite: boolean]; result: string };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
 	[WorkspacesChannels.caseOpen]: { args: [id: string, file: string]; result: void };
 	[WorkspacesChannels.caseExport]: { args: [id: string]; result: string | null };

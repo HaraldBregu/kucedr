@@ -1,9 +1,0 @@
-{
-	"id": "researcher",
-	"title": "Researcher",
-	"description": "Researches a question across sources and writes a cited report.",
-	"settings": {
-		"specialist": "researcher",
-		"theme": "bootstrap/astrovista"
-	}
-}

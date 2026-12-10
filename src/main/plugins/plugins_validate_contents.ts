@@ -8,8 +8,7 @@ import { readPluginScript } from './scripts/plugin_script_read';
 import { readMode } from '../agent/modes/read';
 import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import { readTheme } from './themes';
-import { readPreset } from '../presets/read';
-import { readSpecialist } from '../specialists/read';
+import { readPersona } from '../personas/read';
 import { scanPlugins } from './plugins_scan';
 
 /** Install-time checks that each contribution is readable by the loader that will serve it. */
@@ -43,9 +42,8 @@ export function validatePluginContents(directory: string, manifest: ReadPlugin):
 	for (const id of manifest.contributes.themes) {
 		readTheme(path.join(directory, 'themes', id), { id: manifest.id, name: manifest.title }, true);
 	}
-	for (const id of manifest.contributes.specialists)
-		readSpecialist(id, path.join(directory, 'specialists'));
-	for (const id of manifest.contributes.presets) readPreset(path.join(directory, 'presets', id));
+	for (const id of manifest.contributes.personas)
+		readPersona(id, path.join(directory, 'personas'));
 	for (const id of manifest.contributes.skills) {
 		const validation = validateSkill(path.join(directory, 'skills', id));
 		if (!validation.valid) {

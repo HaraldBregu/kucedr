@@ -129,7 +129,7 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.13, 18.7-
 | 1.21 | [Backup that says what happened](PRIVACY.md) | The owner's steps: rebuild the script bundle, an exclude pattern that matches nested `node_modules`, a passphrase | S |
 | 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Currencies other than USD; the run in the app of the price override; merging the plugins branch `model-pricing`, which sets `gateway` on OpenRouter | S |
 | 3.40 | [Background work shown in the chat](EXPERIENCE.md) | Output kept after a crash or force quit | S |
-| 10.18 | [Workspace specialists, the layers left](WORKSPACES.md) | Themes and apps, which need per-workspace hooks first; the model layer outside chat | M |
+| 10.18 | [Workspace personas, the layers left](WORKSPACES.md) | Themes and apps, which need per-workspace hooks first; the model layer outside chat | M |
 | 12.7 | [VPN with a chosen location](VPN.md) | A real vendor; only the vendor-neutral side and a fake provider exist | L |
 | 16.14 | [Task details left](AUTOMATION.md) | The month's ceiling can be passed by one run | S |
 | 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | The migration applied and checked by the owner; realtime, receipts, end-to-end encryption, attachments | L |

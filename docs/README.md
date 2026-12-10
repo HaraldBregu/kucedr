@@ -49,4 +49,4 @@ These guides describe the checked-in implementation; provider availability and o
 
 ## Keep documentation current
 
-Update the relevant guide with a behavior change. Verify visible labels and routes against the renderer, runtime claims against the main process, and commands against `package.json`. Link to specialist references instead of copying their configuration tables. Check relative links and format changed Markdown with the repository's Prettier installation.
+Update the relevant guide with a behavior change. Verify visible labels and routes against the renderer, runtime claims against the main process, and commands against `package.json`. Link to persona references instead of copying their configuration tables. Check relative links and format changed Markdown with the repository's Prettier installation.

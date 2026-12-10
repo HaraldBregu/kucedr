@@ -18,11 +18,11 @@ import { locateWorkspace } from '../workspaces/locate';
 import { renameWorkspace } from '../workspaces/rename';
 import { removeWorkspace } from '../workspaces/remove';
 import { setSealed } from '../workspaces/seal';
-import { listSpecialists } from '../specialists/list';
-import { setSpecialist } from '../specialists/set';
-import { exportSpecialist } from '../specialists/export';
-import { installSpecialist } from '../specialists/install';
-import { reviewSpecialist } from '../specialists/review';
+import { listPersonas } from '../personas/list';
+import { setPersona } from '../personas/set';
+import { exportPersona } from '../personas/export';
+import { installPersona } from '../personas/install';
+import { reviewPersona } from '../personas/review';
 import { listCaptures } from '../case/captures';
 import { checkChain, readCaseLog } from '../case/log';
 import { exportBundle } from '../case/bundle';
@@ -250,43 +250,43 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			setSealed(identifier.parse(id), z.boolean().parse(sealed));
 			changed();
 		});
-		registerQueryWithEvent(WorkspacesChannels.specialists, (event, id) => {
+		registerQueryWithEvent(WorkspacesChannels.personas, (event, id) => {
 			trusted.assert(event);
-			return listSpecialists(identifier.parse(id));
+			return listPersonas(identifier.parse(id));
 		});
-		registerCommandWithEvent(WorkspacesChannels.setSpecialist, (event, id, name, hash) => {
+		registerCommandWithEvent(WorkspacesChannels.setPersona, (event, id, name, hash) => {
 			trusted.assert(event);
 			const workspaceId = identifier.parse(id);
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
-			setSpecialist(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
+			setPersona(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
 			eventBus.broadcast(AppChannels.modelsChanged);
 			changed();
 		});
-		registerCommandWithEvent(WorkspacesChannels.exportSpecialist, async (event, name) => {
+		registerCommandWithEvent(WorkspacesChannels.exportPersona, async (event, name) => {
 			const window = trusted.assert(event);
-			const specialist = z.string().max(64).parse(name);
+			const persona = z.string().max(64).parse(name);
 			const result = await dialog.showSaveDialog(window, {
-				defaultPath: specialist,
+				defaultPath: persona,
 				buttonLabel: 'Export',
 				properties: ['createDirectory'],
 			});
 			if (result.canceled || !result.filePath) return false;
-			exportSpecialist(specialist, result.filePath);
+			exportPersona(persona, result.filePath);
 			return true;
 		});
-		registerCommandWithEvent(WorkspacesChannels.reviewSpecialist, async (event) => {
+		registerCommandWithEvent(WorkspacesChannels.reviewPersona, async (event) => {
 			const window = trusted.assert(event);
 			reviewing = undefined;
 			const folder = await pick(window, { properties: ['openDirectory'], buttonLabel: 'Review' });
 			if (!folder) return null;
-			const review = reviewSpecialist(folder);
+			const review = reviewPersona(folder);
 			reviewing = folder;
 			return review;
 		});
-		registerCommandWithEvent(WorkspacesChannels.importSpecialist, (event, hash, overwrite) => {
+		registerCommandWithEvent(WorkspacesChannels.importPersona, (event, hash, overwrite) => {
 			trusted.assert(event);
-			if (!reviewing) throw new Error('Review a specialist folder first.');
-			const name = installSpecialist(reviewing, z.string().max(64).parse(hash), z.boolean().parse(overwrite));
+			if (!reviewing) throw new Error('Review a persona folder first.');
+			const name = installPersona(reviewing, z.string().max(64).parse(hash), z.boolean().parse(overwrite));
 			reviewing = undefined;
 			changed();
 			return name;

@@ -21,7 +21,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
-import { specialistModel } from '../specialists/model';
+import { personaModel } from '../personas/model';
 import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
@@ -133,8 +133,8 @@ function savedChatModel(): AgentMediaModelSettings {
 }
 function chatModel(): AgentMediaModelSettings {
 	const saved = savedChatModel();
-	const specialist = specialistModel();
-	return specialist ? { ...saved, ...specialist, options: {} } : saved;
+	const persona = personaModel();
+	return persona ? { ...saved, ...persona, options: {} } : saved;
 }
 function setChatModel(change: Partial<AgentMediaModelSettings>): void {
 	const store = chatOverride();

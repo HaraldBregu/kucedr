@@ -8,7 +8,7 @@ import { workspaceEntry } from './entry';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
 import { workspaceRoute } from './route';
-import { getActiveSpecialist } from '../specialists/state';
+import { getActivePersona } from '../personas/state';
 
 const imageUrl = (image: string | undefined): { image: string } | Record<string, never> =>
 	image && path.basename(image) === image
@@ -24,7 +24,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			folder: resolveWorkspace(DEFAULT_WORKSPACE).files,
 			missing: false,
 			route: workspaceRoute(DEFAULT_WORKSPACE),
-			specialist: getActiveSpecialist(DEFAULT_WORKSPACE)?.name,
+			persona: getActivePersona(DEFAULT_WORKSPACE)?.name,
 			...(personal.preset ? { preset: personal.preset } : {}),
 			...imageUrl(personal.image),
 		},
@@ -34,7 +34,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			folder: record.folder,
 			missing: !existsSync(record.folder),
 			route: workspaceRoute(record.id),
-			specialist: getActiveSpecialist(record.id)?.name,
+			persona: getActivePersona(record.id)?.name,
 			...(record.sealed ? { sealed: true } : {}),
 			...(record.preset ? { preset: record.preset } : {}),
 			...imageUrl(record.image),
