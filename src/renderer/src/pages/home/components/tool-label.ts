@@ -110,7 +110,8 @@ export function toolPartLabel(tool: AgentToolPart): string {
 		return 'Searched codebase';
 	}
 
-	if (type === 'load_skill') {
+	if (type === 'skill') {
+		if (stringArg(input, 'action') === 'list') return 'Listed skills';
 		const name = stringArg(input, 'name');
 		return name ? `Using skill '${name}'` : 'Using skill';
 	}
