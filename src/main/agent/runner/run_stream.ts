@@ -219,10 +219,6 @@ async function* loop(
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
 	const chatTexts = [input.message, ...userTexts(session.messages)];
 	const pinnedSkills = options.tools ? [] : pinnedSkillIds(session.messages);
-	const skillToolsRequested =
-		chatTexts.some((text, index) =>
-			requestsSkillTools(text, index === 0 ? input.explicitSkill : undefined)
-		) || pinnedSkills.length > 0;
 	const taskToolIds = [...new Set(chatTexts.flatMap(requestedTaskTools))];
 	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
 		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
