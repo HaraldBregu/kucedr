@@ -254,10 +254,7 @@ async function* loop(
 		? [...options.tools]
 		: bootstrap
 			? [
-					...[updateIdentityTool, updateSoulTool, updateUserTool].map((tool): Tool => ({
-						...tool,
-						capability: { effects: ['write', 'persistence'] },
-					})),
+					{ ...profileTool, capability: { effects: ['write', 'persistence'] } },
 					completeBootstrapTool,
 				]
 			: builtinTools(options.sandbox!, { ask });
