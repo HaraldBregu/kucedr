@@ -92,6 +92,8 @@ import { relocate } from '../workspaces/relocate';
 import { withinWorkspace } from '../workspaces/within';
 import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
+import { listBots } from '../bots/list';
+import { sessionBot } from '../bots/session';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
@@ -343,9 +345,12 @@ export class Agent {
 		let route: MemoryRoute | undefined;
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
-			const providerId = options.providerId;
+			const bot =
+				request.category === 'main' ? sessionBot(currentWorkspace().sessions, request.sessionId) : undefined;
+			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
-			const modelId = options.model ?? options.modelId;
+			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
+			const toolsDeny = bot ? [...(options.toolsDeny ?? []), ...bot.toolsOff] : options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
 			const effort = options.effort;
 			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
@@ -378,7 +383,8 @@ export class Agent {
 					options.contextMode ??
 					(options.lightContext === true || request.category !== 'main' ? 'minimal' : 'workspace'),
 				...(effort ? { effort } : {}),
-				...(options.toolsDeny ? { toolsDeny: options.toolsDeny } : {}),
+				...(toolsDeny?.length ? { toolsDeny } : {}),
+				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}` } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
 					? {
@@ -595,17 +601,25 @@ export class Agent {
 		);
 	}
 
-	listSessions(category: SessionCategory | 'all' = 'main'): AgentSessionSummary[] {
+	// bot: a bot id lists that bot's chats, null the chats of no bot, undefined every chat.
+	listSessions(category: SessionCategory | 'all' = 'main', bot?: string | null): AgentSessionSummary[] {
 		if (category === 'all') {
 			return (['main', 'task', 'subagent', 'voice'] as const)
 				.flatMap((sessionCategory) => this.listSessions(sessionCategory))
 				.sort((left, right) => right.createdAtMs - left.createdAtMs);
 		}
 		const workspace = currentWorkspace();
-		const sessions = listSessions(workspace.sessions, category, workspace.id);
+		const bots = new Set(listBots().map((item) => item.id));
+		const sessions = listSessions(workspace.sessions, category, workspace.id, bot, bots);
 		const byId = new Map(sessions.map((session) => [session.id, session]));
 		for (const record of this.runs.values()) {
 			if (record.request.category !== category || record.request.workspaceId !== workspace.id)
+				continue;
+			if (
+				bot !== undefined &&
+				!byId.has(record.request.sessionId) &&
+				(sessionBot(workspace.sessions, record.request.sessionId)?.id ?? null) !== bot
+			)
 				continue;
 			const stored = byId.get(record.request.sessionId);
 			byId.set(record.request.sessionId, {

@@ -1,4 +1,5 @@
 import { MemoryIpc } from '../memory';
+import { BotsIpc } from '../bots';
 import { AgentIpc } from '../agent';
 import { AppIpc } from '../app';
 import { RecorderIpc } from '../recorder';
@@ -121,6 +122,9 @@ export function registerIpcHandlers(
 			apps: appRegistry,
 			memory: () => memoryFor(currentWorkspace()),
 		})
+	);
+	safeRegister('bots', () =>
+		new BotsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService })
 	);
 	safeRegister('coder', () =>
 		new CoderIpc().register(

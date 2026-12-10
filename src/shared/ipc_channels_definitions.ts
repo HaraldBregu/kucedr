@@ -713,6 +713,15 @@ export const BrowserChannels = {
 	reopenTabsSet: 'browser:reopen-tabs:set',
 } as const;
 
+export const BotChannels = {
+	list: 'bots:list',
+	create: 'bots:create',
+	update: 'bots:update',
+	remove: 'bots:remove',
+	start: 'bots:start',
+	sessions: 'bots:sessions',
+} as const;
+
 export const MemoryChannels = {
 	getConfig: 'memory:getConfig',
 	configure: 'memory:configure',

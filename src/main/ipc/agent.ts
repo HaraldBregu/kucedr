@@ -583,7 +583,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.listSessions,
 			wrapAgentHandler(
 				mainAccess,
-				(includeAll: boolean = false) => agent.listSessions(includeAll ? 'all' : 'main'),
+				(includeAll: boolean = false) => (includeAll ? agent.listSessions('all') : agent.listSessions('main', null)),
 				AgentChannels.listSessions
 			)
 		);

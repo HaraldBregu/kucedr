@@ -1,4 +1,5 @@
 import { memory } from './memory';
+import { bots } from './bots';
 export { memory } from './memory';
 import { contextBridge } from 'electron';
 import { agent } from './agent';
@@ -57,6 +58,7 @@ export { workspaces } from './workspaces';
 if (process.contextIsolated) {
 	try {
 		contextBridge.exposeInMainWorld('memory', memory);
+		contextBridge.exposeInMainWorld('bots', bots);
 		contextBridge.exposeInMainWorld('app', app);
 		contextBridge.exposeInMainWorld('win', win);
 		contextBridge.exposeInMainWorld('agent', agent);
@@ -90,7 +92,7 @@ if (process.contextIsolated) {
 } else {
 	// @ts-ignore (define in dts)
 	globalThis.app = app;
-	Object.assign(globalThis, { memory });
+	Object.assign(globalThis, { memory, bots });
 	// @ts-ignore (define in dts)
 	globalThis.win = win;
 	// @ts-ignore (define in dts)

@@ -577,7 +577,7 @@ async function* loop(
 				);
 				promptKey = turnKey;
 			}
-			let systemPrompt = builtPrompt;
+			let systemPrompt = input.botPrompt ? `${builtPrompt}\n\n# Your role\n\n${input.botPrompt}` : builtPrompt;
 			if (finalization && finalization !== notedFinalization) {
 				addInternalMessage(session, finalization.instruction);
 				notedFinalization = finalization;

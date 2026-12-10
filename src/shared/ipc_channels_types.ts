@@ -1,4 +1,5 @@
 import type { MemoryConfig, MemoryEntry, MemoryStatus } from './memory_types';
+import type { Bot, BotInput } from './bot';
 import type { SpeechSynthesisRequest, SpeechSynthesisResult } from './speech_types';
 import type {
 	RealtimeVoiceEvent,
@@ -31,6 +32,7 @@ import type {
 	RecorderCommand,
 } from './recorder_types';
 import {
+	BotChannels,
 	MemoryChannels,
 	AgentChannels,
 	CodingChannels,
@@ -1827,4 +1829,10 @@ export interface MemoryInvokeChannelMap {
 		result: { removed: number; facts: string[] };
 	};
 	[MemoryChannels.clear]: { args: []; result: void };
+	[BotChannels.list]: { args: []; result: Bot[] };
+	[BotChannels.create]: { args: [input: BotInput]; result: Bot };
+	[BotChannels.update]: { args: [id: string, input: BotInput]; result: Bot };
+	[BotChannels.remove]: { args: [id: string]; result: void };
+	[BotChannels.start]: { args: [id: string, sessionId: string]; result: void };
+	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
 }

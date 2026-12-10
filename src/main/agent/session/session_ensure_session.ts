@@ -3,6 +3,7 @@ import { seal } from '../../vault/seal';
 import type { SessionState } from './session_types';
 import { infoFile } from './session_info_file';
 import { pendingAnonymous } from './session_pending_anonymous';
+import { pendingBots } from '../../bots/pending';
 import { messagesBackupFilePath } from './session_messages_backup_file_path';
 import { messagesFilePath } from './session_messages_file_path';
 import { runFilePath } from './session_run_file_path';
@@ -21,6 +22,7 @@ export function ensureSession(state: SessionState): void {
 					type: state.category,
 					workspace: state.workspace,
 					...(state.category === 'main' && pendingAnonymous.has(state.id) ? { anonymous: true } : {}),
+					...(state.category === 'main' && pendingBots.has(state.id) ? { bot: pendingBots.get(state.id) } : {}),
 				})}\n`
 			)
 		);

@@ -176,6 +176,8 @@ type RuntimeInputBase = Pick<
 	contextMode: 'minimal' | 'workspace';
 	toolProfile?: AgentToolProfileId;
 	toolsDeny?: string[];
+	// A bot's name and system prompt, added to the system prompt as its role.
+	botPrompt?: string;
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

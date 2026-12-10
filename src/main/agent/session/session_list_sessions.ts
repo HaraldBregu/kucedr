@@ -49,7 +49,10 @@ function sessionTitle(
 export function listSessions(
 	root: string,
 	category: SessionCategory = DEFAULT_CATEGORY,
-	workspace: string = DEFAULT_WORKSPACE
+	workspace: string = DEFAULT_WORKSPACE,
+	// A bot id lists that bot's chats; null leaves out the chats of every bot that still exists.
+	bot?: string | null,
+	bots: ReadonlySet<string> = new Set()
 ): AgentSessionSummary[] {
 	if (!existsSync(root)) return [];
 	try {
@@ -60,7 +63,8 @@ export function listSessions(
 				const info = sessionInfo(path.join(folder, 'info.json'));
 				if (
 					infoType(info) !== category ||
-					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace
+					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace ||
+					(bot !== undefined && !ownedBy(info.bot, bot, bots))
 				)
 					return [];
 				const stats = statSync(folder);
@@ -84,4 +88,9 @@ export function listSessions(
 	} catch {
 		return [];
 	}
+}
+
+function ownedBy(owner: unknown, bot: string | null, bots: ReadonlySet<string>): boolean {
+	const id = typeof owner === 'string' && bots.has(owner) ? owner : null;
+	return id === bot;
 }

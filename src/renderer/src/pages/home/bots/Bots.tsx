@@ -155,16 +155,17 @@ export function Bots(): ReactElement {
 													<Pencil />
 													{t('bots.edit', 'Edit bot')}
 												</DropdownMenuItem>
-												<DropdownMenuItem variant="destructive" onSelect={() => remove(bot)}>
+												<DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => remove(bot)}>
 													<Trash2 />
 													{t('bots.delete', 'Delete bot')}
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
-										<CollapsibleTrigger asChild>
-											<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}>
-												<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
-											</Button>
+										<CollapsibleTrigger
+											render={<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" />}
+											aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}
+										>
+											<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
 										</CollapsibleTrigger>
 									</div>
 									<CollapsibleContent>

@@ -33,6 +33,7 @@ import type {
 declare global {
 	interface Window {
 		memory: MemoryApi;
+		bots: import('../shared/bot').BotsApi;
 		win: WindowApi;
 		app: AppApi;
 		agent: AgentApi;

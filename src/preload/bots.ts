@@ -1,0 +1,12 @@
+import type { BotsApi } from '../shared/bot';
+import { BotChannels } from '../shared/ipc_channels_definitions';
+import { typedInvokeUnwrap } from '../shared/ipc_types';
+
+export const bots: BotsApi = {
+	list: () => typedInvokeUnwrap(BotChannels.list),
+	create: (input) => typedInvokeUnwrap(BotChannels.create, input),
+	update: (id, input) => typedInvokeUnwrap(BotChannels.update, id, input),
+	remove: (id) => typedInvokeUnwrap(BotChannels.remove, id),
+	start: (id, sessionId) => typedInvokeUnwrap(BotChannels.start, id, sessionId),
+	sessions: (id) => typedInvokeUnwrap(BotChannels.sessions, id),
+};

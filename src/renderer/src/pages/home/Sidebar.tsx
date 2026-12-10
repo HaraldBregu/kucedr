@@ -33,6 +33,7 @@ import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
+import { Bots } from './bots/Bots';
 import { stored } from './stored';
 import { transcript } from './transcript';
 
@@ -814,6 +815,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
+				<Bots />
 				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
 					renderGroup(
 						'pinned',
