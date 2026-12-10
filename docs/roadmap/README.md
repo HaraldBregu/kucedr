@@ -68,7 +68,7 @@ on an outside decision.
 | 13 | [Network shield](SHIELD.md) | Tracker blocking, site rules, secret guard, local network protection, network view, untrusted content marking, download protection, ads, pop-ups and cookie banners removed, pane hygiene, background Chrome sandboxed, telemetry opt-outs for programs Kucedr starts, the agent following the tab's route, DNS hints kept on the tab's route |
 | 14 | [Terminal](TERMINAL.md) | Back-end fixes, terminal panel, tabs, clean environment, terminal and chat together |
 | 15 | [Local models and offline use](LOCAL.md) | Setup with a local model, model downloads, local knowledge, offline behaviour, local models with a usable context, Ollama cloud models marked as remote |
-| 16 | [Automation](AUTOMATION.md) | Create and edit tasks, run history, failures surfaced, catch-up, health check removed, propose then accept, file and webhook triggers, queue tasks, a team for one run, goal planner |
+| 16 | [Automation](AUTOMATION.md) | Create and edit tasks, run history, failures surfaced, catch-up, health check removed, propose then accept, file and webhook triggers, queue tasks, a team for one run |
 | 17 | [Integrations](INTEGRATIONS.md) | One-click Google and Microsoft sign-in, complete mail tools, connector management, agent-to-agent messages |
 | 18 | [Memory and knowledge](MEMORY.md) | See and edit memory, remember and forget in chat, knowledge sources at a glance, fast knowledge retrieval, forget everywhere, memory with a budget, old memories retired, memory checked with a real model |
 | 19 | [Voice](VOICE.md) | Mute and status, transcripts where available, approvals by voice, voice control of the browser |

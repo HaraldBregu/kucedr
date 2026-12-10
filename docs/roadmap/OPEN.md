@@ -121,7 +121,7 @@ pane width remembered (3.32).
 
 Left over from the passes of 2026-12-09, which built every row below except where this table says
 otherwise; nothing they built was run in the app by hand (Playwright passed in an isolated profile).
-Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.13, 18.7-18.9, 20.12, 20.14,
+Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-18.9, 20.12, 20.14,
 21.21-21.23 and 23.23 (16.12 already worked). Each area file says what was built.
 
 | # | Item | Left | Size |
