@@ -228,7 +228,6 @@ export interface AgentApi {
 		content?: string
 	) => Promise<boolean>;
 	rateMessage: (sessionId: string, runId: string, rating: 'good' | 'bad' | null) => Promise<boolean>;
-	stopPlan: (planId: string) => Promise<void>;
 	clearMessages: (sessionId: string) => Promise<void>;
 	deleteSession: (sessionId: string) => Promise<void>;
 	getWorkspaceLocation: () => Promise<string>;

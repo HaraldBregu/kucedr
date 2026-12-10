@@ -16,7 +16,6 @@ import { modelTools } from '../tools/model/tools';
 import { mediaTool } from '../tools/media/media';
 import { recordTool } from '../tools/system/record';
 import { taskTool } from '../tools/tasks/task';
-import { planTool } from '../tools/plan/plan';
 import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
@@ -54,7 +53,6 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,
-		planTool,
 		completeBootstrapTool,
 	];
 }

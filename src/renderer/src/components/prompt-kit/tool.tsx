@@ -26,7 +26,6 @@ import {
 	Image,
 	KeyRound,
 	Link,
-	ListChecks,
 	LoaderCircle,
 	Mail,
 	MessageCircleQuestion,
@@ -50,7 +49,6 @@ import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
 import { McpIcon } from './mcp';
-import { PlanStop } from './plan';
 import { estimateTokens } from './tokens';
 
 export type ToolPart = {
@@ -102,7 +100,6 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	edit: FilePen,
 	patch: FileDiff,
 	history: Undo2,
-	plan: ListChecks,
 	bash: SquareTerminal,
 	process: Cpu,
 	search_web: Search,
@@ -414,7 +411,6 @@ function Tool({
 			{(toolPart.type === 'subagent' || toolPart.type === 'subagents') && (
 				<DelegationTasks input={input} output={output} />
 			)}
-			{toolPart.type === 'plan' && state === 'output-available' && <PlanStop output={output} />}
 		</div>
 	);
 }

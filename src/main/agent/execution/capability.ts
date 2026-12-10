@@ -10,7 +10,7 @@ export interface ToolCapability {
 }
 
 const READ = new Set(['case_captures', 'read', 'ask']);
-const WRITE = new Set(['write', 'edit', 'patch', 'history', 'complete_bootstrap', 'plan']);
+const WRITE = new Set(['write', 'edit', 'patch', 'history', 'complete_bootstrap']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'query_knowledge']);
 const PAID = new Set(['media']);
 
@@ -21,11 +21,7 @@ export function builtinCapability(
 ): ToolCapability | undefined {
 	const action = String(input.action);
 	if (READ.has(id)) return { effects: ['read'] };
-	if (WRITE.has(id)) {
-		// Recording a step as approved stands for the user's consent, so the user confirms it.
-		if (id === 'plan') return { effects: ['write'], approval: action === 'step' && input.status === 'approved' };
-		return { effects: ['write'] };
-	}
+	if (WRITE.has(id)) return { effects: ['write'] };
 	if (id === 'memory') return { effects: ['write', 'persistence'] };
 	if (id === 'profile')
 		return input.content === undefined ? { effects: ['read'] } : { effects: ['write', 'persistence'], approval: true };

@@ -3,8 +3,6 @@ import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } f
 import { readRunInsights } from '../agent/session/insights';
 import { readSpendReport } from '../agent/session/spend_report';
 import { readUsageEvents } from '../agent/session/events';
-import { stopPlan } from '../agent/tools/plan/stop';
-import { planIdSchema } from '../agent/tools/plan/schema';
 import { summary } from '../agent/session/summary';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -849,15 +847,6 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					return agent.rateMessage(requireUuidSessionId(sessionId), normalizedRunId, rating);
 				},
 				AgentChannels.rateMessage
-			)
-		);
-
-		ipcMain.handle(
-			AgentChannels.stopPlan,
-			wrapAgentHandler(
-				mainAccess,
-				(planId: unknown): Promise<void> => stopPlan(currentWorkspace(), planIdSchema.parse(planId)),
-				AgentChannels.stopPlan
 			)
 		);
 

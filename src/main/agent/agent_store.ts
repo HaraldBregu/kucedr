@@ -83,7 +83,6 @@ const RUNTIME_TOOL_KEYS = {
 	profile: 'profile',
 	memory: 'memory',
 	task: 'task',
-	plan: 'plan',
 	skill: 'skill',
 	script: 'script',
 	ask: 'request_user_input',

@@ -3149,10 +3149,6 @@
 			"error": "Impossibile caricare i dettagli.",
 			"empty": "Nessun dato di esecuzione registrato per questa risposta."
 		},
-		"plan": {
-			"stop": "Ferma il piano",
-			"stopped": "Piano fermato"
-		},
 		"rating": {
 			"good": "Risposta utile",
 			"bad": "Risposta non utile"
