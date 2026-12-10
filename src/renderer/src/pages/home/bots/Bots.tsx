@@ -15,6 +15,9 @@ import { playSound } from '@/lib/sounds/play';
 import { cn } from '@/lib/utils';
 import { SPLIT_ITEM_ACTIVE_CLASS, SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { savePick } from '../pick/save';
+import { transcript } from '../transcript';
+import { html } from '@/lib/html';
+import { Input } from '@/components/ui/input';
 import { BotEdit } from './Edit';
 
 const PREVIEW: BotAvatar = { from: '#22c55e', to: '#0ea5e9', angle: 135, shadow: 'soft' };
@@ -30,6 +33,7 @@ export function Bots(): ReactElement {
 	const [open, setOpen] = useState<string[]>([]);
 	const [editing, setEditing] = useState<{ bot?: Bot }>();
 	const [error, setError] = useState('');
+	const [renaming, setRenaming] = useState<string>();
 
 	const load = useCallback((): void => {
 		void window.bots
@@ -66,6 +70,70 @@ export function Bots(): ReactElement {
 				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
+	};
+
+	// The main chat menu, without what belongs to the main list: pin, categories, workspaces, archive.
+	const chatMenu = (chat: AgentSessionSummary, title: string): void => {
+		void window.win
+			.showContextMenu([
+				{ id: 'rename', label: t('common.rename', 'Rename') },
+				{ id: 'clear', label: t('settings.chatHistory.clear') },
+				{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
+				{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },
+				{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !chat.runStatus },
+				{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !chat.runStatus },
+				{ type: 'separator' as const },
+				{ id: 'delete', label: t('common.delete', 'Delete') },
+			])
+			.then((action) => {
+				setError('');
+				if (action === 'rename') setRenaming(chat.id);
+				if (action === 'open-location') void window.agent.openSessionFolder(chat.id);
+				if (action?.startsWith('export:')) {
+					const format = action.slice(7) as 'md' | 'html' | 'pdf';
+					void window.agent
+						.getLastMessages(chat.id)
+						.then((messages) => {
+							const markdown = transcript(title, messages, {
+								user: t('settings.chatHistory.exportUser'),
+								assistant: t('settings.chatHistory.exportAssistant'),
+							});
+							return window.app.exportDocument(
+								title.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'chat',
+								format,
+								format === 'md' ? markdown : html(title, markdown, true)
+							);
+						})
+						.catch(() => setError(t('settings.chatHistory.errors.export')));
+				}
+				if (action === 'clear')
+					void confirm({
+						title: t('settings.chatHistory.clear', 'Clear chat'),
+						description: t('settings.chatHistory.confirmClear', { title }),
+						confirmLabel: t('common.clear', 'Clear'),
+					}).then((confirmed) => {
+						if (!confirmed) return;
+						void window.agent
+							.clearMessages(chat.id)
+							.then(() => window.dispatchEvent(new CustomEvent('kucedr:session-history-cleared', { detail: chat.id })))
+							.catch(() => setError(t('settings.chatHistory.errors.clear')));
+					});
+				if (action === 'delete')
+					void confirm({
+						title: t('common.delete', 'Delete'),
+						description: t('bots.confirmDeleteChat', { title, defaultValue: 'Delete {{title}}?' }),
+						confirmLabel: t('common.delete', 'Delete'),
+					}).then((confirmed) => {
+						if (!confirmed) return;
+						void window.agent
+							.deleteSession(chat.id)
+							.then(() => {
+								if (chat.id === sessionId) setSessionId(crypto.randomUUID());
+								load();
+							})
+							.catch(() => setError(t('settings.chatHistory.errors.delete')));
+					});
+			});
 	};
 
 	const remove = (bot: Bot): void => {
@@ -192,14 +260,44 @@ export function Bots(): ReactElement {
 												const active = chat.id === sessionId;
 												return (
 													<li key={chat.id}>
-														<button
-															type="button"
-															aria-current={active ? 'page' : undefined}
-															className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full text-sidebar-foreground/70', active && cn(SPLIT_ITEM_ACTIVE_CLASS, 'font-medium text-sidebar-foreground'))}
-															onClick={() => show(bot, chat.id, title)}
-														>
-															<span className="truncate">{title}</span>
-														</button>
+														{renaming === chat.id ? (
+															<Input
+																autoFocus
+																maxLength={120}
+																defaultValue={title}
+																aria-label={t('common.rename', 'Rename')}
+																className="h-7 text-sm"
+																onKeyDown={(event) => {
+																	if (event.key === 'Enter') event.currentTarget.blur();
+																	if (event.key === 'Escape') {
+																		event.currentTarget.value = title;
+																		event.currentTarget.blur();
+																	}
+																}}
+																onBlur={(event) => {
+																	const next = event.currentTarget.value.trim();
+																	setRenaming(undefined);
+																	if (next && next !== title)
+																		void window.agent
+																			.renameSession(chat.id, next)
+																			.then(load)
+																			.catch(() => setError(t('settings.chatHistory.errors.rename', 'The chat could not be renamed.')));
+																}}
+															/>
+														) : (
+															<button
+																type="button"
+																aria-current={active ? 'page' : undefined}
+																className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full text-sidebar-foreground/70', active && cn(SPLIT_ITEM_ACTIVE_CLASS, 'font-medium text-sidebar-foreground'))}
+																onClick={() => show(bot, chat.id, title)}
+																onContextMenu={(event) => {
+																	event.preventDefault();
+																	chatMenu(chat, title);
+																}}
+															>
+																<span className="truncate">{title}</span>
+															</button>
+														)}
 													</li>
 												);
 											})}
