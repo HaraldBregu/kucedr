@@ -54,7 +54,7 @@ const probes: Record<string, Probe> = {
 		query: 'What is the weather like today?',
 		has: CORE,
 		lacks: ['Kucedr', 'Atlas', 'Budapest', 'Miso', 'category', ...SUMMARIES],
-		lines: 4,
+		lines: 5,
 	},
 	'a project question gets that project': {
 		path: 'voice',
@@ -82,7 +82,7 @@ const probes: Record<string, Probe> = {
 	'stop words and short words match nothing': {
 		path: 'voice',
 		query: 'What about the one for me, is it ok?',
-		lines: 4,
+		lines: 5,
 	},
 	'a repeated fact is recalled once': {
 		path: 'voice',
@@ -110,13 +110,11 @@ const probes: Record<string, Probe> = {
 		query: 'My cat is sick',
 		has: ['Miso'],
 		lacks: ['category theory'],
-		miss: true,
 	},
 	'a paraphrase reaches the fact': {
 		path: 'voice',
 		query: 'What may I spend monthly on the product?',
 		has: ['app budget'],
-		miss: true,
 	},
 	'the newest of many equal matches is kept': {
 		path: 'voice',
@@ -132,7 +130,6 @@ const probes: Record<string, Probe> = {
 		path: 'voice',
 		query: 'What is the weather like today?',
 		has: ['dark mode'],
-		miss: true,
 	},
 	'a new chat gets durable records and no summaries': {
 		path: 'chat',

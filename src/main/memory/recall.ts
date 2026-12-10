@@ -1,10 +1,12 @@
 import { generic } from './generic';
 import { privateContent } from './private';
+import { related } from './related';
+import { sameWord } from './word';
 
 export function recall(markdown: string, query: string): string {
-	const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].filter(
-		(term) => !generic.has(term)
-	);
+	const terms = [...new Set(query.toLocaleLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])]
+		.filter((term) => !generic.has(term))
+		.map(related);
 	let section = '';
 	const records = markdown.split('\n').flatMap((source, index) => {
 		const heading = source.match(/^#{1,6}\s+(.+?)\s*$/);
@@ -22,7 +24,12 @@ export function recall(markdown: string, query: string): string {
 			.toLocaleLowerCase()
 			.replace(/\s+/g, ' ');
 		const core = /\b(profile|preference|preferences|profilo|preferenze)\b/.test(section);
-		const score = terms.reduce((total, term) => total + (normalized.includes(term) ? 1 : 0), 0);
+		const words = normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
+		const score = terms.reduce(
+			(total, group) =>
+				total + (group.some((term) => words.some((word) => sameWord(term, word))) ? 1 : 0),
+			0
+		);
 		const created = source.match(/kucedr:created:(\S+)/)?.[1] ?? '';
 		return [{ line, normalized, index, core, score, created }];
 	});
@@ -34,7 +41,7 @@ export function recall(markdown: string, query: string): string {
 			return true;
 		});
 	};
-	const core = unique(records.filter((record) => record.core)).slice(0, 4);
+	const core = unique(records.filter((record) => record.core)).slice(0, 6);
 	const coreKeys = new Set(core.map((record) => record.normalized));
 	const relevant = unique(
 		records
