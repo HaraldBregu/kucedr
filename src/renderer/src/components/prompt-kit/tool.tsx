@@ -56,6 +56,7 @@ import { useNow } from '@/components/hooks/use-now';
 import { cn } from '@/lib/utils';
 import { formatDuration } from './duration';
 import { McpIcon } from './mcp';
+import { PlanStop } from './plan';
 import { estimateTokens } from './tokens';
 
 export type ToolPart = {
