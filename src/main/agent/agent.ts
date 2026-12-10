@@ -261,12 +261,12 @@ export class Agent {
 			if (!session) pendingBots.set(sessionId, botId);
 			const runId = randomUUID();
 			const stop = (): void => void this.cancel(runId);
-			signal.addEventListener('abort', stop, { once: true });
+			signal?.addEventListener('abort', stop, { once: true });
 			try {
 				const reply = await this.send(text, 'main', { type: 'background', sessionId, runId, botChain: chain });
 				return { session: sessionId, reply };
 			} finally {
-				signal.removeEventListener('abort', stop);
+				signal?.removeEventListener('abort', stop);
 			}
 		};
 		return { ask, chain };

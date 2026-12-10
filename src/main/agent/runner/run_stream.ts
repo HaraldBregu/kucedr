@@ -71,6 +71,7 @@ import { profileStatus } from '../system/system_profile_status';
 import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import { agentTool } from '../tools/agent/agent';
+import { botTool, type AskBot } from '../tools/bots/bot';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
 import { getMessaging } from '../../messaging/current';
@@ -79,6 +80,7 @@ import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
 import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
+import { buildBotPrompt } from '../system/system_build_bot_prompt';
 import { requestTools } from './run_request_tools';
 import { metadata } from '../../models/adapters/llm/metadata';
 
@@ -86,6 +88,7 @@ export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
 	coding?: CodingSessions;
+	bots?: { ask: AskBot; chain: string[] };
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
@@ -197,8 +200,10 @@ async function* loop(
 	const ask = input.type !== 'background';
 	let mcpServerHint: string | undefined;
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
+	const bot = input.botPrompt !== undefined;
 	const bootstrap =
 		!anonymous &&
+		!bot &&
 		!options.tools &&
 		session.category === 'main' &&
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
@@ -246,7 +251,7 @@ async function* loop(
 				config,
 				input.contextMode,
 				session.category,
-				options.instructions !== undefined
+				options.instructions !== undefined || bot
 			);
 
 	let tools: Tool[] = options.tools
@@ -257,10 +262,12 @@ async function* loop(
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools && !bootstrap) {
-		if (session.category === 'main' && options.memory && !anonymous)
+		// ponytail: bots skip the main memory until each bot has its own.
+		if (session.category === 'main' && options.memory && !anonymous && !bot)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
+		if (session.category === 'main' && options.bots) tools.push(botTool(options.bots.ask, options.bots.chain));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -368,6 +375,7 @@ async function* loop(
 				'process',
 				'subagent',
 				'agent',
+				'bot',
 				'profile',
 				'memory',
 				'application',
@@ -508,7 +516,7 @@ async function* loop(
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
 		const storedMemory =
-			options.memory && session.category === 'main' && !anonymous
+			options.memory && session.category === 'main' && !anonymous && !bot
 				? await options.memory.read().catch(() => null)
 				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
@@ -528,7 +536,7 @@ async function* loop(
 				memoryContext,
 				options.instructions === undefined,
 				knowledge ? knowledgeCard() : '',
-				session.category === 'main'
+				session.category === 'main' && !bot
 					? [digest(session.id, config.workspace.id), getMessaging()?.digest() ?? ''].filter(Boolean).join('\n\n')
 					: ''
 			)
@@ -572,7 +580,7 @@ async function* loop(
 				builtPrompt = await buildSystemPrompt(
 					config,
 					turnTools,
-					options.instructions,
+					bot ? buildBotPrompt(input.botPrompt!, turnTools, eligibleTurnTools) : options.instructions,
 					contextMode,
 					turnTools.some((tool) => tool.id === 'skill') ? skillSnapshot.skills : [],
 					eligibleTurnTools,
@@ -580,7 +588,7 @@ async function* loop(
 				);
 				promptKey = turnKey;
 			}
-			let systemPrompt = input.botPrompt ? `${builtPrompt}\n\n# Your role\n\n${input.botPrompt}` : builtPrompt;
+			let systemPrompt = builtPrompt;
 			if (finalization && finalization !== notedFinalization) {
 				addInternalMessage(session, finalization.instruction);
 				notedFinalization = finalization;
@@ -595,7 +603,7 @@ async function* loop(
 			if (!anonymous) {
 				const workspaceContext = await buildWorkspaceContext(
 					config,
-					contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
+					!bot && (contextMode === 'workspace' || session.category === 'main') ? 'full' : 'core'
 				);
 				systemPrompt += `\n\n${workspaceContext}`;
 			}
