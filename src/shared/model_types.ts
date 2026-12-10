@@ -97,6 +97,12 @@ export interface ModelPricing extends ModelPricingRates {
 	readonly earlier?: readonly Omit<ModelPricing, 'earlier'>[];
 }
 
+/** The user's own USD per 1M token prices for one model, saved on `date`. */
+export interface ModelPriceOverride extends ModelPricingRates {
+	readonly date: string;
+	readonly from?: string;
+}
+
 export interface ModelMetadata {
 	readonly costUsdPath?: string;
 	/** The response at `costUsdPath` comes from a gateway that bills on the provider's behalf. */
