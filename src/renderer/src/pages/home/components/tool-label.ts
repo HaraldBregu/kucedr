@@ -154,8 +154,7 @@ const TOOL_DETAILS: Record<string, readonly [name: string, key: string, verb?: s
 	create_image: ['Text to image', 'prompt', 'Generating'],
 	create_video: ['Text to video', 'prompt', 'Generating'],
 	create_sound: ['Text to sound', 'prompt', 'Generating'],
-	create_task: ['Create task', 'name'],
-	remember: ['Remember', 'fact'],
+	memory: ['Memory', 'fact'],
 };
 
 function parsed(value: unknown): unknown {
