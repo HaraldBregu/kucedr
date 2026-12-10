@@ -71,7 +71,6 @@ test('bundled feedback plays for chat and navigation and stays muted after reloa
 					...identity,
 					type: 'run_started',
 					sessionId: options.sessionId,
-					interactionMode: 'default',
 				});
 				await new Promise((resolve) => setTimeout(resolve, 400));
 				event.sender.send('agent:response', {

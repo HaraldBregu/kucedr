@@ -561,7 +561,6 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [] }
@@ -591,7 +590,6 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [] }
@@ -721,7 +719,6 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode,
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [], memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never }
@@ -757,7 +754,6 @@ describe('run stream system prompt', () => {
 					type: 'background',
 					agentId: category,
 					contextMode: 'workspace',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [], memory: { read, getConfig: () => ({ includeInPrompt: true }) } as never }
@@ -792,7 +788,6 @@ describe('run stream system prompt', () => {
 					type: 'background',
 					agentId: 'tasks',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 				},
 				new AbortController().signal,
 				{ tools: [] }
@@ -951,7 +946,6 @@ describe('run stream system prompt', () => {
 				type: 'background',
 				agentId: 'main',
 				contextMode: 'minimal',
-				interactionMode: 'default',
 				scope,
 			},
 			new AbortController().signal,
@@ -1576,7 +1570,6 @@ describe('run stream system prompt', () => {
 					type: 'default',
 					agentId: 'main',
 					contextMode: 'minimal',
-					interactionMode: 'default',
 					approvalWindowId: 1,
 				},
 				new AbortController().signal,

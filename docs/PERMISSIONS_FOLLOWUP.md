@@ -4,7 +4,7 @@ What is left after the path-rule fix and cleanup (see `PERMISSIONS_SECURITY.md`,
 
 Status: items 1, 2, 3 and 5 are implemented as written; the "Verify" steps that need the running app are still to do. Item 4: 4a and 4b are done (the `main` jest project went from 216 to 130 failing tests, no new failures); 4c is open. Differences from the plan:
 - 1: workspace and library are exempt from the app data rule, so a bash root there can still be remembered.
-- 4a: the five runner suites mock `session_session_dir` instead of building real session folders. Two tests in `run-stream-prompt.test.ts` still fail: one needs real session persistence, one imports the removed Plan mode.
+- 4a: the five runner suites mock `session_session_dir` instead of building real session folders. Two tests in `run-stream-prompt.test.ts` still fail: one needs real session persistence, one imports a removed module.
 - `undo`/`redo` with nothing to undo are allowed without a prompt (`resolve_tool_permission.ts`); the path-rule fix had made them ask.
 
 | # | Item | Size |
@@ -93,7 +93,7 @@ Baseline today: 216 failing tests in the `main` jest project, none caused by the
 - Remove assertions on fields that no longer exist: `hardApproval` in `mcp-tool.test.ts`, `native-tool-metadata.test.ts`, `recorder-tools.test.ts`; `onChanged` in the `loadMcpTools` mocks of `run-stream-prompt.test.ts` and `browser.test.ts`.
 
 **4c. Out of scope here (separate triage)**
-- Ten suites import modules that no longer exist (`agent/plan/*`, `agent/goal/*`, `tools/web/map`, `apps/app_import`, `coding/pi`). Each needs a rename-or-delete decision.
+- Ten suites import modules that no longer exist (`tools/web/map`, `apps/app_import`, `coding/pi`). Each needs a rename-or-delete decision.
 - Unrelated areas: MCP OAuth, models catalog, RAG, providers, app windows.
 
 **Verify**

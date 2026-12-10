@@ -42,7 +42,7 @@ and executor branch on its fields. Tracked state is read and written straight fr
 | --- | --- | --- | --- |
 | M1 | Med | `listModes()` re-reads every mode folder synchronously, twice per run. The second read can disagree with the policy pinned at run start, because `ModePolicy` doesn't keep the definitions (breaks AGENT_MODES rule 4) | `agent.ts:237`; `runner/run_stream.ts:248`; `modes/types.ts:28-41` |
 | M2 | Med | Mode primitives are inlined in the core: `mode.restricted` ×5, `mode.output`, `mode.ask`, and stateful modes ×4 in the loop, plus five sites in the executor. A new primitive means editing the loop and the executor | `runner/run_stream.ts:173,239,291,364,413,513,563,579,687`; `runner/run_tool_call.ts:116,128-140,202,305`; `runner/run_tool_calls.ts:36-38` |
-| M3 | Low | The `ask` manifest field does nothing in interactive runs: since `5f0d0f8` (2026-11-08) every interactive run forces `ask: true`. Goal's prompt forbids asking, yet the tool is still offered, and `ask: true` is the one field that adds a tool (against AGENT_MODES rule 2) | `runner/run_stream.ts:167-168`; `modes/resolve.ts:45` |
+| M3 | Low | The `ask` manifest field does nothing in interactive runs: since `5f0d0f8` (2026-11-08) every interactive run forces `ask: true`. `ask: true` is the one field that adds a tool (against AGENT_MODES rule 2) | `runner/run_stream.ts:167-168`; `modes/resolve.ts:45` |
 | M4 | Low | Two modes with different `model` or `effort` resolve silently in alphabetical order, while two `output`s are an error | `modes/resolve.ts:37-38` |
 | M5 | Med | The renderer picks the envelope by trying **every** mode with an `output`, not the run's modes (the reducer ignores `run_started`). Active modes live only in component state, are lost on reload, and aren't restored from the snapshot | `src/renderer/src/pages/home/components/AssistantMessage.tsx:174-181`; `src/renderer/src/pages/home/context/reducer.ts:135`; `src/renderer/src/pages/home/hooks/useHomeAgent.ts:65,372-393` |
 
@@ -50,11 +50,10 @@ and executor branch on its fields. Tracked state is read and written straight fr
 
 | # | Sev | Issue | Where |
 | --- | --- | --- | --- |
-| T1 | High | Clearing a chat leaves `modes/*.json`. A still-active plan or goal from the cleared conversation keeps being injected into later runs, with its update tool | `session/session_clear_messages_by_session_id.ts:23-33`; `modes/state/tracked.ts:13` |
-| T2 | Med | The `subagent` child gets the parent's `update_mode_state` (and the parent's `undo`/`redo`) bound to the parent's session, so a child can complete the parent's plan or undo the parent's edits | `runner/run_stream.ts:240-250` → `:315`; `modes/allows.ts:4`; `tools/core/subagents.ts:180-186` |
+| T1 | High | Clearing a chat leaves `modes/*.json`. A still-active mode state from the cleared conversation keeps being injected into later runs, with its update tool | `session/session_clear_messages_by_session_id.ts:23-33`; `modes/state/tracked.ts:13` |
+| T2 | Med | The `subagent` child gets the parent's `update_mode_state` (and the parent's `undo`/`redo`) bound to the parent's session, so a child can complete the parent's mode state or undo the parent's edits | `runner/run_stream.ts:240-250` → `:315`; `modes/allows.ts:4`; `tools/core/subagents.ts:180-186` |
 | T3 | Med | Malformed JSON crashes the run: `JSON.parse` sits outside the safe parse | `modes/state/read.ts:9` |
 | T4 | Med | Updating items without `status` quietly reopens a completed or blocked state, which then stays tracked in every later run | `modes/state/tool.ts:36` |
-| T5 | Med | Evidence is any non-empty string, but Goal's prompt says "the host rejects it otherwise" (AGENT_REVIEW F10 is still open) | `modes/state/tool.ts:43-47`; `resources/plugins/bootstrap/modes/goal/SYSTEM_PROMPT.md` |
 | T6 | Low | Each state file is read synchronously several times per turn, and the state is written into the system prompt, so the prompt prefix changes whenever the state does | `modes/state/context.ts:9`; `modes/state/unfinished.ts:12`; `runner/run_stream.ts:513-514` |
 
 ### Tool execution and tools
@@ -75,7 +74,7 @@ and executor branch on its fields. Tracked state is read and written straight fr
 
 | # | Sev | Issue | Where |
 | --- | --- | --- | --- |
-| X1 | High | About 20 unit test files and one e2e spec still import deleted modules or use `interactionMode`/`planSafe`, so `npm test` can't pass | e.g. `tests/unit/main/agent/plan/*.test.ts`, `tests/unit/renderer/{goal,plan}-command.test.ts`, `run-stream-prompt.test.ts:527…`, `tests/e2e/navigation.spec.ts:1014` |
+| X1 | High | About 20 unit test files and one e2e spec still import deleted modules, so `npm test` can't pass | e.g. `run-stream-prompt.test.ts:527…`, `tests/e2e/navigation.spec.ts:1014` |
 | X2 | Med | No tests cover `modes/**`, `modes/state/**`, `src/renderer/src/pages/home/components/envelope.ts`, `src/renderer/src/pages/home/hooks/leading.ts` or `src/renderer/src/components/mode-command.ts` | `tests/` |
 
 ## 3. Target design
@@ -146,7 +145,7 @@ prefix caching, needs no change to any hook (T6).
 | `state`, `state.continue` | `stateHook` (`provide` tool, `prompt.context`, `stop` → continue) | `runner/run_stream.ts:245-250,513-514,573-599`; `modes/state/unfinished.ts` |
 | `effort`, `model` | run config at admission (data, not a hook) | unchanged |
 | `action` | renderer only | unchanged |
-| `ask` | becomes narrowing (M3): interactive runs have `ask` by default, and `"ask": false` removes it. Goal sets it; Plan drops its `"ask": true` | `runner/run_stream.ts:167-168`; `modes/resolve.ts:45`; `modes/types.ts:47` |
+| `ask` | becomes narrowing (M3): interactive runs have `ask` by default, and `"ask": false` removes it | `runner/run_stream.ts:167-168`; `modes/resolve.ts:45`; `modes/types.ts:47` |
 
 `policy.restricted` stays a plain flag for decisions that must happen before any tool exists: skip MCP
 discovery (discovery starts stdio servers), skip undo/redo, skip bootstrap. Bootstrap, budget finalization
@@ -168,7 +167,7 @@ and the recorder notice are candidates for hooks later. They move only when some
   - a resolved `ref` stores `verified: true`.
 
   Text-only evidence is still accepted, so models that can't cite ids don't get stuck. It just stays
-  unverified, and the UI can label it (T5 and AGENT_REVIEW F10).
+  unverified, and the UI can label it.
 - **Clearing a chat deletes `modes/`** (fixes T1).
 - **Children never see the tool**, because it's run-local (fixes T2).
 
@@ -868,14 +867,6 @@ export function stateHook(
 `stateContext` and `trackedModes` take the store instead of a directory. When `ref` is present, the context
 lines print `(verified)`.
 
-`resources/plugins/bootstrap/modes/goal/SYSTEM_PROMPT.md` changes two lines so the prompt matches what the
-host enforces:
-
-```text
-- Work toward the criteria step by step, and verify each one with tool output, not assumptions. Mark an item done as soon as it is verified, with `evidence` (what the output showed) and `ref` (the id of the tool call that showed it).
-- Set the state to completed only when every criterion is done with evidence. The host checks every `ref` and refuses completion while an item is open.
-```
-
 ### 4.5 Wiring the loop and executor
 
 `runner/run_stream.ts`, `loop()`, after the base tools are built:
@@ -1294,7 +1285,6 @@ export function interruptRuns(location: string): void {
   - `modes/resolve.ts:45` becomes `ask: active.every((mode) => mode.ask !== false)`;
   - `runner/run_stream.ts:167-168` becomes
     `input.approvalWindowId === undefined ? { ...pinnedMode, ask: false } : pinnedMode` (as in §4.5);
-  - Goal's manifest gets `"ask": false`, and Plan's `"ask": true` goes away;
   - update the `ask` row in `docs/AGENT_MODES.md`.
 
 ## 5. Steps
@@ -1312,8 +1302,7 @@ Each step leaves the app working and can ship alone.
    - `decide()` replaces the turn branches, and `budget.exhaust()` comes with it (R6).
    - Pinned definitions (M1).
    - `ask` becomes a narrowing field (M3).
-4. **Tracked state store and evidence refs.** §4.4. Update
-   `resources/plugins/bootstrap/modes/goal/SYSTEM_PROMPT.md` to cite `ref`.
+4. **Tracked state store and evidence refs.** §4.4.
 5. **Session-owned modes and interrupted runs.** §3.6–3.7 and §4.7–4.8.
 6. **Tool contract.**
    - Effects replace `readOnly`.
@@ -1327,16 +1316,12 @@ Each step leaves the app working and can ship alone.
   tests are written or run only when explicitly requested. Step 1 needs that approval, because the suite is currently
   broken.
 - In the app (`npm run dev`):
-  - `/plan …` blocks writes and renders the card. Implement updates the plan items.
-  - A pasted `/plan x` works.
-  - `/goal …` keeps going until completed, with at most three nudges.
   - A bad `ref` is refused.
-  - Clearing the chat removes the plan state and the chips.
+  - Clearing the chat removes the mode state and the chips.
   - Mode chips:
     - a persistent chip survives a window reload and an app restart;
     - Implement clears it;
     - a chip removed without sending stays removed after a reload.
-  - A plan card renders only on the Plan run's own message.
   - Waiting more than 10 minutes on an approval doesn't time the run out.
   - A forced timeout shows `timeout`.
   - Kill the app mid-run. After restart, that chat's `run.jsonl` ends with `run_finished` / `interrupted`, and

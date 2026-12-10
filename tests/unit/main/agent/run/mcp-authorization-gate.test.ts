@@ -44,7 +44,7 @@ it.each([
 		calls,
 		new AbortController().signal,
 		undefined,
-		{ runId: 'run', windowId: 7, interactionMode: 'default' }
+		{ runId: 'run', windowId: 7 }
 	);
 	expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
 	const request = (await events.next()).value as Extract<

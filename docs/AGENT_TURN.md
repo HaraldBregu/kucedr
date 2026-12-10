@@ -391,10 +391,10 @@ From `run.jsonl` since 2026-11-15 20:00: 31 runs, 133 model calls, 11 sessions.
 
 **Cache misses** (below 50% hit), compared with the previous call in the same session:
 - 13 had an identical prefix and came 0–40 s after the previous call, so the provider did not serve its cache: 7 on openrouter/auto and 6 on mercury.
-- 5 came from a mode switch. Entering or leaving plan mode changes the tool list (22 ↔ 8 tools) and the system prompt. Leaving short or matrix changes the system prompt.
+- 5 came from a mode switch. Leaving short or matrix changes the system prompt.
 - 1 came from a model switch.
 
-**A new chat's first call** has a median of 10.6K input tokens over 10 new chats: 7.2K in plan mode, otherwise 10.1K–12.8K. The round-4 target of ≤ 9K is not met.
+**A new chat's first call** has a median of 10.6K input tokens over 10 new chats, 10.1K–12.8K. The round-4 target of ≤ 9K is not met.
 
 **Parallel tool calls:** 74 tool turns had one call, and 32 had two to six.
 
@@ -408,7 +408,6 @@ From `run.jsonl` since 2026-11-15 20:00: 31 runs, 133 model calls, 11 sessions.
    Fixed, see Landed.
 2. **`openrouter/auto` misses the cache on identical prefixes.** 7 calls missed within 0–5 s of the previous call in the same run, among them the largest inputs, 55–61K tokens. The trace does not record which backend served a call, so the cause is inferred: the router sends consecutive calls to different backends. This is configuration, not code: pin a concrete default model, or mark `auto` as uncached in the picker.
 3. **A mode switch resets the cache** (5 misses, about 102K uncached tokens, 3% of all input). None of the misses came from `ask` and `approvalWindowId` (round 2). No change is proposed:
-   - plan mode's shorter tool list is part of how it limits the agent;
    - the cost is one uncached call per switch.
 4. **The cold prefix is still above target**, and no cheap cut reaches it:
    - The system prompt is 20.4 KB: `## Tools` 5.8 KB, the acceptance contract 3.3 KB, `# Scripts` 3.2 KB, the agent runtime context 2.1 KB, and five smaller sections.

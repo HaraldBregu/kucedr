@@ -138,7 +138,6 @@ Small, local changes:
 - A plain chat's `run_started.tools` has no `subagent`.
 - `tool_search("subagent")` then 3 tasks: they run concurrently, and wall time is about the max of the three, not the sum.
 - Parallel children have no `write`/`bash`.
-- In plan mode, the children are read-only.
 
 ### Step 4: Tool metadata on the tool, not in lists (S5, S4, K1–K4)
 

@@ -61,7 +61,6 @@ it('plays each chat cue once for a live successful run, without reacting to toke
 		agentId: 'main',
 		runId,
 		sessionId: 'chat-one',
-		interactionMode: 'default',
 	};
 	act(() => {
 		onEvent({ ...started, agentId: 'tasks' });
@@ -151,7 +150,6 @@ it('ignores late cues after Stop, even when a late event reports success', async
 			agentId: 'main',
 			runId,
 			sessionId: 'chat-one',
-			interactionMode: 'default',
 		});
 		onEvent({
 			type: 'run_finished',
@@ -178,7 +176,6 @@ it('does not play cues from history restoration or after navigating to another c
 					agentId: 'main',
 					runId: 'restored-run',
 					sessionId: 'chat-one',
-					interactionMode: 'default',
 				},
 			],
 		},
@@ -199,7 +196,6 @@ it('does not play cues from history restoration or after navigating to another c
 			agentId: 'main',
 			runId,
 			sessionId: 'chat-one',
-			interactionMode: 'default',
 		});
 		onEvent({
 			type: 'run_finished',

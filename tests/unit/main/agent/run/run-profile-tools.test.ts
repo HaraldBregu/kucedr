@@ -55,7 +55,6 @@ const input = {
 	type: 'default',
 	agentId: 'main',
 	contextMode: 'minimal',
-	interactionMode: 'default',
 	toolProfile: 'chat',
 } as const;
 
@@ -100,13 +99,11 @@ describe('chat agent tool controls', () => {
 			name: toolId,
 			description: `Test ${toolId}`,
 			schema: { type: 'object' },
-			planSafe: true,
 			capability: { effects: [] },
 			execute,
 		});
 		const runInput = {
 			...input,
-			...(toolId === 'ask' ? { interactionMode: 'plan' as const } : {}),
 			...(toolId === 'ask' ? { approvalWindowId: 7 } : {}),
 		};
 		const finalTurn =
@@ -114,7 +111,7 @@ describe('chat agent tool controls', () => {
 				? async function* () {
 						yield* [];
 						return {
-							content: '<proposed_plan>Continue.</proposed_plan>',
+							content: 'Continue.',
 							model: 'test-model',
 							toolCalls: [],
 						};
@@ -193,35 +190,21 @@ describe('chat agent tool controls', () => {
 		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 	});
 
-	it.each([
-		['ask', 'plan'],
-		['complete_bootstrap', 'default'],
-	] as const)('keeps required system tool %s visible with stale denied settings', async (toolId, interactionMode) => {
+	it.each(['ask', 'complete_bootstrap'] as const)('keeps required system tool %s visible with stale denied settings', async (toolId) => {
 		setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
 		const requiredTool = jsonTool({
 			id: toolId,
 			name: toolId,
 			description: toolId,
 			schema: { type: 'object' },
-			planSafe: true,
 			capability: { effects: [] },
 			execute: () => undefined,
 		});
-		if (interactionMode === 'plan') {
-			runModelTurnMock.mockImplementation(async function* () {
-				yield* [];
-				return {
-					content: '<proposed_plan>Continue.</proposed_plan>',
-					model: 'test-model',
-					toolCalls: [],
-				};
-			});
-		}
 		const events = [];
 		for await (const event of stream(
 			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
 			createSessionState(),
-			{ ...input, interactionMode },
+			input,
 			new AbortController().signal,
 			{ tools: [requiredTool] }
 		)) {

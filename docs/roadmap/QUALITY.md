@@ -9,7 +9,7 @@ Not user-facing features, but what keeps the features above from regressing.
 - `npm run lint` runs again: the React version is pinned in `eslint.config.mjs`, because
   `eslint-plugin-react` cannot detect it under ESLint 10. It reports 0 errors and about 90 warnings.
 - Jest: 433 suites, 2453 tests, all passing (was 162 failing suites and 482 failing tests). Suites
-  for removed features were deleted (plan and goal modes, media adapters now in plugin manifests,
+  for removed features were deleted (media adapters now in plugin manifests,
   the Codex and Pi coding runtimes, app import, bundled MCP demo servers). The rest were updated to
   the current APIs.
 - `iteracompute/models/qwen3.8-flash` and `openrouter/models/auto` link their model pages as
@@ -65,7 +65,7 @@ Corrected 2026-11-28 after checking each against the code: the unsigned Windows 
 sync (designed, not wired in) and messaging (gone) in [CLOUD.md](../CLOUD.md) and the root security
 policy; the status table of the [Security audit](../SECURITY_AUDIT.md); the install step in
 [Terminal](../TERMINAL.md); the Purge confirmation in [Settings](../ui/SETTINGS.md); pin, archive,
-categories and the removed `/plan` and `/goal` in [Home](../ui/HOME.md); the deleted bundled
+categories in [Home](../ui/HOME.md); the deleted bundled
 manifest in [MICROSOFT.md](../MICROSOFT.md); workspace skills in [FEATURES.md](../FEATURES.md).
 
 Still open:

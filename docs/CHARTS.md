@@ -20,7 +20,7 @@ The renderer owns a few fixed chart types built on shadcn/ui's chart component, 
 
 It follows the pattern of `tools/health/get.ts` and uses the `tool()` factory from `tools/tool.ts`.
 
-- `id: 'create_chart'`, `planSafe: true`, and a fitting category from `tools/category.ts`.
+- `id: 'create_chart'` and a fitting category from `tools/category.ts`.
 - `inputSchema` (zod):
   - `type`: `'bar' | 'line' | 'area' | 'pie'`
   - `title`: string
