@@ -774,15 +774,12 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			AgentChannels.getCategories,
 			wrapAgentHandler(
 				mainAccess,
-				(workspaceId: unknown): Promise<ChatCategories | null> =>
-					Promise.resolve(
-						readCategories(
-							(optionalTrimmedString(workspaceId)
-								? resolveWorkspace(String(workspaceId))
-								: currentWorkspace()
-							).sessions
-						)
-					),
+				(workspaceId: unknown): Promise<ChatCategories | null> => {
+					const workspace = optionalTrimmedString(workspaceId)
+						? resolveWorkspace(String(workspaceId))
+						: currentWorkspace();
+					return Promise.resolve(readCategories(workspace.sessions, workspace.id));
+				},
 				AgentChannels.getCategories
 			)
 		);
@@ -792,13 +789,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(categories: unknown, workspaceId: unknown): Promise<void> => {
-					writeCategories(
-						(optionalTrimmedString(workspaceId)
-							? resolveWorkspace(String(workspaceId))
-							: currentWorkspace()
-						).sessions,
-						categories as ChatCategories
-					);
+					const workspace = optionalTrimmedString(workspaceId)
+						? resolveWorkspace(String(workspaceId))
+						: currentWorkspace();
+					writeCategories(workspace.sessions, workspace.id, categories as ChatCategories);
 					return Promise.resolve();
 				},
 				AgentChannels.setCategories
