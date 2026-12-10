@@ -178,6 +178,8 @@ export const SkillsChannels = {
 	delete: 'skills:delete',
 	openRoot: 'skills:open-root',
 	getRoot: 'skills:get-root',
+	sources: 'skills:sources',
+	setSourceEnabled: 'skills:set-source-enabled',
 } as const;
 
 export const PluginsChannels = {

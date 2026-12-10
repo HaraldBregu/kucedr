@@ -12,7 +12,13 @@ import {
 	User,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import type { SkillInfo } from '../../../../../../shared/skills_types';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
+import { Switch } from '@/components/ui/switch';
+import {
+	SKILL_EXTERNAL_SOURCES,
+	type SkillInfo,
+	type SkillSourceInfo,
+} from '../../../../../../shared/skills_types';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -20,6 +26,7 @@ import {
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
+	SettingsSection,
 } from '../../components';
 import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
@@ -31,15 +38,26 @@ function getErrorMessage(error: unknown, fallback: string): string {
 	return fallback;
 }
 
+function sourceLabel(skill: SkillInfo, local: string): string {
+	return (
+		skill.plugin?.name ??
+		SKILL_EXTERNAL_SOURCES.find((source) => source.id === skill.source)?.name ??
+		local
+	);
+}
+
 const SkillsPage: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [skills, setSkills] = useState<SkillInfo[]>([]);
+	const [sources, setSources] = useState<SkillSourceInfo[]>([]);
+	const [toggling, setToggling] = useState('');
 	const [loading, setLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState('');
+	const localLabel = t('settings.filter.categories.local');
 	const filter = useSettingsFilter(skills, {
 		text: (skill) => `${skill.manifest.name} ${skill.manifest.description}`,
-		category: (skill) => skill.plugin?.name ?? 'local',
+		category: (skill) => sourceLabel(skill, localLabel),
 	});
 	const open = (skill: SkillInfo): void => {
 		void navigate(`/settings/skills/skilldetails/${encodeURIComponent(skill.id)}`);
@@ -49,8 +67,9 @@ const SkillsPage: React.FC = () => {
 		setLoading(true);
 		setErrorMessage('');
 		try {
-			const list = await window.skills.list();
+			const [list, external] = await Promise.all([window.skills.list(), window.skills.sources()]);
 			setSkills(list);
+			setSources(external);
 		} catch (error) {
 			setErrorMessage(getErrorMessage(error, t('settings.skills.loadError')));
 		} finally {
@@ -61,6 +80,19 @@ const SkillsPage: React.FC = () => {
 	useEffect(() => {
 		void loadSkills();
 	}, [loadSkills]);
+
+	const toggleSource = async (id: string, enabled: boolean): Promise<void> => {
+		setToggling(id);
+		setErrorMessage('');
+		try {
+			await window.skills.setSourceEnabled(id, enabled);
+			await loadSkills();
+		} catch (error) {
+			setErrorMessage(getErrorMessage(error, t('settings.skills.sourceError')));
+		} finally {
+			setToggling('');
+		}
+	};
 
 	return (
 		<SettingsPageShell>
@@ -75,6 +107,42 @@ const SkillsPage: React.FC = () => {
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
 					{errorMessage}
 				</SettingsNotice>
+			)}
+
+			{sources.length > 0 && (
+				<SettingsSection
+					title={t('settings.skills.sources')}
+					description={t('settings.skills.sourcesDescription')}
+				>
+					<SettingsPanel>
+						{sources.map((source) => (
+							<Item
+								key={source.id}
+								variant="outline"
+								size="md"
+								className="border-b border-border/60 last:border-b-0 px-5 py-4"
+							>
+								<ItemContent className="min-w-0">
+									<ItemTitle>{source.name}</ItemTitle>
+									<p className="truncate font-mono text-xs text-muted-foreground">{source.directory}</p>
+								</ItemContent>
+								<ItemActions className="ml-auto flex-none items-center gap-3">
+									<span className="text-xs text-muted-foreground">
+										{source.count > 0
+											? t('settings.skills.sourceCount', { count: source.count })
+											: t('settings.skills.sourceMissing')}
+									</span>
+									<Switch
+										checked={source.enabled}
+										disabled={toggling === source.id}
+										aria-label={source.name}
+										onCheckedChange={(enabled) => void toggleSource(source.id, enabled)}
+									/>
+								</ItemActions>
+							</Item>
+						))}
+					</SettingsPanel>
+				</SettingsSection>
 			)}
 
 			{!loading && skills.length === 0 && (
@@ -147,7 +215,7 @@ const SkillsPage: React.FC = () => {
 												) : null}
 												<span className="flex items-center gap-1">
 													<Plug className="size-3" aria-hidden="true" />
-													{skill.plugin?.name ?? t('settings.filter.categories.local')}
+													{sourceLabel(skill, localLabel)}
 												</span>
 											</div>
 										</div>

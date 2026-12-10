@@ -11,6 +11,8 @@ import { skillsRoot } from './skills_root';
 import { readSkill } from './skills_read';
 import { validateSkill } from './skills_validate';
 import { pluginDirs } from '../../plugins/plugins_dirs';
+import { externalSources } from './skills_sources';
+import { SKILL_FILE } from './skills_limits';
 
 export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnapshot {
 	const skills: SkillInfo[] = [];
@@ -19,16 +21,24 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 	const roots: { directory: string; source: SkillSource; plugin?: PluginSource }[] = [
 		{ directory: skillsRoot, source: 'user' },
 		...pluginDirs('skills').map((entry) => ({ ...entry, source: 'plugin' as const })),
+		...externalSources()
+			.filter((entry) => entry.enabled)
+			.map((entry) => ({ directory: entry.directory, source: entry.id })),
 	];
 	for (const { directory, source, plugin } of roots) {
 		if (!fs.existsSync(directory)) continue;
+		const external = source !== 'user' && source !== 'plugin';
+		// Harnesses link their skills in (Claude Code points at ~/.agents/skills), so external roots follow links.
 		const entries = fs
 			.readdirSync(directory, { withFileTypes: true })
-			.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+			.filter((entry) => (entry.isDirectory() || (external && entry.isSymbolicLink())) && !entry.name.startsWith('.'))
 			.sort((left, right) => left.name.localeCompare(right.name));
 		for (const entry of entries) {
 			const folder = path.join(directory, entry.name);
-			const skill = readSkill(folder, entry.name, source);
+			// Another harness's folder may hold things that aren't skills (synced bundles, plugin dirs).
+			if (external && !fs.existsSync(path.join(folder, SKILL_FILE))) continue;
+			const id = external ? `${source}:${entry.name}` : entry.name;
+			const skill = readSkill(folder, id, source);
 			if (!skill) {
 				const issues: SkillDiagnostic[] = validateSkill(folder).issues.map((issue) => ({
 					level: 'error',
@@ -41,9 +51,9 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 						message: `${source} ${entry.name}: ${issue.message}`,
 					}))
 				);
-				if (skills.some((existing) => existing.id === entry.name)) continue;
+				if (skills.some((existing) => existing.id === id)) continue;
 				invalid.push({
-					id: entry.name,
+					id,
 					name: entry.name,
 					description: '',
 					folderPath: folder,

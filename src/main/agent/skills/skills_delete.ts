@@ -1,11 +1,15 @@
 import fs from 'node:fs';
 import { readSkill } from './skills_read';
-import { resolveSkillFolder } from './skills_resolve_folder';
+import { list } from './skills_list';
 import type { SkillDeleteResult } from '../../../shared/skills_types';
 import { pluginOwner } from '../../plugins/plugins_owner';
 
 export function deleteSkill(id: string): SkillDeleteResult {
-	const folder = resolveSkillFolder(id);
+	const skill = list().find((entry) => entry.id === id);
+	if (!skill) throw new Error(`Skill "${id}" not found.`);
+	if (skill.source !== 'user' && skill.source !== 'plugin')
+		throw new Error(`This skill is read from ${skill.folderPath}. Switch the source off or remove it there.`);
+	const folder = skill.folderPath;
 	const plugin = pluginOwner(folder);
 	if (plugin)
 		throw new Error(

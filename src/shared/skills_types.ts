@@ -1,6 +1,23 @@
 import type { PluginSource } from './plugin_types';
 
-export type SkillSource = 'user' | 'plugin';
+export type SkillSource = 'user' | 'plugin' | SkillExternalSourceId;
+
+/** Other harnesses' skill folders, read in place when the user switches them on. */
+export const SKILL_EXTERNAL_SOURCES = [
+	{ id: 'claude', name: 'Claude Code', folder: '.claude/skills' },
+	{ id: 'codex', name: 'Codex', folder: '.codex/skills' },
+] as const;
+
+export type SkillExternalSourceId = (typeof SKILL_EXTERNAL_SOURCES)[number]['id'];
+
+export interface SkillSourceInfo {
+	id: SkillExternalSourceId;
+	name: string;
+	directory: string;
+	enabled: boolean;
+	/** Folders with a SKILL.md in the directory; 0 when the directory is missing. */
+	count: number;
+}
 
 /** Where a skill can load: Kucedr's own agent and the coding harnesses. */
 export const SKILL_HARNESSES = ['kucedr', 'claude', 'codex', 'cline', 'pi', 'droid', 'opencode'] as const;

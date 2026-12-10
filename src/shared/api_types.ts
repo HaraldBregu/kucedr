@@ -115,6 +115,7 @@ import type {
 	SkillDownloadResult,
 	SkillImportResult,
 	SkillInfo,
+	SkillSourceInfo,
 	SkillLoadResult,
 } from './skills_types';
 import type {
@@ -366,6 +367,8 @@ export interface SkillsApi {
 	delete: (name: string) => Promise<SkillDeleteResult>;
 	openRoot: () => Promise<void>;
 	getRoot: () => Promise<string>;
+	sources: () => Promise<SkillSourceInfo[]>;
+	setSourceEnabled: (id: string, enabled: boolean) => Promise<void>;
 }
 
 export interface PluginsApi {

@@ -2593,7 +2593,13 @@
 			"downloadError": "Impossibile scaricare l'abilità.",
 			"deleteError": "Impossibile eliminare l'abilità.",
 			"openFolder": "Apri cartella",
-			"openFolderError": "Impossibile aprire la cartella dell'abilità."
+			"openFolderError": "Impossibile aprire la cartella dell'abilità.",
+			"sources": "Altre fonti",
+			"sourcesDescription": "Abilità installate per altri harness, lette sul posto. Le istruzioni sono scritte per un altro agente e possono citare strumenti che Kucedr non ha.",
+			"sourceCount_one": "{{count}} abilità",
+			"sourceCount_other": "{{count}} abilità",
+			"sourceMissing": "Cartella non trovata",
+			"sourceError": "Impossibile aggiornare la fonte delle abilità."
 		},
 		"library": {
 			"title": "Libreria",

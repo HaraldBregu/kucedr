@@ -45,5 +45,13 @@ export class SkillsIpc implements IpcModule<SkillsIpcDependencies> {
 			trusted.assert(event);
 			return skills.getRoot();
 		});
+		registerQueryWithEvent(SkillsChannels.sources, (event) => {
+			trusted.assert(event);
+			return skills.externalSources();
+		});
+		registerCommandWithEvent(SkillsChannels.setSourceEnabled, (event, id: string, enabled: boolean) => {
+			trusted.assert(event);
+			skills.setSourceEnabled(id, enabled);
+		});
 	}
 }

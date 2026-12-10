@@ -10,3 +10,5 @@ export { validateSkill } from './skills_validate';
 export { inspectSkill } from './skills_inspect';
 export { createSkillRegistrySnapshot } from './skills_registry';
 export { resolveSkillResource } from './skills_resolve_resource';
+export { externalSources } from './skills_sources';
+export { setSourceEnabled } from './skills_set_source_enabled';
