@@ -86,13 +86,13 @@ export function BotEdit({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
 				<DialogHeader>
 					<DialogTitle>{bot ? t('bots.edit', 'Edit bot') : t('bots.new', 'New bot')}</DialogTitle>
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
-				<div className="grid gap-4 sm:grid-cols-2">
-					<div className="grid content-start gap-4">
+				<div className="grid gap-4">
+					<div className="grid gap-4">
 						<Field>
 							<div className="flex items-center justify-between">
 								<Label>{t('bots.avatar', 'Avatar')}</Label>
@@ -101,7 +101,7 @@ export function BotEdit({
 									{t('bots.shuffle', 'Shuffle')}
 								</Button>
 							</div>
-							<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-12 gap-1">
+							<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-6 gap-2">
 								{styles.map((style, index) => {
 									const selected = JSON.stringify(style) === JSON.stringify(avatar);
 									return (
@@ -113,7 +113,7 @@ export function BotEdit({
 											aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
 											onClick={() => setAvatar(style)}
 											className={cn(
-												'flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-0.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+												'flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
 												selected && 'border-primary ring-2 ring-primary'
 											)}
 										>
@@ -141,7 +141,7 @@ export function BotEdit({
 							/>
 						</Field>
 					</div>
-					<Field className="min-h-40">
+					<Field>
 						<Label htmlFor="bot-prompt">{t('bots.prompt', 'System prompt')}</Label>
 						<Textarea
 							id="bot-prompt"
@@ -149,7 +149,8 @@ export function BotEdit({
 							maxLength={20000}
 							onChange={(event) => setPrompt(event.target.value)}
 							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-							className="flex-1 resize-none"
+							rows={4}
+							className="resize-none"
 						/>
 					</Field>
 				</div>
