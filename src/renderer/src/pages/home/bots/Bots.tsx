@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,16 +26,6 @@ const PREVIEWS: BotAvatar[] = [
 	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none' },
 	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none' },
 ];
-const SKIPPED_KEY = 'bots-intro-skipped';
-
-function readSkipped(): boolean {
-	try {
-		return localStorage.getItem(SKIPPED_KEY) === 'true';
-	} catch {
-		return false;
-	}
-}
-
 // The Bots section of the home sidebar: a card per bot, each opening to its own chats.
 export function Bots(): ReactElement {
 	const { t } = useTranslation();
@@ -47,15 +38,7 @@ export function Bots(): ReactElement {
 	const [editing, setEditing] = useState<{ bot?: Bot }>();
 	const [error, setError] = useState('');
 	const [renaming, setRenaming] = useState<string>();
-	const [skipped, setSkipped] = useState(readSkipped);
-	const skip = (): void => {
-		setSkipped(true);
-		try {
-			localStorage.setItem(SKIPPED_KEY, 'true');
-		} catch {
-			/* empty */
-		}
-	};
+	const [loaded, setLoaded] = useState(false);
 
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
@@ -67,6 +50,7 @@ export function Bots(): ReactElement {
 			.list()
 			.then(async (list) => {
 				setBots(list);
+				setLoaded(true);
 				const entries = await Promise.all(list.map(async (bot) => [bot.id, await window.bots.sessions(bot.id)] as const));
 				setChats(Object.fromEntries(entries));
 				// The open chat's bot stays open, also after switching workspace and back.
@@ -186,6 +170,56 @@ export function Bots(): ReactElement {
 		});
 	};
 
+	const edit = (
+		<BotEdit
+			open={editing !== undefined}
+			bot={editing?.bot}
+			onOpenChange={(next) => !next && setEditing(undefined)}
+			onSaved={(bot, created) => {
+				setEditing(undefined);
+				load();
+				if (created) startChat(bot);
+			}}
+		/>
+	);
+
+	if (!loaded) return <>{edit}</>;
+
+	if (bots.length === 0) {
+		// ponytail: the footer renders after this group, so the slot exists once the list has loaded.
+		const slot = document.getElementById('sidebar-footer-slot');
+		return (
+			<>
+				{slot &&
+					createPortal(
+						<div className="grid gap-3 rounded-xl border border-sidebar-border p-3">
+							{error && (
+								<p role="alert" className="text-xs text-destructive">
+									{error}
+								</p>
+							)}
+							<div className="flex items-center gap-3">
+								<span className="flex shrink-0 -space-x-3">
+									{PREVIEWS.map((avatar, index) => (
+										<span key={index} className="flex size-11 items-center justify-center rounded-xl border-2 border-sidebar bg-sidebar-accent p-1.5">
+											<BotAvatarView avatar={avatar} className="size-full" />
+										</span>
+									))}
+								</span>
+								<span className="min-w-0 truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</span>
+							</div>
+							<Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => setEditing({})}>
+								<Plus />
+								{t('bots.new', 'New bot')}
+							</Button>
+						</div>,
+						slot
+					)}
+				{edit}
+			</>
+		);
+	}
+
 	return (
 		<SidebarGroup>
 			{dialog}
@@ -207,32 +241,7 @@ export function Bots(): ReactElement {
 					{error}
 				</p>
 			)}
-			{bots.length === 0 ? (
-				!skipped && (
-					<div className="grid gap-3 rounded-xl border border-sidebar-border p-3">
-						<div className="flex items-center gap-3">
-							<span className="flex shrink-0 -space-x-3">
-								{PREVIEWS.map((avatar, index) => (
-									<span key={index} className="flex size-11 items-center justify-center rounded-xl border-2 border-sidebar bg-sidebar-accent p-1.5">
-										<BotAvatarView avatar={avatar} className="size-full" />
-									</span>
-								))}
-							</span>
-							<span className="min-w-0 truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</span>
-						</div>
-						<div className="flex items-center gap-1">
-							<Button type="button" variant="secondary" size="sm" onClick={() => setEditing({})}>
-								<Plus />
-								{t('bots.new', 'New bot')}
-							</Button>
-							<Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={skip}>
-								{t('bots.skip', 'Skip')}
-							</Button>
-						</div>
-					</div>
-				)
-			) : (
-				<ul className="flex min-w-0 flex-col gap-1.5">
+			<ul className="flex min-w-0 flex-col gap-1.5">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
@@ -355,17 +364,7 @@ export function Bots(): ReactElement {
 						);
 					})}
 				</ul>
-			)}
-			<BotEdit
-				open={editing !== undefined}
-				bot={editing?.bot}
-				onOpenChange={(next) => !next && setEditing(undefined)}
-				onSaved={(bot, created) => {
-					setEditing(undefined);
-					load();
-					if (created) startChat(bot);
-				}}
-			/>
+			{edit}
 		</SidebarGroup>
 	);
 }

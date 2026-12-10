@@ -75,6 +75,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 
 	return (
 		<SidebarFooter className="shrink-0 px-2 pt-1 pb-3">
+			<div id="sidebar-footer-slot" className="empty:hidden pb-1" />
 			<SidebarMenu>
 				{updateVersion ? (
 					<SidebarMenuItem>
