@@ -28,7 +28,7 @@ function clock(ms: number): string {
 
 function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
 	if (tool.type === 'bash') return <Command tool={tool} />;
-	if (tool.type === 'remember') {
+	if (tool.type === 'memory' && (tool.input as { action?: unknown } | null | undefined)?.action === 'remember') {
 		return (
 			<div className="mb-1 mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
 				{isToolRunning(tool) ? (
