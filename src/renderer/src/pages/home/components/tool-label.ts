@@ -201,7 +201,7 @@ export function toolResult(tool: AgentToolPart): { added?: number; removed?: num
 			removed: lineCount(stringArg(input, 'oldText') ?? ''),
 		};
 	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
-	if (type === 'create_task') return { text: 'Scheduled' };
+	if (type === 'task' && stringArg(input, 'action') === 'create') return { text: 'Scheduled' };
 	return undefined;
 }
 
