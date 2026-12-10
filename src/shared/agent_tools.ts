@@ -58,7 +58,6 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'write',
 	'edit',
 	'patch',
-	'history',
 	'bash',
 	'process',
 	'search_web',

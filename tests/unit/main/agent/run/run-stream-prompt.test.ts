@@ -681,7 +681,6 @@ describe('run stream system prompt', () => {
 					'write',
 					'edit',
 					'patch',
-					'history',
 					'profile',
 					'tool_search',
 				])
@@ -1227,7 +1226,7 @@ describe('run stream system prompt', () => {
 	});
 
 	it('preloads task-management tools for an explicit scheduled-task update', async () => {
-		const tools = ['read', 'history', 'task'].map((id) =>
+		const tools = ['read', 'write', 'task'].map((id) =>
 			jsonTool({
 				id,
 				category: id.includes('task') ? 'task' : 'core',
@@ -1257,7 +1256,7 @@ describe('run stream system prompt', () => {
 
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['read', 'history', 'task', 'tool_search']);
+		).toEqual(['read', 'write', 'task', 'tool_search']);
 	});
 
 	it('activates a searched native tool for the next turn', async () => {

@@ -33,9 +33,8 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		tools: [
 			['Read file', 'read', 'Reads file contents from the workspace.'],
 			['Write file', 'write', 'Creates or replaces a file in the workspace.'],
-			['Edit file', 'edit', 'Makes a targeted text edit to an existing file.'],
+			['Edit file', 'edit', 'Makes a targeted text edit to an existing file, or undoes and redoes file changes.'],
 			['Apply patch', 'patch', 'Applies a structured patch to one or more files.'],
-			['File history', 'history', 'Undoes or redoes the most recent tracked file operation.'],
 			['Execute command', 'bash', 'Runs a shell command in the workspace.'],
 			['Manage process', 'process', 'Inspects, waits for, or stops managed processes.'],
 			['Subagent', 'subagent', 'Starts up to three subagents for focused tasks.'],

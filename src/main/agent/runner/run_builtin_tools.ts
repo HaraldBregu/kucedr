@@ -1,5 +1,6 @@
 import type { Tool } from '../types';
 import type { ExecSandbox } from '../sandbox';
+import type { FileHistory } from '../history/types';
 import { profileTool } from '../tools/assistant/profile';
 import { applyPatchTool } from '../tools/core/patch';
 import { editTool } from '../tools/core/edit';
@@ -22,12 +23,12 @@ import { useComputerTool } from '../tools/system/use_computer';
 import { getAgentMessaging, getComputerUse } from '../../settings_store';
 import { messagesTool } from '../tools/messaging/messages';
 
-export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {}): Tool[] {
+export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean; history?: FileHistory } = {}): Tool[] {
 	return [
 		readTool,
 		...(limits.ask === false ? [] : [requestUserInputTool]),
 		writeTool,
-		editTool,
+		editTool(limits.history),
 		applyPatchTool,
 		execTool(sandbox),
 		processTool,

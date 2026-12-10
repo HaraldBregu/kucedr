@@ -59,7 +59,6 @@ import type { ExecSandbox } from '../sandbox';
 import { builtinTools } from './run_builtin_tools';
 import { knowledgeCard } from '../knowledge/rag/card';
 import { warmRag } from '../knowledge/rag/warm';
-import { historyTool } from '../tools/core/history';
 import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
 import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
@@ -252,11 +251,10 @@ async function* loop(
 		? [...options.tools]
 		: bootstrap
 			? [{ ...profileTool, capability: { effects: ['write', 'persistence'] } }]
-			: builtinTools(options.sandbox!, { ask });
+			: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools && !bootstrap) {
-		tools.push(historyTool(session.runContext.fileHistory));
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
@@ -368,7 +366,6 @@ async function* loop(
 				'process',
 				'subagent',
 				'agent',
-				'history',
 				'profile',
 				'memory',
 				'script',

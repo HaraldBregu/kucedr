@@ -66,7 +66,6 @@ const RUNTIME_TOOL_KEYS = {
 	write: 'write_file',
 	edit: 'edit_file',
 	patch: 'apply_patch',
-	history: 'history',
 	bash: 'execute_command',
 	process: 'manage_process',
 	search_web: 'search_web',

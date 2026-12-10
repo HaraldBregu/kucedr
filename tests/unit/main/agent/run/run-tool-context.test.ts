@@ -40,7 +40,7 @@ const accessFor: Record<string, Tool['access']> = {
 	bash: execTool({} as ExecSandbox).access,
 	read: readTool.access,
 	write: writeTool.access,
-	edit: editTool.access,
+	edit: editTool().access,
 };
 
 beforeEach(() => {

@@ -7,6 +7,7 @@ import type { Config, RuntimeEvent, RuntimeInput, SessionResult, Tool } from '..
 import type { AgentRunType } from '../../../../shared/agent_types';
 import type { AgentToolProfileId } from '../../../../shared/agent_tools';
 import { tool } from '../tool';
+import { editTool } from './edit';
 
 export interface ChildRuntime extends Pick<
 	StreamOptions,
@@ -169,7 +170,7 @@ const parallelInstructions = `${subagentInstructions}
 You run in parallel with sibling subagents, so your tools are read-only. Do not attempt file changes, commands, schedules, persistence, or external actions.`;
 
 const fallbackPool = new KeyedLimiter(3);
-const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'agent', 'ask', 'skill', 'history']);
+const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'agent', 'ask', 'skill']);
 
 export function subagentTool(config: Config, tools: () => Tool[], runtime: ChildRuntime): Tool {
 	return tool({
@@ -201,10 +202,12 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 		execute: async ({ tasks }, signal) => {
 			const parentSignal = signal ?? new AbortController().signal;
 			const parallel = tasks.length > 1;
-			const childTools = tools().filter(
-				(candidate) =>
-					!PARENT_ONLY_TOOL_IDS.has(candidate.id) && (!parallel || candidate.readOnly === true)
-			);
+			const childTools = tools()
+				.filter(
+					(candidate) =>
+						!PARENT_ONLY_TOOL_IDS.has(candidate.id) && (!parallel || candidate.readOnly === true)
+				)
+				.map((candidate) => (candidate.id === 'edit' ? editTool() : candidate));
 			const pool = runtime.subagentLimiter ?? fallbackPool;
 			const settled = await Promise.allSettled(
 				tasks.map(async ({ task }) => {

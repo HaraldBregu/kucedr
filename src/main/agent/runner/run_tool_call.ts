@@ -500,7 +500,9 @@ export async function* runToolCall(
 						abort = () => reject(toolSignal.reason ?? new Error('Tool call aborted.'));
 						toolSignal.addEventListener('abort', abort, { once: true });
 					});
-					const historyTargets = ['write', 'edit', 'patch'].includes(toolCall.name)
+					const historyTargets =
+						['write', 'edit', 'patch'].includes(toolCall.name) &&
+						!['undo', 'redo'].includes(String(canonicalInput.action))
 						? (toolAccess.write ?? []).map(realPath)
 						: [];
 					const before = historyTargets.length > 0 ? captureFiles(historyTargets) : [];

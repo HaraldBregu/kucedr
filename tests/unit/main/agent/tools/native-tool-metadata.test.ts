@@ -45,5 +45,5 @@ it('explains task capabilities to the model', () => {
 });
 
 it('uses ordinary policy approval for focused text edits', () => {
-	expect(editTool.id).toBe('edit');
+	expect(editTool().id).toBe('edit');
 });

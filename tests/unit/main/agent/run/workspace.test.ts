@@ -14,7 +14,6 @@ import { writeTool } from '../../../../../src/main/agent/tools/core/write';
 import { editTool } from '../../../../../src/main/agent/tools/core/edit';
 import { readTool } from '../../../../../src/main/agent/tools/core/read';
 import { applyPatchTool } from '../../../../../src/main/agent/tools/core/patch';
-import { historyTool } from '../../../../../src/main/agent/tools/core/history';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { execTool } from '../../../../../src/main/agent/tools/core/bash';
 import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
@@ -57,11 +56,11 @@ it.each([undefined, 'task', 'child'] as const)('creates, reads, overwrites, edit
 		[writeTool, { path: 'tools/example.txt', content: 'first' }],
 		[readTool, { path: 'tools/example.txt' }],
 		[writeTool, { path: 'tools/example.txt', content: 'second' }],
-		[editTool, { path: 'tools/example.txt', oldText: 'second', newText: 'third' }],
+		[editTool(history), { path: 'tools/example.txt', oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Update File: tools/example.txt\n*** Move to: tools/moved.txt\n@@\n-third\n+fourth\n*** End Patch' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Delete File: tools/moved.txt\n*** End Patch' }],
-		[historyTool(history), { action: 'undo' }],
-		[historyTool(history), { action: 'redo' }],
+		[editTool(history), { action: 'undo' }],
+		[editTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, source)).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -216,11 +215,11 @@ it('reuses a saved outside location for create, edit, move, delete, undo and red
 	const operations: [Tool, Record<string, unknown>][] = [
 		[writeTool, { path: original, content: 'first' }],
 		[writeTool, { path: original, content: 'second' }],
-		[editTool, { path: original, oldText: 'second', newText: 'third' }],
+		[editTool(history), { path: original, oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Update File: ${original}\n*** Move to: ${moved}\n@@\n-third\n+fourth\n*** End Patch` }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Delete File: ${moved}\n*** End Patch` }],
-		[historyTool(history), { action: 'undo' }],
-		[historyTool(history), { action: 'redo' }],
+		[editTool(history), { action: 'undo' }],
+		[editTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, 'child')).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -236,7 +235,7 @@ it('offers a reusable folder grant for undo outside the workspace', async () => 
 	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(target), recursive: false }] } });
 	await execute(writeTool, { path: target, content: 'created' }, history);
 	resetPermissions();
-	expect((await execute(historyTool(history), { action: 'undo' }, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
+	expect((await execute(editTool(history), { action: 'undo' }, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
 	expect(fs.readFileSync(target, 'utf8')).toBe('created');
 });
 
