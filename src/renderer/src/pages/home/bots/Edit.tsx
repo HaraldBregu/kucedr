@@ -215,6 +215,7 @@ export function BotEdit({
 					<Label>{t('bots.skills', 'Skills')}</Label>
 					<Picker
 						label={t('bots.skills', 'Skills')}
+						search={8}
 						empty={installed.length === 0 ? t('bots.noSkills', 'No skills installed yet.') : t('bots.noneSelected', 'None selected')}
 						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
 						selected={skills}

@@ -1,8 +1,9 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Check, ChevronDown, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -29,19 +30,47 @@ export function Picker({
 	selected,
 	onToggle,
 	empty,
+	search,
 }: {
 	readonly label: string;
 	readonly groups: readonly PickerGroup[];
 	readonly selected: readonly string[];
 	readonly onToggle: (ids: readonly string[], on: boolean) => void;
 	readonly empty: string;
+	// Adds a search field and shows at most this many matches.
+	readonly search?: number;
 }): ReactElement {
 	const { t } = useTranslation();
+	const [query, setQuery] = useState('');
+	const [open, setOpen] = useState(false);
 	const items = groups.flatMap((group) => group.items);
 	const chosen = items.filter((item) => selected.includes(item.id));
+	const needle = query.trim().toLowerCase();
+	const named = (item: PickerGroup['items'][number]): boolean =>
+		item.label.toLowerCase().includes(needle);
+	const described = (item: PickerGroup['items'][number]): boolean =>
+		!named(item) && (item.description ?? '').toLowerCase().includes(needle);
+	// Name matches come first; descriptions only fill the rest.
+	const ranked = needle ? [...items.filter(named), ...items.filter(described)] : items;
+	const found = ranked.length;
+	const kept = ranked.slice(0, search ?? items.length).map((item) => item.id);
+	const shown = groups
+		.map((group) => ({
+			...group,
+			items: group.items
+				.filter((item) => kept.includes(item.id))
+				.sort((left, right) => kept.indexOf(left.id) - kept.indexOf(right.id)),
+		}))
+		.filter((group) => group.items.length > 0);
 	return (
 		<div className="grid gap-2">
-			<DropdownMenu>
+			<DropdownMenu
+				open={open}
+				onOpenChange={(next) => {
+					setOpen(next);
+					if (!next) setQuery('');
+				}}
+			>
 				<DropdownMenuTrigger asChild>
 					<Button
 						type="button"
@@ -70,14 +99,40 @@ export function Picker({
 						if (event.key === 'Escape') event.stopPropagation();
 					}}
 				>
-					{groups.map((group, index) => {
+					{search !== undefined && (
+						<div className="p-1">
+							<Input
+								autoFocus
+								value={query}
+								onChange={(event) => setQuery(event.target.value)}
+								// Typing stays in the field instead of jumping between menu items.
+								onKeyDown={(event) => {
+									if (event.key === 'Escape') {
+										event.preventDefault();
+										setOpen(false);
+										setQuery('');
+									}
+									if (event.key !== 'ArrowDown') event.stopPropagation();
+								}}
+								placeholder={t('bots.search', 'Search')}
+								aria-label={t('bots.search', 'Search')}
+								className="h-8"
+							/>
+						</div>
+					)}
+					{shown.length === 0 && (
+						<p className="px-2 py-1.5 text-sm text-muted-foreground">
+							{t('bots.noMatches', 'Nothing matches.')}
+						</p>
+					)}
+					{shown.map((group, index) => {
 						const ids = group.items.map((item) => item.id);
 						const all = ids.every((id) => selected.includes(id));
 						const Icon = group.icon;
 						return (
 							<div key={group.title}>
 								{index > 0 && <DropdownMenuSeparator />}
-								{groups.length > 1 ? (
+								{shown.length > 1 ? (
 									<DropdownMenuItem
 										className="font-medium"
 										onSelect={(event) => {
@@ -98,7 +153,7 @@ export function Picker({
 									<DropdownMenuItem
 										key={item.id}
 										title={item.description}
-										className={groups.length > 1 ? 'pl-8' : undefined}
+										className={shown.length > 1 ? 'pl-8' : undefined}
 										onSelect={(event) => {
 											event.preventDefault();
 											onToggle([item.id], !selected.includes(item.id));
@@ -111,6 +166,14 @@ export function Picker({
 							</div>
 						);
 					})}
+					{found > (search ?? Infinity) && (
+						<p className="px-2 py-1.5 text-xs text-muted-foreground">
+							{t('bots.more', {
+								count: found - (search ?? 0),
+								defaultValue: '{{count}} more, search to narrow',
+							})}
+						</p>
+					)}
 				</DropdownMenuContent>
 			</DropdownMenu>
 			{chosen.length > 0 && (
