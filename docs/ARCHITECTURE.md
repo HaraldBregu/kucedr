@@ -53,7 +53,7 @@ remote mirroring separately requires consent for plaintext chunks, paths, and ve
 
 `rag_index.ts` reuses unchanged source embeddings, optionally uploads a remote generation, and atomically maintains the local SQLite
 index. `rag_search.ts` embeds the query and searches local vectors, returning source paths,
-line ranges, checksums, timestamps, text, and scores. The `query_knowledge` tool returns these
+line ranges, checksums, timestamps, text, and scores. The `knowledge` tool returns these
 results as evidence, or an explicit limitation/abstention when disabled or empty. Local vector
 search therefore still involves the selected embedding service for each query. The current
 tool is not an automatic cited-wiki compiler. Provider adapters preserve input order, use document/query task modes, reject malformed vectors and silent truncation, and bound request batches. Published manifests track embedding recipients and source folders separately for each index; searches reject stale selections. Manual and cron runs use one cancellable coordinator with status and timezone-aware scheduling while the app is running.

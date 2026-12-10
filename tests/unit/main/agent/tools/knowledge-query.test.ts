@@ -11,7 +11,7 @@ jest.mock('../../../../../src/main/agent/knowledge/rag', () => ({
 jest.mock('../../../../../src/main/agent/knowledge/rag/consent', () => ({ assertRagConsent }));
 
 import { getKnowledgeTools } from '../../../../../src/main/agent/tools/knowledge';
-import { queryKnowledgeTool } from '../../../../../src/main/agent/tools/knowledge/query_knowledge';
+import { knowledgeTool } from '../../../../../src/main/agent/tools/knowledge/knowledge';
 
 beforeEach(() => {
 	jest.resetAllMocks();
@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 it('exposes the knowledge tool only when the local index is enabled and consented', () => {
-	expect(getKnowledgeTools().map((tool) => tool.id)).toEqual(['query_knowledge']);
+	expect(getKnowledgeTools().map((tool) => tool.id)).toEqual(['knowledge']);
 	assertRagConsent.mockImplementation(() => {
 		throw new Error('Confirm remote embedding disclosure.');
 	});
@@ -47,7 +47,7 @@ it('searches the configured local index', async () => {
 	]);
 
 	const output = JSON.parse(
-		(await queryKnowledgeTool.run(
+		(await knowledgeTool.run(
 			{ query: ' leave ', queries: ['vacation days'], count: 3 },
 			controller.signal
 		)) as string
@@ -69,7 +69,7 @@ it('searches the configured local index', async () => {
 it('abstains when the local index returns no evidence', async () => {
 	searchRag.mockResolvedValue([]);
 
-	const output = JSON.parse((await queryKnowledgeTool.run({ query: 'missing' })) as string);
+	const output = JSON.parse((await knowledgeTool.run({ query: 'missing' })) as string);
 
 	expect(output).toMatchObject({ abstain: true, results: [] });
 	expect(output.limitations).toContain('The local knowledge index returned no matching evidence.');
@@ -78,7 +78,7 @@ it('abstains when the local index returns no evidence', async () => {
 it('reports a missing index without searching', async () => {
 	readRagManifest.mockReturnValue(undefined);
 
-	const output = JSON.parse((await queryKnowledgeTool.run({ query: 'anything' })) as string);
+	const output = JSON.parse((await knowledgeTool.run({ query: 'anything' })) as string);
 
 	expect(searchRag).not.toHaveBeenCalled();
 	expect(output).toMatchObject({ abstain: true, results: [] });

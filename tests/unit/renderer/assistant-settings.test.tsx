@@ -451,7 +451,7 @@ it('lists every built-in agent tool on the Tools page', async () => {
 	for (const tool of [
 		'Read file',
 		'Record',
-		'Query knowledge',
+		'Knowledge',
 		'Task',
 		'Skill',
 		'Request user input',

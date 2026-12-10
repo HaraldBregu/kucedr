@@ -110,7 +110,7 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	get_schedule: CalendarDays,
 	run_schedule_now: CalendarCheck,
 	memory: Bookmark,
-	query_knowledge: BookOpen,
+	knowledge: BookOpen,
 	script: ScrollText,
 	run_plugin_script: ScrollText,
 	profile: UserRound,

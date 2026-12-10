@@ -65,7 +65,7 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'fetch_web_page',
 	'use_web_browser',
 	'record',
-	'query_knowledge',
+	'knowledge',
 	'skill',
 	'tool_search',
 	'script',
@@ -75,7 +75,7 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 
 const MODEL_BACKED_TOOL_IDS = new Set([
 	'media',
-	'query_knowledge',
+	'knowledge',
 ]);
 
 export function isAgentToolAllowedForProfile(

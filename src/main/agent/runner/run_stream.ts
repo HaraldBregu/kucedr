@@ -363,7 +363,7 @@ async function* loop(
 				'bash',
 				'search_web',
 				'fetch_web_page',
-				'query_knowledge',
+				'knowledge',
 				'use_web_browser',
 				'process',
 				'subagent',
@@ -520,7 +520,7 @@ async function* loop(
 			options.memory?.getConfig().includeInPrompt
 				? promptMemory(storedMemory, input.message)
 				: '';
-		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'query_knowledge');
+		const knowledge = (search?.eligible() ?? tools).some((tool) => tool.id === 'knowledge');
 		if (knowledge) warmRag();
 		addRunContext(
 			session,

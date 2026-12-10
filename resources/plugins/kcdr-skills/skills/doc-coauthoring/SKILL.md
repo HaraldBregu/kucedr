@@ -23,7 +23,7 @@ Find out what you need to know before any structure exists. Ask in one chat mess
 
 Then collect the material:
 
-- `read` every file the user points to. Use `fetch_web_page` for links and `query_knowledge` if the user has a knowledge base on the topic.
+- `read` every file the user points to. Use `fetch_web_page` for links and `knowledge` if the user has a knowledge base on the topic.
 - Ask the user to tell you everything relevant in whatever order it comes to mind. Do not ask them to organise it; that is your job.
 - Keep a list of facts you still need. Ask for them when the list reaches three or four items, not one at a time.
 

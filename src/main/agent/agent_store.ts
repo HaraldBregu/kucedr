@@ -76,7 +76,7 @@ const RUNTIME_TOOL_KEYS = {
 	messages: 'messages',
 	media: 'media',
 	record: 'record',
-	query_knowledge: 'query_knowledge',
+	knowledge: 'knowledge',
 	profile: 'profile',
 	memory: 'memory',
 	task: 'task',

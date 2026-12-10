@@ -27,9 +27,9 @@ jest.mock('../../../../src/main/agent/knowledge/rag/scan', () => ({
 }));
 
 import { indexRag } from '../../../../src/main/agent/knowledge/rag/rag_index';
-import { queryKnowledgeTool } from '../../../../src/main/agent/tools/knowledge/query_knowledge';
+import { knowledgeTool } from '../../../../src/main/agent/tools/knowledge/knowledge';
 
-it('indexes local files and serves evidence through Query knowledge across persisted generations', async () => {
+it('indexes local files and serves evidence through Knowledge across persisted generations', async () => {
 	const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'kucedr-knowledge-pipeline-')));
 	const sources = path.join(root, 'sources');
 	const previousRoot = process.env.KUCEDR_E2E_DATA_ROOT;
@@ -75,7 +75,7 @@ it('indexes local files and serves evidence through Query knowledge across persi
 		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 2, vectors: 2, skipped: 0, skippedReasons: {}, skippedFiles: [] });
 		expect(embed).toHaveBeenCalledTimes(1);
 		const evidence = JSON.parse(
-			(await queryKnowledgeTool.run({ query: 'refund policy', count: 3 })) as string
+			(await knowledgeTool.run({ query: 'refund policy', count: 3 })) as string
 		);
 		expect(evidence).toMatchObject({ abstain: false, limitations: [] });
 		expect(evidence.results).toEqual([
@@ -87,20 +87,20 @@ it('indexes local files and serves evidence through Query knowledge across persi
 			},
 		]);
 		expect(
-			JSON.parse((await queryKnowledgeTool.run({ chunkId: evidence.results[0].chunkId })) as string)
+			JSON.parse((await knowledgeTool.run({ chunkId: evidence.results[0].chunkId })) as string)
 				.results
 		).toEqual(evidence.results);
 		await rm(path.join(sources, 'refunds.md'));
 		await indexRag([sources], 'fixture');
 		const removed = JSON.parse(
-			(await queryKnowledgeTool.run({ query: 'refund policy' })) as string
+			(await knowledgeTool.run({ query: 'refund policy' })) as string
 		);
 		expect(removed).toMatchObject({ abstain: true, results: [] });
 		await rm(path.join(sources, 'delivery.md'));
 		await expect(indexRag([sources], 'fixture')).resolves.toEqual({ files: 0, vectors: 0, skipped: 0, skippedReasons: {}, skippedFiles: [] });
 		const requests = embed.mock.calls.length;
 		expect(
-			JSON.parse((await queryKnowledgeTool.run({ query: 'refund policy' })) as string)
+			JSON.parse((await knowledgeTool.run({ query: 'refund policy' })) as string)
 		).toMatchObject({ abstain: true, results: [] });
 		expect(embed).toHaveBeenCalledTimes(requests);
 	} finally {

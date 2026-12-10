@@ -13,7 +13,7 @@ Produce a report in which every important claim is traceable to a source the use
 
 - `search_web` exists only when the user has configured a search engine. If it is not among your tools, say so and offer to work from URLs the user supplies, using `fetch_web_page` alone.
 - `fetch_web_page` returns text, HTML converted to text, and JSON. It cannot read PDFs or other binary files, and it does not run JavaScript. It returns 20,000 characters by default and sets `truncated: true` when it cut the page; raise `maxChars` to read further.
-- If the user has a knowledge base and the topic may be covered there, run `query_knowledge` first and treat its results as one more source.
+- If the user has a knowledge base and the topic may be covered there, run `knowledge` first and treat its results as one more source.
 
 ## Step 1: Pin down the question
 

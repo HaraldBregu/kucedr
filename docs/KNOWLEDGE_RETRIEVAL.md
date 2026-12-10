@@ -27,7 +27,7 @@ Should the agent reach the knowledge base through a tool, or should the knowledg
 ## What exists today (checked in code)
 
 **Awareness**
-- `query_knowledge` (`src/main/agent/tools/knowledge/query_knowledge.ts`) is the only way in.
+- `knowledge` (`src/main/agent/tools/knowledge/knowledge.ts`) is the only way in.
 - It is not in the always-loaded set (`runner/run_stream.ts:331-356`). With tool search on, the model spends a whole model turn on `tool_search` before it can search.
 - Neither the system prompt nor the run context mentions knowledge, so the model rarely thinks to search.
 
@@ -85,12 +85,12 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
      - the file and chunk counts;
      - the formats present;
      - the date of the last index.
-   - It also adds one instruction: search with `query_knowledge` before answering anything that may involve these documents.
+   - It also adds one instruction: search with `knowledge` before answering anything that may involve these documents.
    - It is about 150 tokens, built from `readRagManifest` and the index row.
    - It changes only after a reindex, so the cached prompt prefix stays valid ([PROMPT_CACHE.md](PROMPT_CACHE.md), step 2).
-2. **Load `query_knowledge` by default** when `getKnowledgeTools()` returns it: add it to `requiredIds` in `run_stream.ts`. This saves the `tool_search` turn.
+2. **Load `knowledge` by default** when `getKnowledgeTools()` returns it: add it to `requiredIds` in `run_stream.ts`. This saves the `tool_search` turn.
 
-**Check:** with the mock model in the built app, the first request of a run contains the card and the tool. In traces, the first knowledge question calls `query_knowledge` on the first turn.
+**Check:** with the mock model in the built app, the first request of a run contains the card and the tool. In traces, the first knowledge question calls `knowledge` on the first turn.
 
 ### Step 2 — Fast search (M)
 
@@ -148,7 +148,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 ### Step 5 — Fewer turns per question (S)
 
 1. **Several phrasings in one call.**
-   - `query_knowledge` accepts `queries` with up to 3 strings, embedded in **one** request and searched together.
+   - `knowledge` accepts `queries` with up to 3 strings, embedded in **one** request and searched together.
    - Duplicate hits are dropped.
    - The model gets in one turn what takes three today.
 2. **Read around a hit.**
@@ -175,7 +175,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - **A reranking model.** It adds a model call and latency to every search. Revisit if step 3's results are still poor.
 - **An ANN library** (sqlite-vec, HNSW) and a new dependency. A brute-force scan in memory reaches the target at the 20,000-chunk limit. Revisit only if the limit is raised.
 - **A file watcher** for instant reindexing. The schedule and step 4 make reindexing cheap enough.
-- **Knowledge in Voice.** `query_knowledge` is model-backed, so it stays out of Voice ([voice rule](roadmap/VOICE.md)).
+- **Knowledge in Voice.** `knowledge` is model-backed, so it stays out of Voice ([voice rule](roadmap/VOICE.md)).
 
 ## Open decisions
 
@@ -198,7 +198,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - `knowledge/rag/card.ts` builds the card.
   - It is cached per index generation, completion time and folder list.
   - It returns nothing when Knowledge is off, has no index, or SQLite fails.
-- `buildRunContext` takes it as a fourth argument. `run_stream.ts` adds it only when `query_knowledge` is eligible for the run, and lists the tool in `requiredIds`.
+- `buildRunContext` takes it as a fourth argument. `run_stream.ts` adds it only when `knowledge` is eligible for the run, and lists the tool in `requiredIds`.
 
 **Step 2, fast search**
 - `SqliteVectorStore.search` keeps the active generation as one normalized `Float32Array` per store instance and returns `{ id, score }` only.
@@ -229,7 +229,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 - Embedding sends up to `metadata.concurrency` requests at once (default 2), read from the model manifest.
 
 **Step 5, fewer turns**
-- `query_knowledge` takes `queries` (up to 3), still accepts `query`, and accepts `chunkId`, which returns the chunk with up to two neighbours on each side (`aroundRag`).
+- `knowledge` takes `queries` (up to 3), still accepts `query`, and accepts `chunkId`, which returns the chunk with up to two neighbours on each side (`aroundRag`).
 
 ### Not built
 
@@ -258,7 +258,7 @@ Today's 846 ms comes on top of the embedding network call, and it blocks the mai
 
 - **The built app**, with an isolated profile, a mock chat model and the embedding call stubbed inside the main process (no real key):
   - Indexing 41 files made one embedding request. Reindexing them unchanged made none and took 9 ms.
-  - The first turn of a chat offered `query_knowledge`, and its run context held the card.
+  - The first turn of a chat offered `knowledge`, and its run context held the card.
   - A search through the worker ranked the file containing `ACME-4217` first.
   - Reading around that hit returned the passage.
 - **The full main test suite** against the commit before this work: no new failures. The knowledge tests that were updated pass.
