@@ -21,7 +21,7 @@ export function ChatCoding({ sessions }: { readonly sessions: readonly CodingAct
 			{codingRows(sessions).map((row) => {
 				if (Array.isArray(row)) return <Compare key={row[0].id} sessions={row as readonly [CodingActivitySession, CodingActivitySession]} />;
 				const session = row as CodingActivitySession;
-				const running = session.status === 'running' || session.status === 'waiting';
+				const running = session.status === 'running' || session.status === 'waiting' || session.status === 'queued';
 				const resumable = session.status === 'cancelled' || session.status === 'failed';
 				const control = t(running ? 'chat.coding.pause' : 'chat.coding.resume');
 				const usage = codingUsage(session, t, i18n.language);

@@ -4025,6 +4025,14 @@
 		"allow": "Allow",
 		"deny": "Deny",
 		"stop": "Stop",
+		"stopAll": "Stop all",
+		"continue": "Continue",
+		"delete": "Delete",
+		"details": "Details",
+		"send": "Send",
+		"message": "Write a correction or the next instruction",
+		"lastActivity": "Last activity {{time}}",
+		"waitsFor": "Waits for: {{task}}",
 		"openChat": "Open chat",
 		"switchTitle": "Switch to {{name}}?",
 		"switchDetail": "This chat belongs to another workspace. Kucedr will switch to it and open the chat.",
@@ -4053,6 +4061,7 @@
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting for you",
+			"queued": "Queued",
 			"idle": "Done",
 			"cancelled": "Stopped",
 			"failed": "Failed"

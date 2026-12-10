@@ -98,6 +98,7 @@ const clip = (text: string, size: number): string => (text.length > size ? `…$
 export class CodingSessions {
 	private loaded?: Map<string, Live>;
 	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
+	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
 	onSettled?: (chatId: string, workspaceId: string, report: string) => void;
@@ -543,11 +544,15 @@ export class CodingSessions {
 			entry.events.push(line);
 			if (entry.events.length > MAX_EVENTS) entry.events.shift();
 		};
-		if (event.type === 'text-delta') {
-			entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
+		if (event.type === 'text-delta') entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
+		if (event.type === 'text-delta' || event.type === 'thinking-delta' || event.type === 'command-output') {
+			// ponytail: streamed output shows in Activity as a sign of life every few seconds, not on each word.
+			if (Date.now() - this.refreshed > 5000) {
+				this.refreshed = Date.now();
+				this.onChange?.();
+			}
 			return;
 		}
-		if (event.type === 'thinking-delta' || event.type === 'command-output') return;
 		if (event.type === 'usage') {
 			// A crashed turn can report zeros; the totals it had before stand.
 			if (event.inputTokens + event.outputTokens === 0) return;

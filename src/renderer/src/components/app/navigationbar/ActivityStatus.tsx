@@ -1,11 +1,12 @@
 import React from 'react';
-import { CircleAlert, CircleCheck, CircleSlash, CircleX, Loader2 } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleSlash, CircleX, Clock, Loader2 } from 'lucide-react';
 import type { CodingActivityStatus } from '@shared/coding_types';
 import { cn } from '@/lib/utils';
 
 const ICONS = {
 	running: Loader2,
 	waiting: CircleAlert,
+	queued: Clock,
 	idle: CircleCheck,
 	cancelled: CircleSlash,
 	failed: CircleX,
@@ -22,7 +23,7 @@ export function ActivityStatus({ status }: { readonly status: CodingActivityStat
 				status === 'running' && 'animate-spin',
 				status === 'waiting' && 'text-amber-500',
 				status === 'failed' && 'text-destructive',
-				(status === 'idle' || status === 'cancelled') && 'text-muted-foreground'
+				(status === 'queued' || status === 'idle' || status === 'cancelled') && 'text-muted-foreground'
 			)}
 		/>
 	);

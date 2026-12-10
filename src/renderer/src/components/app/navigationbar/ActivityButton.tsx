@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -11,12 +11,14 @@ import { useChatSession } from '@/contexts/chat-session';
 import { useActivity } from '@/hooks/activity';
 import { useBoard } from '@/hooks/board';
 import { useRuns } from '@/hooks/runs';
-import { cn } from '@/lib/utils';
 import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
+import { ActivityAgents } from './ActivityAgents';
 import { ActivityRuns } from './ActivityRuns';
-import { ActivityStatus } from './ActivityStatus';
 import { ActivityTasks } from './ActivityTasks';
+
+// Loaded when first opened: it brings the session log's Markdown renderer with it.
+const ActivityDetails = lazy(() => import('./ActivityDetails').then((module) => ({ default: module.ActivityDetails })));
 
 // Background work: ringed while a coding agent, a script or a task runs, and holds requests, sessions, script runs and tasks.
 export function ActivityButton(): React.JSX.Element {
@@ -28,9 +30,12 @@ export function ActivityButton(): React.JSX.Element {
 	const runs = useRuns();
 	const board = useBoard();
 	const [open, setOpen] = useState(false);
+	const [shown, setShown] = useState<string>();
 	const title = t('activity.title');
 	const live = (session: CodingActivitySession): boolean =>
 		session.status === 'running' || session.status === 'waiting';
+	// Queued sessions first: ending a running one would start the next in its queue.
+	const stoppable = [...sessions.filter((session) => session.status === 'queued'), ...sessions.filter(live)];
 	const working = board.filter((entry) => entry.state === 'running');
 	const running = {
 		agents: sessions.filter(live).length,
@@ -147,77 +152,28 @@ export function ActivityButton(): React.JSX.Element {
 					<h3 className="flex items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
 						{t('activity.tabs.agents')}
 						{running.agents > 0 && <Badge variant="outline">{running.agents}</Badge>}
-					</h3>
-					{sessions.length === 0 ? (
-						<p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.empty')}</p>
-					) : (
-						sessions.map((session) => (
-							<div
-								key={session.id}
-								className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm"
+						{stoppable.length > 0 && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="sm"
+								className="ml-auto"
+								onClick={() => {
+									for (const session of stoppable) void window.coder.stopActivity(session.id);
+								}}
 							>
-								<div className="pt-0.5">
-									<ActivityStatus status={session.status} />
-								</div>
-								<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-									<p className="line-clamp-2 font-medium break-words">{session.task}</p>
-									<div className="flex flex-wrap items-center gap-1.5 text-xs">
-										<Badge variant={session.status === 'failed' ? 'destructive' : 'outline'}>
-											{t(`activity.status.${session.status}`)}
-										</Badge>
-										{session.harness && (
-											<span className="text-muted-foreground">{session.harness}</span>
-										)}
-									</div>
-									<p className="truncate text-xs text-muted-foreground" title={session.folder}>
-										{session.folder}
-									</p>
-									<p className="text-xs text-muted-foreground">
-										{[
-											t('activity.started', { time: new Date(session.startedAt).toLocaleString() }),
-											session.changedFiles.length
-												? t('activity.changedFiles', { count: session.changedFiles.length })
-												: '',
-										]
-											.filter(Boolean)
-											.join(' · ')}
-									</p>
-									{(session.error ?? session.lastEvent) && (
-										<p
-											className={cn(
-												'line-clamp-2 text-xs break-words',
-												session.error ? 'text-destructive' : 'text-muted-foreground'
-											)}
-										>
-											{session.error ?? session.lastEvent}
-										</p>
-									)}
-									<div className="mt-1 flex gap-2">
-										{session.chatId && (
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() => void openChat(session)}
-											>
-												{t('activity.openChat')}
-											</Button>
-										)}
-										{live(session) && (
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() => void window.coder.stopActivity(session.id)}
-											>
-												{t('activity.stop')}
-											</Button>
-										)}
-									</div>
-								</div>
-							</div>
-						))
-					)}
+								{t('activity.stopAll')}
+							</Button>
+						)}
+					</h3>
+					<ActivityAgents
+						sessions={sessions}
+						onOpenChat={(session) => void openChat(session)}
+						onDetails={(session) => {
+							setOpen(false);
+							setShown(session.id);
+						}}
+					/>
 				</section>
 				<section className="flex flex-col gap-2 border-t pt-2">
 					<h3 className="flex items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
@@ -243,6 +199,14 @@ export function ActivityButton(): React.JSX.Element {
 					/>
 				</section>
 			</PopoverContent>
+			{shown && (
+				<Suspense fallback={null}>
+					<ActivityDetails
+						session={sessions.find((session) => session.id === shown)}
+						onClose={() => setShown(undefined)}
+					/>
+				</Suspense>
+			)}
 		</Popover>
 	);
 }

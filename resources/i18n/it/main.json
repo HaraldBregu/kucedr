@@ -4025,6 +4025,14 @@
 		"allow": "Consenti",
 		"deny": "Rifiuta",
 		"stop": "Ferma",
+		"stopAll": "Ferma tutto",
+		"continue": "Continua",
+		"delete": "Elimina",
+		"details": "Dettagli",
+		"send": "Invia",
+		"message": "Scrivi una correzione o la prossima istruzione",
+		"lastActivity": "Ultima attività {{time}}",
+		"waitsFor": "In attesa di: {{task}}",
 		"openChat": "Apri chat",
 		"switchTitle": "Passare a {{name}}?",
 		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
@@ -4053,6 +4061,7 @@
 		"status": {
 			"running": "In corso",
 			"waiting": "Aspetta te",
+			"queued": "In coda",
 			"idle": "Completato",
 			"cancelled": "Fermato",
 			"failed": "Non riuscito"
