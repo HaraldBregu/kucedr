@@ -27,8 +27,6 @@ export function validatePricing(value: unknown, path: string): string[] {
 		}
 		if (!MODEL_PRICE_KEYS.some((key) => item[key] !== undefined))
 			errors.push(`${itemPath} must list at least one price.`);
-		if ((item.input === undefined) !== (item.output === undefined))
-			errors.push(`${itemPath}.input and ${itemPath}.output must be listed together.`);
 	};
 	rates(pricing, path, []);
 	if (pricing.above !== undefined) {
