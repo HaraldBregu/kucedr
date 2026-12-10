@@ -340,10 +340,7 @@ export function execTool(sandbox: ExecSandbox) {
 		category: 'core',
 		name: 'Execute command',
 		description:
-			'Run a shell command in a filesystem sandbox to search (grep, find), list, move or delete files, build, test, or run programs. For file contents use read, edit, write or patch, not cat, sed or scripts. Chain related commands in one call. ' +
-			'Writes are confined to the workspace; list outside write directories in additionalRoots. ' +
-			'Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az) are hidden from the sandbox: for those and for host operations, retry with elevated: true. ' +
-			'background or yieldMs for long commands, timeout to stop slow ones, pty for TTY-only CLIs.',
+			'Run a shell command in a filesystem sandbox. Use it to search (grep, find), list, move or delete files, and to build, test or run programs. Not for file contents: read, edit, write and patch do that, not cat, sed or scripts. Chain related commands in one call. Writes stay inside the workspace; name other write locations in additionalRoots. Saved sign-ins (~/.npmrc, ~/.pypirc, ~/.git-credentials, gcloud, az) are hidden from the sandbox: for those and for host operations, retry with elevated: true. Use background or yieldMs for long commands, timeout to stop slow ones and pty for CLIs that need a TTY.',
 		inputSchema: execInputSchema,
 		access: (input) => {
 			const [workdir, ...roots] = resolveExecRoots(input, currentWorkspace().files);

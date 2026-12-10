@@ -15,7 +15,7 @@ export function skillTool(
 		category: 'skill',
 		name: 'Skill',
 		description:
-			'Agent Skills. action load activates one skill by exact name when the request matches its description or the user asks for it; its protected instructions and canonical resource root are injected on the next model turn. action list returns the available skills with their descriptions: use it only when the user explicitly asks to list or inspect skills.',
+			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it only when the user explicitly asks to list or inspect skills.',
 		readOnly: true,
 		inputSchema: z.object({
 			action: z.enum(['load', 'list']),

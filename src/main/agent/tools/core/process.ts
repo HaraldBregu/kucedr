@@ -346,9 +346,7 @@ export const processTool: Tool = tool({
 	category: 'core',
 	name: 'Manage process',
 	description:
-		'Manage running exec sessions for commands already started: list, poll, log, write, send-keys, submit, paste, kill. ' +
-		'Use poll/log when you need status, logs, quiet-success confirmation, or completion confirmation. ' +
-		'Use write/send-keys/submit/paste/kill for input or intervention.',
+		'Manage commands that bash already started. action list shows the running sessions; poll and log return status, output and completion, including a quiet success. write, send-keys, submit and paste give a session input; kill ends it. Use it instead of starting the same command again.',
 	inputSchema: processInputSchema,
 	access: ({ action, sessionId }) => {
 		const session = sessionId === undefined ? undefined : registry.owned(sessionId);

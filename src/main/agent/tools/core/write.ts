@@ -11,7 +11,7 @@ export const writeTool = tool({
 	category: 'core',
 	name: 'Write file',
 	description:
-		'Create or overwrite a UTF-8 text file with exact content, creating parent directories when needed.',
+		'Create or overwrite one UTF-8 text file with exact content. Parent directories are created as needed. Use edit for a small change to an existing file.',
 	inputSchema: z.object({
 		path: z.string().min(1).describe(PATH_DESCRIPTION),
 		content: z.string().describe('UTF-8 text content to write.'),

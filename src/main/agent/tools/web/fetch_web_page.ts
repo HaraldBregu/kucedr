@@ -48,7 +48,7 @@ export const fetchWebPageTool = tool({
 	category: 'web',
 	name: 'Fetch web page',
 	description:
-		'Fetch an HTTP(S) URL and return its readable text content. HTML is converted to plain text; JSON is pretty-printed.',
+		'Fetch an HTTP(S) URL and return its readable text. HTML becomes plain text and JSON is pretty-printed. Use it for static pages and APIs; use use_web_browser when a page needs JavaScript, a sign-in or clicks.',
 	readOnly: true,
 	inputSchema: z.object({
 		url: z.string().url().describe('HTTP(S) URL to fetch.'),

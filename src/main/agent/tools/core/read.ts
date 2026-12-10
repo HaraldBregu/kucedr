@@ -14,7 +14,7 @@ export const readTool = tool({
 	category: 'core',
 	name: 'Read file',
 	description:
-		'Read the UTF-8 contents of a single text file. Use this before editing when you need the current file contents. Pass offset and limit to read only part of a large file instead of using bash.',
+		'Read one UTF-8 text file. Use it before editing to see the current contents. For a large file, pass offset and limit to read a slice instead of running bash.',
 	readOnly: true,
 	inputSchema: z.object({
 		path: z.string().min(1).describe(PATH_DESCRIPTION),

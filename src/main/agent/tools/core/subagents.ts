@@ -178,7 +178,7 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 		category: 'core',
 		name: 'Subagent',
 		description:
-			'Spawn one to three subagents, each completing a task in its own isolated context and returning a summary. A single subagent has your tools except spawning subagents; two or three run concurrently with read-only tools. They do not receive the parent conversation or prior tool results, so give each a clear objective, all required context, and the expected output. Use them only for independent work that takes many steps or produces large intermediate output, never to resolve a follow-up reference. Tools that need user approval are unavailable to subagents. Results preserve input order, and one failed child does not cancel its siblings.',
+			'Delegate independent work to one to three subagents, each in its own context, and get back a summary from each. Use it only for separate work that takes many steps or produces large intermediate output, never to resolve a follow-up reference. One subagent gets your tools except spawning subagents; two or three run concurrently with read-only tools; none can use tools that need user approval. A subagent sees nothing of this chat or earlier tool results, so give each a clear objective, every needed detail and the expected output. Results come back in input order, and one failed subagent does not cancel the others.',
 		readOnly: true,
 		inputSchema: z.object({
 			tasks: z

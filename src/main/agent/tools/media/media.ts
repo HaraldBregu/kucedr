@@ -33,7 +33,7 @@ export function mediaTool(): Tool {
 		id: 'media',
 		category: 'media',
 		name: 'Create media',
-		description: `Generate media from a text prompt with the configured provider${configured ? ` (${configured})` : ''}. kind image makes one to three images, video makes a video (this can take several minutes), sound makes music or a sound effect. Saves the files in ~/.kucedr/library by default and returns their absolute paths. Images are shown to the user automatically; if you reference a file in markdown, use its returned path. Only set model options when the user asks for them.`,
+		description: `Generate images, video or sound from a text prompt with the configured provider${configured ? ` (${configured})` : ''}. kind image makes one to three images; video makes one video and can take several minutes; sound makes music or a sound effect. Files are saved in ~/.kucedr/library by default and their absolute paths returned. Images are shown to the user automatically; to reference a file in markdown, use its returned path. Set model options only when the user asks for them.`,
 		inputSchema: z.object({
 			kind: z.enum(KINDS),
 			prompt: z.string().min(1).describe('Text prompt describing what to generate.'),

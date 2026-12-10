@@ -18,7 +18,7 @@ export const applyPatchTool = tool({
 	category: 'core',
 	name: 'Apply patch',
 	description:
-		'Apply a multi-file patch using the *** Begin Patch/*** End Patch format. Supports Add File, Delete File, and Update File (with optional Move to) hunks.',
+		'Apply one patch across several files in the *** Begin Patch / *** End Patch format. Hunks are Add File, Delete File and Update File, with an optional Move to. Use it for coordinated changes to several files; use edit for one change in one file.',
 	inputSchema: z.object({
 		input: z.string().min(1).describe('Patch content using the *** Begin Patch/End Patch format.'),
 	}),

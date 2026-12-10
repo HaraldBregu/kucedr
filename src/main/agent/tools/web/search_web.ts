@@ -24,7 +24,7 @@ function searchWebTool(selected: string, engines: Engine[]): Tool {
 		category: 'web',
 		name: 'Search web',
 		description:
-			'Search the web for current information using the configured search engine. Returns a list of results with title, url, and description.',
+			'Search the web for current information with the configured search engine. Returns results with title, url and description. Use fetch_web_page to read a result.',
 		readOnly: true,
 		inputSchema: z.object({
 			query: z.string().min(1).describe('Search query.'),

@@ -8,7 +8,7 @@ export function memoryTool(memory: MemoryService, sessionId: string) {
 		category: 'system',
 		name: 'Memory',
 		description:
-			'Save or delete durable facts in memory, right away and only when the user explicitly asks. action remember saves fact: write it as a short, self-contained sentence about the user, then tell the user exactly what was saved. action forget deletes every fact containing match: pass a distinctive part of the remembered fact, not a single common word, then tell the user exactly which facts were deleted, or that nothing matched.',
+			'Save or delete durable facts about the user, right away and only when the user explicitly asks. action remember saves fact: write it as one short, self-contained sentence, then tell the user exactly what was saved. action forget deletes every fact containing match: pass a distinctive part of the fact, not a single common word, then tell the user exactly which facts were deleted, or that nothing matched.',
 		inputSchema: z.object({
 			action: z.enum(['remember', 'forget']),
 			fact: z.string().min(1).max(2000).optional().describe('remember: the fact to save.'),

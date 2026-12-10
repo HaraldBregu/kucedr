@@ -21,7 +21,7 @@ export function editTool(history?: FileHistory) {
 		category: 'core',
 		name: 'Edit file',
 		description:
-			'Edit a UTF-8 text file by replacing one exact text match. Use this for focused changes when the old text appears exactly once. action undo reverts the most recent write, edit or patch operation in this session; action redo reapplies the most recently undone one. Both refuse if a file changed afterward.',
+			'Change one UTF-8 text file by replacing one exact text match, or undo and redo file changes. action replace (the default) needs path, oldText and newText; oldText must appear exactly once, so include enough surrounding text. action undo reverts the most recent write, edit or patch of this session; action redo reapplies the most recently undone one. Both refuse when a file changed since.',
 		inputSchema: z.object({
 			action: z.enum(['replace', 'undo', 'redo']).optional().describe('Defaults to replace.'),
 			path: z.string().min(1).optional().describe(`replace: ${PATH_DESCRIPTION}`),
