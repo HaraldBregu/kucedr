@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 5,
+	"id": "kcdr-database",
+	"title": "Kucedr Database",
+	"version": "1.0.0",
+	"description": "Mirror the Knowledge index to an external vector database.",
+	"categories": [
+		"KNOWLEDGE"
+	],
+	"author": "Harald Bregu",
+	"icon": "icon.svg"
+}

@@ -2,7 +2,7 @@
 
 The Knowledge remote vector database is a plugin script of type `VECTOR`, run the same way
 backup runs `backup-s3` (see `BACKUP.md`). The built-in one is
-`resources/plugins/bootstrap/scripts/vector-db` (Pinecone). It is only a **mirror**: the local
+`resources/plugins/kcdr-database/scripts/vector-db` (Pinecone). It is only a **mirror**: the local
 SQLite store (`src/main/agent/knowledge/rag/sqlite.ts`) still indexes and serves every search.
 
 - **Settings → Scripts → Vector DB**: the script's detail page holds the API key. It is saved

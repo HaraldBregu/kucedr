@@ -24,10 +24,10 @@ export default defineConfig({
 		plugins: [
 			externalizeDepsPlugin(),
 			{
-				name: 'bootstrap-scripts',
+				name: 'plugin-scripts',
 				buildStart() {
 					const scripts = pkg.workspaces
-						.filter((workspace) => workspace.startsWith('resources/plugins/bootstrap/'))
+						.filter((workspace) => workspace.startsWith('resources/plugins/'))
 						.map((workspace) => resolve(__dirname, workspace));
 					for (const cwd of scripts) {
 						if (!existsSync(cwd)) continue;
