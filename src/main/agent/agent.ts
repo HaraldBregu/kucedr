@@ -94,6 +94,8 @@ import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
 import { sessionBot } from '../bots/session';
+import { pendingBots } from '../bots/pending';
+import type { AskBot } from './tools/bots/bot';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
@@ -125,7 +127,8 @@ export type AgentSendOptions =
 	| (AgentSendBaseOptions & { type: 'default'; toolsAllow?: string[] })
 	| (AgentSendBaseOptions & { type: 'background'; toolsAllow?: string[] });
 
-type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string; pickModel?: boolean };
+// botChain: the chats waiting on this one through the bot tool, by bot id or "main".
+type InternalAgentSendOptions = AgentSendOptions & { legacySessionId?: string; pickModel?: boolean; botChain?: string[] };
 
 export class Agent {
 	private readonly runs = createRunRegistry<InternalAgentSendOptions>();
@@ -246,6 +249,29 @@ export class Agent {
 		});
 	}
 
+	// A bot answers in its own chat, so its memory and history stay its own; the chain stops loops and deep nesting.
+	private botCalls(self: string, callers: string[]): { ask: AskBot; chain: string[] } {
+		const chain = [...callers, self];
+		const ask: AskBot = async (botId, text, session, signal) => {
+			if (chain.length >= 3) throw new Error('bot ask: bots can only be nested two deep.');
+			const workspace = currentWorkspace();
+			if (session && sessionBot(workspace.sessions, session)?.id !== botId)
+				throw new Error('bot ask: that session belongs to another bot.');
+			const sessionId = session ?? randomUUID();
+			if (!session) pendingBots.set(sessionId, botId);
+			const runId = randomUUID();
+			const stop = (): void => void this.cancel(runId);
+			signal.addEventListener('abort', stop, { once: true });
+			try {
+				const reply = await this.send(text, 'main', { type: 'background', sessionId, runId, botChain: chain });
+				return { session: sessionId, reply };
+			} finally {
+				signal.removeEventListener('abort', stop);
+			}
+		};
+		return { ask, chain };
+	}
+
 	destroy(): void {
 		this.cancelAll();
 		setTaskRunner(undefined);
@@ -254,7 +280,7 @@ export class Agent {
 		void this.sandbox.reset();
 	}
 
-	async send(message: string, agentId: string, options: AgentSendOptions): Promise<string> {
+	async send(message: string, agentId: string, options: AgentSendOptions & { botChain?: string[] }): Promise<string> {
 		const normalizedAgentId = agentId.trim();
 		const category = AGENT_CATEGORIES[normalizedAgentId] ?? 'main';
 		const workspace = currentWorkspace();
@@ -354,7 +380,8 @@ export class Agent {
 			const botDeny = bot?.skills
 				? [...bot.toolsOff.filter((id) => id !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
 				: bot?.toolsOff;
-			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny] : options.toolsDeny;
+			// A bot never edits the user's own profile.
+			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny, 'profile'] : options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
@@ -472,6 +499,7 @@ export class Agent {
 				sandbox: this.sandbox,
 				memory: this.memory,
 				coding: this.coding,
+				...(request.category === 'main' ? { bots: this.botCalls(bot?.id ?? 'main', options.botChain ?? []) } : {}),
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
 				compactionFailed: this.compactionFailed,
