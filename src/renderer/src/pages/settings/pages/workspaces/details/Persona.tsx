@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/switch';
 import type { PersonaInfo, PersonaMissing, PersonaReview, PersonasState } from '@shared/personas';
 import { Review } from './Review';
 import { personaRefs } from './refs';
+import { describeMissing } from './missing';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 
 export function Persona({ workspaceId }: { readonly workspaceId: string }): React.JSX.Element {
@@ -42,22 +43,7 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 		setError('');
 		void window.workspaces.exportPersona(name).catch(fail);
 	};
-	const missing = ({ kind, id, version, found }: PersonaMissing): string =>
-		kind === 'model'
-			? t('settings.workspaces.persona.missingModel', { id })
-			: kind === 'mcp'
-			? t('settings.workspaces.persona.missingMcp', { id })
-			: kind === 'mode'
-			? t('settings.workspaces.persona.missingMode', { id })
-			: kind === 'app'
-			? t('settings.workspaces.persona.missingApp', { id })
-			: kind === 'script'
-			? t('settings.workspaces.persona.missingScript', { id })
-			: kind === 'tool'
-			? t('settings.workspaces.persona.missingTool', { id })
-			: found === undefined
-				? t('settings.workspaces.persona.missingSkill', { id: [id, version].filter(Boolean).join(' ') })
-				: t(found ? 'settings.workspaces.persona.missingRange' : 'settings.workspaces.persona.missingVersion', { id, version, found });
+	const missing = (item: PersonaMissing): string => describeMissing(item, t);
 	const stale = state?.active && !state.personas.some((info) => info.active);
 
 	return (

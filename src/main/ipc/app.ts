@@ -118,11 +118,6 @@ import { getLock, lock, setLock, unlock } from '../lock/state';
 import { getSites, setSites } from '../agent/sandbox/sites';
 import { hidden } from '../mask/hidden';
 import { getMask, setMask } from '../mask/settings';
-import { listPresets } from '../presets/list';
-import { listPresetOptions } from '../presets/options';
-import { removePreset } from '../presets/remove';
-import { savePreset } from '../presets/save';
-import { setPreset } from '../presets/set';
 import { remoteImage } from '../remote_image';
 import { checkHelloAvailability, unlockWithHello } from '../lock/hello';
 import { unlockWithTouchId } from '../lock/touch';
@@ -759,17 +754,6 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(
 			AppChannels.setPriceOverride,
 			wrapTrustedHandler(setPriceOverride, AppChannels.setPriceOverride)
-		);
-		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
-		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
-		ipcMain.handle(
-			AppChannels.getPresetOptions,
-			wrapTrustedHandler(listPresetOptions, AppChannels.getPresetOptions)
-		);
-		ipcMain.handle(AppChannels.savePreset, wrapTrustedHandler(savePreset, AppChannels.savePreset));
-		ipcMain.handle(
-			AppChannels.removePreset,
-			wrapTrustedHandler(removePreset, AppChannels.removePreset)
 		);
 		ipcMain.handle(AppChannels.hidden, wrapTrustedHandler(hidden, AppChannels.hidden));
 		ipcMain.handle(AppChannels.unlock, wrapTrustedHandler(unlock, AppChannels.unlock));

@@ -190,7 +190,7 @@ export class Coder {
 					)
 				)
 					throw new Error('Save session settings before starting a run.');
-			} else if (request.sessionId) {
+			} else if (request.sessionId && request.projectId) {
 				throw new Error('Coder session was not found for this project.');
 			} else {
 				const selected = request.projectId ? this.requireProject(request.projectId) : undefined;

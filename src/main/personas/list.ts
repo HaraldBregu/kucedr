@@ -21,9 +21,11 @@ export function listPersonas(workspaceId: string): PersonasState {
 			return [];
 		}
 	};
-	const names = [
-		...new Set([folder, ...pluginDirs('personas').map((entry) => entry.directory)].flatMap(folders)),
-	].sort();
+	const own = new Set(folders(folder));
+	const plugins = new Map<string, string>();
+	for (const { directory, plugin } of pluginDirs('personas'))
+		for (const name of folders(directory)) if (!own.has(name) && !plugins.has(name)) plugins.set(name, plugin.name);
+	const names = [...new Set([...own, ...plugins.keys()])].sort();
 	const { skills } = createSkillRegistrySnapshot('kucedr');
 	return {
 		folder,
@@ -33,6 +35,7 @@ export function listPersonas(workspaceId: string): PersonasState {
 				const persona = readPersona(name);
 				return {
 					name,
+					...(plugins.has(name) ? { plugin: plugins.get(name) } : {}),
 					...persona,
 					active: active?.name === name && active.hash === persona.hash,
 					missing: resolvePersona(persona.manifest, skills, modelInstalled, references),

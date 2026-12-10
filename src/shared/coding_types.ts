@@ -275,17 +275,21 @@ export function isCodingSettings(value: unknown): value is CodingSettings {
 	);
 }
 
-export type CodingActivityStatus = 'running' | 'waiting' | 'idle' | 'cancelled' | 'failed';
+export type CodingActivityStatus = 'running' | 'waiting' | 'queued' | 'idle' | 'cancelled' | 'failed';
 
 export interface CodingActivitySession {
 	readonly id: string;
 	readonly chatId: string;
 	readonly workspaceId: string;
 	readonly harness: string;
+	readonly model?: string;
 	readonly folder: string;
 	readonly task: string;
 	readonly status: CodingActivityStatus;
+	/** The session a queued one waits for. */
+	readonly waitsFor?: string;
 	readonly startedAt: string;
+	readonly lastEventAt?: string;
 	readonly review?: boolean;
 	readonly lastEvent?: string;
 	readonly changedFiles: readonly string[];

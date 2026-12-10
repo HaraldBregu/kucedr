@@ -127,11 +127,6 @@ export const app: AppApi = {
 		typedInvokeUnwrap(AppChannels.getPriceOverride, providerId, modelId),
 	setPriceOverride: (providerId, modelId, override) =>
 		typedInvokeUnwrap(AppChannels.setPriceOverride, providerId, modelId, override),
-	getPresets: () => typedInvokeUnwrap(AppChannels.getPresets),
-	setPreset: (id, enabled) => typedInvokeUnwrap(AppChannels.setPreset, id, enabled),
-	getPresetOptions: () => typedInvokeUnwrap(AppChannels.getPresetOptions),
-	savePreset: (name, switches) => typedInvokeUnwrap(AppChannels.savePreset, name, switches),
-	removePreset: (id) => typedInvokeUnwrap(AppChannels.removePreset, id),
 	hidden: (text) => typedInvokeUnwrap(AppChannels.hidden, text),
 	unlock: (passphrase) => typedInvokeUnwrap(AppChannels.unlock, passphrase),
 	unlockWithTouchId: () => typedInvokeUnwrap(AppChannels.unlockWithTouchId),

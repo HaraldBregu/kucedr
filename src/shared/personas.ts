@@ -48,6 +48,8 @@ export interface PersonaMissing {
 
 export interface PersonaInfo extends Partial<Persona> {
 	readonly name: string;
+	/** The plugin that ships it; absent for the user's own. */
+	readonly plugin?: string;
 	readonly active: boolean;
 	readonly error?: string;
 	readonly missing: readonly PersonaMissing[];

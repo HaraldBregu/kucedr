@@ -22,7 +22,7 @@ import {
 	Plug,
 	PlugZap,
 	ServerCog,
-	SlidersHorizontal,
+	UsersRound,
 	ShieldCheck,
 	Sparkles,
 	ToggleRight,
@@ -504,9 +504,9 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: ToggleRight,
 	},
 	{
-		path: '/settings/presets',
-		labelKey: 'settings.presets.title',
-		descriptionKey: 'settings.presets.description',
-		icon: SlidersHorizontal,
+		path: '/settings/personas',
+		labelKey: 'settings.personas.title',
+		descriptionKey: 'settings.personas.description',
+		icon: UsersRound,
 	},
 ] satisfies readonly SettingsNavigationItem[];

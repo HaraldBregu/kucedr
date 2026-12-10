@@ -715,7 +715,6 @@ export interface AppInvokeChannelMap {
 	};
 	[AppChannels.getKeepLess]: { args: []; result: boolean };
 	[AppChannels.setKeepLess]: { args: [enabled: boolean]; result: boolean };
-	[AppChannels.getPresets]: { args: []; result: import('./presets').PresetInfo[] };
 	[AppChannels.getPriceOverride]: {
 		args: [providerId: string, modelId: string];
 		result: import('./model_types').ModelPriceOverride | null;
@@ -727,22 +726,6 @@ export interface AppInvokeChannelMap {
 			override: Omit<import('./model_types').ModelPriceOverride, 'date'> | null,
 		];
 		result: import('./model_types').ModelPriceOverride | null;
-	};
-	[AppChannels.setPreset]: {
-		args: [id: string, enabled: boolean];
-		result: import('./presets').PresetInfo[];
-	};
-	[AppChannels.getPresetOptions]: {
-		args: [];
-		result: import('./presets').PresetOption[];
-	};
-	[AppChannels.savePreset]: {
-		args: [name: string, switches: Record<string, boolean>];
-		result: import('./presets').PresetInfo[];
-	};
-	[AppChannels.removePreset]: {
-		args: [id: string];
-		result: import('./presets').PresetInfo[];
 	};
 	[AppChannels.hidden]: { args: [text: string]; result: import('./mask').HiddenValue[] };
 	[AppChannels.setLock]: {

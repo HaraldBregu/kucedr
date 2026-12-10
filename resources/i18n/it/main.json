@@ -2463,24 +2463,13 @@
 			"save": "Salva",
 			"setupRequired": "Compila le impostazioni obbligatorie qui sotto. Lo script non viene eseguito finché non sono salvate."
 		},
-		"presets": {
-			"title": "Preset",
-			"description": "Un preset cambia in una volta un insieme di impostazioni esistenti. Disattivandolo, ogni impostazione torna com'era.",
-			"turnsOn": "Si attiva finché il preset è attivo.",
-			"turnsOff": "Si disattiva finché il preset è attivo.",
-			"restoresOn": "Si riattiva quando disattivi il preset.",
-			"restoresOff": "Si disattiva di nuovo quando disattivi il preset.",
-			"none": "Ogni impostazione di questo preset è già così.",
-			"missing": "Non può essere attivato. Non installato o non configurato: {{items}}",
-			"new": {
-				"title": "Nuovo preset",
-				"description": "Dagli un nome e scegli le impostazioni e i server MCP installati che attiva.",
-				"name": "Nome del preset",
-				"save": "Salva preset",
-				"delete": "Elimina"
-			},
-			"loadError": "Impossibile caricare i preset.",
-			"saveError": "Impossibile modificare questo preset."
+		"personas": {
+			"title": "Personas",
+			"description": "Le personas della tua cartella e dei plugin. Ognuna indica le app, modalità, script, skill, server MCP e modelli che richiede o preferisce. Attivane una per uno spazio di lavoro in Impostazioni → Spazi di lavoro.",
+			"empty": "Nessuna persona",
+			"emptyDescription": "Installa un plugin con delle personas, o importane una in Impostazioni → Spazi di lavoro.",
+			"loadError": "Impossibile caricare le personas.",
+			"yours": "Tue"
 		},
 		"modes": {
 			"title": "Modalità installate",

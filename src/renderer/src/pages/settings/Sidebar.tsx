@@ -53,7 +53,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 			'/settings/skills',
 			'/settings/mcp',
 			'/settings/modes',
-			'/settings/presets',
+			'/settings/personas',
 			'/settings/scripts',
 			'/settings/services',
 			'/settings/apps',

@@ -676,7 +676,6 @@ export interface AppApi extends AppStorageApi {
 	setMask: (settings: import('./mask').MaskSettings) => Promise<import('./mask').MaskSettings>;
 	getKeepLess: () => Promise<boolean>;
 	setKeepLess: (enabled: boolean) => Promise<boolean>;
-	getPresets: () => Promise<import('./presets').PresetInfo[]>;
 	getPriceOverride: (
 		providerId: string,
 		modelId: string
@@ -686,13 +685,6 @@ export interface AppApi extends AppStorageApi {
 		modelId: string,
 		override: Omit<import('./model_types').ModelPriceOverride, 'date'> | null
 	) => Promise<import('./model_types').ModelPriceOverride | null>;
-	setPreset: (id: string, enabled: boolean) => Promise<import('./presets').PresetInfo[]>;
-	getPresetOptions: () => Promise<import('./presets').PresetOption[]>;
-	savePreset: (
-		name: string,
-		switches: Record<string, boolean>
-	) => Promise<import('./presets').PresetInfo[]>;
-	removePreset: (id: string) => Promise<import('./presets').PresetInfo[]>;
 	hidden: (text: string) => Promise<import('./mask').HiddenValue[]>;
 	unlock: (passphrase: string) => Promise<import('./lock').LockState>;
 	unlockWithTouchId: () => Promise<import('./lock').LockState>;

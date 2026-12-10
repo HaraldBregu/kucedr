@@ -2463,24 +2463,13 @@
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
 		},
-		"presets": {
-			"title": "Presets",
-			"description": "A preset switches a set of existing settings in one move. Turning it off puts each setting back as it was.",
-			"turnsOn": "Turns on while the preset is on.",
-			"turnsOff": "Turns off while the preset is on.",
-			"restoresOn": "Turns back on when the preset is turned off.",
-			"restoresOff": "Turns back off when the preset is turned off.",
-			"none": "Every setting in this preset is already set this way.",
-			"missing": "Cannot be turned on. Not installed or not configured: {{items}}",
-			"new": {
-				"title": "New preset",
-				"description": "Name it and choose the settings and installed MCP servers it turns on.",
-				"name": "Preset name",
-				"save": "Save preset",
-				"delete": "Delete"
-			},
-			"loadError": "Could not load the presets.",
-			"saveError": "Could not change this preset."
+		"personas": {
+			"title": "Personas",
+			"description": "Personas from your folder and from plugins. Each names the apps, modes, scripts, skills, MCP servers and models it requires or prefers. Turn one on for a workspace in Settings → Workspaces.",
+			"empty": "No personas",
+			"emptyDescription": "Install a plugin with personas, or import one in Settings → Workspaces.",
+			"loadError": "Could not load the personas.",
+			"yours": "Yours"
 		},
 		"modes": {
 			"title": "Installed modes",
