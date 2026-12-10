@@ -106,7 +106,7 @@ Body rules:
 
 - Write to the agent that will follow the skill, in the imperative: "Read the file", "Ask the user".
 - Give exact commands, paths and templates. Replace "handle errors properly" with the specific check and what to do when it fails.
-- Refer to tools by id: `bash`, `read`, `write`, `edit`, `ask`, `subagent`, `search_web`, `fetch_web_page`, `run_script` and so on.
+- Refer to tools by id: `bash`, `read`, `write`, `edit`, `ask`, `subagent`, `search_web`, `fetch_web_page`, `script` (action `run`) and so on.
 - Refer to bundled files by path relative to the skill folder (`references/forms.md`, `scripts/convert.py`). The reader is given the folder's absolute path when the skill loads and resolves paths against it.
 - Never assume a program is installed. Have the skill test with `command -v <program>` and, when it is missing, tell the user what to install instead of installing it.
 - State what must never happen (deleting source files, sending data to a service) as explicit rules.

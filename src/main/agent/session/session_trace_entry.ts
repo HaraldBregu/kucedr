@@ -189,7 +189,7 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(typeof event.permissionOutcome === 'string'
 				? { permissionOutcome: event.permissionOutcome }
 				: {}),
-			...(event.toolName === 'load_skill' && output?.activated === true
+			...(event.toolName === 'skill' && output?.activated === true
 				? {
 						skillActivation: {
 							...(typeof output.id === 'string' ? { id: output.id } : {}),

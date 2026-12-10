@@ -17,7 +17,7 @@ Give each part of a job to the right helper, with everything it needs, and bring
 | Reading, searching or comparing many files; research that produces lots of output | `subagent` (one to three tasks) |
 | A change across many files, a long build or test-fix loop, a named agent | `agent` with action `start` |
 | A second opinion on code, a diff or a design | `agent` `start` with `review: true` |
-| A check that should run again later or on a schedule | `create_task` (saved disabled; the user turns it on) |
+| A check that should run again later or on a schedule | `task` (action `create`) (saved disabled; the user turns it on) |
 | A small edit, a single file, a quick read | Do it yourself |
 
 ## Subagents

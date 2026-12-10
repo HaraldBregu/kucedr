@@ -6,7 +6,7 @@ import type { FileHistory } from '../history/types';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { together } from './together';
 
-const SERIAL = new Set(['ask', 'subagent', 'load_skill', 'tool_search']);
+const SERIAL = new Set(['ask', 'subagent', 'skill', 'tool_search']);
 
 export async function* runToolCalls(
 	tools: Tool[],

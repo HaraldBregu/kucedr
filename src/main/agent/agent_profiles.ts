@@ -42,11 +42,8 @@ type StoredModelKey = Exclude<keyof AgentProfileStore, 'permissions' | 'tools' |
 const EMPTY_MODEL: AgentMediaModelSettings = { providerId: '', modelId: '', options: {} };
 const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
-	camera_recorder: { permission: 'ask' },
-	microphone_recorder: { permission: 'ask' },
-	screen_recorder: { permission: 'ask' },
-	remember: { permission: 'ask' },
-	forget: { permission: 'ask' },
+	record: { permission: 'ask' },
+	memory: { permission: 'ask' },
 };
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
 const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);

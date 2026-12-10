@@ -24,7 +24,8 @@ export function sanitizeMessages(messages: Message[]): Message[] {
 		const toolCalls: ToolCall[] = [];
 		for (const toolCall of message.toolCalls) {
 			if (
-				toolCall.name !== 'load_skill' ||
+				toolCall.name !== 'skill' ||
+				toolCall.args.action !== 'load' ||
 				!toolCall.result ||
 				toolCall.result.isError ||
 				(typeof toolCall.result.content === 'string' &&

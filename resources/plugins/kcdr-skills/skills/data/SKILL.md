@@ -110,11 +110,12 @@ Use `.mode json` instead of `.mode csv` to get rows as a JSON array, which is th
 
 Use the bundled `chart` script when a trend, comparison or share reads better as a picture. Skip it for a single number or for mostly-text results.
 
-1. Call `load_script` with `{"name": "chart"}` to read the current input fields. If the call fails because the script is not available, show a Markdown table instead.
-2. Call `run_script` with `name` and an `input` object:
+1. Call `script` with `{"action": "load", "name": "chart"}` to read the current input fields. If the call fails because the script is not available, show a Markdown table instead.
+2. Call `script` with action `run`, `name` and an `input` object:
 
 ```json
 {
+  "action": "run",
   "name": "chart",
   "input": {
     "type": "bar",

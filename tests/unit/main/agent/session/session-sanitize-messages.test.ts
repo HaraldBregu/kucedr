@@ -38,8 +38,8 @@ describe('sanitizeMessages', () => {
 				toolCalls: [
 					{
 						id: 'skill-1',
-						name: 'load_skill',
-						args: { name: 'writer' },
+						name: 'skill',
+						args: { action: 'load', name: 'writer' },
 						result: { content: '{"content":"stale instructions"}' },
 					},
 					{
@@ -67,14 +67,14 @@ describe('sanitizeMessages', () => {
 				toolCalls: [
 					{
 						id: 'ok',
-						name: 'load_skill',
-						args: { name: 'writer' },
+						name: 'skill',
+						args: { action: 'load', name: 'writer' },
 						result: { content: '{"activated":true,"id":"writer"}' },
 					},
 					{
 						id: 'error',
-						name: 'load_skill',
-						args: { name: 'missing' },
+						name: 'skill',
+						args: { action: 'load', name: 'missing' },
 						result: { content: 'Error: missing skill', isError: true },
 					},
 				],

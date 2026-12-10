@@ -169,7 +169,7 @@ const parallelInstructions = `${subagentInstructions}
 You run in parallel with sibling subagents, so your tools are read-only. Do not attempt file changes, commands, schedules, persistence, or external actions.`;
 
 const fallbackPool = new KeyedLimiter(3);
-const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'agent', 'ask', 'load_skill', 'undo', 'redo']);
+const PARENT_ONLY_TOOL_IDS = new Set(['subagent', 'agent', 'ask', 'skill', 'history']);
 
 export function subagentTool(config: Config, tools: () => Tool[], runtime: ChildRuntime): Tool {
 	return tool({

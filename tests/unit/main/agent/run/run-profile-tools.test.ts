@@ -86,8 +86,8 @@ describe('chat agent tool controls', () => {
 							},
 						],
 					}
-				: toolId === 'select_screen_source'
-					? { sources: [{ id: 'screen:1', name: 'Display 1', type: 'screen' }] }
+				: toolId === 'record'
+					? { source: 'microphone', action: 'status', id: 'recording' }
 					: toolId === 'bash'
 						? { command: 'true' }
 						: toolId === 'patch'
@@ -107,7 +107,7 @@ describe('chat agent tool controls', () => {
 		const runInput = {
 			...input,
 			...(toolId === 'ask' ? { interactionMode: 'plan' as const } : {}),
-			...(['ask', 'select_screen_source'].includes(toolId) ? { approvalWindowId: 7 } : {}),
+			...(toolId === 'ask' ? { approvalWindowId: 7 } : {}),
 		};
 		const finalTurn =
 			toolId === 'ask'
@@ -167,7 +167,7 @@ describe('chat agent tool controls', () => {
 		expect((runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)).toEqual([
 			toolId,
 		]);
-		expect(execute).toHaveBeenCalledTimes(['ask', 'select_screen_source'].includes(toolId) ? 0 : 1);
+		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 		expect(enabledEvents).toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({ type: 'tool_call_start', toolName: toolId }),
@@ -190,7 +190,7 @@ describe('chat agent tool controls', () => {
 
 		expect(disabledEvents[0]).toMatchObject({ type: 'run_started', tools: [] });
 		expect(runModelTurnMock.mock.calls[0][5]).toEqual([]);
-		expect(execute).toHaveBeenCalledTimes(['ask', 'select_screen_source'].includes(toolId) ? 0 : 1);
+		expect(execute).toHaveBeenCalledTimes(toolId === 'ask' ? 0 : 1);
 	});
 
 	it.each([

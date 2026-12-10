@@ -27,7 +27,7 @@ export async function buildSystemPrompt(
 	if (runContext) prompt = await addFilesystemPrompt(config, prompt);
 	prompt = addCasePrompt(prompt);
 	prompt = addSkillPrompt(prompt, skills);
-	if (eligibleTools.some((tool) => tool.id === 'run_script')) {
+	if (eligibleTools.some((tool) => tool.id === 'script')) {
 		prompt = addScriptsPrompt(prompt, pluginScripts());
 	}
 	return basePrompt === undefined && runContext ? addClockPrompt(prompt) : prompt;

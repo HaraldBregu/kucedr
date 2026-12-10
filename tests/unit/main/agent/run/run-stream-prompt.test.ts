@@ -166,10 +166,10 @@ describe('run stream system prompt', () => {
 				expect(session.messages.at(-1)?.skillIds).toEqual(['writer']);
 				expect(events[0]).toMatchObject({
 					type: 'run_started',
-					tools: expect.arrayContaining(['load_skill']),
+					tools: expect.arrayContaining(['skill']),
 				});
 				if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-				expect(events[0].tools).toEqual(expect.arrayContaining(['read', 'load_skill']));
+				expect(events[0].tools).toEqual(expect.arrayContaining(['read', 'skill']));
 			} finally {
 				await fs.rm(root, { recursive: true, force: true });
 			}
@@ -189,7 +189,7 @@ describe('run stream system prompt', () => {
 				return {
 					content: '',
 					model: 'test-model',
-					toolCalls: [{ id: 'load', name: 'load_skill', args: { name: 'writer' } }],
+					toolCalls: [{ id: 'load', name: 'skill', args: { action: 'load', name: 'writer' } }],
 				};
 			})
 			.mockImplementationOnce(successfulTurn);
@@ -215,16 +215,16 @@ describe('run stream system prompt', () => {
 		expect(createSkillRegistrySnapshotMock).toHaveBeenCalledWith('kucedr');
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(expect.arrayContaining(['load_skill']));
+		).toEqual(expect.arrayContaining(['skill']));
 		const firstTurnTools = runModelTurnMock.mock.calls[0][5] as Array<{
 			id: string;
 			description: string;
 		}>;
 		const loadSkillDescription = firstTurnTools.find(
-			(tool) => tool.id === 'load_skill'
+			(tool) => tool.id === 'skill'
 		)?.description;
 		expect(loadSkillDescription).toBe(
-			'Load one Agent Skill by exact name when the request matches its description or the user asks for it. Its protected instructions and canonical resource root are injected on the next model turn.'
+			'Agent Skills. action load activates one skill by exact name when the request matches its description or the user asks for it; its protected instructions and canonical resource root are injected on the next model turn. action list returns the available skills with their descriptions: use it only when the user explicitly asks to list or inspect skills.'
 		);
 		expect(loadSkillDescription).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Available skill routing metadata');
@@ -237,7 +237,7 @@ describe('run stream system prompt', () => {
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toContain('read');
 		const receipt = session.messages.find(
-			(message) => message.toolCalls?.[0]?.name === 'load_skill'
+			(message) => message.toolCalls?.[0]?.name === 'skill'
 		)?.toolCalls?.[0]?.result?.content;
 		expect(receipt).toContain('"activated":true');
 		expect(receipt).not.toContain('EXACT WRITER INSTRUCTIONS');
@@ -356,83 +356,6 @@ describe('run stream system prompt', () => {
 			'EXACT WRITER INSTRUCTIONS'
 		);
 		expect(session.messages.at(-1)?.skillIds).toEqual([]);
-	});
-
-	it('lists skills when explicitly requested even when the registry is empty', async () => {
-		const events = [];
-		for await (const event of stream(
-			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
-			createSessionState(),
-			{
-				runId: 'empty-skills',
-				task: 'chat',
-				message: 'list skills',
-				model: 'test-model',
-				type: 'default',
-				agentId: 'main',
-				contextMode: 'minimal',
-			},
-			new AbortController().signal,
-			{ sandbox }
-		))
-			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).toContain('list_skills');
-		expect(events[0].tools).not.toContain('load_skill');
-	});
-
-	it('does not expose skill listing for an unrelated Gmail request', async () => {
-		createSkillRegistrySnapshotMock.mockReturnValue({
-			skills: [registrySkill],
-			invalid: [],
-			diagnostics: [],
-		});
-		const events = [];
-		for await (const event of stream(
-			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
-			createSessionState(),
-			{
-				runId: 'gmail-without-skills',
-				task: 'chat',
-				message: 'show my last gmail emails received',
-				model: 'test-model',
-				type: 'default',
-				agentId: 'main',
-				contextMode: 'minimal',
-			},
-			new AbortController().signal,
-			{ sandbox }
-		))
-			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).not.toContain('list_skills');
-	});
-
-	it('can expose skill listing without exposing skill loading', async () => {
-		const events = [];
-		for await (const event of stream(
-			{ location: '/workspace', workspace: buildWorkspace('default', '/', '/workspace') },
-			createSessionState(),
-			{
-				runId: 'list-only-skills',
-				task: 'chat',
-				message: 'list skills',
-				model: 'test-model',
-				type: 'default',
-				agentId: 'main',
-				contextMode: 'minimal',
-				toolsAllow: ['list_skills'],
-			},
-			new AbortController().signal,
-			{ sandbox }
-		))
-			events.push(event);
-		expect(events[0]).toMatchObject({ type: 'run_started' });
-		if (events[0]?.type !== 'run_started') throw new Error('Expected run_started');
-		expect(events[0].tools).toEqual(['list_skills']);
-		expect(events[0].tools).not.toContain('load_skill');
 	});
 
 	it('applies main toolsAllow and toolsDeny to the subagent tool', async () => {
@@ -712,12 +635,7 @@ describe('run stream system prompt', () => {
 			))
 				events.push(event);
 			const tools = runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>;
-			expect(tools.map((tool) => tool.id)).toEqual([
-				'update_identity',
-				'update_soul',
-				'update_user',
-				'complete_bootstrap',
-			]);
+			expect(tools.map((tool) => tool.id)).toEqual(['profile', 'complete_bootstrap']);
 			expect(mockLoadMcpTools).not.toHaveBeenCalled();
 			expect(createSkillRegistrySnapshotMock).not.toHaveBeenCalled();
 			expect(events[0]).toMatchObject({ type: 'run_started' });
@@ -765,11 +683,8 @@ describe('run stream system prompt', () => {
 					'write',
 					'edit',
 					'patch',
-					'undo',
-					'redo',
-					'update_identity',
-					'update_soul',
-					'update_user',
+					'history',
+					'profile',
 					'complete_bootstrap',
 					'tool_search',
 				])
@@ -1319,7 +1234,7 @@ describe('run stream system prompt', () => {
 	});
 
 	it('preloads task-management tools for an explicit scheduled-task update', async () => {
-		const tools = ['read', 'complete_bootstrap', 'list_tasks', 'update_task'].map((id) =>
+		const tools = ['read', 'complete_bootstrap', 'task'].map((id) =>
 			jsonTool({
 				id,
 				category: id.includes('task')
@@ -1353,7 +1268,7 @@ describe('run stream system prompt', () => {
 
 		expect(
 			(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
-		).toEqual(['read', 'complete_bootstrap', 'list_tasks', 'update_task', 'tool_search']);
+		).toEqual(['read', 'complete_bootstrap', 'task', 'tool_search']);
 	});
 
 	it('activates a searched native tool for the next turn', async () => {

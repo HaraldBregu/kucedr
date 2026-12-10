@@ -14,8 +14,7 @@ import { writeTool } from '../../../../../src/main/agent/tools/core/write';
 import { editTool } from '../../../../../src/main/agent/tools/core/edit';
 import { readTool } from '../../../../../src/main/agent/tools/core/read';
 import { applyPatchTool } from '../../../../../src/main/agent/tools/core/patch';
-import { undoFileTool } from '../../../../../src/main/agent/tools/core/undo';
-import { redoFileTool } from '../../../../../src/main/agent/tools/core/redo';
+import { historyTool } from '../../../../../src/main/agent/tools/core/history';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import { execTool } from '../../../../../src/main/agent/tools/core/bash';
 import type { ExecSandbox } from '../../../../../src/main/agent/sandbox';
@@ -61,8 +60,8 @@ it.each([undefined, 'task', 'child'] as const)('creates, reads, overwrites, edit
 		[editTool, { path: 'tools/example.txt', oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Update File: tools/example.txt\n*** Move to: tools/moved.txt\n@@\n-third\n+fourth\n*** End Patch' }],
 		[applyPatchTool, { input: '*** Begin Patch\n*** Delete File: tools/moved.txt\n*** End Patch' }],
-		[undoFileTool(history), {}],
-		[redoFileTool(history), {}],
+		[historyTool(history), { action: 'undo' }],
+		[historyTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, source)).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -156,17 +155,17 @@ it('keeps explicit workspace deny rules effective', async () => {
 	expect(fs.existsSync(path.join(workspace, 'blocked.txt'))).toBe(false);
 });
 
-it.each(['camera_recorder', 'microphone_recorder', 'screen_recorder'])('retains approval for %s effects beyond workspace files', async (id) => {
+it.each(['camera', 'microphone', 'screen'])('retains approval for %s recording effects beyond workspace files', async (source) => {
 	const run = jest.fn();
-	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
-	expect((await execute(tool, {})).at(-1)).toMatchObject({ type: 'tool_permission_request' });
+	const tool = jsonTool({ id: 'record', name: 'record', description: 'record', schema: {}, execute: run });
+	expect((await execute(tool, { source, action: 'start' })).at(-1)).toMatchObject({ type: 'tool_permission_request' });
 	expect(run).not.toHaveBeenCalled();
 });
 
-it.each(['create_task', 'update_task'])('allows direct %s requests without approval', async (id) => {
+it.each(['create', 'update'])('allows direct task %s requests without approval', async (action) => {
 	const run = jest.fn().mockResolvedValue('done');
-	const tool = jsonTool({ id, name: id, description: id, schema: {}, execute: run });
-	expect((await execute(tool, {})).at(-1)).toMatchObject({
+	const tool = jsonTool({ id: 'task', name: 'task', description: 'task', schema: {}, execute: run });
+	expect((await execute(tool, { action })).at(-1)).toMatchObject({
 		type: 'tool_call_end',
 		permissionOutcome: 'allow',
 	});
@@ -220,8 +219,8 @@ it('reuses a saved outside location for create, edit, move, delete, undo and red
 		[editTool, { path: original, oldText: 'second', newText: 'third' }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Update File: ${original}\n*** Move to: ${moved}\n@@\n-third\n+fourth\n*** End Patch` }],
 		[applyPatchTool, { input: `*** Begin Patch\n*** Delete File: ${moved}\n*** End Patch` }],
-		[undoFileTool(history), {}],
-		[redoFileTool(history), {}],
+		[historyTool(history), { action: 'undo' }],
+		[historyTool(history), { action: 'redo' }],
 	];
 	for (const [tool, args] of operations) {
 		expect((await execute(tool, args, history, 'child')).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', isError: undefined });
@@ -237,7 +236,7 @@ it('offers a reusable folder grant for undo outside the workspace', async () => 
 	setPermissions({ ...permissions, write: { ...permissions.write, allow: [...permissions.write.allow, { root: realPath(target), recursive: false }] } });
 	await execute(writeTool, { path: target, content: 'created' }, history);
 	resetPermissions();
-	expect((await execute(undoFileTool(history), {}, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
+	expect((await execute(historyTool(history), { action: 'undo' }, history)).at(-1)).toMatchObject({ type: 'tool_permission_request', persistable: true, targets: [realPath(path.dirname(target))] });
 	expect(fs.readFileSync(target, 'utf8')).toBe('created');
 });
 

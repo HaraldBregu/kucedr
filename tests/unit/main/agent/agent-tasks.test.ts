@@ -25,18 +25,12 @@ import { Agent } from '../../../../src/main/agent/agent';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
 import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
 
-it('prevents scheduled agents from mutating tasks while honoring saved tool restrictions', async () => {
+it('runs scheduled agents while honoring saved tool restrictions', async () => {
 	const sandbox = { reset: jest.fn() } as unknown as ExecSandbox;
 	const agent = new Agent(sandbox);
 	const send = jest.spyOn(agent, 'send').mockResolvedValue('done');
 	agent.start({ info: jest.fn(), error: jest.fn() });
 	const runner = mockSetTaskRunner.mock.calls[0][0] as TaskRunner;
-	const toolsDeny = [
-		'create_task',
-		'update_task',
-		'delete_task',
-		'run_task_now',
-	];
 	const schedule = (toolsAllow?: string[]): TaskSchedule => ({
 		id: 'schedule-1',
 		name: 'Daily task',
@@ -61,7 +55,6 @@ it('prevents scheduled agents from mutating tasks while honoring saved tool rest
 				sessionId: mockAssociateSession.mock.calls[index][1],
 				runId: expect.any(String),
 				...(index === 1 ? { toolsAllow: [] } : {}),
-				toolsDeny,
 				streamEvent: expect.any(Function),
 				streaming: false,
 				contextMode: 'minimal',
@@ -78,7 +71,6 @@ it('prevents scheduled agents from mutating tasks while honoring saved tool rest
 			sessionId: mockAssociateSession.mock.calls[2][1],
 			runId: expect.any(String),
 			toolsAllow: ['read', 'bash'],
-			toolsDeny,
 			streamEvent: expect.any(Function),
 			streaming: false,
 			contextMode: 'minimal',

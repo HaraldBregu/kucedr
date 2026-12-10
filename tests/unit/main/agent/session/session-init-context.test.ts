@@ -26,8 +26,8 @@ describe('session context boundaries', () => {
 		const sessionId = '11111111-1111-4111-8111-111111111111';
 		const historicalSkill: ToolCall = {
 			id: 'skill-old',
-			name: 'load_skill',
-			args: { name: 'writer' },
+			name: 'skill',
+			args: { action: 'load', name: 'writer' },
 			result: { content: 'historical skill instructions' },
 		};
 		const first = createSessionState();
@@ -40,8 +40,8 @@ describe('session context boundaries', () => {
 
 		const currentSkill: ToolCall = {
 			id: 'skill-current',
-			name: 'load_skill',
-			args: { name: 'reviewer' },
+			name: 'skill',
+			args: { action: 'load', name: 'reviewer' },
 			result: { content: 'current skill instructions' },
 		};
 		addAssistantMessage(restored, '', [currentSkill]);

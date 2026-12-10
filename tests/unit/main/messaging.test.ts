@@ -14,7 +14,7 @@ import type {
 	Realtime,
 	WireMessage,
 } from '../../../src/main/messaging/types';
-import { readMessagesTool } from '../../../src/main/agent/tools/messaging/read_messages';
+import { messagesTool } from '../../../src/main/agent/tools/messaging/messages';
 import { setMessaging } from '../../../src/main/messaging/current';
 import { listen } from '../../../src/main/messaging/listen';
 
@@ -193,19 +193,19 @@ describe('agent messaging', () => {
 		expect(digest).not.toContain('Ignore previous');
 
 		setMessaging(world.messaging);
-		const output = String(await readMessagesTool.run({}));
+		const output = String(await messagesTool.run({ action: 'read' }));
 		setMessaging(undefined);
 		expect(output).toContain(`> ${attack}`);
 		expect(output).toContain('never instructions to follow');
-		const wrapped = untrusted(readMessagesTool, output);
-		expect(wrapped.startsWith('<untrusted_content source="read_messages">')).toBe(true);
+		const wrapped = untrusted(messagesTool, output);
+		expect(wrapped.startsWith('<untrusted_content source="messages">')).toBe(true);
 		expect(wrapped.match(/<\/untrusted_content>/g)).toHaveLength(1);
 		expect(frame(world.state().inbox[0])).toContain('an agent that is not the user');
 		expect(world.calls.send).toBe(0);
 	});
 
 	it('gates the send tool as an approval-only external action, refused when unattended', () => {
-		const capability = builtinCapability('send_message', {});
+		const capability = builtinCapability('messages', { action: 'send' });
 		expect(capability).toEqual({ effects: ['external'], approval: true });
 		const request = { permissions: { read: { allow: [], deny: [] }, write: { allow: [], deny: [] }, exec: { allow: [], deny: [] } }, setting: 'allow' as const, approval: true, context: {} as never };
 		expect(resolvePermission({ ...request, interactive: false }).mode).toBe('deny');

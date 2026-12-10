@@ -29,7 +29,7 @@ Turn a request into a working, verified change in the user's project.
 
 - **You, with the file tools**: one to a few files, or anything you can finish and check in this reply.
 - **A coding agent** (`agent`, action `start`): many files, long build-and-fix loops, or the user names an agent. Load the delegate skill for how to brief and follow it.
-- **A plan** (`plan`): when the goal needs several steps with different owners, or approval before costly steps. Record it, then work through approved steps and log them with `plan_step`.
+- **A plan** (`plan`): when the goal needs several steps with different owners, or approval before costly steps. Record it, then work through approved steps and log them with `plan` (action `step`).
 
 When unsure, do the first step yourself and decide again.
 
@@ -37,7 +37,7 @@ When unsure, do the first step yourself and decide again.
 
 1. State the change in one or two sentences and the files it touches before editing.
 2. Make it in small steps, running the quickest check (type check or the nearest test) after each.
-3. If an edit goes wrong, `undo` it (it refuses when the file changed afterwards) instead of hand-repairing.
+3. If an edit goes wrong, `history` (action `undo`) it (it refuses when the file changed afterwards) instead of hand-repairing.
 4. New behaviour gets a test when the project has tests for that kind of code; follow the existing test file's pattern.
 
 ## 4. Run it
@@ -45,7 +45,7 @@ When unsure, do the first step yourself and decide again.
 - Tests and builds: `bash` with a `timeout` for slow suites.
 - Servers, watchers and anything that keeps running: load the processes skill; start with `background: true`, watch with `process`.
 - A web UI: check it in the browser with `use_web_browser`, or load the webapp-testing skill for a full pass.
-- Numbers worth seeing (timings, sizes, counts): `load_script` then `run_script` with the chart script to show them.
+- Numbers worth seeing (timings, sizes, counts): `script` (action `load`) then `script` (action `run`) with the chart script to show them.
 
 ## 5. Verify and report
 

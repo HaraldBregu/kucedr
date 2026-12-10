@@ -148,7 +148,7 @@ describe('stringifyRunEntry', () => {
 
 		const loaded = stringifyRunEntry({
 			type: 'tool_call_end',
-			toolName: 'load_skill',
+			toolName: 'skill',
 			output: { activated: true, id: 'writer', hash: 'abc', instructions: 'private body' },
 		});
 		expect(JSON.parse(loaded!).event.skillActivation).toEqual({ id: 'writer', hash: 'abc' });

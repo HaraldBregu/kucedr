@@ -1,4 +1,4 @@
-const TASK_TOOL_IDS = ['create_task', 'update_task', 'delete_task', 'list_tasks', 'run_task_now'];
+const TASK_TOOL_IDS = ['task'];
 
 export function requestedTaskTools(message: string): string[] {
 	const normalized = message.toLocaleLowerCase();

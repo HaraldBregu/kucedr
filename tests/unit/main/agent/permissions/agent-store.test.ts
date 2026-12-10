@@ -146,7 +146,7 @@ describe('agent store permissions', () => {
 		expect(getToolProfile('chat').mcp.gmail.list_messages).toEqual({ permission: 'ask' });
 	});
 
-	it.each(['ask', 'complete_bootstrap', 'update_identity', 'update_soul', 'update_user'])(
+	it.each(['ask', 'complete_bootstrap', 'profile'])(
 		'keeps required system tool %s enabled',
 		(toolId) => {
 			setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'deny' });
@@ -164,7 +164,7 @@ describe('agent store permissions', () => {
 		}
 	);
 
-	it.each(['update_identity', 'update_soul', 'update_user'])(
+	it.each(['profile'])(
 		'allows %s without approval despite a saved Ask setting',
 		(toolId) => {
 			setAgentProfileTool('chat', { kind: 'builtin', id: toolId }, { permission: 'ask' });

@@ -8,7 +8,7 @@ The folder name is the script name: lowercase letters, digits and single hyphens
 
 | `type` | Runs | Use for |
 |---|---|---|
-| `UI` (default) | When the agent calls `run_script`, and when a matching code fence is shown | Turning JSON input into an HTML view in the chat or a document |
+| `UI` (default) | When the agent calls `script` (action `run`), and when a matching code fence is shown | Turning JSON input into an HTML view in the chat or a document |
 | `PRE_TOOL_USE` | Before every agent tool call | Logging, notifying, auditing |
 | `POST_TOOL_USE` | After every agent tool call | The same, with the tool output |
 | `PRE_MODEL_TURN` | Before every model call | Usage tracking |
@@ -111,7 +111,7 @@ The HTML is shown in a sandboxed frame with scripts allowed and nothing else:
 
 ### instructions.md
 
-The agent loads this file with `load_script` before it calls `run_script`. Write it for that reader:
+The agent loads this file with `script` (action `load`) before it calls `script` (action `run`). Write it for that reader:
 
 ```markdown
 # badge
@@ -216,4 +216,4 @@ The first must exit 0 and leave an HTML document in `out.html` beside the plugin
 
 Hook script: pipe a sample event with a `settings` object pointing at a scratch folder and confirm the side effect.
 
-After install, the user finds the script under Settings → Scripts. For a `UI` script, ask them to request it in a new chat; you can then call `load_script` and `run_script` with its name.
+After install, the user finds the script under Settings → Scripts. For a `UI` script, ask them to request it in a new chat; you can then call `script` (action `load`) and `script` (action `run`) with its name.

@@ -31,10 +31,10 @@ A service without matching tools is skipped. Its section says "<Service> not con
 
 Make these calls together; they do not depend on each other.
 
-- `get_user`: time zone, projects and interests. Without a time zone, ask in a chat; in a task, use UTC and say so.
+- `profile` (kind `user`): time zone, projects and interests. Without a time zone, ask in a chat; in a task, use UTC and say so.
 - Calendar: `list_calendars` for the primary calendar and its time zone, then `list_events` from now to the end of today in that zone. After 18:00, cover tomorrow as well.
 - Gmail: `search_threads` with `in:inbox is:unread newer_than:1d`, at most 20 threads. Classify from sender, subject and snippet. Call `get_thread` only when those are not enough, and for at most five threads.
-- `list_tasks`: the enabled tasks whose `cronExpression` fires today.
+- `task` (action `list`): the enabled tasks whose `cronExpression` fires today.
 - Watch changes from the last day:
 
   ```bash
@@ -53,10 +53,10 @@ Make these calls together; they do not depend on each other.
 
 ## 4. Offer a daily briefing
 
-Do this only in a chat, and only when `list_tasks` shows no task named "Morning briefing". Offer to create one with `create_task`:
+Do this only in a chat, and only when `task` (action `list`) shows no task named "Morning briefing". Offer to create one with `task` (action `create`):
 
 ```json
-{"request": {"name": "Morning briefing", "description": "Daily briefing: calendar, email, watches, news", "cronExpression": "0 7 * * 1-5", "prompt": "Load the briefing skill with load_skill and follow it for today. News topics: <topics>. Time zone: <zone>."}}
+{"action": "create", "request": {"name": "Morning briefing", "description": "Daily briefing: calendar, email, watches, news", "cronExpression": "0 7 * * 1-5", "prompt": "Load the briefing skill with the skill tool and follow it for today. News topics: <topics>. Time zone: <zone>."}}
 ```
 
 Before you create it, tell the user:

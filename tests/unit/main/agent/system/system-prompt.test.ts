@@ -24,8 +24,8 @@ describe('addBasePrompt', () => {
 		expect(prompt).toContain('## Core instructions');
 		expect(prompt).toContain('explicitly names a tool, service, access method, or action');
 		expect(prompt).toContain('Do not ask for permission again in chat');
-		expect(prompt).toContain('use the matching Tasks tools');
-		expect(prompt).toContain('Use list_tasks first when task ids are not already known');
+		expect(prompt).toContain('use the task tool');
+		expect(prompt).toContain('Use its list action first when task ids are not already known');
 		expect(prompt).not.toContain('## Current UTC date and time');
 		expect(prompt).toContain('## Voice');
 		expect(prompt).toContain('## Workspace contract');
@@ -117,7 +117,7 @@ describe('buildSystemPrompt', () => {
 	it('lists scripts with their instructions path but keeps instructions and schemas out', async () => {
 		const prompt = await buildSystemPrompt(
 			config,
-			[tool('load_script', 'Load script'), tool('run_script', 'Run script')],
+			[tool('script', 'Script')],
 			undefined,
 			'minimal'
 		);
@@ -161,7 +161,7 @@ describe('addSkillPrompt', () => {
 
 		expect(prompt).not.toContain('<skill_content');
 		expect(prompt).toContain(
-			'When a request matches a skill description below, call `load_skill` with its name before starting the task'
+			'When a request matches a skill description below, call `skill` with action `load` and its name before starting the task'
 		);
 		expect(prompt).toContain('- `writer` — Write documents');
 		expect(addSkillPrompt('base', [])).toBe('base');

@@ -11,7 +11,7 @@ A Kucedr plugin is a folder with a `manifest.json` and one or more contribution 
 
 | Kind | Folder | What it adds | Read |
 |---|---|---|---|
-| Script | `scripts/<name>/` | A renderer the agent calls with `run_script`, or a hook that runs around every tool call or model turn | `scripts.md` |
+| Script | `scripts/<name>/` | A renderer the agent calls with `script` (action `run`), or a hook that runs around every tool call or model turn | `scripts.md` |
 | App | `apps/<id>/` | A local HTML app, inside the main window or in its own window | `apps.md` |
 | Theme | `themes/<id>/` | Light and dark colour tokens selectable in Settings | `themes.md` |
 

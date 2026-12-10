@@ -19,7 +19,7 @@ Use `pandas` to analyse data and `openpyxl` to build or change workbooks. The ru
 | Edit an existing workbook and keep its formulas and styles | `openpyxl` (never a pandas round trip) |
 | Get the computed values of formulas | LibreOffice recalculation, then `data_only=True` |
 | Convert `.xls` to `.xlsx` | `soffice --headless --convert-to xlsx` |
-| Show the user a quick chart of the data | the `chart` script through `run_script` |
+| Show the user a quick chart of the data | the `chart` script through `script` (action `run`) |
 | Put a chart inside the workbook | `openpyxl.chart` |
 
 ## Prerequisites

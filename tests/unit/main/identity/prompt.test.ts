@@ -30,7 +30,7 @@ it('composes agent context from runtime modules and tools without using AGENTS.m
 		const bootstrap = await readFile(path.join(config.location, 'BOOTSTRAP.md'), 'utf8');
 		expect(bootstrap).toContain('First Run');
 		expect(bootstrap).toContain(
-			'Assistant soul - tone, boundaries, and interaction style; save with `update_soul`'
+			'Assistant soul - tone, boundaries, and interaction style; save with `profile` (kind `soul`)'
 		);
 		expect(bootstrap).toContain('## Tools available during bootstrap');
 		expect(bootstrap).toContain(
