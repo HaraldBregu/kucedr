@@ -16,6 +16,11 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { cn } from '@/lib/utils';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
+const randomAvatar = (): BotAvatar => {
+	const styles = avatarStyles();
+	return styles[Math.floor(Math.random() * styles.length)];
+};
+
 // Creates a bot, or edits one when bot is given.
 export function BotEdit({
 	open,
@@ -29,7 +34,6 @@ export function BotEdit({
 	readonly onSaved: (bot: Bot, created: boolean) => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const [styles, setStyles] = useState<BotAvatar[]>([]);
 	const [avatar, setAvatar] = useState<BotAvatar>();
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
@@ -42,9 +46,7 @@ export function BotEdit({
 
 	useEffect(() => {
 		if (!open) return;
-		const next = avatarStyles();
-		setStyles(bot ? [bot.avatar, ...next.slice(1)] : next);
-		setAvatar(bot?.avatar ?? next[Math.floor(Math.random() * next.length)]);
+		setAvatar(bot?.avatar ?? randomAvatar());
 		setName(bot?.name ?? '');
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? [])]);
@@ -57,6 +59,7 @@ export function BotEdit({
 				.catch(() => undefined);
 	}, [open, bot]);
 
+	const shuffle = (): void => setAvatar(randomAvatar());
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
@@ -91,69 +94,53 @@ export function BotEdit({
 					<DialogTitle>{bot ? t('bots.edit', 'Edit bot') : t('bots.new', 'New bot')}</DialogTitle>
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
-				<div className="grid gap-4">
-					<div className="grid gap-4">
-						<Field>
-							<div className="flex items-center justify-between">
-								<Label>{t('bots.avatar', 'Avatar')}</Label>
-								<Button type="button" variant="ghost" size="xs" onClick={() => setStyles(avatarStyles())}>
-									<Shuffle />
-									{t('bots.shuffle', 'Shuffle')}
-								</Button>
-							</div>
-							<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-6 gap-2">
-								{styles.map((style, index) => {
-									const selected = JSON.stringify(style) === JSON.stringify(avatar);
-									return (
-										<button
-											key={index}
-											type="button"
-											role="radio"
-											aria-checked={selected}
-											aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
-											onClick={() => setAvatar(style)}
-											className={cn(
-												'flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-												selected && 'border-primary ring-2 ring-primary'
-											)}
-										>
-											<BotAvatarView avatar={style} className="size-full" />
-										</button>
-									);
-								})}
-							</div>
-						</Field>
+				<div className="flex gap-4">
+					<div className="flex shrink-0 flex-col items-center gap-1.5">
+						<button
+							type="button"
+							onClick={shuffle}
+							aria-label={t('bots.shuffle', 'Shuffle')}
+							title={t('bots.shuffle', 'Shuffle')}
+							className="flex size-20 items-center justify-center rounded-xl border bg-muted/40 p-2.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+						</button>
+						<Button type="button" variant="ghost" size="xs" onClick={shuffle}>
+							<Shuffle />
+							{t('bots.shuffle', 'Shuffle')}
+						</Button>
+					</div>
+					<div className="flex min-w-0 flex-1 flex-col gap-3">
 						<Field>
 							<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
 							<Input id="bot-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
 						</Field>
-						<Field>
-							<Label>{t('bots.model', 'Model')}</Label>
-							<ModelProviderSelect
-								idPrefix="bot"
-								providerGroups={groups}
-								providerId={model.providerId}
-								modelId={model.modelId}
-								onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-								disabled={groups.length === 0}
-								showFieldLabel={false}
-								labels={{ label: t('bots.model', 'Model') }}
+						<Field className="flex-1">
+							<Label htmlFor="bot-prompt">{t('bots.prompt', 'What it does')}</Label>
+							<Textarea
+								id="bot-prompt"
+								value={prompt}
+								maxLength={20000}
+								onChange={(event) => setPrompt(event.target.value)}
+								placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
+								className="min-h-20 flex-1 resize-none"
 							/>
 						</Field>
 					</div>
-					<Field>
-						<Label htmlFor="bot-prompt">{t('bots.prompt', 'System prompt')}</Label>
-						<Textarea
-							id="bot-prompt"
-							value={prompt}
-							maxLength={20000}
-							onChange={(event) => setPrompt(event.target.value)}
-							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-							rows={4}
-							className="resize-none"
-						/>
-					</Field>
 				</div>
+				<Field>
+					<Label>{t('bots.model', 'Model')}</Label>
+					<ModelProviderSelect
+						idPrefix="bot"
+						providerGroups={groups}
+						providerId={model.providerId}
+						modelId={model.modelId}
+						onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+						disabled={groups.length === 0}
+						showFieldLabel={false}
+						labels={{ label: t('bots.model', 'Model') }}
+					/>
+				</Field>
 				<Field>
 					<div className="flex items-center justify-between gap-2">
 						<Label>{t('bots.tools', 'Tools')}</Label>
