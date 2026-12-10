@@ -2,6 +2,7 @@ import type { BotInput } from '../../shared/bot';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
+const EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 export function checkBot(input: BotInput): BotInput {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
@@ -19,6 +20,7 @@ export function checkBot(input: BotInput): BotInput {
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
 		throw new Error('Invalid bot model.');
+	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
 	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))
 		throw new Error('Invalid bot tools.');
 	return {
@@ -26,6 +28,7 @@ export function checkBot(input: BotInput): BotInput {
 		prompt: input.prompt.trim(),
 		avatar: { from: avatar.from, to: avatar.to, angle: avatar.angle % 360, shadow: avatar.shadow },
 		...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
+		...(input.effort ? { effort: input.effort } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
 	};
 }

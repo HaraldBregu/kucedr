@@ -16,7 +16,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { cn } from '@/lib/utils';
 import { modelGroups, type ModelGroup } from '../groups';
+import { effortLevels } from '../effort/levels';
+import type { ModelReasoningEffort } from '@shared/agent_types';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
+
+// A new bot starts with only the core tools on.
+const DEFAULT_OFF = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core' && group.titleKey !== 'system').flatMap((group) =>
+	group.tools.map(([, id]) => id)
+);
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -42,6 +49,7 @@ export function BotEdit({
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
+	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [query, setQuery] = useState('');
 	const [saving, setSaving] = useState(false);
@@ -53,13 +61,14 @@ export function BotEdit({
 		setAvatar(bot?.avatar ?? randomAvatar());
 		setName(bot?.name ?? '');
 		setPrompt(bot?.prompt ?? '');
-		setToolsOff([...(bot?.toolsOff ?? [])]);
+		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
 		setQuery('');
 		setError('');
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
+		setEffort(bot?.effort);
 		if (bot?.model) setModel(bot.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
@@ -68,6 +77,7 @@ export function BotEdit({
 	}, [open, bot]);
 
 	const shuffle = (): void => setAvatar(randomAvatar());
+	const efforts = effortLevels(groups, model.providerId, model.modelId);
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
@@ -85,6 +95,7 @@ export function BotEdit({
 			prompt,
 			avatar,
 			...(model.providerId && model.modelId ? { model } : {}),
+			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
 			toolsOff,
 		};
 		setSaving(true);
@@ -171,20 +182,26 @@ export function BotEdit({
 				</div>
 				<Field>
 					<Label>{t('bots.model', 'Model')}</Label>
-					<ModelProviderSelect
-						idPrefix="bot"
-						providerGroups={groups}
-						providerId={model.providerId}
-						modelId={model.modelId}
-						onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-						disabled={groups.length === 0}
-						inline
-						buttonDropdown
-						compactPopover
-						buttonClassName="h-9 w-full justify-between rounded-md border px-3"
-						showFieldLabel={false}
-						labels={{ label: t('bots.model', 'Model') }}
-					/>
+					<div className="flex">
+						<ModelProviderSelect
+							idPrefix="bot"
+							providerGroups={groups}
+							providerId={model.providerId}
+							modelId={model.modelId}
+							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+							disabled={groups.length === 0}
+							inline
+							buttonDropdown
+							compactPopover
+							effortLevels={efforts.levels}
+							effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+							defaultEffort={efforts.fallback}
+							onEffortChange={setEffort}
+							showFieldLabel={false}
+							buttonClassName="h-9 min-w-0 max-w-72 rounded-full border px-3 text-sm text-foreground shadow-none"
+							labels={{ label: t('bots.model', 'Model') }}
+						/>
+					</div>
 				</Field>
 				<Field>
 					<div className="flex items-center justify-between gap-2">

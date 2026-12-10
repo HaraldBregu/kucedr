@@ -1,4 +1,4 @@
-import type { AgentSessionSummary } from './agent_types';
+import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
@@ -14,6 +14,7 @@ export interface Bot {
 	readonly prompt: string;
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
+	readonly effort?: ModelReasoningEffort;
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
 	readonly createdAt: string;

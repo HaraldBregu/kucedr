@@ -352,7 +352,8 @@ export class Agent {
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
 			const toolsDeny = bot ? [...(options.toolsDeny ?? []), ...bot.toolsOff] : options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
-			const effort = options.effort;
+			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
+			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
 			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
 			const files = options.files?.length
 				? promptCapabilities

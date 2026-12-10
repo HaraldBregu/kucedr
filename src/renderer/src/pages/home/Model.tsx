@@ -3,11 +3,8 @@ import { ModelProviderSelect } from '@/components/model-provider-select';
 import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels, providers } from '@/lib/providers';
 import { modelContextWindow } from '@shared/model_context';
-import { modelEfforts } from '@shared/effort';
-import { resolveModelMetadata } from '@shared/metadata';
-import { resolveModelEffort } from '@shared/resolve_effort';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { DEFAULT_EFFORT } from './effort/default';
+import { effortLevels as effortLevelsOf } from './effort/levels';
 import { readEffort } from './effort/read';
 import { saveEffort } from './effort/save';
 import { readPick } from './pick/read';
@@ -129,22 +126,9 @@ export function Model({
 		}
 	};
 
-	const selectedModel = groups
-		.find((group) => group.id === providerId)
-		?.models.find((model) => model.id === modelId);
-	const effortLevels = modelEfforts(selectedModel?.metadata);
+	const { levels: effortLevels, fallback } = effortLevelsOf(groups, providerId, modelId);
 	const selectedEffort = effort && effortLevels.includes(effort) ? effort : undefined;
-	const metadata = resolveModelMetadata(
-		selectedModel,
-		providers().find((provider) => provider.id === providerId),
-		modelId
-	);
-	const defaultEffort =
-		workspace || !metadata?.effort || metadata.effort.strict
-			? undefined
-			: metadata.clampEffort
-				? resolveModelEffort(DEFAULT_EFFORT, modelEfforts(metadata))
-				: DEFAULT_EFFORT;
+	const defaultEffort = workspace ? undefined : fallback;
 
 	const contextWindow =
 		localContextWindow ??
