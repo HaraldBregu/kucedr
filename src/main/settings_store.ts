@@ -408,6 +408,34 @@ export function getLaunchState(): AppLaunchState {
 	return { launchCount, isFirstLaunch: launchCount === 1 };
 }
 
+const rate = z.number().finite().min(0).max(10_000);
+const priceOverrideSchema = z.object({
+	input: rate,
+	cachedInput: rate.optional(),
+	cacheWrite: rate.optional(),
+	output: rate,
+	from: z.iso.date().optional(),
+}).strict();
+const modelKey = (providerId: unknown, modelId: unknown): string =>
+	`${normalizeProviderId(z.string().min(1).max(200).parse(providerId))}/${z.string().min(1).max(500).parse(modelId)}`;
+
+export function getPriceOverride(providerId: string, modelId: string): ModelPriceOverride | null {
+	return store.get('priceOverrides')[modelKey(providerId, modelId)] ?? null;
+}
+
+export function setPriceOverride(
+	providerId: string,
+	modelId: string,
+	value: unknown
+): ModelPriceOverride | null {
+	const key = modelKey(providerId, modelId);
+	const { [key]: _old, ...rest } = store.get('priceOverrides');
+	const override =
+		value === null ? null : { ...priceOverrideSchema.parse(value), date: new Date().toISOString().slice(0, 10) };
+	store.set('priceOverrides', override ? { ...rest, [key]: override } : rest);
+	return override;
+}
+
 export function getTaskConfiguration(): PersistedTaskState {
 	return getTaskState();
 }
