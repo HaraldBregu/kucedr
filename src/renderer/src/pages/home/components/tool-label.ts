@@ -65,7 +65,7 @@ export function toolPartLabel(tool: AgentToolPart): string {
 	const input = isRecord(tool.input) ? tool.input : {};
 	const type = tool.type.toLowerCase();
 
-	const task = TASK_TOOL_LABELS[type];
+	const task = TASK_TOOL_LABELS[type === 'task' ? `task:${stringArg(input, 'action') ?? ''}` : type];
 	if (task) return isToolRunning(tool) ? task.running : task.done;
 
 	if (type === 'subagent' || type === 'subagents') {
@@ -135,7 +135,7 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	if (t === 'bash' || t === 'process') return 'Running command…';
 	if (t === 'grep' || t === 'search') return 'Searching files…';
 	if (t === 'list_dir') return 'Browsing folder…';
-	if (t === 'load_skill' || t.includes('skill')) return 'Loading skill…';
+	if (t.includes('skill')) return 'Loading skill…';
 	if (t === 'subagent' || t === 'subagents') return 'Delegating task…';
 	if (t === 'agent') return 'Working with agent…';
 	if (t === 'search_web') return 'Searching on web…';
