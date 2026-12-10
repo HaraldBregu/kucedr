@@ -27,7 +27,7 @@ only searches the web. Bots talk to each other.
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
 | 28.1 | Bot workspace | Each bot keeps its memory, knowledge, Library and browser data under `bots/<id>`; nothing leaks to the main agent or another bot | A `bot` kind in `workspaces/build.ts`, kept off the workspace switcher | M |
-| 28.2 | Create a bot | A short form: pick an avatar, give a name, write the system prompt, Create. Everything else (personality, model, tools, triggers) has defaults and is set later on the bot page. The user can create as many bots as they want | `src/shared/bot.ts`, `src/main/bots`, `bot.json` through `open_store.ts` | S |
+| 28.2 | Create a bot | A short form: pick an avatar, give a name, write the system prompt, choose the tools it may use (all on by default), Create. Everything else (personality, model, triggers) has defaults and is set later on the bot page. The user can create as many bots as they want | `src/shared/bot.ts`, `src/main/bots`, `bot.json` through `open_store.ts` | S |
 | 28.3 | Bot profile | The agent runs a bot with the bot's model, permissions and skills, and its instructions and personality as the system prompt | A `bot:<id>` profile id in `agent_tools.ts` and `agent_profiles.ts`, `agent/system`, `run_skill_context.ts` | M |
 | 28.4 | Chats under each bot | Each bot has its own chats: start a new one under the bot, pick up an old one, rename or delete it, like the main chats. They stay out of the main chat list | Shared `sessions/`, with `type: 'bot'` and `botId` in `info.json`; a `bot` category in `session_info_type.ts` and `session_types.ts`; the session list filtered by `botId` | M |
 | 28.5 | Autonomous runs | A bot runs on its own: started by a schedule, file change, webhook, or a message from the user or another agent, it works to the end at low priority and reports to its chat and the inbox | `botId` on `TaskSchedule`, `tasks_fire.ts`, `tasks_inbox.ts`, `agent_scheduler.ts` | M |
@@ -69,7 +69,7 @@ same way `Spaces` sits there today.
   run's events.
 - Pause stops the bot's triggers; a paused card is dimmed.
 
-**Create form (28.2, 28.12).** A dialog with three things and one button:
+**Create form (28.2, 28.12).** A dialog with four things and one button:
 
 ```
  New bot
@@ -80,6 +80,12 @@ same way `Spaces` sits there today.
  │  Name           [ Researcher           ]  │
  │  System prompt  [ You read the news …  ]  │
  │                 [                      ]  │
+ │                                           │
+ │  Tools          [ search…        ] All ▾  │  all on by default
+ │   Web     [x] Search  [x] Fetch page      │  grouped by category,
+ │   Files   [x] Read    [ ] Write           │  a switch per tool,
+ │   System  [ ] Bash    [x] Memory          │  MCP tools and skills
+ │   MCP     [x] github: issues …            │  in their own groups
  │                                [ Create ] │
  └──────────────────────────────────────────┘
 ```
@@ -87,7 +93,10 @@ same way `Spaces` sits there today.
 - Avatars: twelve styles of the logo mark (solid, two-colour gradients, soft and hard shadows, dark
   and light grounds), drawn from a palette checked for contrast in both themes; one is chosen at
   random so Create works with only a name and a prompt.
-- Create saves the bot with every tool on, the default model, and no triggers, then opens its first
+- Tools: the same list as the bot page's Tools tab, grouped by the tool categories
+  (`src/main/agent/tools/category.ts`), each with a switch; a group switch turns a whole category
+  on or off. Leaving it untouched keeps every tool on.
+- Create saves the bot with the tools chosen, the default model, and no triggers, then opens its first
   chat.
 
 **Bot page (28.6).** Opened from Edit or "+", in Settings > Bots and in a sheet from the sidebar.
