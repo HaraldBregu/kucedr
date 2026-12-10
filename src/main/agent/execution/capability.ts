@@ -50,6 +50,7 @@ export function builtinCapability(
 		return {
 			effects: ['agents', 'status', 'sessions'].includes(action) ? ['read'] : ['execute'],
 		};
+	if (id === 'bot') return { effects: action === 'list' ? ['read'] : ['execute'] };
 	if (id === 'process')
 		return {
 			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],

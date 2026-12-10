@@ -8,7 +8,7 @@ export type AskBot = (
 	botId: string,
 	text: string,
 	session: string | undefined,
-	signal: AbortSignal
+	signal?: AbortSignal
 ) => Promise<{ session: string; reply: string }>;
 
 const inputSchema = z.object({

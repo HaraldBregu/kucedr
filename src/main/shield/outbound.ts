@@ -8,6 +8,7 @@ const OUTBOUND = new Set([
 	'use_computer',
 	'messages',
 	'agent',
+	'bot',
 ]);
 
 export function outbound(id: string): boolean {

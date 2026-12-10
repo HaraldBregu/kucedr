@@ -25,6 +25,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		icon: Network,
 		tools: [
 			['Agent', 'agent', 'Starts and manages agents, such as coding agents, that work in the background.'],
+			['Bot', 'bot', 'Asks the user\'s other bots and waits for their replies.'],
 		],
 	},
 	{
