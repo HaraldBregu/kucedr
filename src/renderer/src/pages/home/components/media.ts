@@ -28,7 +28,7 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 		)
 			kind = 'image';
 		else if (recorder && record?.status === 'completed') {
-			kind = recorder[1] === 'microphone' ? 'audio' : 'video';
+			kind = recorder === 'microphone' ? 'audio' : 'video';
 		} else continue;
 		const images = Array.isArray(record?.images)
 			? record.images
