@@ -1,6 +1,6 @@
 ---
 name: plugin-creator
-description: Author a Kucedr plugin - a folder with a manifest.json that adds scripts (chat renderers and tool or model-turn hooks), agent modes (slash commands that change how the agent behaves), HTML apps and colour themes to the app. Use when the user wants to build, extend, package or install their own Kucedr plugin, add a mode, script, app or theme, or work out why a plugin shows an error or one of its contributions does not appear.
+description: Author a Kucedr plugin - a folder with a manifest.json that adds scripts (chat renderers and tool or model-turn hooks), HTML apps and colour themes to the app. Use when the user wants to build, extend, package or install their own Kucedr plugin, add a script, app or theme, or work out why a plugin shows an error or one of its contributions does not appear.
 version: 1.0.0
 license: MIT
 ---
@@ -12,7 +12,6 @@ A Kucedr plugin is a folder with a `manifest.json` and one or more contribution 
 | Kind | Folder | What it adds | Read |
 |---|---|---|---|
 | Script | `scripts/<name>/` | A renderer the agent calls with `run_script`, or a hook that runs around every tool call or model turn | `scripts.md` |
-| Mode | `modes/<id>/` | A slash command that adds a system prompt and limits to a chat run | `modes.md` |
 | App | `apps/<id>/` | A local HTML app, inside the main window or in its own window | `apps.md` |
 | Theme | `themes/<id>/` | Light and dark colour tokens selectable in Settings | `themes.md` |
 
@@ -42,7 +41,6 @@ Create the plugin as a folder named exactly like its id inside the current works
   manifest.json
   assets/            icon files named in the manifest
   scripts/<name>/
-  modes/<id>/
   apps/<id>/
   themes/<id>/
 ```
@@ -83,7 +81,7 @@ The object is strict: an unknown key fails the plugin.
 | `icon`, `iconDark` | no | A bare file name in `assets/` (letters, digits, `_`, `-`) ending in `png`, `svg`, `jpg`, `jpeg` or `webp`. The file must exist and be at most 256 KB. |
 | `settings` | no | `{ "inputSchema": { "type": "object", "properties": { ... }, "required": [...] } }`. Each property needs `type`; `title`, `description` and `format` are optional. `"format": "password"` values are stored encrypted. |
 
-Plugin-level `settings` are a form in Settings → Plugins. Nothing passes them to scripts, modes or apps, so do not declare any for those kinds. A hook script declares its own settings in its script manifest; see `scripts.md`.
+Plugin-level `settings` are a form in Settings → Plugins. Nothing passes them to scripts or apps, so do not declare any for those kinds. A hook script declares its own settings in its script manifest; see `scripts.md`.
 
 ## Step 4: Write the contributions
 
@@ -112,12 +110,12 @@ Without Node, `read` each file and check it by eye.
 2. Confirm there are no links and no loose files in kind folders:
 
 ```bash
-cd <id> && find . -type l; find scripts modes apps themes -maxdepth 1 -type f 2>/dev/null
+cd <id> && find . -type l; find scripts apps themes -maxdepth 1 -type f 2>/dev/null
 ```
 
 Both must print nothing, apart from an optional `README.md`.
 
-3. Confirm every file a manifest points to exists: each script `metadata.entry` and `metadata.instructions`, each mode `SYSTEM_PROMPT.md`, each app `metadata.entry` and `metadata.image`, each plugin icon.
+3. Confirm every file a manifest points to exists: each script `metadata.entry` and `metadata.instructions`, each app `metadata.entry` and `metadata.image`, each plugin icon.
 4. Run the kind-specific checks at the end of each reference file.
 
 ## Step 6: Install
@@ -137,7 +135,7 @@ The app picks the folder up within moments; no restart is needed. Plugins are en
 You cannot see the Settings window. Ask the user to check:
 
 - Settings → Plugins lists the plugin with no error. An error there is the first failed manifest check; fix it in the workspace copy and copy again.
-- Each contribution appears where its reference file says: Settings → Scripts, Settings → Modes, Settings → Apps, or the theme picker in Settings → General.
+- Each contribution appears where its reference file says: Settings → Scripts, Settings → Apps, or the theme picker in Settings → General.
 
 If the plugin is listed without an error but a contribution is missing, that contribution's own manifest is invalid: re-run step 5 for it.
 
@@ -145,7 +143,7 @@ If the plugin is listed without an error but a contribution is missing, that con
 
 - To update: edit the workspace copy, raise `version`, and copy its contents over the installed folder with `cp -R <id>/. ~/.kucedr/plugins/<id>/`. This does not delete files you removed from the plugin; name those to the user and delete them one by one after they agree.
 - To remove: the user removes it in Settings → Plugins, or disables it there to keep the files.
-- When two plugins offer the same script name, mode id, mode command or app id, the one that loads first wins and the other is skipped silently. Choose specific ids.
+- When two plugins offer the same script name or app id, the one that loads first wins and the other is skipped silently. Choose specific ids.
 
 ## Common plugin errors
 
