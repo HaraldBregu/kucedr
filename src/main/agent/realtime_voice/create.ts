@@ -3,7 +3,7 @@ import { normalizeProviderId } from '../../../shared/provider_types';
 import { RealtimeVoiceChannels } from '../../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent';
 import { builtinTools } from '../runner/run_builtin_tools';
-import { filterProfileTools, filterTools } from '../runner/run_tools';
+import { filterProfileTools } from '../runner/run_tools';
 import { buildSystemPrompt, buildWorkspaceContext } from '../system';
 import { addPersonaPrompt } from '../system/persona';
 import { activePersona } from '../../personas/active';
@@ -84,21 +84,15 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						? metadataVoice.trim()
 						: (supportedVoices[0] ?? '');
 			const persona = activePersona();
-			const personaTools = persona?.manifest.requires?.tools;
 			const tools = protocol.tools
-				? filterTools(
-						filterProfileTools(
-							builtinTools(agent.sandbox, { ask: false, restricted: true }),
-							'voice'
-						).filter((tool) =>
-							isAgentToolAllowedForProfile(
-								'voice',
-								tool.policy ?? { kind: 'builtin', id: tool.id }
-							)
-						),
-						personaTools?.allow,
-						personaTools?.deny
-					).concat(confirmTool)
+				? filterProfileTools(
+						builtinTools(agent.sandbox, { ask: false, restricted: true }),
+						'voice'
+					)
+						.filter((tool) =>
+							isAgentToolAllowedForProfile('voice', tool.policy ?? { kind: 'builtin', id: tool.id })
+						)
+						.concat(confirmTool)
 				: [];
 			const instructions = addPersonaPrompt(
 				await buildSystemPrompt(agent.config, tools),

@@ -22,6 +22,7 @@ import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
 import { personaModel } from '../personas/model';
+import { markModelPicked } from '../personas/picked';
 import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
 import { storedPermissions } from './permissions/stored';
@@ -151,12 +152,14 @@ export function getProviderId(): string | undefined {
 	return chatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
+	markModelPicked();
 	setChatModel({ providerId });
 }
 export function getModelId(): string | undefined {
 	return chatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
+	markModelPicked();
 	setChatModel({ modelId });
 }
 export function getModelOptions(): Record<string, unknown> {

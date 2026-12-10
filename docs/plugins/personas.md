@@ -2,21 +2,21 @@
 
 A plugin can contribute personas in `personas/<name>/`: a `manifest.json` and an optional `instructions.md`, the same as a persona in the user's folder (`~/.kucedr/personas/`). A user's persona with the same name wins. The folder name and `name` match.
 
-A persona names what a workspace uses while it is on, in two blocks with the same fields:
+A persona names what the agent should reach for first in a workspace, in two blocks with the same fields:
 
 - `requires`: must be installed, or the persona is incomplete and cannot be turned on.
-- `prefers`: used when installed, skipped when not.
+- `prefers`: named to the agent when installed, skipped when not.
 
-| Field | Ids | While the persona is on |
-|---|---|---|
-| `apps` | app folder names | checked only; apps have no per-workspace list yet |
-| `modes` | mode ids | only these modes are offered |
-| `scripts` | script folder names | checked only; scripts have no per-workspace list yet |
-| `skills` | `{ "id", "version"? }` | only these skills are offered; a preferred skill out of its version range is skipped |
-| `mcp` | MCP server ids | only these servers are offered |
-| `models` | `{ "providerId", "modelId" }` | the first installed one, required before preferred, is the default chat model; a model picked in a chat still wins |
+A persona never hides or removes anything: every installed skill, MCP server, mode, app, script and model stays available. The agent's system prompt lists the skills, MCP servers, apps, scripts and modes the persona names, required and preferred, as the ones to prefer when they fit, followed by its `instructions.md`.
 
-`requires.tools` (`allow`, `deny`) keeps or removes agent tools. A kind the persona does not name is left as it is. A persona installs nothing.
+| Field | Ids |
+|---|---|
+| `apps` | app folder names |
+| `modes` | mode ids |
+| `scripts` | script folder names |
+| `skills` | `{ "id", "version"? }`; a required skill outside its range makes the persona incomplete |
+| `mcp` | MCP server ids |
+| `models` | `{ "providerId", "modelId" }`; the first installed one, required before preferred, is the workspace's chat model until the user picks another while the persona is on |
 
 ```json
 {

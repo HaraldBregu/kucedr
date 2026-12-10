@@ -5,7 +5,6 @@ import { parseManifest } from '../../../../src/main/personas/manifest';
 import { readPersona } from '../../../../src/main/personas/read';
 import { resolvePersona } from '../../../../src/main/personas/resolve';
 import { satisfies } from '../../../../src/main/personas/satisfies';
-import { personaSkills } from '../../../../src/main/personas/skills';
 
 const manifest = {
 	name: 'book-researcher',
@@ -13,7 +12,6 @@ const manifest = {
 	version: '1.0.0',
 	requires: {
 		skills: [{ id: 'rare-book-search', version: '>=1.2 <2' }, { id: 'citation-check' }],
-		tools: { allow: ['read', 'load_skill'], deny: ['bash'] },
 	},
 	instructions: 'instructions.md' as const,
 };
@@ -33,7 +31,7 @@ describe('parseManifest', () => {
 		expect(() => parse({ ...manifest, requires: { themes: ['library'] } })).toThrow(/themes/);
 		expect(() => parse({ ...manifest, themes: ['parchment'], theme: 'x' })).toThrow(/theme/);
 		expect(() => parse({ ...manifest, requires: { skills: [{ id: 'a', path: '/tmp' }] } })).toThrow(/path/);
-		expect(() => parse({ ...manifest, requires: { tools: { allow: [], run: 'x' } } })).toThrow(/run/);
+		expect(() => parse({ ...manifest, requires: { tools: { allow: [] } } })).toThrow(/tools/);
 	});
 	it('rejects instructions anywhere but its own instructions.md', () => {
 		for (const instructions of ['../instructions.md', '/etc/passwd', 'notes/instructions.md', 'other.md'])
@@ -168,29 +166,5 @@ describe('resolvePersona', () => {
 			{ kind: 'mode', id: 'research' },
 		]);
 		expect(resolvePersona(refs, [], () => true, have(true, true))).toEqual([]);
-	});
-	it('refuses skills whose loading tool its own list removes', () => {
-		const installed = [skill('rare-book-search', '1.4.0'), skill('citation-check')];
-		const without = { ...manifest, requires: { ...manifest.requires, tools: { allow: ['read'] } } };
-		const denied = { ...manifest, requires: { ...manifest.requires, tools: { deny: ['load_skill'] } } };
-		expect(resolvePersona(without, installed)).toEqual([{ kind: 'tool', id: 'load_skill' }]);
-		expect(resolvePersona(denied, installed)).toEqual([{ kind: 'tool', id: 'load_skill' }]);
-	});
-});
-
-describe('personaSkills', () => {
-	const snapshot = {
-		skills: [skill('rare-book-search', '1.4.0'), skill('citation-check'), skill('other')],
-		invalid: [],
-		diagnostics: [],
-	} as never;
-
-	it('offers only the listed skills while a persona is on', () => {
-		const offered = personaSkills(snapshot, { manifest, instructions: '', hash: '' });
-		expect(offered.skills.map((entry) => entry.id)).toEqual(['rare-book-search', 'citation-check']);
-	});
-	it('leaves the skills alone without a persona or without a list', () => {
-		expect(personaSkills(snapshot)).toBe(snapshot);
-		expect(personaSkills(snapshot, { manifest: { ...manifest, requires: {} }, instructions: '', hash: '' })).toBe(snapshot);
 	});
 });

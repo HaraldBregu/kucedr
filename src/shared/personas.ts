@@ -26,9 +26,7 @@ export interface PersonaManifest {
 	readonly title: string;
 	readonly version: string;
 	readonly description?: string;
-	readonly requires?: PersonaRefs & {
-		readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
-	};
+	readonly requires?: PersonaRefs;
 	readonly prefers?: PersonaRefs;
 	readonly instructions?: 'instructions.md';
 }
@@ -40,7 +38,7 @@ export interface Persona {
 }
 
 export interface PersonaMissing {
-	readonly kind: 'skill' | 'tool' | 'model' | 'mcp' | 'mode' | 'app' | 'script';
+	readonly kind: 'skill' | 'model' | 'mcp' | 'mode' | 'app' | 'script';
 	readonly id: string;
 	readonly version?: string;
 	readonly found?: string;

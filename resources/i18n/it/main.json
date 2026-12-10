@@ -2330,20 +2330,16 @@
 		"workspaces": {
 			"persona": {
 				"title": "Persona",
-				"description": "Una persona è una ricetta tenuta come cartella in {{folder}}: istruzioni e le app, modalità, script, skill, server MCP e modelli che richiede o preferisce, solo per questo spazio di lavoro. Ciò che richiede deve essere installato prima di poterla attivare; ciò che preferisce viene usato se installato. Non installa nulla e può togliere strumenti, mai aggiungerne. Disattivandola, lo spazio di lavoro torna esattamente com'era.",
+				"description": "Una persona è una ricetta tenuta come cartella in {{folder}}: istruzioni e le app, modalità, script, skill, server MCP e modelli che richiede o preferisce, solo per questo spazio di lavoro. Ciò che richiede deve essere installato prima di poterla attivare; ciò che preferisce viene usato se installato. L'agente li usa per primi e tutto il resto che hai installato resta disponibile. Il suo modello è quello predefinito finché non ne scegli un altro. Non installa nulla.",
 				"empty": "Nessuna persona per ora. Ognuna è una cartella con manifest.json e instructions.md.",
 				"version": "Versione {{version}} · {{hash}}",
 				"invalid": "Questa cartella non può essere usata: {{reason}}",
 				"skills": "Skill",
-				"tools": "Strumenti",
-				"toolsAllow": "Finché è attivo, restano disponibili solo questi strumenti, dove le tue impostazioni li consentono: {{items}}.",
-				"toolsDeny": "Finché è attivo, questi strumenti vengono tolti: {{items}}.",
 				"instructions": "Istruzioni aggiunte alle chat di questo spazio di lavoro",
 				"none": "Questa persona non cambia nulla.",
 				"missingSkill": "La skill {{id}} non è installata.",
 				"missingRange": "La skill {{id}} è alla versione {{found}}, e questa persona richiede {{version}}.",
 				"missingVersion": "La skill {{id}} non ha una versione, e questa persona richiede {{version}}.",
-				"missingTool": "Le sue skill richiedono lo strumento {{id}}, che il suo stesso elenco di strumenti toglie.",
 				"blocked": "Non può essere attivato finché non è risolto. Nulla viene usato al suo posto.",
 				"broken": "Le chat di questo spazio di lavoro si fermano finché non è risolto o la persona non viene disattivata.",
 				"stale": "La persona {{name}} è attiva in questo spazio di lavoro, ma la sua cartella è cambiata o non c'è più. Le chat qui si fermano finché non la disattivi, oppure la rivedi qui sotto e la riattivi.",
@@ -2365,7 +2361,7 @@
 				"modes": "Modalità",
 				"import": "Importa una persona",
 				"export": "Esporta",
-				"review": {"title": "Controlla {{title}} prima di installarla", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "allow": "Restano disponibili solo questi strumenti: {{items}}.", "deny": "Questi strumenti vengono rimossi: {{items}}.", "noRefs": "Non indica app, modalità, script, skill, server MCP o modelli.", "noTools": "Non cambia gli strumenti.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarla, ma non si può attivare finché non è risolto.", "replace": "Una persona chiamata {{name}} è già installata. Installarla la sostituisce, e gli spazi di lavoro che la usano devono riattivarla.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
+				"review": {"title": "Controlla {{title}} prima di installarla", "untrusted": "Questa cartella arriva da fuori Kucedr. Leggila per intero: non viene installato nulla finché non confermi.", "about": "Descrizione", "noRefs": "Non indica app, modalità, script, skill, server MCP o modelli.", "noInstructions": "Non ha istruzioni.", "incomplete": "Manca qualcosa di ciò che richiede. Puoi installarla, ma non si può attivare finché non è risolto.", "replace": "Una persona chiamata {{name}} è già installata. Installarla la sostituisce, e gli spazi di lavoro che la usano devono riattivarla.", "install": "Installa", "confirmReplace": "Sostituisci quello installato", "cancel": "Annulla"}
 			},
 			"title": "Spazi di lavoro",
 			"description": "Ogni spazio di lavoro ha la sua cartella, le sue chat, gli accessi del browser e le attività pianificate.",

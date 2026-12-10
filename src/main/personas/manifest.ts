@@ -2,7 +2,6 @@ import { z } from 'zod';
 import type { PersonaManifest } from '../../shared/personas';
 
 const range = /^(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2})( +(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2}))*$/;
-const tools = z.array(z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/)).max(128);
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 const refs = {
 	apps: z.array(id).max(32).optional(),
@@ -23,9 +22,7 @@ const schema = z.strictObject({
 	title: z.string().regex(/^[^\p{Cc}]{1,80}$/u),
 	version: z.string().regex(/^\d+\.\d+\.\d+$/),
 	description: z.string().regex(/^[^\p{Cc}]{0,280}$/u).optional(),
-	requires: z
-		.strictObject({ ...refs, tools: z.strictObject({ allow: tools.optional(), deny: tools.optional() }).optional() })
-		.optional(),
+	requires: z.strictObject(refs).optional(),
 	prefers: z.strictObject(refs).optional(),
 	instructions: z.literal('instructions.md').optional(),
 });

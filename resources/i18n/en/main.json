@@ -2330,20 +2330,16 @@
 		"workspaces": {
 			"persona": {
 				"title": "Persona",
-				"description": "A persona is a recipe kept as a folder in {{folder}}: instructions and the apps, modes, scripts, skills, MCP servers and models it requires or prefers, for this workspace only. What it requires must be installed before it can be turned on; what it prefers is used when installed. It installs nothing and can remove tools, never add one. Turning it off puts this workspace back exactly as it was.",
+				"description": "A persona is a recipe kept as a folder in {{folder}}: instructions and the apps, modes, scripts, skills, MCP servers and models it requires or prefers, for this workspace only. What it requires must be installed before it can be turned on; what it prefers is used when installed. The agent reaches for them first, and everything else you have installed stays available. Its model is the default until you pick another. It installs nothing.",
 				"empty": "No personas yet. Each one is a folder holding manifest.json and instructions.md.",
 				"version": "Version {{version}} · {{hash}}",
 				"invalid": "This folder cannot be used: {{reason}}",
 				"skills": "Skills",
-				"tools": "Tools",
-				"toolsAllow": "While it is on, only these tools stay available, where your own settings allow them: {{items}}.",
-				"toolsDeny": "While it is on, these tools are removed: {{items}}.",
 				"instructions": "Instructions added to chats in this workspace",
 				"none": "This persona changes nothing.",
 				"missingSkill": "The skill {{id}} is not installed.",
 				"missingRange": "The skill {{id}} is version {{found}}, and this persona needs {{version}}.",
 				"missingVersion": "The skill {{id}} has no version, and this persona needs {{version}}.",
-				"missingTool": "Its skills need the {{id}} tool, which its own tool list removes.",
 				"blocked": "It cannot be turned on until this is fixed. Nothing is used in its place.",
 				"broken": "Chats in this workspace stop until this is fixed or the persona is turned off.",
 				"stale": "The persona {{name}} is on in this workspace, but its folder changed or is gone. Chats here stop until you turn it off, or review it below and turn it on again.",
@@ -2365,7 +2361,7 @@
 				"modes": "Modes",
 				"import": "Import a persona",
 				"export": "Export",
-				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "allow": "Only these tools stay available: {{items}}.", "deny": "These tools are removed: {{items}}.", "noRefs": "It does not name any app, mode, script, skill, MCP server or model.", "noTools": "It does not change the tools.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A persona named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
+				"review": {"title": "Review {{title}} before installing", "untrusted": "This folder comes from outside Kucedr. Read it all: nothing is installed until you confirm.", "about": "Description", "noRefs": "It does not name any app, mode, script, skill, MCP server or model.", "noInstructions": "It has no instructions.", "incomplete": "Some of what it needs is not installed. You can install it, but it cannot be turned on until that is fixed.", "replace": "A persona named {{name}} is already installed. Installing replaces it, and workspaces using it must turn it on again.", "install": "Install", "confirmReplace": "Replace the installed one", "cancel": "Cancel"}
 			},
 			"title": "Workspaces",
 			"description": "Each workspace has its own folder, chats, browser sign-ins and scheduled tasks.",

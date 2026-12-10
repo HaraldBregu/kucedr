@@ -147,7 +147,7 @@ export const agent: AgentApi = {
 		return typedInvokeUnwrap(AgentChannels.respondUserInput, scope, answers);
 	},
 	getContextWindow: () => typedInvokeUnwrap(AgentChannels.getContextWindow),
-	listModes: (chips?: boolean) => typedInvokeUnwrap(AgentChannels.listModes, chips),
+	listModes: () => typedInvokeUnwrap(AgentChannels.listModes),
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }): Promise<AgentPromptInputCapabilities | null> => {
 		return typedInvokeUnwrap(AgentChannels.getPromptInputCapabilities, model);
 	},

@@ -17,7 +17,6 @@ export function Review({
 	const { t } = useTranslation();
 	const [replacing, setReplacing] = useState(false);
 	const { manifest, instructions, hash } = review.persona;
-	const tools = manifest.requires?.tools;
 	const refs = personaRefs(manifest, t);
 	const install = (): void => {
 		if (review.exists && !replacing) return setReplacing(true);
@@ -40,17 +39,6 @@ export function Review({
 				<SettingsRow key={row.kind} title={row.title} description={row.description} />
 			))}
 			{refs.length === 0 && <SettingsRow title={t('settings.workspaces.persona.review.noRefs')} />}
-			<SettingsRow
-				title={t('settings.workspaces.persona.tools')}
-				description={
-					[
-						tools?.allow && t('settings.workspaces.persona.review.allow', { items: tools.allow.join(', ') }),
-						tools?.deny?.length && t('settings.workspaces.persona.review.deny', { items: tools.deny.join(', ') }),
-					]
-						.filter(Boolean)
-						.join(' ') || t('settings.workspaces.persona.review.noTools')
-				}
-			/>
 			<SettingsRow
 				title={t('settings.workspaces.persona.instructions')}
 				description={

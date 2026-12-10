@@ -6,7 +6,6 @@ export function describeMissing({ kind, id, version, found }: PersonaMissing): s
 	if (kind === 'mode') return `The mode ${id} is not installed.`;
 	if (kind === 'app') return `The app ${id} is not installed.`;
 	if (kind === 'script') return `The script ${id} is not installed.`;
-	if (kind === 'tool') return `Its skills need the ${id} tool, which its own tool list removes.`;
 	if (found === undefined)
 		return `The skill ${[id, version].filter(Boolean).join(' ')} is not installed.`;
 	return found

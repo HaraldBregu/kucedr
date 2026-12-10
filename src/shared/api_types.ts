@@ -197,7 +197,7 @@ export interface AgentApi {
 	) => Promise<boolean>;
 	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
-	listModes: (chips?: boolean) => Promise<import('./agent_types').AgentModeInfo[]>;
+	listModes: () => Promise<import('./agent_types').AgentModeInfo[]>;
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;
 	getSpendReport: () => Promise<import('./agent_types').AgentSpendReport>;

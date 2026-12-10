@@ -165,7 +165,7 @@ export interface AgentInvokeChannelMap {
 		result: import('./agent_types').AgentPromptInputCapabilities | null;
 	};
 	[AgentChannels.listModes]: {
-		args: [chips?: boolean];
+		args: [];
 		result: import('./agent_types').AgentModeInfo[];
 	};
 	[AgentChannels.lastMessages]: {

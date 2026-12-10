@@ -91,7 +91,6 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 							/>
 						</SettingsPanel>
 					);
-				const tools = manifest.requires?.tools;
 				const refs = personaRefs(manifest, t);
 				return (
 					<SettingsPanel key={info.name}>
@@ -138,17 +137,6 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 						{refs.map((row) => (
 							<SettingsRow key={row.kind} title={row.title} description={row.description} />
 						))}
-						{tools && (tools.allow || tools.deny?.length) ? (
-							<SettingsRow
-								title={t('settings.workspaces.persona.tools')}
-								description={[
-									tools.allow && t('settings.workspaces.persona.toolsAllow', { items: tools.allow.join(', ') }),
-									tools.deny?.length && t('settings.workspaces.persona.toolsDeny', { items: tools.deny.join(', ') }),
-								]
-									.filter(Boolean)
-									.join(' ')}
-							/>
-						) : null}
 						{info.instructions && (
 							<SettingsRow
 								title={t('settings.workspaces.persona.instructions')}
@@ -157,7 +145,7 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 								}
 							/>
 						)}
-						{refs.length === 0 && !tools?.allow && !tools?.deny?.length && !info.instructions && (
+						{refs.length === 0 && !info.instructions && (
 							<SettingsRow title={t('settings.workspaces.persona.none')} />
 						)}
 					</SettingsPanel>

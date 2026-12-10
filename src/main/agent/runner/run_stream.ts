@@ -52,8 +52,6 @@ import { runMcpRecovery } from './run_mcp_recovery';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
 import { activePersona } from '../../personas/active';
-import { personaSkills } from '../../personas/skills';
-import { wanted } from '../../personas/wanted';
 import { addPersonaPrompt } from '../system/persona';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
@@ -232,7 +230,6 @@ async function* loop(
 		path.resolve(config.location) === path.resolve(agentLocation()) &&
 		(await profileStatus()).missing.length > 0;
 	const persona = bootstrap ? undefined : activePersona();
-	const personaTools = persona?.manifest.requires?.tools;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
@@ -241,8 +238,6 @@ async function* loop(
 		!bootstrap &&
 		(input.toolsAllow === undefined || input.toolsAllow.includes(id)) &&
 		!input.toolsDeny?.includes(id) &&
-		(personaTools?.allow === undefined || personaTools.allow.includes(id)) &&
-		!personaTools?.deny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
 		isAgentToolAllowedForProfile(toolProfile, { kind: 'builtin', id });
 	const chatTexts = [input.message, ...userTexts(session.messages)];
@@ -260,7 +255,7 @@ async function* loop(
 	const searchEnabled = toolIdEnabled('tool_search');
 	const skillSnapshot =
 		skillLoadingEnabled || skillListingEnabled
-			? personaSkills(createSkillRegistrySnapshot('kucedr'), persona)
+			? createSkillRegistrySnapshot('kucedr')
 			: { skills: [], invalid: [], diagnostics: [] };
 
 	if (!provider || !modelId) {
@@ -317,11 +312,9 @@ async function* loop(
 	const extensionTools = extended ? (extension?.tools ?? []) : [];
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
 		return filterRuntimeTools(
-			filterTools(
-				filterTools(candidates, input.toolsAllow, input.toolsDeny),
-				personaTools?.allow,
-				personaTools?.deny
-			).filter((tool) => !extension || extension.allows(tool))
+			filterTools(candidates, input.toolsAllow, input.toolsDeny).filter(
+				(tool) => !extension || extension.allows(tool)
+			)
 		);
 	};
 	let search: ToolSearch | undefined;
@@ -369,7 +362,7 @@ async function* loop(
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
-				const mcp = await loadMcpTools(signal, persona && wanted(persona.manifest, 'mcp'));
+				const mcp = await loadMcpTools(signal);
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
@@ -561,7 +554,7 @@ async function* loop(
 			}
 			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
 				await closeMcp?.();
-				const refreshed = await loadMcpTools(signal, persona && wanted(persona.manifest, 'mcp'));
+				const refreshed = await loadMcpTools(signal);
 				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
 				mcpEntries = refreshed.entries;
 				closeMcp = refreshed.close;

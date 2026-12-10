@@ -7,7 +7,6 @@ export function describeMissing({ kind, id, version, found }: PersonaMissing, t:
 	if (kind === 'mode') return t('settings.workspaces.persona.missingMode', { id });
 	if (kind === 'app') return t('settings.workspaces.persona.missingApp', { id });
 	if (kind === 'script') return t('settings.workspaces.persona.missingScript', { id });
-	if (kind === 'tool') return t('settings.workspaces.persona.missingTool', { id });
 	if (found === undefined)
 		return t('settings.workspaces.persona.missingSkill', { id: [id, version].filter(Boolean).join(' ') });
 	return t(found ? 'settings.workspaces.persona.missingRange' : 'settings.workspaces.persona.missingVersion', {

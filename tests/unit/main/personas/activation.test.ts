@@ -16,7 +16,7 @@ const manifest = {
 	name: 'reviewer',
 	title: 'Reviewer',
 	version: '1.0.0',
-	requires: { skills: [{ id: 'review', version: '^1.0' }], tools: { deny: ['bash'] } },
+	requires: { skills: [{ id: 'review', version: '^1.0' }] },
 	instructions: 'instructions.md',
 };
 const installed = { skills: [{ id: 'review', manifest: { name: 'review', description: '', version: '1.3.0' } }] };

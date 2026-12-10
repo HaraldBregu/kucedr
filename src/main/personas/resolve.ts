@@ -18,7 +18,6 @@ export function resolvePersona(
 ): PersonaMissing[] {
 	const required = manifest.requires;
 	const skills = required?.skills ?? [];
-	const tools = required?.tools;
 	const missing: PersonaMissing[] = [];
 	for (const { id, version } of skills) {
 		const skill = installed.find((candidate) => candidate.id === id);
@@ -27,11 +26,6 @@ export function resolvePersona(
 		else if (version && !(found && satisfies(found, version)))
 			missing.push({ kind: 'skill', id, version, found: found ?? '' });
 	}
-	if (
-		(skills.length > 0 || (manifest.prefers?.skills?.length ?? 0) > 0) &&
-		((tools?.allow && !tools.allow.includes('load_skill')) || tools?.deny?.includes('load_skill'))
-	)
-		missing.push({ kind: 'tool', id: 'load_skill' });
 	for (const model of required?.models ?? [])
 		if (!hasModel(model)) missing.push({ kind: 'model', id: `${model.providerId}/${model.modelId}` });
 	for (const id of required?.mcp ?? []) if (!has.mcp(id)) missing.push({ kind: 'mcp', id });

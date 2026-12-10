@@ -8,7 +8,7 @@ export function useModes(): readonly AgentModeInfo[] {
 	useEffect(() => {
 		let active = true;
 		const load = (): void => {
-			request ??= window.agent.listModes(true);
+			request ??= window.agent.listModes();
 			request.then(
 				(next) => active && setModes(next),
 				() => active && setModes([])
