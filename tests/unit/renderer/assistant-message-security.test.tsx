@@ -315,9 +315,9 @@ it('does not load unfinished, cancelled or failed recordings', () => {
 });
 
 it('shows one player when recorder status and stop return the same completed file', () => {
-	render(<AssistantMessage message={message('', ['microphone_recorder_status', 'microphone_recorder_stop']
-		.map((type) => ({
-			toolCallId: type, type, state: 'output-available',
+	render(<AssistantMessage message={message('', ['status', 'stop']
+		.map((action) => ({
+			toolCallId: action, type: 'record', state: 'output-available', input: { source: 'microphone', action },
 			output: { path: '/Users/test/.kucedr/library/capture.webm', status: 'completed' },
 		})))} />);
 	expect(screen.getAllByTestId('generated-audio')).toHaveLength(1);
