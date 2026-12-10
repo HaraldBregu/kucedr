@@ -110,8 +110,6 @@ const AGENT_TOOL_PROFILES: Record<string, AgentToolProfileId> = {
 	tasks: 'tasks',
 };
 
-const SCHEDULED_TASK_TOOLS_DENY = ['create_task', 'update_task', 'delete_task', 'run_task_now'];
-
 type AgentSendBaseOptions = Omit<AgentRunOptions, 'toolsAllow'> & {
 	streaming?: boolean;
 	modelId?: string;
