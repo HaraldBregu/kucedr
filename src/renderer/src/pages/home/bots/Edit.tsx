@@ -20,10 +20,16 @@ import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
-// A new bot starts with only the core tools on.
-const DEFAULT_OFF = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core' && group.titleKey !== 'system').flatMap((group) =>
-	group.tools.map(([, id]) => id)
+// System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
+// Search web is listed on its own in Settings, so it joins the web group here.
+const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system').map((group) =>
+	group.titleKey === 'web'
+		? { ...group, tools: [['Search web', 'search_web', 'Searches the web for current information.'] as const, ...group.tools] }
+		: group
 );
+
+// A new bot starts with only the core tools on.
+const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -82,8 +88,7 @@ export function BotEdit({
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
 	const needle = query.trim().toLowerCase();
-	// System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
-	const shown = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system').map((group) => ({
+	const shown = BOT_TOOL_GROUPS.map((group) => ({
 		...group,
 		tools: group.tools.filter(([title, id]) => !needle || `${title} ${id}`.toLowerCase().includes(needle)),
 	})).filter((group) => group.tools.length > 0);
