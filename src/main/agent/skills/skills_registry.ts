@@ -67,8 +67,11 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 			}
 			const { harnesses } = skill.manifest;
 			if (harness && harnesses && !harnesses.includes('all') && !harnesses.includes(harness)) continue;
+			// A foreign skill keeps its own id, so a name shared with a local one stays visible from both sources.
 			const existing = skills.find(
-				(candidate) => candidate.name.toLowerCase() === skill.name.toLowerCase()
+				(candidate) =>
+					candidate.id === skill.id ||
+					(!external && candidate.name.toLowerCase() === skill.name.toLowerCase())
 			);
 			if (existing) {
 				const shadowed: SkillDiagnostic = {

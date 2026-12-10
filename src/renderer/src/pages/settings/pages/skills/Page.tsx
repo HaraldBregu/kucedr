@@ -14,11 +14,8 @@ import {
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
-import {
-	SKILL_EXTERNAL_SOURCES,
-	type SkillInfo,
-	type SkillSourceInfo,
-} from '../../../../../../shared/skills_types';
+import type { SkillInfo, SkillSourceInfo } from '../../../../../../shared/skills_types';
+import { skillSourceLabel } from '@/lib/skill-source';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -38,14 +35,6 @@ function getErrorMessage(error: unknown, fallback: string): string {
 	return fallback;
 }
 
-function sourceLabel(skill: SkillInfo, local: string): string {
-	return (
-		skill.plugin?.name ??
-		SKILL_EXTERNAL_SOURCES.find((source) => source.id === skill.source)?.name ??
-		local
-	);
-}
-
 const SkillsPage: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
@@ -57,7 +46,7 @@ const SkillsPage: React.FC = () => {
 	const localLabel = t('settings.filter.categories.local');
 	const filter = useSettingsFilter(skills, {
 		text: (skill) => `${skill.manifest.name} ${skill.manifest.description}`,
-		category: (skill) => sourceLabel(skill, localLabel),
+		category: (skill) => skillSourceLabel(skill, localLabel),
 	});
 	const open = (skill: SkillInfo): void => {
 		void navigate(`/settings/skills/skilldetails/${encodeURIComponent(skill.id)}`);
@@ -215,7 +204,7 @@ const SkillsPage: React.FC = () => {
 												) : null}
 												<span className="flex items-center gap-1">
 													<Plug className="size-3" aria-hidden="true" />
-													{sourceLabel(skill, localLabel)}
+													{skillSourceLabel(skill, localLabel)}
 												</span>
 											</div>
 										</div>

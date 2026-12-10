@@ -10,6 +10,7 @@ import { usePromptInput } from '@/components/ui/prompt-input';
 import { useOpenApp } from '@/hooks/app';
 import { TASK_COMMANDS } from '@/pages/home/hooks/commands';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
+import { skillSourceLabel } from '@/lib/skill-source';
 import { cn } from '@/lib/utils';
 
 const SETTINGS_PATHS = [
@@ -22,6 +23,8 @@ const SETTINGS_PATHS = [
 
 type SlashItem = {
 	readonly group: string;
+	/** Shown above the label: the plugin or harness a skill comes from. */
+	readonly eyebrow?: string;
 	readonly label: string;
 	readonly hint?: string;
 	readonly description?: string;
@@ -110,6 +113,7 @@ function PromptSlash({
 						const on = skillIds.some((id) => id.toLowerCase() === skill.id.toLowerCase());
 						return {
 							group: t('slash.skills'),
+							eyebrow: skillSourceLabel(skill, t('settings.filter.categories.local')),
 							label: skill.name,
 							description: skill.description,
 							icon: Sparkles,
@@ -178,7 +182,7 @@ function PromptSlash({
 						disabled: filesAccept === '',
 						run: triggerFileUpload,
 					},
-				].filter((item) => `${item.group} ${item.label}`.toLowerCase().includes(query));
+				].filter((item: SlashItem) => `${item.group} ${item.eyebrow ?? ''} ${item.label}`.toLowerCase().includes(query));
 	const open = items.length > 0 && !dismissed;
 
 	const execute = (item: SlashItem): void => {
@@ -213,7 +217,7 @@ function PromptSlash({
 			>
 				<div role="listbox" aria-label="Commands" className="max-h-72 overflow-y-auto">
 					{items.map((item, index) => (
-						<div key={`${item.group}-${item.label}`}>
+						<div key={`${item.group}-${item.eyebrow ?? ''}-${item.label}`}>
 							{item.group !== items[index - 1]?.group ? (
 								<div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">
 									{item.group}
@@ -236,6 +240,9 @@ function PromptSlash({
 							>
 								<item.icon />
 								<span className="flex min-w-0 flex-col">
+									{item.eyebrow ? (
+										<span className="truncate text-xs text-muted-foreground">{item.eyebrow}</span>
+									) : null}
 									<span className="truncate">{item.label}</span>
 									{item.description ? (
 										<span className="truncate text-xs text-muted-foreground">{item.description}</span>
