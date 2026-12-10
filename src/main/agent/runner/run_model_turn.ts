@@ -18,7 +18,8 @@ import { liveModelLimits } from '../../models/live';
 import { findModel } from '../../models';
 import { estimate } from '../../models/adapters/llm/estimate';
 import { local } from '../../models/adapters/llm/local';
-import { metadata } from '../../models/adapters/llm/metadata';
+import { rates } from '../../models/adapters/llm/rates';
+import { price } from '../../models/adapters/llm/price';
 import { prefixHashes } from './run_prefix_hashes';
 import { mergeProviderItems } from '../session/session_merge_provider_items';
 import { runPluginHooks } from '../../plugins';
@@ -51,6 +52,7 @@ export async function* runModelTurn(
 	chatBudget?: ChatRunBudget
 ): AsyncGenerator<RuntimeEvent, ModelTurn> {
 	const maxRetries = 2;
+	const free = local(provider.id, modelId);
 	const contextWindow = await resolveContextWindow(provider, modelId);
 	const outputLimit = modelOutputLimit(
 		provider.id,
@@ -144,7 +146,7 @@ export async function* runModelTurn(
 			? await providerLimiter.acquire(provider.id.trim().toLowerCase(), signal)
 			: undefined;
 		let retryDelay: number | undefined;
-		let settleUsage: ((usage?: import('../types').SessionUsage) => void) | undefined;
+		let settleUsage: ((usage?: import('../types').SessionUsage, cost?: number) => void) | undefined;
 		if (lease) {
 			yield {
 				type: 'provider_queue_metrics',
@@ -156,7 +158,16 @@ export async function* runModelTurn(
 
 		try {
 			signal.throwIfAborted();
-			settleUsage = budget?.reserveModel(context.estimatedTokens, outputTokens);
+			settleUsage = budget?.reserveModel(
+				context.estimatedTokens,
+				outputTokens,
+				free
+					? 0
+					: price(
+							{ inputTokens: context.estimatedTokens, outputTokens },
+							rates(provider.id, modelId).pricing
+						).costMicros
+			);
 			invoked = true;
 			for await (const event of llm.stream({
 				provider,
@@ -244,7 +255,7 @@ export async function* runModelTurn(
 						const estimated = estimate(
 							event.usage,
 							usage.context,
-							metadata(provider.id, modelId)?.pricing,
+							rates(provider.id, modelId).pricing,
 							local(provider.id, modelId)
 						);
 						if (estimated !== event.usage) usage = { ...estimated, context: usage.context };
@@ -321,7 +332,8 @@ export async function* runModelTurn(
 							inputTokens: usage.context?.inputTokens ?? usage.inputTokens ?? 0,
 							outputTokens: usage.context?.outputTokens ?? usage.outputTokens ?? 0,
 						}
-					: undefined
+					: undefined,
+				free || usage?.local ? 0 : usage?.costMicros
 			);
 			if (invoked) chatBudget?.record(context.estimatedTokens + outputTokens);
 			lease?.release();

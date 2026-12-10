@@ -10,6 +10,10 @@ jest.mock('../../../../src/main/tasks', () => ({
 	initTask: jest.fn(),
 	destroyTask: jest.fn(),
 	resolveRuntime: jest.fn(() => ({ providerId: 'task-provider', modelId: 'task-model' })),
+	allowance: (schedule: { ceilings?: { monthMicros?: number }; spend?: { costMicros: number } }) =>
+		schedule.ceilings?.monthMicros === undefined
+			? undefined
+			: schedule.ceilings.monthMicros - (schedule.spend?.costMicros ?? 0),
 	setTaskRunner: (...args: unknown[]) => mockSetTaskRunner(...args),
 	startTask: (...args: unknown[]) => mockStartTask(...args),
 }));
@@ -129,6 +133,37 @@ it('gives a task with a token ceiling a token budget and reports where the run s
 		throw new Error('The provider is unreachable.');
 	});
 	expect(await runner(schedule, signal)).toEqual({ error: 'The provider is unreachable.' });
+
+	agent.destroy();
+});
+
+it('stops a task run before the call that could cross its monthly ceiling', async () => {
+	const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
+	const send = jest.spyOn(agent, 'send');
+	agent.start({ info: jest.fn(), error: jest.fn() });
+	const runner = mockSetTaskRunner.mock.calls.at(-1)[0] as TaskRunner;
+	const schedule: TaskSchedule = {
+		id: 'schedule-3',
+		name: 'Monthly task',
+		enabled: true,
+		prompt: 'Do the work',
+		sessionIds: [],
+		ceilings: { monthMicros: 1_000 },
+		spend: { month: new Date().toISOString().slice(0, 7), tokens: 0, costMicros: 500, unknownCalls: 0 },
+		createdAt: '2026-08-11T00:00:00.000Z',
+		updatedAt: '2026-08-11T00:00:00.000Z',
+	};
+	const signal = new AbortController().signal;
+
+	send.mockImplementationOnce(async (_message, _agentId, options) => {
+		options.budget?.reserveModel(10, 10, 300)({ inputTokens: 10, outputTokens: 5 }, 300);
+		options.budget?.reserveModel(10, 10, 300);
+		return 'partial';
+	});
+	expect(await runner(schedule, signal)).toMatchObject({
+		error: 'The run stopped at its monthly cost ceiling.',
+		stopped: 'month',
+	});
 
 	agent.destroy();
 });

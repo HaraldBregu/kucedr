@@ -14,6 +14,7 @@ jest.mock('../../../../../src/main/workspaces/current', () => ({
 	currentWorkspace: () => ({ id: 'default' }),
 }));
 
+import { allowance } from '../../../../../src/main/tasks/tasks_allowance';
 import { charge } from '../../../../../src/main/tasks/tasks_charge';
 import { fire } from '../../../../../src/main/tasks/tasks_fire';
 import { held } from '../../../../../src/main/tasks/tasks_held';
@@ -123,6 +124,26 @@ describe('held', () => {
 
 	it('lets the task run again when the month changes', () => {
 		expect(held({ ceilings, ...ledger(2_000_000, 1) }, january)).toBeUndefined();
+	});
+});
+
+describe('allowance', () => {
+	const ledger = { month: '2026-12', tokens: 5, costMicros: 700, unknownCalls: 0 };
+
+	it('leaves what the month has not spent and counts nothing from the month before', () => {
+		expect(allowance({ spend: ledger }, december)).toBeUndefined();
+		expect(allowance({ ceilings: { monthMicros: 1_000 }, spend: ledger }, december)).toBe(300);
+		expect(allowance({ ceilings: { monthMicros: 1_000 }, spend: ledger }, january)).toBe(1_000);
+	});
+
+	it('holds the task for the rest of the month after a run the ceiling stopped', () => {
+		const stopped = {
+			ceilings: { monthMicros: 1_000 },
+			spend: ledger,
+			runs: [{ at: '2026-12-31T23:00:00.000Z', stopped: 'month' as const }],
+		};
+		expect(held(stopped, december)).toBe('month');
+		expect(held(stopped, january)).toBeUndefined();
 	});
 });
 

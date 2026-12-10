@@ -7,7 +7,11 @@ export class ExecutionBudget {
 	outputBytes = 0;
 	unreportedModelCalls = 0;
 	estimatedTokens = 0;
+	costMicros = 0;
+	unknownCost = false;
+	monthStopped = false;
 	private reservedTokens = 0;
+	private reservedMicros = 0;
 	private synthesisOnly = false;
 	exhausted = false;
 
@@ -17,6 +21,7 @@ export class ExecutionBudget {
 			calls?: number;
 			paid?: number;
 			output?: number;
+			micros?: () => number | undefined;
 		} = {}
 	) {}
 
@@ -73,9 +78,24 @@ export class ExecutionBudget {
 		if (this.outputBytes >= (this.limits.output ?? 2_000_000)) this.exhausted = true;
 	}
 
-	reserveModel(inputTokens: number, outputTokens: number): (usage?: SessionUsage) => void {
+	reserveModel(
+		inputTokens: number,
+		outputTokens: number,
+		micros?: number
+	): (usage?: SessionUsage, cost?: number) => void {
+		const allowance = this.limits.micros?.();
+		if (
+			allowance !== undefined &&
+			(this.unknownCost || this.costMicros + this.reservedMicros + (micros ?? 0) > allowance)
+		) {
+			this.exhausted = true;
+			this.monthStopped = true;
+			throw new Error('Monthly cost ceiling reached before model invocation.');
+		}
 		if (this.synthesisOnly) {
-			return (usage) => {
+			const charge = this.charge(micros);
+			return (usage, cost) => {
+				charge(usage, cost);
 				if (!usage) return;
 				this.usage.inputTokens += usage.inputTokens;
 				this.usage.outputTokens += usage.outputTokens;
@@ -92,10 +112,12 @@ export class ExecutionBudget {
 			throw new Error('Execution token budget exhausted before model invocation.');
 		}
 		this.reservedTokens += reservation;
+		const charge = this.charge(micros);
 		let settled = false;
-		return (usage) => {
+		return (usage, cost) => {
 			if (settled) return;
 			settled = true;
+			charge(usage, cost);
 			this.reservedTokens -= reservation;
 			if (usage) {
 				this.usage.inputTokens += usage.inputTokens;
@@ -109,6 +131,16 @@ export class ExecutionBudget {
 				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
 			)
 				this.exhausted = true;
+		};
+	}
+
+	private charge(micros?: number): (usage?: SessionUsage, cost?: number) => void {
+		this.reservedMicros += micros ?? 0;
+		return (usage, cost) => {
+			this.reservedMicros -= micros ?? 0;
+			const spent = cost ?? (usage ? undefined : micros);
+			if (spent === undefined) this.unknownCost = true;
+			else this.costMicros += spent;
 		};
 	}
 }

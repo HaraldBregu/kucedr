@@ -20,6 +20,7 @@ export { listStatus } from './tasks_status';
 export { getRuntime } from './tasks_get_runtime';
 export { setRuntime } from './tasks_set_runtime';
 export { resolveRuntime } from './tasks_resolve_runtime';
+export { allowance } from './tasks_allowance';
 export { runScheduleNow } from './tasks_run_schedule_now';
 export { isRunning } from './tasks_is_running';
 export { stopRun } from './tasks_stop_run';

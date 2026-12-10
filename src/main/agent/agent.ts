@@ -30,6 +30,7 @@ import { releaseSession } from './session/release';
 import type { RunExtender } from './extension';
 import { stream } from './runner/run_stream';
 import {
+	allowance,
 	associateSession,
 	destroyTask,
 	initTask,
@@ -174,7 +175,14 @@ export class Agent {
 			const runId = randomUUID();
 			const workspaceId = schedule.workspaceId ?? DEFAULT_WORKSPACE;
 			const ceiling = schedule.ceilings?.runTokens;
-			const budget = ceiling === undefined ? undefined : new ExecutionBudget({ tokens: ceiling });
+			const monthly = schedule.ceilings?.monthMicros !== undefined;
+			const budget =
+				ceiling === undefined && !monthly
+					? undefined
+					: new ExecutionBudget({
+							...(ceiling === undefined ? {} : { tokens: ceiling }),
+							...(monthly ? { micros: () => allowance(schedule) } : {}),
+						});
 			let failure: string | undefined;
 			let calls = 0;
 			let steps = 0;
@@ -210,12 +218,17 @@ export class Agent {
 			).catch((error: unknown) => {
 				failure = error instanceof Error ? error.message : String(error);
 			});
-			const stopped =
-				budget !== undefined &&
-				ceiling !== undefined &&
-				(budget.exhausted ||
-					budget.usage.inputTokens + budget.usage.outputTokens + budget.estimatedTokens >= ceiling);
-			if (stopped) failure = `The run stopped at its ceiling of ${ceiling} tokens.`;
+			const stopped = budget?.monthStopped
+				? ('month' as const)
+				: budget !== undefined &&
+					  ceiling !== undefined &&
+					  (budget.exhausted ||
+							budget.usage.inputTokens + budget.usage.outputTokens + budget.estimatedTokens >=
+								ceiling)
+					? ('tokens' as const)
+					: undefined;
+			if (stopped === 'month') failure = 'The run stopped at its monthly cost ceiling.';
+			if (stopped === 'tokens') failure = `The run stopped at its ceiling of ${ceiling} tokens.`;
 			const usage = await spent(resolveWorkspace(workspaceId).sessions, sessionId, calls);
 			const report = schedule.originChatId
 				? lastReply(resolveWorkspace(workspaceId).sessions, sessionId)
@@ -223,7 +236,7 @@ export class Agent {
 			return {
 				...(failure ? { error: failure } : {}),
 				...(report ? { report } : {}),
-				...(stopped ? { stopped: 'tokens' as const } : {}),
+				...(stopped ? { stopped } : {}),
 				...(usage ? { usage } : {}),
 			};
 		});

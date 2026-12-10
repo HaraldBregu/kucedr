@@ -68,7 +68,7 @@ export interface TaskRun {
 	trigger?: TaskTrigger;
 	durationMs?: number;
 	usage?: TaskUsage;
-	stopped?: 'tokens';
+	stopped?: 'tokens' | 'month';
 	read?: boolean;
 	proposal?: TaskProposal;
 }
@@ -130,7 +130,7 @@ export interface TaskRunResult {
 	error?: string;
 	proposal?: TaskProposal;
 	report?: string;
-	stopped?: 'tokens';
+	stopped?: 'tokens' | 'month';
 	usage?: TaskUsage;
 }
 
