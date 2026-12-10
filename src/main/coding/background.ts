@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, renameSync } from 'node:fs';
 import type {
 	CodingActivity,
 	CodingActivityApproval,
@@ -110,7 +110,10 @@ export class CodingSessions {
 
 	// Read on first use, not at startup: the vault key can only be read once the app is ready.
 	private get live(): Map<string, Live> {
-		return (this.loaded ??= this.load());
+		if (this.loaded) return this.loaded;
+		this.loaded = this.load();
+		this.drain();
+		return this.loaded;
 	}
 
 	// running counts each agent's sessions in every workspace: they share its account.
@@ -603,14 +606,28 @@ export class CodingSessions {
 		this.onChange?.();
 	}
 
-	// A run still going or queued when the app closed is cancelled; its session can be continued with send.
+	// A run still going when the app closed is cancelled; its session can be continued with send.
+	// A queued run keeps its place and starts once its folder is free. An unreadable file is set aside.
 	private load(): Map<string, Live> {
 		const live = new Map<string, Live>();
 		if (!existsSync(this.file)) return live;
-		for (const saved of JSON.parse(readSealed(this.file)) as Saved[])
+		let sessions: Saved[];
+		try {
+			sessions = JSON.parse(readSealed(this.file)) as Saved[];
+		} catch (error) {
+			console.error('[coding] Could not read the saved sessions; moved them aside', error);
+			renameSync(this.file, `${this.file}.corrupt`);
+			return live;
+		}
+		for (const saved of sessions)
 			live.set(saved.id, {
 				...saved,
-				status: ['running', 'waiting', 'queued'].includes(saved.status) ? 'cancelled' : saved.status,
+				status:
+					saved.status === 'queued' && saved.pending
+						? 'queued'
+						: ['running', 'waiting', 'queued'].includes(saved.status)
+							? 'cancelled'
+							: saved.status,
 				changedFiles: new Set(saved.changedFiles),
 				turn: Promise.resolve(),
 				attention: new Set(),
