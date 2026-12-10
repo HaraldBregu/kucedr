@@ -304,6 +304,8 @@ export const AppChannels = {
 	getKeepLess: 'app:get-keep-less',
 	setKeepLess: 'app:set-keep-less',
 	getPresets: 'app:get-presets',
+	getPriceOverride: 'app:get-price-override',
+	setPriceOverride: 'app:set-price-override',
 	setPreset: 'app:set-preset',
 	getPresetOptions: 'app:get-preset-options',
 	savePreset: 'app:save-preset',

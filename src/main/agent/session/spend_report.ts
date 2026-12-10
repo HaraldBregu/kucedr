@@ -98,7 +98,7 @@ export async function readSpendReport(
 					if (usage.costMicros !== undefined) {
 						call.costMicros += usage.costMicros;
 						call.hasReportedCost = true;
-						if (usage.reportedBy === 'computed' || usage.reportedBy === 'estimated')
+						if (usage.reportedBy === 'computed' || usage.reportedBy === 'override' || usage.reportedBy === 'estimated')
 							call.hasEstimatedCost = true;
 					}
 					call.inputTokens += usage.inputTokens;

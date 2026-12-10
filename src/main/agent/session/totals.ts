@@ -4,7 +4,7 @@ import type {
 	AgentUsageTotal,
 } from '../../../shared/agent_types';
 
-const SOURCES: readonly AgentCostSource[] = ['provider', 'gateway', 'computed', 'estimated'];
+const SOURCES: readonly AgentCostSource[] = ['provider', 'gateway', 'computed', 'override', 'estimated'];
 
 /** Sums usage events per message (run), per chat (session) or per UTC day. */
 export function totals(

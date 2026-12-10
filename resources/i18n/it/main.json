@@ -248,6 +248,7 @@
 				"provider": "comunicato",
 				"gateway": "comunicato dal gateway",
 				"computed": "calcolato",
+				"override": "tuo prezzo",
 				"estimated": "stimato",
 				"unknown": "sconosciuto",
 				"local": "modello locale"
@@ -360,6 +361,19 @@
 			}
 		},
 		"models": {
+			"override": {
+				"title": "I tuoi prezzi",
+				"description": "Sostituiscono i prezzi di listino per le chiamate di cui il provider non comunica il costo. USD per 1M token. Le chiamate passate mantengono il prezzo con cui sono state calcolate.",
+				"input": "Prezzo input",
+				"cachedInput": "Prezzo input in cache",
+				"cacheWrite": "Prezzo scrittura cache",
+				"output": "Prezzo output",
+				"from": "In vigore dal",
+				"save": "Salva",
+				"clear": "Rimuovi",
+				"loadError": "Impossibile caricare i tuoi prezzi",
+				"saveError": "Impossibile salvare questi prezzi. Usa numeri da 0 a 10.000."
+			},
 			"empty": "Nessun modello disponibile dai plugin",
 			"loadError": "Impossibile caricare i modelli",
 			"notFound": "Modello non trovato",
@@ -3193,6 +3207,7 @@
 				"provider": "Comunicato dal provider",
 				"gateway": "Comunicato dal gateway",
 				"computed": "Calcolato dai prezzi di listino del {{date}}",
+				"override": "Calcolato dai tuoi prezzi salvati il {{date}}",
 				"estimated": "Stimato, utilizzo non comunicato"
 			},
 			"unknown": "Sconosciuto",

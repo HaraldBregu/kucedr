@@ -676,6 +676,15 @@ export interface AppApi extends AppStorageApi {
 	getKeepLess: () => Promise<boolean>;
 	setKeepLess: (enabled: boolean) => Promise<boolean>;
 	getPresets: () => Promise<import('./orchestrator').PresetInfo[]>;
+	getPriceOverride: (
+		providerId: string,
+		modelId: string
+	) => Promise<import('./model_types').ModelPriceOverride | null>;
+	setPriceOverride: (
+		providerId: string,
+		modelId: string,
+		override: Omit<import('./model_types').ModelPriceOverride, 'date'> | null
+	) => Promise<import('./model_types').ModelPriceOverride | null>;
 	setPreset: (id: string, enabled: boolean) => Promise<import('./orchestrator').PresetInfo[]>;
 	getPresetOptions: () => Promise<import('./orchestrator').PresetOption[]>;
 	savePreset: (

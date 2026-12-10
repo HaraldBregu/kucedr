@@ -16,6 +16,7 @@ import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
 import { price } from './price';
+import { rates } from './rates';
 import { tokens } from './tokens';
 import { url } from './url';
 import OpenAI from 'openai';
@@ -224,14 +225,17 @@ export class LlmModel implements LlmAdapter {
 				const endedAt = performance.now();
 				const delta = text.flush();
 				if (delta) yield { type: 'model_call_delta', delta };
+				const cost = rates(request.provider.id, request.model);
 				yield {
 					type: 'model_call_end',
 					model: request.model,
 					stopReason: event.stopReason,
 					usage: price(
 						event.usage,
-						metadata(request.provider.id, request.model)?.pricing,
-						local(request.provider.id, request.model)
+						cost.pricing,
+						local(request.provider.id, request.model),
+						new Date(),
+						cost.source
 					),
 					durationMs: Math.round(endedAt - startedAt),
 					...(firstTokenAt !== undefined

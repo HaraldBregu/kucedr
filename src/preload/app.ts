@@ -123,6 +123,10 @@ export const app: AppApi = {
 	setMask: (settings) => typedInvokeUnwrap(AppChannels.setMask, settings),
 	getKeepLess: () => typedInvokeUnwrap(AppChannels.getKeepLess),
 	setKeepLess: (enabled) => typedInvokeUnwrap(AppChannels.setKeepLess, enabled),
+	getPriceOverride: (providerId, modelId) =>
+		typedInvokeUnwrap(AppChannels.getPriceOverride, providerId, modelId),
+	setPriceOverride: (providerId, modelId, override) =>
+		typedInvokeUnwrap(AppChannels.setPriceOverride, providerId, modelId, override),
 	getPresets: () => typedInvokeUnwrap(AppChannels.getPresets),
 	setPreset: (id, enabled) => typedInvokeUnwrap(AppChannels.setPreset, id, enabled),
 	getPresetOptions: () => typedInvokeUnwrap(AppChannels.getPresetOptions),

@@ -248,6 +248,7 @@
 				"provider": "reported",
 				"gateway": "gateway-reported",
 				"computed": "computed",
+				"override": "your price",
 				"estimated": "estimated",
 				"unknown": "unknown",
 				"local": "local model"
@@ -360,6 +361,19 @@
 			}
 		},
 		"models": {
+			"override": {
+				"title": "Your prices",
+				"description": "Overrides the list prices for calls the provider does not report a cost for. USD per 1M tokens. Past calls keep the price they were computed with.",
+				"input": "Input price",
+				"cachedInput": "Cached input price",
+				"cacheWrite": "Cache write price",
+				"output": "Output price",
+				"from": "In force from",
+				"save": "Save",
+				"clear": "Remove",
+				"loadError": "Could not load your prices",
+				"saveError": "Could not save these prices. Use numbers from 0 to 10,000."
+			},
 			"empty": "No models available from plugins",
 			"loadError": "Could not load models",
 			"notFound": "Model not found",
@@ -3193,6 +3207,7 @@
 				"provider": "Reported by the provider",
 				"gateway": "Reported by the gateway",
 				"computed": "Computed from list prices of {{date}}",
+				"override": "Computed from your prices saved {{date}}",
 				"estimated": "Estimated, usage not reported"
 			},
 			"unknown": "Unknown",

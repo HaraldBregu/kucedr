@@ -7,7 +7,8 @@ export function price(
 	usage: LlmUsage,
 	pricing: ModelPricing | undefined,
 	local = false,
-	at = new Date()
+	at = new Date(),
+	source: 'computed' | 'override' = 'computed'
 ): LlmUsage {
 	if (usage.costMicros !== undefined) return usage;
 	if (local) return { ...usage, local };
@@ -36,7 +37,7 @@ export function price(
 				1_000_000
 		),
 		currency: 'USD',
-		reportedBy: 'computed',
+		reportedBy: source,
 		price: snapshot,
 	};
 }

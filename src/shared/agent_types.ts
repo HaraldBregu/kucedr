@@ -170,7 +170,7 @@ export interface AgentContextUsage {
 	contextWindow?: number;
 }
 
-export type AgentCostSource = 'provider' | 'gateway' | 'computed' | 'estimated';
+export type AgentCostSource = 'provider' | 'gateway' | 'override' | 'computed' | 'estimated';
 
 export type AgentCostPrecision = AgentCostSource | 'local' | 'unknown';
 

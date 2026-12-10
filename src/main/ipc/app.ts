@@ -61,6 +61,8 @@ import {
 	setNotificationsEnabled as setStoredNotificationsEnabled,
 	getKeepLess,
 	setKeepLess,
+	getPriceOverride,
+	setPriceOverride,
 	getUpdateChannel as getStoredUpdateChannel,
 	getUpdatesAsked,
 	setUpdateChannel as setStoredUpdateChannel,
@@ -750,6 +752,14 @@ export class AppIpc implements IpcModule {
 		ipcMain.handle(AppChannels.setMask, wrapTrustedHandler(setMask, AppChannels.setMask));
 		ipcMain.handle(AppChannels.getKeepLess, wrapTrustedHandler(getKeepLess, AppChannels.getKeepLess));
 		ipcMain.handle(AppChannels.setKeepLess, wrapTrustedHandler(setKeepLess, AppChannels.setKeepLess));
+		ipcMain.handle(
+			AppChannels.getPriceOverride,
+			wrapTrustedHandler(getPriceOverride, AppChannels.getPriceOverride)
+		);
+		ipcMain.handle(
+			AppChannels.setPriceOverride,
+			wrapTrustedHandler(setPriceOverride, AppChannels.setPriceOverride)
+		);
 		ipcMain.handle(AppChannels.getPresets, wrapTrustedHandler(listPresets, AppChannels.getPresets));
 		ipcMain.handle(AppChannels.setPreset, wrapTrustedHandler(setPreset, AppChannels.setPreset));
 		ipcMain.handle(
