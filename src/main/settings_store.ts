@@ -108,6 +108,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	microphoneInputId: 'default',
 	voiceAgentAppearance: 'persona',
 	launchCount: 0,
+	priceOverrides: {},
 };
 
 const settingsDirectory = path.resolve(userDataLocation(), 'settings');
