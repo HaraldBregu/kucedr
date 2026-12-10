@@ -360,6 +360,7 @@ export class Coder {
 				emit,
 				(event) =>
 					new Promise<string>((resolve) => {
+						if (controller.signal.aborted) return;
 						this.answers.set(ownerId, resolve);
 						const providers = this.entry(selected).agent?.providers;
 						const keys = event.secret
