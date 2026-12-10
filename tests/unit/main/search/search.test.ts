@@ -94,3 +94,21 @@ describe('search service execution', () => {
 		}));
 	});
 });
+
+describe('search engine choice', () => {
+	it('offers an engine choice only when more than one service is configured', async () => {
+		selectSearchEngine('custom/custom-search');
+		expect(getSearchWebTools()[0].schema.properties).not.toHaveProperty('engine');
+
+		mockPluginSettings.mockImplementation((id) => (id === 'custom' ? { apiKey: 'custom-key' } : { apiKey: 'other-key' }));
+		const [search] = getSearchWebTools();
+		expect(search.schema.properties).toHaveProperty('engine');
+		expect(search.schema.properties?.engine).toMatchObject({ enum: ['custom/custom-search', 'other/other-search'] });
+		expect(() => search.parseInput({ query: 'latest', engine: 'missing/search' })).toThrow();
+
+		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ results: [] })));
+		await searchWeb({ query: 'latest', engine: 'other/other-search' });
+		expect(String((global.fetch as jest.Mock).mock.calls[0][0])).toBe('https://other.example/search');
+		await expect(searchWeb({ query: 'latest', engine: 'missing/search' })).rejects.toThrow('not configured');
+	});
+});

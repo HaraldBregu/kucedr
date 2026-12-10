@@ -8,7 +8,7 @@ import { tool } from '../tool';
 type Engine = { id: string; name: string };
 
 function searchWebTool(selected: string, engines: Engine[]): Tool {
-	const choice =
+	const choice: Record<string, z.ZodType> =
 		engines.length > 1
 			? {
 					engine: z
@@ -37,8 +37,9 @@ function searchWebTool(selected: string, engines: Engine[]): Tool {
 				.describe('Number of results to return (default 5).'),
 			...choice,
 		}),
-		execute: async ({ query, count, engine }, signal) => {
+		execute: async ({ query, count, ...rest }, signal) => {
 			if (leaks(query)) throw new Error('Blocked: the search contains a stored key or token.');
+			const { engine } = rest as { engine?: string };
 			return JSON.stringify(await searchWeb({ query, count, engine }, signal));
 		},
 	});

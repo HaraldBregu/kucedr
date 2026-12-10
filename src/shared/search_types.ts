@@ -12,6 +12,7 @@ export interface SearchSettings {
 export interface SearchRequest {
 	query: string;
 	count?: number;
+	engine?: SearchEngineId;
 }
 
 export interface SearchResult {
