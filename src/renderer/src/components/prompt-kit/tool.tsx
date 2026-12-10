@@ -151,9 +151,10 @@ export function toolIcon(
 	if (TOOL_ICONS[type]) return TOOL_ICONS[type];
 	if (type.includes('skill')) return Sparkles;
 	if (type.includes('email')) return Mail;
-	if (type.startsWith('microphone_recorder') || type.startsWith('recorder_microphone')) return Mic;
-	if (type.startsWith('camera_recorder') || type.startsWith('recorder_camera')) return Camera;
-	if (type.startsWith('screen_recorder') || type.startsWith('recorder_screen')) return Monitor;
+	if (type === 'record') {
+		const source = (toolPart.input as { source?: unknown } | null | undefined)?.source;
+		return source === 'microphone' ? Mic : source === 'camera' ? Camera : Monitor;
+	}
 	return Wrench;
 }
 
