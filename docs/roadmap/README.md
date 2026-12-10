@@ -80,6 +80,8 @@ on an outside decision.
 | 25 | [Cases and evidence](EVIDENCE.md) | Capture record, page archive, captures in the case, chained case log, capture what the agent reads, claims linked to captures, evidence bundle and check, trusted timestamps, chronology and memo skill, screening connector, hostile-link mode |
 | 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 | 27 | [Publication on macOS and Windows](PUBLICATION.md) | Legal entity, Apple Developer account, signed and notarised macOS builds, Windows code signing, signing in CI, SmartScreen reputation, Microsoft Store, Mac App Store |
+| 28 | [Bots](BOTS.md) | Personal agents, each with its own prompt, personality, model, permissions, tools, skills, memory and chats; chat, schedule and voice access |
+| 29 | [Agent-to-agent](A2A.md) | Remote agents added by URL, called from the chat with a streamed reply, questions passed back to the user, safe outbound calls, bots reachable by other agents with their own keys |
 
 Features are numbered by area, for example 3.9 is the browser pane. What is not built yet is listed
 on one page: [Open items](OPEN.md).
