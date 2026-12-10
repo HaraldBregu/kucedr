@@ -110,14 +110,14 @@ export function Bots(): ReactElement {
 				<button
 					type="button"
 					onClick={() => setEditing({})}
-					className="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-sidebar-border p-4 text-center transition-colors hover:bg-sidebar-accent/50"
+					className="flex min-h-24 items-center gap-3 rounded-lg border border-dashed border-sidebar-border p-4 text-left transition-colors hover:bg-sidebar-accent/50"
 				>
-					<BotAvatarView avatar={PREVIEW} className="size-9 opacity-70" />
-					<span className="flex items-center gap-1 text-sm font-medium text-sidebar-foreground">
-						<Plus className="size-3.5" />
-						{t('bots.empty', 'Create a bot')}
+					<BotAvatarView avatar={PREVIEW} className="size-10 opacity-70" />
+					<span className="min-w-0 flex-1">
+						<span className="block text-sm font-medium text-sidebar-foreground">{t('bots.empty', 'Create a bot')}</span>
+						<span className="block text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</span>
 					</span>
-					<span className="text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</span>
+					<Plus className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			) : (
 				<ul className="no-scrollbar flex max-h-72 min-w-0 flex-col gap-1.5 overflow-y-auto">
