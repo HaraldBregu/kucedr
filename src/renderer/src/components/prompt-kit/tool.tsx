@@ -109,6 +109,7 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	undo: Undo2,
 	redo: Redo2,
 	plan: ListChecks,
+	plan_step: ListChecks,
 	bash: SquareTerminal,
 	process: Cpu,
 	search_web: Search,
@@ -428,6 +429,7 @@ function Tool({
 			{(toolPart.type === 'subagent' || toolPart.type === 'subagents') && (
 				<DelegationTasks input={input} output={output} />
 			)}
+			{toolPart.type === 'plan' && state === 'output-available' && <PlanStop output={output} />}
 		</div>
 	);
 }
