@@ -1,0 +1,48 @@
+{
+	"name": "developer",
+	"title": "Developer",
+	"version": "1.0.0",
+	"description": "Plans, writes, debugs and reviews code, and tests what it builds.",
+	"requires": {
+		"skills": [
+			{
+				"id": "debug"
+			}
+		]
+	},
+	"prefers": {
+		"apps": [
+			"notes"
+		],
+		"modes": [
+			"plan",
+			"goal",
+			"launch"
+		],
+		"skills": [
+			{
+				"id": "code-review"
+			},
+			{
+				"id": "webapp-testing"
+			},
+			{
+				"id": "frontend-design"
+			},
+			{
+				"id": "kucedr"
+			},
+			{
+				"id": "mcp-builder"
+			},
+			{
+				"id": "plugin-creator"
+			},
+			{
+				"id": "skill-creator"
+			}
+		]
+	},
+	"theme": "bootstrap/brutal",
+	"instructions": "instructions.md"
+}
