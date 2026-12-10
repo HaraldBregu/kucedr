@@ -1,6 +1,6 @@
 # Skills for the bootstrap plugin
 
-> **Status:** All 17 skills below were written on 2026-11-18, and `docx`, `pdf`, `pptx`, `xlsx` were rewritten from scratch under MIT. They pass frontmatter validation; none has been loaded in the app yet, and the `media`, `docx`, `pdf`, `pptx`, `xlsx` recipes have not been run. Related: [SKILLS.md](SKILLS.md), [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md), [AGENT_MODES.md](AGENT_MODES.md), [APPS.md](APPS.md).
+> **Status:** All 17 skills below were written on 2026-11-18, and `docx`, `pdf`, `pptx`, `xlsx` were rewritten from scratch under MIT. They pass frontmatter validation; none has been loaded in the app yet, and the `media`, `docx`, `pdf`, `pptx`, `xlsx` recipes have not been run. Related: [SKILLS.md](SKILLS.md), [PLUGIN_SCRIPTS.md](PLUGIN_SCRIPTS.md), [APPS.md](APPS.md).
 
 ## Context
 
@@ -11,14 +11,13 @@ A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional
 | Put it in | When |
 |---|---|
 | **Skill** | A multi-step procedure for one kind of task, driven with tools the agent already has (`bash`, `read`/`write`, `search_web`, `use_web_browser`, tasks, knowledge, media) |
-| **Mode** (`modes/`) | A behaviour or tone for the whole chat (plan, short, fact-check) |
 | **Script** (`scripts/`) | A new tool or renderer the model calls (chart, draw, maps) |
 
 ## Skill types, ranked
 
 1. **Kucedr authoring skills** — highest value, because nobody else can ship them. Each teaches the agent one of our own package formats, drawn from the existing docs.
    - `skill-creator` — write a valid `SKILL.md` package into `~/.kucedr/skills` (limits from `src/main/agent/skills/skills_limits.ts`)
-   - `plugin-creator` — scripts, modes, apps and themes with their manifests (`docs/PLUGIN_SCRIPTS.md`, `docs/AGENT_MODES.md`, `docs/APPS.md`)
+   - `plugin-creator` — scripts, apps and themes with their manifests (`docs/PLUGIN_SCRIPTS.md`, `docs/APPS.md`)
    - `mcp-builder` — scaffold a local stdio MCP server and register it
 2. **Research and writing workflows** — pure instructions, no runtime needed.
    - `deep-research` — plan, fan out `search_web`/`fetch_web_page` through subagents, write a cited report
@@ -34,7 +33,7 @@ A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional
 
 **First batch:** `skill-creator`, `deep-research`, `media`. One per type, each testable without credentials.
 
-**Skip:** tone or persona skills (those are modes), anything that only renders output (those are scripts), and thin wrappers around a single tool call.
+**Skip:** anything that only renders output (those are scripts), and thin wrappers around a single tool call.
 
 ## Constraints to design around
 

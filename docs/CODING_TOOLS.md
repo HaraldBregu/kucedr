@@ -102,10 +102,9 @@ whose result is needed in the same reply. On `questions`, ask the user and pass 
 `send`. Never poll `status` in a loop; the wake turn reports the end.
 
 **Where it is available:** main chat only. It is registered in `run_stream` next to the memory
-tools, behind the same `!restricted && category === 'main'` gate, and only when a harness is
+tools, behind the same `category === 'main'` gate, and only when a harness is
 available. It is excluded from voice (`shared/agent_tools.ts`, following the voice realtime-models
-rule), from subagent children (`PARENT_ONLY_TOOL_IDS`), from tasks (allowlist), and from read-only
-modes (`readOnly: false`).
+rule), from subagent children (`PARENT_ONLY_TOOL_IDS`) and from tasks (allowlist).
 
 **Availability:** the tool is offered when at least one `coding-agent` manifest is installed. A
 missing binary or sign-in fails on `start` with the harness's own error. A cached installed and

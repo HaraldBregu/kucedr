@@ -13,20 +13,18 @@
   services/<service-id>/ manifest.json per service (provider)
   skills/<skill-id>/     SKILL.md and resources
   scripts/<script-id>/   manifest.json, instructions.md, built entry
-  modes/<mode-id>/       manifest.json, SYSTEM_PROMPT.md
   themes/<theme-id>/     manifest.json with light and dark tokens
-  personas/<name>/       manifest.json and instructions.md
 ```
 
 The folder name must equal the manifest `id` (for installed and bundled plugins; see [loading.md](loading.md)).
 
 ## Contribution kinds
 
-`PLUGIN_KINDS` in `src/shared/plugin_types.ts`: `apps`, `mcp`, `providers`, `skills`, `scripts`, `modes`, `themes`, `personas`.
+`PLUGIN_KINDS` in `src/shared/plugin_types.ts`: `apps`, `mcp`, `providers`, `skills`, `scripts`, `themes`.
 
 `pluginContents()` (`src/main/plugins/plugins_contents.ts`) computes the contribution ids of each kind:
 
-- For `apps`, `mcp`, `skills`, `scripts`, `modes`, `themes`, and `personas`: every child **folder** of `<kind>/` is one contribution, sorted by name. Dotfiles and a top-level `README.md` are skipped. Any other file is an error (`<kind>/<name> must be a folder.`). See [themes.md](themes.md) and [personas.md](personas.md) for theme and persona manifests.
+- For `apps`, `mcp`, `skills`, `scripts`, and `themes`: every child **folder** of `<kind>/` is one contribution, sorted by name. Dotfiles and a top-level `README.md` are skipped. Any other file is an error (`<kind>/<name> must be a folder.`). See [themes.md](themes.md) for theme manifests.
 - `mcp/` also counts the keys of `mcp/servers.json`. An id that is both a folder and a `servers.json` key is an error.
 - `providers` is not a folder. It is `[<plugin id>]` when the manifest (plus `models/`, `services/`, and remote `mcp/*/manifest.json`) defines a provider, else empty. See [providers.md](providers.md).
 
@@ -88,7 +86,7 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 	"id": "bootstrap",
 	"title": "Bootstrap",
 	"version": "1.4.0",
-	"description": "Core plugin with the built-in apps, MCP servers, skills, scripts, and modes.",
+	"description": "Core plugin with the built-in apps, MCP servers, skills, and scripts.",
 	"categories": ["CORE"],
 	"author": "Harald Bregu",
 	"icon": "icon.svg",
@@ -110,4 +108,4 @@ Provider fields are accepted as `unknown` here and validated later by `validateP
 8. The provider is built from manifest + `models/` + `services/` + remote `mcp/` and validated.
 9. Contribution ids are computed; at least one must exist.
 
-Per-contribution validation (apps, MCP, scripts, modes, skills) runs only at install time, in `validatePluginContents()`. See [install.md](install.md).
+Per-contribution validation (apps, MCP, scripts, skills) runs only at install time, in `validatePluginContents()`. See [install.md](install.md).

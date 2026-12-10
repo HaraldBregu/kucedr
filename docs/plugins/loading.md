@@ -76,5 +76,4 @@ Each consumer resolves duplicate ids itself. The plugin that comes first in id o
 | MCP | First server per id across roots; the user root `~/.kucedr/mcp/servers` comes first. Duplicates inside one root are an error. |
 | Skills | Project → user (`~/.kucedr/skills`) → plugins; later ones are shadowed with a `duplicate-name` warning. |
 | Scripts | The first plugin to claim a script name wins; later ones log a warning. |
-| Modes | The first plugin to claim a mode id **or** command wins; later ones log a warning. |
 | Providers | `~/.kucedr/providers/*` load after plugin providers, so a user provider overrides a plugin provider with the same `providerId`. |

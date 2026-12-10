@@ -84,7 +84,7 @@ validation errors before sending; provider or runtime errors can still reject an
 
 ## Sending, streaming, and stopping
 
-Text, attachments, or both can be submitted. Plan and Goal command validation can block submission.
+Text, attachments, or both can be submitted.
 
 When submission begins, Home should clear the normal input and attachment tray, add the user turn
 and a thinking assistant turn, and apply streamed response events to that assistant turn. The

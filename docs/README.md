@@ -35,7 +35,6 @@ These guides describe the checked-in implementation; provider availability and o
 - [Roadmap](roadmap/README.md): proposed features, one file per area, with sizes and open decisions.
 - [Multiple workspaces](WORKSPACES.md): workspaces, each a folder the user picks and shown in its own window; how they are kept apart and what was checked.
 - [Embedded agent browser plan](AGENT_BROWSER_PLAN.md): proposed browser pane inside the main window.
-- [Pluggable agent modes](AGENT_MODES.md): agent modes as data-only plugin contributions.
 - [Contributing](../CONTRIBUTING.md): repository workflow and contribution rules.
 
 ## Operate and maintain

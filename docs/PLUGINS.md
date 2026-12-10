@@ -168,7 +168,6 @@ the built entry file.
 - A host bridge (theme tokens, conversation, agent) for apps opened in extension mode.
 - An install confirmation dialog listing what a plugin adds.
 - Local model downloads, the plugin catalog, and updates.
-- Agent modes in `modes/<mode-id>/` (`manifest.json`, `SYSTEM_PROMPT.md`). See [Pluggable agent modes](AGENT_MODES.md).
 
 ## CLI
 

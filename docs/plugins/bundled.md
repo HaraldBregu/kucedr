@@ -4,7 +4,7 @@ All bundled plugins load with `builtIn: true`: they can be disabled but not remo
 
 | Plugin | Version | Category | Contributes |
 |---|---|---|---|
-| `bootstrap` | 1.4.0 | CORE | apps, skills, scripts, modes |
+| `bootstrap` | 1.4.0 | CORE | apps, skills, scripts, themes |
 | `kcdr-skills` | 1.0.0 | CORE | skills: every built-in skill except `skill-creator` (see `resources/plugins/kcdr-skills/skills/`) |
 | `kcdr-backups` | 1.0.0 | STORAGE | scripts: `backup-s3` (see [../BACKUP.md](../BACKUP.md)) |
 | `anthropic` | 1.1.0 | LLM | provider: 11 Claude models |
@@ -27,7 +27,6 @@ Model counts are the folders under `models/`.
 | `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `retro` (17 htmlgames.com retro games, embedded online), `tetris`, `triangle`, `taxes` |
 | `skills` | `skill-creator` |
 | `scripts` | `chart`, `maps`, `draw`, `dither`, `organui` (UI) |
-| `modes` | `plan`, `goal` (see [modes.md](modes.md)) |
 
 Script folders keep their `src/`, `package.json`, and sometimes `node_modules/` and `example/` for development. Only the built `dist/` entry and `instructions.md` are used at runtime. The `node_modules/.bin` links are why bundled plugins skip the no-links check.
 
@@ -38,4 +37,4 @@ Script folders keep their `src/`, `package.json`, and sometimes `node_modules/` 
 3. Build any script entries; the app runs the built entry as-is.
 4. In development the bundled root is watched, so changes show up without restarting.
 
-Bundled plugins skip `validatePluginContents()` (it runs only at install), so a broken bundled app, script, or mode just doesn't appear. Check the console for `[plugins]` warnings.
+Bundled plugins skip `validatePluginContents()` (it runs only at install), so a broken bundled app or script just doesn't appear. Check the console for `[plugins]` warnings.

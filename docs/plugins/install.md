@@ -71,7 +71,6 @@
    - `apps/<id>`: valid app manifest, and the `metadata.entry` file exists
    - `mcp/`: `listLocalMcpServers()` on the folder reports no diagnostics
    - `scripts/<id>`: `readPluginScript()` passes
-   - `modes/<id>`: `readMode(..., builtIn = false)` passes, so bundled-only fields are rejected
    - `skills/<id>`: `validateSkill()` passes
 4. If `~/.kucedr/plugins/<id>` exists, renames it to `.backup-<uuid>`.
 5. Renames staging to `<id>`. If that fails, the backup is restored.
@@ -90,7 +89,7 @@ Installing the same id again is an in-place upgrade or downgrade. Settings and s
 - Archives can't carry links or special files; user plugin folders are re-checked for links on every read.
 - Paths in contribution manifests (app entries, script entries and instructions) must be relative, with no `..`, `.`, empty segments, or backslashes.
 - Icons are capped at 256 KB.
-- Plugins can't claim the `kucedr` id, and user plugins can't set `protectedPrompt` or `model` on modes.
+- Plugins can't claim the `kucedr` id.
 - Plugin MCP servers start disabled.
 - Script output is shown in a sandboxed iframe with a CSP that blocks network access (see [scripts.md](scripts.md)).
 

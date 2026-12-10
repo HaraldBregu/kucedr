@@ -14,7 +14,6 @@ one package that can contain several kinds of contributions:
 | **mcp**       | Agent tools served over MCP: local stdio servers or remote http servers                                                              | Separate process, or remote                              |
 | **providers** | Provider manifests: models (remote API models and local model files), vector databases, web search, storage, and remote MCP services | Remote API, or local through Ollama                      |
 | **skills**    | `SKILL.md` instruction packages for the agent                                                                                        | No code                                                  |
-| **modes**     | Agent modes declared in `manifest.json` and `SYSTEM_PROMPT.md`, see [AGENT_MODES.md](AGENT_MODES.md)                      | No code; the host enforces them                          |
 
 Users install plugins from the in-app catalog, from an https URL, or by uploading a folder or `.tgz`
 archive. The CLI is not part of this plan.
@@ -85,9 +84,6 @@ contribution kind in its own folder:
     server.mjs, ...          stdio servers only
   skills/<skill-id>/
     SKILL.md
-  modes/<mode-id>/           see AGENT_MODES.md
-    manifest.json            title, command, restrictions, output, action
-    SYSTEM_PROMPT.md         required: instructions the mode adds to the system prompt
 ```
 
 Rules:
@@ -399,13 +395,6 @@ How it works:
    scan cache and the provider catalog, then broadcasts `AppChannels.modelsChanged`. MCP, skill,
    and app lists are read fresh on each call. `watchPlugins()` watches both plugin folders, so
    plugins edited on disk during development reload too.
-
-### 5.7 Modes
-
-A mode lives in `modes/<mode-id>/`, and the folder name is its id. `manifest.json` is required and
-describes the mode. `SYSTEM_PROMPT.md` is required and holds the instructions the mode adds to the
-system prompt. A plugin can ship several modes. The mode loader scans `pluginDirs('modes')`.
-[Pluggable agent modes](AGENT_MODES.md) has the fields, safety rules, and refactor steps.
 
 ## 6. Main-process module: `src/main/plugins/`
 

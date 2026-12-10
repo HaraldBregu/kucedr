@@ -40,7 +40,7 @@ Start a new chat or select an existing session in the sidebar. Enter a request a
 
 Attach files through the composer. Queued files remain with the session as drafts and submitted files appear in the conversation. The current composer does not check model capability, file type, or size before sending; an unsupported file can fail during processing.
 
-For work that needs planning, use `/plan`. For a persistent objective, use `/goal <objective>`; pause, resume, or clear it with the corresponding `/goal` command. A goal belongs to its conversation. Review inline questions and permission requests when they appear.
+Review inline questions and permission requests when they appear.
 
 Chat history persists locally. Rename, clear, compact, open the folder for, or delete a session from its sidebar context menu. Clear, compact, and delete require confirmation. Chat History in Settings also offers confirmation-backed deletion. See [Home](ui/HOME.md) for exact composer, transcript, and session behavior.
 

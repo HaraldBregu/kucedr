@@ -59,7 +59,7 @@ Nothing like this exists today (no queue, steer or inject code). The main proces
 
 ## Left out of v1
 
-- Attachments, leading modes, `/skill` commands and reply-to on follow-ups: text only. Add when asked.
+- Attachments, `/skill` commands and reply-to on follow-ups: text only. Add when asked.
 - Editing a queued follow-up: remove and retype.
 - Resetting the turn/tool budget on delivery: a follow-up shares the run's budget (32 model turns).
 - Queued chips surviving a Home page remount: the delivery event still rebuilds the transcript, only the "waiting" chip is lost.

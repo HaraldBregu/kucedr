@@ -78,7 +78,7 @@ Rules:
   1. Look up `name`. An unknown name is an error that lists the valid names.
   2. Call `renderPluginScript(name, input, 'light')` to make sure the input renders.
   3. Return `{ ok: true, shown: "<title> displayed to the user" }`. The model never sees the HTML.
-- `category: 'integration'`, `planSafe: true`. It's in the `READ` set in `execution/capability.ts`.
+- `category: 'integration'`. It's in the `READ` set in `execution/capability.ts`.
 - Registered in `builtinTools()` only when at least one plugin script is enabled, and listed in `requiredIds` in `run_stream.ts` so it's always loaded and never needs `tool_search`.
 
 
