@@ -1,9 +1,10 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { AppWindow, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareSlash, type LucideIcon } from 'lucide-react';
+import { AppWindow, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareSlash, UsersRound, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { AgentModeInfo } from '@shared/agent_types';
 import type { App } from '@shared/installed_app_types';
+import type { PersonaInfo } from '@shared/personas';
 import type { PluginTheme } from '@shared/plugin_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
@@ -12,6 +13,7 @@ import { useOpenApp } from '@/hooks/app';
 import { TASK_COMMANDS } from '@/pages/home/hooks/commands';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
 import { cn } from '@/lib/utils';
+import { useSpaces } from '@/spaces/context';
 
 const SETTINGS_PATHS = [
 	'/settings/general',
@@ -55,6 +57,8 @@ function PromptSlash({
 	const [dismissed, setDismissed] = useState(false);
 	const [apps, setApps] = useState<App[]>([]);
 	const [skills, setSkills] = useState<SkillInfo[]>([]);
+	const { current } = useSpaces();
+	const [personas, setPersonas] = useState<PersonaInfo[]>([]);
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [sidebarTranslucency, setSidebarTranslucency] = useState<boolean | null>(null);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(null);
@@ -77,7 +81,11 @@ function PromptSlash({
 			.list()
 			.then((items) => setSkills(items.filter((skill) => !skill.diagnostics?.some((issue) => issue.level === 'error'))))
 			.catch(() => setSkills([]));
-	}, [active]);
+		void window.workspaces
+			.personas(current)
+			.then((state) => setPersonas(state.personas.filter((persona) => persona.manifest)))
+			.catch(() => setPersonas([]));
+	}, [active, current]);
 
 	useEffect(() => {
 		let active = true;
@@ -134,6 +142,23 @@ function PromptSlash({
 							insert: on ? `/skill off ${skill.id} ` : `/skill ${skill.id} `,
 						};
 					}),
+					{
+						group: t('settings.personas.title'),
+						label: t('slash.noPersona'),
+						icon: UsersRound,
+						checked: !personas.some((persona) => persona.active),
+						run: () => void window.workspaces.setPersona(current, null),
+					},
+					...personas.map((persona) => ({
+						group: t('settings.personas.title'),
+						label: persona.manifest?.title ?? persona.name,
+						description: persona.manifest?.description,
+						icon: UsersRound,
+						checked: persona.active,
+						disabled: persona.missing.length > 0,
+						hint: persona.missing.length > 0 ? t('settings.workspaces.persona.incomplete') : undefined,
+						run: () => void window.workspaces.setPersona(current, persona.name, persona.hash),
+					})),
 					...Object.keys(TASK_COMMANDS).map((command) => ({
 						group: t('slash.tasks'),
 						label: command,

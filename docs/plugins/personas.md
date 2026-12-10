@@ -35,4 +35,4 @@ A persona names what a workspace uses while it is on, in two blocks with the sam
 }
 ```
 
-Settings → Extensions → Personas lists every persona with where it comes from, what it requires and prefers, and what is missing. Turn one on for a workspace in Settings → Workspaces. The Bootstrap plugin ships personal-trainer, doctor, mathematician, teacher, researcher and writer. Each requires one skill and prefers the rest, and none names a model, so the user's chat model stays.
+Settings → Extensions → Personas lists every persona with where it comes from, what it requires and prefers, and what is missing. Turn one on for the current workspace by typing `/` in the prompt and choosing it under Personas (or No persona to turn it off), or in Settings → Workspaces. The Bootstrap plugin ships personal-trainer, doctor, mathematician, teacher, researcher and writer. Each requires one skill and prefers the rest, and none names a model, so the user's chat model stays.
