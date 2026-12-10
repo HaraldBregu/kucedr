@@ -115,10 +115,18 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
 
 - **Owned by the chat** that started them, with the chat's window and workspace. `status`, `send`,
   `stop` and `sessions` only see the calling chat's sessions, as `process` does.
-- **One running session per folder.** A second `start` in the same folder is refused with the
-  running session's ID. No generic resource lock, which would block every other chat's bash.
-  Read-only sessions (`review: true`) are the exception: they cannot collide, so several can run
-  in one folder, such as the same task given to two agents.
+- **One running session per folder.** A second `start` in the same folder, a folder inside it or
+  one around it is refused with the running session's ID. So is a folder in the same git
+  repository (the nearest `.git` above each folder), since sibling folders share one index and
+  branch; a git worktree has its own `.git` and does not collide. Read-only sessions
+  (`review: true`) are the exception: they cannot collide, so several can run in one folder, such
+  as the same task given to two agents.
+- **The chat keeps out of a writing session's folder.** While a session that is not read-only
+  runs, the chat agent's own tools that write files (write, edit, patch, undo, redo and any tool
+  that saves a file) refuse paths inside its folder, naming the session; reading stays allowed.
+  `bash` cannot be checked path by path, so a command whose folders lie inside a held folder
+  always asks first, and no standing or timed grant skips that question. Without anyone to ask,
+  such as in a scheduled run, it is denied. Read-only sessions hold nothing.
 - **Killed when the app quits** and when the chat is deleted. The journal stays.
 - **Resumable later.** After a restart, `send` to a stored session resumes it through the
   harness's native session ID.
