@@ -300,9 +300,8 @@ async function* loop(
 			warnings: skill.warnings,
 		});
 	};
-	if (!options.tools && skillListingEnabled) tools.push(listSkillsTool(skillSnapshot));
 	if (!options.tools && skillLoadingEnabled) {
-		const activationTool = loadSkillTool(skillSnapshot, applyActivatedSkill);
+		const activationTool = skillTool(skillSnapshot, applyActivatedSkill);
 		if (activationTool) tools.push(activationTool);
 	}
 
