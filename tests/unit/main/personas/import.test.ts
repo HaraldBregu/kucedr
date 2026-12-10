@@ -13,7 +13,7 @@ const manifest = {
 	name: 'reviewer',
 	title: 'Reviewer',
 	version: '1.0.0',
-	model: { providerId: 'ollama', modelId: 'llama3:8b' },
+	requires: { models: [{ providerId: 'ollama', modelId: 'llama3:8b' }] },
 	instructions: 'instructions.md',
 };
 
@@ -27,7 +27,7 @@ describe('persona import and export', () => {
 		root = mkdtempSync(path.join(os.tmpdir(), 'personas-'));
 		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		source = mkdtempSync(path.join(os.tmpdir(), 'incoming-'));
-		put('persona.json', JSON.stringify(manifest));
+		put('manifest.json', JSON.stringify(manifest));
 		put('instructions.md', 'Review before writing.');
 	});
 	afterEach(() => {
@@ -47,7 +47,7 @@ describe('persona import and export', () => {
 	});
 	it('refuses extra files, links, oversize text and unknown fields', () => {
 		put('extra.sh', 'echo');
-		expect(() => reviewPersona(source)).toThrow(/only persona\.json/);
+		expect(() => reviewPersona(source)).toThrow(/only manifest\.json/);
 		rmSync(path.join(source, 'extra.sh'));
 		put('instructions.md', 'See https://example.com for more.');
 		expect(() => reviewPersona(source)).toThrow(/link or markup/);
@@ -56,7 +56,7 @@ describe('persona import and export', () => {
 		put('instructions.md', 'a'.repeat(33 * 1024));
 		expect(() => reviewPersona(source)).toThrow(/larger than/);
 		put('instructions.md', 'ok');
-		put('persona.json', JSON.stringify({ ...manifest, mcp: ['x'] }));
+		put('manifest.json', JSON.stringify({ ...manifest, mcp: ['x'] }));
 		expect(() => reviewPersona(source)).toThrow(/mcp/);
 		expect(installed()).toEqual([]);
 	});
@@ -83,7 +83,7 @@ describe('persona import and export', () => {
 		installPersona(source, reviewPersona(source).persona.hash, false);
 		const target = path.join(source, 'out');
 		exportPersona('reviewer', target);
-		expect(readdirSync(target).sort()).toEqual(['instructions.md', 'persona.json']);
+		expect(readdirSync(target).sort()).toEqual(['instructions.md', 'manifest.json']);
 		expect(() => exportPersona('reviewer', target)).toThrow(/already exists/);
 	});
 });

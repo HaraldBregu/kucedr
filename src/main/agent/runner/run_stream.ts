@@ -53,6 +53,7 @@ import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { filterProfileTools, filterTools } from './run_tools';
 import { activePersona } from '../../personas/active';
 import { personaSkills } from '../../personas/skills';
+import { wanted } from '../../personas/wanted';
 import { addPersonaPrompt } from '../system/persona';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
@@ -368,7 +369,7 @@ async function* loop(
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
-				const mcp = await loadMcpTools(signal, persona?.manifest.requires?.mcp);
+				const mcp = await loadMcpTools(signal, persona && wanted(persona.manifest, 'mcp'));
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
@@ -559,7 +560,7 @@ async function* loop(
 			}
 			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
 				await closeMcp?.();
-				const refreshed = await loadMcpTools(signal, persona?.manifest.requires?.mcp);
+				const refreshed = await loadMcpTools(signal, persona && wanted(persona.manifest, 'mcp'));
 				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
 				mcpEntries = refreshed.entries;
 				closeMcp = refreshed.close;

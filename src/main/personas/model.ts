@@ -10,8 +10,9 @@ export function personaModel(): PersonaModel | undefined {
 	if (!active) return undefined;
 	try {
 		const persona = readPersona(active.name);
-		const model = persona.manifest.model;
-		return model && persona.hash === active.hash && modelInstalled(model) ? model : undefined;
+		if (persona.hash !== active.hash) return undefined;
+		const { requires, prefers } = persona.manifest;
+		return [...(requires?.models ?? []), ...(prefers?.models ?? [])].find(modelInstalled);
 	} catch {
 		return undefined;
 	}

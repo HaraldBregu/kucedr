@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { PersonaInfo, PersonaMissing, PersonaReview, PersonasState } from '@shared/personas';
 import { Review } from './Review';
+import { personaRefs } from './refs';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 
 export function Persona({ workspaceId }: { readonly workspaceId: string }): React.JSX.Element {
@@ -48,6 +49,10 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 			? t('settings.workspaces.persona.missingMcp', { id })
 			: kind === 'mode'
 			? t('settings.workspaces.persona.missingMode', { id })
+			: kind === 'app'
+			? t('settings.workspaces.persona.missingApp', { id })
+			: kind === 'script'
+			? t('settings.workspaces.persona.missingScript', { id })
 			: kind === 'tool'
 			? t('settings.workspaces.persona.missingTool', { id })
 			: found === undefined
@@ -100,9 +105,8 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 							/>
 						</SettingsPanel>
 					);
-				const skills = manifest.requires?.skills;
 				const tools = manifest.requires?.tools;
-				const mcp = manifest.requires?.mcp;
+				const refs = personaRefs(manifest, t);
 				return (
 					<SettingsPanel key={info.name}>
 						<SettingsRow
@@ -145,38 +149,9 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 								)}
 							/>
 						))}
-						{skills && (
-							<SettingsRow
-								title={t('settings.workspaces.persona.skills')}
-								description={
-									skills.length > 0
-										? t('settings.workspaces.persona.skillsOnly', {
-												items: skills.map((skill) => [skill.id, skill.version].filter(Boolean).join(' ')).join(', '),
-											})
-										: t('settings.workspaces.persona.skillsNone')
-								}
-							/>
-						)}
-						{manifest.model && (
-							<SettingsRow
-								title={t('settings.workspaces.persona.model')}
-								description={t('settings.workspaces.persona.modelUsed', {
-									model: `${manifest.model.providerId}/${manifest.model.modelId}`,
-								})}
-							/>
-						)}
-						{mcp && (
-							<SettingsRow
-								title={t('settings.workspaces.persona.mcp')}
-								description={t('settings.workspaces.persona.mcpOnly', { items: mcp.join(', ') || '-' })}
-							/>
-						)}
-						{manifest.modes && (
-							<SettingsRow
-								title={t('settings.workspaces.persona.modes')}
-								description={t('settings.workspaces.persona.modesOnly', { items: manifest.modes.join(', ') || '-' })}
-							/>
-						)}
+						{refs.map((row) => (
+							<SettingsRow key={row.kind} title={row.title} description={row.description} />
+						))}
 						{tools && (tools.allow || tools.deny?.length) ? (
 							<SettingsRow
 								title={t('settings.workspaces.persona.tools')}
@@ -196,7 +171,7 @@ export function Persona({ workspaceId }: { readonly workspaceId: string }): Reac
 								}
 							/>
 						)}
-						{!skills && !manifest.model && !mcp && !manifest.modes && !tools?.allow && !tools?.deny?.length && !info.instructions && (
+						{refs.length === 0 && !tools?.allow && !tools?.deny?.length && !info.instructions && (
 							<SettingsRow title={t('settings.workspaces.persona.none')} />
 						)}
 					</SettingsPanel>

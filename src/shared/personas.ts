@@ -8,18 +8,28 @@ export interface PersonaModel {
 	readonly modelId: string;
 }
 
+/** What a persona names in `requires` (must be installed to turn it on) or `prefers` (used when installed). */
+export interface PersonaRefs {
+	readonly apps?: readonly string[];
+	readonly modes?: readonly string[];
+	readonly scripts?: readonly string[];
+	readonly skills?: readonly PersonaSkill[];
+	readonly mcp?: readonly string[];
+	/** The first installed one is the workspace's default chat model, required before preferred. */
+	readonly models?: readonly PersonaModel[];
+}
+
+export const PERSONA_REF_KINDS = ['apps', 'modes', 'scripts', 'skills', 'mcp', 'models'] as const;
+
 export interface PersonaManifest {
 	readonly name: string;
 	readonly title: string;
 	readonly version: string;
 	readonly description?: string;
-	readonly requires?: {
-		readonly skills?: readonly PersonaSkill[];
+	readonly requires?: PersonaRefs & {
 		readonly tools?: { readonly allow?: readonly string[]; readonly deny?: readonly string[] };
-		readonly mcp?: readonly string[];
 	};
-	readonly model?: PersonaModel;
-	readonly modes?: readonly string[];
+	readonly prefers?: PersonaRefs;
 	readonly instructions?: 'instructions.md';
 }
 
@@ -30,7 +40,7 @@ export interface Persona {
 }
 
 export interface PersonaMissing {
-	readonly kind: 'skill' | 'tool' | 'model' | 'mcp' | 'mode';
+	readonly kind: 'skill' | 'tool' | 'model' | 'mcp' | 'mode' | 'app' | 'script';
 	readonly id: string;
 	readonly version?: string;
 	readonly found?: string;

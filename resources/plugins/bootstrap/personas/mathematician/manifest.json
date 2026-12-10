@@ -7,7 +7,23 @@
 		"skills": [
 			{
 				"id": "data"
-			},
+			}
+		]
+	},
+	"prefers": {
+		"apps": [
+			"calc",
+			"convert"
+		],
+		"modes": [
+			"fact-check",
+			"plan"
+		],
+		"scripts": [
+			"chart",
+			"draw"
+		],
+		"skills": [
 			{
 				"id": "xlsx"
 			},
@@ -16,9 +32,5 @@
 			}
 		]
 	},
-	"modes": [
-		"fact-check",
-		"plan"
-	],
 	"instructions": "instructions.md"
 }

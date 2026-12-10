@@ -7,7 +7,21 @@
 		"skills": [
 			{
 				"id": "deep-research"
-			},
+			}
+		]
+	},
+	"prefers": {
+		"apps": [
+			"notes"
+		],
+		"modes": [
+			"fact-check",
+			"short"
+		],
+		"scripts": [
+			"chart"
+		],
+		"skills": [
 			{
 				"id": "pdf"
 			},
@@ -16,9 +30,5 @@
 			}
 		]
 	},
-	"modes": [
-		"fact-check",
-		"short"
-	],
 	"instructions": "instructions.md"
 }

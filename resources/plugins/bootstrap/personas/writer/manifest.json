@@ -7,7 +7,18 @@
 		"skills": [
 			{
 				"id": "doc-coauthoring"
-			},
+			}
+		]
+	},
+	"prefers": {
+		"apps": [
+			"notes"
+		],
+		"modes": [
+			"plan",
+			"short"
+		],
+		"skills": [
 			{
 				"id": "docx"
 			},
@@ -16,9 +27,5 @@
 			}
 		]
 	},
-	"modes": [
-		"plan",
-		"short"
-	],
 	"instructions": "instructions.md"
 }

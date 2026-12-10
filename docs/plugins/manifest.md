@@ -15,7 +15,7 @@
   scripts/<script-id>/   manifest.json, instructions.md, built entry
   modes/<mode-id>/       manifest.json, SYSTEM_PROMPT.md
   themes/<theme-id>/     manifest.json with light and dark tokens
-  personas/<name>/       persona.json and instructions.md
+  personas/<name>/       manifest.json and instructions.md
 ```
 
 The folder name must equal the manifest `id` (for installed and bundled plugins; see [loading.md](loading.md)).

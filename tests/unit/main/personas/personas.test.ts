@@ -30,7 +30,7 @@ describe('parseManifest', () => {
 	});
 	it('rejects fields it does not know, at every level', () => {
 		expect(() => parse({ ...manifest, roles: { chat: 'some-model' } })).toThrow(/roles/);
-		expect(() => parse({ ...manifest, requires: { apps: ['library'] } })).toThrow(/apps/);
+		expect(() => parse({ ...manifest, requires: { themes: ['library'] } })).toThrow(/themes/);
 		expect(() => parse({ ...manifest, themes: ['parchment'], theme: 'x' })).toThrow(/theme/);
 		expect(() => parse({ ...manifest, requires: { skills: [{ id: 'a', path: '/tmp' }] } })).toThrow(/path/);
 		expect(() => parse({ ...manifest, requires: { tools: { allow: [], run: 'x' } } })).toThrow(/run/);
@@ -50,16 +50,16 @@ describe('parseManifest', () => {
 	});
 	it('accepts a model and rejects a malformed or extended one', () => {
 		const model = { providerId: 'ollama', modelId: 'llama3:8b' };
-		expect(parse({ ...manifest, model }).model).toEqual(model);
-		expect(() => parse({ ...manifest, model: { ...model, url: 'x' } })).toThrow(/url/);
-		expect(() => parse({ ...manifest, model: { providerId: 'ollama', modelId: 'a b' } })).toThrow(/modelId/);
+		expect(parse({ ...manifest, prefers: { models: [model] } }).prefers?.models).toEqual([model]);
+		expect(() => parse({ ...manifest, prefers: { models: [{ ...model, url: 'x' }] } })).toThrow(/url/);
+		expect(() => parse({ ...manifest, requires: { models: [{ providerId: 'ollama', modelId: 'a b' }] } })).toThrow(/modelId/);
 	});
 	it('accepts MCP server and mode references and rejects ids that could be paths or too many', () => {
-		const withRefs = { ...manifest, requires: { ...manifest.requires, mcp: ['library-catalogue'] }, modes: ['research'] };
+		const withRefs = { ...manifest, requires: { ...manifest.requires, mcp: ['library-catalogue'] }, prefers: { modes: ['research'] } };
 		expect(parse(withRefs)).toEqual(withRefs);
 		expect(() => parse({ ...withRefs, requires: { mcp: ['../x'] } })).toThrow(/mcp/);
-		expect(() => parse({ ...withRefs, modes: ['Research'] })).toThrow(/modes/);
-		expect(() => parse({ ...withRefs, modes: Array(33).fill('a') })).toThrow(/modes/);
+		expect(() => parse({ ...withRefs, prefers: { modes: ['Research'] } })).toThrow(/modes/);
+		expect(() => parse({ ...withRefs, requires: { modes: Array(33).fill('a') } })).toThrow(/modes/);
 		expect(() => parse({ ...withRefs, requires: { mcp: [{ command: 'x' }] } })).toThrow(/mcp/);
 	});
 	it('rejects text that is not JSON', () => {
@@ -80,7 +80,7 @@ describe('readPersona', () => {
 	afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 	it('reads the manifest and its instructions, and hashes both', () => {
-		write('book-researcher', 'persona.json', JSON.stringify(manifest));
+		write('book-researcher', 'manifest.json', JSON.stringify(manifest));
 		write('book-researcher', 'instructions.md', 'Cite page numbers.\n');
 		const first = readPersona('book-researcher', root);
 		expect(first.instructions).toBe('Cite page numbers.');
@@ -88,16 +88,16 @@ describe('readPersona', () => {
 		expect(readPersona('book-researcher', root).hash).not.toBe(first.hash);
 	});
 	it('refuses a name that leaves the personas folder', () => {
-		write('book-researcher', 'persona.json', JSON.stringify(manifest));
+		write('book-researcher', 'manifest.json', JSON.stringify(manifest));
 		expect(() => readPersona('../book-researcher', root)).toThrow(/folder name/);
 		expect(() => readPersona('..', root)).toThrow(/folder name/);
 	});
 	it('refuses a manifest whose name is not its folder', () => {
-		write('other', 'persona.json', JSON.stringify(manifest));
+		write('other', 'manifest.json', JSON.stringify(manifest));
 		expect(() => readPersona('other', root)).toThrow(/match the folder/);
 	});
 	it('refuses a folder that carries anything else', () => {
-		write('book-researcher', 'persona.json', JSON.stringify(manifest));
+		write('book-researcher', 'manifest.json', JSON.stringify(manifest));
 		write('book-researcher', 'instructions.md', 'Cite.');
 		write('book-researcher', 'run.sh', 'echo');
 		expect(() => readPersona('book-researcher', root)).toThrow(/run\.sh/);
@@ -105,7 +105,7 @@ describe('readPersona', () => {
 	it('refuses linked folders and linked instructions', () => {
 		const outside = mkdtempSync(path.join(os.tmpdir(), 'outside-'));
 		writeFileSync(path.join(outside, 'secret.md'), 'secret');
-		write('book-researcher', 'persona.json', JSON.stringify(manifest));
+		write('book-researcher', 'manifest.json', JSON.stringify(manifest));
 		symlinkSync(path.join(outside, 'secret.md'), path.join(root, 'book-researcher', 'instructions.md'));
 		expect(() => readPersona('book-researcher', root)).toThrow(/plain file/);
 		symlinkSync(path.join(root, 'book-researcher'), path.join(root, 'linked'));
@@ -113,7 +113,7 @@ describe('readPersona', () => {
 		rmSync(outside, { recursive: true, force: true });
 	});
 	it('refuses a manifest that names instructions it does not have', () => {
-		write('book-researcher', 'persona.json', JSON.stringify(manifest));
+		write('book-researcher', 'manifest.json', JSON.stringify(manifest));
 		expect(() => readPersona('book-researcher', root)).toThrow(/instructions\.md is missing/);
 	});
 });
@@ -143,7 +143,7 @@ describe('resolvePersona', () => {
 		expect(resolvePersona(manifest, [skill('rare-book-search', '1.4.0'), skill('citation-check')])).toEqual([]);
 	});
 	it('names a model that is not installed and never substitutes one', () => {
-		const withModel = { ...manifest, requires: undefined, model: { providerId: 'ollama', modelId: 'llama3:8b' } };
+		const withModel = { ...manifest, requires: { models: [{ providerId: 'ollama', modelId: 'llama3:8b' }] } };
 		expect(resolvePersona(withModel, [], () => false)).toEqual([{ kind: 'model', id: 'ollama/llama3:8b' }]);
 		expect(resolvePersona(withModel, [], () => true)).toEqual([]);
 	});
@@ -161,8 +161,8 @@ describe('resolvePersona', () => {
 		]);
 	});
 	it('names an MCP server or mode that is not installed and never substitutes one', () => {
-		const refs = { ...manifest, requires: { mcp: ['catalogue'] }, modes: ['research'] };
-		const have = (mcp: boolean, mode: boolean) => ({ mcp: () => mcp, mode: () => mode });
+		const refs = { ...manifest, requires: { mcp: ['catalogue'], modes: ['research'] } };
+		const have = (mcp: boolean, mode: boolean) => ({ mcp: () => mcp, mode: () => mode, app: () => true, script: () => true });
 		expect(resolvePersona(refs, [], () => true, have(false, false))).toEqual([
 			{ kind: 'mcp', id: 'catalogue' },
 			{ kind: 'mode', id: 'research' },

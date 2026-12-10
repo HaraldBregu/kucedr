@@ -31,7 +31,7 @@ describe('persona activation', () => {
 		root = mkdtempSync(path.join(os.tmpdir(), 'personas-'));
 		process.env.KUCEDR_E2E_DATA_ROOT = root;
 		mkdirSync(path.join(root, 'personas', 'reviewer'), { recursive: true });
-		writeFileSync(path.join(root, 'personas', 'reviewer', 'persona.json'), JSON.stringify(manifest));
+		writeFileSync(path.join(root, 'personas', 'reviewer', 'manifest.json'), JSON.stringify(manifest));
 		writeFileSync(path.join(root, 'personas', 'reviewer', 'instructions.md'), 'Review before writing.');
 		createSkillRegistrySnapshot.mockReturnValue(installed);
 	});

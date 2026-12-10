@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 
-export const MANIFEST = 'persona.json';
+export const MANIFEST = 'manifest.json';
 export const INSTRUCTIONS = 'instructions.md';
 
 export function extraEntries(folder: string): string[] {

@@ -3,33 +3,30 @@ import type { PersonaManifest } from '../../shared/personas';
 
 const range = /^(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2})( +(\*|(\^|~|>=|<=|>|<|=)?\d+(\.\d+){0,2}))*$/;
 const tools = z.array(z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/)).max(128);
+const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
+const refs = {
+	apps: z.array(id).max(32).optional(),
+	modes: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(64)).max(32).optional(),
+	scripts: z.array(id).max(32).optional(),
+	skills: z
+		.array(z.strictObject({ id, version: z.string().regex(range).optional() }))
+		.max(32)
+		.optional(),
+	mcp: z.array(id).max(32).optional(),
+	models: z
+		.array(z.strictObject({ providerId: id, modelId: z.string().regex(/^[^\p{Cc}\s]{1,200}$/u) }))
+		.max(16)
+		.optional(),
+};
 const schema = z.strictObject({
 	name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/),
 	title: z.string().regex(/^[^\p{Cc}]{1,80}$/u),
 	version: z.string().regex(/^\d+\.\d+\.\d+$/),
 	description: z.string().regex(/^[^\p{Cc}]{0,280}$/u).optional(),
 	requires: z
-		.strictObject({
-			skills: z
-				.array(
-					z.strictObject({
-						id: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
-						version: z.string().regex(range).optional(),
-					})
-				)
-				.max(32)
-				.optional(),
-			tools: z.strictObject({ allow: tools.optional(), deny: tools.optional() }).optional(),
-			mcp: z.array(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)).max(32).optional(),
-		})
+		.strictObject({ ...refs, tools: z.strictObject({ allow: tools.optional(), deny: tools.optional() }).optional() })
 		.optional(),
-	model: z
-		.strictObject({
-			providerId: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
-			modelId: z.string().regex(/^[^\p{Cc}\s]{1,200}$/u),
-		})
-		.optional(),
-	modes: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(64)).max(32).optional(),
+	prefers: z.strictObject(refs).optional(),
 	instructions: z.literal('instructions.md').optional(),
 });
 
@@ -38,7 +35,7 @@ export function parseManifest(text: string): PersonaManifest {
 	try {
 		json = JSON.parse(text);
 	} catch {
-		throw new Error('persona.json is not valid JSON.');
+		throw new Error('manifest.json is not valid JSON.');
 	}
 	const parsed = schema.safeParse(json);
 	if (!parsed.success)

@@ -6,20 +6,31 @@
 	"requires": {
 		"skills": [
 			{
-				"id": "calendar-planning"
-			},
-			{
 				"id": "weekly-review"
+			}
+		]
+	},
+	"prefers": {
+		"apps": [
+			"habits",
+			"clock"
+		],
+		"modes": [
+			"goal",
+			"plan",
+			"short"
+		],
+		"scripts": [
+			"chart"
+		],
+		"skills": [
+			{
+				"id": "calendar-planning"
 			},
 			{
 				"id": "xlsx"
 			}
 		]
 	},
-	"modes": [
-		"goal",
-		"plan",
-		"short"
-	],
 	"instructions": "instructions.md"
 }
