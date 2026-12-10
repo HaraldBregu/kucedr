@@ -116,7 +116,8 @@ signed-in check, refreshed on catalog change and connect or disconnect, comes wi
 - **Owned by the chat** that started them, with the chat's window and workspace. `status`, `send`,
   `stop` and `sessions` only see the calling chat's sessions, as `process` does.
 - **One running session per folder.** A second `start` in the same folder, a folder inside it or
-  one around it is refused with the running session's ID. So is a folder in the same git
+  one around it is queued behind the running session (refused until 2026-12-10) and starts when
+  that one's turn ends. So is a folder in the same git
   repository (the nearest `.git` above each folder), since sibling folders share one index and
   branch; a git worktree has its own `.git` and does not collide. Read-only sessions
   (`review: true`) are the exception: they cannot collide, so several can run in one folder, such
@@ -481,6 +482,39 @@ are gone.
   `Coder`, `SdkHarness`, a utility process running the built `coder.js`, and the real program against
   a scripted model. Not yet run with a live model: Claude and Cline (no API key or sign-in here) and
   Codex after the move to the granular policy (its account had reached its usage limit).
+
+## Orchestration built 2026-12-10
+
+The chat agent distributes work over the coding agents, every session is tracked, and the user
+controls each one from Activity.
+
+- **Queue.** A turn whose folder or git repository is held by another running session gets status
+  `queued` and starts by itself when that turn ends, oldest session first; `waitsFor` names the
+  session ahead. This covers `start` and `send` to an idle session. `send` to a queued session adds
+  the text to the waiting turn. `stop` takes it out of the queue, and Continue or `send` puts it
+  back. Nothing starts by itself after a restart: a queued session loads as stopped and keeps its
+  instruction. There is no limit on how many sessions run at once.
+- **Distribution.** The `agent` tool is loaded in every main chat with a signed-in agent, no longer
+  found through `tool_search`. Its description tells the model to split a job into independent
+  tasks, one session each, and to spread them using `running`, the count of sessions each agent
+  has running in every workspace, which `agents` now returns. The model picks the agent; the code
+  does not.
+- **Tracking.** Each session records `lastEventAt`, the time of its last event of any kind, in its
+  summary and in Activity. Streamed output refreshes Activity at most every five seconds.
+- **Stop.** The tool's `stop` returns once the turn has ended (at most five seconds), so its
+  summary is the final one, and takes `sessionIds` to stop several.
+- **Activity.** The popover's agent rows show the model, usage, last activity and what a queued
+  session waits for, with Stop all, Stop, Continue, Delete and Details. Details opens the session's
+  log and changed files with a message box: the message steers a running session or starts the
+  next turn of a stopped or finished one (`coding:activity:send`, `coding:activity:delete`).
+- Known gaps: a read-only session started later can run before a queued writing one; a queue
+  behind a session that waits for the user waits with it; queued sessions of a deleted chat still
+  start.
+- Checked 2026-12-10 outside the app: the registry against a fake `Coder` (queue order, wake for
+  each session, stop and continue of a queued session, a start that fails when its turn comes,
+  `status` with `wait` on a queued session) and the Activity rows and dialog rendered with a fake
+  bridge. Not run in the app, and not with a real agent. Whether a harness's processes end when the
+  app quits mid-turn is not checked: the stop is not awaited at quit.
 
 ## Known limitations
 
