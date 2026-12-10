@@ -261,12 +261,9 @@ async function* loop(
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools && !bootstrap) {
-		tools.push(
-			undoFileTool(session.runContext.fileHistory),
-			redoFileTool(session.runContext.fileHistory)
-		);
+		tools.push(historyTool(session.runContext.fileHistory));
 		if (session.category === 'main' && options.memory && !anonymous)
-			tools.push(rememberTool(options.memory, session.id), forgetTool(options.memory));
+			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
 	}
