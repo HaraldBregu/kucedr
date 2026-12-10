@@ -10,7 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { Toggle } from '@/components/ui/toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { cn } from '@/lib/utils';
@@ -61,7 +61,8 @@ export function BotEdit({
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
 	const needle = query.trim().toLowerCase();
-	const shown = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
+	// System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
+	const shown = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system').map((group) => ({
 		...group,
 		tools: group.tools.filter(([title, id]) => !needle || `${title} ${id}`.toLowerCase().includes(needle)),
 	})).filter((group) => group.tools.length > 0);
@@ -85,69 +86,73 @@ export function BotEdit({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
 				<DialogHeader>
 					<DialogTitle>{bot ? t('bots.edit', 'Edit bot') : t('bots.new', 'New bot')}</DialogTitle>
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
-				<Field>
-					<div className="flex items-center justify-between">
-						<Label>{t('bots.avatar', 'Avatar')}</Label>
-						<Button type="button" variant="ghost" size="xs" onClick={() => setStyles(avatarStyles())}>
-							<Shuffle />
-							{t('bots.shuffle', 'Shuffle')}
-						</Button>
+				<div className="grid gap-4 sm:grid-cols-2">
+					<div className="grid content-start gap-4">
+						<Field>
+							<div className="flex items-center justify-between">
+								<Label>{t('bots.avatar', 'Avatar')}</Label>
+								<Button type="button" variant="ghost" size="xs" onClick={() => setStyles(avatarStyles())}>
+									<Shuffle />
+									{t('bots.shuffle', 'Shuffle')}
+								</Button>
+							</div>
+							<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-12 gap-1">
+								{styles.map((style, index) => {
+									const selected = JSON.stringify(style) === JSON.stringify(avatar);
+									return (
+										<button
+											key={index}
+											type="button"
+											role="radio"
+											aria-checked={selected}
+											aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
+											onClick={() => setAvatar(style)}
+											className={cn(
+												'flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-0.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+												selected && 'border-primary ring-2 ring-primary'
+											)}
+										>
+											<BotAvatarView avatar={style} className="size-full" />
+										</button>
+									);
+								})}
+							</div>
+						</Field>
+						<Field>
+							<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
+							<Input id="bot-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
+						</Field>
+						<Field>
+							<Label>{t('bots.model', 'Model')}</Label>
+							<ModelProviderSelect
+								idPrefix="bot"
+								providerGroups={groups}
+								providerId={model.providerId}
+								modelId={model.modelId}
+								onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+								disabled={groups.length === 0}
+								showFieldLabel={false}
+								labels={{ label: t('bots.model', 'Model') }}
+							/>
+						</Field>
 					</div>
-					<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-6 gap-2">
-						{styles.map((style, index) => {
-							const selected = JSON.stringify(style) === JSON.stringify(avatar);
-							return (
-								<button
-									key={index}
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
-									onClick={() => setAvatar(style)}
-									className={cn(
-										'flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-1.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
-										selected && 'border-primary ring-2 ring-primary'
-									)}
-								>
-									<BotAvatarView avatar={style} className="size-full" />
-								</button>
-							);
-						})}
-					</div>
-				</Field>
-				<Field>
-					<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
-					<Input id="bot-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
-				</Field>
-				<Field>
-					<Label htmlFor="bot-prompt">{t('bots.prompt', 'System prompt')}</Label>
-					<Textarea
-						id="bot-prompt"
-						value={prompt}
-						maxLength={20000}
-						rows={5}
-						onChange={(event) => setPrompt(event.target.value)}
-						placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-					/>
-				</Field>
-				<Field>
-					<Label>{t('bots.model', 'Model')}</Label>
-					<ModelProviderSelect
-						idPrefix="bot"
-						providerGroups={groups}
-						providerId={model.providerId}
-						modelId={model.modelId}
-						onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-						disabled={groups.length === 0}
-						showFieldLabel={false}
-						labels={{ label: t('bots.model', 'Model') }}
-					/>
-				</Field>
+					<Field className="min-h-40">
+						<Label htmlFor="bot-prompt">{t('bots.prompt', 'System prompt')}</Label>
+						<Textarea
+							id="bot-prompt"
+							value={prompt}
+							maxLength={20000}
+							onChange={(event) => setPrompt(event.target.value)}
+							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
+							className="flex-1 resize-none"
+						/>
+					</Field>
+				</div>
 				<Field>
 					<div className="flex items-center justify-between gap-2">
 						<Label>{t('bots.tools', 'Tools')}</Label>
@@ -157,31 +162,37 @@ export function BotEdit({
 							onChange={(event) => setQuery(event.target.value)}
 							placeholder={t('bots.searchTools', 'Search tools')}
 							aria-label={t('bots.searchTools', 'Search tools')}
-							className="h-7 max-w-44"
+							className="h-7 max-w-52"
 						/>
 					</div>
-					<div className="grid gap-3 rounded-md border p-3">
+					<div className="grid gap-1.5">
 						{shown.map((group) => {
 							const ids = group.tools.map(([, id]) => id);
 							const Icon = group.icon;
 							const title = group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1);
 							return (
-								<div key={group.titleKey} className="grid gap-1.5">
-									<div className="flex items-center gap-2">
-										<Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-										<span className="flex-1 text-sm font-medium">{title}</span>
-										<Switch
-											size="sm"
-											checked={ids.every(on)}
-											onCheckedChange={(checked) => toggle(ids, checked)}
-											aria-label={t('bots.toggleGroup', { group: title, defaultValue: 'All {{group}} tools' })}
-										/>
-									</div>
+								<div key={group.titleKey} className="flex flex-wrap items-center gap-1.5">
+									<Toggle
+										variant="outline"
+										pressed={ids.every(on)}
+										onPressedChange={(pressed) => toggle(ids, pressed)}
+										aria-label={t('bots.toggleGroup', { group: title, defaultValue: 'All {{group}} tools' })}
+										className={cn('h-7 min-w-0 rounded-full border-dashed px-2.5 text-xs text-muted-foreground data-[pressed]:border-solid data-[pressed]:border-primary/60 data-[pressed]:bg-primary/10 data-[pressed]:text-foreground', 'font-semibold')}
+									>
+										<Icon />
+										{title}
+									</Toggle>
 									{group.tools.map(([toolTitle, id, description]) => (
-										<label key={id} className="flex items-center gap-2 pl-6 text-sm" title={description}>
-											<span className="flex-1 truncate text-muted-foreground">{toolTitle}</span>
-											<Switch size="sm" checked={on(id)} onCheckedChange={(checked) => toggle([id], checked)} />
-										</label>
+										<Toggle
+											key={id}
+											variant="outline"
+											pressed={on(id)}
+											onPressedChange={(pressed) => toggle([id], pressed)}
+											title={description}
+											className={cn('h-7 min-w-0 rounded-full border-dashed px-2.5 text-xs text-muted-foreground data-[pressed]:border-solid data-[pressed]:border-primary/60 data-[pressed]:bg-primary/10 data-[pressed]:text-foreground', 'font-normal')}
+										>
+											{toolTitle}
+										</Toggle>
 									))}
 								</div>
 							);
