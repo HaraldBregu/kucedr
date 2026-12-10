@@ -86,7 +86,7 @@ export function Bots(): ReactElement {
 	};
 
 	return (
-		<SidebarGroup className="shrink-0 border-t border-sidebar-border px-2 pt-2 pb-1">
+		<SidebarGroup>
 			{dialog}
 			<div className="flex items-center">
 				<SidebarGroupLabel className="flex-1 text-sidebar-foreground">{t('bots.title', 'Bots')}</SidebarGroupLabel>
@@ -120,7 +120,7 @@ export function Bots(): ReactElement {
 					<Plus className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			) : (
-				<ul className="no-scrollbar flex max-h-72 min-w-0 flex-col gap-1.5 overflow-y-auto">
+				<ul className="flex min-w-0 flex-col gap-1.5">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
