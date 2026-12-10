@@ -1,4 +1,4 @@
-import type { Preset, PresetChange } from '../../shared/orchestrator';
+import type { Preset, PresetChange } from '../../shared/presets';
 import { planPreset } from './plan';
 import { revertPreset } from './revert';
 import { presetSwitch } from './switch';

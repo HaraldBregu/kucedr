@@ -1,4 +1,4 @@
-import type { PresetInfo } from '../../shared/orchestrator';
+import type { PresetInfo } from '../../shared/presets';
 import { listPresets } from './list';
 import { getActivePresets, getCustomPresets, setCustomPresets } from './state';
 

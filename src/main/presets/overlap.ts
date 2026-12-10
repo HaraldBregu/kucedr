@@ -1,4 +1,4 @@
-import type { Preset } from '../../shared/orchestrator';
+import type { Preset } from '../../shared/presets';
 import { allPresets } from './all';
 import type { ActivePreset } from './state';
 

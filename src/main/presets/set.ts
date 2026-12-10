@@ -1,4 +1,4 @@
-import type { PresetInfo } from '../../shared/orchestrator';
+import type { PresetInfo } from '../../shared/presets';
 import { allPresets } from './all';
 import { applyPreset } from './apply';
 import { listPresets } from './list';
@@ -8,11 +8,11 @@ import { getActivePresets, setActivePresets } from './state';
 
 export function setPreset(id: string, enabled: boolean): PresetInfo[] {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid preset setting.');
-	const preset = allPresets().find((entry) => entry.id === id);
-	if (!preset) throw new Error('Unknown preset.');
 	const active = getActivePresets();
 	const current = active.find((entry) => entry.id === id);
 	if (enabled && !current) {
+		const preset = allPresets().find((entry) => entry.id === id);
+		if (!preset) throw new Error('Unknown preset.');
 		const clash = overlap(preset, active);
 		if (clash)
 			throw new Error(

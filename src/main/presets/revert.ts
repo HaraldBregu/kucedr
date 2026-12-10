@@ -1,4 +1,4 @@
-import type { PresetChange } from '../../shared/orchestrator';
+import type { PresetChange } from '../../shared/presets';
 import { presetSwitch } from './switch';
 
 export function revertPreset(changes: readonly PresetChange[]): void {

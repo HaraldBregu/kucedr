@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import type { PresetOption } from '@shared/orchestrator';
+import type { PresetOption } from '@shared/presets';
 import { SettingsPanel, SettingsRow } from '../../components';
 
 interface EditorProps {
@@ -23,12 +23,12 @@ export function Editor({ options, label, onSave }: EditorProps): React.JSX.Eleme
 	return (
 		<SettingsPanel>
 			<SettingsRow
-				title={t('settings.orchestrator.new.title')}
-				description={t('settings.orchestrator.new.description')}
+				title={t('settings.presets.new.title')}
+				description={t('settings.presets.new.description')}
 				actions={
 					<Input
-						aria-label={t('settings.orchestrator.new.name')}
-						placeholder={t('settings.orchestrator.new.name')}
+						aria-label={t('settings.presets.new.name')}
+						placeholder={t('settings.presets.new.name')}
 						maxLength={60}
 						value={name}
 						onChange={(event) => setName(event.target.value)}
@@ -60,7 +60,7 @@ export function Editor({ options, label, onSave }: EditorProps): React.JSX.Eleme
 							})
 						}
 					>
-						{t('settings.orchestrator.new.save')}
+						{t('settings.presets.new.save')}
 					</Button>
 				}
 			/>

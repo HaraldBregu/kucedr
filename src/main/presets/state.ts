@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Preset, PresetChange } from '../../shared/orchestrator';
+import type { Preset, PresetChange } from '../../shared/presets';
 import { writeFileAtomic } from '../browser/write';
 import { userDataLocation } from '../shared/user_data_location';
 

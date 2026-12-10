@@ -6,12 +6,14 @@ const mem = {
 	tabs: true,
 };
 
-jest.mock('../../../../src/main/orchestrator/state', () => ({
+jest.mock('../../../../src/main/presets/state', () => ({
 	getActivePresets: () => mem.active,
 	setActivePresets: (next: typeof mem.active) => (mem.active = [...next]),
 	getCustomPresets: () => mem.custom,
 	setCustomPresets: (next: typeof mem.custom) => (mem.custom = [...next]),
 }));
+jest.mock('../../../../src/main/plugins/plugins_scan', () => ({ scanPlugins: () => [] }));
+jest.mock('../../../../src/main/plugins/plugins_disabled', () => ({ disabledPlugins: () => new Set() }));
 jest.mock('../../../../src/main/mcp/mcp_store_state', () => ({
 	getMcpServersState: () => mem.servers,
 	setMcpServersState: (next: Record<string, unknown>[]) => (mem.servers = next),
@@ -31,8 +33,8 @@ jest.mock('../../../../src/main/agent/sandbox/sites', () => ({
 	setSites: jest.fn(),
 }));
 
-import { savePreset } from '../../../../src/main/orchestrator/save';
-import { setPreset } from '../../../../src/main/orchestrator/set';
+import { savePreset } from '../../../../src/main/presets/save';
+import { setPreset } from '../../../../src/main/presets/set';
 
 beforeEach(() => {
 	mem.active = [];
@@ -55,7 +57,7 @@ describe('custom presets', () => {
 	});
 
 	it('turns an installed MCP server on and restores it', () => {
-		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.name);
+		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.custom);
 		setPreset(info.id, true);
 		expect(mem.servers[0].enabled).toBe(true);
 		setPreset(info.id, false);
@@ -63,13 +65,13 @@ describe('custom presets', () => {
 	});
 
 	it('refuses a server that is not configured, naming it', () => {
-		const [info] = savePreset('Bare', { 'mcp:bare': true }).filter((p) => p.name);
+		const [info] = savePreset('Bare', { 'mcp:bare': true }).filter((p) => p.custom);
 		expect(() => setPreset(info.id, true)).toThrow('mcp:bare');
 		expect(mem.servers[1].enabled).toBe(false);
 	});
 
 	it('refuses a server that was removed, naming it', () => {
-		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.name);
+		const [info] = savePreset('Docs', { 'mcp:docs': true }).filter((p) => p.custom);
 		mem.servers = [];
 		expect(() => setPreset(info.id, true)).toThrow('mcp:docs');
 	});

@@ -2462,8 +2462,8 @@
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
 		},
-		"orchestrator": {
-			"title": "Orchestrator",
+		"presets": {
+			"title": "Presets",
 			"description": "A preset switches a set of existing settings in one move. Turning it off puts each setting back as it was.",
 			"turnsOn": "Turns on while the preset is on.",
 			"turnsOff": "Turns off while the preset is on.",
@@ -2479,13 +2479,7 @@
 				"delete": "Delete"
 			},
 			"loadError": "Could not load the presets.",
-			"saveError": "Could not change this preset.",
-			"presets": {
-				"private": {
-					"title": "Private navigation",
-					"description": "Hides personal details from models, limits commands to allowed sites, asks providers to keep less and does not reopen browser tabs at start."
-				}
-			}
+			"saveError": "Could not change this preset."
 		},
 		"modes": {
 			"title": "Installed modes",

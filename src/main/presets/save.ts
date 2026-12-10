@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { PresetInfo } from '../../shared/orchestrator';
+import type { PresetInfo } from '../../shared/presets';
 import { listPresets } from './list';
 import { presetSwitch } from './switch';
 import { getCustomPresets, setCustomPresets } from './state';

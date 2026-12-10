@@ -1,4 +1,4 @@
-import type { Preset, PresetChange, PresetPlan } from '../../shared/orchestrator';
+import type { Preset, PresetChange, PresetPlan } from '../../shared/presets';
 import { presetSwitch } from './switch';
 
 export function planPreset(preset: Preset): PresetPlan {

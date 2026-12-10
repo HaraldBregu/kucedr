@@ -504,9 +504,9 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		icon: ToggleRight,
 	},
 	{
-		path: '/settings/orchestrator',
-		labelKey: 'settings.orchestrator.title',
-		descriptionKey: 'settings.orchestrator.description',
+		path: '/settings/presets',
+		labelKey: 'settings.presets.title',
+		descriptionKey: 'settings.presets.description',
 		icon: SlidersHorizontal,
 	},
 ] satisfies readonly SettingsNavigationItem[];

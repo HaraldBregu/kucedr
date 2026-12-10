@@ -24,6 +24,8 @@ const switches: Record<string, PresetSwitch> = {
 	tabs: { get: getReopenTabs, set: setReopenTabs },
 };
 
+export const SETTING_IDS = Object.keys(switches);
+
 export function presetSwitch(id: string): PresetSwitch | undefined {
 	if (id.startsWith(MCP_PREFIX)) return mcpSwitch(id.slice(MCP_PREFIX.length));
 	return Object.hasOwn(switches, id) ? switches[id] : undefined;

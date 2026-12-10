@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import type { PresetInfo, PresetOption } from '@shared/orchestrator';
+import type { PresetInfo, PresetOption } from '@shared/presets';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -19,7 +19,7 @@ const LABELS: Record<string, string> = {
 	tabs: 'settings.browser.reopenTabs',
 };
 
-export default function OrchestratorPage(): React.JSX.Element {
+export default function PresetsPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const [presets, setPresets] = useState<PresetInfo[]>([]);
 	const [options, setOptions] = useState<PresetOption[]>([]);
@@ -32,7 +32,7 @@ export default function OrchestratorPage(): React.JSX.Element {
 				if (active) setPresets(result);
 			},
 			() => {
-				if (active) setError(t('settings.orchestrator.loadError'));
+				if (active) setError(t('settings.presets.loadError'));
 			}
 		);
 		return () => {
@@ -54,35 +54,33 @@ export default function OrchestratorPage(): React.JSX.Element {
 		try {
 			setPresets(await action);
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : t('settings.orchestrator.saveError'));
+			setError(cause instanceof Error ? cause.message : t('settings.presets.saveError'));
 		}
 	};
 
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
-				title={t('settings.orchestrator.title')}
-				description={t('settings.orchestrator.description')}
+				title={t('settings.presets.title')}
+				description={t('settings.presets.description')}
 			/>
 			{presets.map((preset) => {
-				const title = preset.name ?? t(`settings.orchestrator.presets.${preset.id}.title`);
+				const title = preset.name;
 				return (
 					<SettingsPanel key={preset.id}>
 						<SettingsRow
 							title={title}
 							description={
-								preset.name
-									? preset.switches.map((id) => label({ id })).join(', ')
-									: t(`settings.orchestrator.presets.${preset.id}.description`)
+								preset.description ?? preset.switches.map((id) => label({ id })).join(', ')
 							}
 							actions={
 								<>
-									{preset.name && !preset.active && (
+									{preset.custom && !preset.active && (
 										<Button
 											variant="ghost"
 											onClick={() => void run(window.app.removePreset(preset.id))}
 										>
-											{t('settings.orchestrator.new.delete')}
+											{t('settings.presets.new.delete')}
 										</Button>
 									)}
 									<Switch
@@ -100,18 +98,18 @@ export default function OrchestratorPage(): React.JSX.Element {
 								title={label({ id: change.id })}
 								description={
 									preset.active
-										? t(change.from ? 'settings.orchestrator.restoresOn' : 'settings.orchestrator.restoresOff')
-										: t(change.to ? 'settings.orchestrator.turnsOn' : 'settings.orchestrator.turnsOff')
+										? t(change.from ? 'settings.presets.restoresOn' : 'settings.presets.restoresOff')
+										: t(change.to ? 'settings.presets.turnsOn' : 'settings.presets.turnsOff')
 								}
 							/>
 						))}
 						{preset.missing.length > 0 && (
 							<SettingsRow
-								title={t('settings.orchestrator.missing', { items: preset.missing.map((id) => label({ id })).join(', ') })}
+								title={t('settings.presets.missing', { items: preset.missing.map((id) => label({ id })).join(', ') })}
 							/>
 						)}
 						{!preset.active && preset.changes.length === 0 && preset.missing.length === 0 && (
-							<SettingsRow title={t('settings.orchestrator.none')} />
+							<SettingsRow title={t('settings.presets.none')} />
 						)}
 					</SettingsPanel>
 				);

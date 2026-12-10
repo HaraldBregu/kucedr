@@ -2462,8 +2462,8 @@
 			"save": "Salva",
 			"setupRequired": "Compila le impostazioni obbligatorie qui sotto. Lo script non viene eseguito finché non sono salvate."
 		},
-		"orchestrator": {
-			"title": "Orchestratore",
+		"presets": {
+			"title": "Preset",
 			"description": "Un preset cambia in una volta un insieme di impostazioni esistenti. Disattivandolo, ogni impostazione torna com'era.",
 			"turnsOn": "Si attiva finché il preset è attivo.",
 			"turnsOff": "Si disattiva finché il preset è attivo.",
@@ -2479,13 +2479,7 @@
 				"delete": "Elimina"
 			},
 			"loadError": "Impossibile caricare i preset.",
-			"saveError": "Impossibile modificare questo preset.",
-			"presets": {
-				"private": {
-					"title": "Navigazione privata",
-					"description": "Nasconde i dati personali ai modelli, limita i comandi ai siti consentiti, chiede ai provider di conservare meno e non riapre le schede del browser all'avvio."
-				}
-			}
+			"saveError": "Impossibile modificare questo preset."
 		},
 		"modes": {
 			"title": "Modalità installate",
