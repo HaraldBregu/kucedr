@@ -261,6 +261,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			setPersona(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
 			eventBus.broadcast(AppChannels.modelsChanged);
 			changed();
+			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.exportPersona, async (event, name) => {
 			const window = trusted.assert(event);
