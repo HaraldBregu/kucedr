@@ -3,7 +3,10 @@
 Part of the [Roadmap](README.md). Status: proposal, written 2026-12-10.
 Decided 2026-12-10: a bot is a personal agent with its own system prompt, personality, model,
 permissions, tools, skills and access, and its **own memory and sessions**, kept apart from the
-main agent and from other bots. Modelled on the agent definition of OpenAI's Agents SDK
+main agent and from other bots.
+Decided 2026-12-10: bot chats live in the shared `sessions/` folder like every other chat; each
+session's `info.json` carries `type: 'bot'` and the `botId`, which tells them apart from main,
+task, subagent and voice chats and from other bots' chats. Modelled on the agent definition of OpenAI's Agents SDK
 (instructions, model, tools, guardrails) and xAI's Grok Bot (a persistent agent with its own
 identity, memory and tools).
 
@@ -11,6 +14,8 @@ identity, memory and tools).
 
 - Workspaces already keep state apart (`src/main/workspaces/build.ts`): a sealed workspace has its
   own memory, knowledge and Library, and memory is opened per workspace (`src/main/memory/for.ts`).
+- Every chat lives in `sessions/`, and its `info.json` has a `type` read by
+  `src/main/agent/session/session_info_type.ts`: `main`, `task`, `subagent` or `voice`.
 - Agent profiles are fixed to three ids, `chat`, `voice` and `tasks`
   (`src/shared/agent_tools.ts`), each with its own model and tool permissions
   (`src/main/agent/agent_profiles.ts`). There are no user-defined agents.
@@ -22,10 +27,10 @@ identity, memory and tools).
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 28.1 | Bot workspace | Each bot keeps its memory, knowledge, Library, browser data and chats under `bots/<id>`; nothing leaks to the main agent or another bot | A `bot` kind in `workspaces/build.ts`, kept off the workspace switcher | M |
+| 28.1 | Bot workspace | Each bot keeps its memory, knowledge, Library and browser data under `bots/<id>`; nothing leaks to the main agent or another bot | A `bot` kind in `workspaces/build.ts`, kept off the workspace switcher | M |
 | 28.2 | Bot definition | Name, avatar, instructions, personality, model, tool and MCP tool permissions (allow, ask, deny), allowed skills, and access (chat, voice, schedule, A2A) | `src/shared/bot.ts`, `src/main/bots`, `bot.json` through `open_store.ts` | S |
 | 28.3 | Bot profile | The agent runs a bot with the bot's model, permissions and skills, and its instructions and personality as the system prompt | A `bot:<id>` profile id in `agent_tools.ts` and `agent_profiles.ts`, `agent/system`, `run_skill_context.ts` | M |
-| 28.4 | Chat with a bot | Open a bot and chat with it; its chats list on their own | 28.1, 28.3, the existing session list | M |
+| 28.4 | Chat with a bot | Open a bot and chat with it; its chats list on their own, and stay out of the main chat list | Shared `sessions/`, with `type: 'bot'` and `botId` in `info.json`; a `bot` category in `session_info_type.ts` and `session_types.ts`; the session list filtered by `botId` | M |
 | 28.5 | Bot triggers | A bot with schedule access runs on a schedule, file change or webhook, at low priority; a tool set to ask is refused and lands in the inbox | `botId` on `TaskSchedule`, `tasks_fire.ts`, `tasks_inbox.ts` | M |
 | 28.6 | Bots page | List, detail and edit, with the model, permission and skill pickers; deleting a bot asks first and removes its folder | `pages/settings/pages/tasks` as the template | M |
 | 28.7 | Voice bots | A bot with voice access answers in the voice mode | 28.3, the `voice` profile | M |
