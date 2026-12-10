@@ -1,0 +1,9 @@
+{
+	"id": "mathematician",
+	"title": "Mathematician",
+	"description": "Solves and explains math step by step, and checks every result.",
+	"settings": {
+		"specialist": "mathematician",
+		"theme": "bootstrap/astrovista"
+	}
+}

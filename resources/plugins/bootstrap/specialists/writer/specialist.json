@@ -1,0 +1,24 @@
+{
+	"name": "writer",
+	"title": "Writer",
+	"version": "1.0.0",
+	"description": "Drafts and edits documents together with the user, in their voice.",
+	"requires": {
+		"skills": [
+			{
+				"id": "doc-coauthoring"
+			},
+			{
+				"id": "docx"
+			},
+			{
+				"id": "redact"
+			}
+		]
+	},
+	"modes": [
+		"plan",
+		"short"
+	],
+	"instructions": "instructions.md"
+}

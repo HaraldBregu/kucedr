@@ -8,6 +8,9 @@ export interface ActiveSpecialist {
 	readonly hash: string;
 }
 
+/** The workspace key for the specialist a preset turns on everywhere a workspace has none of its own. */
+export const ALL_WORKSPACES = '*';
+
 const file = (): string => path.join(userDataLocation(), 'settings', 'specialists.json');
 
 function read(): Record<string, ActiveSpecialist> {

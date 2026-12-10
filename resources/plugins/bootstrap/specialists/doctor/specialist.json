@@ -1,0 +1,24 @@
+{
+	"name": "doctor",
+	"title": "Doctor",
+	"version": "1.0.0",
+	"description": "Explains health questions carefully, from sources, and says when to see a professional.",
+	"requires": {
+		"skills": [
+			{
+				"id": "deep-research"
+			},
+			{
+				"id": "pdf"
+			},
+			{
+				"id": "redact"
+			}
+		]
+	},
+	"modes": [
+		"fact-check",
+		"short"
+	],
+	"instructions": "instructions.md"
+}

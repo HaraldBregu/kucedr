@@ -7,7 +7,7 @@ export function planPreset(preset: Preset): PresetPlan {
 	for (const [id, to] of Object.entries(preset.switches)) {
 		const target = presetSwitch(id);
 		const from = target?.get();
-		if (from === undefined || (to && !from && target?.ready?.() === false)) missing.push(id);
+		if (from === undefined || (from !== to && target?.ready?.(to) === false)) missing.push(id);
 		else if (from !== to) changes.push({ id, from, to });
 	}
 	return { changes, missing };

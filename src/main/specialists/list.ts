@@ -6,20 +6,24 @@ import { readSpecialist } from './read';
 import { references } from './references';
 import { resolveSpecialist } from './resolve';
 import { specialistsRoot } from './root';
+import { pluginDirs } from '../plugins/plugins_dirs';
 import { getActiveSpecialist } from './state';
 
 export function listSpecialists(workspaceId: string): SpecialistsState {
 	const folder = specialistsRoot();
 	const active = getActiveSpecialist(workspaceId);
-	let names: string[];
-	try {
-		names = readdirSync(folder, { withFileTypes: true })
-			.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-			.map((entry) => entry.name)
-			.sort();
-	} catch {
-		names = [];
-	}
+	const folders = (root: string): string[] => {
+		try {
+			return readdirSync(root, { withFileTypes: true })
+				.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+				.map((entry) => entry.name);
+		} catch {
+			return [];
+		}
+	};
+	const names = [
+		...new Set([folder, ...pluginDirs('specialists').map((entry) => entry.directory)].flatMap(folders)),
+	].sort();
 	const { skills } = createSkillRegistrySnapshot('kucedr');
 	return {
 		folder,

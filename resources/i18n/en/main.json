@@ -2465,6 +2465,11 @@
 		"presets": {
 			"title": "Presets",
 			"description": "A preset switches a set of existing settings in one move. Turning it off puts each setting back as it was.",
+			"theme": "Theme",
+			"specialist": "Specialist",
+			"setsTo": "Set to {{value}} while the preset is on.",
+			"restoresTo": "Goes back to {{value}} when the preset is turned off.",
+			"default": "the default",
 			"turnsOn": "Turns on while the preset is on.",
 			"turnsOff": "Turns off while the preset is on.",
 			"restoresOn": "Turns back on when the preset is turned off.",

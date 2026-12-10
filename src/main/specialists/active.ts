@@ -6,13 +6,13 @@ import { modelInstalled } from './installed';
 import { readSpecialist } from './read';
 import { references } from './references';
 import { resolveSpecialist } from './resolve';
-import { getActiveSpecialist } from './state';
+import { ALL_WORKSPACES, getActiveSpecialist } from './state';
 
 const HINT = 'Review it or turn it off in Settings > Workspaces.';
 
 export function activeSpecialist(): Specialist | undefined {
 	const workspace = workspaceScope.getStore();
-	const active = workspace && getActiveSpecialist(workspace.id);
+	const active = (workspace && getActiveSpecialist(workspace.id)) ?? getActiveSpecialist(ALL_WORKSPACES);
 	if (!active) return undefined;
 	let specialist: Specialist;
 	try {

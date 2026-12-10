@@ -1,14 +1,17 @@
+/** On or off, or a chosen theme or specialist; `null` is the default (no theme, no specialist). */
+export type PresetValue = boolean | string | null;
+
 export interface Preset {
 	readonly id: string;
 	readonly name: string;
 	readonly description?: string;
-	readonly switches: Readonly<Record<string, boolean>>;
+	readonly switches: Readonly<Record<string, PresetValue>>;
 }
 
 export interface PresetChange {
 	readonly id: string;
-	readonly from: boolean;
-	readonly to: boolean;
+	readonly from: PresetValue;
+	readonly to: PresetValue;
 }
 
 export interface PresetPlan {

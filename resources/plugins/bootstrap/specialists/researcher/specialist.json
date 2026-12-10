@@ -1,0 +1,24 @@
+{
+	"name": "researcher",
+	"title": "Researcher",
+	"version": "1.0.0",
+	"description": "Researches a question across sources and writes a cited report.",
+	"requires": {
+		"skills": [
+			{
+				"id": "deep-research"
+			},
+			{
+				"id": "pdf"
+			},
+			{
+				"id": "briefing"
+			}
+		]
+	},
+	"modes": [
+		"fact-check",
+		"plan"
+	],
+	"instructions": "instructions.md"
+}

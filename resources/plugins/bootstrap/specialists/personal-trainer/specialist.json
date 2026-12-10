@@ -1,0 +1,25 @@
+{
+	"name": "personal-trainer",
+	"title": "Personal trainer",
+	"version": "1.0.0",
+	"description": "Plans workouts, tracks progress and keeps you on schedule.",
+	"requires": {
+		"skills": [
+			{
+				"id": "calendar-planning"
+			},
+			{
+				"id": "weekly-review"
+			},
+			{
+				"id": "xlsx"
+			}
+		]
+	},
+	"modes": [
+		"goal",
+		"plan",
+		"short"
+	],
+	"instructions": "instructions.md"
+}

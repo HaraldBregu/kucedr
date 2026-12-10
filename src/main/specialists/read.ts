@@ -4,10 +4,10 @@ import path from 'node:path';
 import type { Specialist } from '../../shared/specialists';
 import { extraEntries, INSTRUCTIONS, MANIFEST } from './extra';
 import { parseManifest } from './manifest';
-import { specialistsRoot } from './root';
+import { locateSpecialist } from './locate';
 import { readText } from './text';
 
-export function readSpecialist(name: string, root = specialistsRoot()): Specialist {
+export function readSpecialist(name: string, root = locateSpecialist(name)): Specialist {
 	if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(name))
 		throw new Error('A specialist folder name uses lowercase letters, digits and hyphens.');
 	const folder = path.join(root, name);

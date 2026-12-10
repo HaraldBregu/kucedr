@@ -1,0 +1,9 @@
+{
+	"id": "doctor",
+	"title": "Doctor",
+	"description": "Explains health questions carefully, from sources, and says when to see a professional.",
+	"settings": {
+		"specialist": "doctor",
+		"theme": "bootstrap/contrast"
+	}
+}

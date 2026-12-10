@@ -17,12 +17,14 @@ export function readPreset(directory: string): Omit<Preset, 'id'> {
 		typeof settings !== 'object' ||
 		Array.isArray(settings) ||
 		Object.keys(settings).length === 0 ||
-		!Object.values(settings).every((on) => typeof on === 'boolean')
+		!Object.values(settings).every(
+			(value) => typeof value === 'boolean' || (typeof value === 'string' && value !== '')
+		)
 	)
 		throw new Error(`presets/${id}: invalid manifest`);
 	return {
 		name: preset.title,
 		description: preset.description as string | undefined,
-		switches: settings as Record<string, boolean>,
+		switches: settings as Record<string, boolean | string>,
 	};
 }

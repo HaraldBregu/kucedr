@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import type { PresetInfo, PresetOption } from '@shared/presets';
+import type { PresetChange, PresetInfo, PresetOption } from '@shared/presets';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -17,6 +17,8 @@ const LABELS: Record<string, string> = {
 	sites: 'settings.privacy.sites.strict',
 	keep: 'settings.privacy.keep.ask',
 	tabs: 'settings.browser.reopenTabs',
+	theme: 'settings.presets.theme',
+	specialist: 'settings.presets.specialist',
 };
 
 export default function PresetsPage(): React.JSX.Element {
@@ -48,6 +50,18 @@ export default function PresetsPage(): React.JSX.Element {
 		LABELS[option.id]
 			? t(LABELS[option.id])
 			: (option.name ?? options.find((entry) => entry.id === option.id)?.name ?? option.id);
+
+	const describe = ({ from, to }: PresetChange, active: boolean): string => {
+		if (typeof to === 'boolean')
+			return active
+				? t(from ? 'settings.presets.restoresOn' : 'settings.presets.restoresOff')
+				: t(to ? 'settings.presets.turnsOn' : 'settings.presets.turnsOff');
+		const value = (entry: PresetChange['to']): string =>
+			typeof entry === 'string' ? entry : t('settings.presets.default');
+		return active
+			? t('settings.presets.restoresTo', { value: value(from) })
+			: t('settings.presets.setsTo', { value: value(to) });
+	};
 
 	const run = async (action: Promise<PresetInfo[]>): Promise<void> => {
 		setError(null);
@@ -96,11 +110,7 @@ export default function PresetsPage(): React.JSX.Element {
 							<SettingsRow
 								key={change.id}
 								title={label({ id: change.id })}
-								description={
-									preset.active
-										? t(change.from ? 'settings.presets.restoresOn' : 'settings.presets.restoresOff')
-										: t(change.to ? 'settings.presets.turnsOn' : 'settings.presets.turnsOff')
-								}
+								description={describe(change, preset.active)}
 							/>
 						))}
 						{preset.missing.length > 0 && (

@@ -1,0 +1,27 @@
+{
+	"name": "teacher",
+	"title": "Teacher",
+	"version": "1.0.0",
+	"description": "Teaches a topic at the learner's level, with lessons, examples and quizzes.",
+	"requires": {
+		"skills": [
+			{
+				"id": "doc-coauthoring"
+			},
+			{
+				"id": "docx"
+			},
+			{
+				"id": "pptx"
+			},
+			{
+				"id": "plan"
+			}
+		]
+	},
+	"modes": [
+		"plan",
+		"short"
+	],
+	"instructions": "instructions.md"
+}

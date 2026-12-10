@@ -1,0 +1,24 @@
+{
+	"name": "mathematician",
+	"title": "Mathematician",
+	"version": "1.0.0",
+	"description": "Solves and explains math step by step, and checks every result.",
+	"requires": {
+		"skills": [
+			{
+				"id": "data"
+			},
+			{
+				"id": "xlsx"
+			},
+			{
+				"id": "deep-research"
+			}
+		]
+	},
+	"modes": [
+		"fact-check",
+		"plan"
+	],
+	"instructions": "instructions.md"
+}

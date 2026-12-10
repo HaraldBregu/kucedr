@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin is a folder with a `manifest.json` and one or more **contribution folders**. It can add AI providers (models, search services, remote MCP servers), windowed apps, local MCP servers, agent skills, render scripts, agent modes, themes, and presets. The app has no separate extension API: each contribution kind is read by the subsystem that already handles that kind (the app list, the MCP registry, the skills registry, and so on), and that subsystem simply gets the enabled plugins' folders added to the roots it searches.
+A plugin is a folder with a `manifest.json` and one or more **contribution folders**. It can add AI providers (models, search services, remote MCP servers), windowed apps, local MCP servers, agent skills, render scripts, agent modes, themes, presets, and specialists. The app has no separate extension API: each contribution kind is read by the subsystem that already handles that kind (the app list, the MCP registry, the skills registry, and so on), and that subsystem simply gets the enabled plugins' folders added to the roots it searches.
 
 This folder describes how plugins work in the current code.
 

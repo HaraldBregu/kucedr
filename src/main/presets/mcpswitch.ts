@@ -15,13 +15,14 @@ export function mcpSwitch(serverId: string): PresetSwitch | undefined {
 	if (!find()) return undefined;
 	return {
 		get: () => find()?.enabled !== false,
-		set: (enabled) =>
+		set: (value) =>
 			setMcpServersState(
 				getMcpServersState().map((record) =>
-					record.id === serverId ? { ...record, enabled } : record
+					record.id === serverId ? { ...record, enabled: value === true } : record
 				)
 			),
-		ready: () => {
+		ready: (enabled) => {
+			if (!enabled) return true;
 			const record = find();
 			return record !== undefined && configured(record);
 		},

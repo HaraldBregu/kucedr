@@ -1,0 +1,9 @@
+{
+	"id": "writer",
+	"title": "Writer",
+	"description": "Drafts and edits documents together with the user, in their voice.",
+	"settings": {
+		"specialist": "writer",
+		"theme": "bootstrap/lara"
+	}
+}

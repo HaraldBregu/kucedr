@@ -1,0 +1,9 @@
+{
+	"id": "teacher",
+	"title": "Teacher",
+	"description": "Teaches a topic at the learner's level, with lessons, examples and quizzes.",
+	"settings": {
+		"specialist": "teacher",
+		"theme": "bootstrap/lara"
+	}
+}
