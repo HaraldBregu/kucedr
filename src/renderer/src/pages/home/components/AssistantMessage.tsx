@@ -88,13 +88,16 @@ function resolveLocalImagePath(
 	return undefined;
 }
 
-function isScriptTool(type: string): boolean {
-	return type === 'run_script' || type === 'run_plugin_script';
+function isScriptTool(tool: AgentToolPart): boolean {
+	return (
+		tool.type === 'run_plugin_script' ||
+		(tool.type === 'script' && (tool.input as { action?: unknown } | null | undefined)?.action === 'run')
+	);
 }
 
 function isCardTool(tool: AgentToolPart): boolean {
 	return (
-		isScriptTool(tool.type) ||
+		isScriptTool(tool) ||
 		tool.type === 'ask' ||
 		tool.type === 'select_screen_source' ||
 		tool.type === 'request_mcp_authorization'
