@@ -3,10 +3,11 @@ import { BotChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import { createBot } from '../bots/create';
-import { listBots } from '../bots/list';
 import { pendingBots } from '../bots/pending';
 import { removeBot } from '../bots/remove';
 import { updateBot } from '../bots/update';
+import { workspaceBots } from '../bots/workspace';
+import { currentWorkspace } from '../workspaces/current';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import { TrustedRenderer } from './core/trusted';
@@ -25,7 +26,7 @@ export class BotsIpc {
 		const trusted = new TrustedRenderer(windows, apps);
 		registerQueryWithEvent(BotChannels.list, (event) => {
 			trusted.assert(event);
-			return listBots();
+			return workspaceBots(currentWorkspace().id);
 		});
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
@@ -41,7 +42,7 @@ export class BotsIpc {
 		});
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string) => {
 			trusted.assert(event);
-			if (!listBots().some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
 			if (typeof sessionId !== 'string' || !sessionId) throw new Error('Invalid chat id.');
 			pendingBots.set(sessionId, id);
 		});

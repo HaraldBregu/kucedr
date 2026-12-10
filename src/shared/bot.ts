@@ -17,10 +17,12 @@ export interface Bot {
 	readonly effort?: ModelReasoningEffort;
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
+	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.
+	readonly workspace?: string;
 	readonly createdAt: string;
 }
 
-export type BotInput = Omit<Bot, 'id' | 'createdAt'>;
+export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace'>;
 
 export interface BotsApi {
 	list(): Promise<Bot[]>;
