@@ -53,7 +53,7 @@ Each step is checked with `npm run typecheck` plus manual checks in `npm run dev
 ### 2. Starter roles
 - Add `resources/plugins/bootstrap/roles/{doctor,personal-trainer,hacker}/manifest.json` and `SYSTEM_PROMPT.md`.
   - Use only ids that exist in bootstrap:
-    - skills: `pdf`, `docx`, `deep-research`, `case-memo`, `code-review`, `webapp-testing`, `calendar-planning`, `weekly-review`, `data`, `xlsx` and others
+    - skills: `pdf`, `docx`, `deep-research`, `code-review`, `webapp-testing`, `calendar-planning`, `weekly-review`, `data`, `xlsx` and others
     - scripts: `chart`, `maps`, …
     - apps: `pulse`, …
   - Read each skill's SKILL.md before choosing.

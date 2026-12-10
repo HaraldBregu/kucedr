@@ -9,7 +9,7 @@ export interface ToolCapability {
 	readonly approval?: boolean;
 }
 
-const READ = new Set(['case_captures', 'read', 'ask']);
+const READ = new Set(['read', 'ask']);
 const WRITE = new Set(['write', 'edit', 'patch', 'history']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'query_knowledge']);
 const PAID = new Set(['media']);
@@ -36,7 +36,6 @@ export function builtinCapability(
 	if (id === 'skill' || id === 'script') return { effects: ['read'] };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
-	if (id === 'screen_entity' || id === 'scan_link') return { effects: ['external'], approval: true };
 	// Text leaves the machine for someone else's agent, so every send asks first.
 	if (id === 'messages') return action === 'read' ? { effects: ['read'] } : { effects: ['external'], approval: true };
 	if (id === 'subagent') return { effects: ['execute'] };

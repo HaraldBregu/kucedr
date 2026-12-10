@@ -26,9 +26,3 @@ export interface BundleCheck {
 	readonly stampedThrough: number | null;
 	readonly problems: readonly string[];
 }
-
-// The outside services a case was set up with; keys are never sent to the window.
-export interface CaseServices {
-	readonly screening: 'opensanctions' | null;
-	readonly scanning: 'urlscan' | 'virustotal' | null;
-}

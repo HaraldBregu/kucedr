@@ -2,7 +2,7 @@
 
 Part of the [Roadmap](README.md). Status: proposal, written 2026-11-27 for the
 investigation desk. 25.1 and 25.2 built 2026-11-27
-([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.12 built
+([Target: first implementation plan](../TARGET_PLAN.md)); 25.3–25.9 built; 25.10–25.12 removed 2026-12-10
 2026-12-02 (see [Built 2026-12-02](#built-2026-12-02)).
 
 What a page looked like, where it came from, when, and over which route, kept so someone else can
@@ -39,9 +39,9 @@ check it. The buyers are investigation firms, due-diligence boutiques and AML co
 | 25.7 | Evidence bundle | One export: the memo (PDF and Markdown), the evidence list (id, address, time, route, hash), the captured files, the case log and an integrity note that describes the method. Links resolve inside the bundle | Workspace export (`src/main/export.ts`); 25.1–25.4 | M |
 | 25.8 | Bundle check | Recompute every hash and the log chain, in the app or from the CLI; a colleague opens the bundle in a fresh profile | `packages/cli`; 25.7. Found 2026-12-02: both checks take the file list from the bundle's own manifest, never compare a capture with the SHA-256 the chained log recorded for it, miss files left out of the manifest and a cut at the end of the log, and ignore the timestamp tokens, yet report the bundle as intact; the CLI that the bundle points its reader to is not published (6.5) ([Fixes from the code audit](FIXES.md)) | S |
 | 25.9 | Trusted timestamps | An RFC 3161 token per capture or per log head from a timestamp service the user chooses, for example a qualified eIDAS one where Italian practice expects it | 25.1, 25.4; DER encoding of the request (dependency decision). Found 2026-12-02: the token the service returns is stored without checking its signature, its message imprint or the nonce; `http://` services are accepted although the form asks for `https://`; about 1 request in 512 carries a nonce that strict DER readers refuse; and the digest is taken over the head hash's 64 hex characters, which the integrity note does not say ([Fixes from the code audit](FIXES.md)) | M |
-| 25.10 | Chronology and memo skill | A bundled skill that drafts a chronology or memo from the case's captures, every sentence linked to one | Bundled skills; 25.6 | S |
-| 25.11 | Screening connector | Connect the firm's own screening account (for example ComplyAdvantage or OpenSanctions) so hits arrive in the case as sources | MCP connectors through plugin manifests; nothing bundled, since OpenSanctions data is CC BY-NC | M |
-| 25.12 | Hostile-link mode | Send a link or file hash to the scanning service the user picked for the case (urlscan, VirusTotal): a private scan on urlscan.io; on VirusTotal a submitted link or queried hash joins its shared dataset, so the app must say so before it sends; held downloads are hashed | Held downloads (13.11); connector manifests; FRONTIER.md's demand gate first | S–M |
+| 25.10 | Chronology and memo skill | A bundled skill that drafts a chronology or memo from the case's captures, every sentence linked to one | Built 2026-12-02, removed 2026-12-10 | S |
+| 25.11 | Screening connector | Connect the firm's own screening account (for example ComplyAdvantage or OpenSanctions) so hits arrive in the case as sources | Built 2026-12-02 as a tool, removed 2026-12-10 | M |
+| 25.12 | Hostile-link mode | Send a link or file hash to the scanning service the user picked for the case (urlscan, VirusTotal): a private scan on urlscan.io; on VirusTotal a submitted link or queried hash joins its shared dataset, so the app must say so before it sends; held downloads are hashed | Built 2026-12-02 as a tool, removed 2026-12-10; held downloads still show their SHA-256 | S–M |
 
 ## Built 2026-12-02
 
@@ -70,8 +70,8 @@ its own folder, so its captures already stay in the case.
 
 - **25.6 Claims linked to captures.** In a case, the system prompt asks for fact-check work: every
   sentence that states a fact ends with `[capture:ID]`, and a fact with no capture is said to be
-  unverified (`src/main/agent/system/case.ts`). A read-only `case_captures` tool lists the case's
-  captures and reads the text of text and source captures. Under each answer in a case, a
+  unverified (`src/main/agent/system/case.ts`).
+  Under each answer in a case, a
   collapsible table lists the answer's claims with the captures behind them (a click opens the
   capture) and marks a claim with none "Unverified" (`Claims.tsx`, `claim.ts`). Fact-check mode
   itself is not switched on; the rules do its job in a case.
@@ -83,29 +83,7 @@ its own folder, so its captures already stay in the case.
   OpenSSL command to check them. Only the digest leaves the computer, and only to the chosen
   service. The token is not verified in the app; `openssl ts -verify` with the service's CA does
   that. Taken despite the recommendation to wait for paying firms, since it was asked for.
-- **25.10 Chronology and memo skill.** The bundled `case-memo` skill drafts a chronology table or a
-  memo from the case's captures, every sentence cited, with a Gaps section for what is unverified
-  and a Sources list with capture times and hashes.
-
-- **25.11 Screening connector.** A case can be set up with the firm's own OpenSanctions key; the
-  `screen_entity` tool sends a name (with country or birth date when known) to its match API,
-  keeps the answer as a source capture and logs the request (`src/main/case/services.ts`,
-  `src/main/agent/tools/knowledge/case_services.ts`). Built as a tool rather than an MCP connector,
-  since the request is one call. ComplyAdvantage is not included: its API is not public.
-- **25.12 Hostile-link mode.** A case can be set up with urlscan.io or VirusTotal and the firm's own
-  key; `scan_link` sends a link for a scan (or looks up a file's SHA-256 on VirusTotal) instead of
-  opening it, keeps the answer as a capture and logs it. The scan is private on urlscan.io only:
-  VirusTotal adds every link submitted or hash queried through its standard API to its shared
-  dataset, and the link submission returns only an analysis id, so no verdict reaches the case
-  (found 2026-12-02; the tool and Settings texts still call it a private scan). A download held in the pane
-  now shows its SHA-256 as soon as it has arrived, before anyone opens it, and in a case the hash
-  goes into the log (`hold.ts`). FRONTIER.md's demand gate could not be checked: the file is not
-  in the repository or the product docs.
-- **Both services.** Keys are sealed with the system keystore in the case's folder and never sent
-  to the window or the model; each call asks for approval and reaches only the service the case
-  chose; their output is marked untrusted. Unlike the other key stores, this one does not check for
-  a usable keystore before sealing, and its keys are not on the list that masking and the secret
-  guard use (found 2026-12-02).
+- **25.10, 25.11 and 25.12 removed 2026-12-10.** The `case-memo` skill, the `case_captures`, `screen_entity` and `scan_link` tools, the case services store and their Settings rows were deleted. The log and bundle keep any captures they already produced.
 
 Checked in the built app with a mock model in a sealed case: the agent opened a local page, took
 a snapshot and a screenshot, and fetched a public page; the case listed a text, a screenshot and a

@@ -5,12 +5,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../components';
 
 const MEDIA = ['text', 'image', 'sound', 'video', 'transcribe', 'voice', 'realtimeVoice'] as const;
-const CASE_HOSTS = {
-	opensanctions: 'api.opensanctions.org',
-	urlscan: 'urlscan.io',
-	virustotal: 'www.virustotal.com',
-} as const;
-
 const engineHost = (search: string): string => {
 	const address = search.replace('%s', '');
 	return URL.canParse(address) ? new URL(address).host : search;
@@ -71,7 +65,6 @@ export function Destinations(): React.JSX.Element {
 						.filter((workspace) => workspace.sealed)
 						.map(async (workspace) => ({
 							name: workspace.name,
-							services: await window.workspaces.caseServices(workspace.id).catch(() => null),
 							stamp: await window.workspaces.caseTimestampService(workspace.id),
 						}))
 				)
@@ -244,17 +237,12 @@ export function Destinations(): React.JSX.Element {
 					description: t('settings.privacy.destinations.mapsDescription'),
 				});
 				for (const entry of cases) {
-					const caseHosts: string[] = [entry.services?.screening, entry.services?.scanning].flatMap((service) =>
-						service ? [CASE_HOSTS[service]] : []
-					);
-					if (entry.stamp) caseHosts.push(URL.canParse(entry.stamp) ? new URL(entry.stamp).host : entry.stamp);
-					if (caseHosts.length) {
-						next.push({
-							title: t('settings.privacy.destinations.caseServices', { name: entry.name }),
-							name: caseHosts.join(', '),
-							description: t('settings.privacy.destinations.caseServicesDescription'),
-						});
-					}
+					if (!entry.stamp) continue;
+					next.push({
+						title: t('settings.privacy.destinations.caseServices', { name: entry.name }),
+						name: URL.canParse(entry.stamp) ? new URL(entry.stamp).host : entry.stamp,
+						description: t('settings.privacy.destinations.caseServicesDescription'),
+					});
 				}
 				for (const plugin of traffic) {
 					next.push({

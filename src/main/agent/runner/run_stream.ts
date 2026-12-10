@@ -365,7 +365,6 @@ async function* loop(
 				'fetch_web_page',
 				'query_knowledge',
 				'use_web_browser',
-				'case_captures',
 				'process',
 				'subagent',
 				'agent',

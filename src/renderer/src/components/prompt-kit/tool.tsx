@@ -2,7 +2,6 @@
 
 import { createElement, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import {
-	Archive,
 	AudioLines,
 	Bookmark,
 	BookOpen,
@@ -25,7 +24,6 @@ import {
 	Globe,
 	Image,
 	KeyRound,
-	Link,
 	LoaderCircle,
 	Mail,
 	MessageCircleQuestion,
@@ -34,7 +32,6 @@ import {
 	MousePointer2,
 	ScrollText,
 	Search,
-	ShieldCheck,
 	Sparkles,
 	SquareTerminal,
 	Undo2,
@@ -114,9 +111,6 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	run_schedule_now: CalendarCheck,
 	memory: Bookmark,
 	query_knowledge: BookOpen,
-	case_captures: Archive,
-	screen_entity: ShieldCheck,
-	scan_link: Link,
 	script: ScrollText,
 	run_plugin_script: ScrollText,
 	profile: UserRound,

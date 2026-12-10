@@ -19,16 +19,10 @@ import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
-import { caseCapturesTool } from '../tools/knowledge/case_captures';
-import { scanLinkTool, screenEntityTool } from '../tools/knowledge/case_services';
 import { getAgentMessaging, getComputerUse } from '../../settings_store';
 import { messagesTool } from '../tools/messaging/messages';
-import { workspaceScope } from '../../workspaces/scope';
-import { caseServices } from '../../case/services';
 
 export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {}): Tool[] {
-	const workspace = workspaceScope.getStore();
-	const services = workspace?.case ? caseServices(workspace) : null;
 	return [
 		readTool,
 		...(limits.ask === false ? [] : [requestUserInputTool]),
@@ -42,9 +36,6 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean } = {
 		useWebBrowserTool,
 		...(getComputerUse() ? [useComputerTool] : []),
 		...(getAgentMessaging() ? [messagesTool] : []),
-		...(workspace?.case ? [caseCapturesTool] : []),
-		...(services?.screening ? [screenEntityTool] : []),
-		...(services?.scanning ? [scanLinkTool] : []),
 		...modelTools(),
 		mediaTool(),
 		...(pluginScripts().length > 0 ? [scriptTool] : []),

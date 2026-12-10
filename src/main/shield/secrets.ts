@@ -1,7 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { safeStorage } from 'electron';
-import { caseServiceKey } from '../case/services';
 import { getMcpServersState, mcpStorePath } from '../mcp/mcp_store_state';
 import { pluginsStore } from '../plugins/plugins_store';
 import {
@@ -12,9 +11,7 @@ import {
 	providersStorePath,
 } from '../providers/providers_store';
 import { userDataLocation } from '../shared/user_data_location';
-import { buildWorkspace } from '../workspaces/build';
 import { workspacesFile } from '../workspaces/file';
-import { readWorkspaces } from '../workspaces/read';
 
 // Shorter values match ordinary text too often to be told apart from a key.
 const MIN_LENGTH = 16;
@@ -27,7 +24,7 @@ const coder = path.join(data, 'coder', 'credentials.json');
 const account = path.join(data, 'settings', 'account.json');
 const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vector, coder, account, workspacesFile()];
 
-let cache: { at: number; stamp: string; cases: string[]; values: string[] } | undefined;
+let cache: { at: number; stamp: string; values: string[] } | undefined;
 
 // The keys and tokens the app stores: provider, storage, search and vector keys, the ones entered
 // on a plugin page, connector tokens, Coder keys, the account session and each case's service
@@ -39,15 +36,11 @@ export function storedSecrets(): string[] {
 	const at = Date.now();
 	const stamp = (files: string[]): string =>
 		files.map((file) => statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0).join(':');
-	if (cache && (cache.at === at || cache.stamp === stamp([...FILES, ...cache.cases]))) {
+	if (cache && (cache.at === at || cache.stamp === stamp(FILES))) {
 		cache.at = at;
 		return cache.values;
 	}
-	const workspaces = readWorkspaces()
-		.filter((workspace) => workspace.sealed)
-		.map((workspace) => buildWorkspace(workspace.id, data, workspace.folder, true));
-	const cases = workspaces.map((workspace) => path.join(workspace.case ?? '', 'services.json'));
-	const next = stamp([...FILES, ...cases]);
+	const next = stamp(FILES);
 	const values = new Set<string>();
 	const add = (value: unknown): void => {
 		if (typeof value === 'string') {
@@ -86,14 +79,6 @@ export function storedSecrets(): string[] {
 			continue;
 		}
 	}
-	for (const workspace of workspaces)
-		for (const kind of ['screening', 'scanning'] as const) {
-			try {
-				add(caseServiceKey(workspace, kind).key);
-			} catch {
-				continue;
-			}
-		}
-	cache = { at, stamp: next, cases, values: [...values] };
+	cache = { at, stamp: next, values: [...values] };
 	return cache.values;
 }

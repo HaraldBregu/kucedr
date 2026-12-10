@@ -6,8 +6,6 @@ const OUTBOUND = new Set([
 	'bash',
 	'process',
 	'use_computer',
-	'screen_entity',
-	'scan_link',
 	'messages',
 	'agent',
 ]);
