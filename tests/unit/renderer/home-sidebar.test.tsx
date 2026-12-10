@@ -73,6 +73,10 @@ beforeEach(() => {
 			dispatchEvent: jest.fn(),
 		})),
 	});
+	Object.defineProperty(window, 'bots', {
+		configurable: true,
+		value: { list: jest.fn(async () => []), sessions: jest.fn(async () => []) },
+	});
 	Object.defineProperty(window, 'agent', {
 		configurable: true,
 		value: {
