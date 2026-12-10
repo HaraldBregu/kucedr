@@ -251,7 +251,10 @@ function applyResponseEvent(
 			ensured.message.id,
 			(message) => {
 				const tool = message.tools.find((candidate) => candidate.toolCallId === event.toolCallId);
-				const screenSource = tool?.type === 'select_screen_source';
+				const screenSource =
+					tool?.type === 'select_screen_source' ||
+					(tool?.type === 'record' &&
+						(tool.input as { action?: unknown } | null | undefined)?.action === 'select_source');
 				const mcpAuthorization = tool?.type === 'request_mcp_authorization';
 				return {
 					...message,
