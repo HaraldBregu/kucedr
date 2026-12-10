@@ -78,13 +78,50 @@ export interface PromptAttachmentRule {
 }
 
 export interface ModelPricingRates {
-	readonly input: number;
+	/** USD per 1M text tokens. */
+	readonly input?: number;
 	readonly cachedInput?: number;
 	readonly cacheWrite?: number;
-	readonly output: number;
+	readonly output?: number;
+	/** USD per 1M audio tokens. */
+	readonly audioInput?: number;
+	readonly cachedAudioInput?: number;
+	readonly audioOutput?: number;
+	/** USD per 1M image tokens. */
+	readonly imageInput?: number;
+	readonly cachedImageInput?: number;
+	readonly imageOutput?: number;
+	/** USD per 1M characters of input text. */
+	readonly characters?: number;
+	/** USD per minute of audio processed or connected. */
+	readonly minute?: number;
+	/** USD per second of generated video or audio. */
+	readonly second?: number;
+	/** USD per generated image. */
+	readonly image?: number;
+	/** USD per request. */
+	readonly request?: number;
 }
 
-/** List prices in USD per 1M tokens. */
+export const MODEL_PRICE_KEYS = [
+	'input',
+	'cachedInput',
+	'cacheWrite',
+	'output',
+	'audioInput',
+	'cachedAudioInput',
+	'audioOutput',
+	'imageInput',
+	'cachedImageInput',
+	'imageOutput',
+	'characters',
+	'minute',
+	'second',
+	'image',
+	'request',
+] as const satisfies readonly (keyof ModelPricingRates)[];
+
+/** List prices in USD; token rates are per 1M tokens. */
 export interface ModelPricing extends ModelPricingRates {
 	/** Day the prices were read from `url`, as YYYY-MM-DD. */
 	readonly date: string;
@@ -98,7 +135,9 @@ export interface ModelPricing extends ModelPricingRates {
 }
 
 /** The user's own USD per 1M token prices for one model, saved on `date`. */
-export interface ModelPriceOverride extends ModelPricingRates {
+export interface ModelPriceOverride extends Pick<ModelPricingRates, 'cachedInput' | 'cacheWrite'> {
+	readonly input: number;
+	readonly output: number;
 	readonly date: string;
 	readonly from?: string;
 }

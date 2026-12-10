@@ -9,16 +9,17 @@ const EXCLUDED_INPUTS = new Set(['n', 'response_format']);
 export function modelOptions(
 	kind: MediaModelKind,
 	capability: ModelCapability
-): { model?: string; shape: Record<string, z.ZodType> } {
+): { model?: string; providerId?: string; modelId?: string; shape: Record<string, z.ZodType> } {
 	const providerId = getProviderId(kind);
 	if (!providerId) return { shape: {} };
 	const modelId = getModelId(kind) ?? providerModels(providerId, capability)[0]?.id;
 	const model = modelId ? findModel(providerId, capability, modelId) : undefined;
-	if (model?.metadata?.documentationStatus !== 'verified') return { shape: {} };
+	const selected = { providerId, ...(modelId ? { modelId } : {}) };
+	if (model?.metadata?.documentationStatus !== 'verified') return { ...selected, shape: {} };
 	const shape: Record<string, z.ZodType> = {};
 	for (const [key, input] of Object.entries(model.metadata.inputs)) {
 		const option = EXCLUDED_INPUTS.has(key) ? undefined : modelOption(input);
 		if (option) shape[key] = option.optional();
 	}
-	return { model: model.name, shape };
+	return { ...selected, model: model.name, shape };
 }

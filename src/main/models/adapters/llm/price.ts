@@ -15,6 +15,7 @@ export function price(
 	const row = effective(pricing, at.toISOString().slice(0, 10));
 	if (!row || usage.inputTokens <= 0) return usage;
 	const rates = row.above && usage.inputTokens > row.above.inputTokens ? row.above : row;
+	if (rates.input === undefined || rates.output === undefined) return usage;
 	const cached = usage.cachedTokens ?? 0;
 	const written = usage.cacheWriteTokens ?? 0;
 	const snapshot = {

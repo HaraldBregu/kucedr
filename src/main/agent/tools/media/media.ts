@@ -2,20 +2,38 @@ import { z } from 'zod';
 import { createImage } from '../../../models/image';
 import { createSound } from '../../../models/sound';
 import { createVideo } from '../../../models/video';
-import type { Tool } from '../../types';
+import type { RuntimeEvent, Tool } from '../../types';
 import { saveMedia } from '../../../shared/media';
 import { tool } from '../tool';
 import { modelOptions } from './options';
 import { inlineFiles } from './inline';
 import { mediaAccess } from '../../permissions/media_access';
+import { mediaCost } from './cost';
 
 const KINDS = ['image', 'video', 'sound'] as const;
 
-export function mediaTool(): Tool {
+export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 	const models = {
 		image: modelOptions('image', 'text-to-image'),
 		video: modelOptions('video', 'text-to-video'),
 		sound: modelOptions('sound', 'text-to-audio'),
+	};
+	const record = (kind: (typeof KINDS)[number], quantity: Parameters<typeof mediaCost>[2], startedAt: number): void => {
+		const { providerId, modelId } = models[kind];
+		if (!trace || !providerId || !modelId) return;
+		const costMicros = mediaCost(providerId, modelId, quantity);
+		trace({
+			type: 'model_call_end',
+			model: modelId,
+			providerId,
+			purpose: 'media',
+			durationMs: Date.now() - startedAt,
+			usage: {
+				inputTokens: 0,
+				outputTokens: 0,
+				...(costMicros === undefined ? {} : { costMicros, currency: 'USD', reportedBy: 'computed' }),
+			},
+		});
 	};
 	const configured = KINDS.filter((kind) => models[kind].model)
 		.map((kind) => `${kind}: ${models[kind].model}`)
@@ -57,13 +75,16 @@ export function mediaTool(): Tool {
 			const options = (await inlineFiles(
 				((rest as Record<string, unknown>)[kind] as Record<string, unknown> | undefined) ?? {}
 			)) as Record<string, unknown>;
+			const startedAt = Date.now();
 			if (kind === 'video') {
 				const { base64, mimeType } = await createVideo({ prompt, options }, signal);
+				record('video', { seconds: duration(options), requests: 1 }, startedAt);
 				const ext = mimeType.split('/')[1]?.split('+')[0] || 'mp4';
 				return { path: await saveMedia('video', ext, base64, directory, signal), mimeType };
 			}
 			if (kind === 'sound') {
 				const { base64, mimeType } = await createSound({ prompt, options }, signal);
+				record('sound', { seconds: duration(options), requests: 1 }, startedAt);
 				const ext = mimeType.includes('mpeg') ? 'mp3' : mimeType.split('/')[1]?.split('+')[0] || 'mp3';
 				return { path: await saveMedia('sound', ext, base64, directory, signal), mimeType };
 			}
@@ -71,6 +92,7 @@ export function mediaTool(): Tool {
 			for (let index = 0; index < count; index++) {
 				try {
 					const { base64, mimeType } = await createImage({ prompt, options }, signal);
+					record('image', { images: 1 }, startedAt);
 					const ext = mimeType.split('/')[1]?.split('+')[0] || 'png';
 					const path = await saveMedia(
 						count === 1 ? 'image' : `image-${index + 1}`,
@@ -93,4 +115,10 @@ export function mediaTool(): Tool {
 			return { path: images[0].path, mimeType: images[0].mimeType, images };
 		},
 	});
+}
+
+/** The requested clip length in seconds, from whichever option name the model uses. */
+function duration(options: Record<string, unknown>): number | undefined {
+	const value = options.duration ?? options.duration_seconds ?? options.durationSeconds;
+	return typeof value === 'number' && value > 0 ? value : undefined;
 }

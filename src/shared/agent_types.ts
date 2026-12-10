@@ -309,7 +309,7 @@ export interface AgentRunInsights {
 	costPrecision?: AgentCostPrecision;
 	steps: {
 		kind: 'model' | 'tool';
-		purpose?: 'compaction' | 'subagent' | 'memory';
+		purpose?: 'compaction' | 'subagent' | 'memory' | 'media';
 		name: string;
 		offsetMs?: number;
 		durationMs?: number;

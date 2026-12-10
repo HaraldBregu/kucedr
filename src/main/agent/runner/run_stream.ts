@@ -250,7 +250,7 @@ async function* loop(
 		? [...options.tools]
 		: bootstrap
 			? [{ ...profileTool, capability: { effects: ['write', 'persistence'] } }]
-			: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory });
+			: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools && !bootstrap) {

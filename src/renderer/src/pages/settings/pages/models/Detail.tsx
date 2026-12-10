@@ -65,6 +65,8 @@ export default function ModelDetail(): React.JSX.Element {
 		value?.toLocaleString(i18n.language, { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
 	const perMillion = (value: number | undefined): string | undefined =>
 		value === undefined ? undefined : t('settings.models.details.perMillion', { price: usd(value) });
+	const perUnit = (unit: string, value: number | undefined): string | undefined =>
+		value === undefined ? undefined : t(`settings.models.details.${unit}`, { price: usd(value) });
 	const rows: [string, string | number | boolean | undefined][] = [
 		[t('settings.models.details.id'), model.id],
 		[t('settings.models.details.description'), metadata?.description],
@@ -93,10 +95,21 @@ export default function ModelDetail(): React.JSX.Element {
 			}),
 			pricing?.above &&
 				t('settings.models.details.inputOutput', {
-					input: usd(pricing.above.input),
-					output: usd(pricing.above.output),
+					input: usd(pricing.above.input ?? pricing.input),
+					output: usd(pricing.above.output ?? pricing.output),
 				}),
 		],
+		[t('settings.models.details.audioInputPrice'), perMillion(pricing?.audioInput)],
+		[t('settings.models.details.cachedAudioInputPrice'), perMillion(pricing?.cachedAudioInput)],
+		[t('settings.models.details.audioOutputPrice'), perMillion(pricing?.audioOutput)],
+		[t('settings.models.details.imageInputPrice'), perMillion(pricing?.imageInput)],
+		[t('settings.models.details.cachedImageInputPrice'), perMillion(pricing?.cachedImageInput)],
+		[t('settings.models.details.imageOutputPrice'), perMillion(pricing?.imageOutput)],
+		[t('settings.models.details.charactersPrice'), perUnit('perMillionCharacters', pricing?.characters)],
+		[t('settings.models.details.minutePrice'), perUnit('perMinute', pricing?.minute)],
+		[t('settings.models.details.secondPrice'), perUnit('perSecond', pricing?.second)],
+		[t('settings.models.details.imagePrice'), perUnit('perImage', pricing?.image)],
+		[t('settings.models.details.requestPrice'), perUnit('perRequest', pricing?.request)],
 		[t('settings.models.details.pricesDate'), pricing?.date],
 	];
 	const links = [

@@ -1,4 +1,4 @@
-import type { Tool } from '../types';
+import type { RuntimeEvent, Tool } from '../types';
 import type { ExecSandbox } from '../sandbox';
 import type { FileHistory } from '../history/types';
 import { profileTool } from '../tools/assistant/profile';
@@ -21,7 +21,10 @@ import { useComputerTool } from '../tools/system/use_computer';
 import { getAgentMessaging, getComputerUse } from '../../settings_store';
 import { messagesTool } from '../tools/messaging/messages';
 
-export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean; history?: FileHistory } = {}): Tool[] {
+export function builtinTools(
+	sandbox: ExecSandbox,
+	limits: { ask?: boolean; history?: FileHistory; trace?: (event: RuntimeEvent) => void } = {}
+): Tool[] {
 	return [
 		readTool,
 		...(limits.ask === false ? [] : [requestUserInputTool]),
@@ -36,7 +39,7 @@ export function builtinTools(sandbox: ExecSandbox, limits: { ask?: boolean; hist
 		...(getComputerUse() ? [useComputerTool] : []),
 		...(getAgentMessaging() ? [messagesTool] : []),
 		...modelTools(),
-		mediaTool(),
+		mediaTool(limits.trace),
 		applicationTool,
 		...getKnowledgeTools(),
 		profileTool,

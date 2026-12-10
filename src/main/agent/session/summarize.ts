@@ -31,7 +31,7 @@ export function summarizeRun(events: TimedRunEvent[], terminal: TraceEvent): Age
 	for (const { time, event } of events) {
 		const offsetMs = Math.max(0, time - origin);
 		if (event.type === 'model_call_start' || event.type === 'model_call_end') {
-			if (event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory') {
+			if (event.purpose === 'compaction' || event.purpose === 'subagent' || event.purpose === 'memory' || event.purpose === 'media') {
 				if (event.type === 'model_call_start') continue;
 				const duration = metric(event.durationMs);
 				extra.push(event);
