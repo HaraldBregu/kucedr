@@ -108,6 +108,15 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			trusted.assert(event);
 			return sessions.resume(String(sessionId));
 		});
+		registerCommandWithEvent(CodingChannels.activitySend, (event, sessionId, text) => {
+			trusted.assert(event);
+			if (typeof text !== 'string' || !text.trim()) throw new Error('Invalid message.');
+			return sessions.message(String(sessionId), text.trim());
+		});
+		registerCommandWithEvent(CodingChannels.activityDelete, (event, sessionId) => {
+			trusted.assert(event);
+			return sessions.remove(String(sessionId));
+		});
 		registerQueryWithEvent(CodingChannels.activityLog, (event, sessionId) => {
 			trusted.assert(event);
 			return sessions.log(String(sessionId));

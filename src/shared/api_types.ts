@@ -324,6 +324,8 @@ export interface CodingApi {
 	respondActivity: (requestId: string, approved: boolean) => Promise<boolean>;
 	stopActivity: (sessionId: string) => Promise<boolean>;
 	resumeActivity: (sessionId: string) => Promise<boolean>;
+	sendActivity: (sessionId: string, text: string) => Promise<boolean>;
+	deleteActivity: (sessionId: string) => Promise<boolean>;
 	activityLog: (sessionId: string) => Promise<CodingSessionSnapshot>;
 }
 

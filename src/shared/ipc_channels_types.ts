@@ -99,6 +99,8 @@ export interface CodingInvokeChannelMap {
 	[CodingChannels.activityRespond]: { args: [requestId: string, approved: boolean]; result: boolean };
 	[CodingChannels.activityStop]: { args: [sessionId: string]; result: boolean };
 	[CodingChannels.activityResume]: { args: [sessionId: string]; result: boolean };
+	[CodingChannels.activitySend]: { args: [sessionId: string, text: string]; result: boolean };
+	[CodingChannels.activityDelete]: { args: [sessionId: string]; result: boolean };
 	[CodingChannels.activityLog]: {
 		args: [sessionId: string];
 		result: import('./coding_types').CodingSessionSnapshot;

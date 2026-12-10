@@ -26,6 +26,8 @@ export const coding: CodingApi = {
 		typedInvokeUnwrap(CodingChannels.activityRespond, requestId, approved === true),
 	stopActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityStop, sessionId),
 	resumeActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityResume, sessionId),
+	sendActivity: (sessionId, text) => typedInvokeUnwrap(CodingChannels.activitySend, sessionId, text),
+	deleteActivity: (sessionId) => typedInvokeUnwrap(CodingChannels.activityDelete, sessionId),
 	activityLog: (sessionId) => typedInvokeUnwrap(CodingChannels.activityLog, sessionId),
 };
 

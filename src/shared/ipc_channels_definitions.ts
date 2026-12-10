@@ -111,6 +111,8 @@ export const CodingChannels = {
 	activityRespond: 'coding:activity:respond',
 	activityStop: 'coding:activity:stop',
 	activityResume: 'coding:activity:resume',
+	activitySend: 'coding:activity:send',
+	activityDelete: 'coding:activity:delete',
 	activityLog: 'coding:activity:log',
 } as const;
 
