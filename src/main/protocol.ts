@@ -153,6 +153,17 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 	});
 	appSession.protocol.handle(APP_RESOURCE_SCHEME, handleAppResource);
 	protocol.handle(SCRIPT_FRAME_SCHEME, frameResponse);
+	// Script frames send no Referer, so OpenStreetMap's tile policy needs the app named in the User-Agent.
+	session.defaultSession.webRequest.onBeforeSendHeaders(
+		{ urls: ['https://tile.openstreetmap.org/*'] },
+		(details, callback) =>
+			callback({
+				requestHeaders: {
+					...details.requestHeaders,
+					'User-Agent': `Kucedr/${app.getVersion()} (https://www.kucedr.com)`,
+				},
+			})
+	);
 }
 
 export function setupMediaPermissionHandlers(appRegistry: AppRegistry): void {
