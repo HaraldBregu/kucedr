@@ -207,8 +207,7 @@ describe('exec path approval', () => {
 			path.resolve('/outside'),
 			expect.any(String),
 			expect.any(AbortSignal),
-			[path.resolve('/outside')],
-			false
+			[path.resolve('/outside')]
 		);
 	});
 
