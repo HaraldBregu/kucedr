@@ -169,13 +169,12 @@ export async function* runToolCall(
 		output = `Error: tool '${toolCall.name}' is unavailable for this agent`;
 		isError = true;
 	} else if (
-		['ask', 'select_screen_source', 'request_mcp_authorization'].includes(toolCall.name) &&
+		(toolCall.name === 'ask' || screenSelection || toolCall.name === 'request_mcp_authorization') &&
 		exhausted()
 	) {
 		output = budgetError;
 		isError = true;
-	} else if (toolCall.name === 'ask' || toolCall.name === 'select_screen_source') {
-		const screenSelection = toolCall.name === 'select_screen_source';
+	} else if (toolCall.name === 'ask' || screenSelection) {
 		if (security.windowId === undefined) {
 			output = screenSelection
 				? 'Error: screen source selection is only available in an interactive chat run.'
