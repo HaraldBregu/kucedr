@@ -1,7 +1,5 @@
-import path from 'node:path';
 import { addClockPrompt } from '../../../../../src/main/agent/system/clock';
 import { addBasePrompt } from '../../../../../src/main/agent/system/system_add_base_prompt';
-import { addSkillPrompt } from '../../../../../src/main/agent/system/system_add_skill_prompt';
 import { addToolsPrompt } from '../../../../../src/main/agent/system/system_add_tools_prompt';
 import { buildLoadedSkillPrompt } from '../../../../../src/main/agent/system/system_build_loaded_skill_prompt';
 import { buildSystemPrompt } from '../../../../../src/main/agent/system/system_build_prompt';
@@ -114,22 +112,6 @@ describe('addToolsPrompt', () => {
 });
 
 describe('buildSystemPrompt', () => {
-	it('lists scripts with their instructions path but keeps instructions and schemas out', async () => {
-		const prompt = await buildSystemPrompt(
-			config,
-			[tool('application', 'Application')],
-			undefined,
-			'minimal'
-		);
-
-		expect(prompt).toContain('# Scripts');
-		expect(prompt).toContain('- `chart` (Chart)');
-		expect(prompt).toContain(path.join('scripts', 'chart', 'instructions.md'));
-		expect(prompt).not.toContain('Input fields:');
-		expect(prompt).not.toContain('Input schema:');
-		expect(prompt).not.toContain('"required":["type","data","xKey","series"]');
-	});
-
 	it('keeps the native tool catalog visible in minimal context', async () => {
 		const prompt = await buildSystemPrompt(
 			config,
@@ -152,19 +134,6 @@ describe('buildSystemPrompt', () => {
 		expect(await buildSystemPrompt(config, [], 'Custom instructions.')).not.toContain(
 			'## Current UTC date and time'
 		);
-	});
-});
-
-describe('addSkillPrompt', () => {
-	it('adds the skill rules and descriptions when skills are available', () => {
-		const prompt = addSkillPrompt('base', [{ name: 'writer', description: 'Write documents' }]);
-
-		expect(prompt).not.toContain('<skill_content');
-		expect(prompt).toContain(
-			'When a request matches a skill description below, call `skill` with action `load` and its name before starting the task'
-		);
-		expect(prompt).toContain('- `writer` — Write documents');
-		expect(addSkillPrompt('base', [])).toBe('base');
 	});
 });
 

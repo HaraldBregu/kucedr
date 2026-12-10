@@ -582,7 +582,6 @@ async function* loop(
 					turnTools,
 					bot ? buildBotPrompt(input.botPrompt!, turnTools, eligibleTurnTools) : options.instructions,
 					contextMode,
-					turnTools.some((tool) => tool.id === 'skill') ? skillSnapshot.skills : [],
 					eligibleTurnTools,
 					false
 				);

@@ -3,6 +3,7 @@ import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
 import { map } from './map';
 import { record, type RecordInput } from './record';
+import { listScripts } from './list';
 import { script } from './script';
 import { settings } from './settings';
 
@@ -11,11 +12,12 @@ export const applicationTool = tool({
 	category: 'system',
 	name: 'Application',
 	description:
-		'Application functions: settings, maps, plugin scripts and recordings. action settings returns the current application settings, read-only. action map opens OpenStreetMap in the browser pane beside the chat, centred on latitude and longitude at zoom, with a marker on that point when marker is true; use it when the user asks to see a place on a map, with coordinates from a reliable source, never guessed. Scripts come from the Scripts section: action script_load returns the instructions of script name (every input field, allowed values and examples) and must come before script_run; action script_run runs script name with the input its instructions describe, and its visual result is shown to the user automatically. Recording is only for an explicit user request: record the microphone (audio), the camera (video with audio) or the screen (video only) in the background, which needs an open app window and, for the screen, macOS Screen Recording permission. action record_start returns at once with a recording id and the destination path; the file is written when the recording finishes. Give duration to stop automatically, or stop later with action record_stop. action record_status reports progress; with wait=true it waits for the end (up to 9 minutes) and returns the final result. The file exists only once status is "completed". For the screen: when the user directly requests the full screen, workspace or application, set target to start at once. Otherwise start without target or sourceId; if the result says selection_required, call action record_select_source with the returned sources unchanged so the user picks one, then start again with the returned sourceId.',
+		'Application functions: settings, maps, plugin scripts and recordings. action settings returns the current application settings, read-only. action map opens OpenStreetMap in the browser pane beside the chat, centred on latitude and longitude at zoom, with a marker on that point when marker is true; use it when the user asks to see a place on a map, with coordinates from a reliable source, never guessed. Scripts render a visual result (charts, drawings, views) straight into the user\'s view: action script_list returns the available scripts with their descriptions; action script_load returns the instructions of script name (every input field, allowed values and examples) and must come before script_run; action script_run runs script name with the input its instructions describe, built from real data in the conversation, never invented. Its visual result is shown to the user automatically, so do not repeat it as text; on an error fix the input from the message and retry once. Recording is only for an explicit user request: record the microphone (audio), the camera (video with audio) or the screen (video only) in the background, which needs an open app window and, for the screen, macOS Screen Recording permission. action record_start returns at once with a recording id and the destination path; the file is written when the recording finishes. Give duration to stop automatically, or stop later with action record_stop. action record_status reports progress; with wait=true it waits for the end (up to 9 minutes) and returns the final result. The file exists only once status is "completed". For the screen: when the user directly requests the full screen, workspace or application, set target to start at once. Otherwise start without target or sourceId; if the result says selection_required, call action record_select_source with the returned sources unchanged so the user picks one, then start again with the returned sourceId.',
 	inputSchema: z.object({
 		action: z.enum([
 			'settings',
 			'map',
+			'script_list',
 			'script_load',
 			'script_run',
 			'record_start',
@@ -33,7 +35,7 @@ export const applicationTool = tool({
 			.optional()
 			.describe('map: zoom level 0-19, default 13. About 4 for a country, 11 for a city, 15 for a street.'),
 		marker: z.boolean().optional().describe('map: show a marker on the centre point. Default false.'),
-		name: z.string().optional().describe('script_load, script_run: the script name from the Scripts section.'),
+		name: z.string().optional().describe('script_load, script_run: the script name from script_list.'),
 		input: z
 			.record(z.string(), z.unknown())
 			.optional()
@@ -95,6 +97,7 @@ export const applicationTool = tool({
 			if (latitude === undefined || longitude === undefined) throw new Error('map needs latitude and longitude.');
 			return map({ latitude, longitude, zoom, marker }, signal);
 		}
+		if (action === 'script_list') return listScripts();
 		if (action === 'script_load' || action === 'script_run') {
 			if (!name) throw new Error(`${action} needs name.`);
 			return script(action, name, input);
