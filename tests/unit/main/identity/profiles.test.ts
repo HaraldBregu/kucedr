@@ -1,14 +1,11 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { getSoulTool } from '../../../../src/main/agent/tools/soul/get';
-import { updateSoulTool } from '../../../../src/main/agent/tools/soul/update';
-import { getUserTool } from '../../../../src/main/agent/tools/user/get';
-import { updateUserTool } from '../../../../src/main/agent/tools/user/update';
+import { profileTool } from '../../../../src/main/agent/tools/assistant/profile';
 import { workspacePath } from '../../../../src/main/agent/system/system_workspace_path';
 import { buildWorkspace } from '../../../../src/main/workspaces/build';
 
-it('creates soul and user profiles only through update tools', async () => {
+it('creates soul and user profiles only through the profile tool', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'kucedr-profiles-'));
 	const previous = process.env.KUCEDR_E2E_DATA_ROOT;
 	process.env.KUCEDR_E2E_DATA_ROOT = root;
@@ -19,28 +16,28 @@ it('creates soul and user profiles only through update tools', async () => {
 		};
 		const workspace = workspacePath(config);
 		const bootstrap = path.join(workspace, 'BOOTSTRAP.md');
-		for (const [name, get, update, settings] of [
-			['soul', getSoulTool, updateSoulTool, { content: '- **Tone:** Calm\n- **Boundaries:** Respect privacy' }],
-			['user', getUserTool, updateUserTool, { content: '- **Name:** Alice\n- **Timezone:** Europe/Rome' }],
+		for (const [kind, content] of [
+			['soul', '- **Tone:** Calm\n- **Boundaries:** Respect privacy'],
+			['user', '- **Name:** Alice\n- **Timezone:** Europe/Rome'],
 		] as const) {
-			const target = path.join(root, 'system', `${name.toUpperCase()}.md`);
-			expect(await get.run({})).toBeNull();
+			const target = path.join(root, 'system', `${kind.toUpperCase()}.md`);
+			expect(await profileTool.run({ kind })).toBeNull();
 			await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
-			await update.run(settings);
-			expect(await get.run({})).toEqual(settings.content);
-			expect(await readFile(target, 'utf8')).toBe(`${settings.content}\n`);
-			await expect(readFile(path.join(root, name, `${name.toUpperCase()}.md`))).rejects.toMatchObject({ code: 'ENOENT' });
+			await profileTool.run({ kind, content });
+			expect(await profileTool.run({ kind })).toEqual(content);
+			expect(await readFile(target, 'utf8')).toBe(`${content}\n`);
+			await expect(readFile(path.join(root, kind, `${kind.toUpperCase()}.md`))).rejects.toMatchObject({ code: 'ENOENT' });
 			await rm(target);
-			expect(await get.run({})).toBeNull();
+			expect(await profileTool.run({ kind })).toBeNull();
 			await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
 			await expect(
-				readFile(path.join(workspace, `${name.toUpperCase()}.md`))
+				readFile(path.join(workspace, `${kind.toUpperCase()}.md`))
 			).rejects.toMatchObject({ code: 'ENOENT' });
 		}
-		await expect(updateSoulTool.run({ content: '' })).rejects.toThrow();
-		await expect(updateUserTool.run({ content: '' })).rejects.toThrow();
+		await expect(profileTool.run({ kind: 'soul', content: '' })).rejects.toThrow();
+		await expect(profileTool.run({ kind: 'user', content: '' })).rejects.toThrow();
 		await rm(bootstrap);
-		await updateUserTool.run({ content: '- **Name:** Alice' });
+		await profileTool.run({ kind: 'user', content: '- **Name:** Alice' });
 		workspacePath(config);
 		await expect(readFile(bootstrap)).rejects.toMatchObject({ code: 'ENOENT' });
 	} finally {
