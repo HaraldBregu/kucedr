@@ -24,7 +24,6 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		titleKey: 'coordination',
 		icon: Network,
 		tools: [
-			['Subagent', 'subagent', 'Starts up to three subagents for focused tasks.'],
 			['Agent', 'agent', 'Starts and manages agents, such as coding agents, that work in the background.'],
 		],
 	},
@@ -39,6 +38,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['File history', 'history', 'Undoes or redoes the most recent tracked file operation.'],
 			['Execute command', 'bash', 'Runs a shell command in the workspace.'],
 			['Manage process', 'process', 'Inspects, waits for, or stops managed processes.'],
+			['Subagent', 'subagent', 'Starts up to three subagents for focused tasks.'],
 		],
 	},
 	{
@@ -77,8 +77,8 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		icon: BookOpen,
 		tools: [
 			[
-				'Query knowledge',
-				'query_knowledge',
+				'Knowledge',
+				'knowledge',
 				'Searches the selected knowledge for relevant content.',
 			],
 		],

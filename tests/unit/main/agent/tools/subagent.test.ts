@@ -17,8 +17,8 @@ describe('subagentTool', () => {
 		mockStream.mockReset();
 	});
 
-	it('categorizes the subagent tool as delegation', () => {
-		expect(subagentTool({ location: '/agent' }, () => [], { type: 'default' }).category).toBe('delegation');
+	it('categorizes the subagent tool as core', () => {
+		expect(subagentTool({ location: '/agent' }, () => [], { type: 'default' }).category).toBe('core');
 	});
 
 	it('ignores model-supplied system instructions', async () => {
