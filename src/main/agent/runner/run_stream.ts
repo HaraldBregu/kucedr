@@ -221,9 +221,12 @@ async function* loop(
 	let preloadedMcpServers = new Set<string>();
 	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled('tool_search');
-	const skillSnapshot = skillLoadingEnabled
+	const fullSnapshot = skillLoadingEnabled
 		? createSkillRegistrySnapshot('kucedr')
 		: { skills: [], invalid: [], diagnostics: [] };
+	const skillSnapshot = input.botSkills
+		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => input.botSkills!.includes(skill.name)) }
+		: fullSnapshot;
 
 	if (!provider || !modelId) {
 		const providerId = input.providerId ?? selectedModel.providerId;

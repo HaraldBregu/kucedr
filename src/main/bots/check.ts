@@ -21,6 +21,8 @@ export function checkBot(input: BotInput): BotInput {
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
 		throw new Error('Invalid bot model.');
 	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
+	if (input.skills !== undefined && (!Array.isArray(input.skills) || input.skills.some((name) => typeof name !== 'string')))
+		throw new Error('Invalid bot skills.');
 	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))
 		throw new Error('Invalid bot tools.');
 	return {
@@ -29,6 +31,7 @@ export function checkBot(input: BotInput): BotInput {
 		avatar: { from: avatar.from, to: avatar.to, angle: avatar.angle % 360, shadow: avatar.shadow },
 		...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
 		...(input.effort ? { effort: input.effort } : {}),
+		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
 	};
 }

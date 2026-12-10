@@ -11,18 +11,19 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Toggle } from '@/components/ui/toggle';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
-import { cn } from '@/lib/utils';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
+import type { SkillInfo } from '@shared/skills_types';
+import { Picker } from './Picker';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
 // System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
+// The skill tool follows the skills picked below, so it is not offered either.
 // Search web is listed on its own in Settings, so it joins the web group here.
-const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system').map((group) =>
+const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system' && group.titleKey !== 'skills').map((group) =>
 	group.titleKey === 'web'
 		? { ...group, tools: [['Search web', 'search_web', 'Searches the web for current information.'] as const, ...group.tools] }
 		: group
@@ -57,7 +58,8 @@ export function BotEdit({
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
-	const [query, setQuery] = useState('');
+	const [skills, setSkills] = useState<string[]>([]);
+	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
@@ -68,7 +70,13 @@ export function BotEdit({
 		setName(bot?.name ?? '');
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
-		setQuery('');
+		void window.skills
+			.list()
+			.then((list) => {
+				setInstalled(list);
+				setSkills([...(bot?.skills ?? (bot ? list.map((skill) => skill.name) : []))]);
+			})
+			.catch(() => setInstalled([]));
 		setError('');
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
@@ -87,12 +95,6 @@ export function BotEdit({
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
-	const needle = query.trim().toLowerCase();
-	const shown = BOT_TOOL_GROUPS.map((group) => ({
-		...group,
-		tools: group.tools.filter(([title, id]) => !needle || `${title} ${id}`.toLowerCase().includes(needle)),
-	})).filter((group) => group.tools.length > 0);
-
 	const save = (): void => {
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
@@ -101,6 +103,7 @@ export function BotEdit({
 			avatar,
 			...(model.providerId && model.modelId ? { model } : {}),
 			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
+			skills,
 			toolsOff,
 		};
 		setSaving(true);
@@ -209,50 +212,30 @@ export function BotEdit({
 					</div>
 				</Field>
 				<Field>
-					<div className="flex items-center justify-between gap-2">
-						<Label>{t('bots.tools', 'Tools')}</Label>
-						<Input
-							type="search"
-							value={query}
-							onChange={(event) => setQuery(event.target.value)}
-							placeholder={t('bots.searchTools', 'Search tools')}
-							aria-label={t('bots.searchTools', 'Search tools')}
-							className="h-7 max-w-52"
-						/>
-					</div>
-					<div className="grid gap-1.5">
-						{shown.map((group) => {
-							const ids = group.tools.map(([, id]) => id);
-							const Icon = group.icon;
-							const title = group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1);
-							return (
-								<div key={group.titleKey} className="flex flex-wrap items-center gap-1.5">
-									<Toggle
-										variant="outline"
-										pressed={ids.every(on)}
-										onPressedChange={(pressed) => toggle(ids, pressed)}
-										aria-label={t('bots.toggleGroup', { group: title, defaultValue: 'All {{group}} tools' })}
-										className={cn('h-7 min-w-0 rounded-full border-dashed px-2.5 text-xs text-muted-foreground data-[pressed]:border-solid data-[pressed]:border-primary/60 data-[pressed]:bg-primary/10 data-[pressed]:text-foreground', 'font-semibold')}
-									>
-										<Icon />
-										{title}
-									</Toggle>
-									{group.tools.map(([toolTitle, id, description]) => (
-										<Toggle
-											key={id}
-											variant="outline"
-											pressed={on(id)}
-											onPressedChange={(pressed) => toggle([id], pressed)}
-											title={description}
-											className={cn('h-7 min-w-0 rounded-full border-dashed px-2.5 text-xs text-muted-foreground data-[pressed]:border-solid data-[pressed]:border-primary/60 data-[pressed]:bg-primary/10 data-[pressed]:text-foreground', 'font-normal')}
-										>
-											{toolTitle}
-										</Toggle>
-									))}
-								</div>
-							);
-						})}
-					</div>
+					<Label>{t('bots.skills', 'Skills')}</Label>
+					<Picker
+						label={t('bots.skills', 'Skills')}
+						empty={installed.length === 0 ? t('bots.noSkills', 'No skills installed yet.') : t('bots.noneSelected', 'None selected')}
+						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
+						selected={skills}
+						onToggle={(names, on) =>
+							setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
+						}
+					/>
+				</Field>
+				<Field>
+					<Label>{t('bots.tools', 'Tools')}</Label>
+					<Picker
+						label={t('bots.tools', 'Tools')}
+						empty={t('bots.noneSelected', 'None selected')}
+						groups={BOT_TOOL_GROUPS.map((group) => ({
+							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							icon: group.icon,
+							items: group.tools.map(([label, id, description]) => ({ id, label, description })),
+						}))}
+						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
+						onToggle={toggle}
+					/>
 				</Field>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

@@ -15,6 +15,8 @@ export interface Bot {
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
+	// Skills the bot may load, by name; bots made before skills could be picked have every skill.
+	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
 	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.

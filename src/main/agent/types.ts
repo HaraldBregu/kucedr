@@ -178,6 +178,8 @@ type RuntimeInputBase = Pick<
 	toolsDeny?: string[];
 	// A bot's name and system prompt, added to the system prompt as its role.
 	botPrompt?: string;
+	// The skills a bot may load; unset leaves every skill.
+	botSkills?: readonly string[];
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

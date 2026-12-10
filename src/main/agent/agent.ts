@@ -350,7 +350,11 @@ export class Agent {
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
-			const toolsDeny = bot ? [...(options.toolsDeny ?? []), ...bot.toolsOff] : options.toolsDeny;
+			// A bot with picked skills gets the skill tool; one with none picked has it off.
+			const botDeny = bot?.skills
+				? [...bot.toolsOff.filter((id) => id !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
+				: bot?.toolsOff;
+			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny] : options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
@@ -385,6 +389,7 @@ export class Agent {
 					(options.lightContext === true || request.category !== 'main' ? 'minimal' : 'workspace'),
 				...(effort ? { effort } : {}),
 				...(toolsDeny?.length ? { toolsDeny } : {}),
+				...(bot?.skills ? { botSkills: bot.skills } : {}),
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}` } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
