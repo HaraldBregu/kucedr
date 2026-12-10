@@ -159,7 +159,8 @@ export default function ModelDetail(): React.JSX.Element {
 						</dl>
 					</SettingsPanel>
 				</SettingsSection>
-				{metadata?.operations && Object.keys(metadata.operations).length > 0 && (
+				{model.type === 'llm' && <Override providerId={model.provider.id} modelId={model.id} />}
+				{metadata?.operations &&Object.keys(metadata.operations).length > 0 && (
 					<SettingsSection title={t('settings.models.details.operations')}>
 						<SettingsPanel>
 							<dl className="divide-y divide-border">
