@@ -76,6 +76,7 @@ export type AppSettingsState = {
 	microphoneInputId: string;
 	voiceAgentAppearance: VoiceAgentAppearance;
 	launchCount: number;
+	priceOverrides: Record<string, ModelPriceOverride>;
 };
 
 const APP_SETTINGS_STORE_NAME = 'app';
