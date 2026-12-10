@@ -582,7 +582,7 @@ async function* loop(
 					turnTools,
 					options.instructions,
 					contextMode,
-					turnTools.some((tool) => tool.id === 'load_skill') ? skillSnapshot.skills : [],
+					turnTools.some((tool) => tool.id === 'skill') ? skillSnapshot.skills : [],
 					eligibleTurnTools,
 					false
 				);
