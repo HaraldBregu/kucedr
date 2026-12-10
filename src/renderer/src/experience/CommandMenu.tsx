@@ -275,11 +275,14 @@ export function CommandMenu({
 	const searchEnabled =
 		location.pathname === '/home' ||
 		location.pathname.startsWith('/home/') ||
-		(location.pathname === '/workspace' && !new URLSearchParams(location.search).has('file')) ||
+		location.pathname === '/workspace' ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/') ||
 		location.pathname === '/settings' ||
 		location.pathname.startsWith('/settings/');
+	const shortcutEnabled =
+		searchEnabled &&
+		!(location.pathname === '/workspace' && new URLSearchParams(location.search).has('file'));
 	const open = controlledOpen ?? internalOpen;
 	const setOpen = useCallback(
 		(nextOpen: boolean) => {
@@ -407,7 +410,7 @@ export function CommandMenu({
 
 	useEffect(() => {
 		return window.app.onShortcut((shortcut) => {
-			if (shortcut === 'commandMenu' && searchEnabled) {
+			if (shortcut === 'commandMenu' && shortcutEnabled) {
 				playSound('navigate');
 				setOpen(true);
 			} else if (shortcut === 'settings') {
@@ -431,7 +434,7 @@ export function CommandMenu({
 				}
 			}
 		});
-	}, [location.pathname, navigateTo, searchEnabled, setOpen]);
+	}, [location.pathname, navigateTo, setOpen, shortcutEnabled]);
 
 	return (
 		<CommandDialog
