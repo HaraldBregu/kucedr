@@ -223,13 +223,11 @@ async function* loop(
 	const mcpServerHints = (servers: Array<{ serverId: string; serverName: string }>): Set<string> =>
 		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
 	let preloadedMcpServers = new Set<string>();
-	const skillLoadingEnabled = toolIdEnabled('load_skill');
-	const skillListingEnabled = skillToolsRequested && toolIdEnabled('list_skills');
+	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled('tool_search');
-	const skillSnapshot =
-		skillLoadingEnabled || skillListingEnabled
-			? createSkillRegistrySnapshot('kucedr')
-			: { skills: [], invalid: [], diagnostics: [] };
+	const skillSnapshot = skillLoadingEnabled
+		? createSkillRegistrySnapshot('kucedr')
+		: { skills: [], invalid: [], diagnostics: [] };
 
 	if (!provider || !modelId) {
 		const providerId = input.providerId ?? selectedModel.providerId;
