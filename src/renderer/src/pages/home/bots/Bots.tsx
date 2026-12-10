@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +57,11 @@ export function Bots(): ReactElement {
 		}
 	};
 
+	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
+	const titleRef = useRef(setSessionTitle);
+	useEffect(() => {
+		titleRef.current = setSessionTitle;
+	});
 	const load = useCallback((): void => {
 		void window.bots
 			.list()
@@ -64,9 +69,15 @@ export function Bots(): ReactElement {
 				setBots(list);
 				const entries = await Promise.all(list.map(async (bot) => [bot.id, await window.bots.sessions(bot.id)] as const));
 				setChats(Object.fromEntries(entries));
+				// The open chat's bot stays open, also after switching workspace and back.
+				const owner = entries.find(([, list]) => list.some((chat) => chat.id === sessionId));
+				const chat = owner?.[1].find((item) => item.id === sessionId);
+				if (!owner || !chat) return;
+				setOpen((current) => (current.includes(owner[0]) ? current : [...current, owner[0]]));
+				if (chat.title?.trim()) titleRef.current?.(chat.title.trim(), chat.id);
 			})
 			.catch(() => setError(t('bots.errors.load', 'Bots could not be loaded.')));
-	}, [t]);
+	}, [t, sessionId]);
 
 	useEffect(() => {
 		load();
