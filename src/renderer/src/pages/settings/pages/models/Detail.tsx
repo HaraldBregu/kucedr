@@ -13,6 +13,7 @@ import {
 	SettingsSection,
 } from '../../components';
 import { loadModelCatalog } from './catalog';
+import { Override } from './Override';
 
 export default function ModelDetail(): React.JSX.Element {
 	const { t, i18n } = useTranslation();
