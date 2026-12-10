@@ -121,4 +121,4 @@ A fenced block whose language is a script's `fence` renders that script (`src/re
 
 ## Bundled scripts
 
-`bootstrap/scripts`: `chart` (Recharts), `maps` (OpenStreetMap), `draw`, `dither`, `organui` (all `UI`). `kcdr-backups/scripts`: `backup-s3` (`STORAGE`).
+`bootstrap/scripts`: `chart` (Recharts), `maps` (OpenStreetMap), `draw` (all `UI`). `kcdr-backups/scripts`: `backup-s3` (`STORAGE`).
