@@ -105,10 +105,43 @@ export function BotEdit({
 						>
 							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
 						</button>
-						<Button type="button" variant="ghost" size="xs" onClick={shuffle}>
-							<Shuffle />
-							{t('bots.shuffle', 'Shuffle')}
-						</Button>
+						<div className="flex items-center gap-0.5">
+							<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
+								<PopoverTrigger asChild>
+									<Button type="button" variant="ghost" size="xs">
+										<Palette />
+										{t('bots.chooseAvatar', 'Choose')}
+									</Button>
+								</PopoverTrigger>
+								<PopoverContent align="start" className="w-72">
+									<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-4 gap-2">
+										{choices.map((style, index) => (
+											<button
+												key={index}
+												type="button"
+												role="radio"
+												aria-checked={false}
+												aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
+												onClick={() => {
+													setAvatar(style);
+													setPicking(false);
+												}}
+												className="flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+											>
+												<BotAvatarView avatar={style} className="size-full" />
+											</button>
+										))}
+									</div>
+									<Button type="button" variant="ghost" size="xs" className="mt-2 w-full" onClick={() => setChoices(avatarStyles())}>
+										<Shuffle />
+										{t('bots.moreAvatars', 'More')}
+									</Button>
+								</PopoverContent>
+							</Popover>
+							<Button type="button" variant="ghost" size="icon-xs" onClick={shuffle} aria-label={t('bots.shuffle', 'Shuffle')} title={t('bots.shuffle', 'Shuffle')}>
+								<Shuffle />
+							</Button>
+						</div>
 					</div>
 					<div className="flex min-w-0 flex-1 flex-col gap-3">
 						<Field>
