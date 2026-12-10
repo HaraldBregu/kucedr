@@ -18,6 +18,7 @@ afterEach(() => jest.useRealTimers());
 
 function fixture() {
 	let count = 0;
+	const ends: (() => void)[] = [];
 	const coder = {
 		signedInHarnesses: () => [{ id: 'claude', type: 'claude', name: 'Claude' }],
 		getSettings: () => ({
@@ -41,7 +42,7 @@ function fixture() {
 				sessionId: `s${++count}`,
 				projectId: 'p',
 			} as CodingResponseEvent);
-			return new Promise(() => undefined);
+			return new Promise<void>((resolve) => ends.push(resolve));
 		},
 	};
 	const sessions = new CodingSessions(coder as unknown as Coder);
@@ -51,16 +52,16 @@ function fixture() {
 		mkdirSync(made, { recursive: true });
 		return made;
 	};
-	return { sessions, root, folder };
+	return { sessions, root, folder, ends };
 }
 
-it('refuses a writing session in a sibling folder of the same git repository', async () => {
-	const { sessions, folder } = fixture();
+it('queues a writing session in a sibling folder of the same git repository until the first ends', async () => {
+	const { sessions, folder, ends } = fixture();
 	folder('repo/.git');
-	await sessions.start('chat', { folder: folder('repo/a'), task: 'one', workspaceId: 'w' });
+	const first = await sessions.start('chat', { folder: folder('repo/a'), task: 'one', workspaceId: 'w' });
 	await expect(
 		sessions.start('chat', { folder: folder('repo/b'), task: 'two', workspaceId: 'w' })
-	).rejects.toThrow(/Session s1 is already running in .*repo\/a, in the same git repository/);
+	).resolves.toMatchObject({ status: 'queued', waitsFor: first.session });
 	await expect(
 		sessions.start('chat', {
 			folder: folder('repo/b'),
@@ -68,7 +69,10 @@ it('refuses a writing session in a sibling folder of the same git repository', a
 			review: true,
 			workspaceId: 'w',
 		})
-	).rejects.toThrow('Session s1');
+	).resolves.toMatchObject({ status: 'queued', waitsFor: first.session });
+	ends[0]();
+	await sessions.status('chat', 'w', first.session, true);
+	expect(sessions.list('w').map((entry) => entry.status)).toEqual(['idle', 'running', 'queued']);
 });
 
 it('lets read-only sessions share a repository and lets separate repositories run side by side', async () => {
@@ -88,12 +92,10 @@ it('lets read-only sessions share a repository and lets separate repositories ru
 			review: true,
 			workspaceId: 'w',
 		})
-	).resolves.toMatchObject({ session: 's2' });
+	).resolves.toMatchObject({ status: 'running' });
 	await expect(
 		sessions.start('chat', { folder: folder('other'), task: 'three', workspaceId: 'w' })
-	).resolves.toMatchObject({
-		session: 's3',
-	});
+	).resolves.toMatchObject({ status: 'running' });
 });
 
 it('names the writing session that holds a path, and not a read-only one or one of another workspace', async () => {
@@ -101,11 +103,11 @@ it('names the writing session that holds a path, and not a read-only one or one 
 	const writing = folder('writing');
 	const review = folder('review');
 	const elsewhere = folder('elsewhere');
-	await sessions.start('chat', { folder: writing, task: 'one', workspaceId: 'w' });
+	const { session } = await sessions.start('chat', { folder: writing, task: 'one', workspaceId: 'w' });
 	await sessions.start('chat', { folder: review, task: 'two', review: true, workspaceId: 'w' });
 	await sessions.start('chat', { folder: elsewhere, task: 'three', workspaceId: 'other' });
 	expect(sessions.holder('w', [path.join(writing, 'src', 'new.ts')])).toEqual({
-		session: 's1',
+		session,
 		folder: writing,
 	});
 	expect(sessions.holder('w', [path.join(review, 'file.ts')])).toBeUndefined();

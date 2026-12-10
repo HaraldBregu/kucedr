@@ -7,6 +7,8 @@ import type {
 	CodingActivityApproval,
 	CodingActivityStatus,
 	CodingResponseEvent,
+	CodingRunRequest,
+	CodingSettings,
 	CodingThinkingLevel,
 	CodingUsage,
 } from '../../shared/coding_types';
@@ -23,6 +25,7 @@ const MAX_TEXT = 12_000;
 const MAX_EVENTS = 50;
 export const MAX_WAIT_MS = 510_000;
 const MAX_REVIEW_MINUTES = 30;
+const MAX_STOP_MS = 5000;
 
 export interface CodingSessionSummary {
 	readonly session: string;
@@ -32,6 +35,8 @@ export interface CodingSessionSummary {
 	readonly effort?: CodingThinkingLevel;
 	readonly folder: string;
 	readonly task: string;
+	readonly waitsFor?: string;
+	readonly lastEventAt?: string;
 	readonly text: string;
 	readonly events: readonly string[];
 	readonly changedFiles: readonly string[];
@@ -59,6 +64,8 @@ interface Live {
 	text: string;
 	events: string[];
 	lastEvent?: string;
+	lastEventAt?: string;
+	pending?: CodingRunRequest;
 	changedFiles: Set<string>;
 	declined: string[];
 	questions: string[];
@@ -68,9 +75,10 @@ interface Live {
 	attention: Set<() => void>;
 	reported: boolean;
 	stopped: boolean;
+	release?: (turn?: Promise<void>) => void;
 }
 
-type Saved = Omit<Live, 'changedFiles' | 'turn' | 'attention' | 'reported'> & { changedFiles: string[] };
+type Saved = Omit<Live, 'changedFiles' | 'turn' | 'attention' | 'reported' | 'release'> & { changedFiles: string[] };
 
 export interface CodingStart {
 	readonly name?: string;
@@ -104,13 +112,16 @@ export class CodingSessions {
 		return (this.loaded ??= this.load());
 	}
 
+	// running counts each agent's sessions in every workspace: they share its account.
 	agents() {
+		const running = [...this.live.values()].filter((entry) => this.active(entry));
 		return this.coder.signedInHarnesses().map((harness) => ({
 			name: harness.id,
 			type: harness.type,
 			title: harness.name,
 			canSteer: true,
 			canReview: true,
+			running: running.filter((entry) => entry.harness === harness.id).length,
 		}));
 	}
 
@@ -129,25 +140,44 @@ export class CodingSessions {
 		const agent = this.agent(request.name, request.type);
 		if (request.model && !(await this.models(agent.id)).some((model) => model.id === request.model))
 			throw new Error(`${agent.name} has no model ${request.model}. List them with action models.`);
-		// Checked after the last wait, so two starts in one folder cannot both get through.
-		this.claim(folder, request.review);
-		const settings = this.coder.getSettings(agent.id);
+		const saved = this.coder.getSettings(agent.id);
+		const settings: CodingSettings = {
+			...saved,
+			modelId: request.model ?? saved.modelId,
+			toolMode: request.review ? 'read-only' : saved.toolMode === 'auto' ? 'auto' : 'coding',
+			thinkingLevel: request.effort ?? saved.thinkingLevel,
+		};
+		const id = randomUUID();
+		// The folder is checked after the last wait, so two starts in one folder cannot both get through.
 		return this.summary(
-			await this.run(chatId, request.workspaceId ?? '', {
-				task: request.task,
-				request: {
+			await this.begin(
+				{
+					id,
+					chatId,
+					workspaceId: request.workspaceId ?? '',
+					harness: settings.runtime,
+					harnessName: agent.name,
+					...(settings.modelId ? { model: settings.modelId } : {}),
+					effort: settings.thinkingLevel,
+					folder,
+					task: request.task,
+					...(request.review ? { review: true } : {}),
 					projectId: '',
-					mode: 'agent',
-					input: request.task,
-					workingDirectory: folder,
-					settings: {
-						...settings,
-						modelId: request.model ?? settings.modelId,
-						toolMode: request.review ? 'read-only' : settings.toolMode === 'auto' ? 'auto' : 'coding',
-						thinkingLevel: request.effort ?? settings.thinkingLevel,
-					},
+					runId: '',
+					status: 'idle',
+					startedAt: new Date().toISOString(),
+					text: '',
+					events: [],
+					changedFiles: new Set(),
+					declined: [],
+					questions: [],
+					turn: Promise.resolve(),
+					attention: new Set(),
+					reported: false,
+					stopped: false,
 				},
-			})
+				{ projectId: '', sessionId: id, mode: 'agent', input: request.task, workingDirectory: folder, settings }
+			)
 		);
 	}
 
@@ -176,7 +206,7 @@ export class CodingSessions {
 
 	// Sessions belong to their workspace: any chat in it can use one, and the last chat to do so gets its report.
 	// A running session takes the text as a correction to its current turn; an idle one starts its next turn,
-	// and so does a turn that was ending and could not take it.
+	// and so does a turn that was ending and could not take it. A turn that has not run yet gets the text added.
 	async send(chatId: string, workspaceId: string, id: string, text: string): Promise<CodingSessionSummary> {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
@@ -189,27 +219,29 @@ export class CodingSessions {
 			}
 			await entry.turn;
 		}
-		this.claim(entry.folder, entry.review, id);
+		const { pending } = entry;
 		return this.summary(
-			await this.run(chatId, entry.workspaceId, {
-				task: entry.task,
+			await this.begin(
 				entry,
-				request: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text },
-			})
+				pending
+					? { ...pending, input: `${pending.input}\n\n${text}` }
+					: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text }
+			)
 		);
 	}
 
 	async status(chatId: string, workspaceId: string, id: string, wait: boolean, signal?: AbortSignal) {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
-		if (wait && entry.status === 'running') await this.wait(entry, signal);
+		if (wait && (entry.status === 'running' || entry.status === 'queued')) await this.wait(entry, signal);
 		return this.summary(entry);
 	}
 
-	stop(workspaceId: string, id: string): CodingSessionSummary {
+	// Returns once the turn has ended, so the summary is the final one.
+	async stop(workspaceId: string, id: string): Promise<CodingSessionSummary> {
 		const entry = this.owned(workspaceId, id);
-		entry.stopped = true;
-		if (this.active(entry)) this.coder.cancel(entry.runId, OWNER);
+		if (this.halt(entry) && this.active(entry))
+			await Promise.race([entry.turn, new Promise((resolve) => setTimeout(resolve, MAX_STOP_MS))]);
 		return this.summary(entry, false);
 	}
 
@@ -243,6 +275,8 @@ export class CodingSessions {
 					task: entry.task,
 					status: entry.status,
 					startedAt: entry.startedAt,
+					...this.tracked(entry),
+					...(entry.model ? { model: entry.model } : {}),
 					...(entry.review ? { review: true } : {}),
 					...(entry.lastEvent ? { lastEvent: entry.lastEvent } : {}),
 					changedFiles: [...entry.changedFiles],
@@ -268,6 +302,7 @@ export class CodingSessions {
 	// The session's latest messages, commands and tool calls, shortened for the chat agent.
 	async history(workspaceId: string, id: string) {
 		const entry = this.owned(workspaceId, id);
+		if (!entry.projectId) return { session: id, status: entry.status, omitted: 0, blocks: [] };
 		const { blocks } = await this.coder.getSession(entry.projectId, id);
 		return {
 			session: id,
@@ -290,25 +325,39 @@ export class CodingSessions {
 	// Removes a finished session with its log and the agent's own copy of the conversation.
 	async delete(workspaceId: string, id: string): Promise<void> {
 		const entry = this.owned(workspaceId, id);
-		if (this.active(entry)) throw new Error('Stop the session first, then delete it.');
-		await this.coder.deleteSession(entry.projectId, id);
+		if (this.unfinished(entry)) throw new Error('Stop the session first, then delete it.');
+		if (entry.projectId) await this.coder.deleteSession(entry.projectId, id);
 		this.live.delete(id);
 		this.save();
 		this.onChange?.();
 	}
 
+	// The user's controls in Activity, by session id alone.
 	// Pause: ends the current turn without waking the chat; resume continues the same session.
 	stopSession(id: string): boolean {
 		const entry = this.live.get(id);
-		if (!entry || !this.active(entry)) return false;
-		entry.stopped = true;
-		return this.coder.cancel(entry.runId, OWNER);
+		return entry !== undefined && this.halt(entry);
 	}
 
 	async resume(id: string): Promise<boolean> {
 		const entry = this.live.get(id);
-		if (!entry || this.active(entry)) return false;
-		await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
+		if (!entry || this.unfinished(entry)) return false;
+		if (entry.pending) await this.begin(entry, entry.pending);
+		else await this.send(entry.chatId, entry.workspaceId, id, 'Continue where you left off.');
+		return true;
+	}
+
+	async message(id: string, text: string): Promise<boolean> {
+		const entry = this.live.get(id);
+		if (!entry) return false;
+		await this.send(entry.chatId, entry.workspaceId, id, text);
+		return true;
+	}
+
+	async remove(id: string): Promise<boolean> {
+		const entry = this.live.get(id);
+		if (!entry) return false;
+		await this.delete(entry.workspaceId, id);
 		return true;
 	}
 
@@ -316,26 +365,71 @@ export class CodingSessions {
 		return entry.status === 'running' || entry.status === 'waiting';
 	}
 
+	private unfinished(entry: Live): boolean {
+		return this.active(entry) || entry.status === 'queued';
+	}
+
+	// Ends the current turn, or takes a queued one out of the queue; neither wakes the chat.
+	private halt(entry: Live): boolean {
+		entry.stopped = true;
+		if (entry.status !== 'queued') return this.active(entry) && this.coder.cancel(entry.runId, OWNER);
+		entry.status = 'cancelled';
+		entry.release?.();
+		this.save();
+		this.onChange?.();
+		return true;
+	}
+
 	// One writer per path: a folder cannot hold, or sit inside, the folder of another running session.
 	// Read-only sessions cannot collide, so the same task can go to two agents at once.
 	// Sibling folders of one git repository share its index and branch, so they count as one path.
-	private claim(folder: string, review?: boolean, id?: string): void {
+	private blocker({ id, folder, review }: Live): Live | undefined {
 		const shared = repository(folder);
 		const overlaps = (other: string): boolean =>
 			other === folder || other.startsWith(folder + path.sep) || folder.startsWith(other + path.sep);
-		const running = [...this.live.values()].find(
+		return [...this.live.values()].find(
 			(entry) =>
 				entry.id !== id &&
 				this.active(entry) &&
 				!(review && entry.review) &&
 				(overlaps(entry.folder) || (shared !== undefined && repository(entry.folder) === shared))
 		);
-		if (running)
-			throw new Error(
-				overlaps(running.folder)
-					? `Session ${running.id} is already running in ${running.folder}.`
-					: `Session ${running.id} is already running in ${running.folder}, in the same git repository (${shared}).`
+	}
+
+	// Runs the session's next turn, or queues it while another session holds its folder.
+	private async begin(entry: Live, request: CodingRunRequest): Promise<Live> {
+		if (entry.status !== 'queued' && !this.blocker(entry)) return this.run(entry, request);
+		if (entry.status !== 'queued') entry.turn = new Promise<void>((resolve) => (entry.release = resolve));
+		Object.assign(entry, { status: 'queued', pending: request, error: undefined, stopped: false });
+		this.live.set(entry.id, entry);
+		this.save();
+		this.onChange?.();
+		return entry;
+	}
+
+	// Starts each queued session whose folder is free, oldest session first.
+	private drain(): void {
+		for (const entry of this.live.values()) {
+			if (entry.status !== 'queued' || !entry.pending || this.blocker(entry)) continue;
+			const { release } = entry;
+			// Running from here on, so one pass cannot start two sessions in a folder.
+			entry.status = 'running';
+			void this.run(entry, entry.pending).then(
+				() => release?.(entry.turn),
+				(error: unknown) => {
+					Object.assign(entry, {
+						status: 'failed',
+						error: error instanceof Error ? error.message : 'Coding session failed.',
+						reported: false,
+					});
+					this.save();
+					this.onChange?.();
+					release?.();
+					this.report(entry, entry.runId);
+					this.drain();
+				}
 			);
+		}
 	}
 
 	// The running writing session of the workspace whose folder holds one of the paths.
@@ -370,46 +464,15 @@ export class CodingSessions {
 		}
 	}
 
-	private async run(
-		chatId: string,
-		workspaceId: string,
-		{ task, entry, request }: { task: string; entry?: Live; request: Parameters<Coder['send']>[2] }
-	): Promise<Live> {
+	private async run(entry: Live, request: CodingRunRequest): Promise<Live> {
 		const runId = randomUUID();
-		let current = entry;
-		let started!: (live: Live) => void;
-		const ready = new Promise<Live>((resolve) => (started = resolve));
+		let started!: () => void;
+		const ready = new Promise<void>((resolve) => (started = resolve));
 		const emit = (event: CodingResponseEvent): void => {
 			if (event.type === 'status' && event.status === 'started') {
-				current ??= {
-					id: event.sessionId,
-					chatId,
-					workspaceId,
-					harness: request.settings?.runtime ?? '',
-					harnessName:
-						this.coder.listHarnesses().find((item) => item.id === request.settings?.runtime)?.name ??
-						request.settings?.runtime ??
-						'',
-					...(request.settings?.modelId ? { model: request.settings.modelId } : {}),
-					...(request.settings ? { effort: request.settings.thinkingLevel } : {}),
-					folder: request.workingDirectory ?? '',
-					task,
-					...(request.settings?.toolMode === 'read-only' ? { review: true } : {}),
+				Object.assign(entry, {
 					projectId: event.projectId,
-					runId,
-					status: 'running',
-					startedAt: new Date().toISOString(),
-					text: '',
-					events: [],
-					changedFiles: new Set(),
-					declined: [],
-					questions: [],
-					turn: Promise.resolve(),
-					attention: new Set(),
-					reported: false,
-					stopped: false,
-				};
-				Object.assign(current, {
+					pending: undefined,
 					runId,
 					status: 'running',
 					text: '',
@@ -419,57 +482,62 @@ export class CodingSessions {
 					reported: false,
 					stopped: false,
 				});
-				this.live.set(current.id, current);
+				// Only a session that started is kept: a start that fails before this leaves nothing behind.
+				this.live.set(entry.id, entry);
 				this.save();
-				started(current);
+				started();
 			}
-			if (current?.runId === runId) this.record(current, event);
+			if (entry.runId === runId) this.record(entry, event);
 		};
 		const sent = this.coder.send(OWNER, runId, request, emit);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
-		const limit =
-			(entry?.review ?? request.settings?.toolMode === 'read-only')
-				? setTimeout(() => {
-						if (current?.runId === runId)
-							current.error = `Stopped at the ${MAX_REVIEW_MINUTES}-minute limit of a read-only session.`;
-						this.coder.cancel(runId, OWNER);
-					}, MAX_REVIEW_MINUTES * 60_000)
-				: undefined;
+		const limit = entry.review
+			? setTimeout(() => {
+					if (entry.runId === runId)
+						entry.error = `Stopped at the ${MAX_REVIEW_MINUTES}-minute limit of a read-only session.`;
+					this.coder.cancel(runId, OWNER);
+				}, MAX_REVIEW_MINUTES * 60_000)
+			: undefined;
 		const turn = sent.then(
 			() => {
-				if (current?.runId === runId && current.status === 'running') current.status = 'idle';
+				if (entry.runId === runId && entry.status === 'running') entry.status = 'idle';
 			},
 			(error: unknown) => {
-				if (current?.runId !== runId || !this.active(current)) return;
-				current.status = 'failed';
-				current.error = error instanceof Error ? error.message : 'Coding session failed.';
+				if (entry.runId !== runId || !this.active(entry)) return;
+				entry.status = 'failed';
+				entry.error = error instanceof Error ? error.message : 'Coding session failed.';
 			}
 		).finally(() => {
 			clearTimeout(limit);
+			this.drain();
 			this.save();
 			this.onChange?.();
-			// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
-			setTimeout(() => {
-				if (!current?.chatId || current.runId !== runId || current.reported || current.stopped) return;
-				if (this.live.get(current.id) !== current || this.active(current)) return;
-				current.reported = true;
-				const { id, chatId: chat } = current;
-				const others = [...this.live.values()]
-					.filter((entry) => entry.id !== id && entry.chatId === chat && this.active(entry))
-					.map((entry) => entry.id);
-				this.onSettled?.(
-					current.chatId,
-					current.workspaceId,
-					`The coding session you started has ended. Tell the user what it did and how to continue.${others.length ? ` Sessions of this chat still running: ${others.join(', ')}. Each reports here when it ends, so give the combined result after the last one.` : ''} Result: ${JSON.stringify(this.summary(current))}`
-				);
-			}, 1000);
+			this.report(entry, runId);
 		});
-		const live = await Promise.race([ready, sent.then(() => ready)]);
-		live.turn = turn;
-		return live;
+		await Promise.race([ready, sent]);
+		entry.turn = turn;
+		return entry;
+	}
+
+	// A tool call waiting on this turn reports it first; otherwise the owning chat is woken.
+	private report(entry: Live, runId: string): void {
+		setTimeout(() => {
+			if (!entry.chatId || entry.runId !== runId || entry.reported || entry.stopped) return;
+			if (this.live.get(entry.id) !== entry || this.unfinished(entry)) return;
+			entry.reported = true;
+			const others = [...this.live.values()]
+				.filter((other) => other.id !== entry.id && other.chatId === entry.chatId && this.unfinished(other))
+				.map((other) => other.id);
+			this.onSettled?.(
+				entry.chatId,
+				entry.workspaceId,
+				`The coding session you started has ended. Tell the user what it did and how to continue.${others.length ? ` Sessions of this chat still running or queued: ${others.join(', ')}. Each reports here when it ends, so give the combined result after the last one.` : ''} Result: ${JSON.stringify(this.summary(entry))}`
+			);
+		}, 1000);
 	}
 
 	private record(entry: Live, event: CodingResponseEvent): void {
+		entry.lastEventAt = new Date().toISOString();
 		const note = (line: string): void => {
 			entry.lastEvent = line;
 			entry.events.push(line);
@@ -530,14 +598,14 @@ export class CodingSessions {
 		this.onChange?.();
 	}
 
-	// A run still going when the app closed is cancelled; its session can be continued with send.
+	// A run still going or queued when the app closed is cancelled; its session can be continued with send.
 	private load(): Map<string, Live> {
 		const live = new Map<string, Live>();
 		if (!existsSync(this.file)) return live;
 		for (const saved of JSON.parse(readSealed(this.file)) as Saved[])
 			live.set(saved.id, {
 				...saved,
-				status: saved.status === 'running' || saved.status === 'waiting' ? 'cancelled' : saved.status,
+				status: ['running', 'waiting', 'queued'].includes(saved.status) ? 'cancelled' : saved.status,
 				changedFiles: new Set(saved.changedFiles),
 				turn: Promise.resolve(),
 				attention: new Set(),
@@ -549,7 +617,7 @@ export class CodingSessions {
 	// ponytail: one file for every session, rewritten when a turn starts or ends; split it per session if it grows large.
 	private save(): void {
 		const saved: Saved[] = [...this.live.values()].map(
-			({ turn: _turn, attention: _attention, reported: _reported, ...entry }) => ({
+			({ turn: _turn, attention: _attention, reported: _reported, release: _release, ...entry }) => ({
 				...entry,
 				changedFiles: [...entry.changedFiles],
 			})
@@ -569,6 +637,7 @@ export class CodingSessions {
 			...(entry.effort ? { effort: entry.effort } : {}),
 			folder: entry.folder,
 			task: entry.task,
+			...this.tracked(entry),
 			text: entry.text,
 			events,
 			changedFiles: [...entry.changedFiles],
@@ -576,6 +645,15 @@ export class CodingSessions {
 			questions: [...entry.questions],
 			...(entry.usage ? { usage: { ...entry.usage, billing: 'external' } } : {}),
 			...(entry.error ? { error: entry.error } : {}),
+		};
+	}
+
+	// What a queued session waits for, and when the session last gave a sign of life.
+	private tracked(entry: Live): { waitsFor?: string; lastEventAt?: string } {
+		const ahead = entry.status === 'queued' ? this.blocker(entry)?.id : undefined;
+		return {
+			...(ahead ? { waitsFor: ahead } : {}),
+			...(entry.lastEventAt ? { lastEventAt: entry.lastEventAt } : {}),
 		};
 	}
 
