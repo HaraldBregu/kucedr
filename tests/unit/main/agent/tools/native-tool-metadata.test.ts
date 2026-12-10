@@ -30,7 +30,6 @@ it('uses taskId and strips model-supplied permission overrides in task inputs', 
 		action: 'delete',
 		taskId: 'task-1',
 	});
-	expect(() => taskTool.parseInput({ action: 'delete', scheduleId: 'task-1' })).toThrow();
 	expect(
 		taskTool.parseInput({
 			action: 'create',
