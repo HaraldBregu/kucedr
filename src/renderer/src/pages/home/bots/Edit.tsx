@@ -206,7 +206,7 @@ export function BotEdit({
 							defaultEffort={efforts.fallback}
 							onEffortChange={setEffort}
 							showFieldLabel={false}
-							buttonClassName="h-9 min-w-0 max-w-72 rounded-full border px-3 text-sm text-foreground shadow-none"
+							buttonClassName="h-9 min-w-0 max-w-72 rounded-md bg-muted px-3 text-sm text-foreground shadow-none hover:bg-muted/80"
 							labels={{ label: t('bots.model', 'Model') }}
 						/>
 					</div>
