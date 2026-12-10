@@ -21,6 +21,24 @@
 		],
 		"skills": [
 			{
+				"id": "develop"
+			},
+			{
+				"id": "explore-code"
+			},
+			{
+				"id": "refactor"
+			},
+			{
+				"id": "processes"
+			},
+			{
+				"id": "delegate"
+			},
+			{
+				"id": "ship"
+			},
+			{
 				"id": "code-review"
 			},
 			{
