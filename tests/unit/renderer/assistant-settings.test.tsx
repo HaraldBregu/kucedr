@@ -303,10 +303,6 @@ beforeEach(() => {
 				engineId: 'brave/brave',
 				configured: { brave: true, tavily: false },
 			}),
-			selectEngine: jest.fn().mockImplementation(async (engineId: string) => ({
-				engineId,
-				configured: { brave: true, tavily: false },
-			})),
 		},
 	});
 	Object.defineProperty(window, 'services', {
@@ -394,7 +390,6 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 });
 
 it('keeps media permissions and search configuration on Tools without model selection', async () => {
-	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
 			<ToolsPage />
@@ -415,14 +410,8 @@ it('keeps media permissions and search configuration on Tools without model sele
 	expect(window.agent.getToolModel).not.toHaveBeenCalled();
 	expect(window.mcp.registry).not.toHaveBeenCalled();
 
-	const searchTrigger = (await screen.findAllByRole('button', { name: /Search web/ })).find(
-		(entry) => entry.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(searchTrigger).toBeDefined();
-	if (!searchTrigger) return;
-	await user.click(searchTrigger);
-	const search = await screen.findByRole('combobox', { name: 'Search web' });
-	expect(search).toHaveTextContent('Brave');
+	expect(await screen.findByText('Search web')).toBeInTheDocument();
+	expect(screen.queryByRole('combobox', { name: 'Search web' })).not.toBeInTheDocument();
 	expect(screen.queryByText('Text to speech')).not.toBeInTheDocument();
 	expect(screen.queryByText('Speech to text')).not.toBeInTheDocument();
 });

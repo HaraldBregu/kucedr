@@ -14,7 +14,4 @@ export const search: SearchApi = {
 	removeEngine: (engineId: SearchEngineId): Promise<SearchSettings> => {
 		return typedInvokeUnwrap(SearchChannels.removeEngine, engineId);
 	},
-	selectEngine: (engineId: SearchEngineId): Promise<SearchSettings> => {
-		return typedInvokeUnwrap(SearchChannels.selectEngine, engineId);
-	},
 };

@@ -44,7 +44,6 @@ import type { ProviderModelGroup } from '../../../start/setupTypes';
 import { AgentMediaModelConfiguration } from './media';
 import { ProfileMediaModels } from './profilemodels';
 import { Budgets } from './budgets';
-import { SearchEngineService } from './search';
 
 type CatalogProvider = PublicProvider;
 
@@ -390,12 +389,6 @@ const AssistantPage: React.FC = () => {
 			<SettingsSection title={t('settings.overview.groups.mlModels')}>
 				<SettingsPanel>
 					<ProfileMediaModels profileId="chat" />
-				</SettingsPanel>
-			</SettingsSection>
-
-			<SettingsSection title={t('settings.tabs.services')}>
-				<SettingsPanel>
-					<SearchEngineService />
 				</SettingsPanel>
 			</SettingsSection>
 

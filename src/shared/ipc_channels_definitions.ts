@@ -515,7 +515,6 @@ export const SearchChannels = {
 	listProviders: 'search:providers:list',
 	saveEngine: 'search:engine:save',
 	removeEngine: 'search:engine:remove',
-	selectEngine: 'search:engine:select',
 } as const;
 
 export const DataChannels = {

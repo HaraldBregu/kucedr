@@ -1044,10 +1044,6 @@ export interface SearchInvokeChannelMap {
 		args: [engineId: import('./search_types').SearchEngineId];
 		result: import('./search_types').SearchSettings;
 	};
-	[SearchChannels.selectEngine]: {
-		args: [engineId: import('./search_types').SearchEngineId];
-		result: import('./search_types').SearchSettings;
-	};
 }
 
 export interface DataInvokeChannelMap {

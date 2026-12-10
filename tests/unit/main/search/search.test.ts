@@ -30,14 +30,11 @@ jest.mock('../../../../src/main/plugins/plugins_settings', () => ({ pluginSettin
 
 import { getSearchWebTools } from '../../../../src/main/agent/tools/web/search_web';
 import { getSearchSettings } from '../../../../src/main/search/search_get_settings';
-import { selectSearchEngine } from '../../../../src/main/search/search_select_engine';
-import { getSearchEngine, setSearchEngine } from '../../../../src/main/agent/agent_store';
 import { searchWeb } from '../../../../src/main/search/search_web';
 
 const originalFetch = global.fetch;
 
 beforeEach(() => {
-	setSearchEngine({ providerId: '', providerName: '', enabled: false });
 	mockPluginSettings.mockReset();
 	mockPluginSettings.mockImplementation((id) => id === 'custom' ? { apiKey: 'custom-key' } : {});
 	global.fetch = jest.fn();
@@ -46,27 +43,23 @@ beforeEach(() => {
 afterAll(() => { global.fetch = originalFetch; });
 
 describe('search service selection', () => {
-	it('does not expose the tool until a configured service is selected', () => {
-		expect(getSearchSettings().engineId).toBeNull();
-		expect(getSearchWebTools()).toEqual([]);
-		expect(() => selectSearchEngine('other/other-search')).toThrow();
-		expect(() => selectSearchEngine('missing/search')).toThrow();
-		selectSearchEngine('custom/custom-search');
+	it('picks the first configured service automatically', () => {
 		expect(getSearchSettings().engineId).toBe('custom/custom-search');
-		expect(getSearchEngine()).toMatchObject({ providerId: 'custom', serviceId: 'custom-search', enabled: true });
 		expect(getSearchWebTools().map((item) => item.id)).toEqual(['search_web']);
+		mockPluginSettings.mockImplementation((id) => (id === 'other' ? { apiKey: 'other-key' } : {}));
+		expect(getSearchSettings().engineId).toBe('other/other-search');
 	});
 
-	it('removes the tool when the selected service is no longer configured', () => {
-		selectSearchEngine('custom/custom-search');
+	it('removes the tool when no service is configured', () => {
 		mockPluginSettings.mockReturnValue({});
+		expect(getSearchSettings().engineId).toBeNull();
 		expect(getSearchWebTools()).toEqual([]);
+		return expect(searchWeb({ query: 'latest' })).rejects.toThrow('Configure a search service');
 	});
 });
 
 describe('search service execution', () => {
-	it('uses the selected service request metadata and normalizes its response', async () => {
-		selectSearchEngine('custom/custom-search');
+	it('uses the configured service request metadata and normalizes its response', async () => {
 		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ data: { items: [{ title: 'Found', url: 'https://result.example', snippet: 'Text' }] } })));
 		const controller = new AbortController();
 		await expect(searchWeb({ query: 'latest', count: 3 }, controller.signal)).resolves.toEqual({
@@ -81,7 +74,6 @@ describe('search service execution', () => {
 
 	it('executes a different service using its own POST metadata', async () => {
 		mockPluginSettings.mockImplementation((id) => id === 'other' ? { apiKey: 'other-key' } : {});
-		selectSearchEngine('other/other-search');
 		(global.fetch as jest.Mock).mockResolvedValue(new Response(JSON.stringify({ results: [{ title: 'Found', url: 'https://result.example', content: 'Text' }] })));
 		await expect(searchWeb({ query: 'latest', count: 2 })).resolves.toEqual({
 			query: 'latest', results: [{ title: 'Found', url: 'https://result.example', description: 'Text' }],
@@ -97,7 +89,6 @@ describe('search service execution', () => {
 
 describe('search engine choice', () => {
 	it('offers an engine choice only when more than one service is configured', async () => {
-		selectSearchEngine('custom/custom-search');
 		expect(getSearchWebTools()[0].schema.properties).not.toHaveProperty('engine');
 
 		mockPluginSettings.mockImplementation((id) => (id === 'custom' ? { apiKey: 'custom-key' } : { apiKey: 'other-key' }));

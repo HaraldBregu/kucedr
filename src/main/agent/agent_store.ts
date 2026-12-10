@@ -48,13 +48,6 @@ import {
 	setAgentProfileTool,
 } from './agent_profiles';
 
-export type SearchEngineSettings = {
-	providerId: string;
-	providerName: string;
-	serviceId?: string;
-	enabled: boolean;
-};
-
 const legacyLibraryRule: PermissionRule = {
 	root: path.resolve(resolveWorkspace(DEFAULT_WORKSPACE).library),
 	recursive: true,
@@ -83,15 +76,6 @@ const RUNTIME_TOOL_KEYS = {
 	ask: 'request_user_input',
 } as const;
 export const AGENT_RUNTIME_TOOL_IDS = Object.keys(RUNTIME_TOOL_KEYS);
-function isSearchEngineSettings(value: unknown): value is SearchEngineSettings {
-	if (!value || typeof value !== 'object') return false;
-	const settings = value as Partial<SearchEngineSettings>;
-	return (
-		typeof settings.providerId === 'string' &&
-		typeof settings.providerName === 'string' &&
-		typeof settings.enabled === 'boolean'
-	);
-}
 
 function chatModel(): AgentMediaModelSettings {
 	const saved = chatOverride()?.get('llm');
@@ -163,18 +147,6 @@ export function setCompactModel(settings: AgentMediaModelSettings): AgentMediaMo
 	return setCompactChatModel(settings);
 }
 
-export function getSearchEngine(): SearchEngineSettings {
-	const value = getAgentProfileDocument('chat').webSearch;
-	return isSearchEngineSettings(value)
-		? { ...value }
-		: { providerId: '', providerName: '', enabled: false };
-}
-export function setSearchEngine(searchEngine: SearchEngineSettings): void {
-	setAgentProfileDocument('chat', {
-		...getAgentProfileDocument('chat'),
-		webSearch: { ...searchEngine },
-	});
-}
 export function getVoiceModel(kind: AgentVoiceModelKind): AgentMediaModelSettings {
 	return getAgentProfileModel('voice', kind);
 }

@@ -1,13 +1,11 @@
 const getSearchSettings = jest.fn();
 const saveSearchEngine = jest.fn();
 const removeSearchEngine = jest.fn();
-const selectSearchEngine = jest.fn();
 
 jest.mock('../../../../src/main/search', () => ({
 	getSearchSettings,
 	saveSearchEngine,
 	removeSearchEngine,
-	selectSearchEngine,
 }));
 
 jest.mock('../../../../src/main/ipc/core/gateway', () => ({
@@ -37,10 +35,6 @@ describe('SearchIpc', () => {
 		);
 		expect(registerCommandWithEvent).toHaveBeenCalledWith(
 			SearchChannels.removeEngine,
-			expect.any(Function)
-		);
-		expect(registerCommandWithEvent).toHaveBeenCalledWith(
-			SearchChannels.selectEngine,
 			expect.any(Function)
 		);
 	});

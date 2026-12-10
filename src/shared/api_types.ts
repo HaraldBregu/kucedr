@@ -507,7 +507,6 @@ export interface SearchApi {
 	listProviders: () => Promise<SavedProvider[]>;
 	saveEngine: (engineId: SearchEngineId, input: SearchEngineInput) => Promise<SearchSettings>;
 	removeEngine: (engineId: SearchEngineId) => Promise<SearchSettings>;
-	selectEngine: (engineId: SearchEngineId) => Promise<SearchSettings>;
 }
 
 export interface RecorderApi {

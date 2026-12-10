@@ -1,21 +1,7 @@
-import { SettingsItemMedia } from '../../../components/item-media';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-	AlertTriangle,
-	Image as ImageIcon,
-	Search as SearchIcon,
-	Sparkles,
-} from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { AlertTriangle, Image as ImageIcon, Search as SearchIcon, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
 import {
 	SettingsNotice,
 	SettingsPageHeader,
@@ -24,8 +10,6 @@ import {
 	SettingsRow,
 } from '../../../components';
 import { firstErrorMessage } from '../../../components/model-configuration-state';
-import type { CatalogWebSearch } from '../../../../../../../shared/provider_types';
-import type { SearchEngineId, SearchSettings } from '../../../../../../../shared/search_types';
 import type {
 	AgentToolConfiguration,
 	AgentToolProfile,
@@ -39,19 +23,9 @@ import { ORDERED_AGENT_TOOL_GROUPS } from './groups';
 
 const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat' }) => {
 	const { t } = useTranslation();
-	const [searchSettings, setSearchSettings] = useState<SearchSettings | null>(null);
-	const [searchServices, setSearchServices] = useState<CatalogWebSearch[]>([]);
-	const [searchEngineError, setSearchEngineError] = useState<string | null>(null);
-	const [searchSavingEngineId, setSearchSavingEngineId] = useState<SearchEngineId | null>(null);
 	const [toolProfile, setToolProfile] = useState<AgentToolProfile | null>(null);
 	const [fileToolsSaving, setFileToolsSaving] = useState(false);
 	const [fileToolsError, setFileToolsError] = useState<string | null>(null);
-	const selectedSearchEngine = searchServices.find(
-		(service) => `${service.provider.id}/${service.id}` === searchSettings?.engineId
-	);
-	const selectedSearchEngineDescription = selectedSearchEngine
-		? selectedSearchEngine.description ?? selectedSearchEngine.provider.name
-		: t('settings.searchEngine.defaultDescription');
 	const [query, setQuery] = useState('');
 	const needle = query.trim().toLowerCase();
 	const matches = (...texts: string[]): boolean =>
@@ -64,7 +38,7 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 				matches(name, id, description)
 		),
 	}));
-	const showSearchWeb = matches('Search web', 'search_web', selectedSearchEngineDescription);
+	const showSearchWeb = matches('Search web', 'search_web', t('settings.searchEngine.defaultDescription'));
 	const showMediaTool = matches(
 		'media',
 		t('settings.modelServices.mediaToolName'),
@@ -84,49 +58,10 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 	const showMedia = profile !== 'tasks' && (showMediaTool || modelTools.length > 0);
 
 	useEffect(() => {
-		if (profile !== 'chat') return;
-		let mounted = true;
-		void Promise.all([window.search.getSettings(), window.services.list()]).then(
-			([next, services]) => {
-				if (!mounted) return;
-				setSearchSettings(next);
-				setSearchServices(services.filter((service) => service.type === 'SEARCH_ENGINE'));
-				setSearchEngineError(null);
-			},
-			(error) => {
-				if (!mounted) return;
-				setSearchEngineError(firstErrorMessage(error, t('settings.searchEngine.errors.load')));
-			}
-		);
-		return () => {
-			mounted = false;
-		};
-	}, [profile, t]);
-
-	useEffect(() => {
 		void window.agent.getToolProfile(profile).then(setToolProfile, (error) => {
 			setFileToolsError(firstErrorMessage(error, t('settings.modelServices.loadError')));
 		});
 	}, [profile, t]);
-
-	const handleSearchEngineChange = (value: SearchEngineId | null): void => {
-		if (!value) return;
-		setSearchSavingEngineId(value);
-		setSearchEngineError(null);
-		void window.search
-			.selectEngine(value)
-			.then(
-				(next) => {
-					setSearchSettings(next);
-				},
-				(error) => {
-					setSearchEngineError(firstErrorMessage(error, t('settings.searchEngine.errors.select')));
-				}
-			)
-			.finally(() => {
-				setSearchSavingEngineId(null);
-			});
-	};
 
 	const updateProfileTool = (tool: AgentToolReference, settings: AgentToolConfiguration): void => {
 		if (!toolProfile || fileToolsSaving) return;
@@ -185,21 +120,12 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 			{(showMedia || visibleGroups.length > 0) && (
 				<SettingsPanel>
 					{showSearchWeb && (
-						<Collapsible className="min-w-0 max-w-full overflow-hidden border-b border-border/60">
-							<div className="flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
-								<CollapsibleTrigger className="flex min-w-0 flex-1 items-center gap-3 text-left">
-									<SettingsItemMedia small>
-										<SearchIcon className="size-5" aria-hidden="true" />
-									</SettingsItemMedia>
-									<div className="min-w-0 flex-1">
-								<div className="truncate text-13 font-medium leading-4 text-foreground">
-											Search web
-										</div>
-										<p className="mt-0.5 truncate text-xs leading-4 text-muted-foreground">
-											{selectedSearchEngineDescription}
-										</p>
-									</div>
-								</CollapsibleTrigger>
+						<SettingsRow
+							title="Search web"
+							smallMedia
+							media={<SearchIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+							description={t('settings.searchEngine.defaultDescription')}
+							actions={
 								<ToolPermissionControl
 									name="Search web"
 									value={toolProfile?.tools?.search_web?.permission ?? 'allow'}
@@ -209,56 +135,8 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 									}
 									{...timed('search_web')}
 								/>
-							</div>
-							{profile === 'chat' && (
-								<CollapsibleContent>
-									<div className="border-t border-border/60">
-										<SettingsRow
-											title={t('settings.searchEngine.defaultTitle')}
-											description={t('settings.searchEngine.defaultDescription')}
-											actions={
-												<Select
-													value={searchSettings?.engineId ?? null}
-													onValueChange={handleSearchEngineChange}
-													disabled={!searchSettings || searchSavingEngineId !== null}
-												>
-													<SelectTrigger
-														className="w-40 max-w-full text-xs [&_svg]:size-3"
-														aria-label="Search web"
-													>
-														<SelectValue
-															placeholder={t('settings.searchEngine.defaultTitle')}
-														>
-																	{selectedSearchEngine ? `${selectedSearchEngine.provider.name} - ${selectedSearchEngine.name}` : undefined}
-														</SelectValue>
-													</SelectTrigger>
-													<SelectContent>
-																{searchServices.map((service) => (
-															<SelectItem
-																		key={`${service.provider.id}/${service.id}`}
-																		value={`${service.provider.id}/${service.id}`}
-																		disabled={!searchSettings?.configured[`${service.provider.id}/${service.id}`]}
-															>
-																		{service.provider.name} - {service.name}
-															</SelectItem>
-														))}
-													</SelectContent>
-												</Select>
-											}
-										/>
-									</div>
-									{searchEngineError && (
-										<SettingsNotice
-											variant="destructive"
-											icon={AlertTriangle}
-											className="mx-3 mt-3"
-										>
-											{searchEngineError}
-										</SettingsNotice>
-									)}
-								</CollapsibleContent>
-							)}
-						</Collapsible>
+							}
+						/>
 					)}
 					{visibleGroups.flatMap((group) =>
 						group.tools.map(([name, id, description]) => {

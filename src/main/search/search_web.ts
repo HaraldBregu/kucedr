@@ -21,7 +21,7 @@ const searchContract = z.object({
 export async function searchWeb(request: SearchRequest, signal?: AbortSignal): Promise<SearchResponse> {
 	const { engineId: selected, configured } = getSearchSettings();
 	if (!selected || !configured[selected]) {
-		throw new Error('Select a configured search service in Settings > Agent before using search_web.');
+		throw new Error('Configure a search service in Settings > Services before using search_web.');
 	}
 	const engineId = request.engine ?? selected;
 	if (!configured[engineId]) throw new Error(`Search engine ${engineId} is not configured.`);
