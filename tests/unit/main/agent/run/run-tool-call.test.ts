@@ -216,4 +216,53 @@ describe('runToolCall', () => {
 			content: JSON.stringify({ status: 'resolved', sourceId: 'window:2' }),
 		});
 	});
+
+	describe('a folder a writing coding session holds', () => {
+		const held = { session: 'session-1', folder: '/project' };
+		const coding = { holder: (_workspace: string, targets: readonly string[]) => (targets.some((target) => target === '/project' || target.startsWith('/project/')) ? held : undefined) };
+		const fileTool = (id: string, access: Record<string, string[]>, run: jest.Mock) => ({
+			...jsonTool({ id, name: id, description: id, capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
+			access: () => access,
+		});
+		const drain = async (events: AsyncGenerator<unknown>): Promise<unknown[]> => {
+			const seen = [];
+			for await (const event of events) seen.push(event);
+			return seen;
+		};
+
+		it('refuses a write inside it and names the session', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'write-held', name: 'write', args: {} };
+			await drain(runToolCall(fileTool('write', { write: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', coding }));
+			expect(run).not.toHaveBeenCalled();
+			expect(call.result).toMatchObject({ isError: true });
+			expect(call.result?.content).toContain('coding session session-1 is writing in /project');
+		});
+
+		it('still allows reads inside it', async () => {
+			const run = jest.fn().mockResolvedValue('content');
+			const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
+			await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
+			expect(run).toHaveBeenCalled();
+			expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+		});
+
+		it('asks before bash runs inside it, without offering a standing grant', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'bash-held', name: 'bash', args: {} };
+			const events = runToolCall(fileTool('bash', { read: ['/project'], folders: true } as never, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding });
+			expect((await events.next()).value).toMatchObject({ type: 'tool_call_start' });
+			expect((await events.next()).value).toMatchObject({ type: 'tool_permission_request', persistable: false, timed: false });
+			await events.return(undefined);
+			expect(run).not.toHaveBeenCalled();
+		});
+
+		it('denies bash inside it when no one can be asked', async () => {
+			const run = jest.fn();
+			const call: ToolCall = { id: 'bash-held-background', name: 'bash', args: {} };
+			await drain(runToolCall(fileTool('bash', { read: ['/project'] }, run), call, undefined, undefined, { runId: 'run', coding }));
+			expect(run).not.toHaveBeenCalled();
+			expect(call.result?.content).toContain('permission denied');
+		});
+	});
 });

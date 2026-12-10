@@ -5,21 +5,42 @@ import path from 'node:path';
 jest.mock('../../../../src/main/browser/write', () => ({ writeFileAtomic: jest.fn() }));
 jest.mock('../../../../src/main/vault/seal', () => ({ seal: (content: string) => content }));
 jest.mock('../../../../src/main/vault/read', () => ({ readSealed: jest.fn() }));
-jest.mock('../../../../src/main/coding/location', () => ({ codingSessionsLocation: () => '/nonexistent' }));
+jest.mock('../../../../src/main/coding/location', () => ({
+	codingSessionsLocation: () => '/nonexistent',
+}));
 
 import { CodingSessions } from '../../../../src/main/coding/background';
 import type { Coder } from '../../../../src/main/coding/coding';
 import type { CodingResponseEvent } from '../../../../src/shared/coding_types';
 
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
 function fixture() {
 	let count = 0;
 	const coder = {
 		signedInHarnesses: () => [{ id: 'claude', type: 'claude', name: 'Claude' }],
-		getSettings: () => ({ runtime: 'claude', modelId: 'model', thinkingLevel: 'medium', toolMode: 'coding' }),
+		getSettings: () => ({
+			runtime: 'claude',
+			modelId: 'model',
+			thinkingLevel: 'medium',
+			toolMode: 'coding',
+		}),
 		listHarnesses: () => [],
 		cancel: jest.fn(),
-		send: (_owner: number, runId: string, _request: unknown, emit: (event: CodingResponseEvent) => void) => {
-			emit({ type: 'status', status: 'started', runId, sessionId: `s${++count}`, projectId: 'p' } as CodingResponseEvent);
+		send: (
+			_owner: number,
+			runId: string,
+			_request: unknown,
+			emit: (event: CodingResponseEvent) => void
+		) => {
+			emit({
+				type: 'status',
+				status: 'started',
+				runId,
+				sessionId: `s${++count}`,
+				projectId: 'p',
+			} as CodingResponseEvent);
 			return new Promise(() => undefined);
 		},
 	};
@@ -37,11 +58,16 @@ it('refuses a writing session in a sibling folder of the same git repository', a
 	const { sessions, folder } = fixture();
 	folder('repo/.git');
 	await sessions.start('chat', { folder: folder('repo/a'), task: 'one', workspaceId: 'w' });
-	await expect(sessions.start('chat', { folder: folder('repo/b'), task: 'two', workspaceId: 'w' })).rejects.toThrow(
-		/Session s1 is already running in .*repo\/a, in the same git repository/
-	);
 	await expect(
-		sessions.start('chat', { folder: folder('repo/b'), task: 'two', review: true, workspaceId: 'w' })
+		sessions.start('chat', { folder: folder('repo/b'), task: 'two', workspaceId: 'w' })
+	).rejects.toThrow(/Session s1 is already running in .*repo\/a, in the same git repository/);
+	await expect(
+		sessions.start('chat', {
+			folder: folder('repo/b'),
+			task: 'two',
+			review: true,
+			workspaceId: 'w',
+		})
 	).rejects.toThrow('Session s1');
 });
 
@@ -49,11 +75,23 @@ it('lets read-only sessions share a repository and lets separate repositories ru
 	const { sessions, folder } = fixture();
 	folder('repo/.git');
 	folder('other/.git');
-	await sessions.start('chat', { folder: folder('repo/a'), task: 'one', review: true, workspaceId: 'w' });
+	await sessions.start('chat', {
+		folder: folder('repo/a'),
+		task: 'one',
+		review: true,
+		workspaceId: 'w',
+	});
 	await expect(
-		sessions.start('chat', { folder: folder('repo/b'), task: 'two', review: true, workspaceId: 'w' })
+		sessions.start('chat', {
+			folder: folder('repo/b'),
+			task: 'two',
+			review: true,
+			workspaceId: 'w',
+		})
 	).resolves.toMatchObject({ session: 's2' });
-	await expect(sessions.start('chat', { folder: folder('other'), task: 'three', workspaceId: 'w' })).resolves.toMatchObject({
+	await expect(
+		sessions.start('chat', { folder: folder('other'), task: 'three', workspaceId: 'w' })
+	).resolves.toMatchObject({
 		session: 's3',
 	});
 });
@@ -66,7 +104,10 @@ it('names the writing session that holds a path, and not a read-only one or one 
 	await sessions.start('chat', { folder: writing, task: 'one', workspaceId: 'w' });
 	await sessions.start('chat', { folder: review, task: 'two', review: true, workspaceId: 'w' });
 	await sessions.start('chat', { folder: elsewhere, task: 'three', workspaceId: 'other' });
-	expect(sessions.holder('w', [path.join(writing, 'src', 'new.ts')])).toEqual({ session: 's1', folder: writing });
+	expect(sessions.holder('w', [path.join(writing, 'src', 'new.ts')])).toEqual({
+		session: 's1',
+		folder: writing,
+	});
 	expect(sessions.holder('w', [path.join(review, 'file.ts')])).toBeUndefined();
 	expect(sessions.holder('w', [path.join(elsewhere, 'file.ts')])).toBeUndefined();
 });

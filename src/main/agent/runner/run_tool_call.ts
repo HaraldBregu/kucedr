@@ -50,6 +50,7 @@ import { runPluginHooks } from '../../plugins';
 import { sent } from '../../mask/sent';
 import { outbound } from '../../shield/outbound';
 import { emit, emitLimited } from '../../events';
+import type { CodingSessions } from '../../coding/background';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -59,6 +60,7 @@ export interface ToolCallSecurityContext {
 	extension?: RunExtension;
 	toolProfile?: AgentToolProfileId;
 	child?: boolean;
+	coding?: Pick<CodingSessions, 'holder'>;
 }
 
 export async function* runToolCall(
@@ -133,6 +135,8 @@ export async function* runToolCall(
 
 	const extension = security.extension;
 	let gateError: string | undefined;
+	const holder = (targets: readonly string[]) => security.coding?.holder(currentWorkspace().id, targets);
+	let held: ReturnType<typeof holder>;
 	let hookedTool: Record<string, unknown> | undefined;
 	let abortError: { reason: unknown } | undefined;
 	let budgetError: string | undefined;
@@ -155,6 +159,9 @@ export async function* runToolCall(
 		isError = true;
 	} else if (carried.includes('SECRET')) {
 		output = `Error: Blocked: the arguments carry a key or password that is hidden from the model, and '${toolCall.name}' can send it off this machine. Nothing was run.`;
+		isError = true;
+	} else if ((held = holder(toolAccess.write ?? []))) {
+		output = `Error: coding session ${held.session} is writing in ${held.folder}, so files there cannot be changed until it ends or is stopped. Reading them is still allowed.`;
 		isError = true;
 	} else if ((gateError = extension?.gate(tool, canonicalInput, currentWorkspace().files))) {
 		output = `Error: ${gateError}`;
@@ -327,7 +334,9 @@ export async function* runToolCall(
 			tool.id === 'use_web_browser' &&
 			canonicalInput.action === 'act' &&
 			!['hover', 'wait', 'scroll'].includes(String(canonicalInput.kind));
-		const hardApproval = capability?.approval === true || spokenPageAction;
+		// A command cannot be checked path by path, so one run where a coding session is writing always asks.
+		const sharedShell = tool.id === 'bash' && Boolean(holder(accessTargets));
+		const hardApproval = capability?.approval === true || spokenPageAction || sharedShell;
 		usedScope = capabilityScope(capability);
 		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
 		const checkPermission = (

@@ -15,6 +15,8 @@ import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import type { Coder } from './coding';
 import { codingSessionsLocation } from './location';
+import { repository } from './repository';
+import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
 
 const OWNER = -1;
 const MAX_TEXT = 12_000;
@@ -316,17 +318,37 @@ export class CodingSessions {
 
 	// One writer per path: a folder cannot hold, or sit inside, the folder of another running session.
 	// Read-only sessions cannot collide, so the same task can go to two agents at once.
+	// Sibling folders of one git repository share its index and branch, so they count as one path.
 	private claim(folder: string, review?: boolean, id?: string): void {
+		const shared = repository(folder);
+		const overlaps = (other: string): boolean =>
+			other === folder || other.startsWith(folder + path.sep) || folder.startsWith(other + path.sep);
 		const running = [...this.live.values()].find(
 			(entry) =>
 				entry.id !== id &&
 				this.active(entry) &&
 				!(review && entry.review) &&
-				(entry.folder === folder ||
-					entry.folder.startsWith(folder + path.sep) ||
-					folder.startsWith(entry.folder + path.sep))
+				(overlaps(entry.folder) || (shared !== undefined && repository(entry.folder) === shared))
 		);
-		if (running) throw new Error(`Session ${running.id} is already running in ${running.folder}.`);
+		if (running)
+			throw new Error(
+				overlaps(running.folder)
+					? `Session ${running.id} is already running in ${running.folder}.`
+					: `Session ${running.id} is already running in ${running.folder}, in the same git repository (${shared}).`
+			);
+	}
+
+	// The running writing session of the workspace whose folder holds one of the paths.
+	holder(workspaceId: string, targets: readonly string[]): { session: string; folder: string } | undefined {
+		if (targets.length === 0) return undefined;
+		const entry = [...this.live.values()].find(
+			(entry) =>
+				entry.workspaceId === workspaceId &&
+				this.active(entry) &&
+				!entry.review &&
+				targets.some((target) => samePathOrWithin(target, entry.folder))
+		);
+		return entry && { session: entry.id, folder: entry.folder };
 	}
 
 	private async wait(entry: Live, signal?: AbortSignal): Promise<void> {

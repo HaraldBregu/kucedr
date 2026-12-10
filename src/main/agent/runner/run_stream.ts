@@ -389,6 +389,7 @@ async function* loop(
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
+				...(options.coding ? { coding: options.coding } : {}),
 				budget,
 				modelOptions,
 				providerId: provider.id,
@@ -861,6 +862,7 @@ async function* loop(
 				toolProfile,
 				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
+				...(options.coding ? { coding: options.coding } : {}),
 			};
 			try {
 				for await (const event of runToolCalls(

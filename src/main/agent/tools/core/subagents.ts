@@ -10,7 +10,7 @@ import { tool } from '../tool';
 
 export interface ChildRuntime extends Pick<
 	StreamOptions,
-	'resources' | 'providerLimiter' | 'subagentLimiter' | 'budget' | 'modelOptions'
+	'resources' | 'providerLimiter' | 'subagentLimiter' | 'budget' | 'modelOptions' | 'coding'
 > {
 	type: AgentRunType;
 	extension?: import('../../extension').RunExtension;
