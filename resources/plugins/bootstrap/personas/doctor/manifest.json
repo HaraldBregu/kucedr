@@ -30,5 +30,6 @@
 			}
 		]
 	},
+	"theme": "bootstrap/contrast",
 	"instructions": "instructions.md"
 }

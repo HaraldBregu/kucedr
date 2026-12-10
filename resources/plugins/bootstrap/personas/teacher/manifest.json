@@ -35,5 +35,6 @@
 			}
 		]
 	},
+	"theme": "bootstrap/lara",
 	"instructions": "instructions.md"
 }

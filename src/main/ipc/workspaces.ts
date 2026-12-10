@@ -84,6 +84,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 		registerCommandWithEvent(WorkspacesChannels.select, (event, id) => {
 			trusted.assert(event);
 			switchWorkspace(event.sender, identifier.parse(id));
+			eventBus.emit('theme:changed', {});
 			onChanged?.();
 		});
 		registerCommandWithEvent(WorkspacesChannels.create, async (event) => {
@@ -260,6 +261,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			if (!listWorkspaces().some((workspace) => workspace.id === workspaceId)) throw new Error('Workspace not found.');
 			setPersona(workspaceId, z.string().max(64).nullable().parse(name), z.string().max(64).optional().parse(hash));
 			eventBus.broadcast(AppChannels.modelsChanged);
+			eventBus.emit('theme:changed', {});
 			changed();
 			onChanged?.();
 		});

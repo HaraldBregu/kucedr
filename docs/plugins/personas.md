@@ -7,6 +7,8 @@ A persona names what the agent should reach for first in a workspace, in two blo
 - `requires`: must be installed, or the persona is incomplete and cannot be turned on.
 - `prefers`: named to the agent when installed, skipped when not.
 
+An optional `theme` (`"<plugin id>/<theme id>"`) is the theme of the windows showing that workspace while the persona is on; other workspaces keep the theme chosen in Settings, and a theme that is not installed or is disabled is ignored.
+
 A persona never hides or removes anything: every installed skill, MCP server, mode, app, script and model stays available. The agent's system prompt lists the skills, MCP servers, apps, scripts and modes the persona names, required and preferred, as the ones to prefer when they fit, followed by its `instructions.md`.
 
 | Field | Ids |
@@ -31,6 +33,7 @@ A persona never hides or removes anything: every installed skill, MCP server, mo
 		"scripts": ["chart"],
 		"skills": [{ "id": "pdf" }, { "id": "redact" }]
 	},
+	"theme": "bootstrap/contrast",
 	"instructions": "instructions.md"
 }
 ```

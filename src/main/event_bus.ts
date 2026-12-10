@@ -15,6 +15,8 @@ export interface AppEvents {
 	'tray:set-enabled': { enabled: boolean };
 	'updates:changed': { channel: import('../shared/app_types').UpdateChannel };
 	'plugins:changed': Record<string, never>;
+	/** A window's theme may differ now: its workspace or that workspace's persona changed. */
+	'theme:changed': Record<string, never>;
 	'language:changed': { language: import('../shared/app_types').AppLanguage };
 	'work:event': import('../shared/event_types').WorkEvent;
 }

@@ -14,8 +14,11 @@ import {
 	nativeTheme,
 	shell,
 	systemPreferences,
+	webContents,
 	type IpcMainInvokeEvent,
 } from 'electron';
+import { personaTheme } from '../personas/theme';
+import { senderWorkspace } from '../workspaces/sender';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { copyFile, cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -319,13 +322,13 @@ const darkContrastColors: AppThemeColors = {
 	'sidebar-ring': 'oklch(0.95 0 0)',
 };
 
-function getThemeData(): AppThemeData {
+function getThemeData(workspaceId?: string): AppThemeData {
 	const isDark = nativeTheme.shouldUseDarkColors;
 	const contrast = nativeTheme.shouldUseHighContrastColors ? (isDark ? darkContrastColors : lightContrastColors) : {};
-	const selection = getStoredSelectedTheme();
-	const selected = listThemes().find(
-		(item) => item.enabled && item.plugin.id === selection?.pluginId && item.id === selection?.themeId
-	);
+	const themes = listThemes().filter((item) => item.enabled);
+	const find = (selection?: ThemeSelection | null) =>
+		themes.find((item) => item.plugin.id === selection?.pluginId && item.id === selection?.themeId);
+	const selected = find(workspaceId ? personaTheme(workspaceId) : undefined) ?? find(getStoredSelectedTheme());
 	return {
 		themeMode: getStoredTheme(),
 		isDark,
@@ -558,19 +561,18 @@ export class AppIpc implements IpcModule {
 				trusted.assert(event);
 				return handler(...args);
 			}, handlerName);
-		let currentThemeData: AppThemeData = getThemeData();
+		const sentThemeData = new Map<number, string>();
 		const emitThemeChangeEvent = (): void => {
-			const nextThemeData: AppThemeData = getThemeData();
-			if (
-				nextThemeData.themeMode === currentThemeData.themeMode &&
-				nextThemeData.isDark === currentThemeData.isDark &&
-				JSON.stringify(nextThemeData.colors) === JSON.stringify(currentThemeData.colors)
-			) {
-				return;
+			for (const contents of webContents.getAllWebContents()) {
+				if (contents.isDestroyed()) continue;
+				const next = getThemeData(senderWorkspace(contents)?.id);
+				const key = JSON.stringify(next);
+				if (sentThemeData.get(contents.id) === key) continue;
+				sentThemeData.set(contents.id, key);
+				contents.send(AppChannels.themeModeChanged, next);
 			}
-			currentThemeData = nextThemeData;
-			eventBus.broadcast(AppChannels.themeModeChanged, nextThemeData);
 		};
+		eventBus.on('theme:changed', emitThemeChangeEvent);
 		nativeTheme.on('updated', emitThemeChangeEvent);
 		ipcMain.handle(AppChannels.getSidebarTranslucency, wrapSimpleHandler(() => getSidebarTranslucency(), AppChannels.getSidebarTranslucency));
 		ipcMain.handle(AppChannels.setSidebarTranslucency, wrapTrustedHandler((enabled: boolean) => {
@@ -962,9 +964,7 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.getThemeData,
-			wrapSimpleHandler((): AppThemeData => {
-				return getThemeData();
-			}, AppChannels.getThemeData)
+			wrapIpcHandler((event): AppThemeData => getThemeData(senderWorkspace(event.sender)?.id), AppChannels.getThemeData)
 		);
 
 		ipcMain.handle(

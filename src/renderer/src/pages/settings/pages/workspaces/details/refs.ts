@@ -22,7 +22,10 @@ export function personaRefs(
 	manifest: PersonaManifest,
 	t: TFunction
 ): { readonly kind: string; readonly title: string; readonly description: string }[] {
-	return PERSONA_REF_KINDS.flatMap((kind) => {
+	const theme = manifest.theme
+		? [{ kind: 'theme', title: t('settings.workspaces.persona.theme'), description: manifest.theme }]
+		: [];
+	const rows = PERSONA_REF_KINDS.flatMap((kind) => {
 		const required = items(manifest.requires, kind);
 		const preferred = items(manifest.prefers, kind);
 		if (!required && !preferred) return [];
@@ -39,4 +42,5 @@ export function personaRefs(
 			},
 		];
 	});
+	return [...rows, ...theme];
 }

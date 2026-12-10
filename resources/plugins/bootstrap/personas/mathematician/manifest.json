@@ -32,5 +32,6 @@
 			}
 		]
 	},
+	"theme": "bootstrap/astrovista",
 	"instructions": "instructions.md"
 }

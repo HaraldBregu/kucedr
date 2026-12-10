@@ -28,6 +28,8 @@ export interface PersonaManifest {
 	readonly description?: string;
 	readonly requires?: PersonaRefs;
 	readonly prefers?: PersonaRefs;
+	/** `<plugin id>/<theme id>`, used by this workspace's windows while the persona is on and the theme is installed. */
+	readonly theme?: string;
 	readonly instructions?: 'instructions.md';
 }
 

@@ -229,6 +229,7 @@ const menuManager = new Menu({
 	onWorkspaceSelect: (id) => {
 		const win = mainWindow.getFocusedAppWindow();
 		if (win) switchWorkspace(win.webContents, id);
+		eventBus.emit('theme:changed', {});
 		menuManager.create();
 	},
 	getPersonas: (workspaceId) =>
@@ -245,6 +246,7 @@ const menuManager = new Menu({
 		}
 		eventBus.broadcast(AppChannels.modelsChanged);
 		eventBus.broadcast(WorkspacesChannels.changed);
+		eventBus.emit('theme:changed', {});
 		menuManager.create();
 	},
 	getLockEnabled: () => getLock().enabled,

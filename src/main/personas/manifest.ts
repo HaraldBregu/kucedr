@@ -24,6 +24,7 @@ const schema = z.strictObject({
 	description: z.string().regex(/^[^\p{Cc}]{0,280}$/u).optional(),
 	requires: z.strictObject(refs).optional(),
 	prefers: z.strictObject(refs).optional(),
+	theme: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/).optional(),
 	instructions: z.literal('instructions.md').optional(),
 });
 

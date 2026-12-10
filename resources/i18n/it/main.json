@@ -2352,6 +2352,7 @@
 				"missingMode": "La modalità {{id}} non è installata.",
 				"apps": "App",
 				"scripts": "Script",
+				"theme": "Tema",
 				"models": "Modelli",
 				"required": "Richiesti: {{items}}.",
 				"preferred": "Preferiti, usati se installati: {{items}}.",
