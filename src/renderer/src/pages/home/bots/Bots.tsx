@@ -200,9 +200,9 @@ export function Bots(): ReactElement {
 				!skipped && (
 					<div className="grid gap-3 rounded-xl border border-sidebar-border p-3">
 						<div className="flex items-center gap-3">
-							<span className="flex shrink-0 -space-x-2">
+							<span className="flex shrink-0 -space-x-3">
 								{PREVIEWS.map((avatar, index) => (
-									<span key={index} className="flex size-8 items-center justify-center rounded-lg border-2 border-sidebar bg-sidebar-accent p-1">
+									<span key={index} className="flex size-11 items-center justify-center rounded-xl border-2 border-sidebar bg-sidebar-accent p-1.5">
 										<BotAvatarView avatar={avatar} className="size-full" />
 									</span>
 								))}
