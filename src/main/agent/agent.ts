@@ -188,7 +188,6 @@ export class Agent {
 					sessionId,
 					runId,
 					...(schedule.toolsAllow ? { toolsAllow: schedule.toolsAllow } : {}),
-					toolsDeny: SCHEDULED_TASK_TOOLS_DENY,
 					...(budget ? { budget } : {}),
 					streamEvent: (event) => {
 						if (event.type === 'model_usage') calls += 1;
