@@ -237,7 +237,10 @@ export function Bots(): ReactElement {
 										<button
 											type="button"
 											className="flex min-w-0 flex-1 items-center gap-2 text-left"
-											onClick={() => (list[0] ? show(bot, list[0].id, list[0].title || bot.name) : startChat(bot))}
+											aria-expanded={expanded}
+											onClick={() =>
+												setOpen((current) => (expanded ? current.filter((id) => id !== bot.id) : [...current, bot.id]))
+											}
 										>
 											<BotAvatarView avatar={bot.avatar} className="size-7" />
 											<span className="min-w-0 flex-1">
