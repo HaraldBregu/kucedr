@@ -348,7 +348,7 @@ export class Coder {
 		runtime?: CoderHarness
 	): Promise<CodingAuthStatus> {
 		const selected = this.getSettings(runtime).runtime;
-		if (this.auth.has(ownerId)) throw new Error('A login is already in progress.');
+		this.auth.get(ownerId)?.abort();
 		const controller = new AbortController();
 		this.auth.set(ownerId, controller);
 		const timer = setTimeout(() => controller.abort(), 10 * 60 * 1000);
