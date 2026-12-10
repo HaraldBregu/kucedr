@@ -111,6 +111,7 @@ it('opens a model with a slash in its ID and displays its catalog details', asyn
 					},
 				]),
 			onModelsChanged: () => jest.fn(),
+			getPriceOverride: jest.fn().mockResolvedValue(null),
 		},
 		provider: { getModelProviders: jest.fn().mockResolvedValue([]) },
 	});
