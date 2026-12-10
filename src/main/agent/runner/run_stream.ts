@@ -429,6 +429,7 @@ async function* loop(
 				'case_captures',
 				'process',
 				'subagent',
+				'agent',
 				'undo',
 				'redo',
 				'complete_bootstrap',
