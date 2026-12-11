@@ -2,8 +2,8 @@
 	"schemaVersion": 5,
 	"id": "bootstrap",
 	"title": "Bootstrap",
-	"version": "1.4.1",
-	"description": "Core plugin with the built-in apps, scripts, themes and the skill creator.",
+	"version": "1.5.0",
+	"description": "Core plugin with the built-in apps, scripts, themes, and the skill and bot creators.",
 	"categories": [
 		"CORE"
 	],
