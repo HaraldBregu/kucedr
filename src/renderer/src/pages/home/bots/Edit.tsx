@@ -109,16 +109,17 @@ export function BotEdit({
 
 	useEffect(() => {
 		if (!open) return;
-		setAvatar(bot?.avatar ?? randomAvatar());
-		setName(bot?.name ?? '');
-		setPrompt(bot?.prompt ?? '');
-		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
-		setToolsAsk([...(bot?.toolsAsk ?? [])]);
-		setOnline(bot?.online === true);
+		const source = bot ?? from;
+		setAvatar(source?.avatar ?? randomAvatar());
+		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
+		setPrompt(source?.prompt ?? '');
+		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
+		setToolsAsk([...(source?.toolsAsk ?? [])]);
+		setOnline(source?.online === true);
 		void window.app.messagingStatus().then((status) => setAddress(status.address));
-		setGoal(bot?.goal ?? '');
-		setSchedule(bot?.schedule ?? '');
-		const read = readSchedule(bot?.schedule);
+		setGoal(source?.goal ?? '');
+		setSchedule(source?.schedule ?? '');
+		const read = readSchedule(source?.schedule);
 		setEvery(read.every);
 		setTime(read.time);
 		setWeekday(read.weekday);
