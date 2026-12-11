@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { ChevronDown, Clock, LoaderCircle, Settings } from 'lucide-react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, Clock, LoaderCircle, PanelRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
