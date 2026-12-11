@@ -79,7 +79,7 @@ export async function* runToolCall(
 	const tool = resolved === 'unloaded' ? undefined : resolved;
 	let canonicalInput = toolCall.args;
 	const screenSelection = toolCall.name === 'application' && toolCall.args.action === 'record_select_source';
-	const carried = outbound(toolCall.name) ? sent(toolCall.masked, toolCall.args) : [];
+	const carried = outbound(toolCall.name, toolCall.args.action) ? sent(toolCall.masked, toolCall.args) : [];
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
