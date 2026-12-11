@@ -7,9 +7,9 @@ const OUTBOUND = new Set([
 	'process',
 	'use_computer',
 	'agent',
-	'bot',
 ]);
 
-export function outbound(id: string): boolean {
-	return OUTBOUND.has(id) || id.startsWith('mcp__') || id.startsWith('mdl__');
+// action: the call's action, since only a send of the application tool hands text to a bot.
+export function outbound(id: string, action?: unknown): boolean {
+	return OUTBOUND.has(id) || (id === 'application' && action === 'send') || id.startsWith('mcp__') || id.startsWith('mdl__');
 }
