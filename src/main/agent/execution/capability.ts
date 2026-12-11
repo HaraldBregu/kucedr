@@ -43,6 +43,10 @@ export function builtinCapability(
 		if (action === 'record_stop') return { effects: ['sensor'] };
 		// A made or changed bot runs on its own with its tools, so each change asks first.
 		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
+		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
+		if (action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
+			return { effects: ['external'], approval: true };
+		if (action === 'send' || action === 'stop') return { effects: ['execute'] };
 		return { effects: ['read'] };
 	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
