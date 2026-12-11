@@ -25,9 +25,9 @@ import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const PREVIEWS: BotAvatar[] = [
-	{ from: '#0ea5e9', to: '#6366f1', angle: 135, shadow: 'none' },
-	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none' },
-	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none' },
+	{ from: '#0ea5e9', to: '#6366f1', angle: 135, shadow: 'none', image: 'developer' },
+	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none', image: 'researcher' },
+	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none', image: 'artist' },
 ];
 const RECENT = 5;
 // The Bots section of the home sidebar: a row per bot, each opening to its own chats.

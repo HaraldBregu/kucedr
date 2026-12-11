@@ -3,6 +3,7 @@ import { normalizeCron } from '../tasks/tasks_normalize_cron';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
+const IMAGE = /^[a-z]{1,40}$/;
 const EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 export function checkBot(input: BotInput): BotInput {
@@ -16,7 +17,8 @@ export function checkBot(input: BotInput): BotInput {
 		!COLOR.test(avatar.from) ||
 		!COLOR.test(avatar.to) ||
 		typeof avatar.angle !== 'number' ||
-		!SHADOWS.includes(avatar.shadow)
+		!SHADOWS.includes(avatar.shadow) ||
+		(avatar.image !== undefined && !IMAGE.test(avatar.image))
 	)
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
@@ -33,7 +35,13 @@ export function checkBot(input: BotInput): BotInput {
 	return {
 		name,
 		prompt: input.prompt.trim(),
-		avatar: { from: avatar.from, to: avatar.to, angle: avatar.angle % 360, shadow: avatar.shadow },
+		avatar: {
+			from: avatar.from,
+			to: avatar.to,
+			angle: avatar.angle % 360,
+			shadow: avatar.shadow,
+			...(avatar.image ? { image: avatar.image } : {}),
+		},
 		...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
 		...(input.effort ? { effort: input.effort } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),

@@ -208,7 +208,7 @@ export function BotEdit({
 									</button>
 								</PopoverTrigger>
 								<PopoverContent align="start" className="w-72">
-									<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-4 gap-2">
+									<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-5 gap-2">
 										{choices.map((style, index) => (
 											<button
 												key={index}
@@ -226,10 +226,6 @@ export function BotEdit({
 											</button>
 										))}
 									</div>
-									<Button type="button" variant="ghost" size="xs" className="mt-2 w-full" onClick={() => setChoices(avatarStyles())}>
-										<Shuffle />
-										{t('bots.moreAvatars', 'More')}
-									</Button>
 								</PopoverContent>
 							</Popover>
 							<Button

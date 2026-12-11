@@ -1,4 +1,5 @@
 import type { BotAvatar } from '@shared/bot';
+import { IMAGES } from './images';
 
 const SHADOWS: readonly BotAvatar['shadow'][] = ['none', 'soft', 'hard', 'glow'];
 
@@ -14,14 +15,16 @@ function hex(hue: number, saturation: number, lightness: number): string {
 	return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
-export function avatarStyles(count = 12): BotAvatar[] {
-	return Array.from({ length: count }, (_, index) => {
+// One style per picture.
+export function avatarStyles(): BotAvatar[] {
+	return Object.keys(IMAGES).map((image, index) => {
 		const color = hex(Math.floor(Math.random() * 360), 70 + Math.random() * 20, 45 + Math.random() * 10);
 		return {
 			from: color,
 			to: color,
 			angle: 0,
 			shadow: SHADOWS[index % SHADOWS.length],
+			image,
 		};
 	});
 }

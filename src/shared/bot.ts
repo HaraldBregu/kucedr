@@ -6,6 +6,8 @@ export interface BotAvatar {
 	readonly to: string;
 	readonly angle: number;
 	readonly shadow: 'none' | 'soft' | 'hard' | 'glow';
+	// The picture shown for the bot: a file name in resources/bots without the extension.
+	readonly image?: string;
 }
 
 // What a bot is doing while its turn loop runs.
