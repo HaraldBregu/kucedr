@@ -102,6 +102,7 @@ import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
 import { markBot } from '../bots/status';
 import { recordRun } from '../bots/ran';
+import { scheduleBots } from '../bots/schedule';
 import { notifyMessage } from '../notifications/message';
 import { sendToWorkspace } from '../workspaces/send';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
