@@ -223,7 +223,7 @@ export function BotEdit({
 	// One setting: a settings item in the sidebar, a plain field in the dialog.
 	const row = (label: ReactNode, control: ReactNode, hint?: ReactNode): ReactElement =>
 		inline ? (
-			<Item className="border-b border-sidebar-border/60 p-4 last:border-b-0">
+			<Item className="border-b border-border/60 p-4 last:border-b-0">
 				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 					<ItemTitle>{label}</ItemTitle>
 					{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
