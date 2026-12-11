@@ -1830,4 +1830,7 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.remove]: { args: [id: string]; result: void };
 	[BotChannels.start]: { args: [id: string, sessionId: string]; result: void };
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
+	[BotChannels.memory]: { args: [id: string]; result: MemoryEntry[] };
+	[BotChannels.updateMemory]: { args: [id: string, fact: string, text: string]; result: void };
+	[BotChannels.forgetMemory]: { args: [id: string, fact: string]; result: void };
 }
