@@ -59,7 +59,7 @@ export function bot(action: 'create' | 'update' | 'delete', target: string | und
 	}
 	const saved = updateBot(current.id, {
 		name: name ?? current.name,
-		prompt: current.prompt,
+		prompt: description ?? current.prompt,
 		model: current.model,
 		effort: current.effort,
 		skills: current.skills,
