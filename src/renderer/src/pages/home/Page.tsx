@@ -1123,7 +1123,7 @@ function PageContent(): ReactElement {
 			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
 			<Split
-				navigationActions={sourcesPopoverButton}
+				navigationActions={browserCovers ? sourcesPopoverButton : undefined}
 				sidebar={
 					<StableHomeSidebar
 						refreshKey={`${chatSessionId}:${agent.isLoading}`}
