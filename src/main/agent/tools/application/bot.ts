@@ -69,13 +69,20 @@ export function bot(
 		changed();
 		return made.map((item) => ({ name: item.name, id: item.id }));
 	}
-	const current = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
-	if (!current) throw new Error(`${action}: no bot is named "${target ?? ''}". Use the bot tool, action list.`);
+	const find = (target: string | undefined) => {
+		const found = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
+		if (!found) throw new Error(`${action}: no bot is named "${target ?? ''}". Use the bot tool, action list.`);
+		return found;
+	};
 	if (action === 'delete') {
-		removeBot(current.id);
+		if (names.length === 0) throw new Error('delete: names needs at least one bot name.');
+		// Every name is found before any bot is removed.
+		const doomed = [...new Set(names.map(find))];
+		for (const item of doomed) removeBot(item.id);
 		changed();
-		return { deleted: current.name };
+		return { deleted: doomed.map((item) => item.name) };
 	}
+	const current = find(target);
 	const saved = updateBot(current.id, {
 		name: name ?? current.name,
 		prompt: description ?? current.prompt,
