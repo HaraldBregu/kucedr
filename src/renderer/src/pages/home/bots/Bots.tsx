@@ -236,27 +236,21 @@ export function Bots(): ReactElement {
 			render={<SidebarGroup />}
 		>
 			{dialog}
-			<div className="flex items-center">
-				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="flex-1 text-sidebar-foreground" />}>
+			<div className="group/head relative">
+				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="text-sidebar-foreground" />}>
 					<span className="truncate">{t('bots.title', 'Bots')}</span>
+					<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
 				</CollapsibleTrigger>
 				<Button
 					type="button"
 					variant="ghost"
-					size="icon-sm"
-					className="text-muted-foreground"
+					size="icon-xs"
+					className="absolute inset-y-0 right-7 my-auto text-muted-foreground opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100"
 					aria-label={t('bots.new', 'New bot')}
 					onClick={() => setEditing({})}
 				>
-					<Plus className="size-4" />
+					<Plus />
 				</Button>
-				<CollapsibleTrigger
-					tabIndex={-1}
-					render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" />}
-					aria-label={t('bots.title', 'Bots')}
-				>
-					<ChevronRight className="size-4 transition-transform group-data-open/collapsible:rotate-90" />
-				</CollapsibleTrigger>
 			</div>
 			{error && (
 				<p role="alert" className="px-2.5 pb-1 text-xs text-destructive">
@@ -264,60 +258,63 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			<CollapsibleContent>
-			<ul className="flex min-w-0 flex-col gap-1.5">
+			<ul className="flex min-w-0 flex-col gap-1">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
-						const failed = !working && Boolean(bot.runs?.[0]?.error);
-						// What the bot is doing, how its last own run ended, or when it runs next.
-						const state = bot.status
-							? bot.status.task
-							: failed
-								? t('bots.failed', { error: bot.runs?.[0]?.error, defaultValue: 'Last run failed: {{error}}' })
-								: bot.schedule
-									? describeSchedule(bot.schedule, t)
-									: bot.prompt;
+						const failure = working ? undefined : bot.runs?.[0]?.error;
 						const expanded = open.includes(bot.id);
+						const shown = all.includes(bot.id) || list.findIndex((chat) => chat.id === sessionId) >= RECENT ? list : list.slice(0, RECENT);
 						return (
 							<li key={bot.id}>
 								<Collapsible
 									open={expanded}
 									onOpenChange={(next) => setOpen((current) => (next ? [...current, bot.id] : current.filter((id) => id !== bot.id)))}
-									className="rounded-lg border border-sidebar-border bg-sidebar-accent/30"
 								>
-									<div className="group/bot flex items-center gap-2 p-2">
+									<div className="group/item relative flex min-w-0 items-center">
+										<CollapsibleTrigger
+											render={<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" />}
+											aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}
+										>
+											<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
+										</CollapsibleTrigger>
 										<button
 											type="button"
-											className="flex min-w-0 flex-1 items-center gap-2 text-left"
-											aria-expanded={expanded}
+											className={cn(SPLIT_ITEM_CLASS, 'h-8 flex-1 px-1.5 text-sidebar-foreground group-hover/item:bg-sidebar-accent [&_svg]:size-5')}
 											onClick={() =>
-												setOpen((current) => (expanded ? current.filter((id) => id !== bot.id) : [...current, bot.id]))
+												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
 										>
-											<BotAvatarView avatar={bot.avatar} className="size-7" />
-											<span className="min-w-0 flex-1">
-												<span className="flex items-center gap-1.5">
-													<span className="truncate text-sm font-medium text-sidebar-foreground">{bot.name}</span>
-													<span
-														role="img"
-														aria-label={working ? t('bots.working', 'Working') : failed ? t('bots.failedShort', 'Last run failed') : t('bots.idle', 'Idle')}
-														className={cn('size-1.5 shrink-0 rounded-full', working ? 'animate-pulse bg-emerald-500' : failed ? 'bg-destructive' : 'bg-muted-foreground/40')}
-													/>
+											<BotAvatarView avatar={bot.avatar} className="size-5 shrink-0" />
+											<span className="font-medium">{bot.name}</span>
+											{/* What the bot is doing, how its last own run ended, or when it runs next. */}
+											{working ? (
+												<TextShimmer
+													duration={2}
+													className="ml-auto max-w-1/2 shrink-0 truncate text-xs"
+													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
+												>
+													{bot.status?.task ?? t('bots.working', 'Working')}
+												</TextShimmer>
+											) : failure ? (
+												<span className="ml-auto shrink-0 text-xs text-destructive" title={failure}>
+													{t('bots.failedShort', 'Last run failed')}
 												</span>
-												{state && <span className={cn('line-clamp-1 text-xs text-muted-foreground', failed && 'text-destructive')}>{state}</span>}
-											</span>
+											) : (
+												bot.schedule && <span className="ml-auto max-w-1/2 shrink-0 text-xs text-muted-foreground">{describeSchedule(bot.schedule, t)}</span>
+											)}
 										</button>
+										<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
+										<Button type="button" variant="ghost" size="icon-xs" aria-label={t('navigationBar.newChat', 'New chat')} onClick={() => startChat(bot)}>
+											<Plus />
+										</Button>
 										<DropdownMenu>
 											<DropdownMenuTrigger asChild>
-												<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('bots.actions', { name: bot.name, defaultValue: '{{name}} actions' })}>
+												<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.actions', { name: bot.name, defaultValue: '{{name}} actions' })}>
 													<MoreVertical />
 												</Button>
 											</DropdownMenuTrigger>
 											<DropdownMenuContent align="end">
-												<DropdownMenuItem onSelect={() => startChat(bot)}>
-													<Plus />
-													{t('navigationBar.newChat', 'New chat')}
-												</DropdownMenuItem>
 												{bot.goal && (
 													<DropdownMenuItem
 														disabled={working}
