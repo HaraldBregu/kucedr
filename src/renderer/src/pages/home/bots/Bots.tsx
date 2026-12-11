@@ -283,7 +283,9 @@ export function Bots(): ReactElement {
 												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
 										>
-											<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
+											<span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-sidebar-foreground/30 p-1">
+												<BotAvatarView avatar={bot.avatar} className="size-full" />
+											</span>
 											<span className="grid min-w-0 flex-1 gap-0.5">
 												<span className="flex items-baseline gap-2">
 													<span className="truncate text-sm font-medium text-sidebar-foreground">{bot.name}</span>
