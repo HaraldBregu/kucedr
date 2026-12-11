@@ -377,10 +377,6 @@ export class Agent {
 				if (job?.status !== 'running') throw new Error('caller ask: only a bot working on a handed task can ask.');
 				job.question = question;
 			},
-			changed: () => {
-				scheduleBots((id) => this.runBotGoal(id, 'schedule'));
-				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
-			},
 		};
 		return { jobs, chain };
 	}
