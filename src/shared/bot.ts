@@ -49,6 +49,8 @@ export interface Bot {
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
+	// Tools that ask the user first; with nobody to ask, in a handed or scheduled task, they are refused. Every other tool runs without asking.
+	readonly toolsAsk?: readonly string[];
 	// Other users' bots may hand this bot tasks, and it may hand tasks to the bots in the online registry.
 	readonly online?: boolean;
 	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.
