@@ -359,7 +359,9 @@ export async function* runToolCall(
 			!hardApproval &&
 			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
 		let permission = resolution.mode;
-		if (security.fullAccess && permission === 'ask') permission = 'allow';
+		if (security.fullAccess && !botAsks && permission === 'ask') permission = 'allow';
+		const nobodyToAsk = security.botAsk !== undefined && security.windowId === undefined && permission === 'ask';
+		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
 			permission === 'ask' &&
