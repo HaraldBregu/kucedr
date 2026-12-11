@@ -35,6 +35,7 @@ export function Bots(): ReactElement {
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	const [editing, setEditing] = useState(false);
+	const [copying, setCopying] = useState<Bot>();
 	const [error, setError] = useState('');
 	const [loaded, setLoaded] = useState(false);
 	const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bots-collapsed') === '1');
