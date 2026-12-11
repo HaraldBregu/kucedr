@@ -240,7 +240,15 @@ export function Bots(): ReactElement {
 			{dialog}
 			<div className="group/head relative">
 				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="text-sidebar-foreground" />}>
-					<span className="truncate">{t('bots.title', 'Bots')}</span>
+					{collapsed ? (
+						<span className="flex min-w-0 -space-x-2 overflow-hidden" aria-label={t('bots.title', 'Bots')}>
+							{bots.map((bot) => (
+								<BotAvatarView key={bot.id} avatar={bot.avatar} className="size-6 shrink-0 border-2 border-sidebar" />
+							))}
+						</span>
+					) : (
+						<span className="truncate">{t('bots.title', 'Bots')}</span>
+					)}
 					<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
 				</CollapsibleTrigger>
 				<Button
