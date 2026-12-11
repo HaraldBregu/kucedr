@@ -721,8 +721,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							aria-label={t('navigationBar.newChat', 'New chat')}
 							onClick={() => startChat()}
 						>
-							<Avatar className="size-5.5 shrink-0 rounded-full border border-sidebar-border">
-								<AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
+							<Avatar className="size-5.5 shrink-0 rounded-md border border-sidebar-border">
+								<AvatarFallback className="rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
 									<Plus className="size-3.5" />
 								</AvatarFallback>
 							</Avatar>
