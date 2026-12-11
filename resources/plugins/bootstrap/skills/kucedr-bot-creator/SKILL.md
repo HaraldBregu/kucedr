@@ -12,8 +12,8 @@ Makes and edits the user's bots through the `application` tool with `type` set t
 
 ## Workflow
 
-1. Run `bot` action `list` to see the bots that exist. A new name must not clash with one of them, ignoring case. If the `bot` tool is not available, skip this step: `create` refuses a name that is taken.
-2. Pin down the bot. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
+1. Run `application` action `list` with `type` `bot` to see the bots that exist. A new name must not clash with one of them, ignoring case. If `list` is refused here, skip this step: `create` refuses a name that is taken.
+2. Pin down each bot; when the user wants several, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
    - **Job**: what the bot is for, with one or two example requests.
    - **Goal and schedule**: whether it should also work by itself, on what, and how often.
    - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
