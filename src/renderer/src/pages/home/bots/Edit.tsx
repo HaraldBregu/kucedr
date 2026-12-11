@@ -70,6 +70,7 @@ export function BotEdit({
 }: {
 	readonly open: boolean;
 	readonly bot?: Bot;
+	readonly from?: Bot;
 	readonly inline?: boolean;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
