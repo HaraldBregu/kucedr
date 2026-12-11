@@ -601,11 +601,13 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			if (!anonymous && !bot) {
-				const workspaceContext = await buildWorkspaceContext(
-					config,
-					contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
-				);
+			if (!anonymous) {
+				const workspaceContext = bot
+					? await buildBotContext()
+					: await buildWorkspaceContext(
+							config,
+							contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
+						);
 				systemPrompt += `\n\n${workspaceContext}`;
 			}
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
