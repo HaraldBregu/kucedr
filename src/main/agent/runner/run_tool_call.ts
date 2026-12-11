@@ -459,7 +459,9 @@ export async function* runToolCall(
 
 		if (permission === 'deny') {
 			emitLimited('tool.denied', actor, { tool: tool.id });
-			output = `Error: permission denied for '${toolCall.name}'`;
+			output = nobodyToAsk
+				? `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
+				: `Error: permission denied for '${toolCall.name}'`;
 			isError = true;
 		} else if (exhausted()) {
 			output = budgetError;
