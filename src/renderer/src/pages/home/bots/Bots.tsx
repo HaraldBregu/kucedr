@@ -273,12 +273,11 @@ export function Bots(): ReactElement {
 								<Collapsible
 									open={expanded}
 									onOpenChange={(next) => setOpen((current) => (next ? [...current, bot.id] : current.filter((id) => id !== bot.id)))}
-									className="rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-1"
 								>
-									<div className="group/item relative flex min-w-0 items-center">
+									<div className="group/item relative flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/50 transition-colors hover:bg-sidebar-accent">
 										<button
 											type="button"
-											className={cn(SPLIT_ITEM_CLASS, 'h-8 flex-1 text-sidebar-foreground group-hover/item:bg-sidebar-accent [&_svg]:size-5')}
+											className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
 											onClick={() =>
 												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
