@@ -389,9 +389,27 @@ export function Bots(): ReactElement {
 																<span className="truncate">{title}</span>
 															</button>
 														)}
+														{renaming !== chat.id && (
+															<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/chat:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
+																<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} onClick={() => chatMenu(chat, title)}>
+																	<MoreVertical />
+																</Button>
+															</div>
+														)}
 													</li>
 												);
 											})}
+											{shown.length < list.length && (
+												<li>
+													<button
+														type="button"
+														className={cn(SPLIT_ITEM_CLASS, 'h-7 text-xs text-muted-foreground')}
+														onClick={() => setAll((current) => [...current, bot.id])}
+													>
+														{t('bots.showAll', { count: list.length, defaultValue: 'Show all {{count}}' })}
+													</button>
+												</li>
+											)}
 										</ul>
 									</CollapsibleContent>
 								</Collapsible>
