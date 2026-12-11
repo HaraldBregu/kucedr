@@ -58,7 +58,7 @@ export function applicationTool(bots?: { jobs: BotJobs; chain: readonly string[]
 			.optional()
 			.describe('map: zoom level 0-19, default 13. About 4 for a country, 11 for a city, 15 for a street.'),
 		marker: z.boolean().optional().describe('map: show a marker on the centre point. Default false.'),
-		name: z.string().optional().describe('script_load, script_run: the script name from script_list; update: the bot name.'),
+		name: z.string().optional().describe('script_load, script_run: the script name from script_list; update: the bot name; send, stop: the bot name from list, or the id of a network bot; status: one bot, or leave out for all.'),
 		input: z
 			.record(z.string(), z.unknown())
 			.optional()
