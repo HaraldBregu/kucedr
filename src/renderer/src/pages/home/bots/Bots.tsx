@@ -248,7 +248,7 @@ export function Bots(): ReactElement {
 					type="button"
 					variant="ghost"
 					size="icon-xs"
-					className="absolute inset-y-0 right-7 my-auto text-muted-foreground opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100"
+					className="absolute inset-y-0 right-7 my-auto text-muted-foreground"
 					aria-label={t('bots.new', 'New bot')}
 					onClick={() => setEditing({})}
 				>
