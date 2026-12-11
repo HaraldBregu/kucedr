@@ -98,11 +98,11 @@ export const applicationTool = tool({
 			.describe('record_select_source: the capture sources returned by record_start, unchanged.'),
 	}),
 	access: ({ action, directory }) => (action === 'record_start' ? mediaAccess(directory) : {}),
-	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, type, properties, ...recording }, signal) => {
+	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, type, bots, properties, ...recording }, signal) => {
 		if (action === 'settings') return settings();
 		if (action === 'create' || action === 'update' || action === 'delete') {
 			if (type !== 'bot') throw new Error(`${action} needs type bot.`);
-			return bot(action, name, properties);
+			return bot(action, name, properties, bots);
 		}
 		if (action === 'map') {
 			if (latitude === undefined || longitude === undefined) throw new Error('map needs latitude and longitude.');
