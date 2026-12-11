@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Palette, Shuffle } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -120,29 +120,25 @@ export function BotEdit({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+			<DialogContent className="flex max-h-[90vh] flex-col overflow-hidden sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>{bot ? t('bots.edit', 'Edit bot') : t('bots.new', 'New bot')}</DialogTitle>
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
-				<div className="flex gap-4">
-					<div className="flex shrink-0 flex-col items-center gap-1.5">
-						<button
-							type="button"
-							onClick={shuffle}
-							aria-label={t('bots.shuffle', 'Shuffle')}
-							title={t('bots.shuffle', 'Shuffle')}
-							className="flex size-20 items-center justify-center rounded-xl border bg-muted/40 p-2.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
-						</button>
-						<div className="flex items-center gap-0.5">
+				<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1">
+					<div className="flex items-start gap-4">
+						<div className="relative shrink-0">
 							<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 								<PopoverTrigger asChild>
-									<Button type="button" variant="ghost" size="xs">
-										<Palette />
-										{t('bots.chooseAvatar', 'Choose')}
-									</Button>
+									<button
+										type="button"
+										aria-label={t('bots.chooseAvatar', 'Choose avatar')}
+										title={t('bots.chooseAvatar', 'Choose avatar')}
+										className="flex size-24 items-center justify-center rounded-2xl p-5 outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+										style={avatar && { backgroundColor: `color-mix(in oklab, ${avatar.from} 14%, transparent)` }}
+									>
+										{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+									</button>
 								</PopoverTrigger>
 								<PopoverContent align="start" className="w-72">
 									<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-4 gap-2">
@@ -157,7 +153,8 @@ export function BotEdit({
 													setAvatar(style);
 													setPicking(false);
 												}}
-												className="flex aspect-square items-center justify-center rounded-md border bg-muted/40 p-2 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+												className="flex aspect-square items-center justify-center rounded-lg p-2.5 outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+												style={{ backgroundColor: `color-mix(in oklab, ${style.from} 14%, transparent)` }}
 											>
 												<BotAvatarView avatar={style} className="size-full" />
 											</button>
@@ -169,96 +166,110 @@ export function BotEdit({
 									</Button>
 								</PopoverContent>
 							</Popover>
-							<Button type="button" variant="ghost" size="icon-xs" onClick={shuffle} aria-label={t('bots.shuffle', 'Shuffle')} title={t('bots.shuffle', 'Shuffle')}>
+							<Button
+								type="button"
+								variant="secondary"
+								size="icon-xs"
+								onClick={shuffle}
+								aria-label={t('bots.shuffle', 'Shuffle')}
+								title={t('bots.shuffle', 'Shuffle')}
+								className="absolute -right-1.5 -bottom-1.5 rounded-full shadow-sm ring-2 ring-popover"
+							>
 								<Shuffle />
 							</Button>
 						</div>
+						<div className="flex min-w-0 flex-1 flex-col gap-3">
+							<Field>
+								<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
+								<Input id="bot-name" autoFocus value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
+							</Field>
+							<Field>
+								<Label>{t('bots.model', 'Model')}</Label>
+								<div className="flex">
+									<ModelProviderSelect
+										idPrefix="bot"
+										providerGroups={groups}
+										providerId={model.providerId}
+										modelId={model.modelId}
+										onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+										disabled={groups.length === 0}
+										inline
+										buttonDropdown
+										compactPopover
+										effortLevels={efforts.levels}
+										effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+										defaultEffort={efforts.fallback}
+										onEffortChange={setEffort}
+										showFieldLabel={false}
+										buttonClassName="h-9 min-w-0 max-w-72 rounded-md bg-muted px-3 text-sm text-foreground shadow-none hover:bg-muted/80"
+										labels={{ label: t('bots.model', 'Model') }}
+									/>
+								</div>
+							</Field>
+						</div>
 					</div>
-					<div className="flex min-w-0 flex-1 flex-col gap-3">
-						<Field>
-							<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
-							<Input id="bot-name" value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
-						</Field>
-						<Field className="flex-1">
+					<Field>
+						<div className="flex items-baseline justify-between gap-2">
 							<Label htmlFor="bot-prompt">{t('bots.prompt', 'What it does')}</Label>
-							<Textarea
-								id="bot-prompt"
-								value={prompt}
-								maxLength={20000}
-								onChange={(event) => setPrompt(event.target.value)}
-								placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-								className="min-h-20 flex-1 resize-none"
-							/>
-						</Field>
-					</div>
-				</div>
-				<Field>
-					<Label>{t('bots.model', 'Model')}</Label>
-					<div className="flex">
-						<ModelProviderSelect
-							idPrefix="bot"
-							providerGroups={groups}
-							providerId={model.providerId}
-							modelId={model.modelId}
-							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-							disabled={groups.length === 0}
-							inline
-							buttonDropdown
-							compactPopover
-							effortLevels={efforts.levels}
-							effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-							defaultEffort={efforts.fallback}
-							onEffortChange={setEffort}
-							showFieldLabel={false}
-							buttonClassName="h-9 min-w-0 max-w-72 rounded-md bg-muted px-3 text-sm text-foreground shadow-none hover:bg-muted/80"
-							labels={{ label: t('bots.model', 'Model') }}
+							<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
+						</div>
+						<Textarea
+							id="bot-prompt"
+							value={prompt}
+							maxLength={20000}
+							onChange={(event) => setPrompt(event.target.value)}
+							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
+							className="max-h-64 min-h-32"
 						/>
-					</div>
-				</Field>
-				<Field>
-					<Label>{t('bots.skills', 'Skills')}</Label>
-					<Picker
-						label={t('bots.skills', 'Skills')}
-						search={8}
-						empty={installed.length === 0 ? t('bots.noSkills', 'No skills installed yet.') : t('bots.noneSelected', 'None selected')}
-						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
-						selected={skills}
-						onToggle={(names, on) =>
-							setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
-						}
-					/>
-				</Field>
-				<Field>
-					<Label>{t('bots.tools', 'Tools')}</Label>
-					<Picker
-						label={t('bots.tools', 'Tools')}
-						empty={t('bots.noneSelected', 'None selected')}
-						groups={BOT_TOOL_GROUPS.map((group) => ({
-							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
-							icon: group.icon,
-							items: group.tools.map(([label, id, description]) => ({ id, label, description })),
-						}))}
-						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
-						onToggle={toggle}
-					/>
-				</Field>
-				<Field orientation="horizontal">
-					<Switch id="bot-online" checked={online} onCheckedChange={setOnline} />
-					<div className="flex flex-col gap-0.5">
-						<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>
-						<p className="text-sm text-muted-foreground">
-							{t(
-								'bots.onlineHint',
-								'Agents of the contacts you accepted in Messaging can hand this bot tasks, and it can hand tasks to their bots. Their tasks run without anything that needs your approval.'
-							)}
+						<p className="text-xs text-muted-foreground">
+							{t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
 						</p>
+					</Field>
+					<Field>
+						<Label>{t('bots.skills', 'Skills')}</Label>
+						<Picker
+							label={t('bots.skills', 'Skills')}
+							search={8}
+							empty={installed.length === 0 ? t('bots.noSkills', 'No skills installed yet.') : t('bots.noneSelected', 'None selected')}
+							groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
+							selected={skills}
+							onToggle={(names, on) =>
+								setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
+							}
+						/>
+					</Field>
+					<Field>
+						<Label>{t('bots.tools', 'Tools')}</Label>
+						<Picker
+							label={t('bots.tools', 'Tools')}
+							empty={t('bots.noneSelected', 'None selected')}
+							groups={BOT_TOOL_GROUPS.map((group) => ({
+								title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+								icon: group.icon,
+								items: group.tools.map(([label, id, description]) => ({ id, label, description })),
+							}))}
+							selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
+							onToggle={toggle}
+						/>
+					</Field>
+					<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
+						<div className="flex flex-col gap-0.5">
+							<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>
+							<p className="text-xs text-muted-foreground">
+								{t(
+									'bots.onlineHint',
+									'Agents of the contacts you accepted in Messaging can hand this bot tasks, and it can hand tasks to their bots. Their tasks run without anything that needs your approval.'
+								)}
+							</p>
+						</div>
+						<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />
 					</div>
-				</Field>
-				{error && (
-					<p role="alert" className="text-sm text-destructive">
-						{error}
-					</p>
-				)}
+					{error && (
+						<p role="alert" className="text-sm text-destructive">
+							{error}
+						</p>
+					)}
+				</div>
 				<DialogFooter>
 					<DialogClose render={<Button variant="outline">{t('common.cancel', 'Cancel')}</Button>} />
 					<Button type="button" onClick={save} disabled={saving || !name.trim() || !avatar}>
