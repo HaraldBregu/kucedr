@@ -126,7 +126,7 @@ export function BotEdit({
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
 				<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1">
-					<div className="flex items-center gap-4">
+					<div className="flex items-end gap-3">
 						<div className="relative shrink-0">
 							<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 								<PopoverTrigger asChild>
@@ -134,7 +134,7 @@ export function BotEdit({
 										type="button"
 										aria-label={t('bots.chooseAvatar', 'Choose avatar')}
 										title={t('bots.chooseAvatar', 'Choose avatar')}
-										className="flex size-24 items-center justify-center rounded-2xl p-5 outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+										className="flex size-14 items-center justify-center rounded-xl p-3 outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 										style={avatar && { backgroundColor: `color-mix(in oklab, ${avatar.from} 14%, transparent)` }}
 									>
 										{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
@@ -173,7 +173,7 @@ export function BotEdit({
 								onClick={shuffle}
 								aria-label={t('bots.shuffle', 'Shuffle')}
 								title={t('bots.shuffle', 'Shuffle')}
-								className="absolute -right-1.5 -bottom-1.5 rounded-full shadow-sm ring-2 ring-popover"
+								className="absolute -right-1.5 -bottom-1.5 size-5 rounded-full shadow-sm ring-2 ring-popover [&_svg]:size-2.5"
 							>
 								<Shuffle />
 							</Button>
