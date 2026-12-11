@@ -127,7 +127,7 @@ export function BotEdit({
 			.list()
 			.then((list) => {
 				setInstalled(list);
-				setSkills([...(bot?.skills ?? (bot ? list.map((skill) => skill.name) : []))]);
+				setSkills([...(source?.skills ?? (source ? list.map((skill) => skill.name) : []))]);
 			})
 			.catch(() => setInstalled([]));
 		setError('');
