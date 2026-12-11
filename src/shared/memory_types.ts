@@ -44,7 +44,8 @@ export interface MemoryService {
 	update(id: string, fact: string): Promise<void>;
 	forget(match: string): Promise<{ removed: number; facts: string[] }>;
 	clear(): Promise<void>;
-	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute): Promise<void>;
+	// now: extract right away instead of after the chat has been idle for a while.
+	capture(sessionId: string, messages: readonly MemoryMessage[], route?: MemoryRoute, now?: boolean): Promise<void>;
 	remove(sessionId: string): Promise<void>;
 	start(): Promise<void>;
 	stop(): Promise<void>;
