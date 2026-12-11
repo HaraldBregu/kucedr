@@ -305,7 +305,8 @@ export function BotEdit({
 						<Input id="bot-name" autoFocus value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
 					</Field>
 				</div>
-			</div>
+			</div>)}
+			{card(<>
 			{row(
 				<div className="flex items-baseline justify-between gap-2">
 					<Label htmlFor="bot-prompt">{t('bots.prompt', 'What it does')}</Label>
