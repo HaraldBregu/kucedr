@@ -260,9 +260,14 @@ export function Bots(): ReactElement {
 					{collapsed ? (
 						<>
 							<span className="flex min-w-0 shrink-0 -space-x-2 overflow-hidden">
-								{bots.map((bot) => (
+								{bots.slice(0, 5).map((bot) => (
 									<BotAvatarView key={bot.id} avatar={bot.avatar} className="size-6 shrink-0 border-2 border-sidebar" />
 								))}
+								{bots.length > 5 && (
+									<span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border-2 border-sidebar bg-muted px-1 text-[10px] font-medium text-muted-foreground">
+										+{bots.length - 5}
+									</span>
+								)}
 							</span>
 							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{t('bots.title', 'Bots')}</span>
 						</>
