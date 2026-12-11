@@ -138,3 +138,4 @@ export function applicationTool(bots?: { jobs: BotJobs; chain: readonly string[]
 		return record({ ...recording, source, action: action.slice('record_'.length) as RecordInput['action'] }, signal);
 	},
 });
+}
