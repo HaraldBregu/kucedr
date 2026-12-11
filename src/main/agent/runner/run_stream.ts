@@ -381,7 +381,6 @@ async function* loop(
 				'process',
 				'subagent',
 				'agent',
-				'bot',
 				'caller',
 				'profile',
 				'memory',
