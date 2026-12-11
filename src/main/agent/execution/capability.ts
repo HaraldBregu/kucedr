@@ -52,6 +52,8 @@ export function builtinCapability(
 	// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
 	if (id === 'bot' && action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
 		return { effects: ['external'], approval: true };
+	// A made or changed bot runs on its own with its tools, so each change asks first.
+	if (id === 'bot' && ['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
 	if (id === 'bot') return { effects: action === 'list' ? ['read'] : ['execute'] };
 	if (id === 'process')
 		return {
