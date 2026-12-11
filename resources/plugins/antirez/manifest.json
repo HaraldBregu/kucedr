@@ -1,7 +1,7 @@
 {
 	"schemaVersion": 5,
-	"id": "macchinazero",
-	"title": "Macchina Zero",
+	"id": "antirez",
+	"title": "Antirez",
 	"version": "1.0.0",
 	"description": "Read the latest news from Macchina Zero through a local MCP server.",
 	"categories": [
