@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChatSession } from '@/contexts/chat-session';
+import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
@@ -112,6 +113,25 @@ export function BotPanel(): ReactElement | null {
 		</Button>
 	);
 
+	const details = (
+		<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-2.5 text-sm">
+			{[
+				[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
+				[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
+				[t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
+				[t('bots.setup.toolsOff', 'Tools switched off'), String(bot.toolsOff.length)],
+				[t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
+				[t('bots.setup.chats', 'Chats'), String(chats.length)],
+				[t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
+			].map(([label, value]) => (
+				<div key={label} className="contents">
+					<dt className="text-muted-foreground">{label}</dt>
+					<dd className="truncate text-right">{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
+
 	if (hidden) {
 		// ponytail: the navigation bar renders before this panel, so the slot exists once the bot has loaded.
 		const slot = document.getElementById('bot-panel-slot');
@@ -192,25 +212,39 @@ export function BotPanel(): ReactElement | null {
 								</span>
 							</div>
 						)}
+					{section(t('bots.details', 'Details'), details)}
+					{section(t('bots.instructions', 'Instructions'), <p className="px-2.5 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
+					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), <p className="px-2.5 text-xs text-muted-foreground">{bot.skills.join(', ')}</p>)}
+					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), <p className="px-2.5 text-xs text-muted-foreground">{bot.toolsOff.join(', ')}</p>)}
+					{bot.runs &&
+						bot.runs.length > 0 &&
+						section(
+							t('bots.recentRuns', 'Recent runs'),
+							<ul className="grid gap-0.5">
+								{bot.runs.map((run) => (
+									<li key={run.at}>
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											className="w-full justify-start gap-2 font-normal"
+											title={run.error}
+											onClick={() => setSessionId(run.session)}
+										>
+											<Clock className={cn('size-4 shrink-0 text-muted-foreground', run.error && 'text-destructive')} aria-hidden />
+											<span className="truncate">{run.error ? t('bots.failed', 'Failed') : run.trigger === 'schedule' ? t('bots.scheduled', 'Scheduled') : t('bots.manual', 'Manual')}</span>
+											<span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(Date.parse(run.at), i18n.language)}</span>
+										</Button>
+									</li>
+								))}
+							</ul>
+						)}
 				</TabsContent>
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
 					<ul className="grid gap-0.5">{chats.map((item) => chat(item, false))}</ul>
 				</TabsContent>
 				<TabsContent value="setup" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
-					<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-2.5 text-sm">
-						{[
-							[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
-							[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
-							[t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
-							[t('bots.setup.toolsOff', 'Tools switched off'), String(bot.toolsOff.length)],
-							[t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
-						].map(([label, value]) => (
-							<div key={label} className="contents">
-								<dt className="text-muted-foreground">{label}</dt>
-								<dd className="truncate text-right">{value}</dd>
-							</div>
-						))}
-					</dl>
+					{details}
 					<p className="line-clamp-6 px-2.5 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>
 					<Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
 						<Settings />
