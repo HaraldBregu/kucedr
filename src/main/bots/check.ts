@@ -1,4 +1,5 @@
 import type { BotInput } from '../../shared/bot';
+import { normalizeCron } from '../tasks/tasks_normalize_cron';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -25,6 +26,10 @@ export function checkBot(input: BotInput): BotInput {
 		throw new Error('Invalid bot skills.');
 	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))
 		throw new Error('Invalid bot tools.');
+	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
+	if (goal.length > 4000) throw new Error('The goal must be at most 4,000 characters.');
+	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';
+	if (schedule && !goal) throw new Error('A schedule needs a goal.');
 	return {
 		name,
 		prompt: input.prompt.trim(),
@@ -34,5 +39,7 @@ export function checkBot(input: BotInput): BotInput {
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
 		...(input.online === true ? { online: true } : {}),
+		...(goal ? { goal } : {}),
+		...(schedule ? { schedule } : {}),
 	};
 }

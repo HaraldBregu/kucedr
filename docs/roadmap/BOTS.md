@@ -85,7 +85,8 @@ stay.
 | 28.13 | MCP tools per bot | The bot form lists MCP tools with a switch each | Open | S |
 | 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Open; jobs are in memory only | S |
 | 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
-| 28.16 | Triggers | A bot starts from a schedule, a file change or a webhook and reports to the inbox | Open; `botId` on `TaskSchedule`, `tasks_fire.ts`, `tasks_inbox.ts` | M |
+| 28.16 | Triggers | A bot starts from a file change or a webhook | Open; the schedule part is built as 28.21 | M |
+| 28.21 | Goal and schedule | A bot has a goal and an optional cron schedule on its own record; the schedule or "Run now" starts it in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Built 2026-12-11, not run in the app; `bots/schedule.ts`, `Agent.runBotGoal`. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
 | 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
 | 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Open; the main memory page is the template | M |
 | 28.19 | Voice bots | A bot answers in the voice mode | Open, last | M |

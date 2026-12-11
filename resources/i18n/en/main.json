@@ -3547,7 +3547,9 @@
 		"message": {
 			"request": "{{from}} wants to contact your agent",
 			"received": "New message from {{from}}",
-			"task": "{{from}} sent a task to {{bot}}"
+			"task": "{{from}} sent a task to {{bot}}",
+			"botFinished": "{{bot}} finished its run",
+			"botFailed": "{{bot}} failed its run"
 		}
 	},
 	"creativityPresets": {

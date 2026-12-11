@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, Clock, MoreVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -20,6 +20,7 @@ import { transcript } from '../transcript';
 import { html } from '@/lib/html';
 import { Input } from '@/components/ui/input';
 import { BotEdit } from './Edit';
+import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const PREVIEWS: BotAvatar[] = [
 	{ from: '#0ea5e9', to: '#6366f1', angle: 135, shadow: 'none' },
@@ -247,7 +248,16 @@ export function Bots(): ReactElement {
 			<ul className="flex min-w-0 flex-col gap-1.5">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
-						const working = list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+						const failed = !working && Boolean(bot.runs?.[0]?.error);
+						// What the bot is doing, how its last own run ended, or when it runs next.
+						const state = bot.status
+							? bot.status.task
+							: failed
+								? t('bots.failed', { error: bot.runs?.[0]?.error, defaultValue: 'Last run failed: {{error}}' })
+								: bot.schedule
+									? describeSchedule(bot.schedule, t)
+									: bot.prompt;
 						const expanded = open.includes(bot.id);
 						return (
 							<li key={bot.id}>
@@ -271,11 +281,11 @@ export function Bots(): ReactElement {
 													<span className="truncate text-sm font-medium text-sidebar-foreground">{bot.name}</span>
 													<span
 														role="img"
-														aria-label={working ? t('bots.working', 'Working') : t('bots.idle', 'Idle')}
-														className={cn('size-1.5 shrink-0 rounded-full', working ? 'bg-emerald-500' : 'bg-muted-foreground/40')}
+														aria-label={working ? t('bots.working', 'Working') : failed ? t('bots.failedShort', 'Last run failed') : t('bots.idle', 'Idle')}
+														className={cn('size-1.5 shrink-0 rounded-full', working ? 'animate-pulse bg-emerald-500' : failed ? 'bg-destructive' : 'bg-muted-foreground/40')}
 													/>
 												</span>
-												{bot.prompt && <span className="line-clamp-1 text-xs text-muted-foreground">{bot.prompt}</span>}
+												{state && <span className={cn('line-clamp-1 text-xs text-muted-foreground', failed && 'text-destructive')}>{state}</span>}
 											</span>
 										</button>
 										<DropdownMenu>
@@ -289,6 +299,20 @@ export function Bots(): ReactElement {
 													<Plus />
 													{t('navigationBar.newChat', 'New chat')}
 												</DropdownMenuItem>
+												{bot.goal && (
+													<DropdownMenuItem
+														disabled={working}
+														onSelect={() =>
+															void window.bots
+																.run(bot.id)
+																.then(load)
+																.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+														}
+													>
+														<Play />
+														{t('bots.run', 'Run now')}
+													</DropdownMenuItem>
+												)}
 												<DropdownMenuItem onSelect={() => setEditing({ bot })}>
 													<Pencil />
 													{t('bots.edit', 'Edit bot')}
@@ -317,6 +341,7 @@ export function Bots(): ReactElement {
 											{list.map((chat) => {
 												const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
 												const active = chat.id === sessionId;
+												const run = bot.runs?.find((item) => item.session === chat.id);
 												return (
 													<li key={chat.id}>
 														{renaming === chat.id ? (
@@ -354,6 +379,7 @@ export function Bots(): ReactElement {
 																	chatMenu(chat, title);
 																}}
 															>
+																{run && <Clock className={cn('size-3 shrink-0', run.error && 'text-destructive')} aria-label={run.error ?? t('bots.ownRun', 'Own run')} />}
 																<span className="truncate">{title}</span>
 															</button>
 														)}

@@ -10,6 +10,7 @@ export function updateBot(id: string, input: BotInput): Bot {
 		...checkBot(input),
 		id,
 		...(current.status ? { status: current.status } : {}),
+		...(current.runs ? { runs: current.runs } : {}),
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
 	};

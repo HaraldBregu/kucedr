@@ -19,6 +19,7 @@ import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { Picker } from './Picker';
+import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
 // System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
@@ -61,6 +62,8 @@ export function BotEdit({
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
 	const [online, setOnline] = useState(false);
+	const [goal, setGoal] = useState('');
+	const [schedule, setSchedule] = useState('');
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
@@ -73,6 +76,8 @@ export function BotEdit({
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
 		setOnline(bot?.online === true);
+		setGoal(bot?.goal ?? '');
+		setSchedule(bot?.schedule ?? '');
 		void window.skills
 			.list()
 			.then((list) => {
@@ -109,6 +114,8 @@ export function BotEdit({
 			skills,
 			toolsOff,
 			...(online ? { online } : {}),
+			...(goal.trim() ? { goal: goal.trim() } : {}),
+			...(goal.trim() && schedule.trim() ? { schedule: schedule.trim() } : {}),
 		};
 		setSaving(true);
 		setError('');
@@ -251,6 +258,41 @@ export function BotEdit({
 							onToggle={toggle}
 						/>
 					</Field>
+					<div className="flex flex-col gap-3 rounded-lg border p-3">
+						<div className="flex flex-col gap-0.5">
+							<p className="text-sm font-medium">{t('bots.own', 'Works on its own')}</p>
+							<p className="text-xs text-muted-foreground">
+								{t('bots.ownHint', 'Give the bot a goal and it works on it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
+							</p>
+						</div>
+						<Field>
+							<Label htmlFor="bot-goal">{t('bots.goal', 'Goal')}</Label>
+							<Textarea
+								id="bot-goal"
+								value={goal}
+								maxLength={4000}
+								onChange={(event) => setGoal(event.target.value)}
+								placeholder={t('bots.goalPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
+								className="max-h-40 min-h-16"
+							/>
+						</Field>
+						<Field>
+							<Label htmlFor="bot-schedule">{t('bots.schedule', 'Schedule')}</Label>
+							<Input
+								id="bot-schedule"
+								value={schedule}
+								disabled={!goal.trim()}
+								onChange={(event) => setSchedule(event.target.value)}
+								placeholder="0 9 * * 1-5"
+								className="font-mono"
+							/>
+							<p className="text-xs text-muted-foreground">
+								{schedule.trim()
+									? describeSchedule(schedule.trim(), t)
+									: t('bots.scheduleHint', 'Cron, such as 0 9 * * 1-5 for weekdays at 9:00. Leave empty to start it only by hand. It runs while the app is open.')}
+							</p>
+						</Field>
+					</div>
 					<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
 						<div className="flex flex-col gap-0.5">
 							<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>

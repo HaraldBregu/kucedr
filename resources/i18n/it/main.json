@@ -3546,7 +3546,9 @@
 		"message": {
 			"request": "{{from}} vuole contattare il tuo agente",
 			"received": "Nuovo messaggio da {{from}}",
-			"task": "{{from}} ha inviato un'attività a {{bot}}"
+			"task": "{{from}} ha inviato un'attività a {{bot}}",
+			"botFinished": "{{bot}} ha completato il lavoro",
+			"botFailed": "{{bot}} non è riuscito a completare il lavoro"
 		}
 	},
 	"creativityPresets": {

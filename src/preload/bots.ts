@@ -9,4 +9,5 @@ export const bots: BotsApi = {
 	remove: (id) => typedInvokeUnwrap(BotChannels.remove, id),
 	start: (id, sessionId) => typedInvokeUnwrap(BotChannels.start, id, sessionId),
 	sessions: (id) => typedInvokeUnwrap(BotChannels.sessions, id),
+	run: (id) => typedInvokeUnwrap(BotChannels.run, id),
 };

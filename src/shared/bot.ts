@@ -17,12 +17,27 @@ export interface BotStatus {
 	readonly since: string;
 }
 
+// One run a bot made on its own goal.
+export interface BotRun {
+	readonly at: string;
+	readonly session: string;
+	readonly trigger: 'schedule' | 'manual';
+	readonly durationMs: number;
+	readonly error?: string;
+}
+
 export interface Bot {
 	readonly id: string;
 	readonly name: string;
 	readonly prompt: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
+	// What the bot works on by itself, from its schedule or "Run now".
+	readonly goal?: string;
+	// Five-field cron; without it the goal runs only on demand.
+	readonly schedule?: string;
+	// Its own runs, newest first, at most 20; written by the app.
+	readonly runs?: readonly BotRun[];
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
@@ -37,7 +52,7 @@ export interface Bot {
 	readonly createdAt: string;
 }
 
-export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status'>;
+export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'>;
 
 export interface BotsApi {
 	list(): Promise<Bot[]>;
@@ -47,4 +62,6 @@ export interface BotsApi {
 	// Marks a chat that has not started yet as belonging to the bot.
 	start(id: string, sessionId: string): Promise<void>;
 	sessions(id: string): Promise<AgentSessionSummary[]>;
+	// Starts the bot on its goal now.
+	run(id: string): Promise<void>;
 }
