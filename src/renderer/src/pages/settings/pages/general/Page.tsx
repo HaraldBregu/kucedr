@@ -21,6 +21,7 @@ import {
 	Volume2,
 	AppWindow,
 	Layers,
+	ListTree,
 	ZoomIn,
 } from 'lucide-react';
 import { WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
@@ -82,6 +83,8 @@ const GeneralPage: React.FC = () => {
 		setSoundFeedbackEnabled,
 		chatTextSize,
 		setChatTextSize,
+		chatOutline,
+		setChatOutline,
 		font,
 		setFont,
 	} = useApp();
@@ -456,6 +459,20 @@ const GeneralPage: React.FC = () => {
 									))}
 								</SelectContent>
 							</Select>
+						}
+					/>
+					<SettingsRow
+						title={t('settings.application.chatOutline')}
+						id="settings-chat-outline"
+						description={t('settings.application.chatOutlineDescription')}
+						media={<ListTree className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Switch
+								checked={chatOutline}
+								onCheckedChange={setChatOutline}
+								aria-label={t('settings.application.chatOutline')}
+							/>
 						}
 					/>
 					<SettingsRow

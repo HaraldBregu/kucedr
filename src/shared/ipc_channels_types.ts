@@ -761,6 +761,14 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
+	[AppChannels.setChatOutline]: {
+		args: [enabled: boolean];
+		result: void;
+	};
+	[AppChannels.getChatOutline]: {
+		args: [];
+		result: boolean;
+	};
 	[AppChannels.setAnonymousMode]: {
 		args: [sessionId: string, enabled: boolean];
 		result: void;

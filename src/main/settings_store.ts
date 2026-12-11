@@ -55,6 +55,7 @@ export type AppSettingsState = {
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
 	notificationsEnabled: boolean;
+	chatOutline: boolean;
 	agentCursor: boolean;
 	reopenTabs: boolean;
 	computerUse: boolean;
@@ -87,6 +88,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	keepAwake: false,
 	soundFeedbackEnabled: false,
 	notificationsEnabled: true,
+	chatOutline: false,
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
@@ -220,6 +222,15 @@ export function getNotificationsEnabled(): boolean {
 export function setNotificationsEnabled(enabled: boolean): void {
 	if (typeof enabled !== 'boolean') throw new Error('Invalid notifications setting.');
 	store.set('notificationsEnabled', enabled);
+}
+
+export function getChatOutline(): boolean {
+	return store.get('chatOutline');
+}
+
+export function setChatOutline(enabled: boolean): void {
+	if (typeof enabled !== 'boolean') throw new Error('Invalid chat outline setting.');
+	store.set('chatOutline', enabled);
 }
 
 export function getAgentCursor(): boolean {

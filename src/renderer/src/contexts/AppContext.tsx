@@ -55,6 +55,8 @@ export interface AppContextValue {
 	setVoiceAgentAppearance: (appearance: VoiceAgentAppearance) => void;
 	chatTextSize: ChatTextSize;
 	setChatTextSize: (size: ChatTextSize) => void;
+	chatOutline: boolean;
+	setChatOutline: (enabled: boolean) => void;
 	font: AppFont;
 	setFont: (font: AppFont) => void;
 	resetState: () => void;
@@ -144,6 +146,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		initialState?.voiceAgentAppearance ?? readPersistedVoiceAgentAppearance()
 	);
 	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
+	const [chatOutline, setChatOutlineState] = useState(false);
 	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
@@ -170,6 +173,10 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	const setChatTextSize = useCallback((size: ChatTextSize) => {
 		setChatTextSizeState(size);
 		void window.app.setChatTextSize(size);
+	}, []);
+	const setChatOutline = useCallback((enabled: boolean) => {
+		setChatOutlineState(enabled);
+		void window.app.setChatOutline(enabled);
 	}, []);
 	const setFont = useCallback((next: AppFont) => {
 		setFontState(next);
@@ -269,6 +276,10 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 	}, []);
 
 	useEffect(() => {
+		void window.app.getChatOutline().then(setChatOutlineState);
+	}, []);
+
+	useEffect(() => {
 		document.documentElement.style.setProperty('--app-font', APP_FONTS[font]);
 		try {
 			localStorage.setItem(FONT_STORAGE_KEY, font);
@@ -294,6 +305,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setVoiceAgentAppearance,
 			chatTextSize,
 			setChatTextSize,
+			chatOutline,
+			setChatOutline,
 			font,
 			setFont,
 			resetState,
@@ -309,6 +322,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 			setVoiceAgentAppearance,
 			chatTextSize,
 			setChatTextSize,
+			chatOutline,
+			setChatOutline,
 			font,
 			setFont,
 			resetState,

@@ -154,6 +154,13 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	},
 	{
 		path: '/settings/general',
+		labelKey: 'settings.application.chatOutline',
+		descriptionKey: 'settings.application.chatOutlineDescription',
+		keywords: 'chat outline table of contents navigation messages',
+		targetId: 'settings-chat-outline',
+	},
+	{
+		path: '/settings/general',
 		labelKey: 'settings.application.font.title',
 		descriptionKey: 'settings.application.font.description',
 		keywords: 'font family typeface inter atkinson system readability',

@@ -153,6 +153,12 @@ export const app: AppApi = {
 	getNotificationsEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getNotificationsEnabled);
 	},
+	setChatOutline: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setChatOutline, enabled);
+	},
+	getChatOutline: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getChatOutline);
+	},
 	setAnonymousMode: (sessionId, enabled) => typedInvokeUnwrap(AppChannels.setAnonymousMode, sessionId, enabled),
 	getAnonymousMode: (sessionId) => typedInvokeUnwrap(AppChannels.getAnonymousMode, sessionId),
 	setChatTextSize: (size) => typedInvokeUnwrap(AppChannels.setChatTextSize, size),

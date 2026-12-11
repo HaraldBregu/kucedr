@@ -654,6 +654,8 @@
 			"soundFeedbackDescription": "Play subtle sounds for messages, assistant activity and navigation.",
 			"runNotifications": "Notifications",
 			"runNotificationsDescription": "Notify when a reply is ready, a chat needs you, or a task finishes.",
+			"chatOutline": "Chat outline",
+			"chatOutlineDescription": "Show an outline of your messages on the left of the chat to jump between them.",
 			"information": "Information",
 			"actions": "Application Behavior",
 			"data": "Data",

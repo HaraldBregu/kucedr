@@ -59,6 +59,8 @@ import {
 	setSoundFeedbackEnabled as setStoredSoundFeedbackEnabled,
 	getNotificationsEnabled as getStoredNotificationsEnabled,
 	setNotificationsEnabled as setStoredNotificationsEnabled,
+	getChatOutline as getStoredChatOutline,
+	setChatOutline as setStoredChatOutline,
 	getKeepLess,
 	setKeepLess,
 	getPriceOverride,
@@ -815,6 +817,20 @@ export class AppIpc implements IpcModule {
 			wrapSimpleHandler(() => {
 				return getStoredNotificationsEnabled();
 			}, AppChannels.getNotificationsEnabled)
+		);
+
+		ipcMain.handle(
+			AppChannels.setChatOutline,
+			wrapTrustedHandler((enabled: boolean) => {
+				setStoredChatOutline(enabled);
+			}, AppChannels.setChatOutline)
+		);
+
+		ipcMain.handle(
+			AppChannels.getChatOutline,
+			wrapSimpleHandler(() => {
+				return getStoredChatOutline();
+			}, AppChannels.getChatOutline)
 		);
 
 		ipcMain.handle(

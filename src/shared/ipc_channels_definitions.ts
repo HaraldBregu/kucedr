@@ -322,6 +322,8 @@ export const AppChannels = {
 	setNotificationsEnabled: 'app:set-notifications-enabled',
 	notify: 'app:notify',
 	getNotificationsEnabled: 'app:get-notifications-enabled',
+	setChatOutline: 'app:set-chat-outline',
+	getChatOutline: 'app:get-chat-outline',
 	setAnonymousMode: 'app:set-anonymous-mode',
 	getAnonymousMode: 'app:get-anonymous-mode',
 	setChatTextSize: 'app:set-chat-text-size',

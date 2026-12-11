@@ -78,6 +78,7 @@ import {
 } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatMode, type ChatMode } from '@/contexts/chat-mode';
+import { useApp } from '@/contexts';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -422,6 +423,7 @@ function VoiceButton({
 function PageContent(): ReactElement {
 	const { mode, setMode } = useChatMode();
 	const { sessionId: chatSessionId } = useChatSession();
+	const { chatOutline } = useApp();
 	const navigate = useNavigate();
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
@@ -1244,7 +1246,7 @@ function PageContent(): ReactElement {
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
-								<ChatOutline key={chatSessionId} messages={visibleMessages} />
+								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} />}
 								<div className={cn('pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4', sidePanel && 'right-84')}>
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton

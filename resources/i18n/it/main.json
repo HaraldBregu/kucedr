@@ -654,6 +654,8 @@
 			"soundFeedbackDescription": "Riproduci suoni discreti per messaggi, attività dell’assistente e navigazione.",
 			"runNotifications": "Notifiche",
 			"runNotificationsDescription": "Avvisa quando una risposta è pronta, una chat ha bisogno di te o un'attività termina.",
+			"chatOutline": "Indice della chat",
+			"chatOutlineDescription": "Mostra un indice dei tuoi messaggi a sinistra della chat per passare da uno all'altro.",
 			"information": "Informazioni",
 			"actions": "Comportamento dell'applicazione",
 			"data": "Dati",
