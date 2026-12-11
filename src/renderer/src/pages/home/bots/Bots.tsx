@@ -40,6 +40,7 @@ export function Bots(): ReactElement {
 	const [error, setError] = useState('');
 	const [renaming, setRenaming] = useState<string>();
 	const [loaded, setLoaded] = useState(false);
+	const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bots-collapsed') === '1');
 
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
