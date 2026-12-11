@@ -29,6 +29,8 @@ export function BotPanel(): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
+	// A bot chat just started: it is not listed among the bot's chats until its first message.
+	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
 	// The bot as the setup form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
