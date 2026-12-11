@@ -25,6 +25,7 @@ import { Picker } from './Picker';
 import { enhance } from './enhance';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
+import { SettingsPanel } from '../../settings/components';
 
 // System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
 // The skill tool follows the skills picked below, so it is not offered either.
