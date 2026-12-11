@@ -282,26 +282,37 @@ export function Bots(): ReactElement {
 												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
 										>
-											<BotAvatarView avatar={bot.avatar} className="size-5 shrink-0" />
-											<span className="font-medium">{bot.name}</span>
-											{/* What the bot is doing, how its last own run ended, or when it runs next. */}
-											{working ? (
-												<TextShimmer
-													duration={2}
-													className="ml-auto max-w-1/2 shrink-0 truncate text-xs"
-													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
-												>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : failure ? (
-												<span className="ml-auto shrink-0 text-xs text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
+											<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
+											<span className="grid min-w-0 flex-1 gap-0.5">
+												<span className="flex items-baseline gap-2">
+													<span className="truncate text-sm font-medium text-sidebar-foreground">{bot.name}</span>
+													{list[0] && (
+														<span className="ml-auto shrink-0 text-xs text-muted-foreground">
+															{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
+														</span>
+													)}
 												</span>
-											) : (
-												bot.schedule && <span className="ml-auto max-w-1/2 shrink-0 text-xs text-muted-foreground">{describeSchedule(bot.schedule, t)}</span>
-											)}
+												{/* What the bot is doing, how its last own run ended, its latest chat, or when it runs next. */}
+												{working ? (
+													<TextShimmer
+														duration={2}
+														className="truncate text-xs"
+														style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
+													>
+														{bot.status?.task ?? t('bots.working', 'Working')}
+													</TextShimmer>
+												) : failure ? (
+													<span className="truncate text-xs text-destructive" title={failure}>
+														{t('bots.failedShort', 'Last run failed')}
+													</span>
+												) : (
+													<span className="truncate text-xs text-muted-foreground">
+														{list[0]?.title?.trim() || (bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.noChats', 'No chats yet'))}
+													</span>
+												)}
+											</span>
 										</button>
-										<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 has-[[aria-haspopup=menu][aria-expanded=true]]:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
+										<div className="absolute right-1.5 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 has-[[aria-haspopup=menu][aria-expanded=true]]:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
 										<Button type="button" variant="ghost" size="icon-xs" aria-label={t('navigationBar.newChat', 'New chat')} onClick={() => startChat(bot)}>
 											<Plus />
 										</Button>
