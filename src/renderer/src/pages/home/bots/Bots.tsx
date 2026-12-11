@@ -45,7 +45,7 @@ export function Bots(): ReactElement {
 	const [height, setHeight] = useState(() => Number(localStorage.getItem('bots-height')) || undefined);
 	const listRef = useRef<HTMLUListElement>(null);
 	const resize = (next: number): void => {
-		const clamped = Math.round(Math.min(window.innerHeight * 0.6, Math.max(56, next)));
+		const clamped = Math.round(Math.min(window.innerHeight / 2, Math.max(56, next)));
 		setHeight(clamped);
 		localStorage.setItem('bots-height', String(clamped));
 	};
@@ -326,7 +326,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul ref={listRef} className={cn('flex min-w-0 flex-col gap-0.5 overflow-y-auto', !height && 'max-h-60')} style={{ height }}>
+			<ul ref={listRef} className={cn('flex min-w-0 flex-col gap-0.5 overflow-y-auto', height ? 'max-h-[50vh]' : 'max-h-60')} style={{ height }}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
