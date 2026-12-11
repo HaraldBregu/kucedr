@@ -13,6 +13,9 @@ import { BotEdit } from './Edit';
 import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
+const MIN_WIDTH = 240;
+const MAX_WIDTH = 480;
+
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
 export function BotPanel(): ReactElement | null {
 	const { t, i18n } = useTranslation();
@@ -20,6 +23,12 @@ export function BotPanel(): ReactElement | null {
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
 	const [editing, setEditing] = useState(false);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
+	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 288);
+	const resize = (next: number): void => {
+		const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next));
+		setWidth(clamped);
+		localStorage.setItem('bot-panel-width', String(clamped));
+	};
 
 	const load = useCallback((): void => {
 		void window.bots
@@ -110,7 +119,44 @@ export function BotPanel(): ReactElement | null {
 	}
 
 	return (
-		<aside id="bot-panel" aria-label={bot.name} className="flex w-72 shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden">
+		<aside
+			id="bot-panel"
+			aria-label={bot.name}
+			className="relative flex shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden"
+			style={{ width }}
+		>
+			<button
+				type="button"
+				role="separator"
+				aria-label={t('bots.resizePanel', 'Resize bot sidebar')}
+				aria-orientation="vertical"
+				aria-valuemin={MIN_WIDTH}
+				aria-valuemax={MAX_WIDTH}
+				aria-valuenow={width}
+				className="absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+				onKeyDown={(event) => {
+					if (event.key === 'ArrowLeft') resize(width + 8);
+					if (event.key === 'ArrowRight') resize(width - 8);
+				}}
+				onPointerDown={(event) => {
+					if (event.button !== 0) return;
+					event.preventDefault();
+					const startX = event.clientX;
+					const move = (moved: PointerEvent): void => resize(width + startX - moved.clientX);
+					const stop = (): void => {
+						window.removeEventListener('pointermove', move);
+						window.removeEventListener('pointerup', stop);
+						window.removeEventListener('pointercancel', stop);
+						document.body.style.cursor = '';
+						document.body.style.userSelect = '';
+					};
+					document.body.style.cursor = 'col-resize';
+					document.body.style.userSelect = 'none';
+					window.addEventListener('pointermove', move);
+					window.addEventListener('pointerup', stop);
+					window.addEventListener('pointercancel', stop);
+				}}
+			/>
 			<Tabs defaultValue="home" className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList className="gap-1 bg-transparent p-0" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
