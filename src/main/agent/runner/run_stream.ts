@@ -602,10 +602,10 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			if (!anonymous) {
+			if (!anonymous && !bot) {
 				const workspaceContext = await buildWorkspaceContext(
 					config,
-					!bot && (contextMode === 'workspace' || session.category === 'main') ? 'full' : 'core'
+					contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
 				);
 				systemPrompt += `\n\n${workspaceContext}`;
 			}
