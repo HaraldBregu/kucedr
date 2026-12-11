@@ -511,10 +511,10 @@ export function BotEdit({
 						</Button>
 					</div>
 				)}
-			</div>
-			{inline && children ? <div className="p-4">{children}</div> : children}
+			</div>)}
+			{children}
 			{error && (
-				<p role="alert" className={inline ? 'p-4 text-sm text-destructive' : 'text-sm text-destructive'}>
+				<p role="alert" className="text-sm text-destructive">
 					{error}
 				</p>
 			)}
