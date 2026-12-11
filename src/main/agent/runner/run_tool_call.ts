@@ -61,6 +61,8 @@ export interface ToolCallSecurityContext {
 	child?: boolean;
 	// A bot works unattended: what would ask is allowed; hard denies still hold.
 	fullAccess?: boolean;
+	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
+	botAsk?: readonly string[];
 	coding?: Pick<CodingSessions, 'holder'>;
 }
 
