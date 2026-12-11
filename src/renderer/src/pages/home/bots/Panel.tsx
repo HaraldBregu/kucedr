@@ -10,6 +10,7 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
@@ -190,12 +191,18 @@ export function BotPanel(): ReactElement | null {
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						<TabsTrigger value="home" aria-label={t('bots.tabs.home', 'Home')} title={t('bots.tabs.home', 'Home')}>
-							<BotIcon />
-						</TabsTrigger>
-						<TabsTrigger value="chats" aria-label={t('bots.tabs.history', 'History')} title={t('bots.tabs.history', 'History')}>
-							<History />
-						</TabsTrigger>
+						<Tooltip>
+							<TooltipTrigger render={<TabsTrigger value="home" aria-label={t('bots.tabs.home', 'Home')} />}>
+								<BotIcon />
+							</TooltipTrigger>
+							<TooltipContent side="bottom">{t('bots.tabs.home', 'Home')}</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger render={<TabsTrigger value="chats" aria-label={t('bots.tabs.history', 'History')} />}>
+								<History />
+							</TooltipTrigger>
+							<TooltipContent side="bottom">{t('bots.tabs.history', 'History')}</TooltipContent>
+						</Tooltip>
 					</TabsList>
 					{toggle}
 				</header>
