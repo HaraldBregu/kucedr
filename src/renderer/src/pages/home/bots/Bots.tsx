@@ -41,6 +41,14 @@ export function Bots(): ReactElement {
 	// Undefined while the search field is closed.
 	const [query, setQuery] = useState<string>();
 	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
+	// The list's height once the section has been dragged; until then it grows with the bots, up to a limit.
+	const [height, setHeight] = useState(() => Number(localStorage.getItem('bots-height')) || undefined);
+	const listRef = useRef<HTMLUListElement>(null);
+	const resize = (next: number): void => {
+		const clamped = Math.round(Math.min(window.innerHeight * 0.6, Math.max(56, next)));
+		setHeight(clamped);
+		localStorage.setItem('bots-height', String(clamped));
+	};
 
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
@@ -200,6 +208,40 @@ export function Bots(): ReactElement {
 			render={<SidebarGroup />}
 		>
 			{dialog}
+			{!collapsed && (
+				<button
+					type="button"
+					role="separator"
+					aria-label={t('bots.resize', 'Resize bots')}
+					aria-orientation="horizontal"
+					aria-valuenow={height}
+					className="absolute inset-x-0 -top-3.5 z-20 h-3 cursor-row-resize touch-none outline-none after:absolute after:inset-x-0 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+					onKeyDown={(event) => {
+						const current = listRef.current?.offsetHeight ?? 0;
+						if (event.key === 'ArrowUp') resize(current + 8);
+						if (event.key === 'ArrowDown') resize(current - 8);
+					}}
+					onPointerDown={(event) => {
+						if (event.button !== 0) return;
+						event.preventDefault();
+						const startY = event.clientY;
+						const start = listRef.current?.offsetHeight ?? 0;
+						const move = (moved: PointerEvent): void => resize(start + startY - moved.clientY);
+						const stop = (): void => {
+							window.removeEventListener('pointermove', move);
+							window.removeEventListener('pointerup', stop);
+							window.removeEventListener('pointercancel', stop);
+							document.body.style.cursor = '';
+							document.body.style.userSelect = '';
+						};
+						document.body.style.cursor = 'row-resize';
+						document.body.style.userSelect = 'none';
+						window.addEventListener('pointermove', move);
+						window.addEventListener('pointerup', stop);
+						window.addEventListener('pointercancel', stop);
+					}}
+				/>
+			)}
 			<div className="group/head relative">
 				<CollapsibleTrigger
 					nativeButton={collapsed}
@@ -284,7 +326,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className="flex max-h-60 min-w-0 flex-col gap-0.5 overflow-y-auto">
+			<ul ref={listRef} className={cn('flex min-w-0 flex-col gap-0.5 overflow-y-auto', !height && 'max-h-60')} style={{ height }}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
