@@ -17,7 +17,7 @@ export function BotAvatarView({ avatar, className = 'size-8' }: { readonly avata
 			className={cn('inline-flex shrink-0 items-center justify-center rounded-md', className)}
 			style={{ background: `linear-gradient(${avatar.angle}deg, ${avatar.from}, ${avatar.to})` }}
 		>
-			<span className="size-3/5" style={{ filter: SHADOWS[avatar.shadow] }}>
+			<span className="size-3/4" style={{ filter: SHADOWS[avatar.shadow] }}>
 				<span className="app-logo block size-full bg-white" />
 			</span>
 		</span>
