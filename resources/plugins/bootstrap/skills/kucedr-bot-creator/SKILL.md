@@ -20,8 +20,8 @@ Makes and edits the user's bots through the `application` tool with `type` set t
 3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
 5. Show the user the name, avatar, a summary of the description, the goal and schedule, and the tools that will be on. Make changes until they agree.
-6. Run `application` action `create` with `type` `bot` and `properties`. The app asks the user to approve before saving.
-7. Tell the user the bot is in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
+6. Run `application` action `create` with `type` `bot` and `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
+7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
 
 To change a bot, run `application` action `update` with `type` `bot` and `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete one, run `application` action `delete` with `type` `bot` and its `name`, and only when the user asked for that: its memory goes with it, while its chats stay.
 
