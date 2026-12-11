@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { Shuffle } from 'lucide-react';
+import { ChevronRight, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarStyles } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -301,83 +302,90 @@ export function BotEdit({
 							onToggle={toggle}
 						/>
 					</Field>
-					<div className="flex flex-col gap-3 rounded-lg border p-3">
-						<div className="flex flex-col gap-0.5">
-							<p className="text-sm font-medium">{t('bots.own', 'Works on its own')}</p>
-							<p className="text-xs text-muted-foreground">
-								{t('bots.ownHint', 'Give the bot a goal and it works on it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
-							</p>
-						</div>
-						<Field>
-							<Label htmlFor="bot-goal">{t('bots.goal', 'Goal')}</Label>
-							<Textarea
-								id="bot-goal"
-								value={goal}
-								maxLength={4000}
-								onChange={(event) => setGoal(event.target.value)}
-								placeholder={t('bots.goalPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
-								className="max-h-40 min-h-16"
-							/>
-						</Field>
-						<Field>
-							<Label>{t('bots.schedule', 'Schedule')}</Label>
-							<div className="flex flex-wrap items-center gap-2">
-								<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
-									<SelectTrigger className="w-52" aria-label={t('bots.schedule', 'Schedule')}>
-										<SelectValue>{everyLabels[every]}</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										{(Object.keys(everyLabels) as Every[]).map((value) => (
-											<SelectItem key={value} value={value}>
-												{everyLabels[value]}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-								{every === 'week' && (
-									<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
-										<SelectTrigger className="w-36 capitalize" aria-label={t('bots.weekday', 'Day')}>
-											<SelectValue>{dayName(weekday)}</SelectValue>
+					<Collapsible className="rounded-lg border">
+						<CollapsibleTrigger className="group/advanced flex w-full items-center justify-between gap-4 rounded-lg p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+							<span className="flex flex-col gap-0.5">
+								<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
+								<span className="text-xs text-muted-foreground">
+									{t('bots.ownHint', 'Give the bot a goal and it works on it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
+								</span>
+							</span>
+							<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/advanced:rotate-90" />
+						</CollapsibleTrigger>
+						<CollapsibleContent>
+							<div className="flex flex-col gap-3 px-3 pb-3">
+							<Field>
+								<Label htmlFor="bot-goal">{t('bots.goal', 'Goal')}</Label>
+								<Textarea
+									id="bot-goal"
+									value={goal}
+									maxLength={4000}
+									onChange={(event) => setGoal(event.target.value)}
+									placeholder={t('bots.goalPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
+									className="max-h-40 min-h-16"
+								/>
+							</Field>
+							<Field>
+								<Label>{t('bots.schedule', 'Schedule')}</Label>
+								<div className="flex flex-wrap items-center gap-2">
+									<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
+										<SelectTrigger className="w-52" aria-label={t('bots.schedule', 'Schedule')}>
+											<SelectValue>{everyLabels[every]}</SelectValue>
 										</SelectTrigger>
 										<SelectContent>
-											{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
-												<SelectItem key={day} value={day} className="capitalize">
-													{dayName(day)}
+											{(Object.keys(everyLabels) as Every[]).map((value) => (
+												<SelectItem key={value} value={value}>
+													{everyLabels[value]}
 												</SelectItem>
 											))}
 										</SelectContent>
 									</Select>
-								)}
-								{(every === 'day' || every === 'weekdays' || every === 'week') && (
-									<Input
-										type="time"
-										value={time}
-										disabled={!goal.trim()}
-										onChange={(event) => setTime(event.target.value)}
-										aria-label={t('bots.time', 'Time')}
-										className="w-28"
-									/>
-								)}
-								{every === 'custom' && (
-									<Input
-										value={schedule}
-										disabled={!goal.trim()}
-										onChange={(event) => setSchedule(event.target.value)}
-										placeholder="0 9 * * 1-5"
-										aria-label={t('bots.cron', 'Cron expression')}
-										className="min-w-0 flex-1 font-mono"
-									/>
-								)}
+									{every === 'week' && (
+										<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
+											<SelectTrigger className="w-36 capitalize" aria-label={t('bots.weekday', 'Day')}>
+												<SelectValue>{dayName(weekday)}</SelectValue>
+											</SelectTrigger>
+											<SelectContent>
+												{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
+													<SelectItem key={day} value={day} className="capitalize">
+														{dayName(day)}
+													</SelectItem>
+												))}
+											</SelectContent>
+										</Select>
+									)}
+									{(every === 'day' || every === 'weekdays' || every === 'week') && (
+										<Input
+											type="time"
+											value={time}
+											disabled={!goal.trim()}
+											onChange={(event) => setTime(event.target.value)}
+											aria-label={t('bots.time', 'Time')}
+											className="w-28"
+										/>
+									)}
+									{every === 'custom' && (
+										<Input
+											value={schedule}
+											disabled={!goal.trim()}
+											onChange={(event) => setSchedule(event.target.value)}
+											placeholder="0 9 * * 1-5"
+											aria-label={t('bots.cron', 'Cron expression')}
+											className="min-w-0 flex-1 font-mono"
+										/>
+									)}
+								</div>
+								<p className="text-xs text-muted-foreground">
+									{every === 'custom'
+										? schedule.trim()
+											? describeSchedule(schedule.trim(), t)
+											: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
+										: t('bots.scheduleHint', 'It runs only while the app is open.')}
+								</p>
+							</Field>
 							</div>
-							<p className="text-xs text-muted-foreground">
-								{every === 'custom'
-									? schedule.trim()
-										? describeSchedule(schedule.trim(), t)
-										: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
-									: t('bots.scheduleHint', 'It runs only while the app is open.')}
-							</p>
-						</Field>
-					</div>
+						</CollapsibleContent>
+					</Collapsible>
 					<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
 						<div className="flex flex-col gap-0.5">
 							<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>
