@@ -23,7 +23,7 @@ Makes and edits the user's bots through the `application` tool with `type` set t
 6. Run `application` action `create` with `type` `bot` and `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
 7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
 
-To change a bot, run `application` action `update` with `type` `bot` and `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete one, run `application` action `delete` with `type` `bot` and its `name`, and only when the user asked for that: its memory goes with it, while its chats stay.
+To change a bot, run `application` action `update` with `type` `bot` and `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete bots, run `application` action `delete` with `type` `bot` and `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
 
 ## Properties
 
