@@ -90,6 +90,7 @@ import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
+import { BotPanel } from './bots/Panel';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
 import { ChatBackground } from './Background';
@@ -1120,7 +1121,9 @@ function PageContent(): ReactElement {
 		<PageContainer className="overflow-hidden text-foreground">
 			<Group orientation="horizontal" defaultLayout={browserLayout.defaultLayout} onLayoutChanged={browserLayout.onLayoutChanged}>
 			<Panel id="home-chat" minSize={600} className="min-w-0">
+			<div className="flex h-full min-w-0">
 			<Split
+				className="min-w-0 flex-1"
 				navigationActions={browserCovers ? sourcesPopoverButton : undefined}
 				sidebar={
 					<StableHomeSidebar
@@ -1244,6 +1247,8 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
+			<BotPanel />
+			</div>
 			</Panel>
 			{browserOpen && !browserCovers ? (
 				<>
