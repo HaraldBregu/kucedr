@@ -349,7 +349,7 @@ export function Bots(): ReactElement {
 												const active = chat.id === sessionId;
 												const run = bot.runs?.find((item) => item.session === chat.id);
 												return (
-													<li key={chat.id}>
+													<li key={chat.id} className="group/chat relative flex min-w-0 items-center">
 														{renaming === chat.id ? (
 															<Input
 																autoFocus
