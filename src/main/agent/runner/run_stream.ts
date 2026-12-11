@@ -267,7 +267,10 @@ async function* loop(
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
-		if (session.category === 'main' && options.bots) tools.push(botTool(options.bots.jobs, options.bots.chain));
+		if (session.category === 'main' && options.bots && toolIdEnabled('bot')) {
+			const bots = options.bots;
+			tools = tools.map((tool) => (tool.id === 'application' ? applicationTool(bots) : tool));
+		}
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
 	}
