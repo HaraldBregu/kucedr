@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Clock, LoaderCircle, PanelRight, Settings } from 'lucide-react';
+import { ChevronDown, Clock, House, LoaderCircle, MessagesSquare, PanelRight, Plug, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChatSession } from '@/contexts/chat-session';
 import { BotEdit } from './Edit';
+import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
-// The right sidebar of a bot's chat: who the bot is, what it is working on, and what it runs by itself.
+// The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
 export function BotPanel(): ReactElement | null {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
 	const [editing, setEditing] = useState(false);
@@ -38,6 +40,8 @@ export function BotPanel(): ReactElement | null {
 	const { bot, chats } = found;
 	const running = chats.filter((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 	const working = Boolean(bot.status) || running.length > 0;
+	const untitled = t('settings.chatHistory.untitled', 'Untitled');
+	const fallback = t('bots.default', 'Default');
 	const section = (title: string, children: ReactNode): ReactElement => (
 		<Collapsible defaultOpen className="group/section">
 			<CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent" />}>
@@ -47,7 +51,38 @@ export function BotPanel(): ReactElement | null {
 			<CollapsibleContent>{children}</CollapsibleContent>
 		</Collapsible>
 	);
-
+	const chat = (item: AgentSessionSummary, spinner: boolean): ReactElement => {
+		const title = item.title?.trim() || untitled;
+		return (
+			<li key={item.id}>
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="w-full justify-start gap-2 font-normal aria-[current=page]:bg-sidebar-accent"
+					aria-current={item.id === sessionId ? 'page' : undefined}
+					onClick={() => {
+						setSessionId(item.id);
+						setSessionTitle?.(title, item.id);
+					}}
+				>
+					{spinner && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" aria-hidden />}
+					<span className="truncate">{title}</span>
+					{!spinner && (
+						<span className="ml-auto shrink-0 text-xs text-muted-foreground">
+							{ago(item.lastMessageAtMs ?? item.updatedAtMs ?? item.createdAtMs, i18n.language)}
+						</span>
+					)}
+				</Button>
+			</li>
+		);
+	};
+	const tab = (value: string, label: string, icon: ReactElement): ReactElement => (
+		<TabsTrigger value={value} aria-label={label} title={label} className="group/tab h-8 flex-none px-2 data-active:bg-sidebar-accent data-active:shadow-none">
+			{icon}
+			<span className="hidden group-data-active/tab:inline">{label}</span>
+		</TabsTrigger>
+	);
 	const toggle = (
 		<Button
 			type="button"
@@ -76,62 +111,67 @@ export function BotPanel(): ReactElement | null {
 
 	return (
 		<aside id="bot-panel" aria-label={bot.name} className="flex w-72 shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden">
-			<header className="flex h-12 shrink-0 items-center justify-end px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-				{toggle}
-			</header>
-			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
-			<div className="flex min-w-0 items-center gap-2.5">
-				<span className="relative shrink-0">
-					<BotAvatarView avatar={bot.avatar} className="size-10" />
-					{working && <LoaderCircle className="absolute -right-1 -bottom-1 size-3.5 animate-spin rounded-full bg-sidebar text-amber-500" />}
-				</span>
-				<span className="grid min-w-0 flex-1 gap-0.5">
-					<span className="truncate text-sm font-semibold">{bot.name}</span>
-					<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
-				</span>
-				<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setEditing(true)}>
-					<Settings />
-				</Button>
-			</div>
-			{running.length > 0 &&
-				section(
-					t('bots.inProgress', 'In progress'),
-					<ul className="grid gap-0.5">
-						{running.map((chat) => {
-							const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
-							return (
-								<li key={chat.id}>
-									<Button
-										type="button"
-										variant="ghost"
-										size="sm"
-										className="w-full justify-start gap-2 font-normal"
-										aria-current={chat.id === sessionId ? 'page' : undefined}
-										onClick={() => {
-											setSessionId(chat.id);
-											setSessionTitle?.(title, chat.id);
-										}}
-									>
-										<LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" aria-hidden />
-										<span className="truncate">{title}</span>
-									</Button>
-								</li>
-							);
-						})}
-					</ul>
-				)}
-			{bot.goal &&
-				section(
-					t('bots.automations', 'Automations'),
-					<div className="flex min-w-0 items-start gap-2 px-2.5 py-1.5 text-sm" title={bot.goal}>
-						<Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-						<span className="grid min-w-0 gap-0.5">
-							<span className="truncate">{bot.goal}</span>
-							<span className="truncate text-xs text-muted-foreground">{bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.onDemand', 'On demand')}</span>
+			<Tabs defaultValue="home" className="min-h-0 flex-1 gap-0">
+				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+					<TabsList className="gap-1 bg-transparent p-0" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+						{tab('home', t('bots.tabs.home', 'Home'), <House />)}
+						{tab('chats', t('bots.tabs.chats', 'Chats'), <MessagesSquare />)}
+						{tab('setup', t('bots.tabs.setup', 'Setup'), <Plug />)}
+					</TabsList>
+					{toggle}
+				</header>
+				<TabsContent value="home" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
+					<div className="flex min-w-0 items-center gap-2.5">
+						<span className="relative shrink-0">
+							<BotAvatarView avatar={bot.avatar} className="size-10" />
+							{working && <LoaderCircle className="absolute -right-1 -bottom-1 size-3.5 animate-spin rounded-full bg-sidebar text-amber-500" />}
 						</span>
+						<span className="grid min-w-0 flex-1 gap-0.5">
+							<span className="truncate text-sm font-semibold">{bot.name}</span>
+							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
+						</span>
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setEditing(true)}>
+							<Settings />
+						</Button>
 					</div>
-				)}
-			</div>
+					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="grid gap-0.5">{running.map((item) => chat(item, true))}</ul>)}
+					{bot.goal &&
+						section(
+							t('bots.automations', 'Automations'),
+							<div className="flex min-w-0 items-start gap-2 px-2.5 py-1.5 text-sm" title={bot.goal}>
+								<Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+								<span className="grid min-w-0 gap-0.5">
+									<span className="truncate">{bot.goal}</span>
+									<span className="truncate text-xs text-muted-foreground">{bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.onDemand', 'On demand')}</span>
+								</span>
+							</div>
+						)}
+				</TabsContent>
+				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
+					<ul className="grid gap-0.5">{chats.map((item) => chat(item, false))}</ul>
+				</TabsContent>
+				<TabsContent value="setup" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
+					<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-2.5 text-sm">
+						{[
+							[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
+							[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
+							[t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
+							[t('bots.setup.toolsOff', 'Tools switched off'), String(bot.toolsOff.length)],
+							[t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
+						].map(([label, value]) => (
+							<div key={label} className="contents">
+								<dt className="text-muted-foreground">{label}</dt>
+								<dd className="truncate text-right">{value}</dd>
+							</div>
+						))}
+					</dl>
+					<p className="line-clamp-6 px-2.5 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>
+					<Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+						<Settings />
+						{t('bots.edit', 'Edit bot')}
+					</Button>
+				</TabsContent>
+			</Tabs>
 			<BotEdit
 				open={editing}
 				bot={bot}
