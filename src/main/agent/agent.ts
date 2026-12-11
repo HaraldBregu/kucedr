@@ -95,6 +95,7 @@ import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
 import { sessionBot } from '../bots/session';
 import { botMemory } from '../bots/memory';
+import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
 import { pendingBots } from '../bots/pending';
 import { botRegistry } from '../bots/registry';
