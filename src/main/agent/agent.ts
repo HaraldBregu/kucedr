@@ -442,7 +442,7 @@ export class Agent {
 			pendingBots.set(sessionId, botId);
 			// ponytail: one fixed token ceiling per run; give bots the Tasks ceilings when a goal needs more or a monthly cap.
 			void this.send(
-				`${bot.goal}\n\nThat is your goal. ${trigger === 'schedule' ? 'Your schedule' : 'The user'} started this run and nobody is waiting in this chat. Work on the goal on your own until it is done or you cannot go further, then end with a short report of what you did and what is left.`,
+				`${bot.goal}\n\nThat is your task. ${trigger === 'schedule' ? 'Your schedule' : 'The user'} started this run and nobody is waiting in this chat. Do the task on your own, then end with a short report of what you did and what is left.`,
 				'main',
 				{
 					type: 'background',

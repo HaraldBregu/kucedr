@@ -307,7 +307,7 @@ export function BotEdit({
 							<span className="flex flex-col gap-0.5">
 								<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
 								<span className="text-xs text-muted-foreground">
-									{t('bots.ownHint', 'Give the bot a goal and it works on it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
+									{t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
 								</span>
 							</span>
 							<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/advanced:rotate-90" />
@@ -315,13 +315,13 @@ export function BotEdit({
 						<CollapsibleContent>
 							<div className="flex flex-col gap-3 px-3 pb-3">
 							<Field>
-								<Label htmlFor="bot-goal">{t('bots.goal', 'Goal')}</Label>
+								<Label htmlFor="bot-goal">{t('bots.task', 'Task')}</Label>
 								<Textarea
 									id="bot-goal"
 									value={goal}
 									maxLength={4000}
 									onChange={(event) => setGoal(event.target.value)}
-									placeholder={t('bots.goalPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
+									placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
 									className="max-h-40 min-h-16"
 								/>
 							</Field>
