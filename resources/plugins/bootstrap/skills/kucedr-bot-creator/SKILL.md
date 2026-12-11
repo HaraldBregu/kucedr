@@ -17,7 +17,7 @@ Makes and edits the user's bots through the `application` tool with `type` set t
    - **Job**: what the bot is for, with one or two example requests.
    - **Goal and schedule**: whether it should also work by itself, on what, and how often.
    - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
-3. Fill in the properties from the table below. Write the system prompt yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
+3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
 5. Show the user the name, avatar, a summary of the prompt, the goal and schedule, and the tools that will be on. Make changes until they agree.
 6. Run `application` action `create` with `type` `bot` and `properties`. The app asks the user to approve before saving.
