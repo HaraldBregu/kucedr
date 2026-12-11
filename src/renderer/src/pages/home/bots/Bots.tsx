@@ -226,10 +226,21 @@ export function Bots(): ReactElement {
 	}
 
 	return (
-		<SidebarGroup>
+		<Collapsible
+			open={!collapsed}
+			onOpenChange={(next) => {
+				setCollapsed(!next);
+				localStorage.setItem('bots-collapsed', next ? '0' : '1');
+			}}
+			className="group/collapsible"
+			render={<SidebarGroup />}
+		>
 			{dialog}
 			<div className="flex items-center">
-				<SidebarGroupLabel className="flex-1 text-sidebar-foreground">{t('bots.title', 'Bots')}</SidebarGroupLabel>
+				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="flex-1 text-sidebar-foreground" />}>
+					<span className="truncate">{t('bots.title', 'Bots')}</span>
+					<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
+				</CollapsibleTrigger>
 				<Button
 					type="button"
 					variant="ghost"
