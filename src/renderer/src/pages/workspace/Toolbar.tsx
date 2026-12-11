@@ -187,7 +187,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 			const match = empty && editor.isFocused ? before.match(/\/([^/]*)$/) : null;
 			const start = match ? from - match[0].length : null;
 			setSlash(start !== null && start !== dismissed ? { from: start, to: from, query: match![1] } : null);
-			setSelection(editor.state.selection instanceof TextSelection && !empty && editor.isFocused && !selecting);
+			setSelection(editor.state.selection instanceof TextSelection && !empty && types.size === 1 && editor.isFocused && !selecting);
 			if (start === null || start !== dismissed) setDismissed(null);
 		};
 		const startPointerSelection = (event: PointerEvent): void => {
