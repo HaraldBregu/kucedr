@@ -1147,7 +1147,7 @@ function PageContent(): ReactElement {
 					<UpdatesOffer />
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
-						<div className={cn('absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3', sidePanel && 'right-87 sm:right-87')}>
+						<div className="absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3">
 							{browserAlive && !browserOpen ? (
 								<Tooltip>
 									<TooltipTrigger
