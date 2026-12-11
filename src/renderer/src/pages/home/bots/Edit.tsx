@@ -135,8 +135,8 @@ export function BotEdit({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
-		setEffort(bot?.effort);
-		if (bot?.model) setModel(bot.model);
+		setEffort(source?.effort);
+		if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
