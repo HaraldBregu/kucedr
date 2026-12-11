@@ -129,6 +129,7 @@ export function BotPanel(): ReactElement | null {
 						</span>
 					</div>
 				)}
+			</div>
 			<BotEdit
 				open={editing}
 				bot={bot}
