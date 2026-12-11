@@ -44,9 +44,9 @@ export function bot(action: 'create' | 'update' | 'delete', target: string | und
 		sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 	};
 	if (action === 'create') {
-		if (!name || !image || !color || !rest.toolsOff) throw new Error('create: properties.name, image, color and toolsOff are required.');
+		if (!name || !description || !image || !color || !rest.toolsOff) throw new Error('create: properties.name, description, image, color and toolsOff are required.');
 		if (bots.some((item) => item.name.toLowerCase() === name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
-		const made = createBot({ prompt: '', skills: [], ...rest, toolsOff: rest.toolsOff, name, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+		const made = createBot({ skills: [], ...rest, toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
 		changed();
 		return { name: made.name, id: made.id };
 	}
