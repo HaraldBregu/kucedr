@@ -55,10 +55,6 @@ export function builtinCapability(
 		return {
 			effects: ['agents', 'status', 'sessions'].includes(action) ? ['read'] : ['execute'],
 		};
-	// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
-	if (id === 'bot' && action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
-		return { effects: ['external'], approval: true };
-	if (id === 'bot') return { effects: action === 'list' ? ['read'] : ['execute'] };
 	if (id === 'process')
 		return {
 			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],
