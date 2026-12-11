@@ -229,8 +229,9 @@ A plugin's `mcp/` folder holds its servers in two forms. A server's id is its fo
   which `mcpLocalDiscoveryRoots()` points at `pluginDirs('mcp')`. Plugin servers keep
   `source: 'local'` and run as separate processes, as local servers do today. OAuth sign-in for
   remote plugin servers is not supported yet.
-- Plugin servers start disabled, whatever their `enabled` says (`mcp_plugin_disabled.ts`). Turning
-  one on saves the user's own copy of its config, which then takes precedence.
+- Local plugin servers start disabled, whatever their `enabled` says (`mcp_plugin_disabled.ts`). Turning
+  one on saves the user's own copy of its config, which then takes precedence. Remote servers from
+  `mcp/<id>/manifest.json` are saved enabled at install (`mcp_plugin_enable.ts`).
 - The plugin installer copies files exactly as they are and never runs `npm install` or lifecycle
   scripts. A stdio server must be bundled: one `.mjs` file, or its `node_modules` included in the
   archive.

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { PluginInfo } from '../../shared/plugin_types';
 import { isAppId } from '../apps/app_id';
 import { pluginApps } from '../apps/app_plugins';
+import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
 import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
 import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
@@ -63,6 +64,7 @@ export async function installPlugin(
 			throw error;
 		}
 		refreshPlugins();
+		enablePluginMcpServers(destination);
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error('The plugin could not be read after installation.');
 		return installed;

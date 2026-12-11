@@ -130,7 +130,7 @@ A server that needs values from the user declares them in `settings.inputSchema`
 }
 ```
 
-A folder with `manifest.json` and **no** `mcp.json` is a remote server, and the local MCP loader skips it. A folder with `mcp.json` is a local server (see [mcp.md](mcp.md)).
+A folder with `manifest.json` and **no** `mcp.json` is a remote server, and the local MCP loader skips it. Installing or updating the plugin saves each remote server as enabled (`enablePluginMcpServers()` in `src/main/mcp/mcp_plugin_enable.ts`); a server the user already has, on or off, is left alone, and one whose URL still has a placeholder such as `{tenantId}` waits for the user to add it. A folder with `mcp.json` is a local server (see [mcp.md](mcp.md)).
 
 ## Provider catalog
 
