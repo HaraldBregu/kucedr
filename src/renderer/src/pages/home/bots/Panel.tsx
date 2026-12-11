@@ -190,13 +190,11 @@ export function BotPanel(): ReactElement | null {
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						<TabsTrigger value="home">
+						<TabsTrigger value="home" aria-label={t('bots.tabs.home', 'Home')} title={t('bots.tabs.home', 'Home')}>
 							<BotIcon />
-							{t('bots.tabs.home', 'Home')}
 						</TabsTrigger>
-						<TabsTrigger value="chats">
+						<TabsTrigger value="chats" aria-label={t('bots.tabs.history', 'History')} title={t('bots.tabs.history', 'History')}>
 							<History />
-							{t('bots.tabs.history', 'History')}
 						</TabsTrigger>
 					</TabsList>
 					{toggle}
