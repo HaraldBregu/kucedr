@@ -180,7 +180,9 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 		let selecting = false;
 		let frame = 0;
 		const update = (): void => {
-			const { from, empty, $from } = editor.state.selection;
+			const { from, to, empty, $from } = editor.state.selection;
+			const types = new Set<string>();
+			editor.state.doc.nodesBetween(from, to, (node) => { types.add(`${node.type.name}${node.attrs.level ?? ''}`); return false; });
 			const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '\ufffc');
 			const match = empty && editor.isFocused ? before.match(/\/([^/]*)$/) : null;
 			const start = match ? from - match[0].length : null;
