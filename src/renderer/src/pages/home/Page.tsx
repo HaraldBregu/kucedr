@@ -1089,10 +1089,10 @@ function PageContent(): ReactElement {
 			navigate({ pathname: '/workspace', search: `?${new URLSearchParams({ file: link.path })}` });
 		}
 	};
-	const sourcesPopoverButton = sources && links.length > 0 && browserCovers ? (
+	const sourcesPopoverButton = sources && links.length > 0 ? (
 		<Popover open={sourcesPopover} onOpenChange={setSourcesPopover}>
 			<Tooltip>
-				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
+				<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" className="h-8 gap-1 rounded-full px-2 text-xs tabular-nums dark:hover:bg-accent" aria-label={t('chat.sources.title')}><Link className="size-4" strokeWidth={1.8} />{links.length}</Button></PopoverTrigger>} />
 				<TooltipContent side="bottom">{t('chat.sources.title')}</TooltipContent>
 			</Tooltip>
 			<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
@@ -1100,44 +1100,19 @@ function PageContent(): ReactElement {
 			</PopoverContent>
 		</Popover>
 	) : undefined;
-	const infoShown = sidePanel && !showCoding;
-	const sourcesLabel = infoShown ? t('chat.sources.hide') : t('chat.sources.show');
-	const sourcesButton = (
-		<Toggle size="sm" className="rounded-full" aria-label={sourcesLabel} aria-controls="chat-information" pressed={infoShown} onPressedChange={(pressed) => {
-			setCodingView(false);
-			setLinksHidden(!pressed);
-		}}>
-			<Info className="size-4" strokeWidth={1.8} />
-		</Toggle>
-	);
-	const codingLabel = sidePanel && showCoding ? t('chat.coding.hide') : t('chat.coding.show');
-	const codingButton = (
-		<Toggle
-			size="sm"
-			className="rounded-full"
-			aria-label={codingLabel}
-			pressed={sidePanel && showCoding}
-			onPressedChange={(pressed) => {
-				setCodingView(pressed);
-				setLinksHidden(!pressed);
-			}}
-		>
-			<SquareTerminal className="size-4" strokeWidth={1.8} />
-		</Toggle>
-	);
 	const panelButtons = (
 		<>
-			{sources && !browserCovers && links.length > 0 ? (
-				<Tooltip>
-					<TooltipTrigger render={sourcesButton} />
-					<TooltipContent side="bottom">{sourcesLabel}</TooltipContent>
-				</Tooltip>
-			) : null}
+			{browserCovers ? null : sourcesPopoverButton}
 			{sources && !browserCovers && codingSessions.length > 0 ? (
-				<Tooltip>
-					<TooltipTrigger render={codingButton} />
-					<TooltipContent side="bottom">{codingLabel}</TooltipContent>
-				</Tooltip>
+				<Popover>
+					<Tooltip>
+						<TooltipTrigger render={<PopoverTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8 rounded-full dark:hover:bg-accent" aria-label={t('chat.coding.title')}><SquareTerminal className="size-4" strokeWidth={1.8} /></Button></PopoverTrigger>} />
+						<TooltipContent side="bottom">{t('chat.coding.title')}</TooltipContent>
+					</Tooltip>
+					<PopoverContent align="end" className="flex max-h-[min(70vh,36rem)] w-80 flex-col border-0 bg-transparent p-0 shadow-lg">
+						<ChatCoding sessions={codingSessions} />
+					</PopoverContent>
+				</Popover>
 			) : null}
 			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
 		</>
