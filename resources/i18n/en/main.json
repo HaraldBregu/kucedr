@@ -3092,8 +3092,8 @@
 		"empty": {
 			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
 		},
-		"sources": { "title": "Sources", "show": "Show sources", "hide": "Hide sources", "loadPreviews": "Load previews", "search": "Search sources" },
-		"coding": { "title": "Coding", "show": "Show coding sessions", "hide": "Show sources", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },
+		"sources": { "title": "Sources", "show": "Show sources", "loadPreviews": "Load previews", "search": "Search sources" },
+		"coding": { "title": "Coding", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },
 		"hidden": {
 			"label": "Hidden from the model",
 			"description": "The model sees placeholders for these values when this chat is sent:",

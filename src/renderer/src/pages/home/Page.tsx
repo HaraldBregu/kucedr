@@ -20,7 +20,6 @@ import {
 	Library,
 	Mic,
 	MonitorUp,
-	Info,
 	Plus,
 	SquareTerminal,
 	TableIcon,
@@ -37,7 +36,6 @@ import { workspaceFileType } from '../../../../shared/workspace';
 import { PageContainer, Split } from '@/components/app/base/page';
 import { AudioPlayer } from '@/components/audio-player';
 import { Button } from '@/components/ui/button';
-import { Toggle } from '@/components/ui/toggle';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
 	DropdownMenu,
