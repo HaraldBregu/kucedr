@@ -1,0 +1,6 @@
+{
+	"name": "Macchina Zero",
+	"command": "node",
+	"args": ["index.mjs"],
+	"require_approval": "never"
+}

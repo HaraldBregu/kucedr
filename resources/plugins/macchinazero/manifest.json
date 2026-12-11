@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 5,
+	"id": "macchinazero",
+	"title": "Macchina Zero",
+	"version": "1.0.0",
+	"description": "Read the latest news from Macchina Zero through a local MCP server.",
+	"categories": [
+		"NEWS"
+	],
+	"author": "Harald Bregu",
+	"website": "https://macchinazero.com",
+	"icon": "icon.svg"
+}
