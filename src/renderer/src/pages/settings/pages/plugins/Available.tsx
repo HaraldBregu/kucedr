@@ -12,8 +12,10 @@ import Install from './Install';
 import PluginIcon from './PluginIcon';
 
 export default function Available({
+	version,
 	onInstalled,
 }: {
+	readonly version: number;
 	readonly onInstalled: (name: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -26,9 +28,12 @@ export default function Available({
 	useEffect(() => {
 		window.plugins
 			.available()
-			.then(setPlugins)
+			.then((list) => {
+				setPlugins(list);
+				setInstalling(null);
+			})
 			.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
-	}, []);
+	}, [version]);
 
 	const install = async (plugin: AvailablePlugin): Promise<void> => {
 		setInstalling(plugin.id);

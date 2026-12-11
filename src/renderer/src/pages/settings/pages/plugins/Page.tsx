@@ -22,11 +22,11 @@ const PluginsPage = (): React.JSX.Element => {
 			/>
 			{successMessage && <SettingsNotice autoDismiss>{successMessage}</SettingsNotice>}
 			<SettingsSection title={t('settings.integrations.installed.title')}>
-				<Installed key={version} onRemoved={() => setVersion((current) => current + 1)} />
+				<Installed version={version} onRemoved={() => setVersion((current) => current + 1)} />
 			</SettingsSection>
 			<SettingsSection title={t('settings.integrations.marketplace.title')}>
 				<Available
-					key={version}
+					version={version}
 					onInstalled={(name) => {
 						setSuccessMessage(t('settings.integrations.uploaded', { name }));
 						setVersion((current) => current + 1);

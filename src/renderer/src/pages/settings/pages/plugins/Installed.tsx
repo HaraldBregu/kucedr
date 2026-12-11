@@ -19,8 +19,10 @@ import Confirm from './Confirm';
 import PluginIcon from './PluginIcon';
 
 export default function Installed({
+	version,
 	onRemoved,
 }: {
+	readonly version: number;
 	readonly onRemoved: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -36,7 +38,7 @@ export default function Installed({
 
 	useEffect(() => {
 		load().catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
-	}, [load]);
+	}, [load, version]);
 
 	const run = async (action: () => Promise<void>): Promise<void> => {
 		setBusy(true);
