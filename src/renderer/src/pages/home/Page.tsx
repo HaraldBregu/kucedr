@@ -465,10 +465,7 @@ function PageContent(): ReactElement {
 	const voiceButtonMode = useVoiceButtonMode();
 	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
 	const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
-	const [linksHidden, setLinksHidden] = useState(() => localStorage.getItem('chat-links-hidden') !== 'false');
 	const [previewsFor, setPreviewsFor] = useState<string | null>(null);
-	const [codingView, setCodingView] = useState(false);
-	useEffect(() => localStorage.setItem('chat-links-hidden', String(linksHidden)), [linksHidden]);
 	const { t } = useTranslation();
 	const [chatSearch, setChatSearch] = useState<{ query: string; position?: number; session?: string }>({ query: '' });
 	const browser = useBrowserTabs();
