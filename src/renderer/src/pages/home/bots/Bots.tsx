@@ -203,7 +203,7 @@ export function Bots(): ReactElement {
 			<div className="group/head relative">
 				<CollapsibleTrigger
 					nativeButton={collapsed}
-					render={collapsed ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="font-semibold" />}
+					render={collapsed ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="text-sm font-semibold" />}
 				>
 					{collapsed ? (
 						<>
@@ -224,17 +224,17 @@ export function Bots(): ReactElement {
 							<Button
 								type="button"
 								variant="ghost"
-								size="icon-xs"
+								size="icon" className="size-8 rounded-full"
 								aria-label={t('common.search', 'Search')}
 								aria-pressed={query !== undefined}
 								onClick={() => setQuery(query === undefined ? '' : undefined)}
 							>
-								<Search />
+								<Search className="size-4" strokeWidth={1.8} />
 							</Button>
 							<DropdownMenu>
 								<DropdownMenuTrigger asChild>
-									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.sort', 'Sort')}>
-										<SlidersHorizontal />
+									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.sort', 'Sort')}>
+										<SlidersHorizontal className="size-4" strokeWidth={1.8} />
 									</Button>
 								</DropdownMenuTrigger>
 								<DropdownMenuContent align="end" className="w-44">
@@ -258,8 +258,8 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
-						<Plus />
+					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
+						<Plus className="size-4" strokeWidth={1.8} />
 					</Button>
 				</div>
 			</div>
