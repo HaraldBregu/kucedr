@@ -305,6 +305,7 @@ export default function PluginPage(): React.JSX.Element {
 				title: model.name,
 				description: model.id,
 				badge: t(`settings.integrations.plugin.capabilities.${model.type}`),
+				path: `/settings/models/${encodeURIComponent(model.type)}/${encodeURIComponent(model.provider.id)}/${encodeURIComponent(model.id)}`,
 			})),
 		},
 		{
@@ -314,6 +315,7 @@ export default function PluginPage(): React.JSX.Element {
 				key: service.id,
 				title: service.name,
 				description: service.description ?? service.url,
+				path: `/settings/plugins/mcp/${encodeURIComponent(service.provider.id)}/${encodeURIComponent(service.id)}`,
 			})),
 		},
 		{
@@ -323,6 +325,7 @@ export default function PluginPage(): React.JSX.Element {
 				key: service.id,
 				title: service.name,
 				description: service.description,
+				path: `/settings/plugins/database/${encodeURIComponent(service.provider.id)}/${encodeURIComponent(service.id)}`,
 			})),
 		},
 		{
@@ -332,6 +335,7 @@ export default function PluginPage(): React.JSX.Element {
 				key: service.id,
 				title: service.name,
 				description: service.description,
+				path: `/settings/services/${encodeURIComponent(service.provider.id)}/${encodeURIComponent(service.id)}`,
 			})),
 		},
 		{
@@ -353,6 +357,7 @@ export default function PluginPage(): React.JSX.Element {
 				title: server.data.name ?? server.id,
 				description: server.diagnostic ?? server.id,
 				badge: server.data.type,
+				path: `/settings/mcp/${encodeURIComponent(server.id)}`,
 			})),
 		},
 		{
