@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, LoaderCircle, Plus } from 'lucide-react';
+import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -10,6 +10,8 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
@@ -36,6 +38,9 @@ export function Bots(): ReactElement {
 	const [error, setError] = useState('');
 	const [loaded, setLoaded] = useState(false);
 	const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bots-collapsed') === '1');
+	// Undefined while the search field is closed.
+	const [query, setQuery] = useState<string>();
+	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
 
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
@@ -171,6 +176,15 @@ export function Bots(): ReactElement {
 		);
 	}
 
+	const latest = (bot: Bot): number => {
+		const chat = chats[bot.id]?.[0];
+		return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
+	};
+	const search = query?.trim().toLowerCase();
+	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
+	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
+	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
+
 	return (
 		<Collapsible
 			open={!collapsed}
@@ -183,7 +197,7 @@ export function Bots(): ReactElement {
 		>
 			{dialog}
 			<div className="group/head relative">
-				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="text-sidebar-foreground" />}>
+				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="font-semibold" />}>
 					{collapsed ? (
 						<span className="flex min-w-0 -space-x-2 overflow-hidden" aria-label={t('bots.title', 'Bots')}>
 							{bots.map((bot) => (
@@ -193,18 +207,51 @@ export function Bots(): ReactElement {
 					) : (
 						<span className="truncate">{t('bots.title', 'Bots')}</span>
 					)}
-					<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
 				</CollapsibleTrigger>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-xs"
-					className="absolute inset-y-0 right-7 my-auto text-muted-foreground"
-					aria-label={t('bots.new', 'New bot')}
-					onClick={() => setEditing({})}
-				>
-					<Plus />
-				</Button>
+				<div className="absolute inset-y-0 right-1 flex items-center text-sidebar-foreground">
+					{!collapsed && (
+						<>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								aria-label={t('common.search', 'Search')}
+								aria-pressed={query !== undefined}
+								onClick={() => setQuery(query === undefined ? '' : undefined)}
+							>
+								<Search />
+							</Button>
+							<DropdownMenu>
+								<DropdownMenuTrigger asChild>
+									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.sort', 'Sort')}>
+										<SlidersHorizontal />
+									</Button>
+								</DropdownMenuTrigger>
+								<DropdownMenuContent align="end" className="w-44">
+									{[
+										['created', t('bots.sortCreated', 'Date created')],
+										['recent', t('bots.sortRecent', 'Latest activity')],
+										['name', t('bots.sortName', 'Name')],
+									].map(([key, label]) => (
+										<DropdownMenuItem
+											key={key}
+											onSelect={() => {
+												setSort(key);
+												localStorage.setItem('bots-sort', key);
+											}}
+										>
+											<span className="flex-1">{label}</span>
+											{sort === key && <Check />}
+										</DropdownMenuItem>
+									))}
+								</DropdownMenuContent>
+							</DropdownMenu>
+						</>
+					)}
+					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing({})}>
+						<Plus />
+					</Button>
+				</div>
 			</div>
 			{error && (
 				<p role="alert" className="px-2.5 pb-1 text-xs text-destructive">
@@ -212,8 +259,20 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			<CollapsibleContent>
+				{query !== undefined && (
+					<Input
+						autoFocus
+						type="search"
+						value={query}
+						placeholder={t('common.search', 'Search')}
+						aria-label={t('common.search', 'Search')}
+						className="mb-1 h-7 text-sm"
+						onChange={(event) => setQuery(event.target.value)}
+						onKeyDown={(event) => event.key === 'Escape' && setQuery(undefined)}
+					/>
+				)}
 			<ul className="flex max-h-60 min-w-0 flex-col gap-0.5 overflow-y-auto">
-					{bots.map((bot) => {
+					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 						const failure = working ? undefined : bot.runs?.[0]?.error;
