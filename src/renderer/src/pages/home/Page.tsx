@@ -1124,7 +1124,12 @@ function PageContent(): ReactElement {
 			<div className="flex h-full min-w-0">
 			<Split
 				className="min-w-0 flex-1"
-				navigationActions={browserCovers ? sourcesPopoverButton : undefined}
+				navigationActions={
+					<>
+						{browserCovers ? sourcesPopoverButton : undefined}
+						<div id="bot-panel-slot" className="contents" />
+					</>
+				}
 				sidebar={
 					<StableHomeSidebar
 						refreshKey={`${chatSessionId}:${agent.isLoading}`}
