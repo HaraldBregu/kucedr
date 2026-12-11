@@ -29,26 +29,43 @@ export const botProperties = z.object({
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
 });
 
-// Makes, changes or deletes one of the user's bots in the current workspace, from the main chat only.
-export function bot(action: 'create' | 'update' | 'delete', target: string | undefined, properties: z.infer<typeof botProperties> = {}): unknown {
+// Makes the listed bots, or changes or deletes one of the user's bots, in the current workspace, from the main chat only.
+export function bot(
+	action: 'create' | 'update' | 'delete',
+	target: string | undefined,
+	properties: z.infer<typeof botProperties> = {},
+	list: readonly z.infer<typeof botProperties>[] = []
+): unknown {
 	const scope = executionScope.getStore();
 	const workspace = currentWorkspace();
 	if (scope?.source !== 'interactive' || sessionBot(workspace.sessions, scope.sessionId))
 		throw new Error(`${action}: only the main chat can make, change or delete bots.`);
+	const checkImage = (image: string | undefined): void => {
+		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
+			throw new Error(`${action}: there is no avatar picture named "${image}".`);
+	};
 	const { name, description, image, color, shadow, ...rest } = properties;
-	if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
-		throw new Error(`${action}: there is no avatar picture named "${image}".`);
+	checkImage(image);
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		scheduleBots();
 		sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 	};
 	if (action === 'create') {
-		if (!name || !description || !image || !color || !rest.toolsOff) throw new Error('create: properties.name, description, image, color and toolsOff are required.');
-		if (bots.some((item) => item.name.toLowerCase() === name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
-		const made = createBot({ skills: [], ...rest, toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+		if (list.length === 0) throw new Error('create: bots needs at least one bot.');
+		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
+		// Every bot is checked before any is saved, so a bad entry leaves nothing half made.
+		const inputs = list.map(({ name, description, image, color, shadow, ...rest }) => {
+			if (!name || !description || !image || !color || !rest.toolsOff)
+				throw new Error('create: each bot needs name, description, image, color and toolsOff.');
+			if (taken.has(name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
+			taken.add(name.toLowerCase());
+			checkImage(image);
+			return checkBot({ skills: [], ...rest, toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+		});
+		const made = inputs.map((input) => createBot(input));
 		changed();
-		return { name: made.name, id: made.id };
+		return made.map((item) => ({ name: item.name, id: item.id }));
 	}
 	const current = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
 	if (!current) throw new Error(`${action}: no bot is named "${target ?? ''}". Use the bot tool, action list.`);
