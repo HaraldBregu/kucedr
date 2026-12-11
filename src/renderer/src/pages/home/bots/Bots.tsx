@@ -31,7 +31,7 @@ const PREVIEWS: BotAvatar[] = [
 const RECENT = 5;
 // The Bots section of the home sidebar: a row per bot, each opening to its own chats.
 export function Bots(): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
