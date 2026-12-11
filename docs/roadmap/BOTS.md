@@ -1,122 +1,105 @@
 # 28. Bots
 
-Part of the [Roadmap](README.md). Status: proposal, written 2026-12-10.
-Decided 2026-12-10: a bot is a personal agent with its own system prompt, personality, model,
-permissions, tools, skills and access, and its **own memory and sessions**, kept apart from the
-main agent and from other bots.
-Decided 2026-12-10: bots work autonomously. A bot runs its job without the user present and
-reports when done. Every tool is granted by default and runs without asking; the user narrows a
-bot by turning tools, MCP tools and skills off, so one bot can use bash and files while another
-only searches the web. Bots talk to each other.
+Part of the [Roadmap](README.md). Status: mostly built, rewritten 2026-12-11 from a read of `dev`
+at `ce7bcaf685`. Nothing here was checked in the running app _(not verified)_.
+
+A workspace has one main agent and any number of bots. The main agent is the same in every
+workspace: one soul, one identity, one memory. A bot belongs to the workspace it was made in, so
+one workspace can have four bots and another none. The user talks to a bot in its chats; the main
+agent and other bots hand it work in the background.
+
+Decided 2026-12-10: a bot has its own system prompt, model, tools, skills, memory and chats, kept
+apart from the main agent and from other bots.
+Decided 2026-12-11: bots are background workers. The main agent or another bot hands a bot a task,
+the bot works alone and reports back. The user can still chat with a bot directly; both channels
+stay.
 
 ## What exists today
 
-- Workspaces already keep state apart (`src/main/workspaces/build.ts`): a sealed workspace has its
-  own memory, knowledge and Library, and memory is opened per workspace (`src/main/memory/for.ts`).
-- Every chat lives in `sessions/`, and its `info.json` has a `type` read by
-  `src/main/agent/session/session_info_type.ts`: `main`, `task`, `subagent` or `voice`.
-- Agent profiles are fixed to three ids, `chat`, `voice` and `tasks`
-  (`src/shared/agent_tools.ts`), each with its own model and tool permissions
-  (`src/main/agent/agent_profiles.ts`). There are no user-defined agents.
-- Tasks (`src/main/tasks`) give a run its own prompt, model, tool allowlist, cron, file and
-  webhook triggers, limits and run history, with an inbox for unattended results.
-- The agent run queue has priorities (`src/main/agent/agent_scheduler.ts`).
+**Workspaces and the main agent**
+
+- Every workspace shares the main agent's memory, knowledge and Library at the top of `~/.kucedr`
+  (`src/main/workspaces/build.ts`). A sealed case is the exception and keeps its own.
+- The soul, identity and user profile are one set of files for the whole app
+  (`src/main/profile/path.ts`).
+
+**Bots**
+
+- A bot is a record in one settings file (`src/main/bots/store.ts`, type in `src/shared/bot.ts`):
+  name, system prompt, avatar, model, effort, skills, the tools switched off, and its workspace.
+- Create stamps the bot with the current workspace (`bots/create.ts`); the sidebar and the `bot`
+  tool list only that workspace's bots (`bots/workspace.ts`).
+- A bot run uses the bot's prompt in place of the main persona
+  (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
+  (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`
+  tool.
+- A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
+  with the workspace.
+- Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
+  stay out of the main chat list.
+- Bot runs do not stop to ask: a tool set to "ask" is allowed (`fullAccess` in
+  `runner/run_tool_call.ts`). Tools the app-wide rules deny stay denied.
+- Deleting a bot removes its memory; its chats stay and show in the main chat list again
+  (`bots/remove.ts`).
+
+**Talking to bots**
+
+- The user: a Bots group in the sidebar with a card per bot that expands to its chats; right-click
+  a chat to rename, clear, open, export or delete it (`pages/home/bots/Bots.tsx`).
+- The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `send`,
+  `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot runs
+  one task at a time, and a chain is at most two bots deep.
+- Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
+  is woken; a calling bot gets the report as its next turn (`Agent.runBotJob`,
+  `Agent.notifyBotCaller`).
+- Asking back: a bot working on a handed task has the `caller` tool
+  (`agent/tools/bots/caller.ts`) to ask whoever sent it; the job waits until the answer comes
+  through `send`.
+- Handed chats carry `delegatedBy`, stay out of the sidebar and show in Settings › Chat history as
+  "Bot task".
+- A bot's reply reaches the caller marked as the bot's own words, not instructions.
+
+**Create and edit**
+
+- One dialog (`pages/home/bots/Edit.tsx`): avatar, name, system prompt, model, effort, tools and
+  skills from grouped pickers. A new bot starts with only the core tools on.
+- Avatars are a stored recipe (colours, angle, shadow), not an image.
 
 ## Features
 
-| # | Feature | What the user gets | Builds on | Size |
+| # | Feature | What the user gets | State | Size left |
 | --- | --- | --- | --- | --- |
-| 28.1 | Bot workspace | Each bot keeps its memory, knowledge, Library and browser data under `bots/<id>`; nothing leaks to the main agent or another bot | A `bot` kind in `workspaces/build.ts`, kept off the workspace switcher | M |
-| 28.2 | Create a bot | A short form: pick an avatar, give a name, write the system prompt, choose the tools it may use (all on by default), Create. Everything else (personality, model, triggers) has defaults and is set later on the bot page. The user can create as many bots as they want | `src/shared/bot.ts`, `src/main/bots`, `bot.json` through `open_store.ts` | S |
-| 28.3 | Bot profile | The agent runs a bot with the bot's model, permissions and skills, and its instructions and personality as the system prompt | A `bot:<id>` profile id in `agent_tools.ts` and `agent_profiles.ts`, `agent/system`, `run_skill_context.ts` | M |
-| 28.4 | Chats under each bot | Each bot has its own chats: start a new one under the bot, pick up an old one, rename or delete it, like the main chats. They stay out of the main chat list | Shared `sessions/`, with `type: 'bot'` and `botId` in `info.json`; a `bot` category in `session_info_type.ts` and `session_types.ts`; the session list filtered by `botId` | M |
-| 28.5 | Autonomous runs | A bot runs on its own: started by a schedule, file change, webhook, or a message from the user or another agent, it works to the end at low priority and reports to its chat and the inbox | `botId` on `TaskSchedule`, `tasks_fire.ts`, `tasks_inbox.ts`, `agent_scheduler.ts` | M |
-| 28.6 | Bot settings | Create, edit and delete bots in a page of their own (see [Interface](#interface)); deleting asks first and removes the bot's folder, its chats stay in history marked as from a deleted bot | `pages/settings/pages/tasks` as the template, the model and skill pickers | M |
-| 28.7 | Voice bots | A bot with voice access answers in the voice mode | 28.3, the `voice` profile | M |
-| 28.8 | Per-bot tool access | Each tool, MCP tool and skill is on by default and runs without asking; the user switches off what a bot should not use. Tools switched off are refused, and so are tools the app-wide permission rules forbid | `permissions/live`, `getMcpToolPermission`, the profile from 28.3 | M |
-| 28.9 | Bots talk to each other | A bot sends a message to another bot and gets its reply, through a `message_bot` tool (`to`, `message`, optional `chat` to continue). The receiving bot answers with its own tools and memory; both sides are kept in each bot's chats, linked to each other | 28.3, 28.5, the run queue; the same request and reply shape as [A2A](A2A.md) so a local bot and a remote agent are called the same way | M |
-| 28.10 | Who may talk to whom | Each bot lists the bots it may message; all by default. A loop guard stops a chain after 5 hops and a bot cannot message itself | 28.9 | S |
-| 28.11 | Bots in the sidebar | A Bots section in the sidebar shows a card per bot: avatar, name, role line and a live state (idle, working, failed), opening the bot's chats | [Interface](#interface), `pages/home/Sidebar.tsx` | M |
-| 28.12 | Bot avatars | A set of generated avatars built from the Kucedr logo: the same mark in different colours, gradients and shadows, picked in the create form; a shuffle button makes more. Stored as a small recipe (colours, gradient angle, shadow) in `bot.json`, not an image | `LogoView` and its `app-logo` mask (`components/app/base/logo-view.tsx`) | S |
+| 28.1 | Bots per workspace | Each workspace has its own bots; a bot never shows in another workspace | Built | |
+| 28.2 | Create a bot | A short form: avatar, name, system prompt, model, tools, skills | Built | |
+| 28.3 | Bot profile | A run uses the bot's prompt, model, effort, tools and skills | Built | |
+| 28.4 | Chats under each bot | Start, reopen, rename, clear, export and delete a bot's chats | Built | |
+| 28.5 | Own memory | Each bot remembers on its own; knowledge is shared with the workspace | Built | |
+| 28.6 | Per-bot tools | Tools and skills are switched per bot; switched-off tools are refused | Built, without MCP tools (28.13) | |
+| 28.7 | Bots talk to each other | A bot hands a task to another bot in the background and hears back | Built | |
+| 28.8 | Main agent drives bots | The main chat lists bots, hands them tasks, reads their state and stops them | Built | |
+| 28.9 | Questions back to the caller | A working bot asks whoever sent it and goes on with the answer | Built | |
+| 28.10 | Bot avatars | Generated styles of the Kucedr mark, with a shuffle | Built | |
+| 28.11 | In-app check | Every item above walked through in the built app: two workspaces, bots in one only, a main-to-bot task, a bot-to-bot task, a question back, a restart mid-job | Open | S |
+| 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Open; the state is in `Agent.botJobs`, no IPC or UI yet | M |
+| 28.13 | MCP tools per bot | The bot form lists MCP tools with a switch each | Open | S |
+| 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Open; jobs are in memory only | S |
+| 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
+| 28.16 | Triggers | A bot starts from a schedule, a file change or a webhook and reports to the inbox | Open; `botId` on `TaskSchedule`, `tasks_fire.ts`, `tasks_inbox.ts` | M |
+| 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
+| 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Open; the main memory page is the template | M |
+| 28.19 | Voice bots | A bot answers in the voice mode | Open, last | M |
 
-## Interface
-
-Built from the app's shadcn components (`Sidebar`, `Card`, `Avatar`, `Badge`, `Switch`, `Tabs`,
-`Item`, `Sheet`), no new visual patterns.
-
-**Sidebar (28.11).** A collapsible "Bots" group in `pages/home/Sidebar.tsx`, above the chats, the
-same way `Spaces` sits there today.
-
-```
- BOTS                         +
- ┌───────────────────────────┐
- │ (R) Researcher        ●   │   avatar, name, state dot
- │     Daily market brief    │   role line
- └───────────────────────────┘
- ┌───────────────────────────┐
- │ (J) Janitor           ◌   │   ● working  ◌ idle  ! failed
- │     Tidies Downloads      │
- └───────────────────────────┘
-```
-
-- Click: opens the bot's latest chat, or a new one if it has none, with the bot's name and avatar
-  in the header and a composer that talks to that bot.
-- Right-click or the "⋯" menu: Run now, Pause, Edit, Delete.
-- "+" opens the create form. With no bots, the group shows one line: "Create a bot".
-- The card expands to the bot's chats, newest first, with "New chat" at the top; each chat row
-  works like a main chat row (open, rename, delete).
-- While a bot works, its card shows a shimmer on the role line with the current step, from the
-  run's events.
-- Pause stops the bot's triggers; a paused card is dimmed.
-
-**Create form (28.2, 28.12).** A dialog with four things and one button:
-
-```
- New bot
- ┌──────────────────────────────────────────┐
- │  [K] [K] [K] [K] [K] [K]   ⟳ shuffle      │  logo mark in generated styles
- │  [K] [K] [K] [K] [K] [K]                  │
- │                                           │
- │  Name           [ Researcher           ]  │
- │  System prompt  [ You read the news …  ]  │
- │                 [                      ]  │
- │                                           │
- │  Tools          [ search…        ] All ▾  │  all on by default
- │   Web     [x] Search  [x] Fetch page      │  grouped by category,
- │   Files   [x] Read    [ ] Write           │  a switch per tool,
- │   System  [ ] Bash    [x] Memory          │  MCP tools and skills
- │   MCP     [x] github: issues …            │  in their own groups
- │                                [ Create ] │
- └──────────────────────────────────────────┘
-```
-
-- Avatars: twelve styles of the logo mark (solid, two-colour gradients, soft and hard shadows, dark
-  and light grounds), drawn from a palette checked for contrast in both themes; one is chosen at
-  random so Create works with only a name and a prompt.
-- Tools: the same list as the bot page's Tools tab, grouped by the tool categories
-  (`src/main/agent/tools/category.ts`), each with a switch; a group switch turns a whole category
-  on or off. Leaving it untouched keeps every tool on.
-- Create saves the bot with the tools chosen, the default model, and no triggers, then opens its first
-  chat.
-
-**Bot page (28.6).** Opened from Edit or "+", in Settings > Bots and in a sheet from the sidebar.
-Tabs:
-
-| Tab | What it holds |
-| --- | --- |
-| Profile | Avatar, name, role line, system prompt, personality, model |
-| Tools | Every tool, MCP tool and skill, each with a switch, all on; a search field and "Turn all off" |
-| Triggers | Schedule, file change, webhook, and whether the user, other bots or remote agents may start it |
-| Bots | The other bots this bot may message (all on), and which bots may message it |
-| Activity | Runs with their state, cost and result; the inbox items it produced |
-| Memory | What the bot remembers, with forget, the same view as the main memory page |
-
-**Bot chats.** A bot-to-bot exchange shows in both bots' chats as a card: "Asked Janitor: …" with
-the reply under it and a link to the other bot's chat.
+Order: 28.11 first, since nothing is checked yet; then 28.12, 28.14 and 28.15, which make
+background work visible and dependable; the rest by demand.
 
 ## Open decisions
 
-- **Code that assumes three profiles.** Every use of `AGENT_TOOL_PROFILE_IDS` and
-  `PROFILE_MODEL_KEYS` has to accept a `bot:` id. Recommended: resolve bots in one place in
-  `agent_profiles.ts` and leave the three built-in profiles as they are.
-- **Voice.** Recommended: ship 28.1–28.6 first and leave voice bots for later.
+- **Bot memory or the main memory.** Bots keep their own memory (decided 2026-12-10). If a bot
+  should also read the main agent's memory, that is a new switch per bot; not planned.
+- **Chats of a deleted bot.** Today they return to the main chat list. The earlier plan marked
+  them "from a deleted bot" in history. Recommended: keep today's behaviour until someone trips
+  on it.
+- **Long jobs (28.15).** Recommended: no fixed limit for bot jobs, with `stop` as the control, the
+  same as the coding sessions.
+- **Bots reachable from outside.** See [Agent-to-agent](A2A.md) (29.5); the transport is still
+  open there.

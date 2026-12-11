@@ -25,7 +25,7 @@ the reply (client), and other agents can call Kucedr's bots (server).
 | 29.2 | Call a remote agent | The chat agent sends a request to a remote agent as a tool (`a2a__<name>`) and reads the streamed reply; a dropped stream reconnects | JSON-RPC and SSE over `fetch` in `src/main/a2a`, `message/stream`, `tasks/resubscribe`, `tasks/get` | M |
 | 29.3 | Remote agent asks back | When the remote agent needs input, the question comes to the user in the chat and the answer continues the same task | 29.2, the ask tool | S |
 | 29.4 | Safe outbound calls | Calls stop in Privacy Mode, pass the outbound and leak checks, mark the reply as untrusted, and stop after 30 minutes | `privacy/state.ts`, `shield/outbound.ts`, `shield/leaks.ts` | S |
-| 29.5 | Bots reachable by other agents | Bots with A2A access are published in an agent card; another agent sends them a request and gets a streamed reply; each run shows in the bot's chats | [Bots](BOTS.md) (28.3), a loopback A2A server on the `tasks_hook_serve.ts` pattern | L |
+| 29.5 | Bots reachable by other agents | Bots with A2A access are published in an agent card; another agent sends them a request and gets a streamed reply; each run shows in the bot's chats | [Bots](BOTS.md), a loopback A2A server on the `tasks_hook_serve.ts` pattern | L |
 | 29.6 | Callers with their own key | Each outside agent gets its own token, made in the bot's settings and kept sealed; an unattended ask is refused and goes to the inbox | 29.5, the keystore | S |
 
 ## Open decisions
