@@ -192,23 +192,26 @@ export function Bots(): ReactElement {
 			<>
 				{slot &&
 					createPortal(
-						<div className="grid gap-3 rounded-xl border border-sidebar-border p-3">
+						<div className="grid gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-3">
 							{error && (
 								<p role="alert" className="text-xs text-destructive">
 									{error}
 								</p>
 							)}
-							<div className="flex items-center gap-3">
-								<span className="flex shrink-0 -space-x-3">
+							<div className="grid gap-2">
+								<span className="flex -space-x-3">
 									{PREVIEWS.map((avatar, index) => (
 										<span key={index} className="flex size-11 items-center justify-center rounded-xl border-2 border-sidebar bg-sidebar-accent p-1.5">
 											<BotAvatarView avatar={avatar} className="size-full" />
 										</span>
 									))}
 								</span>
-								<span className="min-w-0 truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</span>
+								<div className="grid gap-0.5">
+									<p className="text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</p>
+									<p className="text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</p>
+								</div>
 							</div>
-							<Button type="button" variant="secondary" size="sm" className="w-full" onClick={() => setEditing({})}>
+							<Button type="button" size="sm" className="w-full" onClick={() => setEditing({})}>
 								<Plus />
 								{t('bots.new', 'New bot')}
 							</Button>
