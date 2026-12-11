@@ -16,12 +16,11 @@ function hex(hue: number, saturation: number, lightness: number): string {
 
 export function avatarStyles(count = 12): BotAvatar[] {
 	return Array.from({ length: count }, (_, index) => {
-		const hue = Math.floor(Math.random() * 360);
-		const solid = index % 4 === 0;
+		const color = hex(Math.floor(Math.random() * 360), 70 + Math.random() * 20, 45 + Math.random() * 10);
 		return {
-			from: hex(hue, 70 + Math.random() * 20, 45 + Math.random() * 10),
-			to: solid ? hex(hue, 75, 50) : hex((hue + 40 + Math.random() * 100) % 360, 70 + Math.random() * 20, 45 + Math.random() * 10),
-			angle: Math.floor(Math.random() * 8) * 45,
+			from: color,
+			to: color,
+			angle: 0,
 			shadow: SHADOWS[index % SHADOWS.length],
 		};
 	});
