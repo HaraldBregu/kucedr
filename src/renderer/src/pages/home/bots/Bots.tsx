@@ -401,6 +401,9 @@ export function Bots(): ReactElement {
 															>
 																{run && <Clock className={cn('size-3 shrink-0', run.error && 'text-destructive')} aria-label={run.error ?? t('bots.ownRun', 'Own run')} />}
 																<span className="truncate">{title}</span>
+																<span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
+																	{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
+																</span>
 															</button>
 														)}
 														{renaming !== chat.id && (
