@@ -239,7 +239,6 @@ export function Bots(): ReactElement {
 			<div className="flex items-center">
 				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="flex-1 text-sidebar-foreground" />}>
 					<span className="truncate">{t('bots.title', 'Bots')}</span>
-					<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
 				</CollapsibleTrigger>
 				<Button
 					type="button"
@@ -251,6 +250,13 @@ export function Bots(): ReactElement {
 				>
 					<Plus className="size-4" />
 				</Button>
+				<CollapsibleTrigger
+					tabIndex={-1}
+					render={<Button type="button" variant="ghost" size="icon-sm" className="text-muted-foreground" />}
+					aria-label={t('bots.title', 'Bots')}
+				>
+					<ChevronRight className="size-4 transition-transform group-data-open/collapsible:rotate-90" />
+				</CollapsibleTrigger>
 			</div>
 			{error && (
 				<p role="alert" className="px-2.5 pb-1 text-xs text-destructive">
