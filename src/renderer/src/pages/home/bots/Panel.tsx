@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Bot as BotIcon, ChevronDown, Clock, History, LoaderCircle, PanelRight, Settings } from 'lucide-react';
+import { Bot as BotIcon, Clock, History, LoaderCircle, PanelRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -8,7 +8,6 @@ import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -81,13 +80,10 @@ export function BotPanel(): ReactElement | null {
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	const fallback = t('bots.default', 'Default');
 	const section = (title: string, children: ReactNode): ReactElement => (
-		<Collapsible defaultOpen className="group/section">
-			<CollapsibleTrigger render={<Button type="button" variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:bg-transparent aria-expanded:bg-transparent" />}>
-				<ChevronDown className="size-4 transition-transform group-data-closed/section:-rotate-90" aria-hidden />
-				{title}
-			</CollapsibleTrigger>
-			<CollapsibleContent>{children}</CollapsibleContent>
-		</Collapsible>
+		<section className="grid gap-1">
+			<h3 className="px-2.5 text-xs font-medium text-muted-foreground">{title}</h3>
+			{children}
+		</section>
 	);
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
