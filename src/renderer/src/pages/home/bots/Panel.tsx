@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Clock, House, LoaderCircle, MessagesSquare, PanelRight, Plug, Settings } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, Clock, History, LoaderCircle, PanelRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
+import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { BotAvatarView } from '@/components/app/bots/avatar';
+import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
+import { BotMemory } from './Memory';
 import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
@@ -75,38 +78,31 @@ export function BotPanel(): ReactElement | null {
 			<CollapsibleContent>{children}</CollapsibleContent>
 		</Collapsible>
 	);
-	const chat = (item: AgentSessionSummary, spinner: boolean): ReactElement => {
+	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
+		const current = item.id === sessionId;
 		return (
-			<li key={item.id}>
-				<Button
+			<li key={item.id} className="group/item relative flex min-w-0 items-center">
+				<button
 					type="button"
-					variant="ghost"
-					size="sm"
-					className="w-full justify-start gap-2 font-normal aria-[current=page]:bg-sidebar-accent"
-					aria-current={item.id === sessionId ? 'page' : undefined}
+					aria-current={current ? 'page' : undefined}
+					className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent', current && 'font-medium text-sidebar-foreground')}
 					onClick={() => {
 						setSessionId(item.id);
 						setSessionTitle?.(title, item.id);
 					}}
 				>
-					{spinner && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" aria-hidden />}
-					<span className="truncate">{title}</span>
-					{!spinner && (
-						<span className="ml-auto shrink-0 text-xs text-muted-foreground">
-							{ago(item.lastMessageAtMs ?? item.updatedAtMs ?? item.createdAtMs, i18n.language)}
-						</span>
+					{item.runStatus ? (
+						<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
+							{title}
+						</TextShimmer>
+					) : (
+						<span className="truncate">{title}</span>
 					)}
-				</Button>
+				</button>
 			</li>
 		);
 	};
-	const tab = (value: string, label: string, icon: ReactElement): ReactElement => (
-		<TabsTrigger value={value} aria-label={label} title={label} className="group/tab h-8 flex-none px-2 data-active:bg-sidebar-accent data-active:shadow-none">
-			{icon}
-			<span className="hidden group-data-active/tab:inline">{label}</span>
-		</TabsTrigger>
-	);
 	const toggle = (
 		<Button
 			type="button"
@@ -193,10 +189,15 @@ export function BotPanel(): ReactElement | null {
 			/>
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-					<TabsList className="gap-1 bg-transparent p-0" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						{tab('home', t('bots.tabs.home', 'Home'), <House />)}
-						{tab('chats', t('bots.tabs.chats', 'Chats'), <MessagesSquare />)}
-						{tab('setup', t('bots.tabs.setup', 'Setup'), <Plug />)}
+					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+						<TabsTrigger value="home">
+							<BotIcon />
+							{t('bots.tabs.home', 'Home')}
+						</TabsTrigger>
+						<TabsTrigger value="chats">
+							<History />
+							{t('bots.tabs.history', 'History')}
+						</TabsTrigger>
 					</TabsList>
 					{toggle}
 				</header>
@@ -214,7 +215,7 @@ export function BotPanel(): ReactElement | null {
 							<Settings />
 						</Button>
 					</div>
-					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="grid gap-0.5">{running.map((item) => chat(item, true))}</ul>)}
+					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="flex min-w-0 flex-col gap-1">{running.map(chat)}</ul>)}
 					{bot.goal &&
 						section(
 							t('bots.automations', 'Automations'),
@@ -255,7 +256,7 @@ export function BotPanel(): ReactElement | null {
 						)}
 				</TabsContent>
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
-					<ul className="grid gap-0.5">{chats.map((item) => chat(item, false))}</ul>
+					<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
 				</TabsContent>
 				<TabsContent value="setup" className="flex min-h-0 flex-col">
 					<BotEdit
