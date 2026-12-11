@@ -97,6 +97,7 @@ export function bootstrapServices(): BootstrapResult {
 		);
 	};
 	codingSessions.onSettled = wake;
+	agentService.onBotSettled = wake;
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
 		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);

@@ -72,6 +72,7 @@ import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import { agentTool } from '../tools/agent/agent';
 import { botTool, type BotJobs } from '../tools/bots/bot';
+import { callerTool } from '../tools/bots/caller';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
 import { getMessaging } from '../../messaging/current';
@@ -267,6 +268,8 @@ async function* loop(
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
 		if (session.category === 'main' && options.bots) tools.push(botTool(options.bots.jobs, options.bots.chain));
+		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
+			tools.push(callerTool(options.bots.jobs));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -375,6 +378,7 @@ async function* loop(
 				'subagent',
 				'agent',
 				'bot',
+				'caller',
 				'profile',
 				'memory',
 				'application',

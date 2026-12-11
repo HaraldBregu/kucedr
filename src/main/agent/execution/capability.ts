@@ -9,7 +9,7 @@ export interface ToolCapability {
 	readonly approval?: boolean;
 }
 
-const READ = new Set(['read', 'ask']);
+const READ = new Set(['read', 'ask', 'caller']);
 const WRITE = new Set(['write', 'edit', 'patch']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'knowledge']);
 const PAID = new Set(['media']);
