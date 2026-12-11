@@ -274,13 +274,13 @@ export function Bots(): ReactElement {
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
 							autoFocus
-						type="search"
-						value={query}
-						placeholder={t('common.search', 'Search')}
-						aria-label={t('common.search', 'Search')}
-						className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
-						onChange={(event) => setQuery(event.target.value)}
-						onKeyDown={(event) => event.key === 'Escape' && setQuery(undefined)}
+							type="search"
+							value={query}
+							placeholder={t('common.search', 'Search')}
+							aria-label={t('common.search', 'Search')}
+							className="h-8 border-transparent bg-transparent pl-8 shadow-none focus-visible:outline-none! dark:bg-transparent [&::-webkit-search-cancel-button]:hidden"
+							onChange={(event) => setQuery(event.target.value)}
+							onKeyDown={(event) => event.key === 'Escape' && setQuery(undefined)}
 						/>
 					</div>
 				)}
