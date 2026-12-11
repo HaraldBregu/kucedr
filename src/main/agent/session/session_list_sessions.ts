@@ -52,7 +52,9 @@ export function listSessions(
 	workspace: string = DEFAULT_WORKSPACE,
 	// A bot id lists that bot's chats; null leaves out the chats of every bot that still exists.
 	bot?: string | null,
-	bots: ReadonlySet<string> = new Set()
+	bots: ReadonlySet<string> = new Set(),
+	// true lists only chats a bot was handed by the main agent or another bot, false leaves them out.
+	delegated?: boolean
 ): AgentSessionSummary[] {
 	if (!existsSync(root)) return [];
 	try {
@@ -64,7 +66,8 @@ export function listSessions(
 				if (
 					infoType(info) !== category ||
 					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace ||
-					(bot !== undefined && !ownedBy(info.bot, bot, bots))
+					(bot !== undefined && !ownedBy(info.bot, bot, bots)) ||
+					(delegated !== undefined && (typeof info.delegatedBy === 'string') !== delegated)
 				)
 					return [];
 				const stats = statSync(folder);
@@ -81,6 +84,7 @@ export function listSessions(
 						pinned: info.pinned === true,
 						archived: info.archived === true,
 						category,
+						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
 					},
 				];
 			})

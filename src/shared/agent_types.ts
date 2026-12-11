@@ -295,6 +295,8 @@ export interface AgentSessionSummary {
 	archived?: boolean;
 	category: AgentSessionCategory;
 	runStatus?: 'queued' | 'running' | 'cancelling';
+	// Who handed this bot chat over: "main" or a bot id; such chats show only in the bot's history.
+	delegatedBy?: string;
 }
 
 export interface AgentRunInsights {

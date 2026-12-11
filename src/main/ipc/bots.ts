@@ -48,7 +48,7 @@ export class BotsIpc {
 		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);
-			return agent.listSessions('main', id);
+			return agent.listSessions('main', id, false);
 		});
 	}
 }

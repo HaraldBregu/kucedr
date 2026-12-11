@@ -95,6 +95,7 @@ import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
 import { sessionBot } from '../bots/session';
 import { botMemory } from '../bots/memory';
+import { delegatedSessions } from '../bots/delegated';
 import { pendingBots } from '../bots/pending';
 import type { BotJob, BotJobs } from './tools/bots/bot';
 
@@ -267,6 +268,7 @@ export class Agent {
 					throw new Error('bot send: that session belongs to another bot.');
 				const sessionId = session ?? randomUUID();
 				if (!session) pendingBots.set(sessionId, botId);
+				delegatedSessions.set(sessionId, self);
 				const runId = randomUUID();
 				const job = { session: sessionId, runId, status: 'running' as const, task: text.slice(0, 300), startedAt: new Date().toISOString() };
 				this.botJobs.set(botId, job);
@@ -663,7 +665,12 @@ export class Agent {
 	}
 
 	// bot: a bot id lists that bot's chats, null the chats of no bot, undefined every chat.
-	listSessions(category: SessionCategory | 'all' = 'main', bot?: string | null): AgentSessionSummary[] {
+	// delegated: true only the chats handed to a bot by another agent, false none of them, undefined both.
+	listSessions(
+		category: SessionCategory | 'all' = 'main',
+		bot?: string | null,
+		delegated?: boolean
+	): AgentSessionSummary[] {
 		if (category === 'all') {
 			return (['main', 'task', 'subagent', 'voice'] as const)
 				.flatMap((sessionCategory) => this.listSessions(sessionCategory))
@@ -671,7 +678,7 @@ export class Agent {
 		}
 		const workspace = currentWorkspace();
 		const bots = new Set(listBots().map((item) => item.id));
-		const sessions = listSessions(workspace.sessions, category, workspace.id, bot, bots);
+		const sessions = listSessions(workspace.sessions, category, workspace.id, bot, bots, delegated);
 		const byId = new Map(sessions.map((session) => [session.id, session]));
 		for (const record of this.runs.values()) {
 			if (record.request.category !== category || record.request.workspaceId !== workspace.id)
@@ -682,6 +689,7 @@ export class Agent {
 				(sessionBot(workspace.sessions, record.request.sessionId)?.id ?? null) !== bot
 			)
 				continue;
+			if (delegated !== undefined && delegatedSessions.has(record.request.sessionId) !== delegated) continue;
 			const stored = byId.get(record.request.sessionId);
 			byId.set(record.request.sessionId, {
 				id: record.request.sessionId,
