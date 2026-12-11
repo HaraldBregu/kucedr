@@ -21,6 +21,7 @@ import { transcript } from '../transcript';
 import { html } from '@/lib/html';
 import { Input } from '@/components/ui/input';
 import { BotEdit } from './Edit';
+import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const PREVIEWS: BotAvatar[] = [
