@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { cn } from '@/lib/utils';
@@ -197,13 +197,19 @@ export function Bots(): ReactElement {
 		>
 			{dialog}
 			<div className="group/head relative">
-				<CollapsibleTrigger nativeButton={false} render={<SidebarGroupLabel className="font-semibold" />}>
+				<CollapsibleTrigger
+					nativeButton={collapsed}
+					render={collapsed ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="font-semibold" />}
+				>
 					{collapsed ? (
-						<span className="flex min-w-0 -space-x-2 overflow-hidden" aria-label={t('bots.title', 'Bots')}>
-							{bots.map((bot) => (
-								<BotAvatarView key={bot.id} avatar={bot.avatar} className="size-6 shrink-0 border-2 border-sidebar" />
-							))}
-						</span>
+						<>
+							<span className="flex min-w-0 shrink-0 -space-x-2 overflow-hidden">
+								{bots.map((bot) => (
+									<BotAvatarView key={bot.id} avatar={bot.avatar} className="size-6 shrink-0 border-2 border-sidebar" />
+								))}
+							</span>
+							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{t('bots.title', 'Bots')}</span>
+						</>
 					) : (
 						<span className="truncate">{t('bots.title', 'Bots')}</span>
 					)}
