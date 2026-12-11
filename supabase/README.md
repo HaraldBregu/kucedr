@@ -22,6 +22,33 @@ security and RPCs behind Settings > Agent messaging. It has not been applied or 
 review it and apply it to a non-production project first. The app sends nothing until the user signs in and
 turns the setting on.
 
+`migrations/20261211120000_agent_bots.sql` builds on the two messaging migrations: it adds the bot fields on
+`agent_messages`, the `agent_bots` table and the RPCs behind a bot's "Reachable by my contacts' bots" switch.
+It has not been applied or tested against a database either.
+
+### Applying the migrations
+
+Run from the repository root; the CLI is a dev dependency. `db push` applies every migration the project's
+history does not list, in order, so read the dry run before the real one.
+
+```sh
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase migration list --remote
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
+```
+
+If the dry run lists a migration whose tables already exist (applied by hand in the SQL editor), mark it as
+applied instead of running it again, then repeat the dry run:
+
+```sh
+npx supabase migration repair --remote --status applied <version>
+```
+
+To check: `select proname from pg_proc where proname in ('publish_agent_bots', 'list_contact_bots');` returns
+two rows, and `agent_messages` has the columns `kind`, `sender_bot` and `recipient_bot`.
+
 ## Backend Secrets
 
 Set these secrets in the Edge Function environment:
