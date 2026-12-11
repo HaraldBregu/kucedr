@@ -1,16 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { AlertTriangle, FlaskConical, Globe, HardDrive, Hash, Plug, RefreshCw } from 'lucide-react';
 import type { McpData, McpServerInfo, McpTestResult, McpToolDetail } from '@shared/mcp_types';
 import { Button } from '@/components/ui/button';
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -29,7 +21,6 @@ import { ToolPermissionControl } from '../../assistant/tools/Permission';
 import Meta from '../../plugins/Meta';
 
 const McpDetailsPage: React.FC = () => {
-	const navigate = useNavigate();
 	const { mcpServerId } = useParams<{ mcpServerId: string }>();
 	const id = mcpServerId ?? '';
 	const [server, setServer] = useState<McpServerInfo | null>(null);
@@ -40,7 +31,6 @@ const McpDetailsPage: React.FC = () => {
 	const [success, setSuccess] = useState('');
 	const [testResult, setTestResult] = useState<McpTestResult>();
 	const [tools, setTools] = useState<readonly McpToolDetail[]>([]);
-	const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
 	const [saved, setSaved] = useState(false);
 
 	const load = useCallback(async (): Promise<void> => {
@@ -130,21 +120,6 @@ const McpDetailsPage: React.FC = () => {
 			);
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
-		}
-	};
-
-	const remove = async (): Promise<void> => {
-		if (!server || server.source !== 'configured' || !saved) return;
-		setSaving(true);
-		setError('');
-		try {
-			await window.mcp.delete(server.id);
-			setConfirmRemoveOpen(false);
-			navigate('/settings/mcp');
-		} catch (caught) {
-			setError(caught instanceof Error ? caught.message : String(caught));
-		} finally {
-			setSaving(false);
 		}
 	};
 
@@ -262,45 +237,6 @@ const McpDetailsPage: React.FC = () => {
 						)}
 						{testing ? 'Testing' : 'Test'}
 					</Button>
-					{server.source === 'configured' && saved && (
-						<Dialog open={confirmRemoveOpen} onOpenChange={setConfirmRemoveOpen}>
-							<Button
-								type="button"
-								variant="destructive"
-								size="sm"
-								disabled={saving}
-								onClick={() => setConfirmRemoveOpen(true)}
-							>
-								Remove MCP server
-							</Button>
-							<DialogContent>
-								<DialogHeader>
-									<DialogTitle>Delete MCP server</DialogTitle>
-									<DialogDescription>
-										Remove <span className="font-medium text-foreground">{title}</span>? This cannot
-										be undone.
-									</DialogDescription>
-								</DialogHeader>
-								<DialogFooter>
-									<Button
-										type="button"
-										variant="outline"
-										onClick={() => setConfirmRemoveOpen(false)}
-									>
-										Cancel
-									</Button>
-									<Button
-										type="button"
-										variant="destructive"
-										disabled={saving}
-										onClick={() => void remove()}
-									>
-										Delete
-									</Button>
-								</DialogFooter>
-							</DialogContent>
-						</Dialog>
-					)}
 				</div>
 				{testResult && (
 					<SettingsNotice

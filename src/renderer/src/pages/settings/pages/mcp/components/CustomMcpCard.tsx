@@ -11,23 +11,16 @@ export function CustomMcpCard({
 	id,
 	entry,
 	onSave,
-	onRemove,
 	icon,
 }: {
 	readonly id: string;
 	readonly entry: McpData;
 	readonly onSave: (id: string, entry: McpData) => Promise<void>;
-	readonly onRemove?: (id: string) => Promise<void>;
 	readonly icon?: React.ReactNode;
 }): React.JSX.Element {
 	const [expanded, setExpanded] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const description = entry.type === 'http' ? entry.url : entry.command;
-
-	const remove = async (): Promise<void> => {
-		if (!onRemove) return;
-		await onRemove(id);
-	};
 
 	return (
 		<Card size="sm" className="py-4!">
@@ -70,7 +63,6 @@ export function CustomMcpCard({
 									setEditing(false);
 									setExpanded(false);
 								}}
-								onRemove={onRemove ? remove : undefined}
 							/>
 						) : (
 							<p className="text-sm text-muted-foreground">

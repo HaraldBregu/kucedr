@@ -412,7 +412,6 @@ export interface McpApi {
 	get: (id: string) => Promise<McpSettings>;
 	save: (input: McpSettings) => Promise<McpSettings>;
 	upsert: (id: string, input: McpData) => Promise<McpSettings>;
-	delete: (id: string) => Promise<void>;
 	registry: () => Promise<McpRegistry>;
 	importLocal: () => Promise<McpLocalImportResult | undefined>;
 	configureLocal: (id: string, input: McpStdioData) => Promise<McpServerInfo>;

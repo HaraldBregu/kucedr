@@ -9,7 +9,6 @@ import { McpChannels } from '../../shared/ipc_channels_definitions';
 import {
 	createOAuthProvider,
 	configureLocalMcpServer,
-	deleteMcpServer,
 	getMcpOauth,
 	getMcpServers,
 	getMcpToolCatalog,
@@ -189,12 +188,6 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 			if (!entry) throw new Error('Invalid MCP server configuration.');
 			upsertMcpServer(connectorId, entry);
 			return listMcp();
-		});
-
-		registerCommandWithEvent(McpChannels.delete, (event, id: string) => {
-			trusted.assert(event);
-			const connectorId = resolveMcpId(id);
-			deleteMcpServer(connectorId);
 		});
 
 		registerQueryWithEvent(McpChannels.registry, (event) => {

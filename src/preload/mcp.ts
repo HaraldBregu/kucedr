@@ -16,9 +16,6 @@ export const mcp: McpApi = {
 	upsert: (id, input) => {
 		return typedInvokeUnwrap(McpChannels.upsert, id, input);
 	},
-	delete: (id: string) => {
-		return typedInvokeUnwrap(McpChannels.delete, id);
-	},
 	registry: () => {
 		return typedInvokeUnwrap(McpChannels.registry);
 	},

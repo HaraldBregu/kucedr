@@ -670,10 +670,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		await loadMcpServers();
 		setAddingCustomMcp(false);
 	};
-	const removeCustomMcpServer = async (id: string): Promise<void> => {
-		await window.mcp.delete(id);
-		await loadMcpServers();
-	};
 	return (
 		<SettingsPageShell className={embedded ? 'max-w-none p-0 sm:p-0' : undefined}>
 			{!embedded && (
@@ -771,7 +767,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								id={id}
 								entry={entry}
 								onSave={saveCustomMcpServer}
-								onRemove={removeCustomMcpServer}
 							/>
 						))}
 					</div>

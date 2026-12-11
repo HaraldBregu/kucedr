@@ -68,8 +68,7 @@ export default function PluginDetailPage(): React.JSX.Element {
 		setRemoving(true);
 		setError('');
 		try {
-			if (kind === 'mcp') await window.mcp.delete(entry.id);
-			else if (kind === 'database' || kind === 'storage')
+			if (kind === 'database' || kind === 'storage')
 				await window.provider.setPluginEnabled(kind, `${providerId}/${entryId}`, false);
 			setEnabled(false);
 			setConfirmRemoveOpen(false);
@@ -105,7 +104,7 @@ export default function PluginDetailPage(): React.JSX.Element {
 								<p className="mt-2 text-sm text-muted-foreground">{entry.description}</p>
 							)}
 						</div>
-						{enabled && (
+						{enabled && kind !== 'mcp' && (
 							<Button
 								type="button"
 								variant="destructive"

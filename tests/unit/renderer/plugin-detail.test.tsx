@@ -57,7 +57,6 @@ jest.mock('../../../src/renderer/src/lib/providers', () => ({
 
 const mcpApi = {
 	list: jest.fn(),
-	delete: jest.fn(),
 };
 const providerApi = {
 	listEnabledPlugins: jest.fn(),
@@ -71,7 +70,6 @@ beforeEach(() => {
 	mcpApi.list.mockResolvedValue({
 		gmail: { type: 'http', name: 'Gmail', url: 'https://gmail.example/mcp', enabled: true },
 	});
-	mcpApi.delete.mockResolvedValue(undefined);
 	providerApi.listEnabledPlugins.mockResolvedValue({
 		database: ['pinecone/pinecone'],
 		storage: ['cloudflare/cloudflare-r2'],
@@ -110,19 +108,11 @@ it.each([
 	expect(screen.getByText(endpoint)).toBeInTheDocument();
 	expect(screen.getByText('settings.integrations.authentication')).toBeInTheDocument();
 	expect(document.querySelector('.size-16')).toBeInTheDocument();
-	expect(await screen.findByRole('button', { name: 'settings.integrations.remove' })).toBeInTheDocument();
-});
-
-it('confirms before removing an MCP plugin from its detail page', async () => {
-	const user = userEvent.setup();
-	renderDetail('mcp/google/gmail');
-
-	await user.click(await screen.findByRole('button', { name: 'settings.integrations.remove' }));
-	expect(mcpApi.delete).not.toHaveBeenCalled();
-	await user.click(screen.getByRole('button', { name: 'settings.integrations.confirmRemove' }));
-
-	await waitFor(() => expect(mcpApi.delete).toHaveBeenCalledWith('gmail'));
-	expect(screen.queryByRole('button', { name: 'settings.integrations.remove' })).not.toBeInTheDocument();
+	if (path.startsWith('mcp/')) {
+		await waitFor(() => expect(mcpApi.list).toHaveBeenCalled());
+		expect(screen.queryByRole('button', { name: 'settings.integrations.remove' })).not.toBeInTheDocument();
+	} else
+		expect(await screen.findByRole('button', { name: 'settings.integrations.remove' })).toBeInTheDocument();
 });
 
 it('confirms before removing a provider plugin from its detail page', async () => {

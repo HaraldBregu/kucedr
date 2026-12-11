@@ -19,7 +19,6 @@ const mcpApi = {
 	get: jest.fn(),
 	save: jest.fn(),
 	upsert: jest.fn(),
-	delete: jest.fn(),
 	registry: jest.fn(),
 	catalog: jest.fn(),
 	setToolPermission: jest.fn(),
@@ -71,7 +70,6 @@ beforeEach(() => {
 		durationMs: 25,
 	});
 	mcpApi.oauthStatus.mockResolvedValue(false);
-	mcpApi.delete.mockResolvedValue(undefined);
 });
 
 describe('MCP details', () => {
@@ -129,7 +127,7 @@ describe('MCP details', () => {
 		expect(screen.queryByRole('button', { name: 'Remove MCP server' })).not.toBeInTheDocument();
 	});
 
-	it('tests, saves, and removes a configured remote server', async () => {
+	it('tests and saves a configured remote server, with no way to remove it', async () => {
 		const user = userEvent.setup();
 		server = {
 			id: 'remote',
@@ -159,11 +157,7 @@ describe('MCP details', () => {
 			)
 		);
 
-		const removeButton = screen.getByRole('button', { name: 'Remove MCP server' });
-		await user.click(removeButton);
-		await user.click(screen.getByRole('button', { name: 'Delete' }));
-		await waitFor(() => expect(mcpApi.delete).toHaveBeenCalledWith('remote'));
-		expect(await screen.findByText('MCP list')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Remove MCP server' })).not.toBeInTheDocument();
 	});
 
 	it('keeps the test result visible while retesting and after the dismissal interval', async () => {

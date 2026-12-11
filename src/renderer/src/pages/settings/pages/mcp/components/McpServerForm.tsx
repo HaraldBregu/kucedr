@@ -74,7 +74,6 @@ export function McpServerForm({
 	readonly initial?: { readonly id: string; readonly entry: McpData };
 	readonly onSubmit: (id: string, entry: McpData) => Promise<void>;
 	readonly onCancel?: () => void;
-	readonly onRemove?: () => Promise<void>;
 }): React.JSX.Element {
 	const isEdit = Boolean(initial);
 	const entry = initial?.entry;
