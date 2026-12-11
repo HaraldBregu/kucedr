@@ -136,6 +136,7 @@ export function Bots(): ReactElement {
 					else startChat(bot);
 					window.dispatchEvent(new Event('kucedr:bot-setup'));
 				}
+				if (action === 'copy') setCopying(bot);
 				if (action === 'delete') remove(bot);
 			});
 	};
