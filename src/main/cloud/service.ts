@@ -1,5 +1,4 @@
 import type {
-	AccountProfile,
 	AuthCredentials,
 	AuthState,
 	SignUpInput,
@@ -68,14 +67,6 @@ export class AuthService {
 
 	getSignedInUserId(): string | undefined {
 		return this.state.status === 'signedIn' ? this.session?.user.id : undefined;
-	}
-
-	async getProfile(): Promise<AccountProfile> {
-		return this.accountProvider().getProfile(this.requireSignedInUserId());
-	}
-
-	async updateProfile(profile: AccountProfile): Promise<AccountProfile> {
-		return this.accountProvider().updateProfile(this.requireSignedInUserId(), profile);
 	}
 
 	onStateChanged(listener: (state: AuthState) => void): () => void {
@@ -218,12 +209,6 @@ export class AuthService {
 	private accountProvider(): AccountProvider {
 		if (!this.provider) throw new Error('Kucedr account services are unavailable.');
 		return this.provider;
-	}
-
-	private requireSignedInUserId(): string {
-		const userId = this.getSignedInUserId();
-		if (!userId) throw new Error('Sign in to manage your account.');
-		return userId;
 	}
 
 	private persistence(): 'encrypted' | 'memory' {

@@ -4,17 +4,11 @@ import {
 	type SupabaseClient,
 	type User,
 } from '@supabase/supabase-js';
-import type { AccountProfile, AuthCredentials, SignUpInput } from '../../../shared/auth_types';
+import type { AuthCredentials, SignUpInput } from '../../../shared/auth_types';
 import type { AccountProvider, AccountSession, AccountSessionEvent, AccountUser } from '../account';
 import type { CloudConfig } from '../config';
-import { publicCloudError } from '../cloud_error';
 import { publicAuthError } from '../error';
 import type { AuthStorage } from '../session';
-
-interface ProfileRow {
-	first_name: string | null;
-	last_name: string | null;
-}
 
 export class SupabaseAccountProvider implements AccountProvider {
 	constructor(
@@ -54,29 +48,6 @@ export class SupabaseAccountProvider implements AccountProvider {
 		} finally {
 			if (timeout) clearTimeout(timeout);
 		}
-	}
-
-	async getProfile(userId: string): Promise<AccountProfile> {
-		const { data, error } = await this.client
-			.from('profiles')
-			.select('first_name,last_name')
-			.eq('id', userId)
-			.maybeSingle();
-		if (error) throw publicCloudError(error);
-		const profile = data as ProfileRow | null;
-		return { firstName: profile?.first_name ?? '', lastName: profile?.last_name ?? '' };
-	}
-
-	async updateProfile(userId: string, profile: AccountProfile): Promise<AccountProfile> {
-		const { data, error } = await this.client
-			.from('profiles')
-			.update({ first_name: profile.firstName, last_name: profile.lastName })
-			.eq('id', userId)
-			.select('first_name,last_name')
-			.single();
-		if (error) throw publicCloudError(error);
-		const saved = data as ProfileRow;
-		return { firstName: saved.first_name ?? '', lastName: saved.last_name ?? '' };
 	}
 
 	async signIn(credentials: AuthCredentials): Promise<AccountSession> {

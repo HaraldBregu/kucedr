@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { AuthStep } from '@/pages/start/components/AuthStep';
-import type { AccountProfile } from '@shared/auth_types';
 import { Activity, type ActivityRange } from './Activity';
 import { ActivityHeader } from './Header';
 import {
@@ -22,32 +21,8 @@ const AccountPage: React.FC = () => {
 	const [signInOpen, setSignInOpen] = useState(false);
 	const [sessionBusy, setSessionBusy] = useState(false);
 	const [error, setError] = useState('');
-	const [profile, setProfile] = useState<{ userId: string; details: AccountProfile }>();
-	const [profileError, setProfileError] = useState<{ userId: string; message: string }>();
 	const [activityRange, setActivityRange] = useState<ActivityRange>('untilToday');
 	const signedIn = state.status === 'signedIn' && !localOnly;
-	const userId = signedIn ? state.user?.id : undefined;
-	const currentProfile = profile && profile.userId === userId ? profile.details : undefined;
-	const currentProfileError =
-		profileError && profileError.userId === userId ? profileError.message : '';
-
-	useEffect(() => {
-		setProfile(undefined);
-		setProfileError(undefined);
-		if (!userId) return;
-		let active = true;
-		void window.auth
-			.getProfile()
-			.then((result) => {
-				if (active) setProfile({ userId, details: result });
-			})
-			.catch(() => {
-				if (active) setProfileError({ userId, message: 'Could not load profile information.' });
-			});
-		return () => {
-			active = false;
-		};
-	}, [userId]);
 
 	return (
 		<SettingsPageShell>
@@ -76,35 +51,12 @@ const AccountPage: React.FC = () => {
 					{error}
 				</SettingsNotice>
 			) : null}
-			{currentProfileError ? (
-				<SettingsNotice icon={AlertCircle} variant="destructive">
-					{currentProfileError}
-				</SettingsNotice>
-			) : null}
 			{signedIn ? (
 				<>
 					<SettingsSection title="Identity">
 						<SettingsPanel>
 							<SettingsRow title="Status">
 								<SettingsValue>Signed in</SettingsValue>
-							</SettingsRow>
-							<SettingsRow title="First name">
-								<SettingsValue>
-									{currentProfile
-										? currentProfile.firstName || 'Not set'
-										: currentProfileError
-											? 'Unavailable'
-											: 'Loading…'}
-								</SettingsValue>
-							</SettingsRow>
-							<SettingsRow title="Last name">
-								<SettingsValue>
-									{currentProfile
-										? currentProfile.lastName || 'Not set'
-										: currentProfileError
-											? 'Unavailable'
-											: 'Loading…'}
-								</SettingsValue>
 							</SettingsRow>
 							<SettingsRow title="Email">
 								<SettingsValue>{state.user?.email ?? 'Unavailable'}</SettingsValue>

@@ -1,5 +1,4 @@
 import type {
-	AccountProfile,
 	AuthCredentials,
 	SignUpInput,
 } from '../../shared/auth_types';
@@ -25,8 +24,6 @@ export interface AccountProvider {
 		listener: (event: AccountSessionEvent, session: AccountSession | null) => void
 	): () => void;
 	restore(): Promise<AccountSession | null>;
-	getProfile(userId: string): Promise<AccountProfile>;
-	updateProfile(userId: string, profile: AccountProfile): Promise<AccountProfile>;
 	signIn(credentials: AuthCredentials): Promise<AccountSession>;
 	signInWithGoogle(): Promise<string>;
 	signUp(input: SignUpInput): Promise<AccountSession | null>;

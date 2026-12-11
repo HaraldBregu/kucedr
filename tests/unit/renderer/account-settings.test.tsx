@@ -66,8 +66,6 @@ it('shows account session data and switches to local use after sign-out', async 
 	let listener: ((state: AuthState) => void) | undefined;
 	const auth: AuthApi = {
 		getState: jest.fn(async () => signedIn),
-		getProfile: jest.fn(async () => ({ firstName: 'Ada', lastName: 'Byron' })),
-		updateProfile: jest.fn(async (profile) => profile),
 		signIn: jest.fn(),
 		signInWithGoogle: jest.fn(),
 		signUp: jest.fn(),
@@ -106,10 +104,6 @@ it('shows account session data and switches to local use after sign-out', async 
 	);
 
 	expect(await screen.findByText('user@example.test')).toBeInTheDocument();
-	expect(await screen.findByText('Ada')).toBeInTheDocument();
-	expect(screen.getByText('Byron')).toBeInTheDocument();
-	expect(screen.getByText('First name')).toBeInTheDocument();
-	expect(screen.getByText('Last name')).toBeInTheDocument();
 	expect(screen.getByText('user-id')).toBeInTheDocument();
 	await waitFor(() => expect(screen.getByTestId('activity-heatmap')).toHaveAttribute('data-count', '2'));
 	expect(screen.getByText('settings.activity.title')).toBeInTheDocument();
@@ -127,13 +121,9 @@ it('shows account session data and switches to local use after sign-out', async 
 	const cell = screen.getByRole('img', { name: 'settings.activity.day' });
 	fireEvent.pointerMove(cell, { clientX: 160, clientY: 120 });
 	expect(screen.getByRole('tooltip')).toHaveClass('fixed');
-	expect(auth.updateProfile).not.toHaveBeenCalled();
 	expect(container.querySelector('header svg')).toBeNull();
-	(auth.getProfile as jest.Mock).mockResolvedValueOnce({ firstName: 'Grace', lastName: 'Hopper' });
 	act(() => listener?.({ ...signedIn, user: { id: 'next-user', email: 'next@example.test' } }));
-	expect(await screen.findByText('Grace')).toBeInTheDocument();
-	expect(screen.getByText('Hopper')).toBeInTheDocument();
-	expect(screen.queryByText('Ada')).not.toBeInTheDocument();
+	expect(await screen.findByText('next@example.test')).toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
 	expect(confirmSignOut).toHaveBeenCalledTimes(1);

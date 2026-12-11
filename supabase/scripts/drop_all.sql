@@ -1,6 +1,6 @@
--- Undoes every migration in supabase/migrations: all agent_* and storage_* tables and their functions.
--- Only public.profiles stays. Deletes every handle, contact, message, published bot and the whole
--- version history index (workspaces, files, versions, uploads, provider connections).
+-- Undoes every migration in supabase/migrations and drops public.profiles: all agent_* and storage_*
+-- tables with their functions. Deletes every handle, contact, message, published bot, account name and
+-- the whole version history index (workspaces, files, versions, uploads, provider connections).
 begin;
 
 do $$
@@ -26,7 +26,9 @@ begin
   end loop;
 end $$;
 
+drop table if exists public.profiles cascade;
+
 commit;
 
--- What is left; expect only profiles.
+-- What is left; expect no rows.
 select tablename from pg_tables where schemaname = 'public';
