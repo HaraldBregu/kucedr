@@ -353,7 +353,7 @@ export function BotPanel(): ReactElement | null {
 						</BotEdit>
 					</TabsContent>
 				) : (
-				<TabsContent value="home" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
+				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto p-3">
 					<div className="flex min-w-0 items-center gap-2.5">
 						<span className="relative shrink-0">
 							<BotAvatarView avatar={bot.avatar} className="size-10" />
@@ -383,7 +383,7 @@ export function BotPanel(): ReactElement | null {
 							</div>
 						)}
 					{section(t('bots.details', 'Details'), details)}
-					{section(t('bots.instructions', 'Instructions'), <p className="px-4 py-3 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
+					{section(t('bots.descriptionTitle', 'Description'), <p className="px-4 py-3 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
 					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.skills.join(', ')}</p>)}
 					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsOff.join(', ')}</p>)}
 					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsAsk.join(', ')}</p>)}
