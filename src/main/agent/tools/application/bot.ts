@@ -30,12 +30,13 @@ export const botProperties = z.object({
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
 });
 
-// Makes the listed bots, or changes or deletes one of the user's bots, in the current workspace, from the main chat only.
+// Makes or deletes the listed bots, or changes one of the user's bots, in the current workspace, from the main chat only.
 export function bot(
 	action: 'create' | 'update' | 'delete',
 	target: string | undefined,
 	properties: z.infer<typeof botProperties> = {},
-	list: readonly z.infer<typeof botProperties>[] = []
+	list: readonly z.infer<typeof botProperties>[] = [],
+	names: readonly string[] = []
 ): unknown {
 	const scope = executionScope.getStore();
 	const workspace = currentWorkspace();
