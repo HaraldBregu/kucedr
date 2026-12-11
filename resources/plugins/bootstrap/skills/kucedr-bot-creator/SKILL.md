@@ -76,5 +76,5 @@ For example: a coding helper is `developer`, a news digest is `researcher`, an i
 
 - Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
 - Never delete a bot, or turn on `use_computer`, `online` or a schedule, unless the user asked for it.
-- Never put passwords, keys or other secrets in the prompt or goal. A bot reads its own prompt on every turn.
+- Never put passwords, keys or other secrets in the description or goal. A bot reads its own description on every turn.
 - When `application` refuses something, such as a duplicate name, a schedule without a goal, or an unknown picture, fix that property and try again. Do not work around the tool.
