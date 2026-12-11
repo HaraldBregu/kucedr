@@ -2,7 +2,7 @@ import type { BotAvatar } from '@shared/bot';
 
 const SHADOWS: readonly BotAvatar['shadow'][] = ['none', 'soft', 'hard', 'glow'];
 
-// Mid lightness and strong saturation keep the white mark readable on the tile.
+// Mid lightness and strong saturation keep the mark readable on the white tile.
 function hex(hue: number, saturation: number, lightness: number): string {
 	const s = saturation / 100;
 	const l = lightness / 100;
