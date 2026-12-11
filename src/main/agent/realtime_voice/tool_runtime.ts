@@ -323,7 +323,8 @@ export class RealtimeVoiceToolRuntime {
 		const finalError = isError || exhausted;
 		const modelOutput = untrusted(
 			this.dependencies.tools.find((tool) => tool.id === toolCall.name),
-			finalOutput
+			finalOutput,
+			input.action
 		);
 		toolCall.args = input;
 		toolCall.result = {
