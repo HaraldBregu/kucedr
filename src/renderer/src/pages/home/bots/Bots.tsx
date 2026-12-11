@@ -275,15 +275,9 @@ export function Bots(): ReactElement {
 									onOpenChange={(next) => setOpen((current) => (next ? [...current, bot.id] : current.filter((id) => id !== bot.id)))}
 								>
 									<div className="group/item relative flex min-w-0 items-center">
-										<CollapsibleTrigger
-											render={<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" />}
-											aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}
-										>
-											<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
-										</CollapsibleTrigger>
 										<button
 											type="button"
-											className={cn(SPLIT_ITEM_CLASS, 'h-8 flex-1 px-1.5 text-sidebar-foreground group-hover/item:bg-sidebar-accent [&_svg]:size-5')}
+											className={cn(SPLIT_ITEM_CLASS, 'h-8 flex-1 text-sidebar-foreground group-hover/item:bg-sidebar-accent [&_svg]:size-5')}
 											onClick={() =>
 												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
