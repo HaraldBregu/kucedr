@@ -70,4 +70,8 @@ export interface BotsApi {
 	sessions(id: string): Promise<AgentSessionSummary[]>;
 	// Starts the bot on its goal now.
 	run(id: string): Promise<void>;
+	// The facts in the bot's own memory, retired ones included.
+	memory(id: string): Promise<MemoryEntry[]>;
+	updateMemory(id: string, fact: string, text: string): Promise<void>;
+	forgetMemory(id: string, fact: string): Promise<void>;
 }
