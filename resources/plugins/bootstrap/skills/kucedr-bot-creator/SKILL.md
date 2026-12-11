@@ -1,18 +1,18 @@
 ---
 name: kucedr-bot-creator
 description: Create, change or delete a Kucedr bot - a named helper with its own system prompt, avatar, tools, skills and an optional scheduled goal, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's prompt, avatar, tools or schedule, or remove a bot.
-version: 1.0.0
+version: 1.1.0
 harnesses: [kucedr]
 license: MIT
 ---
 
 # Kucedr bot creator
 
-Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it, schedules its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and the tool is the only correct way in.
+Makes and edits the user's bots through the `application` tool with `type` set to `bot`. The app stores the bot in the current workspace, validates it, schedules its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
 
 ## Workflow
 
-1. Run `bot` action `list` to see the bots that exist. A new name must not clash with one of them, ignoring case.
+1. Run `bot` action `list` to see the bots that exist. A new name must not clash with one of them, ignoring case. If the `bot` tool is not available, skip this step: `create` refuses a name that is taken.
 2. Pin down the bot. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
    - **Job**: what the bot is for, with one or two example requests.
    - **Goal and schedule**: whether it should also work by itself, on what, and how often.
@@ -20,10 +20,10 @@ Makes and edits the user's bots through the `bot` tool. The app stores the bot i
 3. Fill in the properties from the table below. Write the system prompt yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
 5. Show the user the name, avatar, a summary of the prompt, the goal and schedule, and the tools that will be on. Make changes until they agree.
-6. Run `bot` action `create` with `properties`. The app asks the user to approve before saving.
+6. Run `application` action `create` with `type` `bot` and `properties`. The app asks the user to approve before saving.
 7. Tell the user the bot is in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
 
-To change a bot, run `bot` action `update` with `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete one, run `bot` action `delete` with its `name`, and only when the user asked for that: its memory goes with it, while its chats stay.
+To change a bot, run `application` action `update` with `type` `bot` and `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete one, run `application` action `delete` with `type` `bot` and its `name`, and only when the user asked for that: its memory goes with it, while its chats stay.
 
 ## Properties
 
@@ -77,4 +77,4 @@ For example: a coding helper is `developer`, a news digest is `researcher`, an i
 - Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
 - Never delete a bot, or turn on `use_computer`, `online` or a schedule, unless the user asked for it.
 - Never put passwords, keys or other secrets in the prompt or goal. A bot reads its own prompt on every turn.
-- When the tool refuses something, such as a duplicate name, a schedule without a goal, or an unknown picture, fix that property and try again. Do not work around the tool.
+- When `application` refuses something, such as a duplicate name, a schedule without a goal, or an unknown picture, fix that property and try again. Do not work around the tool.
