@@ -257,6 +257,7 @@ export function Bots(): ReactElement {
 					{error}
 				</p>
 			)}
+			<CollapsibleContent>
 			<ul className="flex min-w-0 flex-col gap-1.5">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
