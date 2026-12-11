@@ -333,10 +333,12 @@ export async function* runToolCall(
 		const hardApproval = capability?.approval === true || spokenPageAction || sharedShell;
 		usedScope = capabilityScope(capability);
 		const toolReference = tool.policy ?? { kind: 'builtin' as const, id: tool.id };
+		const configured = plugged?.changed
+			? 'ask'
+			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
+		const botAsks = security.botAsk?.includes(tool.id) === true;
 		const checkPermission = (
-			setting = plugged?.changed
-				? 'ask'
-				: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission
+			setting = botAsks && configured === 'allow' ? 'ask' : configured
 		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
