@@ -336,6 +336,20 @@ export function McpServerForm({
 								</Button>
 							</div>
 						</McpFormItem>
+					) : catalogService?.token_header ? (
+						<McpFormItem
+							title={<Label htmlFor="mcp-token">API key</Label>}
+							description={`Sent in the ${catalogService.token_header} header.`}
+						>
+							<Input
+								id="mcp-token"
+								type="password"
+								value={token}
+								onChange={(e) => setToken(e.target.value)}
+								autoComplete="off"
+								className={CONTROL_CLASS}
+							/>
+						</McpFormItem>
 					) : isEdit && isValid ? (
 						<McpFormItem title="Authentication" description="Connect this server with OAuth.">
 							<McpOAuthButton id={serverId} beforeStart={persist} />
@@ -357,7 +371,7 @@ export function McpServerForm({
 									URL if your authorization server requires it. To use another loopback URL, set
 									CLIENT_REDIRECT_URL in .env and restart Kucedr.
 								</p>
-								{!isGitHubRemote && (
+								{!isGitHubRemote && !catalogService?.token_header && (
 									<SettingsRow
 										className="border-b-0! px-0!"
 										title={<Label htmlFor="mcp-token">Access token (optional)</Label>}
