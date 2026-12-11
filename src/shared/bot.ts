@@ -1,4 +1,5 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
+import type { MemoryEntry } from './memory_types';
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
