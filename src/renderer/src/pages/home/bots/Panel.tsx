@@ -52,17 +52,25 @@ export function BotPanel(): ReactElement | null {
 			.list()
 			.then(async (list) => {
 				const entries = await Promise.all(list.map(async (bot) => ({ bot, chats: await window.bots.sessions(bot.id) })));
-				const entry = entries.find((item) => item.chats.some((chat) => chat.id === sessionId));
+				const entry =
+					entries.find((item) => item.chats.some((chat) => chat.id === sessionId)) ??
+					(pending?.sessionId === sessionId ? entries.find((item) => item.bot.id === pending.botId) : undefined);
 				setFound(entry);
 				setSetup((current) => (current?.id === entry?.bot.id ? current : entry?.bot));
 			})
 			.catch(() => setFound(undefined));
-	}, [sessionId]);
+	}, [sessionId, pending]);
 
 	useEffect(() => {
 		load();
 		return window.agent.onSessionsChanged(load);
 	}, [load]);
+
+	useEffect(() => {
+		const started = (event: Event): void => setPending((event as CustomEvent<{ botId: string; sessionId: string }>).detail);
+		window.addEventListener('kucedr:bot-chat', started);
+		return () => window.removeEventListener('kucedr:bot-chat', started);
+	}, []);
 
 	useEffect(() => {
 		const show = (): void => {
