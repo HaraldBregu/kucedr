@@ -15,7 +15,7 @@ import { executionScope } from '../../execution/scope';
 
 export const botProperties = z.object({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
-	prompt: z.string().max(20_000).optional().describe("The bot's system prompt: who it is and how it works."),
+	description: z.string().max(20_000).optional().describe('What the bot is and does; required to create.'),
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
