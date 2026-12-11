@@ -34,7 +34,7 @@ export function Bots(): ReactElement {
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
-	const [editing, setEditing] = useState<{ bot?: Bot }>();
+	const [editing, setEditing] = useState(false);
 	const [error, setError] = useState('');
 	const [loaded, setLoaded] = useState(false);
 	const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bots-collapsed') === '1');
@@ -120,18 +120,22 @@ export function Bots(): ReactElement {
 						.run(bot.id)
 						.then(load)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
-				if (action === 'edit') setEditing({ bot });
+				if (action === 'edit') {
+					const chat = chats[bot.id]?.[0];
+					if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+					else startChat(bot);
+					window.dispatchEvent(new Event('kucedr:bot-setup'));
+				}
 				if (action === 'delete') remove(bot);
 			});
 	};
 
 	const edit = (
 		<BotEdit
-			open={editing !== undefined}
-			bot={editing?.bot}
-			onOpenChange={(next) => !next && setEditing(undefined)}
+			open={editing}
+			onOpenChange={(next) => !next && setEditing(false)}
 			onSaved={(bot, created) => {
-				setEditing(undefined);
+				setEditing(false);
 				load();
 				if (created) startChat(bot);
 			}}
@@ -164,7 +168,7 @@ export function Bots(): ReactElement {
 									<p className="text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</p>
 								</div>
 							</div>
-							<Button type="button" size="sm" className="w-full" onClick={() => setEditing({})}>
+							<Button type="button" size="sm" className="w-full" onClick={() => setEditing(true)}>
 								<Plus />
 								{t('bots.new', 'New bot')}
 							</Button>
@@ -254,7 +258,7 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
-					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing({})}>
+					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
 						<Plus />
 					</Button>
 				</div>

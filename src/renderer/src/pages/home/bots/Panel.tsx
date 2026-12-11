@@ -22,7 +22,9 @@ export function BotPanel(): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
-	const [editing, setEditing] = useState(false);
+	// The bot as the setup form loaded it; a reload while the bot works must not reset what is being typed.
+	const [setup, setSetup] = useState<Bot>();
+	const [active, setActive] = useState('home');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const resize = (next: number): void => {
@@ -36,7 +38,9 @@ export function BotPanel(): ReactElement | null {
 			.list()
 			.then(async (list) => {
 				const entries = await Promise.all(list.map(async (bot) => ({ bot, chats: await window.bots.sessions(bot.id) })));
-				setFound(entries.find((entry) => entry.chats.some((chat) => chat.id === sessionId)));
+				const entry = entries.find((item) => item.chats.some((chat) => chat.id === sessionId));
+				setFound(entry);
+				setSetup((current) => (current?.id === entry?.bot.id ? current : entry?.bot));
 			})
 			.catch(() => setFound(undefined));
 	}, [sessionId]);
@@ -45,6 +49,16 @@ export function BotPanel(): ReactElement | null {
 		load();
 		return window.agent.onSessionsChanged(load);
 	}, [load]);
+
+	useEffect(() => {
+		const show = (): void => {
+			setActive('setup');
+			setHidden(false);
+			localStorage.setItem('bot-panel-hidden', '0');
+		};
+		window.addEventListener('kucedr:bot-setup', show);
+		return () => window.removeEventListener('kucedr:bot-setup', show);
+	}, []);
 
 	if (!found) return null;
 	const { bot, chats } = found;
@@ -177,7 +191,7 @@ export function BotPanel(): ReactElement | null {
 					window.addEventListener('pointercancel', stop);
 				}}
 			/>
-			<Tabs defaultValue="home" className="min-h-0 flex-1 gap-0">
+			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList className="gap-1 bg-transparent p-0" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
 						{tab('home', t('bots.tabs.home', 'Home'), <House />)}
@@ -196,7 +210,7 @@ export function BotPanel(): ReactElement | null {
 							<span className="truncate text-sm font-semibold">{bot.name}</span>
 							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
 						</span>
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setEditing(true)}>
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setActive('setup')}>
 							<Settings />
 						</Button>
 					</div>
@@ -243,24 +257,18 @@ export function BotPanel(): ReactElement | null {
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
 					<ul className="grid gap-0.5">{chats.map((item) => chat(item, false))}</ul>
 				</TabsContent>
-				<TabsContent value="setup" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
-					{details}
-					<p className="line-clamp-6 px-2.5 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>
-					<Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
-						<Settings />
-						{t('bots.edit', 'Edit bot')}
-					</Button>
+				<TabsContent value="setup" className="flex min-h-0 flex-col">
+					<BotEdit
+						inline
+						open
+						bot={setup}
+						onSaved={(saved) => {
+							setSetup(saved);
+							load();
+						}}
+					/>
 				</TabsContent>
 			</Tabs>
-			<BotEdit
-				open={editing}
-				bot={bot}
-				onOpenChange={(next) => !next && setEditing(false)}
-				onSaved={() => {
-					setEditing(false);
-					load();
-				}}
-			/>
 		</aside>
 	);
 }
