@@ -141,7 +141,7 @@ export function BotEdit({
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
-	}, [open, bot]);
+	}, [open, bot, from, t]);
 
 	const shuffle = (): void => setAvatar(randomAvatar());
 	const efforts = effortLevels(groups, model.providerId, model.modelId);
