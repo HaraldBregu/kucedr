@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
+import { checkBot } from '../../../bots/check';
 import { createBot } from '../../../bots/create';
 import { removeBot } from '../../../bots/remove';
 import { scheduleBots } from '../../../bots/schedule';
