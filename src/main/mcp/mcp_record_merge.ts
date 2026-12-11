@@ -21,6 +21,8 @@ export function mergeMcpRecord(
 		existing.command === data.command &&
 		(existing.cwd ?? '') === (data.cwd ?? '') &&
 		JSON.stringify(existing.args ?? []) === JSON.stringify(data.args ?? []);
+	const preserveSettings =
+		existing?.type === 'http' && data.type === 'http' && existing.url === data.url;
 	const clientChanged = data.type === 'http' && data.client_id !== existing?.client_id;
 
 	return {
@@ -39,6 +41,17 @@ export function mergeMcpRecord(
 					? existing.env
 					: Object.fromEntries(
 							Object.entries(data.env).map(([key, value]) => [key, value || (existing.env?.[key] ?? '')])
+						),
+		}),
+		...(preserveSettings && {
+			settings:
+				data.settings === undefined
+					? existing.settings
+					: Object.fromEntries(
+							Object.entries(data.settings).map(([key, value]) => [
+								key,
+								value || (existing.settings?.[key] ?? ''),
+							])
 						),
 		}),
 		...(preserveHttpSecrets && {

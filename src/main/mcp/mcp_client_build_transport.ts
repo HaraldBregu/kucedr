@@ -7,6 +7,7 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { McpData } from '../../shared/mcp_types';
 import { TELEMETRY_OPT_OUTS } from '../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../privacy/state';
+import { mcpHeaders } from './headers';
 import { findMcpService } from './manifest';
 import { mcpOAuthOptions } from './oauth_options';
 import { createOAuthProvider } from './mcp_oauth_create_provider';
@@ -33,27 +34,32 @@ export function buildTransport(id: string, data: McpData): Transport {
 			'GitHub remote MCP requires a personal access token. GitHub does not support dynamic client registration.'
 		);
 	}
-	const headers: Record<string, string> | undefined = data.token
-		? service?.token_header
-			? { [service.token_header]: data.token }
-			: { Authorization: `Bearer ${data.token}` }
-		: undefined;
+	const headers =
+		data.token || service?.headers
+			? {
+					...(data.token ? { Authorization: `Bearer ${data.token}` } : {}),
+					...mcpHeaders(service, data.settings),
+				}
+			: undefined;
 	const managedCredentials = Boolean(service?.oauth?.client_id_setting);
 
 	return new StreamableHTTPClientTransport(url, {
 		fetch: service?.oauth?.google_fetch ? createGoogleMcpFetch() : createMcpFetch(),
-		authProvider: createOAuthProvider({
-			...mcpOAuthOptions(data.url),
-			storage: {
-				load: () => getMcpOauth(id),
-				save: (state) => saveMcpOauth(id, state),
-			},
-			...(managedCredentials
-				? {}
-				: data.client_id
-					? { clientId: data.client_id, clientSecret: data.client_secret }
-					: {}),
-		}),
+		authProvider:
+			service?.authentication === 'api-key'
+				? undefined
+				: createOAuthProvider({
+						...mcpOAuthOptions(data.url),
+						storage: {
+							load: () => getMcpOauth(id),
+							save: (state) => saveMcpOauth(id, state),
+						},
+						...(managedCredentials
+							? {}
+							: data.client_id
+								? { clientId: data.client_id, clientSecret: data.client_secret }
+								: {}),
+					}),
 		requestInit: headers ? { headers } : undefined,
 	});
 }

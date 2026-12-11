@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getMcpOauth, getMcpServers } from '../../mcp';
+import { mcpHeaders } from '../../mcp/headers';
 import { findMcpService } from '../../mcp/manifest';
 
 const input = z.object({
@@ -22,9 +23,13 @@ export function checkMcpAuthorization(args: Record<string, unknown>): McpAuthori
 	const server = getMcpServers()[serverId];
 	if (!server || server.type !== 'http' || server.enabled === false)
 		throw new Error(`No enabled remote MCP server "${serverId}".`);
-	if (findMcpService(server.url)?.oauth?.credentials_required && !server.client_id)
+	const service = findMcpService(server.url);
+	if (service?.oauth?.credentials_required && !server.client_id)
 		throw new Error(`${serverId} requires a personal access token in MCP Settings.`);
-	if (server.token || (!force && getMcpOauth(serverId).tokens?.access_token))
+	const headers = mcpHeaders(service, server.settings);
+	if (service?.authentication === 'api-key' && !server.token && !headers)
+		throw new Error(`${serverId} needs its settings filled in MCP Settings.`);
+	if (server.token || headers || (!force && getMcpOauth(serverId).tokens?.access_token))
 		return { status: 'already_authorized', serverId };
 	return {
 		status: 'authorization_required',

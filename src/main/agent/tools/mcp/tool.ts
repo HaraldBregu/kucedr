@@ -61,6 +61,7 @@ export function mcpTool(
 					if (
 						server?.type === 'http' &&
 						!server.token &&
+						findMcpService(server.url)?.authentication !== 'api-key' &&
 						(!findMcpService(server.url)?.oauth?.credentials_required || server.client_id)
 					) {
 						await resetConnection?.();

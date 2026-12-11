@@ -17,6 +17,7 @@ export interface McpHttpData extends McpBase {
 	readonly type: 'http';
 	readonly url: string;
 	readonly token?: string;
+	readonly settings?: Readonly<Record<string, string>>;
 	readonly client_id?: string;
 	readonly client_secret?: string;
 	readonly refresh_token?: string;

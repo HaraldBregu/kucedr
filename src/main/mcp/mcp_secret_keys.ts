@@ -1,5 +1,6 @@
 export const MCP_SECRET_KEYS = [
 	'token',
+	'settings',
 	'client_secret',
 	'refresh_token',
 	'tokens',

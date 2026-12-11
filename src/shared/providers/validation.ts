@@ -181,11 +181,29 @@ export function validateProviderManifest(value: unknown): string[] {
 					!entry.scopes.every((scope) => isNonEmptyString(scope) && !/\s/.test(scope))
 				)
 					errors.push(`${itemPath}.scopes must be an array of OAuth scope strings.`);
+				const schema = (entry.settings as { inputSchema?: Record<string, unknown> } | undefined)
+					?.inputSchema;
+				const properties = schema?.properties as Record<string, unknown> | undefined;
 				if (
-					entry.token_header !== undefined &&
-					(typeof entry.token_header !== 'string' || !/^[A-Za-z0-9-]+$/.test(entry.token_header))
+					entry.settings !== undefined &&
+					(schema?.type !== 'object' ||
+						typeof properties !== 'object' ||
+						properties === null ||
+						Object.values(properties).some((property) => typeof property !== 'object' || property === null))
 				)
-					errors.push(`${itemPath}.token_header must be an HTTP header name.`);
+					errors.push(`${itemPath}.settings.inputSchema must be an object schema with properties.`);
+				if (
+					entry.headers !== undefined &&
+					(typeof entry.headers !== 'object' ||
+						entry.headers === null ||
+						Object.entries(entry.headers).some(
+							([header, value]) =>
+								!/^[A-Za-z0-9-]+$/.test(header) ||
+								typeof value !== 'string' ||
+								[...value.matchAll(/\{(\w+)\}/g)].some(([, name]) => !Object.hasOwn(properties ?? {}, name))
+						))
+				)
+					errors.push(`${itemPath}.headers must map header names to strings that use declared settings.`);
 				if (entry.oauth !== undefined) {
 					if (
 						typeof entry.oauth !== 'object' ||

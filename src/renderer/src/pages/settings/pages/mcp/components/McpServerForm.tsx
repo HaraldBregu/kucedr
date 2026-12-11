@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
 	Select,
 	SelectContent,
@@ -52,7 +53,7 @@ function McpFormItem({
 	children,
 }: {
 	readonly title: React.ReactNode;
-	readonly description: React.ReactNode;
+	readonly description?: React.ReactNode;
 	readonly children?: React.ReactNode;
 }): React.JSX.Element {
 	return (
@@ -82,6 +83,10 @@ export function McpServerForm({
 	const [name, setName] = useState(entry?.name ?? '');
 	const [url, setUrl] = useState(entry?.type === 'http' ? entry.url : '');
 	const [token, setToken] = useState(entry?.type === 'http' ? (entry.token ?? '') : '');
+	const savedSettings = entry?.type === 'http' ? (entry.settings ?? {}) : {};
+	const [settings, setSettings] = useState<Record<string, string>>(savedSettings);
+	const setSetting = (key: string, value: string): void =>
+		setSettings((current) => ({ ...current, [key]: value }));
 	const [clientId, setClientId] = useState(entry?.type === 'http' ? (entry.client_id ?? '') : '');
 	const [clientSecret, setClientSecret] = useState(
 		entry?.type === 'http' ? (entry.client_secret ?? '') : ''
@@ -128,6 +133,7 @@ export function McpServerForm({
 					type: 'http',
 					url: url.trim(),
 					token: isGoogleRemote ? undefined : token.trim() || undefined,
+					settings: catalogService?.settings ? settings : undefined,
 					client_id: isGoogleRemote ? undefined : clientId.trim() || undefined,
 					client_secret: isGoogleRemote ? undefined : clientSecret.trim() || undefined,
 				}
@@ -194,6 +200,7 @@ export function McpServerForm({
 		id,
 		isValid,
 		name,
+		settings,
 		token,
 		type,
 		url,
@@ -309,6 +316,62 @@ export function McpServerForm({
 							className={CONTROL_CLASS}
 						/>
 					</McpFormItem>
+					{Object.entries(catalogService?.settings?.inputSchema.properties ?? {}).map(
+						([key, property]) => (
+							<McpFormItem
+								key={key}
+								title={
+									<Label htmlFor={`mcp-setting-${key}`}>
+										{property.title ?? key}
+										{catalogService?.settings?.inputSchema.required?.includes(key) ? ' *' : ''}
+									</Label>
+								}
+								description={property.description}
+							>
+								{property.enum ? (
+									<Select
+										value={settings[key] ?? String(property.default ?? '')}
+										onValueChange={(value) => setSetting(key, value ?? '')}
+									>
+										<SelectTrigger id={`mcp-setting-${key}`} size="sm" className="w-full">
+											<SelectValue />
+										</SelectTrigger>
+										<SelectContent>
+											{property.enum.map((option) => (
+												<SelectItem key={option} value={option}>
+													{option}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								) : property.type === 'boolean' ? (
+									<Switch
+										id={`mcp-setting-${key}`}
+										checked={(settings[key] ?? String(property.default ?? false)) === 'true'}
+										onCheckedChange={(checked) => setSetting(key, String(checked))}
+									/>
+								) : (
+									<Input
+										id={`mcp-setting-${key}`}
+										type={
+											property.format === 'password'
+												? 'password'
+												: property.type === 'number' || property.type === 'integer'
+													? 'number'
+													: 'text'
+										}
+										value={settings[key] ?? ''}
+										onChange={(e) => setSetting(key, e.target.value)}
+										placeholder={
+											savedSettings[key] === '' ? '************' : String(property.default ?? '')
+										}
+										autoComplete="off"
+										className={CONTROL_CLASS}
+									/>
+								)}
+							</McpFormItem>
+						)
+					)}
 					{isGitHubRemote ? (
 						<McpFormItem
 							title={<Label htmlFor="mcp-token">GitHub personal access token</Label>}
@@ -336,21 +399,7 @@ export function McpServerForm({
 								</Button>
 							</div>
 						</McpFormItem>
-					) : catalogService?.token_header ? (
-						<McpFormItem
-							title={<Label htmlFor="mcp-token">API key</Label>}
-							description={`Sent in the ${catalogService.token_header} header.`}
-						>
-							<Input
-								id="mcp-token"
-								type="password"
-								value={token}
-								onChange={(e) => setToken(e.target.value)}
-								autoComplete="off"
-								className={CONTROL_CLASS}
-							/>
-						</McpFormItem>
-					) : isEdit && isValid ? (
+					) : catalogService?.authentication === 'api-key' ? null : isEdit && isValid ? (
 						<McpFormItem title="Authentication" description="Connect this server with OAuth.">
 							<McpOAuthButton id={serverId} beforeStart={persist} />
 						</McpFormItem>
@@ -371,7 +420,7 @@ export function McpServerForm({
 									URL if your authorization server requires it. To use another loopback URL, set
 									CLIENT_REDIRECT_URL in .env and restart Kucedr.
 								</p>
-								{!isGitHubRemote && !catalogService?.token_header && (
+								{!isGitHubRemote && (
 									<SettingsRow
 										className="border-b-0! px-0!"
 										title={<Label htmlFor="mcp-token">Access token (optional)</Label>}

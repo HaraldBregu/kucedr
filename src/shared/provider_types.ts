@@ -1,5 +1,5 @@
 import type { ModelCapability, ModelMetadata, ProviderModel } from './model_types';
-import type { PluginSource } from './plugin_types';
+import type { PluginScriptSchema, PluginSource } from './plugin_types';
 
 export type AuthenticationType = 'api-key' | 'oauth2' | 'none';
 export type StorageAuthenticationType = 's3-access-key';
@@ -119,7 +119,10 @@ export interface ProviderManifestMcpServer {
 	readonly url: string;
 	readonly authentication: AuthenticationType;
 	readonly scopes: readonly string[];
-	readonly token_header?: string;
+	/** What the user fills in MCP Settings for this server. */
+	readonly settings?: { readonly inputSchema: PluginScriptSchema };
+	/** Request headers; `{name}` is replaced by the setting of that name. */
+	readonly headers?: Readonly<Record<string, string>>;
 	readonly oauth?: {
 		readonly client_id_setting?: string;
 		readonly client_secret_setting?: string;
@@ -168,7 +171,8 @@ export interface CatalogEntryService {
 	readonly type: string;
 	readonly authentication?: AuthenticationType;
 	readonly scopes?: readonly string[];
-	readonly token_header?: ProviderManifestMcpServer['token_header'];
+	readonly settings?: ProviderManifestMcpServer['settings'];
+	readonly headers?: ProviderManifestMcpServer['headers'];
 	readonly oauth?: ProviderManifestMcpServer['oauth'];
 	/** Base URL of the API serving this service. */
 	readonly url?: string;

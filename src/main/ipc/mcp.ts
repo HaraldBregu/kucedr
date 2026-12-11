@@ -99,6 +99,7 @@ function isMcpEntry(value: unknown): value is McpData {
 		}
 		return (
 			(value.token === undefined || typeof value.token === 'string') &&
+			(value.settings === undefined || isStringRecord(value.settings)) &&
 			(value.client_id === undefined || typeof value.client_id === 'string') &&
 			(value.client_secret === undefined || typeof value.client_secret === 'string') &&
 			hasCommonMcpFields(value)

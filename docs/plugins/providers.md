@@ -108,6 +108,28 @@ Example (`brave/services/web-search/manifest.json`):
 
 Fields: `id`, `name`, `description?`, `url`, `authentication` (`oauth2` | `api-key` | `none`), `scopes`, optional `oauth` (`client_id_setting`, `client_secret_setting`, `authorization_params`, `credentials_required`), and optional `icon_dark_url` / `icon_light_url`. Without `oauth`, the app registers itself with the server dynamically.
 
+A server that needs values from the user declares them in `settings.inputSchema`, the same JSON Schema subset scripts use. MCP Settings renders one field per property: `enum` as a select, `boolean` as a switch, `format: "password"` as a masked input, anything else as a text or number input. The values are stored encrypted with the server. `headers` maps request header names to strings, where `{name}` is replaced by the setting of that name; no headers are sent until every setting they use has a value or a `default`. With `authentication: "api-key"` the app never starts OAuth for the server.
+
+```json
+{
+	"id": "composio",
+	"name": "Composio",
+	"authentication": "api-key",
+	"url": "https://connect.composio.dev/mcp",
+	"scopes": [],
+	"settings": {
+		"inputSchema": {
+			"type": "object",
+			"properties": {
+				"apiKey": { "type": "string", "title": "API key", "format": "password" }
+			},
+			"required": ["apiKey"]
+		}
+	},
+	"headers": { "x-consumer-api-key": "{apiKey}" }
+}
+```
+
 A folder with `manifest.json` and **no** `mcp.json` is a remote server, and the local MCP loader skips it. A folder with `mcp.json` is a local server (see [mcp.md](mcp.md)).
 
 ## Provider catalog
