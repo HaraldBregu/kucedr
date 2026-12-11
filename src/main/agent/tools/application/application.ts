@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
+import type { Tool } from '../../types';
 import { bot, botProperties } from './bot';
+import { delegate, type BotJobs } from './delegate';
 import { map } from './map';
 import { record, type RecordInput } from './record';
 import { listScripts } from './list';
