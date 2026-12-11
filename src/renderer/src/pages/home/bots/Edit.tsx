@@ -58,10 +58,11 @@ const randomAvatar = (): BotAvatar => {
 	return styles[Math.floor(Math.random() * styles.length)];
 };
 
-// Creates a bot, or edits one when bot is given; inline, the form sits in the page instead of a dialog.
+// Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog.
 export function BotEdit({
 	open,
 	bot,
+	from,
 	inline,
 	onOpenChange,
 	onSaved,
