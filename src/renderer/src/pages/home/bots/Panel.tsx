@@ -102,7 +102,7 @@ export function BotPanel(): ReactElement | null {
 		);
 	};
 	const tab = (value: string, label: string, icon: ReactElement): ReactElement => (
-		<TabsTrigger value={value} aria-label={label} title={label} className="group/tab h-8 flex-none px-2 data-active:bg-sidebar-accent data-active:shadow-none">
+		<TabsTrigger value={value} aria-label={label} title={label} className="group/tab h-8 flex-none rounded-full px-2 text-muted-foreground data-active:bg-sidebar-accent data-active:shadow-none">
 			{icon}
 			<span className="hidden group-data-active/tab:inline">{label}</span>
 		</TabsTrigger>
@@ -194,9 +194,9 @@ export function BotPanel(): ReactElement | null {
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList className="gap-1 bg-transparent p-0" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						{tab('home', t('bots.tabs.home', 'Home'), <House />)}
-						{tab('chats', t('bots.tabs.chats', 'Chats'), <MessagesSquare />)}
-						{tab('setup', t('bots.tabs.setup', 'Setup'), <Plug />)}
+						{tab('home', t('bots.tabs.home', 'Home'), <House strokeWidth={1.8} />)}
+						{tab('chats', t('bots.tabs.chats', 'Chats'), <MessagesSquare strokeWidth={1.8} />)}
+						{tab('setup', t('bots.tabs.setup', 'Setup'), <Plug strokeWidth={1.8} />)}
 					</TabsList>
 					{toggle}
 				</header>
@@ -207,11 +207,11 @@ export function BotPanel(): ReactElement | null {
 							{working && <LoaderCircle className="absolute -right-1 -bottom-1 size-3.5 animate-spin rounded-full bg-sidebar text-amber-500" />}
 						</span>
 						<span className="grid min-w-0 flex-1 gap-0.5">
-							<span className="truncate text-sm font-semibold">{bot.name}</span>
+							<span className="truncate text-sm font-medium">{bot.name}</span>
 							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
 						</span>
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setActive('setup')}>
-							<Settings />
+						<Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setActive('setup')}>
+							<Settings className="size-4" strokeWidth={1.8} />
 						</Button>
 					</div>
 					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="grid gap-0.5">{running.map((item) => chat(item, true))}</ul>)}
