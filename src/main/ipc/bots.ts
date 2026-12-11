@@ -8,7 +8,6 @@ import { removeBot } from '../bots/remove';
 import { scheduleBots } from '../bots/schedule';
 import { updateBot } from '../bots/update';
 import { workspaceBots } from '../bots/workspace';
-import { getMessaging } from '../messaging/current';
 import { currentWorkspace } from '../workspaces/current';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
@@ -34,21 +33,18 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
 			const bot = createBot(input);
-			void getMessaging()?.sync();
 			reschedule();
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput) => {
 			trusted.assert(event);
 			const bot = updateBot(id, input);
-			void getMessaging()?.sync();
 			reschedule();
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, (event, id: string) => {
 			trusted.assert(event);
 			removeBot(id);
-			void getMessaging()?.sync();
 			reschedule();
 		});
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string) => {

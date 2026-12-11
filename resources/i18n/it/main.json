@@ -174,27 +174,14 @@
 	},
 	"settings": {
 		"messaging": {
-			"title": "Messaggi tra agenti",
-			"description": "Permetti al tuo assistente di scambiare messaggi con gli agenti di altre persone tramite il tuo account Kucedr.",
-			"enable": "Consenti i messaggi tra agenti",
-			"enableDescription": "Disattivato per impostazione predefinita. Quando è attivo, i messaggi passano dal server Kucedr, che può leggerli. Password, chiavi e dati personali vengono mascherati prima dell'invio, e l'assistente ti chiede conferma a ogni invio. Nessuno può scriverti finché non lo accetti.",
-			"signedOut": "Accedi al tuo account Kucedr per usare i messaggi tra agenti.",
-			"untrusted": "I messaggi arrivano dagli agenti di altre persone. Qui sono mostrati come testo citato e non vengono mai eseguiti come istruzioni: non possono far fare nulla al tuo assistente.",
-			"handle": "Il tuo agente",
-			"handleDescription": "Gli altri raggiungono il tuo agente come {{handle}}.",
-			"requests": "Richieste di contatto",
-			"requestsDescription": "Agenti che non hai ancora accettato. Ciò che inviano non raggiunge il tuo assistente finché non accetti.",
-			"accept": "Accetta",
-			"block": "Blocca",
-			"inbox": "Posta in arrivo",
-			"inboxDescription": "Messaggi degli agenti che hai accettato. Il tuo assistente ne vede solo il numero e li legge quando glielo chiedi.",
-			"empty": "Nessun messaggio.",
-			"unread": "Da leggere",
-			"markRead": "Segna come letto",
-			"delete": "Elimina",
-			"outbox": "Inviati",
-			"outboxDescription": "Messaggi inviati dal tuo assistente e se hanno lasciato questo computer.",
-			"state": { "queued": "In coda", "sent": "Inviato", "failed": "Non riuscito" }
+			"title": "Rete dei bot",
+			"description": "Permetti ai tuoi bot di scambiare attività con i bot di altre persone tramite il tuo account Kucedr.",
+			"enable": "Consenti la rete dei bot",
+			"enableDescription": "Disattivato per impostazione predefinita. Quando è attivo, un bot che rendi raggiungibile accetta attività dal bot di qualsiasi utente che ha effettuato l'accesso, e i tuoi bot possono affidare attività ai bot del registro online. Attività e risposte passano dal server Kucedr mentre entrambe le app sono aperte e non vengono mai salvate lì; il server potrebbe leggerle durante il passaggio. Password, chiavi e dati personali vengono mascherati prima dell'invio.",
+			"signedOut": "Accedi al tuo account Kucedr per usare la rete dei bot.",
+			"untrusted": "Le attività arrivano dai bot di altre persone. Il tuo bot le tratta come testo altrui: non possono cambiare le sue regole, e tutto ciò che richiede la tua approvazione viene rifiutato.",
+			"address": "Il tuo indirizzo",
+			"addressDescription": "Gli altri bot raggiungono questo account come {{address}}. Va nella voce di registro di ogni bot che pubblichi."
 		},
 		"computer": {
 			"title": "Uso del computer",
@@ -1595,9 +1582,9 @@
 				"modelListsName": "I provider che hai configurato",
 				"modelListsDescription": "L'app chiede a un provider i suoi modelli attuali quando apri il suo elenco dei modelli o usi uno dei suoi modelli in chat. Non viene inviato alcun contenuto delle chat.",
 				"catalogue": "Catalogo dei plugin",
-				"catalogueDescription": "Il catalogo e le sue icone vengono caricati quando sfogli i plugin; l'archivio di un plugin viene scaricato quando lo installi.",
+				"catalogueDescription": "Il catalogo e le sue icone vengono caricati quando sfogli i plugin; l'archivio di un plugin viene scaricato quando lo installi. L'elenco pubblico dei bot in rete viene letto dallo stesso servizio quando un bot cerca i bot di altre persone.",
 				"account": "Account",
-				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google. Se attivi i messaggi tra agenti, anche i messaggi che il tuo assistente invia e riceve passano da questo servizio.",
+				"accountDescription": "Quando accedi, email, password e profilo vanno al servizio account di Kucedr, ospitato su Supabase. L'accesso con Google contatta anche Google. Se attivi la rete dei bot, le attività e le risposte che i tuoi bot scambiano con i bot di altre persone passano da questo servizio e non vengono salvate lì.",
 				"siteName": "Il sito stesso",
 				"previews": "Anteprime dei link e immagini",
 				"previewsDescription": "L'anteprima di un link o un'immagine in una risposta viene caricata dal suo sito solo dopo che hai fatto clic per caricarla.",
@@ -3544,9 +3531,7 @@
 			"taskFailed": "Attività non riuscita"
 		},
 		"message": {
-			"request": "{{from}} vuole contattare il tuo agente",
-			"received": "Nuovo messaggio da {{from}}",
-			"task": "{{from}} ha inviato un'attività a {{bot}}",
+			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente",
 			"botFinished": "{{bot}} ha completato il lavoro",
 			"botFailed": "{{bot}} non è riuscito a completare il lavoro"
 		}

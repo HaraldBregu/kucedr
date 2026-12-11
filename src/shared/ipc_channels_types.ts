@@ -678,13 +678,6 @@ export interface AppInvokeChannelMap {
 	[AppChannels.computerAskAccessibility]: { args: []; result: import('./computer').ComputerStatus };
 	[AppChannels.messagingStatus]: { args: []; result: import('./messaging').MessagingStatus };
 	[AppChannels.messagingSet]: { args: [enabled: boolean]; result: import('./messaging').MessagingStatus };
-	[AppChannels.messagingSync]: { args: []; result: import('./messaging').MessagingStatus };
-	[AppChannels.messagingDecide]: {
-		args: [handle: string, decision: 'accepted' | 'blocked'];
-		result: import('./messaging').MessagingStatus;
-	};
-	[AppChannels.messagingRead]: { args: [id: string]; result: import('./messaging').MessagingStatus };
-	[AppChannels.messagingRemove]: { args: [id: string]; result: import('./messaging').MessagingStatus };
 	[AppChannels.setPrivacy]: { args: [enabled: boolean]; result: import('./privacy').PrivacyState };
 	[AppChannels.restart]: { args: []; result: void };
 	[AppChannels.getVault]: { args: []; result: import('./vault').VaultState };

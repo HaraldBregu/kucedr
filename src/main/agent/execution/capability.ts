@@ -1,4 +1,5 @@
 import type { AgentToolEffect } from '../../../shared/agent_types';
+import { NETWORK_BOT_ID } from '../../../shared/messaging';
 import { workspaceRoute } from '../../workspaces/route';
 import { workspaceScope } from '../../workspaces/scope';
 import { isAllowed } from '../../computer/allowed';
@@ -36,8 +37,6 @@ export function builtinCapability(
 	if (id === 'skill') return { effects: ['read'] };
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
-	// Text leaves the machine for someone else's agent, so every send asks first.
-	if (id === 'messages') return action === 'read' ? { effects: ['read'] } : { effects: ['external'], approval: true };
 	if (id === 'subagent') return { effects: ['execute'] };
 	if (id === 'application') {
 		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
@@ -50,8 +49,8 @@ export function builtinCapability(
 		return {
 			effects: ['agents', 'status', 'sessions'].includes(action) ? ['read'] : ['execute'],
 		};
-	// A task for a contact's bot (name@handle) leaves the machine, so the send asks first.
-	if (id === 'bot' && action === 'send' && typeof input.name === 'string' && input.name.includes('@'))
+	// A task for another user's bot (a registry id) leaves the machine, so the send asks first.
+	if (id === 'bot' && action === 'send' && typeof input.name === 'string' && NETWORK_BOT_ID.test(input.name.trim()))
 		return { effects: ['external'], approval: true };
 	if (id === 'bot') return { effects: action === 'list' ? ['read'] : ['execute'] };
 	if (id === 'process')

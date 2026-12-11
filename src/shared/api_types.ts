@@ -647,13 +647,6 @@ export interface AppApi extends AppStorageApi {
 	computerAskAccessibility: () => Promise<import('./computer').ComputerStatus>;
 	messagingStatus: () => Promise<import('./messaging').MessagingStatus>;
 	messagingSet: (enabled: boolean) => Promise<import('./messaging').MessagingStatus>;
-	messagingSync: () => Promise<import('./messaging').MessagingStatus>;
-	messagingDecide: (
-		handle: string,
-		decision: 'accepted' | 'blocked'
-	) => Promise<import('./messaging').MessagingStatus>;
-	messagingRead: (id: string) => Promise<import('./messaging').MessagingStatus>;
-	messagingRemove: (id: string) => Promise<import('./messaging').MessagingStatus>;
 	setPrivacy: (enabled: boolean) => Promise<import('./privacy').PrivacyState>;
 	onPrivacyChanged: (callback: (state: import('./privacy').PrivacyState) => void) => () => void;
 	restart: () => Promise<void>;

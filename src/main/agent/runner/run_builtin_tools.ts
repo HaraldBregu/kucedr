@@ -18,8 +18,7 @@ import { fetchWebPageTool } from '../tools/web/fetch_web_page';
 import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
-import { getAgentMessaging, getComputerUse } from '../../settings_store';
-import { messagesTool } from '../tools/messaging/messages';
+import { getComputerUse } from '../../settings_store';
 
 export function builtinTools(
 	sandbox: ExecSandbox,
@@ -37,7 +36,6 @@ export function builtinTools(
 		fetchWebPageTool,
 		useWebBrowserTool,
 		...(getComputerUse() ? [useComputerTool] : []),
-		...(getAgentMessaging() ? [messagesTool] : []),
 		...modelTools(),
 		mediaTool(limits.trace),
 		applicationTool,

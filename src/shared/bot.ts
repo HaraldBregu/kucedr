@@ -45,7 +45,7 @@ export interface Bot {
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
-	// Accepted contacts' bots may hand this bot tasks, and it may hand tasks to theirs.
+	// Other users' bots may hand this bot tasks, and it may hand tasks to the bots in the online registry.
 	readonly online?: boolean;
 	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.
 	readonly workspace?: string;

@@ -17,14 +17,11 @@ before deploying the storage Edge Functions. These migrations add only `storage_
 do not change existing chat or backup tables. Deploy `storage-provider`, `storage-upload`,
 `storage-publish`, and `storage-download` with Supabase JWT verification enabled.
 
-`migrations/20261209120000_agent_messaging.sql` is separate and optional: it adds the `agent_*` tables, row-level
-security and RPCs behind Settings > Agent messaging. It has not been applied or tested against a database;
-review it and apply it to a non-production project first. The app sends nothing until the user signs in and
-turns the setting on.
-
-`migrations/20261211120000_agent_bots.sql` builds on the two messaging migrations: it adds the bot fields on
-`agent_messages`, the `agent_bots` table and the RPCs behind a bot's "Reachable by my contacts' bots" switch.
-It has not been applied or tested against a database either.
+`migrations/20261211180000_agent_relay.sql` is separate and optional: it adds two policies on
+`realtime.messages` for the bot network (Settings > Bot network). An account may listen only on its own private
+channel `agent:<account id>`, and any signed-in account may send to one. Bot tasks pass through as broadcasts and
+no table stores them. It has not been applied or tested against a database; apply it to a non-production project
+first, and turn off "Allow public access" under Realtime settings so only private channels are served.
 
 ### Applying the migrations
 
@@ -46,8 +43,8 @@ applied instead of running it again, then repeat the dry run:
 npx supabase migration repair --remote --status applied <version>
 ```
 
-To check: `select proname from pg_proc where proname in ('publish_agent_bots', 'list_contact_bots');` returns
-two rows, and `agent_messages` has the columns `kind`, `sender_bot` and `recipient_bot`.
+To check: `select policyname from pg_policies where schemaname = 'realtime' and policyname like 'agent_relay_%';`
+returns two rows.
 
 ## Backend Secrets
 

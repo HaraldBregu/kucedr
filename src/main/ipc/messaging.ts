@@ -9,16 +9,8 @@ import type { WindowContextManager } from '../window_context';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
 
-const OFF: MessagingStatus = {
-	enabled: false,
-	available: false,
-	handle: null,
-	contacts: [],
-	inbox: [],
-	outbox: [],
-};
-
-const status = (): MessagingStatus => getMessaging()?.status() ?? { ...OFF, enabled: getAgentMessaging() };
+const status = (): MessagingStatus =>
+	getMessaging()?.status() ?? { enabled: getAgentMessaging(), available: false, address: null };
 
 export class MessagingIpc implements IpcModule<{ windows: WindowContextManager; apps: AppRegistry }> {
 	readonly name = 'messaging';
@@ -28,22 +20,7 @@ export class MessagingIpc implements IpcModule<{ windows: WindowContextManager; 
 		trusted.query(AppChannels.messagingStatus, () => status());
 		trusted.command(AppChannels.messagingSet, (enabled) => {
 			setAgentMessaging(z.boolean().parse(enabled));
-			return status();
-		});
-		trusted.command(AppChannels.messagingSync, async () => {
-			await getMessaging()?.sync().catch(() => undefined);
-			return status();
-		});
-		trusted.command(AppChannels.messagingDecide, (handle, decision) => {
-			getMessaging()?.decide(z.string().parse(handle), z.enum(['accepted', 'blocked']).parse(decision));
-			return status();
-		});
-		trusted.command(AppChannels.messagingRead, (id) => {
-			getMessaging()?.markRead(z.string().parse(id));
-			return status();
-		});
-		trusted.command(AppChannels.messagingRemove, (id) => {
-			getMessaging()?.remove(z.string().parse(id));
+			getMessaging()?.sync();
 			return status();
 		});
 	}

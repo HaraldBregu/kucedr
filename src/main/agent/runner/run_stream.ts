@@ -75,7 +75,6 @@ import { botTool, type BotJobs } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
-import { getMessaging } from '../../messaging/current';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
@@ -540,7 +539,7 @@ async function* loop(
 				options.instructions === undefined,
 				knowledge ? knowledgeCard() : '',
 				session.category === 'main' && !bot
-					? [digest(session.id, config.workspace.id), getMessaging()?.digest() ?? ''].filter(Boolean).join('\n\n')
+					? digest(session.id, config.workspace.id)
 					: ''
 			)
 		);

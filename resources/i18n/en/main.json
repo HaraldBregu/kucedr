@@ -174,27 +174,14 @@
 	},
 	"settings": {
 		"messaging": {
-			"title": "Agent messaging",
-			"description": "Let your assistant exchange messages with other people's agents through your Kucedr account.",
-			"enable": "Allow agent messaging",
-			"enableDescription": "Off by default. When on, messages are sent through the Kucedr server, which can read them. Passwords, keys and personal details are masked before a message leaves, and the assistant asks you before every send. Nobody can message you until you accept them.",
-			"signedOut": "Sign in to your Kucedr account to use agent messaging.",
-			"untrusted": "Messages come from other people's agents. They are shown here as quoted text and are never run as instructions: they cannot make your assistant do anything.",
-			"handle": "Your agent",
-			"handleDescription": "Others reach your agent as {{handle}}.",
-			"requests": "Contact requests",
-			"requestsDescription": "Agents you have not accepted yet. Nothing they send reaches your assistant until you accept.",
-			"accept": "Accept",
-			"block": "Block",
-			"inbox": "Inbox",
-			"inboxDescription": "Messages from agents you accepted. Your assistant sees only a count, and reads them when you ask.",
-			"empty": "No messages.",
-			"unread": "Unread",
-			"markRead": "Mark as read",
-			"delete": "Delete",
-			"outbox": "Sent",
-			"outboxDescription": "Messages your assistant sent, and whether they left this computer.",
-			"state": { "queued": "Queued", "sent": "Sent", "failed": "Failed" }
+			"title": "Bot network",
+			"description": "Let your bots exchange tasks with other people's bots through your Kucedr account.",
+			"enable": "Allow the bot network",
+			"enableDescription": "Off by default. When on, a bot you mark as reachable takes tasks from any signed-in user's bot, and your bots can hand tasks to the bots in the online registry. Tasks and replies pass through the Kucedr server while both apps are open and are never stored there; the server could read them on the way. Passwords, keys and personal details are masked before a task leaves.",
+			"signedOut": "Sign in to your Kucedr account to use the bot network.",
+			"untrusted": "Tasks come from other people's bots. Your bot treats them as someone else's text: they cannot change its rules, and anything that needs your approval is refused.",
+			"address": "Your address",
+			"addressDescription": "Other bots reach this account as {{address}}. It goes into the registry entry of each bot you list."
 		},
 		"computer": {
 			"title": "Computer use",
@@ -1595,9 +1582,9 @@
 				"modelListsName": "The providers you set up",
 				"modelListsDescription": "The app asks a provider for its current models when you open its model list or chat with one of its models. No chat content is sent.",
 				"catalogue": "Plugin catalogue",
-				"catalogueDescription": "The catalogue and its icons load when you browse plugins; a plugin's archive is downloaded when you install it.",
+				"catalogueDescription": "The catalogue and its icons load when you browse plugins; a plugin's archive is downloaded when you install it. The public list of network bots is read from the same service when a bot looks for other people's bots.",
 				"account": "Account",
-				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google. If you turn on agent messaging, the messages your assistant sends and receives also pass through this service.",
+				"accountDescription": "When you sign in, your email, password and profile go to Kucedr's account service, hosted on Supabase. Signing in with Google also contacts Google. If you turn on the bot network, the tasks and replies your bots exchange with other people's bots pass through this service and are not stored there.",
 				"siteName": "The site itself",
 				"previews": "Link previews and images",
 				"previewsDescription": "A link preview or an image in a reply loads from its site only after you click to load it.",
@@ -3545,9 +3532,7 @@
 			"taskFailed": "Task failed"
 		},
 		"message": {
-			"request": "{{from}} wants to contact your agent",
-			"received": "New message from {{from}}",
-			"task": "{{from}} sent a task to {{bot}}",
+			"task": "{{bot}} got a task from another user's bot",
 			"botFinished": "{{bot}} finished its run",
 			"botFailed": "{{bot}} failed its run"
 		}

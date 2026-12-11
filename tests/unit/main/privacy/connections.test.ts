@@ -56,6 +56,7 @@ const LISTED: Record<string, string> = {
 	'src/main/agent/tools/mcp/': 'tools',
 	'src/main/plugins/plugins_catalog.ts': 'catalogue',
 	'src/main/plugins/plugins_download.ts': 'catalogue',
+	'src/main/bots/registry.ts': 'catalogue',
 	'src/main/privacy/websocket.ts': 'media',
 	'src/main/search/': 'search',
 	'src/main/coding/': 'coding',

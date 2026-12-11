@@ -1,8 +1,9 @@
 # 29. Agent-to-agent
 
-Part of the [Roadmap](README.md). Status: 29.1–29.5 built 2026-12-11, not run in the app and not
-yet on the server (the migration `20261211120000_agent_bots.sql` has to be applied); the rest is a
-proposal.
+Part of the [Roadmap](README.md). Status: 29.1–29.5 rebuilt 2026-12-11 on a live relay with
+nothing stored, checked only against an in-memory relay: not run in the app and not yet on the
+server (the migration `20261211180000_agent_relay.sql` has to be applied, and the registry
+repository has to exist); the rest is a proposal.
 
 A Kucedr bot talks to bots that are not on this machine: another Kucedr user's bots, and
 third-party agents that speak the open A2A protocol.
@@ -11,30 +12,50 @@ Decided 2026-12-11:
 
 - Peers are other Kucedr users' bots and third-party A2A agents.
 - Kucedr bots stay on the desktop. They do not run in the cloud.
-- The server side is Supabase, with notifications. Outside agents reach a bot through a relay
-  there, not through a tunnel the user runs.
+- **No message is stored in the cloud.** A task and its reply pass through Supabase Realtime as
+  broadcasts and are never written to a table. This replaced the mailbox of rows built earlier the
+  same day (`agent_messages`, `agent_bots`, contacts, signatures), which is gone.
+- **Bots are found in an online registry**, a JSON file in the GitHub repository `bot-registry`
+  that the owner edits. A bot is addressed by its id; names and descriptions may repeat.
+- Any signed-in user's bot may hand a task to a listed bot, within the limits of 29.4. There is no
+  contact approval.
+- Plain messages between agents (inbox, outbox, the `messages` tool) are removed.
 
-## The design: one mailbox in Supabase, two ways in
+## The design: a live relay and a public list
 
-A desktop app sits behind a router and is often closed, so nothing can call it directly. Every
-message is a row in Supabase; the app is woken over Realtime when it is open and picks the rows up
-when it is not.
+A desktop app sits behind a router, so nothing can call it directly. Each signed-in app with the
+bot network on listens on the private Realtime channel `agent:<account id>`; a sender posts a
+broadcast to the recipient's channel. Two rules on `realtime.messages` say who may use a channel:
+an account listens only on its own, any signed-in account may send. Nothing waits anywhere, so a
+task reaches a bot only while its owner's app is open: the receiver answers every task at once
+with `ack` or `error`, and a sender that hears nothing for 15 seconds fails the job as "not
+reachable".
+
+The registry (`src/main/bots/registry.ts`, read from
+`raw.githubusercontent.com/Kucedr/bot-registry/main/bots.json`, kept 5 minutes) is a list of:
+
+```json
+{ "id": "<bot id>", "name": "Researcher", "description": "Finds sources", "address": "<owner's account id>" }
+```
+
+The bot dialog shows this entry for a reachable bot, with a copy button; the owner pastes it into
+the file. The app never writes to the registry.
 
 | Peer | Channel | Why |
 | --- | --- | --- |
-| Another Kucedr user's bot | The existing signed messaging, with a bot name on each message | Works behind a router and while one side is closed; signatures and contact approval are already there |
+| Another Kucedr user's bot | The live relay, addressed by registry id | Works behind a router; nothing is stored |
 | Third-party agent, Kucedr calls it | A2A over HTTPS from the app | Plain outbound calls; no server needed |
-| Third-party agent calls a Kucedr bot | A Supabase edge function that speaks A2A and stores the task as a row | The only public endpoint; A2A tasks are asynchronous by design, so "submitted, answered later" is valid protocol |
+| Third-party agent calls a Kucedr bot | Open: the earlier plan stored the task as a row, which the no-storage decision rules out | See open decisions |
 
-All three are reached through the one `bot` tool ([Bots](BOTS.md)), and a remote job ends the way
-a local one does: the calling chat is woken, or the calling bot gets the report as its next turn.
+All are reached through the one `bot` tool ([Bots](BOTS.md)), and a remote job ends the way a
+local one does: the calling chat is woken, or the calling bot gets the report as its next turn.
 
 ## What exists today
 
-- Signed messaging between accounts for the main agent (`src/main/messaging`, migration
-  `20261209120000_agent_messaging.sql`): one handle per account, ed25519 signatures, contact
-  approval (pending, accepted, blocked), rate limits, a queued outbox, a Realtime wake
-  (`messaging/realtime.ts`) and a settings page (`pages/settings/pages/messaging/Page.tsx`).
+- The relay (`src/main/messaging`): `relay.ts` (the channel), `service.ts` (validation of what
+  arrives, masking of what leaves, rate limits), `wire.ts` (listens while signed in and switched
+  on), and a settings page with the switch and the account's address
+  (`pages/settings/pages/messaging/Page.tsx`).
 - Local bot-to-bot jobs with reporting back (`agent/tools/bots/bot.ts`, `Agent.runBotJob`,
   `Agent.notifyBotCaller`).
 - A remote MCP client with HTTP transport, OAuth and sealed records (`src/main/mcp`), which the
@@ -49,11 +70,11 @@ a local one does: the calling chat is woken, or the calling bot gets the report 
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 29.1 | Bots reachable by contacts | A switch per bot, off by default: "Reachable by my contacts' bots". Online bots are published to accepted contacts only | `Bot.online` in `src/shared/bot.ts`; a new `agent_bots` table with row-level security; `bots/published.ts`. Built 2026-12-11: the switch is in the bot dialog, and the list is sent again whenever it changes | S |
-| 29.2 | Send a task to a contact's bot | The main agent or a bot hands a task to `name@handle` through the `bot` tool and hears back when it is done, has failed or has a question. Works while the other side is closed: the task waits | `agent_messages` gains `kind`, `sender_bot` and `recipient_bot`, covered by the signature (`messaging/canonical.ts`); the body limit rises to 32,000; a job in `Agent.botJobs` settled by the reply. Built 2026-12-11: from the main chat the send asks the user first; a bot sends only when it is itself reachable. A reply that arrives after a restart finds no job and is dropped | M |
-| 29.3 | Receive a task from a contact's bot | An online bot runs a task from an accepted contact in the background and sends the result back | `Agent.remoteBotMessage` called from `service.ts` `pull()`, `Agent.runBotJob` with the caller `remote:<handle>`. Built 2026-12-11: the chat is derived from the contact and its thread (`bots/remote.ts`), so a contact reaches only chats it started; a task for a bot that is not reachable or is busy gets an error back | M |
-| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied. The task text is marked as another person's words. One job per bot, a receive limit per contact and a token ceiling per run cap what a contact can spend. A task that came from another machine cannot be passed on to a third | Built 2026-12-11: `botRemote` in `runner/run_stream.ts`, a ceiling of 200,000 tokens per run. Left: a denied tool is told to the bot but not recorded in the inbox | S |
-| 29.5 | Notifications | A notice for a task received, a job finished and a contact request. Messages that arrive while the app is closed are picked up at the next start | The `message.received` event, `notifications/message.ts`. Built 2026-12-11 for a contact request, a message and a task received; a finished job wakes the calling chat, which notifies as any reply does | S |
+| 29.1 | Bots reachable from the network | A switch per bot, off by default: "Reachable from the network". With it on, the dialog shows the bot's registry entry to copy | `Bot.online` in `src/shared/bot.ts`; `bots/registry.ts`. Built 2026-12-11. A bot is listed only once the owner adds its entry to the registry file | S |
+| 29.2 | Send a task to a network bot | The main agent or a bot finds a bot with `list` (optionally with a query over name and description) and hands it a task by its id; it hears back when it is done, has failed or has a question. A bot whose owner's app is closed fails after 15 seconds | `Agent.botCalls().sendRemote`, a job in `Agent.botJobs` settled by the reply. Built 2026-12-11: from the main chat the send asks the user first; a bot sends only when it is itself reachable. A reply that arrives after a restart finds no job and is dropped | M |
+| 29.3 | Receive a task from a network bot | A reachable bot runs a task from any signed-in user's bot in the background and sends the result back | `Agent.remoteBotMessage`, `Agent.runBotJob` with the caller `remote:<account id>`. Built 2026-12-11: the chat is derived from the sender and its thread (`bots/remote.ts`), so a sender reaches only chats it started; a task for a bot that is not reachable or is busy gets an error back | M |
+| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied. The task text is marked as another person's words. One job per bot, 20 messages a minute per sender and 60 across all senders, and a token ceiling per run cap what strangers can spend. A task that came from another machine cannot be passed on to a third | Built 2026-12-11: `botRemote` in `runner/run_stream.ts`, a ceiling of 200,000 tokens per run | S |
+| 29.5 | Notifications | A notice for a task received and a job finished | `notifications/message.ts`. Built 2026-12-11; a finished job wakes the calling chat, which notifies as any reply does | S |
 | 29.6 | Remote agents | Add a third-party agent by its URL in Settings; Kucedr reads its agent card, shows its skills and keeps its key or sign-in sealed | `/.well-known/agent-card.json` read after the shield address checks; storage and OAuth as in `src/main/mcp`; a section on the messaging settings page | M |
 | 29.7 | Call a remote agent | The `bot` tool lists registered agents and hands them tasks; the reply is streamed or polled; a dropped stream reconnects | JSON-RPC and SSE over `fetch` in `src/main/a2a`, `message/stream`, `tasks/resubscribe`, `tasks/get` | M |
 | 29.8 | Remote agent asks back | When the remote agent needs input, the job waits with the question and the answer continues the same task | 29.7, the waiting state of bot jobs | S |
@@ -67,10 +88,11 @@ Order: 29.1–29.5 (Kucedr to Kucedr), then 29.6–29.9 (calling third-party age
 
 ## Checks
 
-- **29.1–29.5.** Two accounts on two machines, contact accepted. A's main chat sends a task to
-  `researcher@<B>`; B's bot runs it and A's chat is woken with the reply. The same with B's app
-  closed, then opened. A task for a bot that is not online, and one from a non-contact, are
-  refused. A remote task that needs an "ask" tool is denied and shows in B's inbox.
+- **29.1–29.5.** Two accounts on two machines, B's bot reachable and in the registry. A's main
+  chat finds it with `list` and sends it a task; B's bot runs it and A's chat is woken with the
+  reply. With B's app closed the job fails after 15 seconds. A task for a bot that is not
+  reachable is refused. A third account cannot join `agent:<B>`. After the exchange no table in
+  Supabase has a new row. A remote task that needs an "ask" tool is denied.
 - **29.6–29.9.** The a2a-samples hello-world agent run locally: the main chat hands it a task
   through the `bot` tool, the reply wakes the chat, and an input-required round trip works.
 - **29.10–29.12.** With the a2a CLI and a token, send a task to a public bot: it returns
@@ -79,11 +101,18 @@ Order: 29.1–29.5 (Kucedr to Kucedr), then 29.6–29.9 (calling third-party age
 
 ## Open decisions
 
-- **Message bodies are signed but not encrypted.** Supabase can read task text. Recommended: ship
-  29.1–29.5 as is, then seal bodies to the recipient's key (an X25519 key beside the ed25519 one)
-  before 29.10. It should be decided before real users exchange tasks.
-- **Handles are unreadable** (`a` plus 15 hex characters). A chosen handle or a local nickname for
-  a contact would make `researcher@<handle>` usable. Not planned yet.
+- **Messages are not encrypted end to end.** Supabase does not store a task but can read it on
+  the way. Sealing bodies to a key in the registry entry would close that.
+- **The sender of a task is not proven.** A task carries the account id its sender states; there
+  are no signatures any more. A reply is matched by the thread id only the two sides know, so it
+  cannot be forged without it, but a block list of senders would be trivial to get around and is
+  not built. The defences are the bot's switch, one job per bot, the token ceiling and the rate
+  limits. Signed sender ids are the fix if abuse appears.
+- **The registry is edited by hand.** Self-service listing (a pull request flow, or the app
+  writing its own entry) is not planned.
+- **29.10–29.12 need a new design.** They stored outside agents' tasks as rows (`a2a_tasks`),
+  which the no-storage decision rules out; an outside agent would have to be answered while it
+  waits on an open connection.
 - **The relay has to stay up.** 29.10 adds a public endpoint that can be abused. Rate limits and
   tokens are planned; monitoring is not.
 - **Applying migrations.** The migrations and edge functions are written with the features;

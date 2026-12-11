@@ -90,6 +90,12 @@ export function BotEdit({
 	const [enhancing, setEnhancing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
+	const [address, setAddress] = useState<string | null>(null);
+	// What the owner pastes into the registry file; a bot has its id only once it is saved.
+	const entry =
+		bot && address
+			? JSON.stringify({ id: bot.id, name: name.trim(), description: prompt.trim().slice(0, 300), address }, null, 2)
+			: '';
 
 	useEffect(() => {
 		if (!open) return;
@@ -98,6 +104,7 @@ export function BotEdit({
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
 		setOnline(bot?.online === true);
+		void window.app.messagingStatus().then((status) => setAddress(status.address));
 		setGoal(bot?.goal ?? '');
 		setSchedule(bot?.schedule ?? '');
 		const read = readSchedule(bot?.schedule);
@@ -411,17 +418,30 @@ export function BotEdit({
 							</div>
 						</CollapsibleContent>
 					</Collapsible>
-					<div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-						<div className="flex flex-col gap-0.5">
-							<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>
-							<p className="text-xs text-muted-foreground">
-								{t(
-									'bots.onlineHint',
-									'Agents of the contacts you accepted in Messaging can hand this bot tasks, and it can hand tasks to their bots. Their tasks run without anything that needs your approval.'
-								)}
-							</p>
+					<div className="flex flex-col gap-3 rounded-lg border p-3">
+						<div className="flex items-start justify-between gap-4">
+							<div className="flex flex-col gap-0.5">
+								<Label htmlFor="bot-online">{t('bots.online', 'Reachable from the network')}</Label>
+								<p className="text-xs text-muted-foreground">
+									{t(
+										'bots.onlineHint',
+										"Any signed-in user's bot can hand this bot tasks while your app is open, and it can hand tasks to the bots in the online registry. Their tasks run without anything that needs your approval. Turn on the bot network in Settings first."
+									)}
+								</p>
+							</div>
+							<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />
 						</div>
-						<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />
+						{online && entry && (
+							<div className="flex flex-col gap-2">
+								<p className="text-xs text-muted-foreground">
+									{t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')}
+								</p>
+								<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
+								<Button type="button" variant="outline" className="self-start" onClick={() => void navigator.clipboard.writeText(entry)}>
+									{t('bots.copyEntry', 'Copy entry')}
+								</Button>
+							</div>
+						)}
 					</div>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
