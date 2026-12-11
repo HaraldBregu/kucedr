@@ -15,7 +15,7 @@ import { ago } from './ago';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const MIN_WIDTH = 240;
-const MAX_WIDTH = 480;
+const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
 export function BotPanel(): ReactElement | null {
@@ -24,7 +24,7 @@ export function BotPanel(): ReactElement | null {
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
 	const [editing, setEditing] = useState(false);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
-	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 288);
+	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const resize = (next: number): void => {
 		const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next));
 		setWidth(clamped);
