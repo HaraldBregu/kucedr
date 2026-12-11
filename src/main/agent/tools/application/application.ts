@@ -30,7 +30,8 @@ export const applicationTool = tool({
 			'delete',
 		]),
 		type: z.enum(['bot']).optional().describe('create, update, delete: what to manage.'),
-		properties: botProperties.optional().describe('create: the new bot; update: only the fields to change.'),
+		bots: z.array(botProperties).min(1).max(20).optional().describe('create: the new bots.'),
+		properties: botProperties.optional().describe('update: only the fields to change.'),
 		latitude: z.number().min(-90).max(90).optional().describe('map: centre latitude in degrees.'),
 		longitude: z.number().min(-180).max(180).optional().describe('map: centre longitude in degrees.'),
 		zoom: z
