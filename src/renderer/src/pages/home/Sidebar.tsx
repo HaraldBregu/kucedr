@@ -878,7 +878,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					{ drop: null }
 				)}
 			</section>
-			<div className={cn('max-h-72 shrink-0 overflow-y-auto border-t border-sidebar-border p-2', search.trim() && 'hidden')}>
+			<div className={cn('shrink-0 border-t border-sidebar-border p-2', search.trim() && 'hidden')}>
 				<Bots />
 			</div>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
