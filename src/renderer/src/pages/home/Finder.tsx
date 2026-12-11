@@ -81,7 +81,7 @@ export function ChatFinder({ query, onQueryChange, onOpen, actions }: {
 			</div>
 			{needle && (
 				<section className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3">
-					<p className="px-2 pb-2 text-xs text-muted-foreground" role="status">
+					<p className="px-2.5 pb-2 text-xs text-muted-foreground" role="status">
 						{!results
 							? t('settings.chatHistory.loading')
 							: results.length

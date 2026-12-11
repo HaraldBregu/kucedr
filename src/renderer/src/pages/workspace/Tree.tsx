@@ -47,7 +47,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 	return (
 		<ul className="flex min-w-0 flex-col gap-1">
 			{creating?.parentPath === parentPath ? (
-				<li className="flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2 text-sm">
+				<li className="flex min-h-8 min-w-0 items-center gap-2 rounded-md px-2.5 text-sm">
 					{creating.kind === 'create-folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} /> : <File className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />}
 					<WorkspaceRenameInput name="" busy={renameBusy} onCancel={onCreateCancel} onConfirm={onCreate} />
 				</li>
@@ -55,7 +55,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 			{entries.map((entry) => (
 				<li key={entry.path} className="min-w-0">
 					{renamingPath === entry.path ? (
-						<div className="flex min-h-8 items-center gap-2 rounded-md px-2 text-sm">
+						<div className="flex min-h-8 items-center gap-2 rounded-md px-2.5 text-sm">
 							{entry.type === 'directory' ? <span aria-hidden="true" className="flex size-5 shrink-0 items-center justify-center rounded bg-border/50 text-xs font-medium uppercase text-muted-foreground dark:bg-sidebar-accent/50">{Array.from(entry.name)[0]}</span> : (() => {
 									const Icon = fileIcon(entry.path);
 									return <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />;
@@ -74,7 +74,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 								return next;
 							});
 						}}>
-						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
+						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
 							event.stopPropagation();
 							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
 							event.dataTransfer.setData('application/x-workspace-path', entry.path);
@@ -117,7 +117,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<button
 							type="button"
 							aria-current={selectedPath === entry.path ? 'page' : undefined}
-							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
+							className="flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground data-[selected]:text-sidebar-foreground"
 							title={entry.path}
 							data-path={entry.path}
 							data-selected={selection.has(entry.path) || undefined}

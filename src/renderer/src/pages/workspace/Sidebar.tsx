@@ -433,16 +433,16 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				if (source) moveEntries(source.split('\n'), '');
 				else importEntries('', files);
 			}}>
-				{actionError ? <p className="px-2 py-1 text-xs text-destructive" role="alert">{actionError}</p> : null}
-				{notice ? <p className="px-2 py-1 text-xs text-muted-foreground" role="status">{notice}</p> : null}
+				{actionError ? <p className="px-2.5 py-1 text-xs text-destructive" role="alert">{actionError}</p> : null}
+				{notice ? <p className="px-2.5 py-1 text-xs text-muted-foreground" role="status">{notice}</p> : null}
 				{loading ? (
-					<p className="px-2 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.loading', 'Loading files…')}</p>
+					<p className="px-2.5 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.loading', 'Loading files…')}</p>
 				) : error ? (
-					<p className="px-2 py-1 text-xs text-destructive" role="alert">{t('workspaceSidebar.error', 'Unable to load Workspace files.')}</p>
+					<p className="px-2.5 py-1 text-xs text-destructive" role="alert">{t('workspaceSidebar.error', 'Unable to load Workspace files.')}</p>
 				) : entries.length === 0 && !pendingAction ? (
-					<p className="px-2 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.empty', 'Workspace is empty.')}</p>
+					<p className="px-2.5 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.empty', 'Workspace is empty.')}</p>
 				) : shownEntries.length === 0 && !pendingAction ? (
-					<p className="px-2 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.noResults', 'No matching files.')}</p>
+					<p className="px-2.5 py-1 text-xs text-muted-foreground">{t('workspaceSidebar.noResults', 'No matching files.')}</p>
 				) : (
 					<WorkspaceTree expanded={!!search} entries={shownEntries} creating={pendingAction} onCreate={confirmAction} onCreateCancel={() => { setPendingAction(null); setActionError(''); }}onFileSelect={onFileSelect} onEntryContextMenu={showEntryMenu} renamingPath={renamingEntry?.path ?? null} renameBusy={busy} onRename={confirmRename} onRenameCancel={() => { setRenamingEntry(null); setActionError(''); }} onRenameStart={setRenamingEntry} selectedPath={selectedPath} selection={selection} onSelect={selectEntry} onMove={moveEntries} onImport={(sourcePaths, destinationPath) => importEntries(destinationPath, sourcePaths)} />
 				)}

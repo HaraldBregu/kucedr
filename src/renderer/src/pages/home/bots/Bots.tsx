@@ -237,7 +237,7 @@ export function Bots(): ReactElement {
 				</Button>
 			</div>
 			{error && (
-				<p role="alert" className="px-2 pb-1 text-xs text-destructive">
+				<p role="alert" className="px-2.5 pb-1 text-xs text-destructive">
 					{error}
 				</p>
 			)}

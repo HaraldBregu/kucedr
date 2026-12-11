@@ -832,7 +832,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						category.name,
 						<nav aria-label={category.name}>
 							{categorySessions.length === 0 ? (
-								<p className="px-2 py-1 text-xs text-muted-foreground">
+								<p className="px-2.5 py-1 text-xs text-muted-foreground">
 									{t('settings.chatHistory.emptyCategory', 'Drag chats here')}
 								</p>
 							) : (
@@ -847,25 +847,25 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					t('settings.chatHistory.history', 'History'),
 					<>
 				{actionError ? (
-					<p className="px-2 pb-2 text-xs text-destructive" role="alert">
+					<p className="px-2.5 pb-2 text-xs text-destructive" role="alert">
 						{actionError}
 					</p>
 				) : null}
 				{loading ? (
-					<div className="grid gap-2 px-2 py-1" aria-label={t('settings.chatHistory.loading')}>
+					<div className="grid gap-2 px-2.5 py-1" aria-label={t('settings.chatHistory.loading')}>
 						{[0, 1, 2, 3].map((row) => (
 							<Skeleton key={row} className="h-8 w-full" />
 						))}
 					</div>
 				) : error ? (
-					<div className="grid gap-2 px-2 py-1 text-xs text-muted-foreground">
+					<div className="grid gap-2 px-2.5 py-1 text-xs text-muted-foreground">
 						<p>{t('settings.chatHistory.errors.load')}</p>
 						<Button type="button" variant="ghost" size="sm" onClick={retrySessions}>
 							{t('settings.chatHistory.refresh')}
 						</Button>
 					</div>
 				) : activeSessions.length === 0 ? (
-					<p className="px-2 py-1 text-xs text-muted-foreground">
+					<p className="px-2.5 py-1 text-xs text-muted-foreground">
 						{t('settings.chatHistory.empty')}
 					</p>
 				) : (
