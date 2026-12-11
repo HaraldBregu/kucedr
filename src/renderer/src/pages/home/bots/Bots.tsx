@@ -339,22 +339,12 @@ export function Bots(): ReactElement {
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
-										<CollapsibleTrigger
-											render={<Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground" />}
-											aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}
-										>
-											<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
-										</CollapsibleTrigger>
+										</div>
 									</div>
 									<CollapsibleContent>
-										<ul className="flex min-w-0 flex-col gap-0.5 px-2 pb-2">
-											<li>
-												<button type="button" className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full gap-1.5 text-sidebar-foreground/70')} onClick={() => startChat(bot)}>
-													<Plus className="size-3.5" />
-													{t('navigationBar.newChat', 'New chat')}
-												</button>
-											</li>
-											{list.map((chat) => {
+										<ul className="flex min-w-0 flex-col gap-1 pt-1 pl-6">
+											{list.length === 0 && <li className="px-2.5 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</li>}
+											{shown.map((chat) => {
 												const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
 												const active = chat.id === sessionId;
 												const run = bot.runs?.find((item) => item.session === chat.id);
