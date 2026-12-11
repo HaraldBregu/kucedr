@@ -33,10 +33,10 @@ export function Space({
 				.join(' · ');
 	return (
 		<>
-			<Avatar className={`${large ? 'size-5.5' : smallAvatar ? 'size-4' : 'size-5'} rounded-md border border-sidebar-foreground/30 text-white ${ground}`}>
+			<Avatar className={`${large ? 'size-5.5' : smallAvatar ? 'size-4' : 'size-5'} rounded-full text-white ${ground}`}>
 				{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
 				<AvatarFallback
-					className={`rounded-md font-medium text-white ${large ? 'text-sm' : smallAvatar ? 'text-[10px]' : 'text-xs'} ${ground}`}
+					className={`rounded-full font-medium text-white ${large ? 'text-sm' : smallAvatar ? 'text-[10px]' : 'text-xs'} ${ground}`}
 				>
 					{showAvatarLabel ? initials(name) : null}
 				</AvatarFallback>
