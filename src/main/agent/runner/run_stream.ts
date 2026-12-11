@@ -20,6 +20,7 @@ import {
 } from '../session';
 import { rememberSkill } from '../context';
 import {
+	buildBotContext,
 	buildRunContext,
 	buildSystemPrompt,
 	buildWorkspaceContext,
