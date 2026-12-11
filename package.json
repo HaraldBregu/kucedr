@@ -154,7 +154,7 @@
 		"marked": "^18.1.1",
 		"media-chrome": "^4.19.2",
 		"motion": "^14.14.0",
-		"music-metadata": "^12.3.2",
+		"music-metadata": "^13.1.0",
 		"node-cron": "^4.6.0",
 		"node-pty": "^1.1.0",
 		"openai": "^7.56.0",
