@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { mediaAccess } from '../../permissions/media_access';
 import { tool } from '../tool';
+import { bot, botProperties } from './bot';
 import { map } from './map';
 import { record, type RecordInput } from './record';
 import { listScripts } from './list';
@@ -12,7 +13,7 @@ export const applicationTool = tool({
 	category: 'system',
 	name: 'Application',
 	description:
-		'Application functions: settings, maps, plugin scripts and recordings. action settings returns the current application settings, read-only. action map opens OpenStreetMap in the browser pane beside the chat, centred on latitude and longitude at zoom, with a marker on that point when marker is true; use it when the user asks to see a place on a map, with coordinates from a reliable source, never guessed. Scripts render a visual result (charts, drawings, views) straight into the user\'s view: action script_list returns the available scripts with their descriptions; action script_load returns the instructions of script name (every input field, allowed values and examples) and must come before script_run; action script_run runs script name with the input its instructions describe, built from real data in the conversation, never invented. Its visual result is shown to the user automatically, so do not repeat it as text; on an error fix the input from the message and retry once. Recording is only for an explicit user request: record the microphone (audio), the camera (video with audio) or the screen (video only) in the background, which needs an open app window and, for the screen, macOS Screen Recording permission. action record_start returns at once with a recording id and the destination path; the file is written when the recording finishes. Give duration to stop automatically, or stop later with action record_stop. action record_status reports progress; with wait=true it waits for the end (up to 9 minutes) and returns the final result. The file exists only once status is "completed". For the screen: when the user directly requests the full screen, workspace or application, set target to start at once. Otherwise start without target or sourceId; if the result says selection_required, call action record_select_source with the returned sources unchanged so the user picks one, then start again with the returned sourceId.',
+		'Application functions: settings, maps, plugin scripts and recordings. action settings returns the current application settings, read-only. action map opens OpenStreetMap in the browser pane beside the chat, centred on latitude and longitude at zoom, with a marker on that point when marker is true; use it when the user asks to see a place on a map, with coordinates from a reliable source, never guessed. Scripts render a visual result (charts, drawings, views) straight into the user\'s view: action script_list returns the available scripts with their descriptions; action script_load returns the instructions of script name (every input field, allowed values and examples) and must come before script_run; action script_run runs script name with the input its instructions describe, built from real data in the conversation, never invented. Its visual result is shown to the user automatically, so do not repeat it as text; on an error fix the input from the message and retry once. Recording is only for an explicit user request: record the microphone (audio), the camera (video with audio) or the screen (video only) in the background, which needs an open app window and, for the screen, macOS Screen Recording permission. action record_start returns at once with a recording id and the destination path; the file is written when the recording finishes. Give duration to stop automatically, or stop later with action record_stop. action record_status reports progress; with wait=true it waits for the end (up to 9 minutes) and returns the final result. The file exists only once status is "completed". For the screen: when the user directly requests the full screen, workspace or application, set target to start at once. Otherwise start without target or sourceId; if the result says selection_required, call action record_select_source with the returned sources unchanged so the user picks one, then start again with the returned sourceId. action create, update and delete, with type bot, manage the user\'s bots in the main chat only, and each asks the user first: create makes a bot from properties; update changes only the given properties of the bot called name; delete removes the bot called name with its memory.',
 	inputSchema: z.object({
 		action: z.enum([
 			'settings',
@@ -24,7 +25,12 @@ export const applicationTool = tool({
 			'record_status',
 			'record_stop',
 			'record_select_source',
+			'create',
+			'update',
+			'delete',
 		]),
+		type: z.enum(['bot']).optional().describe('create, update, delete: what to manage.'),
+		properties: botProperties.optional().describe('create: the new bot; update: only the fields to change.'),
 		latitude: z.number().min(-90).max(90).optional().describe('map: centre latitude in degrees.'),
 		longitude: z.number().min(-180).max(180).optional().describe('map: centre longitude in degrees.'),
 		zoom: z
@@ -35,7 +41,7 @@ export const applicationTool = tool({
 			.optional()
 			.describe('map: zoom level 0-19, default 13. About 4 for a country, 11 for a city, 15 for a street.'),
 		marker: z.boolean().optional().describe('map: show a marker on the centre point. Default false.'),
-		name: z.string().optional().describe('script_load, script_run: the script name from script_list.'),
+		name: z.string().optional().describe('script_load, script_run: the script name from script_list; update, delete: the bot name.'),
 		input: z
 			.record(z.string(), z.unknown())
 			.optional()
@@ -91,8 +97,12 @@ export const applicationTool = tool({
 			.describe('record_select_source: the capture sources returned by record_start, unchanged.'),
 	}),
 	access: ({ action, directory }) => (action === 'record_start' ? mediaAccess(directory) : {}),
-	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, ...recording }, signal) => {
+	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, type, properties, ...recording }, signal) => {
 		if (action === 'settings') return settings();
+		if (action === 'create' || action === 'update' || action === 'delete') {
+			if (type !== 'bot') throw new Error(`${action} needs type bot.`);
+			return bot(action, name, properties);
+		}
 		if (action === 'map') {
 			if (latitude === undefined || longitude === undefined) throw new Error('map needs latitude and longitude.');
 			return map({ latitude, longitude, zoom, marker }, signal);
