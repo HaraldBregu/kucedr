@@ -33,7 +33,11 @@ export function buildTransport(id: string, data: McpData): Transport {
 			'GitHub remote MCP requires a personal access token. GitHub does not support dynamic client registration.'
 		);
 	}
-	const headers = data.token ? { Authorization: `Bearer ${data.token}` } : undefined;
+	const headers: Record<string, string> | undefined = data.token
+		? service?.token_header
+			? { [service.token_header]: data.token }
+			: { Authorization: `Bearer ${data.token}` }
+		: undefined;
 	const managedCredentials = Boolean(service?.oauth?.client_id_setting);
 
 	return new StreamableHTTPClientTransport(url, {

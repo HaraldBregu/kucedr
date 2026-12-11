@@ -181,6 +181,11 @@ export function validateProviderManifest(value: unknown): string[] {
 					!entry.scopes.every((scope) => isNonEmptyString(scope) && !/\s/.test(scope))
 				)
 					errors.push(`${itemPath}.scopes must be an array of OAuth scope strings.`);
+				if (
+					entry.token_header !== undefined &&
+					(typeof entry.token_header !== 'string' || !/^[A-Za-z0-9-]+$/.test(entry.token_header))
+				)
+					errors.push(`${itemPath}.token_header must be an HTTP header name.`);
 				if (entry.oauth !== undefined) {
 					if (
 						typeof entry.oauth !== 'object' ||

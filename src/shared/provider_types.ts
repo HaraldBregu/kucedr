@@ -119,6 +119,7 @@ export interface ProviderManifestMcpServer {
 	readonly url: string;
 	readonly authentication: AuthenticationType;
 	readonly scopes: readonly string[];
+	readonly token_header?: string;
 	readonly oauth?: {
 		readonly client_id_setting?: string;
 		readonly client_secret_setting?: string;
@@ -167,6 +168,7 @@ export interface CatalogEntryService {
 	readonly type: string;
 	readonly authentication?: AuthenticationType;
 	readonly scopes?: readonly string[];
+	readonly token_header?: ProviderManifestMcpServer['token_header'];
 	readonly oauth?: ProviderManifestMcpServer['oauth'];
 	/** Base URL of the API serving this service. */
 	readonly url?: string;
