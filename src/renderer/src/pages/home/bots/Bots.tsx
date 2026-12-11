@@ -36,6 +36,7 @@ export function Bots(): ReactElement {
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	const [open, setOpen] = useState<string[]>([]);
+	const [all, setAll] = useState<string[]>([]);
 	const [editing, setEditing] = useState<{ bot?: Bot }>();
 	const [error, setError] = useState('');
 	const [renaming, setRenaming] = useState<string>();
