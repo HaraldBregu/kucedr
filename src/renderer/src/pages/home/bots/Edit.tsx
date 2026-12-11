@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { ChevronRight, Shuffle, Sparkles } from 'lucide-react';
+import { ChevronRight, Loader2, Shuffle, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -88,6 +88,7 @@ export function BotEdit({
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [enhancing, setEnhancing] = useState(false);
+	const [drawing, setDrawing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	const [address, setAddress] = useState<string | null>(null);
@@ -164,6 +165,26 @@ export function BotEdit({
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 			.finally(() => setEnhancing(false));
 	};
+	// Uses the image model picked in the editor; without one the app's default image model draws it.
+	const draw = (): void => {
+		setDrawing(true);
+		setError('');
+		void window.app
+			.getWorkspaceImageModel()
+			.then(({ providerId, modelId }) =>
+				window.models.image.createImage({
+					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${prompt.trim() ? ` What the bot does: ${prompt.trim().slice(0, 300)}` : ''}`,
+					...(providerId && modelId ? { providerId, modelId } : {}),
+				})
+			)
+			.then((result) => {
+				if (!result.path) throw new Error('Unable to save the generated image.');
+				const file = result.path;
+				setAvatar((current) => ({ ...(current ?? randomAvatar()), file }));
+			})
+			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+			.finally(() => setDrawing(false));
+	};
 	const save = (): void => {
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
@@ -238,6 +259,18 @@ export function BotEdit({
 								className="absolute -right-1.5 -bottom-1.5 size-5 rounded-full shadow-sm ring-2 ring-popover [&_svg]:size-2.5"
 							>
 								<Shuffle />
+							</Button>
+							<Button
+								type="button"
+								variant="secondary"
+								size="icon-xs"
+								onClick={draw}
+								disabled={drawing}
+								aria-label={t('bots.generateAvatar', 'Generate avatar with AI')}
+								title={t('bots.generateAvatar', 'Generate avatar with AI')}
+								className="absolute -top-1.5 -right-1.5 size-5 rounded-full shadow-sm ring-2 ring-popover [&_svg]:size-2.5"
+							>
+								{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
 							</Button>
 						</div>
 						<div className="flex min-w-0 flex-1 flex-col gap-3">

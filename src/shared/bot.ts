@@ -8,6 +8,8 @@ export interface BotAvatar {
 	readonly shadow: 'none' | 'soft' | 'hard' | 'glow';
 	// The picture shown for the bot: a file name in resources/bots without the extension.
 	readonly image?: string;
+	// A generated picture, shown instead: the absolute path of a file in the library.
+	readonly file?: string;
 }
 
 // What a bot is doing while its turn loop runs.

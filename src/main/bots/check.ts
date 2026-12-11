@@ -18,7 +18,8 @@ export function checkBot(input: BotInput): BotInput {
 		!COLOR.test(avatar.to) ||
 		typeof avatar.angle !== 'number' ||
 		!SHADOWS.includes(avatar.shadow) ||
-		(avatar.image !== undefined && !IMAGE.test(avatar.image))
+		(avatar.image !== undefined && !IMAGE.test(avatar.image)) ||
+		(avatar.file !== undefined && (typeof avatar.file !== 'string' || avatar.file.length > 1000))
 	)
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
@@ -41,6 +42,7 @@ export function checkBot(input: BotInput): BotInput {
 			angle: avatar.angle % 360,
 			shadow: avatar.shadow,
 			...(avatar.image ? { image: avatar.image } : {}),
+			...(avatar.file ? { file: avatar.file } : {}),
 		},
 		...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
 		...(input.effort ? { effort: input.effort } : {}),
