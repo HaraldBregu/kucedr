@@ -143,10 +143,16 @@ export function Bots(): ReactElement {
 
 	const edit = (
 		<BotEdit
-			open={editing}
-			onOpenChange={(next) => !next && setEditing(false)}
+			open={editing || Boolean(copying)}
+			from={copying}
+			onOpenChange={(next) => {
+				if (next) return;
+				setEditing(false);
+				setCopying(undefined);
+			}}
 			onSaved={(bot, created) => {
 				setEditing(false);
+				setCopying(undefined);
 				load();
 				if (created) startChat(bot);
 			}}
