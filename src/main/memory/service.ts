@@ -370,13 +370,13 @@ export class Memory implements MemoryService {
 			withheld: { ...this.state.withheld, ...fingerprints },
 		});
 	}
-	private schedule(sessionId: string): void {
+	private schedule(sessionId: string, delay: number): void {
 		if (!this.started || !this.state.config.enabled) return;
 		clearTimeout(this.timers.get(sessionId));
 		const timer = setTimeout(() => {
 			this.timers.delete(sessionId);
 			this.enqueueSession(sessionId);
-		}, IDLE_MS);
+		}, delay);
 		timer.unref();
 		this.timers.set(sessionId, timer);
 	}
