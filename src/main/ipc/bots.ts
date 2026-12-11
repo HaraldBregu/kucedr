@@ -62,5 +62,21 @@ export class BotsIpc {
 			trusted.assert(event);
 			return agent.listSessions('main', id, false);
 		});
+		const memory = (id: string): MemoryService => {
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			return memoryFor(botMemory(currentWorkspace(), id));
+		};
+		registerQueryWithEvent(BotChannels.memory, (event, id: string) => {
+			trusted.assert(event);
+			return memory(id).list();
+		});
+		registerCommandWithEvent(BotChannels.updateMemory, (event, id: string, fact: string, text: string) => {
+			trusted.assert(event);
+			return memory(id).update(fact, text);
+		});
+		registerCommandWithEvent(BotChannels.forgetMemory, async (event, id: string, fact: string) => {
+			trusted.assert(event);
+			await memory(id).forget(fact);
+		});
 	}
 }
