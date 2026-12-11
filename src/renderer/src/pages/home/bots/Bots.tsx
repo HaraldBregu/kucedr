@@ -27,7 +27,8 @@ const PREVIEWS: BotAvatar[] = [
 	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none' },
 	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none' },
 ];
-// The Bots section of the home sidebar: a card per bot, each opening to its own chats.
+const RECENT = 5;
+// The Bots section of the home sidebar: a row per bot, each opening to its own chats.
 export function Bots(): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
