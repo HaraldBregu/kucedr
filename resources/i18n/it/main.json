@@ -475,6 +475,7 @@
 			"knowledge": "Knowledge"
 		},
 		"integrations": {
+			"search": "Cerca plugin",
 			"title": "Plugin",
 			"description": "Collega i servizi che Kucedr può usare per tuo conto.",
 			"databaseType": "Database {{type}}",

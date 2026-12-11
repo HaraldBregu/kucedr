@@ -10,9 +10,14 @@ import { SettingsEmptyState } from './index';
 interface SettingsFilterProps {
 	readonly filter: ReturnType<typeof useSettingsFilter<unknown>>;
 	readonly categoryLabels?: Readonly<Record<string, string>>;
+	readonly placeholder?: string;
 }
 
-export function SettingsFilter({ filter, categoryLabels }: SettingsFilterProps): React.JSX.Element {
+export function SettingsFilter({
+	filter,
+	categoryLabels,
+	placeholder,
+}: SettingsFilterProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const input = useRef<HTMLInputElement>(null);
 	const label = (value: string): string =>
@@ -28,8 +33,8 @@ export function SettingsFilter({ filter, categoryLabels }: SettingsFilterProps):
 					ref={input}
 					type="search"
 					value={filter.query}
-					placeholder={t('settings.filter.search')}
-					aria-label={t('settings.filter.search')}
+					placeholder={placeholder ?? t('settings.filter.search')}
+					aria-label={placeholder ?? t('settings.filter.search')}
 					className="h-9 rounded-lg pr-28 pl-9 [&::-webkit-search-cancel-button]:hidden"
 					onChange={(event) => filter.setQuery(event.target.value)}
 				/>

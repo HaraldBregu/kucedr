@@ -475,6 +475,7 @@
 			"knowledge": "Knowledge"
 		},
 		"integrations": {
+			"search": "Search plugin",
 			"title": "Plugins",
 			"description": "Connect the services Kucedr can use on your behalf.",
 			"databaseType": "{{type}} database",
