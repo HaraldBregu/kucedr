@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
@@ -34,6 +35,21 @@ const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleK
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
 
+type Every = 'none' | 'hour' | 'day' | 'weekdays' | 'week' | 'custom';
+
+// Reads a saved cron back into the simple choices; anything else is a custom cron.
+const readSchedule = (cron: string | undefined): { every: Every; time: string; weekday: string } => {
+	const base = { every: 'none' as Every, time: '09:00', weekday: '1' };
+	if (!cron) return base;
+	if (cron === '0 * * * *') return { ...base, every: 'hour' };
+	const match = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])$/.exec(cron);
+	if (!match) return { ...base, every: 'custom' };
+	const time = `${match[2].padStart(2, '0')}:${match[1].padStart(2, '0')}`;
+	if (match[3] === '*') return { ...base, every: 'day', time };
+	if (match[3] === '1-5') return { ...base, every: 'weekdays', time };
+	return { every: 'week', time, weekday: match[3] };
+};
+
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
 	return styles[Math.floor(Math.random() * styles.length)];
@@ -51,7 +67,7 @@ export function BotEdit({
 	readonly onOpenChange: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
 }): ReactElement {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
 	const [picking, setPicking] = useState(false);
 	const [choices, setChoices] = useState<BotAvatar[]>([]);
@@ -64,6 +80,9 @@ export function BotEdit({
 	const [online, setOnline] = useState(false);
 	const [goal, setGoal] = useState('');
 	const [schedule, setSchedule] = useState('');
+	const [every, setEvery] = useState<Every>('none');
+	const [time, setTime] = useState('09:00');
+	const [weekday, setWeekday] = useState('1');
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
@@ -78,6 +97,10 @@ export function BotEdit({
 		setOnline(bot?.online === true);
 		setGoal(bot?.goal ?? '');
 		setSchedule(bot?.schedule ?? '');
+		const read = readSchedule(bot?.schedule);
+		setEvery(read.every);
+		setTime(read.time);
+		setWeekday(read.weekday);
 		void window.skills
 			.list()
 			.then((list) => {
@@ -103,6 +126,26 @@ export function BotEdit({
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
+	const [hour, minute] = (time || '09:00').split(':').map(Number);
+	const cron =
+		every === 'none'
+			? ''
+			: every === 'custom'
+				? schedule.trim()
+				: every === 'hour'
+					? '0 * * * *'
+					: `${minute} ${hour} * * ${every === 'day' ? '*' : every === 'weekdays' ? '1-5' : weekday}`;
+	const everyLabels: Record<Every, string> = {
+		none: t('bots.every.none', 'Only when I start it'),
+		hour: t('bots.every.hour', 'Every hour'),
+		day: t('bots.every.day', 'Every day'),
+		weekdays: t('bots.every.weekdays', 'Monday to Friday'),
+		week: t('bots.every.week', 'Every week'),
+		custom: t('bots.every.custom', 'Custom'),
+	};
+	// 7 January 2024 is a Sunday, cron's day 0.
+	const dayName = (day: string): string =>
+		new Intl.DateTimeFormat(i18n.language, { weekday: 'long' }).format(new Date(2024, 0, 7 + Number(day)));
 	const save = (): void => {
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
@@ -115,7 +158,7 @@ export function BotEdit({
 			toolsOff,
 			...(online ? { online } : {}),
 			...(goal.trim() ? { goal: goal.trim() } : {}),
-			...(goal.trim() && schedule.trim() ? { schedule: schedule.trim() } : {}),
+			...(goal.trim() && cron ? { schedule: cron } : {}),
 		};
 		setSaving(true);
 		setError('');
@@ -277,19 +320,61 @@ export function BotEdit({
 							/>
 						</Field>
 						<Field>
-							<Label htmlFor="bot-schedule">{t('bots.schedule', 'Schedule')}</Label>
-							<Input
-								id="bot-schedule"
-								value={schedule}
-								disabled={!goal.trim()}
-								onChange={(event) => setSchedule(event.target.value)}
-								placeholder="0 9 * * 1-5"
-								className="font-mono"
-							/>
+							<Label>{t('bots.schedule', 'Schedule')}</Label>
+							<div className="flex flex-wrap items-center gap-2">
+								<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
+									<SelectTrigger className="w-52" aria-label={t('bots.schedule', 'Schedule')}>
+										<SelectValue>{everyLabels[every]}</SelectValue>
+									</SelectTrigger>
+									<SelectContent>
+										{(Object.keys(everyLabels) as Every[]).map((value) => (
+											<SelectItem key={value} value={value}>
+												{everyLabels[value]}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+								{every === 'week' && (
+									<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
+										<SelectTrigger className="w-36 capitalize" aria-label={t('bots.weekday', 'Day')}>
+											<SelectValue>{dayName(weekday)}</SelectValue>
+										</SelectTrigger>
+										<SelectContent>
+											{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
+												<SelectItem key={day} value={day} className="capitalize">
+													{dayName(day)}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								)}
+								{(every === 'day' || every === 'weekdays' || every === 'week') && (
+									<Input
+										type="time"
+										value={time}
+										disabled={!goal.trim()}
+										onChange={(event) => setTime(event.target.value)}
+										aria-label={t('bots.time', 'Time')}
+										className="w-28"
+									/>
+								)}
+								{every === 'custom' && (
+									<Input
+										value={schedule}
+										disabled={!goal.trim()}
+										onChange={(event) => setSchedule(event.target.value)}
+										placeholder="0 9 * * 1-5"
+										aria-label={t('bots.cron', 'Cron expression')}
+										className="min-w-0 flex-1 font-mono"
+									/>
+								)}
+							</div>
 							<p className="text-xs text-muted-foreground">
-								{schedule.trim()
-									? describeSchedule(schedule.trim(), t)
-									: t('bots.scheduleHint', 'Cron, such as 0 9 * * 1-5 for weekdays at 9:00. Leave empty to start it only by hand. It runs while the app is open.')}
+								{every === 'custom'
+									? schedule.trim()
+										? describeSchedule(schedule.trim(), t)
+										: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
+									: t('bots.scheduleHint', 'It runs only while the app is open.')}
 							</p>
 						</Field>
 					</div>
