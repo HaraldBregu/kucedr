@@ -345,7 +345,8 @@ export async function* runToolCall(
 				permissions: getPermissions(),
 				setting,
 				approval: hardApproval,
-				interactive: security.windowId !== undefined,
+				// A local bot resolves as if someone could answer; what still asks is then allowed or refused below.
+				interactive: security.windowId !== undefined || security.fullAccess === true,
 				context,
 				hostAllowed: listed,
 			});
