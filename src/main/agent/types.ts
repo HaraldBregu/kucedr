@@ -182,6 +182,8 @@ type RuntimeInputBase = Pick<
 	botRemote?: boolean;
 	// The skills a bot may load; unset leaves every skill.
 	botSkills?: readonly string[];
+	// The tools a bot asks the user for first.
+	botAsk?: readonly string[];
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;
