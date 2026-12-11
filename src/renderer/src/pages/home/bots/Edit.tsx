@@ -414,7 +414,7 @@ export function BotEdit({
 					<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/advanced:rotate-90" />
 				</CollapsibleTrigger>
 				<CollapsibleContent>
-					<div className={inline ? 'flex flex-col' : 'flex flex-col gap-3 px-3 pb-3'}>
+					<div className={inline ? 'flex flex-col border-t border-border/60' : 'flex flex-col gap-3 px-3 pb-3'}>
 					{row(
 						<Label htmlFor="bot-goal">{t('bots.task', 'Task')}</Label>,
 						<Textarea
