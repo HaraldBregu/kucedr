@@ -625,8 +625,6 @@ function PageContent(): ReactElement {
 	const activity = useActivity();
 	const codingSessions = useMemo(() => activity.sessions.filter((session) => session.chatId === chatSessionId), [activity.sessions, chatSessionId]);
 	const sources = (links.length > 0 || codingSessions.length > 0) && !showEmptyConversation;
-	const sidePanel = sources && !linksHidden && !browserCovers;
-	const showCoding = codingSessions.length > 0 && (codingView || links.length === 0);
 	const [sourcesPopover, setSourcesPopover] = useState(false);
 	useLayoutEffect(() => {
 		const composer = composerRef.current;
