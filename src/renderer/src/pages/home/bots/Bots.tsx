@@ -345,7 +345,7 @@ export function Bots(): ReactElement {
 										</div>
 									</div>
 									<CollapsibleContent>
-										<ul className="flex min-w-0 flex-col gap-1 pt-1 pl-6">
+										<ul className="flex min-w-0 flex-col gap-1 pt-1 pl-7">
 											{list.length === 0 && <li className="px-2.5 py-1 text-xs text-muted-foreground">{t('bots.noChats', 'No chats yet')}</li>}
 											{shown.map((chat) => {
 												const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
