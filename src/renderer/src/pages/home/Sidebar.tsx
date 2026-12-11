@@ -815,7 +815,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					if (event.key === 'Escape') clearSelection();
 				}}
 			>
-				<Bots />
 				{pinnedSessions.length > 0 && !hidden.includes('pinned') &&
 					renderGroup(
 						'pinned',
@@ -878,6 +877,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</>,
 					{ drop: null }
 				)}
+				<Bots />
 			</section>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
