@@ -266,7 +266,9 @@ export function BotPanel(): ReactElement | null {
 							setSetup(saved);
 							load();
 						}}
-					/>
+					>
+						{setup && <BotMemory id={setup.id} />}
+					</BotEdit>
 				</TabsContent>
 			</Tabs>
 		</aside>
