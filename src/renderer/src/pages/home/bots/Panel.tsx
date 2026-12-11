@@ -9,13 +9,17 @@ import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useConfirmation } from '@/components/ui/confirmation';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
+import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotMemory } from './Memory';
 import { ago } from './ago';
+import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const MIN_WIDTH = 240;
@@ -30,6 +34,10 @@ export function BotPanel(): ReactElement | null {
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
 	const [editing, setEditing] = useState(false);
+	const { confirm, dialog } = useConfirmation();
+	// The chat being renamed in place.
+	const [renaming, setRenaming] = useState<string>();
+	const [error, setError] = useState('');
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const resize = (next: number): void => {
@@ -84,6 +92,114 @@ export function BotPanel(): ReactElement | null {
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
+		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
+		const leave = (): void => {
+			if (current) setSessionId(chats.find((other) => other.id !== item.id)?.id ?? crypto.randomUUID());
+			load();
+		};
+		const menu = (): void => {
+			void window.win
+				.showContextMenu([
+					{ id: 'rename', label: t('common.rename', 'Rename') },
+					{ id: 'clear', label: t('settings.chatHistory.clear') },
+					{ id: 'compact', label: t('settings.chatHistory.compact') },
+					{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
+					{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !item.runStatus },
+					{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !item.runStatus },
+					{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !item.runStatus },
+					{ type: 'separator' as const },
+					{ id: 'archive', label: t('settings.chatHistory.archive') },
+					{ id: 'delete', label: t('common.delete', 'Delete') },
+				])
+				.then((action) => {
+					setError('');
+					if (action === 'rename') setRenaming(item.id);
+					if (action === 'open-location') void window.agent.openSessionFolder(item.id);
+					if (action?.startsWith('export:')) {
+						const format = action.slice(7) as 'md' | 'html' | 'pdf';
+						void window.agent
+							.getLastMessages(item.id)
+							.then((messages) => {
+								const markdown = transcript(title, messages, {
+									user: t('settings.chatHistory.exportUser'),
+									assistant: t('settings.chatHistory.exportAssistant'),
+								});
+								return window.app.exportDocument(
+									title.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'chat',
+									format,
+									format === 'md' ? markdown : html(title, markdown, true)
+								);
+							})
+							.catch(fail('export'));
+					}
+					if (action === 'clear')
+						void confirm({
+							title: t('settings.chatHistory.clear', 'Clear chat'),
+							description: t('settings.chatHistory.confirmClear', { title }),
+							confirmLabel: t('common.clear', 'Clear'),
+						}).then((confirmed) => {
+							if (!confirmed) return;
+							void window.agent
+								.clearMessages(item.id)
+								.then(() => window.dispatchEvent(new CustomEvent('kucedr:session-history-cleared', { detail: item.id })))
+								.catch(fail('clear'));
+						});
+					if (action === 'compact')
+						void confirm({
+							title: t('settings.chatHistory.compact'),
+							description: t('settings.chatHistory.confirmCompact', { title }),
+							confirmLabel: t('settings.chatHistory.compact'),
+						}).then((confirmed) => {
+							if (!confirmed) return;
+							void window.agent
+								.compactSession(item.id)
+								.then((result) => {
+									if (result.status === 'compacted') window.dispatchEvent(new CustomEvent('kucedr:session-compacted', { detail: item.id }));
+								})
+								.catch(fail('compact'));
+						});
+					if (action === 'archive') void window.agent.archiveSession(item.id, true).then(leave).catch(fail('archive'));
+					if (action === 'delete')
+						void confirm({
+							title: t('common.delete', 'Delete'),
+							description: t('bots.confirmDeleteChat', { title, defaultValue: 'Delete {{title}}?' }),
+							confirmLabel: t('common.delete', 'Delete'),
+						}).then((confirmed) => {
+							if (confirmed) void window.agent.deleteSession(item.id).then(leave).catch(fail('delete'));
+						});
+				});
+		};
+		if (renaming === item.id)
+			return (
+				<li key={item.id} className="flex min-w-0 items-center">
+					<Input
+						autoFocus
+						maxLength={120}
+						defaultValue={title}
+						aria-label={t('common.rename', 'Rename')}
+						className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') event.currentTarget.blur();
+							if (event.key === 'Escape') {
+								event.currentTarget.value = title;
+								event.currentTarget.blur();
+							}
+						}}
+						onBlur={(event) => {
+							const next = event.currentTarget.value.trim();
+							setRenaming(undefined);
+							if (!next || next === title) return;
+							void window.agent
+								.renameSession(item.id, next)
+								.then(() => {
+									if (current) setSessionTitle?.(next, item.id);
+									load();
+								})
+								.catch(fail('rename'));
+						}}
+					/>
+				</li>
+			);
 		return (
 			<li key={item.id} className="group/item relative flex min-w-0 items-center">
 				<button
@@ -93,6 +209,10 @@ export function BotPanel(): ReactElement | null {
 					onClick={() => {
 						setSessionId(item.id);
 						setSessionTitle?.(title, item.id);
+					}}
+					onContextMenu={(event) => {
+						event.preventDefault();
+						menu();
 					}}
 				>
 					{item.runStatus ? (
@@ -194,6 +314,7 @@ export function BotPanel(): ReactElement | null {
 					window.addEventListener('pointercancel', stop);
 				}}
 			/>
+			{dialog}
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
@@ -289,6 +410,11 @@ export function BotPanel(): ReactElement | null {
 				</TabsContent>
 				)}
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
+					{error && (
+						<p role="alert" className="px-2.5 pb-2 text-xs text-destructive">
+							{error}
+						</p>
+					)}
 					<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
 				</TabsContent>
 			</Tabs>
