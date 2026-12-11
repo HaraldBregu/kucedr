@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, LoaderCircle, MoreVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, LoaderCircle, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -10,7 +10,6 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
@@ -98,6 +97,27 @@ export function Bots(): ReactElement {
 				.then(load)
 				.catch(() => setError(t('bots.errors.delete', 'The bot could not be deleted.')));
 		});
+	};
+
+	const menu = (bot: Bot, working: boolean): void => {
+		void window.win
+			.showContextMenu([
+				{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
+				...(bot.goal ? [{ id: 'run', label: t('bots.run', 'Run now'), enabled: !working }] : []),
+				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
+				{ type: 'separator' as const },
+				{ id: 'delete', label: t('bots.delete', 'Delete bot') },
+			])
+			.then((action) => {
+				if (action === 'new') startChat(bot);
+				if (action === 'run')
+					void window.bots
+						.run(bot.id)
+						.then(load)
+						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+				if (action === 'edit') setEditing({ bot });
+				if (action === 'delete') remove(bot);
+			});
 	};
 
 	const edit = (
@@ -211,6 +231,10 @@ export function Bots(): ReactElement {
 										onClick={() =>
 											list[0] ? show(list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 										}
+										onContextMenu={(event) => {
+											event.preventDefault();
+											menu(bot, working);
+										}}
 									>
 										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5">
@@ -244,42 +268,6 @@ export function Bots(): ReactElement {
 										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
 										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
 									</button>
-									<div className="absolute right-1.5 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 has-[[aria-haspopup=menu][aria-expanded=true]]:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
-									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('navigationBar.newChat', 'New chat')} onClick={() => startChat(bot)}>
-										<Plus />
-									</Button>
-									<DropdownMenu>
-										<DropdownMenuTrigger asChild>
-											<Button type="button" variant="ghost" size="icon-xs" aria-label={t('bots.actions', { name: bot.name, defaultValue: '{{name}} actions' })}>
-												<MoreVertical />
-											</Button>
-										</DropdownMenuTrigger>
-										<DropdownMenuContent align="end">
-											{bot.goal && (
-												<DropdownMenuItem
-													disabled={working}
-													onSelect={() =>
-														void window.bots
-															.run(bot.id)
-															.then(load)
-															.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
-													}
-												>
-													<Play />
-													{t('bots.run', 'Run now')}
-												</DropdownMenuItem>
-											)}
-											<DropdownMenuItem onSelect={() => setEditing({ bot })}>
-												<Pencil />
-												{t('bots.edit', 'Edit bot')}
-											</DropdownMenuItem>
-											<DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => remove(bot)}>
-												<Trash2 />
-												{t('bots.delete', 'Delete bot')}
-											</DropdownMenuItem>
-										</DropdownMenuContent>
-									</DropdownMenu>
-										</div>
 									</div>
 							</li>
 						);
