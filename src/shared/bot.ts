@@ -8,10 +8,21 @@ export interface BotAvatar {
 	readonly shadow: 'none' | 'soft' | 'hard' | 'glow';
 }
 
+// What a bot is doing while its turn loop runs.
+export interface BotStatus {
+	readonly session: string;
+	// task: handed by the main agent or another bot; chat: answering the user.
+	readonly kind: 'task' | 'chat';
+	readonly task: string;
+	readonly since: string;
+}
+
 export interface Bot {
 	readonly id: string;
 	readonly name: string;
 	readonly prompt: string;
+	// Set by the app while the bot works, gone when it is free.
+	readonly status?: BotStatus;
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
@@ -26,7 +37,7 @@ export interface Bot {
 	readonly createdAt: string;
 }
 
-export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace'>;
+export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status'>;
 
 export interface BotsApi {
 	list(): Promise<Bot[]>;

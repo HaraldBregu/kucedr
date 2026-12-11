@@ -9,6 +9,7 @@ export function updateBot(id: string, input: BotInput): Bot {
 	const bot: Bot = {
 		...checkBot(input),
 		id,
+		...(current.status ? { status: current.status } : {}),
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
 	};

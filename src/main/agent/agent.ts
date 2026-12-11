@@ -98,6 +98,7 @@ import { botMemory } from '../bots/memory';
 import { delegatedSessions } from '../bots/delegated';
 import { pendingBots } from '../bots/pending';
 import { remoteSession } from '../bots/remote';
+import { markBot } from '../bots/status';
 import { getMessaging } from '../messaging/current';
 import type { WireMessage } from '../messaging/types';
 import type { BotJob, BotJobs } from './tools/bots/bot';
@@ -276,6 +277,11 @@ export class Agent {
 			send: (botId, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
 				const current = this.botJobs.get(botId);
+				const busy = listBots().find((bot) => bot.id === botId)?.status;
+				if (busy)
+					throw new Error(
+						`bot send: that bot is working since ${busy.since} ${busy.kind === 'task' ? 'on a handed task' : 'in a chat with the user'} (session ${busy.session}): "${busy.task}". Nothing was sent; try again when it is free.`
+					);
 				if (current?.status === 'running')
 					throw new Error('bot send: that bot is still working; check status or stop it first.');
 				// An answer to a bot's question goes on in the chat it asked from.
@@ -424,7 +430,7 @@ export class Agent {
 				.catch(() => undefined);
 		if (!bot) return refuse(`No bot named "${message.bot ?? ''}" can be reached here.`);
 		const current = this.botJobs.get(bot.id);
-		if (current?.status === 'running' || (current?.status === 'waiting' && current.callerSession !== threadId))
+		if (bot.status || current?.status === 'running' || (current?.status === 'waiting' && current.callerSession !== threadId))
 			return refuse('That bot is busy with another task; try again later.');
 		try {
 			withinWorkspace(bot.workspace ?? DEFAULT_WORKSPACE, () => {
@@ -558,11 +564,21 @@ export class Agent {
 		let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
 		let route: MemoryRoute | undefined;
 		let memory = this.memory;
+		let working: string | undefined;
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const bot =
 				request.category === 'main' ? sessionBot(currentWorkspace().sessions, request.sessionId) : undefined;
 			if (bot) memory = this.memories?.(botMemory(currentWorkspace(), bot.id));
+			if (bot) {
+				working = bot.id;
+				markBot(bot.id, request.sessionId, {
+					session: request.sessionId,
+					kind: options.botChain ? 'task' : 'chat',
+					task: request.message.slice(0, 300),
+					since: new Date().toISOString(),
+				});
+			}
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
@@ -607,7 +623,7 @@ export class Agent {
 				...(effort ? { effort } : {}),
 				...(toolsDeny?.length ? { toolsDeny } : {}),
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
-				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}` } : {}),
+				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n## Status\nYou are working: ${options.botChain ? 'on a task handed to you' : 'in a chat with the user'}, session ${request.sessionId}. Other bots that ask for you meanwhile are told you are busy with it.` } : {}),
 				...(bot && options.botChain?.some((id) => id.startsWith('remote:')) ? { botRemote: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
@@ -734,6 +750,7 @@ export class Agent {
 			throw cause;
 		} finally {
 			clearTimeout(timeoutTimer);
+			if (working) markBot(working, request.sessionId);
 			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
 				await memory?.capture(session.id, session.messages, route).catch(() => undefined);
 			releaseSession(session);
