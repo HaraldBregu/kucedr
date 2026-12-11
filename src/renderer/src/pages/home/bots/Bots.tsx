@@ -234,7 +234,7 @@ export function Bots(): ReactElement {
 				setCollapsed(!next);
 				localStorage.setItem('bots-collapsed', next ? '0' : '1');
 			}}
-			className="group/collapsible"
+			className="group/collapsible mb-3"
 			render={<SidebarGroup />}
 		>
 			{dialog}
