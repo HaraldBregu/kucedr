@@ -222,7 +222,7 @@ export function BotEdit({
 	// One setting: a settings item in the sidebar, a plain field in the dialog.
 	const row = (label: ReactNode, control: ReactNode, hint?: ReactNode): ReactElement =>
 		inline ? (
-			<Item className="border-b border-sidebar-border/60 p-3 last:border-b-0">
+			<Item className="border-b border-sidebar-border/60 p-4 last:border-b-0">
 				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 					<ItemTitle>{label}</ItemTitle>
 					{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -238,7 +238,7 @@ export function BotEdit({
 		);
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col overflow-y-auto' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
-			<div className={inline ? 'flex items-end gap-3 border-b border-sidebar-border/60 p-3' : 'flex items-end gap-3'}>
+			<div className={inline ? 'flex items-end gap-3 border-b border-sidebar-border/60 p-4' : 'flex items-end gap-3'}>
 				<div className="relative shrink-0">
 					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 						<PopoverTrigger asChild>
@@ -399,7 +399,7 @@ export function BotEdit({
 				t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')
 			)}
 			<Collapsible className={inline ? 'border-b border-sidebar-border/60' : 'rounded-lg border'}>
-				<CollapsibleTrigger className="group/advanced flex w-full items-center justify-between gap-4 rounded-lg p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
+				<CollapsibleTrigger className={`group/advanced flex w-full items-center justify-between gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${inline ? 'p-4' : 'p-3'}`}>
 					<span className="flex flex-col gap-0.5">
 						<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
 						<span className="text-xs text-muted-foreground">
@@ -482,7 +482,7 @@ export function BotEdit({
 					</div>
 				</CollapsibleContent>
 			</Collapsible>
-			<div className={inline ? 'flex flex-col gap-3 p-3' : 'flex flex-col gap-3 rounded-lg border p-3'}>
+			<div className={inline ? 'flex flex-col gap-3 p-4' : 'flex flex-col gap-3 rounded-lg border p-3'}>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-0.5">
 						<Label htmlFor="bot-online">{t('bots.online', 'Reachable from the network')}</Label>
@@ -507,9 +507,9 @@ export function BotEdit({
 					</div>
 				)}
 			</div>
-			{children}
+			{inline && children ? <div className="p-4">{children}</div> : children}
 			{error && (
-				<p role="alert" className={inline ? 'p-3 text-sm text-destructive' : 'text-sm text-destructive'}>
+				<p role="alert" className={inline ? 'p-4 text-sm text-destructive' : 'text-sm text-destructive'}>
 					{error}
 				</p>
 			)}
@@ -525,7 +525,7 @@ export function BotEdit({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				{form}
-				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 p-3">
+				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 p-4">
 					{onOpenChange && (
 						<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
 							{t('common.cancel', 'Cancel')}
