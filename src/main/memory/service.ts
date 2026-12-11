@@ -106,7 +106,8 @@ export class Memory implements MemoryService {
 	async capture(
 		sessionId: string,
 		messages: readonly MemoryMessage[],
-		route?: MemoryRoute
+		route?: MemoryRoute,
+		now = false
 	): Promise<void> {
 		const id = sessionId.toLowerCase();
 		const markdown = snapshotMarkdown(id, messages, new Date(), route);
