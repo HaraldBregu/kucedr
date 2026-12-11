@@ -833,7 +833,7 @@ export class Agent {
 			clearTimeout(timeoutTimer);
 			if (working) markBot(working, request.sessionId);
 			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
-				await memory?.capture(session.id, session.messages, route).catch(() => undefined);
+				await memory?.capture(session.id, session.messages, route, working !== undefined).catch(() => undefined);
 			releaseSession(session);
 		}
 	}
