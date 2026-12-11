@@ -126,7 +126,7 @@ export function BotEdit({
 					<DialogDescription>{t('bots.description', 'A bot is an agent with its own prompt, model, tools and chats.')}</DialogDescription>
 				</DialogHeader>
 				<div className="-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1">
-					<div className="flex items-start gap-4">
+					<div className="flex items-center gap-4">
 						<div className="relative shrink-0">
 							<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 								<PopoverTrigger asChild>
@@ -183,29 +183,6 @@ export function BotEdit({
 								<Label htmlFor="bot-name">{t('bots.name', 'Name')}</Label>
 								<Input id="bot-name" autoFocus value={name} maxLength={60} onChange={(event) => setName(event.target.value)} placeholder={t('bots.namePlaceholder', 'Researcher')} />
 							</Field>
-							<Field>
-								<Label>{t('bots.model', 'Model')}</Label>
-								<div className="flex">
-									<ModelProviderSelect
-										idPrefix="bot"
-										providerGroups={groups}
-										providerId={model.providerId}
-										modelId={model.modelId}
-										onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-										disabled={groups.length === 0}
-										inline
-										buttonDropdown
-										compactPopover
-										effortLevels={efforts.levels}
-										effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-										defaultEffort={efforts.fallback}
-										onEffortChange={setEffort}
-										showFieldLabel={false}
-										buttonClassName="h-9 min-w-0 max-w-72 rounded-md bg-muted px-3 text-sm text-foreground shadow-none hover:bg-muted/80"
-										labels={{ label: t('bots.model', 'Model') }}
-									/>
-								</div>
-							</Field>
 						</div>
 					</div>
 					<Field>
@@ -224,6 +201,29 @@ export function BotEdit({
 						<p className="text-xs text-muted-foreground">
 							{t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
 						</p>
+					</Field>
+					<Field>
+						<Label>{t('bots.model', 'Model')}</Label>
+						<div className="flex [&>*]:w-full">
+							<ModelProviderSelect
+								idPrefix="bot"
+								providerGroups={groups}
+								providerId={model.providerId}
+								modelId={model.modelId}
+								onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+								disabled={groups.length === 0}
+								inline
+								buttonDropdown
+								compactPopover
+								effortLevels={efforts.levels}
+								effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+								defaultEffort={efforts.fallback}
+								onEffortChange={setEffort}
+								showFieldLabel={false}
+								buttonClassName="h-9 w-full justify-start gap-2 rounded-md border border-input bg-transparent px-3 text-sm font-normal text-foreground shadow-none hover:bg-accent [&>svg:last-child]:ml-auto"
+								labels={{ label: t('bots.model', 'Model') }}
+							/>
+						</div>
 					</Field>
 					<Field>
 						<Label>{t('bots.skills', 'Skills')}</Label>
