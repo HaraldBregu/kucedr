@@ -10,6 +10,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -215,9 +216,26 @@ export function BotEdit({
 			.finally(() => setSaving(false));
 	};
 
+	// One setting: a settings item in the sidebar, a plain field in the dialog.
+	const row = (label: ReactNode, control: ReactNode, hint?: ReactNode): ReactElement =>
+		inline ? (
+			<Item className="border-b border-sidebar-border/60 p-3 last:border-b-0">
+				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
+					<ItemTitle>{label}</ItemTitle>
+					{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+				</ItemContent>
+				<ItemActions className="w-full flex-none [&>*]:min-w-0 [&>*]:flex-1">{control}</ItemActions>
+			</Item>
+		) : (
+			<Field>
+				{label}
+				{control}
+				{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+			</Field>
+		);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
-			<div className="flex items-end gap-3">
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col overflow-y-auto' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
+			<div className={inline ? 'flex items-end gap-3 border-b border-sidebar-border/60 p-3' : 'flex items-end gap-3'}>
 				<div className="relative shrink-0">
 					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 						<PopoverTrigger asChild>
@@ -282,11 +300,11 @@ export function BotEdit({
 					</Field>
 				</div>
 			</div>
-			<Field>
+			{row(
 				<div className="flex items-baseline justify-between gap-2">
 					<Label htmlFor="bot-prompt">{t('bots.prompt', 'What it does')}</Label>
 					<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
-				</div>
+				</div>,
 				<div className="relative">
 					<Textarea
 						id="bot-prompt"
@@ -309,13 +327,11 @@ export function BotEdit({
 					>
 						<Sparkles className={enhancing ? 'animate-pulse' : undefined} />
 					</Button>
-				</div>
-				<p className="text-xs text-muted-foreground">
-					{t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
-				</p>
-			</Field>
-			<Field>
-				<Label>{t('bots.model', 'Model')}</Label>
+				</div>,
+				t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')
+			)}
+			{row(
+				<Label>{t('bots.model', 'Model')}</Label>,
 				<div className="flex [&>*]:w-full">
 					<ModelProviderSelect
 						idPrefix="bot"
@@ -336,9 +352,9 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
 				</div>
-			</Field>
-			<Field>
-				<Label>{t('bots.skills', 'Skills')}</Label>
+			)}
+			{row(
+				<Label>{t('bots.skills', 'Skills')}</Label>,
 				<Picker
 					label={t('bots.skills', 'Skills')}
 					search={8}
@@ -349,9 +365,9 @@ export function BotEdit({
 						setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
 					}
 				/>
-			</Field>
-			<Field>
-				<Label>{t('bots.tools', 'Tools')}</Label>
+			)}
+			{row(
+				<Label>{t('bots.tools', 'Tools')}</Label>,
 				<Picker
 					label={t('bots.tools', 'Tools')}
 					empty={t('bots.noneSelected', 'None selected')}
@@ -363,9 +379,9 @@ export function BotEdit({
 					selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 					onToggle={toggle}
 				/>
-			</Field>
-			<Field>
-				<Label>{t('bots.toolsAsk', 'Ask first')}</Label>
+			)}
+			{row(
+				<Label>{t('bots.toolsAsk', 'Ask first')}</Label>,
 				<Picker
 					label={t('bots.toolsAsk', 'Ask first')}
 					empty={t('bots.toolsAskNone', 'None, every tool runs without asking')}
@@ -376,12 +392,10 @@ export function BotEdit({
 					})).filter((group) => group.items.length > 0)}
 					selected={toolsAsk.filter(on)}
 					onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
-				/>
-				<p className="text-xs text-muted-foreground">
-					{t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')}
-				</p>
-			</Field>
-			<Collapsible className="rounded-lg border">
+				/>,
+				t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')
+			)}
+			<Collapsible className={inline ? 'border-b border-sidebar-border/60' : 'rounded-lg border'}>
 				<CollapsibleTrigger className="group/advanced flex w-full items-center justify-between gap-4 rounded-lg p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
 					<span className="flex flex-col gap-0.5">
 						<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
@@ -392,9 +406,9 @@ export function BotEdit({
 					<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/advanced:rotate-90" />
 				</CollapsibleTrigger>
 				<CollapsibleContent>
-					<div className="flex flex-col gap-3 px-3 pb-3">
-					<Field>
-						<Label htmlFor="bot-goal">{t('bots.task', 'Task')}</Label>
+					<div className={inline ? 'flex flex-col' : 'flex flex-col gap-3 px-3 pb-3'}>
+					{row(
+						<Label htmlFor="bot-goal">{t('bots.task', 'Task')}</Label>,
 						<Textarea
 							id="bot-goal"
 							value={goal}
@@ -403,9 +417,9 @@ export function BotEdit({
 							placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
 							className="max-h-40 min-h-16"
 						/>
-					</Field>
-					<Field>
-						<Label>{t('bots.schedule', 'Schedule')}</Label>
+					)}
+					{row(
+						<Label>{t('bots.schedule', 'Schedule')}</Label>,
 						<div className="flex flex-wrap items-center gap-2">
 							<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
 								<SelectTrigger className="w-52" aria-label={t('bots.schedule', 'Schedule')}>
@@ -453,19 +467,19 @@ export function BotEdit({
 									className="min-w-0 flex-1 font-mono"
 								/>
 							)}
-						</div>
-						<p className="text-xs text-muted-foreground">
+						</div>,
+						<>
 							{every === 'custom'
 								? schedule.trim()
 									? describeSchedule(schedule.trim(), t)
 									: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
 								: t('bots.scheduleHint', 'It runs only while the app is open.')}
-						</p>
-					</Field>
+						</>
+					)}
 					</div>
 				</CollapsibleContent>
 			</Collapsible>
-			<div className="flex flex-col gap-3 rounded-lg border p-3">
+			<div className={inline ? 'flex flex-col gap-3 p-3' : 'flex flex-col gap-3 rounded-lg border p-3'}>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-0.5">
 						<Label htmlFor="bot-online">{t('bots.online', 'Reachable from the network')}</Label>
@@ -492,7 +506,7 @@ export function BotEdit({
 			</div>
 			{children}
 			{error && (
-				<p role="alert" className="text-sm text-destructive">
+				<p role="alert" className={inline ? 'p-3 text-sm text-destructive' : 'text-sm text-destructive'}>
 					{error}
 				</p>
 			)}
@@ -508,7 +522,14 @@ export function BotEdit({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				{form}
-				<div className="flex shrink-0 justify-end border-t border-sidebar-border/60 p-3">{submit}</div>
+				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 p-3">
+					{onOpenChange && (
+						<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+							{t('common.cancel', 'Cancel')}
+						</Button>
+					)}
+					{submit}
+				</div>
 			</div>
 		);
 

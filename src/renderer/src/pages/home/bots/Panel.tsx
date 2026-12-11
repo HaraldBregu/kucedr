@@ -29,6 +29,7 @@ export function BotPanel(): ReactElement | null {
 	// The bot as the setup form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
+	const [editing, setEditing] = useState(false);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const resize = (next: number): void => {
@@ -56,7 +57,8 @@ export function BotPanel(): ReactElement | null {
 
 	useEffect(() => {
 		const show = (): void => {
-			setActive('setup');
+			setActive('home');
+			setEditing(true);
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
 		};
@@ -113,7 +115,11 @@ export function BotPanel(): ReactElement | null {
 			aria-controls="bot-panel"
 			aria-expanded={!hidden}
 			title={t('bots.togglePanel', 'Toggle bot sidebar')}
-			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground max-[999px]:hidden dark:aria-expanded:hover:bg-muted/50"
+			className={
+				hidden
+					? 'size-8 rounded-full max-[999px]:hidden'
+					: 'size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground max-[999px]:hidden dark:aria-expanded:hover:bg-muted/50'
+			}
 			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 			onClick={() => {
 				setHidden(!hidden);
@@ -206,6 +212,23 @@ export function BotPanel(): ReactElement | null {
 					</TabsList>
 					{toggle}
 				</header>
+				{editing ? (
+					<TabsContent value="home" className="flex min-h-0 flex-col">
+						<BotEdit
+							inline
+							open
+							bot={setup}
+							onOpenChange={setEditing}
+							onSaved={(saved) => {
+								setSetup(saved);
+								setEditing(false);
+								load();
+							}}
+						>
+							{setup && <BotMemory id={setup.id} />}
+						</BotEdit>
+					</TabsContent>
+				) : (
 				<TabsContent value="home" className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
 					<div className="flex min-w-0 items-center gap-2.5">
 						<span className="relative shrink-0">
@@ -216,7 +239,10 @@ export function BotPanel(): ReactElement | null {
 							<span className="truncate text-sm font-semibold">{bot.name}</span>
 							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
 						</span>
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => setActive('setup')}>
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => {
+							setSetup(bot);
+							setEditing(true);
+						}}>
 							<Settings />
 						</Button>
 					</div>
@@ -261,21 +287,9 @@ export function BotPanel(): ReactElement | null {
 							</ul>
 						)}
 				</TabsContent>
+				)}
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
 					<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
-				</TabsContent>
-				<TabsContent value="setup" className="flex min-h-0 flex-col">
-					<BotEdit
-						inline
-						open
-						bot={setup}
-						onSaved={(saved) => {
-							setSetup(saved);
-							load();
-						}}
-					>
-						{setup && <BotMemory id={setup.id} />}
-					</BotEdit>
 				</TabsContent>
 			</Tabs>
 		</aside>
