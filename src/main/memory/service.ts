@@ -118,7 +118,7 @@ export class Memory implements MemoryService {
 			this.withhold([{ id, messages: source?.messages ?? [] }]);
 			return true;
 		});
-		if (!withheld) this.schedule(id);
+		if (!withheld) this.schedule(id, now ? 0 : IDLE_MS);
 	}
 	async remove(sessionId: string): Promise<void> {
 		const id = sessionId.toLowerCase();
