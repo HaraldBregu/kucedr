@@ -1,0 +1,76 @@
+import { NETWORK_BOT_ID, type RemoteBot } from '../../../../shared/messaging';
+import { workspaceBots } from '../../../bots/workspace';
+import { currentWorkspace } from '../../../workspaces/current';
+
+export interface BotJob {
+	readonly session: string;
+	readonly status: 'running' | 'waiting' | 'done' | 'failed' | 'stopped';
+	readonly task: string;
+	readonly startedAt: string;
+	readonly finishedAt?: string;
+	readonly reply?: string;
+	readonly error?: string;
+	// waiting: what the bot asked its caller.
+	readonly question?: string;
+}
+
+export interface BotJobs {
+	send(botId: string, text: string, session: string | undefined): BotJob;
+	status(botId: string): BotJob | undefined;
+	stop(botId: string): boolean;
+	// Other users' bots from the online registry, each addressed by its id.
+	remote(): Promise<RemoteBot[]>;
+	sendRemote(id: string, text: string, session: string | undefined): Promise<BotJob>;
+	// The running bot asks whoever handed it the task; the answer comes as its next message.
+	ask(question: string): void;
+}
+
+// ponytail: the whole registry is read and filtered here; give the registry a search of its own when it outgrows one file.
+const MAX_NETWORK = 50;
+
+// Hands work to the user's bots and network bots. chain: the bots already running in this conversation, the caller last; "main" is the main chat.
+export async function delegate(
+	jobs: BotJobs,
+	chain: readonly string[],
+	input: { action: 'list' | 'send' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string }
+): Promise<unknown> {
+	const others = workspaceBots(currentWorkspace().id).filter((bot) => !chain.includes(bot.id));
+	if (input.action === 'list' || (input.action === 'status' && !input.name)) {
+		const query = input.action === 'list' ? input.query?.toLowerCase() : undefined;
+		const network = (await jobs.remote().catch(() => [])).filter(
+			(bot) => !query || `${bot.name} ${bot.description}`.toLowerCase().includes(query)
+		);
+		if (input.action === 'list')
+			return [
+				...others.map((bot) => ({ name: bot.name, about: bot.prompt.slice(0, 300), job: jobs.status(bot.id)?.status, ...(bot.status ? { working: bot.status } : {}) })),
+				...network.slice(0, MAX_NETWORK).map((bot) => ({ network: true, id: bot.id, name: bot.name, about: bot.description, job: jobs.status(bot.id)?.status })),
+			];
+		return [
+			...others.flatMap((bot) => {
+				const job = jobs.status(bot.id);
+				return job || bot.status ? [{ name: bot.name, ...job, ...(bot.status ? { working: bot.status } : {}) }] : [];
+			}),
+			...network.flatMap((bot) => {
+				const job = jobs.status(bot.id);
+				return job ? [{ network: true, id: bot.id, name: bot.name, ...job }] : [];
+			}),
+		];
+	}
+	if (!input.name) throw new Error(`bot ${input.action}: name is required.`);
+	const name = input.name.toLowerCase();
+	if (NETWORK_BOT_ID.test(name)) {
+		if (input.action === 'status') return jobs.status(name) ?? { status: 'idle' };
+		if (input.action === 'stop') return { stopped: jobs.stop(name) };
+		if (!input.text) throw new Error('bot send: text is required.');
+		const { session, status } = await jobs.sendRemote(name, input.text, input.session);
+		return { session, status };
+	}
+	const bot = others.find((item) => item.name.toLowerCase() === name);
+	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". Use action list with type bot.`);
+	if (input.action === 'status')
+		return { ...(jobs.status(bot.id) ?? { status: 'idle' }), ...(bot.status ? { working: bot.status } : {}) };
+	if (input.action === 'stop') return { stopped: jobs.stop(bot.id) };
+	if (!input.text) throw new Error('bot send: text is required.');
+	const { session, status } = jobs.send(bot.id, input.text, input.session);
+	return { session, status };
+}
