@@ -2,7 +2,7 @@ import type { Bot } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { workspaceBots } from './workspace';
 
-// The other bots of a bot's workspace with what they do, for its prompt; empty when its bot tool is off.
+// The other bots of a bot's workspace with what they do, for its prompt; empty when its bot delegation is off.
 export function botPeers(bot: Bot): string {
 	if (bot.toolsOff.includes('bot')) return '';
 	const others = workspaceBots(bot.workspace ?? DEFAULT_WORKSPACE).filter((other) => other.id !== bot.id);
