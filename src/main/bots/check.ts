@@ -29,6 +29,8 @@ export function checkBot(input: BotInput): BotInput {
 		throw new Error('Invalid bot skills.');
 	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))
 		throw new Error('Invalid bot tools.');
+	if (input.toolsAsk !== undefined && (!Array.isArray(input.toolsAsk) || input.toolsAsk.some((id) => typeof id !== 'string')))
+		throw new Error('Invalid bot tools.');
 	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
 	if (goal.length > 4000) throw new Error('The task must be at most 4,000 characters.');
 	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';
