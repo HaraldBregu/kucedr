@@ -1,0 +1,80 @@
+---
+name: kucedr-bot-creator
+description: Create, change or delete a Kucedr bot - a named helper with its own system prompt, avatar, tools, skills and an optional scheduled goal, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's prompt, avatar, tools or schedule, or remove a bot.
+version: 1.0.0
+harnesses: [kucedr]
+license: MIT
+---
+
+# Kucedr bot creator
+
+Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it, schedules its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and the tool is the only correct way in.
+
+## Workflow
+
+1. Run `bot` action `list` to see the bots that exist. A new name must not clash with one of them, ignoring case.
+2. Pin down the bot. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
+   - **Job**: what the bot is for, with one or two example requests.
+   - **Goal and schedule**: whether it should also work by itself, on what, and how often.
+   - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
+3. Fill in the properties from the table below. Write the system prompt yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
+4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
+5. Show the user the name, avatar, a summary of the prompt, the goal and schedule, and the tools that will be on. Make changes until they agree.
+6. Run `bot` action `create` with `properties`. The app asks the user to approve before saving.
+7. Tell the user the bot is in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
+
+To change a bot, run `bot` action `update` with `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete one, run `bot` action `delete` with its `name`, and only when the user asked for that: its memory goes with it, while its chats stay.
+
+## Properties
+
+| Field | Value |
+|---|---|
+| `name` | Required to create. At most 60 characters, such as `Scout` or `Inbox keeper`. |
+| `prompt` | The system prompt, at most 20,000 characters. |
+| `image` | Required to create. A picture name from the avatar list. |
+| `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
+| `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
+| `goal` | What the bot does by itself, at most 4,000 characters, written as a full task because no one is there to explain it. |
+| `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out to run the goal only on demand. |
+| `toolsOff` | Required to create. The ids of the tools switched off. |
+| `toolsAsk` | Ids of tools that ask the user before each use. In a scheduled run nobody can answer, so they are refused there. |
+| `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
+| `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |
+| `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
+| `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
+
+### Tools
+
+A new bot starts with only the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`. The system tools (`profile`, `memory`, `ask`, `application`) are always on. So by default `toolsOff` is:
+
+```json
+["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task", "agent", "bot"]
+```
+
+Take ids out of that list only for what the job needs:
+
+| Id | Turn it on for |
+|---|---|
+| `search_web`, `fetch_web_page` | Looking things up on the web. |
+| `use_web_browser` | Clicking through sites, forms and sign-ins. |
+| `use_computer` | Driving apps on the user's screen. |
+| `media` | Making images, video or sound. |
+| `knowledge` | Searching the user's indexed documents. |
+| `task` | Managing scheduled tasks. |
+| `agent` | Handing coding work to an installed coding agent. |
+| `bot` | Handing work to the user's other bots. |
+
+## Avatars
+
+The pictures are dragon mascots dressed for a role. Choose by role:
+
+`architect`, `artist`, `astronomer`, `baker`, `closeup`, `developer`, `dragon`, `gardener`, `horned`, `lamplighter`, `mentor`, `musician`, `navigator`, `promoter`, `researcher`, `secretary`, `storyteller`, `student`, `thinker`.
+
+For example: a coding helper is `developer`, a news digest is `researcher`, an inbox or calendar helper is `secretary`, a marketing writer is `promoter`, a tutor is `mentor`, and a travel planner is `navigator`. `dragon`, `closeup` and `horned` are plain mascots for a bot with no clear role. A name not in this list is refused.
+
+## Rules
+
+- Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
+- Never delete a bot, or turn on `use_computer`, `online` or a schedule, unless the user asked for it.
+- Never put passwords, keys or other secrets in the prompt or goal. A bot reads its own prompt on every turn.
+- When the tool refuses something, such as a duplicate name, a schedule without a goal, or an unknown picture, fix that property and try again. Do not work around the tool.
