@@ -119,6 +119,7 @@ export function Bots(): ReactElement {
 				{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
 				...(bot.goal ? [{ id: 'run', label: t('bots.run', 'Run now'), enabled: !working }] : []),
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
+				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
 				{ type: 'separator' as const },
 				{ id: 'delete', label: t('bots.delete', 'Delete bot') },
 			])
