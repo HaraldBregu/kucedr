@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { ChevronRight, Loader2, Shuffle, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
@@ -64,12 +64,15 @@ export function BotEdit({
 	inline,
 	onOpenChange,
 	onSaved,
+	children,
 }: {
 	readonly open: boolean;
 	readonly bot?: Bot;
 	readonly inline?: boolean;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
+	// Shown at the end of the form.
+	readonly children?: ReactNode;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
@@ -80,6 +83,7 @@ export function BotEdit({
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
+	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
 	const [online, setOnline] = useState(false);
 	const [goal, setGoal] = useState('');
@@ -106,6 +110,7 @@ export function BotEdit({
 		setName(bot?.name ?? '');
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
+		setToolsAsk([...(bot?.toolsAsk ?? [])]);
 		setOnline(bot?.online === true);
 		void window.app.messagingStatus().then((status) => setAddress(status.address));
 		setGoal(bot?.goal ?? '');
@@ -197,6 +202,7 @@ export function BotEdit({
 			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
 			skills,
 			toolsOff,
+			toolsAsk: toolsAsk.filter(on),
 			...(online ? { online } : {}),
 			...(goal.trim() ? { goal: goal.trim() } : {}),
 			...(goal.trim() && cron ? { schedule: cron } : {}),
@@ -358,12 +364,29 @@ export function BotEdit({
 					onToggle={toggle}
 				/>
 			</Field>
+			<Field>
+				<Label>{t('bots.toolsAsk', 'Ask first')}</Label>
+				<Picker
+					label={t('bots.toolsAsk', 'Ask first')}
+					empty={t('bots.toolsAskNone', 'None, every tool runs without asking')}
+					groups={BOT_TOOL_GROUPS.map((group) => ({
+						title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+						icon: group.icon,
+						items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({ id, label, description })),
+					})).filter((group) => group.items.length > 0)}
+					selected={toolsAsk.filter(on)}
+					onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
+				/>
+				<p className="text-xs text-muted-foreground">
+					{t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')}
+				</p>
+			</Field>
 			<Collapsible className="rounded-lg border">
 				<CollapsibleTrigger className="group/advanced flex w-full items-center justify-between gap-4 rounded-lg p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
 					<span className="flex flex-col gap-0.5">
 						<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
 						<span className="text-xs text-muted-foreground">
-							{t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule or when you start it, using its tools without asking.')}
+							{t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule or when you start it, using the tools it may use without asking.')}
 						</span>
 					</span>
 					<ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/advanced:rotate-90" />
@@ -467,6 +490,7 @@ export function BotEdit({
 					</div>
 				)}
 			</div>
+			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}

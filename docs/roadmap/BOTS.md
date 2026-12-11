@@ -37,8 +37,15 @@ stay.
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
   stay out of the main chat list.
-- Bot runs do not stop to ask: a tool set to "ask" is allowed (`fullAccess` in
-  `runner/run_tool_call.ts`). Tools the app-wide rules deny stay denied.
+- Each tool a bot has is either allowed or "ask first" (`Bot.toolsAsk`, picked in the form).
+  Allowed tools run without asking, also in handed tasks. "Ask first" tools show the approval in
+  a chat with the user and are refused in a handed or scheduled task, where nobody can answer
+  (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay denied. Added 2026-12-11.
+- A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
+  of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
+- A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its facts
+  can be read, edited and forgotten in its setup (`pages/home/bots/Memory.tsx`). Added
+  2026-12-11.
 - Deleting a bot removes its memory; its chats stay and show in the main chat list again
   (`bots/remove.ts`).
 
