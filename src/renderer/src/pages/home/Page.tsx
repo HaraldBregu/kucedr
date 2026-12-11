@@ -1216,7 +1216,7 @@ function PageContent(): ReactElement {
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
 								{chatOutline && <ChatOutline key={chatSessionId} messages={visibleMessages} />}
-								<div className={cn('pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4', sidePanel && 'right-84')}>
+								<div className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--composer-height,7rem)+0.75rem)] z-30 px-4">
 									<div className="mx-auto flex w-full max-w-4xl justify-center">
 										<ScrollButton
 											type="button"
