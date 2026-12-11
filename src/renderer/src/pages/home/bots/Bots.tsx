@@ -406,7 +406,8 @@ export function Bots(): ReactElement {
 						);
 					})}
 				</ul>
+			</CollapsibleContent>
 			{edit}
-		</SidebarGroup>
+		</Collapsible>
 	);
 }
