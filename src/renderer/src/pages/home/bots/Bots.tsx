@@ -336,6 +336,12 @@ export function Bots(): ReactElement {
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
+										<CollapsibleTrigger
+											render={<Button type="button" variant="ghost" size="icon-xs" />}
+											aria-label={t('bots.chats', { name: bot.name, defaultValue: '{{name}} chats' })}
+										>
+											<ChevronRight className={cn('transition-transform', expanded && 'rotate-90')} />
+										</CollapsibleTrigger>
 										</div>
 									</div>
 									<CollapsibleContent>
