@@ -203,7 +203,7 @@ export function Bots(): ReactElement {
 			<div className="group/head relative">
 				<CollapsibleTrigger
 					nativeButton={collapsed}
-					render={collapsed ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="text-sm font-semibold" />}
+					render={collapsed ? <SidebarMenuButton size="lg" className="h-10 pr-9" /> : <SidebarGroupLabel className="mb-1 px-2 text-sm font-semibold" />}
 				>
 					{collapsed ? (
 						<>
@@ -218,7 +218,7 @@ export function Bots(): ReactElement {
 						<span className="truncate">{t('bots.title', 'Bots')}</span>
 					)}
 				</CollapsibleTrigger>
-				<div className="absolute inset-y-0 right-1 flex items-center text-sidebar-foreground">
+				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground', collapsed ? 'inset-y-0' : 'top-0')}>
 					{!collapsed && (
 						<>
 							<Button
