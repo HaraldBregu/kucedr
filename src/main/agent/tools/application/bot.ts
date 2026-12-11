@@ -35,7 +35,7 @@ export function bot(action: 'create' | 'update' | 'delete', target: string | und
 	const workspace = currentWorkspace();
 	if (scope?.source !== 'interactive' || sessionBot(workspace.sessions, scope.sessionId))
 		throw new Error(`${action}: only the main chat can make, change or delete bots.`);
-	const { name, image, color, shadow, ...rest } = properties;
+	const { name, description, image, color, shadow, ...rest } = properties;
 	if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
 		throw new Error(`${action}: there is no avatar picture named "${image}".`);
 	const bots = workspaceBots(workspace.id);
