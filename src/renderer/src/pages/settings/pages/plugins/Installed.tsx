@@ -18,7 +18,11 @@ import { useSettingsFilter } from '../../hooks/filter';
 import Confirm from './Confirm';
 import PluginIcon from './PluginIcon';
 
-export default function Installed(): React.JSX.Element {
+export default function Installed({
+	onRemoved,
+}: {
+	readonly onRemoved: () => void;
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [plugins, setPlugins] = useState<PluginInfo[]>([]);
@@ -169,7 +173,7 @@ export default function Installed(): React.JSX.Element {
 				onConfirm={() => {
 					const plugin = pendingRemoval;
 					setPendingRemoval(null);
-					if (plugin) void run(() => window.plugins.remove(plugin.id));
+					if (plugin) void run(() => window.plugins.remove(plugin.id).then(onRemoved));
 				}}
 			/>
 		</>
