@@ -71,7 +71,7 @@ export function bot(
 	}
 	const find = (target: string | undefined) => {
 		const found = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
-		if (!found) throw new Error(`${action}: no bot is named "${target ?? ''}". Use the bot tool, action list.`);
+		if (!found) throw new Error(`${action}: no bot is named "${target ?? ''}". Use action list with type bot.`);
 		return found;
 	};
 	if (action === 'delete') {

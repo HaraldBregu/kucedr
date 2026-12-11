@@ -38,7 +38,7 @@ export function builtinTools(
 		...(getComputerUse() ? [useComputerTool] : []),
 		...modelTools(),
 		mediaTool(limits.trace),
-		applicationTool,
+		applicationTool(),
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,
