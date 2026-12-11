@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { MessageKind, RemoteBot } from '../../shared/messaging';
 import type { MessageTransport, WireMessage } from './types';
 
 interface Row {
@@ -12,6 +13,9 @@ interface Row {
 	client_msg_id: string;
 	signature: string;
 	created_at: string;
+	kind: string | null;
+	sender_bot: string | null;
+	recipient_bot: string | null;
 }
 
 export function supabaseTransport(client: SupabaseClient): MessageTransport {
@@ -28,12 +32,24 @@ export function supabaseTransport(client: SupabaseClient): MessageTransport {
 				p_body: message.body,
 				p_client_msg_id: message.clientId,
 				p_signature: message.signature,
+				...(message.kind
+					? { p_kind: message.kind, p_sender_bot: message.fromBot ?? null, p_recipient_bot: message.bot ?? null }
+					: {}),
 			});
 			if (error) throw new Error('The message could not be sent.');
 		},
 		async decide(handle, decision) {
 			const { error } = await client.rpc('decide_agent_contact', { p_handle: handle, p_state: decision });
 			if (error) throw new Error('The decision could not be saved.');
+		},
+		async publish(bots) {
+			const { error } = await client.rpc('publish_agent_bots', { p_bots: bots });
+			if (error) throw new Error('The bots could not be published.');
+		},
+		async bots() {
+			const { data, error } = await client.rpc('list_contact_bots');
+			if (error) throw new Error("The contacts' bots could not be listed.");
+			return (data ?? []) as RemoteBot[];
 		},
 		async fetch(after) {
 			const { data, error } = await client.rpc('fetch_agent_messages', { p_after: after });
@@ -50,6 +66,9 @@ export function supabaseTransport(client: SupabaseClient): MessageTransport {
 					clientId: row.client_msg_id,
 					signature: row.signature,
 					at: row.created_at,
+					...(row.kind ? { kind: row.kind as MessageKind } : {}),
+					...(row.recipient_bot ? { bot: row.recipient_bot } : {}),
+					...(row.sender_bot ? { fromBot: row.sender_bot } : {}),
 				})
 			);
 		},

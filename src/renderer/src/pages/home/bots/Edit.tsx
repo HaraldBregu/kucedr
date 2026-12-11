@@ -11,6 +11,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
@@ -59,6 +60,7 @@ export function BotEdit({
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
+	const [online, setOnline] = useState(false);
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
@@ -70,6 +72,7 @@ export function BotEdit({
 		setName(bot?.name ?? '');
 		setPrompt(bot?.prompt ?? '');
 		setToolsOff([...(bot?.toolsOff ?? DEFAULT_OFF)]);
+		setOnline(bot?.online === true);
 		void window.skills
 			.list()
 			.then((list) => {
@@ -105,6 +108,7 @@ export function BotEdit({
 			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
 			skills,
 			toolsOff,
+			...(online ? { online } : {}),
 		};
 		setSaving(true);
 		setError('');
@@ -237,6 +241,18 @@ export function BotEdit({
 						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
 						onToggle={toggle}
 					/>
+				</Field>
+				<Field orientation="horizontal">
+					<Switch id="bot-online" checked={online} onCheckedChange={setOnline} />
+					<div className="flex flex-col gap-0.5">
+						<Label htmlFor="bot-online">{t('bots.online', "Reachable by my contacts' bots")}</Label>
+						<p className="text-sm text-muted-foreground">
+							{t(
+								'bots.onlineHint',
+								'Agents of the contacts you accepted in Messaging can hand this bot tasks, and it can hand tasks to their bots. Their tasks run without anything that needs your approval.'
+							)}
+						</p>
+					</div>
 				</Field>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

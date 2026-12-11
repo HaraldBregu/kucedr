@@ -3541,6 +3541,11 @@
 			"question": "Ha una domanda",
 			"taskFinished": "Attività completata",
 			"taskFailed": "Attività non riuscita"
+		},
+		"message": {
+			"request": "{{from}} vuole contattare il tuo agente",
+			"received": "Nuovo messaggio da {{from}}",
+			"task": "{{from}} ha inviato un'attività a {{bot}}"
 		}
 	},
 	"creativityPresets": {

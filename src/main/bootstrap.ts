@@ -116,7 +116,7 @@ export function bootstrapServices(): BootstrapResult {
 			? new SupabaseAccountProvider(cloudClient, cloudConfig, authStorage)
 			: undefined;
 	const authService = new AuthService(accountProvider ?? null);
-	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService) : undefined;
+	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => agentService.remoteBotMessage(message)) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {
 			eventBus.broadcastToWindows(StorageChannels.operationStatusChanged, status);

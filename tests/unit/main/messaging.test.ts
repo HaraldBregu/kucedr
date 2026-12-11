@@ -50,6 +50,8 @@ function setup(overrides: Partial<MessagingDeps> = {}) {
 			return inbound.filter((message) => message.seq > after);
 		},
 		decide: async () => undefined,
+		publish: async () => undefined,
+		bots: async () => [],
 	};
 	const announced: Array<[string, boolean]> = [];
 	let enabled = true;
@@ -63,6 +65,8 @@ function setup(overrides: Partial<MessagingDeps> = {}) {
 		signedIn: () => signedIn,
 		hide: (text) => text,
 		announce: (from, pending) => announced.push([from, pending]),
+		bots: () => [],
+		dispatch: () => undefined,
 		now: () => time,
 		...overrides,
 	});
@@ -112,7 +116,7 @@ describe('agent messaging', () => {
 		const send = jest.fn(async (_message: OutgoingMessage) => {
 			if (fail) throw new Error('offline');
 		});
-		const offline = setup({ transport: { register: async () => 'me', send, fetch: async () => [], decide: async () => undefined } });
+		const offline = setup({ transport: { register: async () => 'me', send, fetch: async () => [], decide: async () => undefined, publish: async () => undefined, bots: async () => [] } });
 		const first = await offline.messaging.send({ to: 'bob', body: 'hello' });
 		expect(first.state).toBe('queued');
 		fail = false;

@@ -1,10 +1,12 @@
 import type {
+	BotAddress,
 	InboxMessage,
 	MessagingContact,
 	OutboxMessage,
+	RemoteBot,
 } from '../../shared/messaging';
 
-export interface WireMessage {
+export interface WireMessage extends BotAddress {
 	readonly id: string;
 	readonly seq: number;
 	readonly threadId: string;
@@ -17,7 +19,7 @@ export interface WireMessage {
 	readonly at: string;
 }
 
-export interface OutgoingMessage {
+export interface OutgoingMessage extends BotAddress {
 	readonly threadId: string;
 	readonly to: string;
 	readonly body: string;
@@ -30,7 +32,11 @@ export interface MessageTransport {
 	send(message: OutgoingMessage): Promise<void>;
 	fetch(after: number): Promise<WireMessage[]>;
 	decide(handle: string, decision: 'accepted' | 'blocked'): Promise<void>;
+	publish(bots: readonly PublishedBot[]): Promise<void>;
+	bots(): Promise<RemoteBot[]>;
 }
+
+export type PublishedBot = Omit<RemoteBot, 'handle'>;
 
 export interface MessagingState {
 	handle: string | null;
@@ -60,6 +66,10 @@ export interface MessagingDeps {
 	readonly signedIn: () => boolean;
 	readonly hide: (text: string) => string;
 	readonly announce: (from: string, pending: boolean) => void;
+	// The user's bots that contacts may reach.
+	readonly bots: () => PublishedBot[];
+	// A bot message from an accepted contact, already verified.
+	readonly dispatch: (message: WireMessage) => void;
 	readonly now?: () => number;
 }
 

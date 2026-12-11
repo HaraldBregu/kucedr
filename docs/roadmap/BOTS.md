@@ -102,4 +102,5 @@ background work visible and dependable; the rest by demand.
 - **Long jobs (28.15).** Recommended: no fixed limit for bot jobs, with `stop` as the control, the
   same as the coding sessions.
 - **Bots reachable from outside.** Planned in [Agent-to-agent](A2A.md): contacts' bots through the
-  signed Supabase relay (29.1–29.5), third-party agents after (29.6–29.12).
+  signed Supabase relay (29.1–29.5, built 2026-12-11, not run in the app), third-party agents
+  after (29.6–29.12).

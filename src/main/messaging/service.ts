@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type {
+	BotAddress,
 	ContactState,
 	InboxMessage,
 	MessagingStatus,
 	OutboxMessage,
+	RemoteBot,
 } from '../../shared/messaging';
 import { allow } from './allow';
 import { canonical } from './canonical';
@@ -16,6 +18,8 @@ import { verify } from './verify';
 
 const HANDLE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const MAX_BODY = 4000;
+const MAX_BOT_BODY = 32_000;
+const KINDS = ['task', 'reply', 'question', 'error'];
 const MAX_INBOX = 200;
 const MAX_OUTBOX = 100;
 const MAX_ATTEMPTS = 5;
@@ -29,6 +33,7 @@ export function createMessaging(deps: MessagingDeps) {
 	const sent = new Map<string, number[]>();
 	const received = new Map<string, number[]>();
 	let syncing: Promise<void> | undefined;
+	let published: string | undefined;
 
 	const active = (): boolean => deps.enabled() && deps.signedIn();
 	const change = (edit: (state: MessagingState) => void): MessagingState => {
@@ -72,6 +77,7 @@ export function createMessaging(deps: MessagingDeps) {
 					body: item.body,
 					clientId: item.clientId,
 					signature: sign(privateKey, canonical(item)),
+					...(item.kind ? { kind: item.kind, bot: item.bot, fromBot: item.fromBot } : {}),
 				});
 				delivered = true;
 			} catch {
@@ -108,7 +114,10 @@ export function createMessaging(deps: MessagingDeps) {
 			const known = accept ? contactState(state, from) : 'blocked';
 			let kept = false;
 			let pending = false;
-			if (accept && known !== 'blocked') {
+			// A bot message from an accepted contact goes to the bots, not the inbox.
+			const bot = accept && known === 'accepted' && message.kind !== undefined && KINDS.includes(message.kind);
+			const forBots = bot && allow(received, from, now(), RECEIVE_LIMIT, WINDOW_MS);
+			if (accept && known !== 'blocked' && !bot) {
 				pending = known !== 'accepted';
 				const open = state.inbox.some((entry) => entry.from === from);
 				kept = pending
@@ -132,12 +141,25 @@ export function createMessaging(deps: MessagingDeps) {
 				].slice(-MAX_INBOX);
 			});
 			if (kept) deps.announce(from, pending);
+			if (forBots) deps.dispatch({ ...message, body: message.body.slice(0, MAX_BOT_BODY) });
 		}
+	}
+
+	// The bots contacts may reach, sent again only when the list changed.
+	async function publish(): Promise<void> {
+		const bots = deps.bots();
+		const next = JSON.stringify(bots);
+		if (next === published) return;
+		await identity();
+		await transport.publish(bots);
+		published = next;
 	}
 
 	function sync(): Promise<void> {
 		if (!active()) return Promise.resolve();
-		syncing ??= flush()
+		syncing ??= publish()
+			.catch(() => undefined)
+			.then(flush)
 			.then(pull)
 			.finally(() => {
 				syncing = undefined;
@@ -158,12 +180,12 @@ export function createMessaging(deps: MessagingDeps) {
 			};
 		},
 		sync,
-		async send(input: { to: string; body: string; threadId?: string }): Promise<OutboxMessage> {
+		async send(input: { to: string; body: string; threadId?: string } & BotAddress): Promise<OutboxMessage> {
 			if (!active()) throw new Error('Agent messaging is off or the user is not signed in.');
 			if (!HANDLE.test(input.to)) throw new Error('The recipient is not a valid agent handle.');
 			const trimmed = input.body.trim();
-			if (!trimmed || trimmed.length > MAX_BODY)
-				throw new Error(`A message needs between 1 and ${MAX_BODY} characters.`);
+			const max = input.kind ? MAX_BOT_BODY : MAX_BODY;
+			if (!trimmed || trimmed.length > max) throw new Error(`A message needs between 1 and ${max} characters.`);
 			if (contactState(ledger.read(), input.to) === 'blocked')
 				throw new Error('That agent is blocked.');
 			if (!allow(sent, 'all', now(), SEND_LIMIT, WINDOW_MS))
@@ -176,6 +198,9 @@ export function createMessaging(deps: MessagingDeps) {
 				at: new Date(now()).toISOString(),
 				state: 'queued',
 				attempts: 0,
+				...(input.kind ? { kind: input.kind } : {}),
+				...(input.kind && input.bot ? { bot: input.bot } : {}),
+				...(input.kind && input.fromBot ? { fromBot: input.fromBot } : {}),
 			};
 			change((state) => {
 				state.outbox = [...state.outbox, item].slice(-MAX_OUTBOX);
@@ -207,6 +232,10 @@ export function createMessaging(deps: MessagingDeps) {
 			change((state) => {
 				state.inbox = state.inbox.filter((message) => message.id !== id);
 			});
+		},
+		// The bots of contacts where both sides accepted.
+		bots(): Promise<RemoteBot[]> {
+			return active() ? transport.bots() : Promise.resolve([]);
 		},
 		accepted(): InboxMessage[] {
 			const state = ledger.read();

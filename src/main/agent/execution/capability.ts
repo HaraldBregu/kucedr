@@ -50,6 +50,9 @@ export function builtinCapability(
 		return {
 			effects: ['agents', 'status', 'sessions'].includes(action) ? ['read'] : ['execute'],
 		};
+	// A task for a contact's bot (name@handle) leaves the machine, so the send asks first.
+	if (id === 'bot' && action === 'send' && typeof input.name === 'string' && input.name.includes('@'))
+		return { effects: ['external'], approval: true };
 	if (id === 'bot') return { effects: action === 'list' ? ['read'] : ['execute'] };
 	if (id === 'process')
 		return {

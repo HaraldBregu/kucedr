@@ -33,5 +33,6 @@ export function checkBot(input: BotInput): BotInput {
 		...(input.effort ? { effort: input.effort } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
+		...(input.online === true ? { online: true } : {}),
 	};
 }

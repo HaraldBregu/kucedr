@@ -1,6 +1,8 @@
 # 29. Agent-to-agent
 
-Part of the [Roadmap](README.md). Status: proposal, rewritten 2026-12-11. Nothing here is built.
+Part of the [Roadmap](README.md). Status: 29.1–29.5 built 2026-12-11, not run in the app and not
+yet on the server (the migration `20261211120000_agent_bots.sql` has to be applied); the rest is a
+proposal.
 
 A Kucedr bot talks to bots that are not on this machine: another Kucedr user's bots, and
 third-party agents that speak the open A2A protocol.
@@ -47,11 +49,11 @@ a local one does: the calling chat is woken, or the calling bot gets the report 
 
 | # | Feature | What the user gets | Builds on | Size |
 | --- | --- | --- | --- | --- |
-| 29.1 | Bots reachable by contacts | A switch per bot, off by default: "Reachable by my contacts' bots". Online bots are published to accepted contacts only | `Bot.online` in `src/shared/bot.ts`; a new `agent_bots` table with row-level security; `messaging/publish.ts` | S |
-| 29.2 | Send a task to a contact's bot | The main agent or a bot hands a task to `name@handle` through the `bot` tool and hears back when it is done, has failed or has a question. Works while the other side is closed: the task waits | `agent_messages` gains `kind`, `sender_bot` and `recipient_bot`, covered by the signature (`messaging/canonical.ts`); the body limit rises to 32,000; a job in `Agent.botJobs` settled by the reply | M |
-| 29.3 | Receive a task from a contact's bot | An online bot runs a task from an accepted contact in the background and sends the result back | `messaging/dispatch.ts` called from `service.ts` `pull()`, `Agent.runBotJob` with the caller `remote:<handle>` | M |
-| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied and recorded in the inbox. The task text is marked as another person's words. One job per bot, a receive limit per contact and a token ceiling per run cap what a contact can spend | `runner/untrusted.ts`, `tasks/tasks_inbox.ts`, `tasks/tasks_limits.ts` | S |
-| 29.5 | Notifications | A notice for a task received, a job finished and a contact request. Messages that arrive while the app is closed are picked up at the next start | The `message.received` event, `src/main/notifications` | S |
+| 29.1 | Bots reachable by contacts | A switch per bot, off by default: "Reachable by my contacts' bots". Online bots are published to accepted contacts only | `Bot.online` in `src/shared/bot.ts`; a new `agent_bots` table with row-level security; `bots/published.ts`. Built 2026-12-11: the switch is in the bot dialog, and the list is sent again whenever it changes | S |
+| 29.2 | Send a task to a contact's bot | The main agent or a bot hands a task to `name@handle` through the `bot` tool and hears back when it is done, has failed or has a question. Works while the other side is closed: the task waits | `agent_messages` gains `kind`, `sender_bot` and `recipient_bot`, covered by the signature (`messaging/canonical.ts`); the body limit rises to 32,000; a job in `Agent.botJobs` settled by the reply. Built 2026-12-11: from the main chat the send asks the user first; a bot sends only when it is itself reachable. A reply that arrives after a restart finds no job and is dropped | M |
+| 29.3 | Receive a task from a contact's bot | An online bot runs a task from an accepted contact in the background and sends the result back | `Agent.remoteBotMessage` called from `service.ts` `pull()`, `Agent.runBotJob` with the caller `remote:<handle>`. Built 2026-12-11: the chat is derived from the contact and its thread (`bots/remote.ts`), so a contact reaches only chats it started; a task for a bot that is not reachable or is busy gets an error back | M |
+| 29.4 | Remote jobs are held back | A remote job never runs with full access: a tool set to "ask" is denied. The task text is marked as another person's words. One job per bot, a receive limit per contact and a token ceiling per run cap what a contact can spend. A task that came from another machine cannot be passed on to a third | Built 2026-12-11: `botRemote` in `runner/run_stream.ts`, a ceiling of 200,000 tokens per run. Left: a denied tool is told to the bot but not recorded in the inbox | S |
+| 29.5 | Notifications | A notice for a task received, a job finished and a contact request. Messages that arrive while the app is closed are picked up at the next start | The `message.received` event, `notifications/message.ts`. Built 2026-12-11 for a contact request, a message and a task received; a finished job wakes the calling chat, which notifies as any reply does | S |
 | 29.6 | Remote agents | Add a third-party agent by its URL in Settings; Kucedr reads its agent card, shows its skills and keeps its key or sign-in sealed | `/.well-known/agent-card.json` read after the shield address checks; storage and OAuth as in `src/main/mcp`; a section on the messaging settings page | M |
 | 29.7 | Call a remote agent | The `bot` tool lists registered agents and hands them tasks; the reply is streamed or polled; a dropped stream reconnects | JSON-RPC and SSE over `fetch` in `src/main/a2a`, `message/stream`, `tasks/resubscribe`, `tasks/get` | M |
 | 29.8 | Remote agent asks back | When the remote agent needs input, the job waits with the question and the answer continues the same task | 29.7, the waiting state of bot jobs | S |

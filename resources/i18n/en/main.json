@@ -3542,6 +3542,11 @@
 			"question": "Has a question",
 			"taskFinished": "Task finished",
 			"taskFailed": "Task failed"
+		},
+		"message": {
+			"request": "{{from}} wants to contact your agent",
+			"received": "New message from {{from}}",
+			"task": "{{from}} sent a task to {{bot}}"
 		}
 	},
 	"creativityPresets": {
