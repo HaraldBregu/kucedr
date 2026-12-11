@@ -581,7 +581,7 @@ export async function* runToolCall(
 		}
 	}
 
-	const text = untrusted(tool, formatToolOutput(output));
+	const text = untrusted(tool, formatToolOutput(output), toolCall.args.action);
 	toolCall.result = {
 		content: images.length
 			? [{ type: 'text', text }, ...images.map((image) => ({ type: 'image', ...image }))]
