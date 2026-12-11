@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, MoreVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, LoaderCircle, MoreVertical, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
+import { cn } from '@/lib/utils';
 import { savePick } from '../pick/save';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
@@ -191,14 +192,19 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			<CollapsibleContent>
-			<ul className="flex max-h-60 min-w-0 flex-col gap-1.5 overflow-y-auto">
+			<ul className="flex max-h-60 min-w-0 flex-col gap-0.5 overflow-y-auto">
 					{bots.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 						const failure = working ? undefined : bot.runs?.[0]?.error;
 						return (
 							<li key={bot.id}>
-								<div className="group/item relative flex min-w-0 items-center rounded-lg border border-sidebar-border bg-sidebar-accent/50 transition-colors hover:bg-sidebar-accent">
+								<div
+									className={cn(
+										'group/item relative flex min-w-0 items-center rounded-lg transition-colors hover:bg-sidebar-accent',
+										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
+									)}
+								>
 									<button
 										type="button"
 										className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
@@ -206,12 +212,12 @@ export function Bots(): ReactElement {
 											list[0] ? show(list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 										}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-9 shrink-0" />
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5">
 											<span className="flex items-baseline gap-2">
-												<span className="truncate text-sm font-medium text-sidebar-foreground">{bot.name}</span>
+												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
 												{list[0] && (
-													<span className="ml-auto shrink-0 text-xs text-muted-foreground">
+													<span className="ml-auto shrink-0 text-xs text-sidebar-foreground">
 														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
 													</span>
 												)}
@@ -220,21 +226,23 @@ export function Bots(): ReactElement {
 											{working ? (
 												<TextShimmer
 													duration={2}
-													className="truncate text-xs"
+													className="truncate text-sm"
 													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
 												>
 													{bot.status?.task ?? t('bots.working', 'Working')}
 												</TextShimmer>
 											) : failure ? (
-												<span className="truncate text-xs text-destructive" title={failure}>
+												<span className="truncate text-sm text-destructive" title={failure}>
 													{t('bots.failedShort', 'Last run failed')}
 												</span>
 											) : (
-												<span className="truncate text-xs text-muted-foreground">
+												<span className="truncate text-sm text-sidebar-foreground">
 													{list[0]?.title?.trim() || (bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.noChats', 'No chats yet'))}
 												</span>
 											)}
 										</span>
+										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
+										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
 									</button>
 									<div className="absolute right-1.5 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 has-[[aria-haspopup=menu][aria-expanded=true]]:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
 									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('navigationBar.newChat', 'New chat')} onClick={() => startChat(bot)}>
