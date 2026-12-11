@@ -759,6 +759,7 @@ async function* loop(
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 				...(options.coding ? { coding: options.coding } : {}),
 				...(bot && !input.botRemote ? { fullAccess: true } : {}),
+				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
 			};
 			try {
 				for await (const event of runToolCalls(
