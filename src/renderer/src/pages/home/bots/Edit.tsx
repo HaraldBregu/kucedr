@@ -237,9 +237,11 @@ export function BotEdit({
 				{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
 			</Field>
 		);
+	// In the sidebar the settings are grouped in cards, as on the settings pages.
+	const card = (node: ReactNode): ReactNode => (inline ? <SettingsPanel>{node}</SettingsPanel> : node);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col overflow-y-auto' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
-			<div className={inline ? 'flex items-end gap-3 border-b border-sidebar-border/60 p-4' : 'flex items-end gap-3'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
+			{card(<div className={inline ? 'flex items-end gap-3 p-4' : 'flex items-end gap-3'}>
 				<div className="relative shrink-0">
 					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 						<PopoverTrigger asChild>
