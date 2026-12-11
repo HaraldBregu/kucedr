@@ -273,6 +273,7 @@ export function Bots(): ReactElement {
 								<Collapsible
 									open={expanded}
 									onOpenChange={(next) => setOpen((current) => (next ? [...current, bot.id] : current.filter((id) => id !== bot.id)))}
+									className="rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-1"
 								>
 									<div className="group/item relative flex min-w-0 items-center">
 										<button
