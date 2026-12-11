@@ -2,6 +2,7 @@ export { addBasePrompt } from './system_add_base_prompt';
 export { addFilesystemPrompt } from './system_add_filesystem_prompt';
 export { addToolsPrompt } from './system_add_tools_prompt';
 export { addWorkspacePrompt } from './system_add_workspace_prompt';
+export { buildBotContext } from './system_build_bot_context';
 export { buildLoadedSkillPrompt } from './system_build_loaded_skill_prompt';
 export { buildSystemPrompt } from './system_build_prompt';
 export { buildRunContext } from './system_build_run_context';
