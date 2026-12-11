@@ -81,7 +81,7 @@ on an outside decision.
 | 26 | [Fixes from the code audit](FIXES.md) | The defects a code audit of `dev` found on 2026-12-02, each with its fix, a check and a size, by pillar; the security fixes are kept out of the public repo until they ship |
 | 27 | [Publication on macOS and Windows](PUBLICATION.md) | Legal entity, Apple Developer account, signed and notarised macOS builds, Windows code signing, signing in CI, SmartScreen reputation, Microsoft Store, Mac App Store |
 | 28 | [Bots](BOTS.md) | Bots per workspace, each with its own prompt, model, tools, skills, memory and chats; background tasks from the main agent and other bots, questions back to the caller; left: in-app check, job state, MCP tools, triggers, voice |
-| 29 | [Agent-to-agent](A2A.md) | Remote agents added by URL, called from the chat with a streamed reply, questions passed back to the user, safe outbound calls, bots reachable by other agents with their own keys |
+| 29 | [Agent-to-agent](A2A.md) | Bots reachable by contacts' bots through the signed Supabase relay, tasks that wait while the app is closed, third-party A2A agents added by URL and called through the bot tool, public bots behind a Supabase A2A endpoint with their own keys and push notifications |
 
 Features are numbered by area, for example 3.9 is the browser pane. What is not built yet is listed
 on one page: [Open items](OPEN.md).

@@ -101,5 +101,5 @@ background work visible and dependable; the rest by demand.
   on it.
 - **Long jobs (28.15).** Recommended: no fixed limit for bot jobs, with `stop` as the control, the
   same as the coding sessions.
-- **Bots reachable from outside.** See [Agent-to-agent](A2A.md) (29.5); the transport is still
-  open there.
+- **Bots reachable from outside.** Planned in [Agent-to-agent](A2A.md): contacts' bots through the
+  signed Supabase relay (29.1–29.5), third-party agents after (29.6–29.12).
