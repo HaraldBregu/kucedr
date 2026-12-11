@@ -16,6 +16,7 @@ export function BotPanel(): ReactElement | null {
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
 	const [editing, setEditing] = useState(false);
+	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 
 	const load = useCallback((): void => {
 		void window.bots
