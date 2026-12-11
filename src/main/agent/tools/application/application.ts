@@ -114,11 +114,16 @@ export function applicationTool(bots?: { jobs: BotJobs; chain: readonly string[]
 			.describe('record_select_source: the capture sources returned by record_start, unchanged.'),
 	}),
 	access: ({ action, directory }) => (action === 'record_start' ? mediaAccess(directory) : {}),
-	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, type, bots, properties, names, ...recording }, signal) => {
+	execute: async ({ action, name, input, sources: _sources, source, latitude, longitude, zoom, marker, type, bots: list, properties, names, query, text, session, ...recording }, signal) => {
 		if (action === 'settings') return settings();
 		if (action === 'create' || action === 'update' || action === 'delete') {
 			if (type !== 'bot') throw new Error(`${action} needs type bot.`);
-			return bot(action, name, properties, bots, names);
+			return bot(action, name, properties, list, names);
+		}
+		if (action === 'list' || action === 'send' || action === 'status' || action === 'stop') {
+			if (type !== 'bot') throw new Error(`${action} needs type bot.`);
+			if (!bots) throw new Error(`${action}: bots cannot be reached from this chat.`);
+			return delegate(bots.jobs, bots.chain, { action, name, query, text, session });
 		}
 		if (action === 'map') {
 			if (latitude === undefined || longitude === undefined) throw new Error('map needs latitude and longitude.');
