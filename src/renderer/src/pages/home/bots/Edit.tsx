@@ -202,7 +202,7 @@ export function BotEdit({
 										type="button"
 										aria-label={t('bots.chooseAvatar', 'Choose avatar')}
 										title={t('bots.chooseAvatar', 'Choose avatar')}
-										className="flex size-14 items-center justify-center rounded-xl p-1.5 outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+										className="flex size-14 items-center justify-center rounded-md outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 									>
 										{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
 									</button>
@@ -220,8 +220,7 @@ export function BotEdit({
 													setAvatar(style);
 													setPicking(false);
 												}}
-												className="flex aspect-square items-center justify-center rounded-lg p-2.5 outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-												style={{ backgroundColor: `color-mix(in oklab, ${style.from} 14%, transparent)` }}
+												className="flex aspect-square items-center justify-center rounded-md outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 											>
 												<BotAvatarView avatar={style} className="size-full" />
 											</button>

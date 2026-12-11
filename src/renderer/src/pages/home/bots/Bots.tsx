@@ -207,9 +207,7 @@ export function Bots(): ReactElement {
 							<div className="grid gap-2">
 								<span className="flex -space-x-3">
 									{PREVIEWS.map((avatar, index) => (
-										<span key={index} className="flex size-11 items-center justify-center rounded-xl border-2 border-sidebar bg-sidebar-accent p-1.5">
-											<BotAvatarView avatar={avatar} className="size-full" />
-										</span>
+										<BotAvatarView key={index} avatar={avatar} className="size-11 border-2 border-sidebar" />
 									))}
 								</span>
 								<div className="grid gap-0.5">
