@@ -24,6 +24,7 @@ const PluginsPage = (): React.JSX.Element => {
 	const [successMessage, setSuccessMessage] = useState('');
 	const [installed, setInstalled] = useState<PluginInfo[]>([]);
 	const [available, setAvailable] = useState<AvailablePlugin[] | null>(null);
+	const [order, setOrder] = useState<string[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [installing, setInstalling] = useState<string | null>(null);
 	const [error, setError] = useState('');
@@ -31,8 +32,13 @@ const PluginsPage = (): React.JSX.Element => {
 	const [pendingRemoval, setPendingRemoval] = useState<PluginInfo | null>(null);
 
 	const load = useCallback(async (): Promise<void> => {
-		setInstalled(await window.plugins.list());
-		setAvailable(await window.plugins.available());
+		const list = await window.plugins.list();
+		setInstalled(list);
+		const catalogue = await window.plugins.available();
+		setAvailable(catalogue);
+		setOrder((current) => [
+			...new Set([...current, ...[...list, ...catalogue].map((plugin) => plugin.id)]),
+		]);
 	}, []);
 
 	useEffect(() => {
@@ -69,6 +75,10 @@ const PluginsPage = (): React.JSX.Element => {
 			.filter((plugin) => !ids.has(plugin.id))
 			.map((plugin) => ({ available: plugin })),
 	];
+	const rank = (item: Item): number =>
+		order.indexOf('installed' in item ? item.installed.id : item.available.id) + 1 ||
+		order.length + 1;
+	items.sort((a, b) => rank(a) - rank(b));
 
 	const filter = useSettingsFilter(items, {
 		text: (item) =>
