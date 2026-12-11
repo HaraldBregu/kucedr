@@ -90,6 +90,7 @@ export function Bots(): ReactElement {
 			.start(bot.id, id)
 			.then(() => {
 				if (bot.model) savePick(id, bot.model);
+				window.dispatchEvent(new CustomEvent('kucedr:bot-chat', { detail: { botId: bot.id, sessionId: id } }));
 				show(id, bot.name);
 				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
 			})
