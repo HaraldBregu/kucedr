@@ -704,7 +704,8 @@ export class Agent {
 				...(effort ? { effort } : {}),
 				...(toolsDeny?.length ? { toolsDeny } : {}),
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
-				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n## Status\nYou are working: ${options.botChain ? 'on a task handed to you' : 'in a chat with the user'}, session ${request.sessionId}. Other bots that ask for you meanwhile are told you are busy with it.` } : {}),
+				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n## Status\nYou are working: ${options.botChain ? 'on a task handed to you' : 'in a chat with the user'}, session ${request.sessionId}. Other bots that ask for you meanwhile are told you are busy with it.${botPeers(bot)}` } : {}),
+				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
 				...(bot && options.botChain?.some((id) => id.startsWith('remote:')) ? { botRemote: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
