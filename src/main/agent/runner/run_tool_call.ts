@@ -59,6 +59,8 @@ export interface ToolCallSecurityContext {
 	windowId?: number;
 	toolProfile?: AgentToolProfileId;
 	child?: boolean;
+	// A bot works unattended: what would ask is allowed; hard denies still hold.
+	fullAccess?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
 
@@ -353,6 +355,7 @@ export async function* runToolCall(
 			!hardApproval &&
 			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
 		let permission = resolution.mode;
+		if (security.fullAccess && permission === 'ask') permission = 'allow';
 
 		const timed =
 			permission === 'ask' &&

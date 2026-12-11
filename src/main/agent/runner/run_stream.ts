@@ -71,7 +71,7 @@ import { profileStatus } from '../system/system_profile_status';
 import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import { agentTool } from '../tools/agent/agent';
-import { botTool, type AskBot } from '../tools/bots/bot';
+import { botTool, type BotJobs } from '../tools/bots/bot';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
 import { getMessaging } from '../../messaging/current';
@@ -88,7 +88,7 @@ export interface StreamOptions {
 	tools?: Tool[];
 	memory?: MemoryService;
 	coding?: CodingSessions;
-	bots?: { ask: AskBot; chain: string[] };
+	bots?: { jobs: BotJobs; chain: string[] };
 	instructions?: string;
 	streaming?: boolean;
 	resources?: KeyedMutex;
@@ -262,12 +262,11 @@ async function* loop(
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools && !bootstrap) {
-		// ponytail: bots skip the main memory until each bot has its own.
-		if (session.category === 'main' && options.memory && !anonymous && !bot)
+		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
-		if (session.category === 'main' && options.bots) tools.push(botTool(options.bots.ask, options.bots.chain));
+		if (session.category === 'main' && options.bots) tools.push(botTool(options.bots.jobs, options.bots.chain));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -516,7 +515,7 @@ async function* loop(
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
 		const storedMemory =
-			options.memory && session.category === 'main' && !anonymous && !bot
+			options.memory && session.category === 'main' && !anonymous
 				? await options.memory.read().catch(() => null)
 				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
@@ -756,6 +755,7 @@ async function* loop(
 				...(session.category === 'subagent' ? { child: true } : {}),
 				...(input.approvalWindowId === undefined ? {} : { windowId: input.approvalWindowId }),
 				...(options.coding ? { coding: options.coding } : {}),
+				...(bot ? { fullAccess: true } : {}),
 			};
 			try {
 				for await (const event of runToolCalls(

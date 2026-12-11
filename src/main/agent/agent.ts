@@ -94,8 +94,9 @@ import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
 import { sessionBot } from '../bots/session';
+import { botMemory } from '../bots/memory';
 import { pendingBots } from '../bots/pending';
-import type { AskBot } from './tools/bots/bot';
+import type { BotJob, BotJobs } from './tools/bots/bot';
 
 const RUN_PRIORITIES: Record<SessionCategory, AgentRunPriority> = {
 	main: 'high',
@@ -157,6 +158,9 @@ export class Agent {
 		const workspace = currentWorkspace();
 		return { location: path.resolve(workspace.files), workspace };
 	}
+
+	// ponytail: bot jobs live in memory, so a restart forgets them; the bot's chat keeps the reply.
+	private readonly botJobs = new Map<string, BotJob & { runId: string }>();
 
 	get memory(): MemoryService | undefined {
 		return this.memories?.(currentWorkspace());
@@ -249,27 +253,48 @@ export class Agent {
 		});
 	}
 
-	// A bot answers in its own chat, so its memory and history stay its own; the chain stops loops and deep nesting.
-	private botCalls(self: string, callers: string[]): { ask: AskBot; chain: string[] } {
+	// A bot works in its own chat in the background, so its memory and history stay its own; the chain stops loops and deep nesting.
+	private botCalls(self: string, callers: string[]): { jobs: BotJobs; chain: string[] } {
 		const chain = [...callers, self];
-		const ask: AskBot = async (botId, text, session, signal) => {
-			if (chain.length >= 3) throw new Error('bot ask: bots can only be nested two deep.');
-			const workspace = currentWorkspace();
-			if (session && sessionBot(workspace.sessions, session)?.id !== botId)
-				throw new Error('bot ask: that session belongs to another bot.');
-			const sessionId = session ?? randomUUID();
-			if (!session) pendingBots.set(sessionId, botId);
-			const runId = randomUUID();
-			const stop = (): void => void this.cancel(runId);
-			signal?.addEventListener('abort', stop, { once: true });
-			try {
-				const reply = await this.send(text, 'main', { type: 'background', sessionId, runId, botChain: chain });
-				return { session: sessionId, reply };
-			} finally {
-				signal?.removeEventListener('abort', stop);
-			}
+		const jobs: BotJobs = {
+			send: (botId, text, session) => {
+				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
+				const current = this.botJobs.get(botId);
+				if (current?.status === 'running')
+					throw new Error('bot send: that bot is still working; check status or stop it first.');
+				const workspace = currentWorkspace();
+				if (session && sessionBot(workspace.sessions, session)?.id !== botId)
+					throw new Error('bot send: that session belongs to another bot.');
+				const sessionId = session ?? randomUUID();
+				if (!session) pendingBots.set(sessionId, botId);
+				const runId = randomUUID();
+				const job = { session: sessionId, runId, status: 'running' as const, task: text.slice(0, 300), startedAt: new Date().toISOString() };
+				this.botJobs.set(botId, job);
+				const finish = (end: Partial<BotJob>): void => {
+					if (this.botJobs.get(botId)?.runId !== runId || this.botJobs.get(botId)?.status !== 'running') return;
+					this.botJobs.set(botId, { ...job, ...end, finishedAt: new Date().toISOString() });
+				};
+				void this.send(text, 'main', { type: 'background', sessionId, runId, botChain: chain }).then(
+					(reply) => finish({ status: 'done', reply }),
+					(error: unknown) => finish({ status: 'failed', error: toError(error, 'Bot run failed.').message })
+				);
+				return job;
+			},
+			status: (botId) => {
+				const job = this.botJobs.get(botId);
+				if (!job) return undefined;
+				const { runId: _, ...rest } = job;
+				return rest;
+			},
+			stop: (botId) => {
+				const job = this.botJobs.get(botId);
+				if (job?.status !== 'running') return false;
+				this.botJobs.set(botId, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+				void this.cancel(job.runId);
+				return true;
+			},
 		};
-		return { ask, chain };
+		return { jobs, chain };
 	}
 
 	destroy(): void {
@@ -369,10 +394,12 @@ export class Agent {
 		let result: SessionResult | undefined;
 		let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
 		let route: MemoryRoute | undefined;
+		let memory = this.memory;
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const bot =
 				request.category === 'main' ? sessionBot(currentWorkspace().sessions, request.sessionId) : undefined;
+			if (bot) memory = this.memories?.(botMemory(currentWorkspace(), bot.id));
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
@@ -497,7 +524,7 @@ export class Agent {
 				...(options.modelOptions ? { modelOptions: options.modelOptions } : {}),
 				resources: this.resources,
 				sandbox: this.sandbox,
-				memory: this.memory,
+				...(memory ? { memory } : {}),
 				coding: this.coding,
 				...(request.category === 'main' ? { bots: this.botCalls(bot?.id ?? 'main', options.botChain ?? []) } : {}),
 				providerLimiter: this.providerLimiter,
@@ -544,7 +571,7 @@ export class Agent {
 		} finally {
 			clearTimeout(timeoutTimer);
 			if (session.id && request.category === 'main' && !isAnonymous(session.sessionsPath, session.id))
-				await this.memory?.capture(session.id, session.messages, route).catch(() => undefined);
+				await memory?.capture(session.id, session.messages, route).catch(() => undefined);
 			releaseSession(session);
 		}
 	}
