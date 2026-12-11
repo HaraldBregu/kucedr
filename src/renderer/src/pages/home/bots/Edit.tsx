@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { ChevronRight, Shuffle } from 'lucide-react';
+import { ChevronRight, Shuffle, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -21,6 +21,7 @@ import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { Picker } from './Picker';
+import { enhance } from './enhance';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
@@ -86,6 +87,7 @@ export function BotEdit({
 	const [weekday, setWeekday] = useState('1');
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
+	const [enhancing, setEnhancing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 
@@ -147,6 +149,14 @@ export function BotEdit({
 	// 7 January 2024 is a Sunday, cron's day 0.
 	const dayName = (day: string): string =>
 		new Intl.DateTimeFormat(i18n.language, { weekday: 'long' }).format(new Date(2024, 0, 7 + Number(day)));
+	const improve = (): void => {
+		setEnhancing(true);
+		setError('');
+		void enhance({ name, prompt, goal })
+			.then((text) => text && setPrompt(text))
+			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+			.finally(() => setEnhancing(false));
+	};
 	const save = (): void => {
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
@@ -240,14 +250,29 @@ export function BotEdit({
 							<Label htmlFor="bot-prompt">{t('bots.prompt', 'What it does')}</Label>
 							<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
 						</div>
-						<Textarea
-							id="bot-prompt"
-							value={prompt}
-							maxLength={20000}
-							onChange={(event) => setPrompt(event.target.value)}
-							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-							className="max-h-64 min-h-32"
-						/>
+						<div className="relative">
+							<Textarea
+								id="bot-prompt"
+								value={prompt}
+								maxLength={20000}
+								disabled={enhancing}
+								onChange={(event) => setPrompt(event.target.value)}
+								placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
+								className="max-h-64 min-h-32 pb-9"
+							/>
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								onClick={improve}
+								disabled={enhancing || !prompt.trim()}
+								aria-label={t('bots.enhance', 'Enhance with AI')}
+								title={t('bots.enhance', 'Enhance with AI')}
+								className="absolute right-1.5 bottom-1.5"
+							>
+								<Sparkles className={enhancing ? 'animate-pulse' : undefined} />
+							</Button>
+						</div>
 						<p className="text-xs text-muted-foreground">
 							{t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
 						</p>
