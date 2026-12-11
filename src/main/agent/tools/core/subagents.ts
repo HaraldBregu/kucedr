@@ -208,7 +208,9 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 					(candidate) =>
 						!PARENT_ONLY_TOOL_IDS.has(candidate.id) && (!parallel || candidate.readOnly === true)
 				)
-				.map((candidate) => (candidate.id === 'edit' ? editTool() : candidate));
+				.map((candidate) =>
+					candidate.id === 'edit' ? editTool() : candidate.id === 'application' ? applicationTool() : candidate
+				);
 			const pool = runtime.subagentLimiter ?? fallbackPool;
 			const settled = await Promise.allSettled(
 				tasks.map(async ({ task }) => {
