@@ -46,8 +46,38 @@ export function BotPanel(): ReactElement | null {
 		</Collapsible>
 	);
 
+	const toggle = (
+		<Button
+			type="button"
+			variant="ghost"
+			size="icon"
+			aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+			aria-controls="bot-panel"
+			aria-expanded={!hidden}
+			title={t('bots.togglePanel', 'Toggle bot sidebar')}
+			className="size-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-muted-foreground aria-expanded:hover:bg-muted aria-expanded:hover:text-foreground max-[999px]:hidden dark:aria-expanded:hover:bg-muted/50"
+			style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+			onClick={() => {
+				setHidden(!hidden);
+				localStorage.setItem('bot-panel-hidden', hidden ? '0' : '1');
+			}}
+		>
+			<PanelRight className="size-4" strokeWidth={1.8} />
+		</Button>
+	);
+
+	if (hidden) {
+		// ponytail: the navigation bar renders before this panel, so the slot exists once the bot has loaded.
+		const slot = document.getElementById('bot-panel-slot');
+		return slot && createPortal(toggle, slot);
+	}
+
 	return (
-		<aside aria-label={bot.name} className="flex w-72 shrink-0 flex-col gap-3 overflow-y-auto border-l border-sidebar-border/60 bg-sidebar p-3 text-sidebar-foreground max-[999px]:hidden">
+		<aside id="bot-panel" aria-label={bot.name} className="flex w-72 shrink-0 flex-col border-l border-sidebar-border/60 bg-sidebar text-sidebar-foreground max-[999px]:hidden">
+			<header className="flex h-12 shrink-0 items-center justify-end px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+				{toggle}
+			</header>
+			<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3">
 			<div className="flex min-w-0 items-center gap-2.5">
 				<span className="relative shrink-0">
 					<BotAvatarView avatar={bot.avatar} className="size-10" />
