@@ -20,6 +20,7 @@ import { BotMemory } from './Memory';
 import { ago } from './ago';
 import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
+import { SettingsPanel, SettingsRow, SettingsSection } from '../../settings/components';
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
@@ -90,10 +91,9 @@ export function BotPanel(): ReactElement | null {
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	const fallback = t('bots.default', 'Default');
 	const section = (title: string, children: ReactNode): ReactElement => (
-		<section className="grid gap-1">
-			<h3 className="px-2.5 text-xs font-medium text-muted-foreground">{title}</h3>
-			{children}
-		</section>
+		<SettingsSection title={title}>
+			<SettingsPanel>{children}</SettingsPanel>
+		</SettingsSection>
 	);
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
@@ -257,7 +257,7 @@ export function BotPanel(): ReactElement | null {
 	);
 
 	const details = (
-		<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-2.5 text-sm">
+		<>
 			{[
 				[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
 				[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
@@ -267,12 +267,9 @@ export function BotPanel(): ReactElement | null {
 				[t('bots.setup.chats', 'Chats'), String(chats.length)],
 				[t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
 			].map(([label, value]) => (
-				<div key={label} className="contents">
-					<dt className="text-muted-foreground">{label}</dt>
-					<dd className="truncate text-right">{value}</dd>
-				</div>
+				<SettingsRow key={label} title={label} className="grid-cols-[minmax(0,1fr)_auto]" actionClassName="w-auto justify-end" actions={<span className="truncate text-13">{value}</span>} />
 			))}
-		</dl>
+		</>
 	);
 
 	if (hidden) {
@@ -373,11 +370,11 @@ export function BotPanel(): ReactElement | null {
 							<Settings />
 						</Button>
 					</div>
-					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="flex min-w-0 flex-col gap-1">{running.map(chat)}</ul>)}
+					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>)}
 					{bot.goal &&
 						section(
 							t('bots.automations', 'Automations'),
-							<div className="flex min-w-0 items-start gap-2 px-2.5 py-1.5 text-sm" title={bot.goal}>
+							<div className="flex min-w-0 items-start gap-2 px-4 py-3 text-sm" title={bot.goal}>
 								<Clock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
 								<span className="grid min-w-0 gap-0.5">
 									<span className="truncate">{bot.goal}</span>
@@ -386,15 +383,15 @@ export function BotPanel(): ReactElement | null {
 							</div>
 						)}
 					{section(t('bots.details', 'Details'), details)}
-					{section(t('bots.instructions', 'Instructions'), <p className="px-2.5 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
-					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), <p className="px-2.5 text-xs text-muted-foreground">{bot.skills.join(', ')}</p>)}
-					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), <p className="px-2.5 text-xs text-muted-foreground">{bot.toolsOff.join(', ')}</p>)}
-					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), <p className="px-2.5 text-xs text-muted-foreground">{bot.toolsAsk.join(', ')}</p>)}
+					{section(t('bots.instructions', 'Instructions'), <p className="px-4 py-3 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
+					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.skills.join(', ')}</p>)}
+					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsOff.join(', ')}</p>)}
+					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsAsk.join(', ')}</p>)}
 					{bot.runs &&
 						bot.runs.length > 0 &&
 						section(
 							t('bots.recentRuns', 'Recent runs'),
-							<ul className="grid gap-0.5">
+							<ul className="grid gap-0.5 p-1.5">
 								{bot.runs.map((run) => (
 									<li key={run.at}>
 										<Button
