@@ -877,8 +877,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</>,
 					{ drop: null }
 				)}
-				<Bots />
 			</section>
+			<div className={cn('no-scrollbar max-h-1/2 shrink-0 overflow-y-auto border-t border-sidebar-border p-2', search.trim() && 'hidden')}>
+				<Bots />
+			</div>
 			<Dialog open={!!pendingAction} onOpenChange={(open) => { if (!open) setPendingAction(undefined); }}>
 				<DialogContent showCloseButton={false}>
 					<DialogHeader>
