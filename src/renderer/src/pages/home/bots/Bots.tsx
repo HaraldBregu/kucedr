@@ -378,7 +378,7 @@ export function Bots(): ReactElement {
 															<button
 																type="button"
 																aria-current={active ? 'page' : undefined}
-																className={cn(SPLIT_ITEM_CLASS, 'h-7 w-full text-sidebar-foreground/70', active && cn(SPLIT_ITEM_ACTIVE_CLASS, 'font-medium text-sidebar-foreground'))}
+																className={cn(SPLIT_ITEM_CLASS, 'h-7 flex-1 text-sidebar-foreground/70 group-hover/chat:bg-sidebar-accent', active && cn(SPLIT_ITEM_ACTIVE_CLASS, 'font-medium text-sidebar-foreground'))}
 																onClick={() => show(bot, chat.id, title)}
 																onContextMenu={(event) => {
 																	event.preventDefault();
