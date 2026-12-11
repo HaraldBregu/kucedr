@@ -275,10 +275,10 @@ export function Bots(): ReactElement {
 									open={expanded}
 									onOpenChange={(next) => setOpen((current) => (next ? [...current, bot.id] : current.filter((id) => id !== bot.id)))}
 								>
-									<div className="group/item relative flex min-w-0 items-center rounded-xl border border-sidebar-border bg-sidebar-accent/50 transition-colors hover:bg-sidebar-accent">
+									<div className="group/item relative flex min-w-0 items-center rounded-md border border-sidebar-border bg-sidebar-accent/50 transition-colors hover:bg-sidebar-accent">
 										<button
 											type="button"
-											className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+											className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
 											onClick={() =>
 												list[0] ? show(bot, list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
 											}
