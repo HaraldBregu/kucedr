@@ -93,6 +93,9 @@ export function BotPanel(): ReactElement | null {
 	const working = Boolean(bot.status) || running.length > 0;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	const fallback = t('bots.default', 'Default');
+	const tools = BOT_TOOL_GROUPS.flatMap((group) =>
+		group.tools.filter(([, id]) => !bot.toolsOff.includes(id)).map(([label, id, description]) => ({ icon: group.icon, label, id, description }))
+	);
 	const section = (title: string, children: ReactNode): ReactElement => (
 		<SettingsSection title={title}>
 			<SettingsPanel>{children}</SettingsPanel>
