@@ -5,7 +5,6 @@ import type { MemoryEntry } from '@shared/memory_types';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { EditDialog } from '../../settings/pages/browser/EditDialog';
-import { SettingsPanel } from '../../settings/components';
 
 // What one bot remembers, with each fact to edit or forget.
 export function BotMemory({ id }: { readonly id: string }): ReactElement {
