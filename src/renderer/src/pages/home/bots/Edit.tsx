@@ -225,21 +225,80 @@ export function BotEdit({
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
-				<button
-					type="button"
-					aria-label={t('bots.editAvatar', 'Edit avatar')}
-					title={t('bots.editAvatar', 'Edit avatar')}
-					onClick={() => {
-						setChoices(avatarStyles());
-						setPicking(true);
-					}}
-					className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
-					<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
-						{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
-					</span>
-				</button>
+				<Popover>
+					<PopoverTrigger asChild>
+						<button
+							type="button"
+							aria-label={t('bots.editAvatar', 'Edit avatar')}
+							title={t('bots.editAvatar', 'Edit avatar')}
+							className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+							<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
+								{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
+							</span>
+						</button>
+					</PopoverTrigger>
+					<PopoverContent align="start" className="flex w-96 flex-col gap-3">
+						<div className="flex items-center justify-center gap-3">
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.previousAvatar', 'Previous')} onClick={() => setAvatar(beside(-1))}>
+								<ChevronLeft />
+							</Button>
+							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAvatar(beside(-1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
+								<BotAvatarView avatar={beside(-1)} className="size-full" />
+							</button>
+							<div className="size-32 shrink-0 overflow-hidden rounded-3xl">{avatar && <BotAvatarView avatar={avatar} className="size-full" />}</div>
+							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAvatar(beside(1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
+								<BotAvatarView avatar={beside(1)} className="size-full" />
+							</button>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.nextAvatar', 'Next')} onClick={() => setAvatar(beside(1))}>
+								<ChevronRight />
+							</Button>
+						</div>
+						{describing && (
+							<>
+								<form
+									className="flex items-center gap-2"
+									onSubmit={(event) => {
+										event.preventDefault();
+										draw();
+									}}
+								>
+									<Input
+										autoFocus
+										value={look}
+										maxLength={300}
+										aria-label={t('bots.look', 'Describe a look…')}
+										placeholder={t('bots.look', 'Describe a look…')}
+										onChange={(event) => setLook(event.target.value)}
+									/>
+									<Button type="submit" size="icon-sm" disabled={drawing} aria-label={t('bots.generateAvatar', 'Generate with AI')}>
+										{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <ArrowUp />}
+									</Button>
+								</form>
+								<div className="flex min-w-0 items-center justify-between gap-2">
+									<Label>{t('bots.imageModel', 'Image model')}</Label>
+									<MediaModel kind="image" />
+								</div>
+							</>
+						)}
+						{error && (
+							<p role="alert" className="text-sm text-destructive">
+								{error}
+							</p>
+						)}
+						<div className="flex justify-center gap-1">
+							<Button type="button" variant="ghost" size="sm" onClick={upload}>
+								<ImageUp />
+								{t('bots.upload', 'Upload')}
+							</Button>
+							<Button type="button" variant={describing ? 'secondary' : 'ghost'} size="sm" aria-pressed={describing} onClick={() => setDescribing((current) => !current)}>
+								<Sparkles />
+								{t('bots.generate', 'Generate')}
+							</Button>
+						</div>
+					</PopoverContent>
+				</Popover>
 				<Input
 					id="bot-name"
 					autoFocus
@@ -251,52 +310,6 @@ export function BotEdit({
 					className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
 			</div>
-			<Dialog open={picking} onOpenChange={setPicking}>
-				<DialogContent className="sm:max-w-sm">
-					<DialogHeader>
-						<DialogTitle>{t('bots.avatar', 'Avatar')}</DialogTitle>
-						<DialogDescription>{t('bots.avatarHint', 'Pick a style, shuffle for a random one or generate a new one with AI.')}</DialogDescription>
-					</DialogHeader>
-					<div className="flex justify-center">
-						<div className="size-24 overflow-hidden rounded-xl ring-1 ring-foreground/10">{avatar && <BotAvatarView avatar={avatar} className="size-full" />}</div>
-					</div>
-					<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-5 gap-2">
-						{choices.map((style, index) => (
-							<button
-								key={index}
-								type="button"
-								role="radio"
-								aria-checked={false}
-								aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
-								onClick={() => setAvatar(style)}
-								className="flex aspect-square items-center justify-center rounded-md outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								<BotAvatarView avatar={style} className="size-full" />
-							</button>
-						))}
-					</div>
-					<div className="flex min-w-0 items-center justify-between gap-2">
-						<Label>{t('bots.imageModel', 'Image model')}</Label>
-						<MediaModel kind="image" />
-					</div>
-					{error && (
-						<p role="alert" className="text-sm text-destructive">
-							{error}
-						</p>
-					)}
-					<DialogFooter>
-						<Button type="button" variant="outline" onClick={shuffle}>
-							<Shuffle />
-							{t('bots.shuffle', 'Shuffle')}
-						</Button>
-						<Button type="button" variant="outline" onClick={draw} disabled={drawing}>
-							{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
-							{t('bots.generateAvatar', 'Generate with AI')}
-						</Button>
-						<DialogClose render={<Button>{t('common.done', 'Done')}</Button>} />
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
