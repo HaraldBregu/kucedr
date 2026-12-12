@@ -23,18 +23,9 @@ import type { ModelReasoningEffort } from '@shared/agent_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { Picker } from './Picker';
 import { enhance } from './enhance';
+import { BOT_TOOL_GROUPS } from './tools';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
-import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 import { SettingsPanel } from '../../settings/components';
-
-// System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
-// The skill tool follows the skills picked below, so it is not offered either.
-// Search web is listed on its own in Settings, so it joins the web group here.
-const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system' && group.titleKey !== 'skills').map((group) =>
-	group.titleKey === 'web'
-		? { ...group, tools: [['Search web', 'search_web', 'Searches the web for current information.'] as const, ...group.tools] }
-		: group
-);
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
