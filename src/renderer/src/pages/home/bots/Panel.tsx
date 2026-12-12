@@ -265,7 +265,7 @@ export function BotPanel(): ReactElement | null {
 				[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
 				[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
 				[t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
-				[t('bots.setup.toolsOff', 'Tools switched off'), String(bot.toolsOff.length)],
+				[t('bots.tools', 'Tools'), String(tools.length)],
 				[t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
 				[t('bots.setup.chats', 'Chats'), String(chats.length)],
 				[t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
