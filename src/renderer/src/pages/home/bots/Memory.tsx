@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MemoryEntry } from '@shared/memory_types';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { SettingsPanel, SettingsSection } from '../../settings/components';
 import { EditDialog } from '../../settings/pages/browser/EditDialog';
 
 // What one bot remembers, with each fact to edit or forget.
@@ -22,17 +22,11 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 	};
 	useEffect(reload, [id]);
 	return (
-		<div className="flex flex-col gap-2">
-			<div className="flex flex-col gap-0.5">
-				<Label>{t('bots.memory', 'Memory')}</Label>
-				<p className="text-xs text-muted-foreground">
-					{t('bots.memoryHint', 'What the bot remembers from its own chats and tasks, kept apart from your main memory.')}
-				</p>
-			</div>
-			{facts.length === 0 && <p className="text-sm text-muted-foreground">{t('bots.memoryEmpty', 'Nothing remembered yet.')}</p>}
-			<ul className="grid gap-1">
+		<SettingsSection title={t('bots.memory', 'Memory')} description={t('bots.memoryHint', 'What the bot remembers from its own chats and tasks, kept apart from your main memory.')}>
+			<SettingsPanel>
+				{facts.length === 0 && <p className="p-3 text-sm text-muted-foreground">{t('bots.memoryEmpty', 'Nothing remembered yet.')}</p>}
 				{facts.map((fact) => (
-					<li key={fact.id} className="flex items-start gap-1 text-sm">
+					<div key={fact.id} className="flex items-start gap-1 border-b border-border/60 py-1.5 pr-1.5 pl-3 text-sm last:border-b-0">
 						<span className="min-w-0 flex-1 py-1 break-words">{fact.fact}</span>
 						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.edit')} title={t('common.edit')} onClick={() => setEditing(fact)}>
 							<Pencil />
@@ -47,9 +41,9 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 						>
 							<Trash2 />
 						</Button>
-					</li>
+					</div>
 				))}
-			</ul>
+			</SettingsPanel>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}
@@ -66,6 +60,6 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 					reload();
 				}}
 			/>
-		</div>
+		</SettingsSection>
 	);
 }
