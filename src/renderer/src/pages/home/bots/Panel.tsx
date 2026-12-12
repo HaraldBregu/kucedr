@@ -341,7 +341,7 @@ export function BotPanel(): ReactElement | null {
 			{dialog}
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
 				<header className="flex h-12 shrink-0 items-center justify-between px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+					<TabsList variant="line" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
 						<TabsTrigger value="home" className="px-2.5">
 							<BotIcon />
 							{t('bots.tabs.home', 'Home')}
