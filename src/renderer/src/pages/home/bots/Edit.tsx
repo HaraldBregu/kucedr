@@ -24,7 +24,6 @@ import { Picker } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
-import { SettingsPanel } from '../../settings/components';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
