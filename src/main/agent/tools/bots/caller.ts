@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
-import type { BotJobs } from '../application/delegate';
+import type { BotJobs } from './delegate';
 
 const inputSchema = z.object({
 	question: z.string().trim().min(1).describe('What you need to know or be allowed, with what you will do with the answer.'),

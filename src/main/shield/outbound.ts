@@ -9,7 +9,7 @@ const OUTBOUND = new Set([
 	'agent',
 ]);
 
-// action: the call's action, since only a send of the application tool hands text to a bot.
+// action: the call's action, since only a send of the bot tool hands text to a bot.
 export function outbound(id: string, action?: unknown): boolean {
-	return OUTBOUND.has(id) || (id === 'application' && action === 'send') || id.startsWith('mcp__') || id.startsWith('mdl__');
+	return OUTBOUND.has(id) || (id === 'bot' && action === 'send') || id.startsWith('mcp__') || id.startsWith('mdl__');
 }

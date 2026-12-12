@@ -115,6 +115,7 @@ const TOOL_ICONS: Record<string, ElementType<{ className?: string }>> = {
 	profile: UserRound,
 	messages: Mail,
 	coding: Code,
+	bot: Bot,
 	subagent: Bot,
 	subagents: Bot,
 	ask: MessageCircleQuestion,

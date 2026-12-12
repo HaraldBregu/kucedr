@@ -66,7 +66,7 @@ export async function delegate(
 		return { session, status };
 	}
 	const bot = others.find((item) => item.name.toLowerCase() === name);
-	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". Use action list with type bot.`);
+	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". Use action list.`);
 	if (input.action === 'status')
 		return { ...(jobs.status(bot.id) ?? { status: 'idle' }), ...(bot.status ? { working: bot.status } : {}) };
 	if (input.action === 'stop') return { stopped: jobs.stop(bot.id) };

@@ -72,8 +72,8 @@ import { profileStatus } from '../system/system_profile_status';
 import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import { agentTool } from '../tools/agent/agent';
-import { applicationTool } from '../tools/application/application';
-import type { BotJobs } from '../tools/application/delegate';
+import type { BotJobs } from '../tools/bots/delegate';
+import { botTool } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
@@ -268,10 +268,8 @@ async function* loop(
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.coding?.available())
 			tools.push(agentTool(options.coding));
-		if (session.category === 'main' && options.bots && toolIdEnabled('bot')) {
-			const bots = options.bots;
-			tools = tools.map((tool) => (tool.id === 'application' ? applicationTool(bots) : tool));
-		}
+		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
+			tools.push(botTool(options.bots.jobs, options.bots.chain));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
 	}
@@ -382,6 +380,7 @@ async function* loop(
 				'subagent',
 				'agent',
 				'caller',
+				'bot',
 				'profile',
 				'memory',
 				'application',

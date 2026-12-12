@@ -41,6 +41,9 @@ export function builtinCapability(
 	if (id === 'application') {
 		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
 		if (action === 'record_stop') return { effects: ['sensor'] };
+		return { effects: ['read'] };
+	}
+	if (id === 'bot') {
 		// A made or changed bot runs on its own with its tools, so each change asks first.
 		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };
 		// A task for another user's bot (a registry id) leaves the machine, so the send asks first.

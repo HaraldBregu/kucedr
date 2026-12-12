@@ -31,7 +31,7 @@ export const botProperties = z.object({
 });
 
 // Makes or deletes the listed bots, or changes one of the user's bots, in the current workspace, from the main chat only.
-export function bot(
+export function manage(
 	action: 'create' | 'update' | 'delete',
 	target: string | undefined,
 	properties: z.infer<typeof botProperties> = {},
@@ -71,7 +71,7 @@ export function bot(
 	}
 	const find = (target: string | undefined) => {
 		const found = bots.find((item) => item.name.toLowerCase() === target?.toLowerCase());
-		if (!found) throw new Error(`${action}: no bot is named "${target ?? ''}". Use action list with type bot.`);
+		if (!found) throw new Error(`${action}: no bot is named "${target ?? ''}". Use action list.`);
 		return found;
 	};
 	if (action === 'delete') {
