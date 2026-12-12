@@ -69,6 +69,8 @@ import {
 	EmptyTitle,
 } from '@/components/ui/empty';
 import { LogoView } from '@/components/app/base/logo-view';
+import { BotAvatarView } from '@/components/app/bots/avatar';
+import type { BotAvatar } from '@shared/bot';
 import { PromptEditor } from '@/components/prompt-editor';
 import { PromptSubmit } from '@/components/prompt-submit';
 import {
@@ -94,6 +96,7 @@ import { Messages } from './Messages';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
+import { useStartedBot } from './bots/current';
 import { ChatAnonymous } from './Anonymous';
 import { ChatCoding } from './Coding';
 import { ChatBackground } from './Background';
@@ -195,7 +198,7 @@ function RecorderErrorMessage({
 	);
 }
 
-function EmptyConversation(): ReactElement {
+function EmptyConversation({ avatar }: { readonly avatar?: BotAvatar }): ReactElement {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const hour = new Date().getHours();
@@ -203,7 +206,11 @@ function EmptyConversation(): ReactElement {
 	return (
 		<Empty className="mx-auto max-w-2xl flex-none border-0 p-0">
 			<EmptyHeader className="max-w-lg">
-				<LogoView className="mb-2 size-10 !bg-current dark:!bg-current" />
+				{avatar ? (
+					<BotAvatarView avatar={avatar} className="mb-2 size-16" />
+				) : (
+					<LogoView className="mb-2 size-10 !bg-current dark:!bg-current" />
+				)}
 				<EmptyTitle className="text-3xl font-bold leading-tight text-foreground">
 					{t(`chat.empty.greeting.${greeting}`)}
 				</EmptyTitle>
@@ -441,6 +448,7 @@ function VoiceButton({
 function PageContent(): ReactElement {
 	const { mode, setMode } = useChatMode();
 	const { sessionId: chatSessionId } = useChatSession();
+	const startedBot = useStartedBot(chatSessionId);
 	const { chatOutline } = useApp();
 	const navigate = useNavigate();
 	const workspaceRef = useRef<HTMLDivElement>(null);
@@ -1195,7 +1203,7 @@ function PageContent(): ReactElement {
 										</EmptyContent>
 									</Empty>
 								) : (
-									<EmptyConversation />
+									<EmptyConversation avatar={startedBot?.avatar} />
 								)}
 							</div>
 						</div>
