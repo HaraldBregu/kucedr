@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { CalendarClock, ChevronLeft, Copy, Cpu, FileText, Globe, ListTodo, Loader2, Pencil, Puzzle, Shield, Shuffle, Sparkles, Wrench, type LucideIcon } from 'lucide-react';
+import { Activity, CalendarClock, ChevronLeft, Copy, Cpu, FileText, ListTodo, Loader2, Pencil, Puzzle, Shield, Shuffle, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -13,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
-import { cn } from '@/lib/utils';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
@@ -23,7 +22,8 @@ import { Picker } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
-import { SettingsPanel, SettingsSection } from '../../settings/components';
+import { BotRow } from './Row';
+import { BotSection } from './Section';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
@@ -209,55 +209,35 @@ export function BotEdit({
 			.finally(() => setSaving(false));
 	};
 
-	// A settings row: icon, title and hint, with the control on the right or, when below, under the title.
-	const row = (Icon: LucideIcon, title: ReactNode, control: ReactNode, hint?: ReactNode, below?: boolean): ReactElement => (
-		<div className="group/row flex gap-3 pl-3">
-			<Icon className={cn('size-4 shrink-0 text-muted-foreground', below ? 'mt-3.5' : 'self-center')} />
-			<div className={cn('flex min-w-0 flex-1 gap-3 border-b border-border/60 py-3 pr-3 group-last/row:border-b-0', below ? 'flex-col' : 'items-center')}>
-				<div className="min-w-0 flex-1">
-					<div className="text-sm">{title}</div>
-					{hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
-				</div>
-				{control}
-			</div>
-		</div>
-	);
-	const group = (title: ReactNode, children: ReactNode): ReactElement => (
-		<SettingsSection title={title}>
-			<SettingsPanel>{children}</SettingsPanel>
-		</SettingsSection>
-	);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-3 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
-			<SettingsPanel>
-				<div className="flex items-center gap-3 p-3">
-					<button
-						type="button"
-						aria-label={t('bots.editAvatar', 'Edit avatar')}
-						title={t('bots.editAvatar', 'Edit avatar')}
-						onClick={() => {
-							setChoices(avatarStyles());
-							setPicking(true);
-						}}
-						className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
-						<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
-							{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
-						</span>
-					</button>
-					<Input
-						id="bot-name"
-						autoFocus
-						value={name}
-						maxLength={60}
-						aria-label={t('bots.name', 'Name')}
-						onChange={(event) => setName(event.target.value)}
-						placeholder={t('bots.namePlaceholder', 'Researcher')}
-						className="h-9 min-w-0 flex-1 border-0 bg-transparent px-1 text-base font-medium shadow-none focus-visible:ring-0 dark:bg-transparent"
-					/>
-				</div>
-			</SettingsPanel>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
+				<button
+					type="button"
+					aria-label={t('bots.editAvatar', 'Edit avatar')}
+					title={t('bots.editAvatar', 'Edit avatar')}
+					onClick={() => {
+						setChoices(avatarStyles());
+						setPicking(true);
+					}}
+					className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+					<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
+						{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
+					</span>
+				</button>
+				<Input
+					id="bot-name"
+					autoFocus
+					value={name}
+					maxLength={60}
+					aria-label={t('bots.name', 'Name')}
+					onChange={(event) => setName(event.target.value)}
+					placeholder={t('bots.namePlaceholder', 'Researcher')}
+					className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
+				/>
+			</div>
 			<Dialog open={picking} onOpenChange={setPicking}>
 				<DialogContent className="sm:max-w-sm">
 					<DialogHeader>
@@ -304,17 +284,100 @@ export function BotEdit({
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-			{group(
-				t('bots.prompt', 'What it does'),
-				row(
-					FileText,
-					<span className="flex items-baseline justify-between gap-2">
-						<Label htmlFor="bot-prompt" className="font-normal">
-							{t('bots.instructions', 'Instructions')}
-						</Label>
-						<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
-					</span>,
-					<div className="relative">
+			<BotSection title={t('bots.agent', 'Agent')}>
+				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
+					<ModelProviderSelect
+							idPrefix="bot"
+							providerGroups={groups}
+							providerId={model.providerId}
+							modelId={model.modelId}
+							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
+							disabled={groups.length === 0}
+							inline
+							buttonDropdown
+							compactPopover
+							effortLevels={efforts.levels}
+							effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+							defaultEffort={efforts.fallback}
+							onEffortChange={setEffort}
+							showFieldLabel={false}
+							buttonClassName="h-8 max-w-48 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>span:has(img)]:hidden [&>svg:last-child]:size-4 [&>svg:last-child]:-rotate-90"
+							labels={{ label: t('bots.model', 'Model') }}
+						/>
+				</BotRow>
+				<BotRow icon={Puzzle} title={t('bots.skills', 'Skills')}>
+					<Picker
+						label={t('bots.skills', 'Skills')}
+						search={8}
+						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
+						selected={skills}
+						onToggle={(names, on) =>
+							setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
+						}
+					/>
+				</BotRow>
+				<BotRow icon={Wrench} title={t('bots.tools', 'Tools')}>
+					<Picker
+						label={t('bots.tools', 'Tools')}
+						groups={BOT_TOOL_GROUPS.map((group) => ({
+							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							icon: group.icon,
+							items: group.tools.map(([label, id, description]) => ({ id, label, description })),
+						}))}
+						selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
+						onToggle={toggle}
+					/>
+				</BotRow>
+				<BotRow icon={Shield} title={<span title={t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')}>{t('bots.toolsAsk', 'Ask first')}</span>}>
+					<Picker
+						label={t('bots.toolsAsk', 'Ask first')}
+						groups={BOT_TOOL_GROUPS.map((group) => ({
+							title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
+							icon: group.icon,
+							items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({ id, label, description })),
+						})).filter((group) => group.items.length > 0)}
+						selected={toolsAsk.filter(on)}
+						onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
+					/>
+				</BotRow>
+				<BotRow
+					icon={Activity}
+					title={<Label htmlFor="bot-online" className="text-sm font-normal">{t('bots.online', 'Reachable from the network')}</Label>}
+					hint={
+						online
+							? t(
+									'bots.onlineHint',
+									"Any signed-in user's bot can hand this bot tasks while your app is open, and it can hand tasks to the bots in the online registry. Their tasks run without anything that needs your approval. Turn on the bot network in Settings first."
+								)
+							: undefined
+					}
+				>
+					<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />
+				</BotRow>
+				{online && entry && (
+					<BotRow icon={Copy} title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
+						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
+						<Button type="button" variant="outline" className="rounded-full" onClick={() => void navigator.clipboard.writeText(entry)}>
+							{t('bots.copyEntry', 'Copy entry')}
+						</Button>
+					</BotRow>
+				)}
+			</BotSection>
+			<BotSection title={t('bots.instructions', 'Instructions')}>
+				<BotRow
+					icon={FileText}
+					title={
+						<span className="flex items-baseline justify-between gap-2">
+							<Label htmlFor="bot-prompt" className="text-sm font-normal">
+								{t('bots.prompt', 'What it does')}
+							</Label>
+							<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
+						</span>
+					}
+					hint={t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
+					below
+				>
+					<div className="relative w-full">
 						<Textarea
 							id="bot-prompt"
 							value={prompt}
@@ -336,197 +399,80 @@ export function BotEdit({
 						>
 							<Sparkles className={enhancing ? 'animate-pulse' : undefined} />
 						</Button>
-					</div>,
-					t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.'),
-					true
-				)
-			)}
-			{group(
-				t('bots.agent', 'Agent'),
-				<>
-					{row(
-						Cpu,
-						t('bots.model', 'Model'),
-						<ModelProviderSelect
-							idPrefix="bot"
-							providerGroups={groups}
-							providerId={model.providerId}
-							modelId={model.modelId}
-							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-							disabled={groups.length === 0}
-							inline
-							buttonDropdown
-							compactPopover
-							effortLevels={efforts.levels}
-							effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-							defaultEffort={efforts.fallback}
-							onEffortChange={setEffort}
-							showFieldLabel={false}
-							buttonClassName="h-8 max-w-44 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground"
-							labels={{ label: t('bots.model', 'Model') }}
-						/>
-					)}
-					{row(
-						Puzzle,
-						t('bots.skills', 'Skills'),
-						<Picker
-							label={t('bots.skills', 'Skills')}
-							search={8}
-							empty={installed.length === 0 ? t('bots.noSkills', 'No skills installed yet.') : t('bots.noneSelected', 'None selected')}
-							groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
-							selected={skills}
-							onToggle={(names, on) =>
-								setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
-							}
-						/>,
-						undefined,
-						true
-					)}
-					{row(
-						Wrench,
-						t('bots.tools', 'Tools'),
-						<Picker
-							label={t('bots.tools', 'Tools')}
-							empty={t('bots.noneSelected', 'None selected')}
-							groups={BOT_TOOL_GROUPS.map((group) => ({
-								title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
-								icon: group.icon,
-								items: group.tools.map(([label, id, description]) => ({ id, label, description })),
-							}))}
-							selected={BOT_TOOL_GROUPS.flatMap((group) => group.tools.map(([, id]) => id)).filter(on)}
-							onToggle={toggle}
-						/>,
-						undefined,
-						true
-					)}
-					{row(
-						Shield,
-						t('bots.toolsAsk', 'Ask first'),
-						<Picker
-							label={t('bots.toolsAsk', 'Ask first')}
-							empty={t('bots.toolsAskNone', 'None, every tool runs without asking')}
-							groups={BOT_TOOL_GROUPS.map((group) => ({
-								title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
-								icon: group.icon,
-								items: group.tools.filter(([, id]) => on(id)).map(([label, id, description]) => ({ id, label, description })),
-							})).filter((group) => group.items.length > 0)}
-							selected={toolsAsk.filter(on)}
-							onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
-						/>,
-						t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.'),
-						true
-					)}
-				</>
-			)}
-			{group(
-				t('bots.schedule', 'Schedule'),
-				<>
-					{row(
-						ListTodo,
-						<Label htmlFor="bot-goal" className="font-normal">
-							{t('bots.task', 'Task')}
-						</Label>,
-						<Textarea
-							id="bot-goal"
-							value={goal}
-							maxLength={4000}
-							onChange={(event) => setGoal(event.target.value)}
-							placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
-							className="max-h-40 min-h-16"
-						/>,
-						t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule or when you start it, using the tools it may use without asking.'),
-						true
-					)}
-					{row(
-						CalendarClock,
-						t('bots.repeat', 'Repeat'),
-						<div className="flex flex-wrap items-center gap-2">
-							<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
-								<SelectTrigger className="w-52" aria-label={t('bots.schedule', 'Schedule')}>
-									<SelectValue>{everyLabels[every]}</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{(Object.keys(everyLabels) as Every[]).map((value) => (
-										<SelectItem key={value} value={value}>
-											{everyLabels[value]}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							{every === 'week' && (
-								<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
-									<SelectTrigger className="w-36 capitalize" aria-label={t('bots.weekday', 'Day')}>
-										<SelectValue>{dayName(weekday)}</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
-											<SelectItem key={day} value={day} className="capitalize">
-												{dayName(day)}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							)}
-							{(every === 'day' || every === 'weekdays' || every === 'week') && (
-								<Input
-									type="time"
-									value={time}
-									disabled={!goal.trim()}
-									onChange={(event) => setTime(event.target.value)}
-									aria-label={t('bots.time', 'Time')}
-									className="w-28"
-								/>
-							)}
-							{every === 'custom' && (
-								<Input
-									value={schedule}
-									disabled={!goal.trim()}
-									onChange={(event) => setSchedule(event.target.value)}
-									placeholder="0 9 * * 1-5"
-									aria-label={t('bots.cron', 'Cron expression')}
-									className="min-w-0 flex-1 font-mono"
-								/>
-							)}
-						</div>,
+					</div>
+				</BotRow>
+			</BotSection>
+			<BotSection title={t('bots.schedule', 'Schedule')}>
+				<BotRow
+					icon={ListTodo}
+					title={<Label htmlFor="bot-goal" className="text-sm font-normal">{t('bots.task', 'Task')}</Label>}
+					hint={t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule or when you start it, using the tools it may use without asking.')}
+					below
+				>
+					<Textarea
+						id="bot-goal"
+						value={goal}
+						maxLength={4000}
+						onChange={(event) => setGoal(event.target.value)}
+						placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
+						className="max-h-40 min-h-16"
+					/>
+				</BotRow>
+				<BotRow
+					icon={CalendarClock}
+					title={t('bots.repeat', 'Repeat')}
+					hint={
 						every === 'custom'
 							? schedule.trim()
 								? describeSchedule(schedule.trim(), t)
 								: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
-							: t('bots.scheduleHint', 'It runs only while the app is open.'),
-						true
-					)}
-				</>
-			)}
-			{group(
-				t('bots.network', 'Network'),
-				<>
-					{row(
-						Globe,
-						<Label htmlFor="bot-online" className="font-normal">
-							{t('bots.online', 'Reachable from the network')}
-						</Label>,
-						<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />,
-						t(
-							'bots.onlineHint',
-							"Any signed-in user's bot can hand this bot tasks while your app is open, and it can hand tasks to the bots in the online registry. Their tasks run without anything that needs your approval. Turn on the bot network in Settings first."
-						)
-					)}
-					{online &&
-						entry &&
-						row(
-							Copy,
-							t('bots.registryEntry', 'Registry entry'),
-							<>
-								<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
-								<Button type="button" variant="outline" className="self-start" onClick={() => void navigator.clipboard.writeText(entry)}>
-									{t('bots.copyEntry', 'Copy entry')}
-								</Button>
-							</>,
-							t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.'),
-							true
+							: t('bots.scheduleHint', 'It runs only while the app is open.')
+					}
+					below
+				>
+					<div className="flex w-full flex-wrap items-center gap-2">
+						<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
+							<SelectTrigger className="w-auto" aria-label={t('bots.schedule', 'Schedule')}>
+								<SelectValue>{everyLabels[every]}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								{(Object.keys(everyLabels) as Every[]).map((value) => (
+									<SelectItem key={value} value={value}>
+										{everyLabels[value]}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						{every === 'week' && (
+							<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
+								<SelectTrigger className="w-auto capitalize" aria-label={t('bots.weekday', 'Day')}>
+									<SelectValue>{dayName(weekday)}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
+										<SelectItem key={day} value={day} className="capitalize">
+											{dayName(day)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
 						)}
-				</>
-			)}
+						{(every === 'day' || every === 'weekdays' || every === 'week') && (
+							<Input type="time" value={time} disabled={!goal.trim()} onChange={(event) => setTime(event.target.value)} aria-label={t('bots.time', 'Time')} className="w-28" />
+						)}
+						{every === 'custom' && (
+							<Input
+								value={schedule}
+								disabled={!goal.trim()}
+								onChange={(event) => setSchedule(event.target.value)}
+								placeholder="0 9 * * 1-5"
+								aria-label={t('bots.cron', 'Cron expression')}
+								className="min-w-0 flex-1 font-mono"
+							/>
+						)}
+					</div>
+				</BotRow>
+			</BotSection>
 			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
@@ -545,13 +491,13 @@ export function BotEdit({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				{onOpenChange && (
-					<div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-sidebar-border/60 px-2.5">
+					<div className="flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border/60 px-2.5">
 						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.back', 'Back')} onClick={() => onOpenChange(false)}>
 							<ChevronLeft />
 						</Button>
-						<span className="truncate text-sm text-muted-foreground">{bot?.name ?? name}</span>
-						<span className="text-sm text-muted-foreground">/</span>
-						<span className="shrink-0 text-sm font-medium">{t('bots.settings', 'Settings')}</span>
+						<span className="truncate text-base text-muted-foreground">{bot?.name ?? name}</span>
+						<span className="text-base text-muted-foreground">/</span>
+						<span className="shrink-0 text-base font-semibold">{t('bots.settings', 'Settings')}</span>
 					</div>
 				)}
 				{form}
