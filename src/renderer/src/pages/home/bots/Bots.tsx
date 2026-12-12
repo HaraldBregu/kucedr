@@ -76,6 +76,12 @@ export function Bots(): ReactElement {
 		return window.agent.onSessionsChanged(load);
 	}, [load, sessionId]);
 
+	useEffect(() => {
+		const create = (): void => setEditing(true);
+		window.addEventListener('kucedr:new-bot', create);
+		return () => window.removeEventListener('kucedr:new-bot', create);
+	}, []);
+
 	const show = (id: string, title: string): void => {
 		setSessionId(id);
 		setSessionTitle?.(title, id);
