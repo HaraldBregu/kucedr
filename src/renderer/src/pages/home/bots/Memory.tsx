@@ -23,8 +23,7 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 	};
 	useEffect(reload, [id]);
 	return (
-		<SettingsPanel>
-		<div className="flex flex-col gap-2 p-4">
+		<div className="flex flex-col gap-2">
 			<div className="flex flex-col gap-0.5">
 				<Label>{t('bots.memory', 'Memory')}</Label>
 				<p className="text-xs text-muted-foreground">
