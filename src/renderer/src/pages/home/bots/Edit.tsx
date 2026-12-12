@@ -220,18 +220,30 @@ export function BotEdit({
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-end gap-3">
 				<div className="relative shrink-0">
-					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
-						<PopoverTrigger asChild>
-							<button
-								type="button"
-								aria-label={t('bots.chooseAvatar', 'Choose avatar')}
-								title={t('bots.chooseAvatar', 'Choose avatar')}
-								className="flex size-14 items-center justify-center rounded-md outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
-							>
-								{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
-							</button>
-						</PopoverTrigger>
-						<PopoverContent align="start" className="w-72">
+					<button
+						type="button"
+						aria-label={t('bots.editAvatar', 'Edit avatar')}
+						title={t('bots.editAvatar', 'Edit avatar')}
+						onClick={() => {
+							setChoices(avatarStyles());
+							setPicking(true);
+						}}
+						className="group/avatar relative flex size-14 items-center justify-center overflow-hidden rounded-md outline-none ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
+						<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
+							{drawing ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <Pencil className="size-4" />}
+						</span>
+					</button>
+					<Dialog open={picking} onOpenChange={setPicking}>
+						<DialogContent className="sm:max-w-sm">
+							<DialogHeader>
+								<DialogTitle>{t('bots.avatar', 'Avatar')}</DialogTitle>
+								<DialogDescription>{t('bots.avatarHint', 'Pick a style, shuffle for a random one or generate a new one with AI.')}</DialogDescription>
+							</DialogHeader>
+							<div className="flex justify-center">
+								<div className="size-24 overflow-hidden rounded-xl ring-1 ring-foreground/10">{avatar && <BotAvatarView avatar={avatar} className="size-full" />}</div>
+							</div>
 							<div role="radiogroup" aria-label={t('bots.avatar', 'Avatar')} className="grid grid-cols-5 gap-2">
 								{choices.map((style, index) => (
 									<button
@@ -240,41 +252,31 @@ export function BotEdit({
 										role="radio"
 										aria-checked={false}
 										aria-label={t('bots.avatarOption', { count: index + 1, defaultValue: 'Style {{count}}' })}
-										onClick={() => {
-											setAvatar(style);
-											setPicking(false);
-										}}
+										onClick={() => setAvatar(style)}
 										className="flex aspect-square items-center justify-center rounded-md outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 									>
 										<BotAvatarView avatar={style} className="size-full" />
 									</button>
 								))}
 							</div>
-						</PopoverContent>
-					</Popover>
-					<Button
-						type="button"
-						variant="secondary"
-						size="icon-xs"
-						onClick={shuffle}
-						aria-label={t('bots.shuffle', 'Shuffle')}
-						title={t('bots.shuffle', 'Shuffle')}
-						className="absolute -right-1.5 -bottom-1.5 size-5 rounded-full shadow-sm ring-2 ring-popover [&_svg]:size-2.5"
-					>
-						<Shuffle />
-					</Button>
-					<Button
-						type="button"
-						variant="secondary"
-						size="icon-xs"
-						onClick={draw}
-						disabled={drawing}
-						aria-label={t('bots.generateAvatar', 'Generate avatar with AI')}
-						title={t('bots.generateAvatar', 'Generate avatar with AI')}
-						className="absolute -top-1.5 -right-1.5 size-5 rounded-full shadow-sm ring-2 ring-popover [&_svg]:size-2.5"
-					>
-						{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
-					</Button>
+							{error && (
+								<p role="alert" className="text-sm text-destructive">
+									{error}
+								</p>
+							)}
+							<DialogFooter>
+								<Button type="button" variant="outline" onClick={shuffle}>
+									<Shuffle />
+									{t('bots.shuffle', 'Shuffle')}
+								</Button>
+								<Button type="button" variant="outline" onClick={draw} disabled={drawing}>
+									{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
+									{t('bots.generateAvatar', 'Generate with AI')}
+								</Button>
+								<DialogClose render={<Button>{t('common.done', 'Done')}</Button>} />
+							</DialogFooter>
+						</DialogContent>
+					</Dialog>
 				</div>
 				<div className="flex min-w-0 flex-1 flex-col gap-3">
 					<Field>
