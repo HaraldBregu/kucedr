@@ -463,8 +463,8 @@ export function BotEdit({
 					)}
 					</div>
 				</CollapsibleContent>
-			</Collapsible>)}
-			{card(<div className={inline ? 'flex flex-col gap-3 p-4' : 'flex flex-col gap-3 rounded-lg border p-3'}>
+			</Collapsible>
+			<div className={inline ? 'flex flex-col gap-3' : 'flex flex-col gap-3 rounded-lg border p-3'}>
 				<div className="flex items-start justify-between gap-4">
 					<div className="flex flex-col gap-0.5">
 						<Label htmlFor="bot-online">{t('bots.online', 'Reachable from the network')}</Label>
