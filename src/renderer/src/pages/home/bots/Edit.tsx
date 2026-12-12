@@ -231,7 +231,7 @@ export function BotEdit({
 	// In the sidebar the settings are grouped in cards, as on the settings pages.
 	const card = (node: ReactNode): ReactNode => (inline ? <SettingsPanel>{node}</SettingsPanel> : node);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
 			{card(<div className={inline ? 'flex items-end gap-3 p-4' : 'flex items-end gap-3'}>
 				<div className="relative shrink-0">
 					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
