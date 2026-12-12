@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotMemory } from './Memory';
 import { ago } from './ago';
+import { BOT_TOOL_GROUPS } from './tools';
 import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { SettingsPanel, SettingsSection } from '../../settings/components';
