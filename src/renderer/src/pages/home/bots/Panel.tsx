@@ -340,7 +340,7 @@ export function BotPanel(): ReactElement | null {
 			/>
 			{dialog}
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
-				<header className="flex h-12 shrink-0 items-center justify-between px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+				<header className="flex h-12 shrink-0 items-center justify-between px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList variant="line" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
 						<TabsTrigger value="home" className="px-2.5">
 							<BotIcon />
@@ -371,7 +371,7 @@ export function BotPanel(): ReactElement | null {
 						</BotEdit>
 					</TabsContent>
 				) : (
-				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto p-3">
+				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto px-2.5 py-3">
 					<div className="flex min-w-0 items-center gap-2.5">
 						<span className="relative shrink-0">
 							<BotAvatarView avatar={bot.avatar} className="size-10" />
@@ -451,7 +451,7 @@ export function BotPanel(): ReactElement | null {
 						)}
 				</TabsContent>
 				)}
-				<TabsContent value="chats" className="min-h-0 overflow-y-auto p-3">
+				<TabsContent value="chats" className="min-h-0 overflow-y-auto px-2.5 py-3">
 					{error && (
 						<p role="alert" className="px-2.5 pb-2 text-xs text-destructive">
 							{error}

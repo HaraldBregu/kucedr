@@ -217,7 +217,7 @@ export function BotEdit({
 		</Field>
 	);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-end gap-3">
 				<div className="relative shrink-0">
 					<button
@@ -511,7 +511,7 @@ export function BotEdit({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				{form}
-				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 p-4">
+				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
 					{onOpenChange && (
 						<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
 							{t('common.cancel', 'Cancel')}
