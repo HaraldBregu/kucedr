@@ -270,9 +270,23 @@ export function BotPanel(): ReactElement | null {
 				[t('bots.setup.chats', 'Chats'), String(chats.length)],
 				[t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
 			].map(([label, value]) => (
-				<SettingsRow key={label} title={label} className="grid-cols-[minmax(0,1fr)_auto]" actionClassName="w-auto justify-end" actions={<span className="truncate text-13">{value}</span>} />
+				<Fragment key={label}>
+					<dt className="text-muted-foreground">{label}</dt>
+					<dd className="truncate text-right tabular-nums" title={value}>
+						{value}
+					</dd>
+				</Fragment>
 			))}
-		</>
+		</dl>
+	);
+	const names = (list: string[]): ReactElement => (
+		<div className="flex flex-wrap gap-1.5 px-4 py-3">
+			{list.map((name) => (
+				<Badge key={name} variant="secondary" className="font-mono font-normal">
+					{name}
+				</Badge>
+			))}
+		</div>
 	);
 
 	if (hidden) {
