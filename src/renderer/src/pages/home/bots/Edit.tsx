@@ -211,28 +211,16 @@ export function BotEdit({
 			.finally(() => setSaving(false));
 	};
 
-	// One setting: a settings item in the sidebar, a plain field in the dialog.
-	const row = (label: ReactNode, control: ReactNode, hint?: ReactNode): ReactElement =>
-		inline ? (
-			<Item className="border-b border-border/60 p-4 last:border-b-0">
-				<ItemContent className="min-w-0 flex-col items-start gap-0.5">
-					<ItemTitle>{label}</ItemTitle>
-					{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-				</ItemContent>
-				<ItemActions className="w-full flex-none [&>*]:min-w-0 [&>*]:flex-1">{control}</ItemActions>
-			</Item>
-		) : (
-			<Field>
-				{label}
-				{control}
-				{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-			</Field>
-		);
-	// In the sidebar the settings are grouped in cards, as on the settings pages.
-	const card = (node: ReactNode): ReactNode => (inline ? <SettingsPanel>{node}</SettingsPanel> : node);
+	const row = (label: ReactNode, control: ReactNode, hint?: ReactNode): ReactElement => (
+		<Field>
+			{label}
+			{control}
+			{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+		</Field>
+	);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
-			{card(<div className={inline ? 'flex items-end gap-3 p-4' : 'flex items-end gap-3'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1'}>
+			<div className="flex items-end gap-3">
 				<div className="relative shrink-0">
 					<Popover open={picking} onOpenChange={(next) => { if (next) setChoices(avatarStyles()); setPicking(next); }}>
 						<PopoverTrigger asChild>
