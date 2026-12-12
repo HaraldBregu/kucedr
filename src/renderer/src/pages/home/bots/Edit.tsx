@@ -187,7 +187,7 @@ export function BotEdit({
 			.getWorkspaceImageModel()
 			.then(({ providerId, modelId }) =>
 				window.models.image.createImage({
-					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${prompt.trim() ? ` What the bot does: ${prompt.trim().slice(0, 300)}` : ''}`,
+					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${look.trim() ? ` Look: ${look.trim().slice(0, 300)}.` : ''}${prompt.trim() ? ` What the bot does: ${prompt.trim().slice(0, 300)}` : ''}`,
 					...(providerId && modelId ? { providerId, modelId } : {}),
 				})
 			)
