@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Bot as BotIcon, Clock, History, LoaderCircle, PanelRight, Settings } from 'lucide-react';
+import { Activity, Bot as BotIcon, Calendar, ChevronRight, Clock, Cpu, FileText, Gauge, History, LoaderCircle, MessageSquare, PanelRight, Puzzle, Settings, Wrench, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -19,10 +18,11 @@ import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotMemory } from './Memory';
 import { ago } from './ago';
+import { BotRow } from './Row';
+import { BotSection } from './Section';
 import { BOT_TOOL_GROUPS } from './tools';
 import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
-import { SettingsPanel, SettingsRow, SettingsSection, SettingsValue } from '../../settings/components';
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
@@ -95,11 +95,6 @@ export function BotPanel(): ReactElement | null {
 	const fallback = t('bots.default', 'Default');
 	const tools = BOT_TOOL_GROUPS.flatMap((group) =>
 		group.tools.filter(([, id]) => !bot.toolsOff.includes(id)).map(([label, id]) => ({ label, id }))
-	);
-	const section = (title: string, children: ReactNode): ReactElement => (
-		<SettingsSection title={title}>
-			<SettingsPanel>{children}</SettingsPanel>
-		</SettingsSection>
 	);
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
@@ -262,19 +257,16 @@ export function BotPanel(): ReactElement | null {
 		</Button>
 	);
 
-	const details = [
-		[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
-		[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
-		[t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
-		[t('bots.tools', 'Tools'), String(tools.length)],
-		[t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
-		[t('bots.setup.chats', 'Chats'), String(chats.length)],
-		[t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
-	].map(([label, value]) => (
-		<SettingsRow key={label} title={label} contentClassName="min-w-0">
-			<SettingsValue className="tabular-nums">{value}</SettingsValue>
-		</SettingsRow>
-	));
+	const details: [LucideIcon, string, string][] = [
+		[Cpu, t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
+		[Gauge, t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
+		[Puzzle, t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
+		[Wrench, t('bots.tools', 'Tools'), String(tools.length)],
+		[Activity, t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
+		[MessageSquare, t('bots.setup.chats', 'Chats'), String(chats.length)],
+		[Calendar, t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
+	];
+	const value = (text: ReactNode): ReactElement => <span className="shrink-0 px-2 text-sm text-muted-foreground tabular-nums">{text}</span>;
 
 	if (hidden) {
 		// ponytail: the navigation bar renders before this panel, so the slot exists once the bot has loaded.
@@ -354,14 +346,14 @@ export function BotPanel(): ReactElement | null {
 						</BotEdit>
 					</TabsContent>
 				) : (
-				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto px-2.5 py-3">
-					<div className="flex min-w-0 items-center gap-2.5">
+				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto px-2.5 py-4">
+					<div className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/50 p-3">
 						<span className="relative shrink-0">
-							<BotAvatarView avatar={bot.avatar} className="size-10" />
+							<BotAvatarView avatar={bot.avatar} className="size-10 rounded-lg" />
 							{working && <LoaderCircle className="absolute -right-1 -bottom-1 size-3.5 animate-spin rounded-full bg-sidebar text-amber-500" />}
 						</span>
 						<span className="grid min-w-0 flex-1 gap-0.5">
-							<span className="truncate text-sm font-semibold">{bot.name}</span>
+							<span className="truncate text-base font-medium">{bot.name}</span>
 							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
 						</span>
 						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => {
@@ -371,57 +363,75 @@ export function BotPanel(): ReactElement | null {
 							<Settings />
 						</Button>
 					</div>
-					{running.length > 0 && section(t('bots.inProgress', 'In progress'), <ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>)}
-					{bot.goal &&
-						section(
-							t('bots.automations', 'Automations'),
-							<SettingsRow
-								smallMedia
+					{running.length > 0 && (
+						<BotSection title={t('bots.inProgress', 'In progress')}>
+							<ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>
+						</BotSection>
+					)}
+					{bot.goal && (
+						<BotSection title={t('bots.automations', 'Automations')}>
+							<BotRow
 								icon={Clock}
 								title={<span className="line-clamp-2" title={bot.goal}>{bot.goal}</span>}
-								description={bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.onDemand', 'On demand')}
+								hint={bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.onDemand', 'On demand')}
 							/>
-						)}
-					{section(t('bots.details', 'Details'), details)}
-					{bot.prompt &&
-						section(
-							t('bots.descriptionTitle', 'Description'),
-							<div className="grid justify-items-start gap-1 px-4 py-3">
-								<p className={cn('text-13 leading-5 whitespace-pre-wrap text-muted-foreground', !expanded && 'line-clamp-5')}>{bot.prompt}</p>
+						</BotSection>
+					)}
+					<BotSection title={t('bots.details', 'Details')}>
+						{details.map(([icon, label, text]) => (
+							<BotRow key={label} icon={icon} title={label}>
+								{value(text)}
+							</BotRow>
+						))}
+					</BotSection>
+					{bot.prompt && (
+						<BotSection title={t('bots.descriptionTitle', 'Description')}>
+							<BotRow icon={FileText} title={<span className={cn('whitespace-pre-wrap text-muted-foreground', !expanded && 'line-clamp-5')}>{bot.prompt}</span>} below>
 								<Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
 									{expanded ? t('bots.showLess', 'Show less') : t('bots.showMore', 'Show more')}
 								</Button>
-							</div>
-						)}
-					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), bot.skills.map((name) => <SettingsRow key={name} title={<span className="font-mono">{name}</span>} />))}
-					{tools.length > 0 &&
-						section(
-							t('bots.tools', 'Tools'),
-							tools.map(({ label, id }) => (
-								<SettingsRow key={id} title={label}>
-									<Badge variant={bot.toolsAsk?.includes(id) ? 'outline' : 'secondary'} className="font-normal">
-										{bot.toolsAsk?.includes(id) ? t('bots.toolsAsk', 'Ask first') : t('bots.toolsAllowed', 'Allowed')}
-									</Badge>
-								</SettingsRow>
-							))
-						)}
-					{bot.runs &&
-						bot.runs.length > 0 &&
-						section(
-							t('bots.recentRuns', 'Recent runs'),
-							bot.runs.map((run) => (
-								<SettingsRow
+							</BotRow>
+						</BotSection>
+					)}
+					{bot.skills && bot.skills.length > 0 && (
+						<BotSection title={t('bots.setup.skills', 'Skills')}>
+							{bot.skills.map((name) => (
+								<BotRow key={name} icon={Puzzle} title={<span className="font-mono">{name}</span>} />
+							))}
+						</BotSection>
+					)}
+					{tools.length > 0 && (
+						<BotSection title={t('bots.tools', 'Tools')}>
+							{tools.map(({ label, id }) => (
+								<BotRow key={id} icon={Wrench} title={label}>
+									{value(bot.toolsAsk?.includes(id) ? t('bots.toolsAsk', 'Ask first') : t('bots.toolsAllowed', 'Allowed'))}
+								</BotRow>
+							))}
+						</BotSection>
+					)}
+					{bot.runs && bot.runs.length > 0 && (
+						<BotSection title={t('bots.recentRuns', 'Recent runs')}>
+							{bot.runs.map((run) => (
+								<BotRow
 									key={run.at}
-									smallMedia
-									icon={Clock}
-									title={<span title={run.error}>{run.error ? t('bots.failed', 'Failed') : run.trigger === 'schedule' ? t('bots.scheduled', 'Scheduled') : t('bots.manual', 'Manual')}</span>}
-									className={cn(run.error && '[&_[data-slot=item-media]]:text-destructive')}
 									onClick={() => setSessionId(run.session)}
-								>
-									<span className="text-xs text-muted-foreground">{ago(Date.parse(run.at), i18n.language)}</span>
-								</SettingsRow>
-							))
-						)}
+										icon={Clock}
+										title={
+											<span title={run.error} className={cn(run.error && 'text-destructive')}>
+												{run.error ? t('bots.failed', 'Failed') : run.trigger === 'schedule' ? t('bots.scheduled', 'Scheduled') : t('bots.manual', 'Manual')}
+											</span>
+										}
+									>
+										{value(
+											<span className="flex items-center gap-1.5">
+												{ago(Date.parse(run.at), i18n.language)}
+												<ChevronRight className="size-4" />
+											</span>
+										)}
+									</BotRow>
+							))}
+						</BotSection>
+					)}
 				</TabsContent>
 				)}
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto px-2.5 py-3">

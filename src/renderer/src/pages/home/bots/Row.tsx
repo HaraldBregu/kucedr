@@ -9,15 +9,25 @@ export function BotRow({
 	hint,
 	below,
 	children,
+	onClick,
+	expanded,
 }: {
 	readonly icon: LucideIcon;
 	readonly title: ReactNode;
 	readonly hint?: ReactNode;
 	readonly below?: boolean;
 	readonly children?: ReactNode;
+	readonly onClick?: () => void;
+	readonly expanded?: boolean;
 }): ReactElement {
+	const Root = onClick ? 'button' : 'div';
 	return (
-		<div className="group/row flex gap-3 pl-3">
+		<Root
+			type={onClick ? 'button' : undefined}
+			onClick={onClick}
+			aria-expanded={expanded}
+			className={cn('group/row flex w-full gap-3 pl-3 text-left', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
+		>
 			<Icon className={cn('size-4 shrink-0 text-muted-foreground', below ? 'mt-3.5' : 'self-center')} aria-hidden="true" />
 			<div
 				className={cn(
@@ -31,6 +41,6 @@ export function BotRow({
 				</div>
 				{children}
 			</div>
-		</div>
+		</Root>
 	);
 }
