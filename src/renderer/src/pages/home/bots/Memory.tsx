@@ -68,6 +68,5 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 				}}
 			/>
 		</div>
-		</SettingsPanel>
 	);
 }
