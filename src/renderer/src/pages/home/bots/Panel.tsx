@@ -419,12 +419,10 @@ export function BotPanel(): ReactElement | null {
 					{tools.length > 0 &&
 						section(
 							t('bots.tools', 'Tools'),
-							tools.map(({ icon, label, id, description }) => (
-								<Item key={id} className="border-b border-border/60 last:border-b-0" title={description}>
-									<ItemIcon icon={icon} />
-									<ItemContent className="min-w-0 flex-col items-start gap-0.5">
+							tools.map(({ label, id }) => (
+								<Item key={id} className="border-b border-border/60 last:border-b-0">
+									<ItemContent className="min-w-0">
 										<ItemTitle>{label}</ItemTitle>
-										<p className="line-clamp-1 text-xs text-muted-foreground">{description}</p>
 									</ItemContent>
 									<Badge variant={bot.toolsAsk?.includes(id) ? 'outline' : 'secondary'} className="font-normal">
 										{bot.toolsAsk?.includes(id) ? t('bots.toolsAsk', 'Ask first') : t('bots.toolsAllowed', 'Allowed')}
