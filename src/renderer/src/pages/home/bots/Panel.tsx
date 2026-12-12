@@ -341,20 +341,17 @@ export function BotPanel(): ReactElement | null {
 			/>
 			{dialog}
 			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
-				<header className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border/60 px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+				<header className="flex h-12 shrink-0 items-center justify-between px-3" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 					<TabsList style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						<Tooltip>
-							<TooltipTrigger render={<TabsTrigger value="home" aria-label={t('bots.tabs.home', 'Home')} />}>
-								<BotIcon />
-							</TooltipTrigger>
-							<TooltipContent side="bottom">{t('bots.tabs.home', 'Home')}</TooltipContent>
-						</Tooltip>
-						<Tooltip>
-							<TooltipTrigger render={<TabsTrigger value="chats" aria-label={t('bots.tabs.history', 'History')} />}>
-								<History />
-							</TooltipTrigger>
-							<TooltipContent side="bottom">{t('bots.tabs.history', 'History')}</TooltipContent>
-						</Tooltip>
+						<TabsTrigger value="home" className="px-2.5">
+							<BotIcon />
+							{t('bots.tabs.home', 'Home')}
+						</TabsTrigger>
+						<TabsTrigger value="chats" className="px-2.5">
+							<History />
+							{t('bots.tabs.history', 'History')}
+							{chats.length > 0 && <span className="text-xs text-muted-foreground tabular-nums">{chats.length}</span>}
+						</TabsTrigger>
 					</TabsList>
 					{toggle}
 				</header>
