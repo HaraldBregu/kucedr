@@ -135,7 +135,18 @@ export function BotEdit({
 				.catch(() => undefined);
 	}, [open, bot, from, t]);
 
-	const shuffle = (): void => setAvatar(randomAvatar());
+	const at = Math.max(0, choices.findIndex((style) => style.image === avatar?.image));
+	const beside = (step: number): BotAvatar => choices[(at + step + choices.length) % choices.length];
+	const upload = (): void => {
+		setError('');
+		void window.library
+			.select()
+			.then((files) => {
+				const file = files?.find((entry) => /\.(png|jpe?g|gif|webp|avif)$/i.test(entry.name))?.path;
+				if (file) setAvatar((current) => ({ ...(current ?? randomAvatar()), file }));
+			})
+			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+	};
 	const efforts = effortLevels(groups, model.providerId, model.modelId);
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
