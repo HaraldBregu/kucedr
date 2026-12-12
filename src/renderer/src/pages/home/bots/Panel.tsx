@@ -260,7 +260,7 @@ export function BotPanel(): ReactElement | null {
 	);
 
 	const details = (
-		<>
+		<dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 px-4 py-3 text-13">
 			{[
 				[t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
 				[t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
