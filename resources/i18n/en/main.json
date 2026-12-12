@@ -3090,7 +3090,11 @@
 		"titlePlaceholder": "Untitled Chat",
 		"placeholder": "Chat coming soon",
 		"empty": {
-			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" }
+			"greeting": { "morning": "Good morning", "afternoon": "Good afternoon", "evening": "Good evening" },
+			"description": "Ask anything, or set things up first.",
+			"settings": "Settings",
+			"bot": "New bot",
+			"plugins": "Plugins"
 		},
 		"sources": { "title": "Sources", "show": "Show sources", "loadPreviews": "Load previews", "search": "Search sources" },
 		"coding": { "title": "Coding", "loading": "Loading…", "empty": "No messages yet.", "instruction": "Instruction", "running": "running", "succeeded": "done", "failed": "failed", "approved": "allowed", "denied": "denied", "cancelled": "cancelled", "pause": "Pause", "resume": "Continue", "usage": "{{tokens}} tokens, billed externally", "usageCost": "{{tokens}} tokens, about {{cost}} by its own estimate, billed externally" },

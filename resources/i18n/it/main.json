@@ -3090,7 +3090,11 @@
 		"titlePlaceholder": "Chat Senza Titolo",
 		"placeholder": "Chat in arrivo",
 		"empty": {
-			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" }
+			"greeting": { "morning": "Buongiorno", "afternoon": "Buon pomeriggio", "evening": "Buonasera" },
+			"description": "Chiedi qualsiasi cosa, o prima configura le cose.",
+			"settings": "Impostazioni",
+			"bot": "Nuovo bot",
+			"plugins": "Plugin"
 		},
 		"sources": { "title": "Fonti", "show": "Mostra fonti", "loadPreviews": "Carica anteprime", "search": "Cerca fonti" },
 		"coding": { "title": "Coding", "loading": "Caricamento…", "empty": "Ancora nessun messaggio.", "instruction": "Istruzione", "running": "in corso", "succeeded": "fatto", "failed": "non riuscito", "approved": "consentito", "denied": "negato", "cancelled": "annullato", "pause": "Pausa", "resume": "Continua", "usage": "{{tokens}} token, fatturati esternamente", "usageCost": "{{tokens}} token, circa {{cost}} secondo la sua stima, fatturati esternamente" },
