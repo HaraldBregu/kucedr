@@ -258,6 +258,10 @@ export function BotEdit({
 									</button>
 								))}
 							</div>
+							<div className="flex min-w-0 items-center justify-between gap-2">
+								<Label>{t('bots.imageModel', 'Image model')}</Label>
+								<MediaModel kind="image" />
+							</div>
 							{error && (
 								<p role="alert" className="text-sm text-destructive">
 									{error}
