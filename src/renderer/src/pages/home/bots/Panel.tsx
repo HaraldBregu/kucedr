@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Bot as BotIcon, Clock, History, LoaderCircle, PanelRight, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
