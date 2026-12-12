@@ -380,9 +380,8 @@ export function BotEdit({
 				/>,
 				t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. In a task nobody can answer, so they are refused.')
 			)}
-			</>)}
-			{card(<Collapsible className={inline ? undefined : 'rounded-lg border'}>
-				<CollapsibleTrigger className={`group/advanced flex w-full items-center justify-between gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${inline ? 'p-4' : 'p-3'}`}>
+			<Collapsible className={inline ? undefined : 'rounded-lg border'}>
+				<CollapsibleTrigger className={`group/advanced flex w-full items-center justify-between gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${inline ? '' : 'p-3'}`}>
 					<span className="flex flex-col gap-0.5">
 						<span className="text-sm font-medium">{t('bots.advanced', 'Advanced')}</span>
 						<span className="text-xs text-muted-foreground">
