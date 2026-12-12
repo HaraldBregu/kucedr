@@ -279,7 +279,7 @@ export function BotPanel(): ReactElement | null {
 			))}
 		</dl>
 	);
-	const names = (list: string[]): ReactElement => (
+	const names = (list: readonly string[]): ReactElement => (
 		<div className="flex flex-wrap gap-1.5 px-4 py-3">
 			{list.map((name) => (
 				<Badge key={name} variant="secondary" className="font-mono font-normal">
