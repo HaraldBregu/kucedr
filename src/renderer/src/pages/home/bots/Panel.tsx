@@ -427,7 +427,19 @@ export function BotPanel(): ReactElement | null {
 							{error}
 						</p>
 					)}
-					<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+					{chats.length > 0 ? (
+						<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+					) : (
+						<Empty>
+							<EmptyHeader>
+								<EmptyMedia variant="icon">
+									<History />
+								</EmptyMedia>
+								<EmptyTitle>{t('bots.noChats', 'No chats yet')}</EmptyTitle>
+								<EmptyDescription>{t('bots.noChatsHint', 'Chats with {{name}} show up here.', { name: bot.name })}</EmptyDescription>
+							</EmptyHeader>
+						</Empty>
+					)}
 				</TabsContent>
 			</Tabs>
 		</aside>
