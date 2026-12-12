@@ -63,7 +63,7 @@ export function Picker({
 		}))
 		.filter((group) => group.items.length > 0);
 	return (
-		<div className="grid gap-2">
+		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
 			<DropdownMenu
 				open={open}
 				onOpenChange={(next) => {
