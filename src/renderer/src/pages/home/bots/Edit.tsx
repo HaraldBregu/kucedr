@@ -70,8 +70,9 @@ export function BotEdit({
 }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
-	const [picking, setPicking] = useState(false);
-	const [choices, setChoices] = useState<BotAvatar[]>([]);
+	const [choices] = useState(avatarStyles);
+	const [describing, setDescribing] = useState(false);
+	const [look, setLook] = useState('');
 	const [name, setName] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
