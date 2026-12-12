@@ -11,6 +11,7 @@ import {
 import { resize } from 'motion/react';
 import {
 	AlertCircle,
+	Bot,
 	FileAudioIcon,
 	FileCodeIcon,
 	FileImageIcon,
@@ -21,6 +22,8 @@ import {
 	Mic,
 	MonitorUp,
 	Plus,
+	Puzzle,
+	Settings,
 	SquareTerminal,
 	TableIcon,
 	X,
@@ -194,16 +197,32 @@ function RecorderErrorMessage({
 
 function EmptyConversation(): ReactElement {
 	const { t } = useTranslation();
+	const navigate = useNavigate();
 	const hour = new Date().getHours();
 	const greeting = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
 	return (
 		<Empty className="mx-auto max-w-2xl flex-none border-0 p-0">
-			<EmptyHeader className="max-w-lg flex-row gap-2">
-				<LogoView className="size-10 !bg-current dark:!bg-current" />
+			<EmptyHeader className="max-w-lg">
+				<LogoView className="mb-2 size-10 !bg-current dark:!bg-current" />
 				<EmptyTitle className="text-3xl font-bold leading-tight text-foreground">
 					{t(`chat.empty.greeting.${greeting}`)}
 				</EmptyTitle>
+				<EmptyDescription>{t('chat.empty.description')}</EmptyDescription>
 			</EmptyHeader>
+			<EmptyContent className="max-w-none flex-row flex-wrap justify-center">
+				<Button type="button" variant="outline" size="sm" onClick={() => navigate('/settings')}>
+					<Settings />
+					{t('chat.empty.settings')}
+				</Button>
+				<Button type="button" variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event('kucedr:new-bot'))}>
+					<Bot />
+					{t('chat.empty.bot')}
+				</Button>
+				<Button type="button" variant="outline" size="sm" onClick={() => navigate('/settings/plugins')}>
+					<Puzzle />
+					{t('chat.empty.plugins')}
+				</Button>
+			</EmptyContent>
 		</Empty>
 	);
 }
@@ -905,13 +924,13 @@ function PageContent(): ReactElement {
 				disabled={attachmentDisabled || filesAccept === ''}
 				disabledReason={filesAccept === '' ? "This model doesn't accept files." : undefined}
 				onLibrarySelect={() => setLibraryPickerOpen(true)}
-				className={showEmptyConversation ? undefined : 'size-7 rounded-md'}
+				className="size-7 rounded-md"
 			/>
 		);
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact={!showEmptyConversation} />
+			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact />
 		</div>
 	);
 
@@ -921,7 +940,7 @@ function PageContent(): ReactElement {
 			disabled={voiceBusy || agent.isLoading}
 			disabledReason={voiceButtonDisabledReason}
 			mode={voiceButtonMode}
-			className={showEmptyConversation ? undefined : 'size-7 rounded-md [&_svg]:size-4'}
+			className="size-7 rounded-md [&_svg]:size-4"
 		/>
 	);
 
@@ -955,15 +974,10 @@ function PageContent(): ReactElement {
 				}
 				void droppedLibraryFiles(event.dataTransfer.getData(LIBRARY_DRAG_TYPE)).then(addLibraryFiles).catch(() => setAttachmentError('Could not attach Library files. Please try again.'));
 			}}
-			className={cn(
-				'z-20 flex justify-center',
-				showEmptyConversation ? 'w-full shrink-0 px-2' : 'absolute inset-x-0 bottom-0 pb-2 pt-3'
-			)}
+			className="absolute inset-x-0 bottom-0 z-20 flex justify-center pb-2 pt-3"
 		>
-			{showEmptyConversation ? null : (
-				<div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 max-w-4xl bg-background px-4 bg-clip-content" />
-			)}
-			<div className={cn('mx-auto w-full', showEmptyConversation ? 'max-w-3xl px-8' : 'max-w-4xl px-4')}>
+			<div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-10 max-w-4xl bg-background px-4 bg-clip-content" />
+			<div className="mx-auto w-full max-w-4xl px-4">
 				{online ? null : (
 					<p role="status" className="mb-2 text-xs text-muted-foreground">
 						You&apos;re offline. Local models still work; cloud models, web search and connected services
@@ -985,10 +999,9 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 				<div data-slot="home-composer-container" className="relative flex flex-col bg-background">
-				{showEmptyConversation ? null : (
 					<div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-b from-transparent to-background" />
-				)}
 					<PromptEditor
+						key={showEmptyConversation ? 'empty' : 'chat'}
 						placeholder={showEmptyConversation ? 'Ask anything' : agent.isLoading ? 'Send follow-up' : 'Reply'}
 						ariaLabel="Message your assistant"
 						value={agent.input}
@@ -1005,9 +1018,7 @@ function PageContent(): ReactElement {
 								<ReplyPreview content={agent.replyTo.content} onCancel={agent.clearReply} />
 							) : undefined
 						}
-						leadingAction={showEmptyConversation ? attachmentButton : undefined}
 						belowContent={
-							showEmptyConversation ? undefined : (
 								<div className="flex items-center justify-between pt-0.5">
 									<div className="flex items-center gap-1.5">
 										{attachmentButton}
@@ -1032,7 +1043,6 @@ function PageContent(): ReactElement {
 										) : null}
 									</div>
 								</div>
-							)
 						}
 						voiceMode={voiceMode === 'dictation' ? voiceMode : null}
 						voiceElapsedMs={activeVoiceElapsedMs}
@@ -1048,20 +1058,10 @@ function PageContent(): ReactElement {
 						filesAccept={filesAccept}
 						wrapperClassName="max-w-none"
 						detachedControls
-						footerContent={showEmptyConversation ? modelSelect : undefined}
 						className="w-full"
-						inputClassName={cn(
-							'rounded-xl px-2',
-							showEmptyConversation && 'min-h-[114px] pt-4'
-						)}
+						inputClassName="rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								{showEmptyConversation ? (
-									<div className="group/mic flex items-center">
-										{voiceButton}
-										<Microphone disabled={voiceBusy} />
-									</div>
-								) : null}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim() && attachments.length === 0} onAction={() => void submitPrompt()} />
 							</PromptInputActions>
@@ -1145,8 +1145,7 @@ function PageContent(): ReactElement {
 					data-slot="home-workspace"
 					className={cn(
 						'@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground',
-						openExtension && 'hidden',
-						showEmptyConversation && 'overflow-y-auto'
+						openExtension && 'hidden'
 					)}
 				>
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
@@ -1179,8 +1178,8 @@ function PageContent(): ReactElement {
 						</div>
 					)}
 					{showEmptyConversation ? (
-						<div className="flex min-h-[calc(50dvh+7rem)] w-full shrink-0 flex-col justify-end gap-4 pb-6 pt-10">
-							<div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4">
+						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
+							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
 								{agent.historyError ? (
 									<Empty role="alert" className="flex-none border-0 p-0">
 										<EmptyHeader>
@@ -1199,7 +1198,6 @@ function PageContent(): ReactElement {
 									<EmptyConversation />
 								)}
 							</div>
-							{composer}
 						</div>
 					) : (
 						<>
@@ -1232,9 +1230,9 @@ function PageContent(): ReactElement {
 									</div>
 								</div>
 							</ChatContainerRoot>
-							{composer}
 						</>
 					)}
+					{composer}
 					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
