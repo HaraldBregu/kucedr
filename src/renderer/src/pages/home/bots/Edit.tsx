@@ -19,6 +19,7 @@ import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import type { SkillInfo } from '@shared/skills_types';
+import { MediaModel } from '../../workspace/MediaModel';
 import { Picker } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
