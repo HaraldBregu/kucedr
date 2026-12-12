@@ -22,7 +22,7 @@ import { BotMemory } from './Memory';
 import { ago } from './ago';
 import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
-import { SettingsPanel, SettingsRow, SettingsSection } from '../../settings/components';
+import { SettingsPanel, SettingsSection } from '../../settings/components';
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
