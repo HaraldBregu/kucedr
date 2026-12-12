@@ -383,10 +383,19 @@ export function BotPanel(): ReactElement | null {
 							</div>
 						)}
 					{section(t('bots.details', 'Details'), details)}
-					{section(t('bots.descriptionTitle', 'Description'), <p className="px-4 py-3 text-xs whitespace-pre-wrap text-muted-foreground">{bot.prompt}</p>)}
-					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.skills.join(', ')}</p>)}
-					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsOff.join(', ')}</p>)}
-					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), <p className="px-4 py-3 text-xs text-muted-foreground">{bot.toolsAsk.join(', ')}</p>)}
+					{bot.prompt &&
+						section(
+							t('bots.descriptionTitle', 'Description'),
+							<div className="grid justify-items-start gap-1 px-4 py-3">
+								<p className={cn('text-13 leading-5 whitespace-pre-wrap text-muted-foreground', !expanded && 'line-clamp-5')}>{bot.prompt}</p>
+								<Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+									{expanded ? t('bots.showLess', 'Show less') : t('bots.showMore', 'Show more')}
+								</Button>
+							</div>
+						)}
+					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), names(bot.skills))}
+					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), names(bot.toolsOff))}
+					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), names(bot.toolsAsk))}
 					{bot.runs &&
 						bot.runs.length > 0 &&
 						section(
