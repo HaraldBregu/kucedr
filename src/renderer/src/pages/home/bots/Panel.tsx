@@ -38,6 +38,7 @@ export function BotPanel(): ReactElement | null {
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
 	const [editing, setEditing] = useState(false);
+	const [expanded, setExpanded] = useState(false);
 	const { confirm, dialog } = useConfirmation();
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
