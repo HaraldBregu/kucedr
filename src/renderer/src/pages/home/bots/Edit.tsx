@@ -488,7 +488,7 @@ export function BotEdit({
 						</Button>
 					</div>
 				)}
-			</div>)}
+			</div>
 			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
