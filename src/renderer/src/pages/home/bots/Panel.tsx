@@ -411,8 +411,22 @@ export function BotPanel(): ReactElement | null {
 							</div>
 						)}
 					{bot.skills && bot.skills.length > 0 && section(t('bots.setup.skills', 'Skills'), names(bot.skills))}
-					{bot.toolsOff.length > 0 && section(t('bots.setup.toolsOff', 'Tools switched off'), names(bot.toolsOff))}
-					{bot.toolsAsk && bot.toolsAsk.length > 0 && section(t('bots.toolsAsk', 'Ask first'), names(bot.toolsAsk))}
+					{tools.length > 0 &&
+						section(
+							t('bots.tools', 'Tools'),
+							tools.map(({ icon, label, id, description }) => (
+								<Item key={id} className="border-b border-border/60 last:border-b-0" title={description}>
+									<ItemIcon icon={icon} />
+									<ItemContent className="min-w-0 flex-col items-start gap-0.5">
+										<ItemTitle>{label}</ItemTitle>
+										<p className="line-clamp-1 text-xs text-muted-foreground">{description}</p>
+									</ItemContent>
+									<Badge variant={bot.toolsAsk?.includes(id) ? 'outline' : 'secondary'} className="font-normal">
+										{bot.toolsAsk?.includes(id) ? t('bots.toolsAsk', 'Ask first') : t('bots.toolsAllowed', 'Allowed')}
+									</Badge>
+								</Item>
+							))
+						)}
 					{bot.runs &&
 						bot.runs.length > 0 &&
 						section(
