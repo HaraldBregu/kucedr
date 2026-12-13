@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarStyles } from '@/components/app/bots/styles';
-import { ModelProviderSelect } from '@/components/model-provider-select';
+import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,9 @@ import { BOT_TOOL_GROUPS } from './tools';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
+
+// Marks a pick in the model list that is a coding agent, not a provider.
+const HARNESS = 'harness:';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
@@ -80,6 +83,8 @@ export function BotEdit({
 	const [drawing, setDrawing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
+	// The signed-in coding agents, listed with the providers; one of them can answer in place of a model.
+	const [agents, setAgents] = useState<ModelProviderGroup[]>([]);
 	const [address, setAddress] = useState<string | null>(null);
 	// What the owner pastes into the registry file; a bot has its id only once it is saved.
 	const entry =
@@ -130,8 +135,22 @@ export function BotEdit({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
+		void window.coding
+			.listHarnesses()
+			.then((list) =>
+				Promise.all(
+					list.map(async ({ id, name, icon, iconDark }) => {
+						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
+						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
+						return { id: `${HARNESS}${id}`, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name }])).values()] };
+					})
+				)
+			)
+			.then(setAgents)
+			.catch(() => setAgents([]));
 		setEffort(source?.effort);
-		if (source?.model) setModel(source.model);
+		if (source?.harness) setModel({ providerId: `${HARNESS}${source.harness.id}`, modelId: source.harness.modelId ?? '' });
+		else if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
@@ -151,6 +170,7 @@ export function BotEdit({
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	const efforts = effortLevels(groups, model.providerId, model.modelId);
+	const harness = model.providerId.startsWith(HARNESS) ? model.providerId.slice(HARNESS.length) : undefined;
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
@@ -188,7 +208,7 @@ export function BotEdit({
 			name: name.trim(),
 			prompt,
 			avatar,
-			...(model.providerId && model.modelId ? { model } : {}),
+			...(harness ? { harness: { id: harness, modelId: model.modelId } } : model.providerId && model.modelId ? { model } : {}),
 			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
 			skills,
 			toolsOff,
@@ -304,10 +324,22 @@ export function BotEdit({
 			</div>
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
-				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
+				<BotRow
+					icon={Cpu}
+					title={t('bots.model', 'Model')}
+					hint={
+						harness
+							? t('bots.harnessHint', {
+									name: agents.find((group) => group.id === model.providerId)?.name ?? harness,
+									defaultValue:
+										"{{name}} answers as this bot in the workspace's files, with its own tools and skills, so there are none to pick here. What it may do without asking is set in Settings › Coding; its work and its requests show in Activity.",
+								})
+							: undefined
+					}
+				>
 					<ModelProviderSelect
 							idPrefix="bot"
-							providerGroups={groups}
+							providerGroups={[...groups, ...agents]}
 							providerId={model.providerId}
 							modelId={model.modelId}
 							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
@@ -324,6 +356,8 @@ export function BotEdit({
 							labels={{ label: t('bots.model', 'Model') }}
 						/>
 				</BotRow>
+				{!harness && (
+				<>
 				<BotRow icon={Puzzle} title={t('bots.skills', 'Skills')}>
 					<Picker
 						label={t('bots.skills', 'Skills')}
@@ -383,7 +417,9 @@ export function BotEdit({
 				>
 					<Switch id="bot-online" checked={online} disabled={locked} onCheckedChange={setOnline} className="shrink-0" />
 				</BotRow>
-				{online && entry && (
+				</>
+				)}
+				{!harness && online && entry && (
 					<BotRow icon={Copy} title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
 						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
 						<Button type="button" variant="outline" className="rounded-full" onClick={() => void navigator.clipboard.writeText(entry)}>

@@ -89,6 +89,10 @@ export interface CodingStart {
 	readonly model?: string;
 	readonly effort?: CodingThinkingLevel;
 	readonly workspaceId?: string;
+	// The session's id when the caller picks it; a bot's chat and its coding session share one.
+	readonly id?: string;
+	// Sent ahead of the task, and left out of the task Activity shows.
+	readonly instructions?: string;
 }
 
 const MAX_HISTORY = 60;
@@ -98,6 +102,7 @@ const clip = (text: string, size: number): string => (text.length > size ? `…$
 export class CodingSessions {
 	private loaded?: Map<string, Live>;
 	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
+	private readonly taps = new Map<string, (delta: string) => void>();
 	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
@@ -151,7 +156,7 @@ export class CodingSessions {
 			toolMode: request.review ? 'read-only' : saved.toolMode === 'auto' ? 'auto' : 'coding',
 			thinkingLevel: request.effort ?? saved.thinkingLevel,
 		};
-		const id = randomUUID();
+		const id = request.id ?? randomUUID();
 		// The folder is checked after the last wait, so two starts in one folder cannot both get through.
 		return this.summary(
 			await this.begin(
@@ -180,9 +185,41 @@ export class CodingSessions {
 					reported: false,
 					stopped: false,
 				},
-				{ projectId: '', sessionId: id, mode: 'agent', input: request.task, workingDirectory: folder, settings }
+				{
+					projectId: '',
+					sessionId: id,
+					mode: 'agent',
+					input: request.instructions ? `${request.instructions}\n\n${request.task}` : request.task,
+					workingDirectory: folder,
+					settings,
+				}
 			)
 		);
+	}
+
+	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
+	// No chat is woken: the caller has the result. The instructions go ahead of the first task only.
+	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
+	async turn(
+		request: CodingStart & { id: string; name: string; workspaceId: string },
+		onText: (delta: string) => void,
+		signal: AbortSignal
+	): Promise<CodingSessionSummary> {
+		const known = this.live.get(request.id);
+		if (known && known.harness !== request.name) await this.delete(known.workspaceId, known.id);
+		this.taps.set(request.id, onText);
+		try {
+			if (this.live.has(request.id)) await this.send('', request.workspaceId, request.id, request.task);
+			else await this.start('', request);
+			const entry = this.owned(request.workspaceId, request.id);
+			const stop = (): void => void this.halt(entry);
+			signal.addEventListener('abort', stop, { once: true });
+			if (signal.aborted) stop();
+			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
+			return this.summary(entry);
+		} finally {
+			this.taps.delete(request.id);
+		}
 	}
 
 	fullAccess(workspaceId: string, request: { name?: string; type?: string; review?: boolean; session?: string }): boolean {
@@ -547,7 +584,10 @@ export class CodingSessions {
 			entry.events.push(line);
 			if (entry.events.length > MAX_EVENTS) entry.events.shift();
 		};
-		if (event.type === 'text-delta') entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
+		if (event.type === 'text-delta') {
+			entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
+			this.taps.get(entry.id)?.(event.delta);
+		}
 		if (event.type === 'text-delta' || event.type === 'thinking-delta' || event.type === 'command-output') {
 			// ponytail: streamed output shows in Activity as a sign of life every few seconds, not on each word.
 			if (Date.now() - this.refreshed > 5000) {

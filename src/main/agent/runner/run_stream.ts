@@ -85,6 +85,7 @@ import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { buildBotPrompt } from '../system/system_build_bot_prompt';
 import { requestTools } from './run_request_tools';
+import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
 
 export interface StreamOptions {
@@ -118,7 +119,9 @@ export async function* stream(
 	let terminal = false;
 	const browser = input.type === 'background' ? createBackgroundBrowser() : undefined;
 	try {
-		for await (const event of loop(config, session, input, signal, options, browser?.tool)) {
+		for await (const event of input.botHarness
+			? harness(session, input, signal, options.coding, options.memory)
+			: loop(config, session, input, signal, options, browser?.tool)) {
 			tryAppendRun(session, event);
 			yield event;
 			if (event.type === 'run_finished') terminal = true;

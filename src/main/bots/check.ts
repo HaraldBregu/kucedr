@@ -1,4 +1,5 @@
 import type { Bot, BotInput } from '../../shared/bot';
+import { codingHarnesses } from '../coding/harnesses';
 import { checkTask } from './task';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
@@ -11,7 +12,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (!name || name.length > 60) throw new Error('A bot needs a name of at most 60 characters.');
 	if (typeof input.prompt !== 'string' || input.prompt.length > 20_000)
 		throw new Error('The system prompt must be at most 20,000 characters.');
-	const { avatar, model } = input;
+	const { avatar, model, harness } = input;
 	if (
 		!avatar ||
 		!COLOR.test(avatar.from) ||
@@ -24,6 +25,12 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
 		throw new Error('Invalid bot model.');
+	if (
+		harness &&
+		(!codingHarnesses().some((entry) => entry.info.id === harness.id) ||
+			(harness.modelId !== undefined && typeof harness.modelId !== 'string'))
+	)
+		throw new Error('Invalid bot coding agent.');
 	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
 	if (input.skills !== undefined && (!Array.isArray(input.skills) || input.skills.some((name) => typeof name !== 'string')))
 		throw new Error('Invalid bot skills.');
@@ -48,13 +55,17 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.image ? { image: avatar.image } : {}),
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
-		...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
-		...(input.effort ? { effort: input.effort } : {}),
+		...(harness
+			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}) } }
+			: {
+					...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
+					...(input.effort ? { effort: input.effort } : {}),
+				}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
-		...(input.online === true ? { online: true } : {}),
+		...(input.online === true && !harness ? { online: true } : {}),
 		...(tasks.length ? { tasks } : {}),
 	};
 }

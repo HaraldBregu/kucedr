@@ -93,6 +93,7 @@ import { withinWorkspace } from '../workspaces/within';
 import type { Workspace } from '../workspaces/types';
 import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
+import { codingHarnesses } from '../coding/harnesses';
 import { sessionBot } from '../bots/session';
 import { sessionStarter } from '../bots/starter';
 import { botMemory } from '../bots/memory';
@@ -696,6 +697,8 @@ export class Agent {
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
+			if (bot?.harness && options.files?.length)
+				throw new Error('This bot runs on a coding agent, which takes no attachments. Put the file in the workspace and name it.');
 			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
 			const files = options.files?.length
 				? promptCapabilities
@@ -728,7 +731,8 @@ export class Agent {
 				...(effort ? { effort } : {}),
 				...(toolsDeny?.length ? { toolsDeny } : {}),
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
-				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n${botSituation(request.sessionId, options.botChain, options.botRun)}${botPeers(bot)}` } : {}),
+				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n${botSituation(request.sessionId, options.botChain, options.botRun, !bot.harness)}${bot.harness ? '' : botPeers(bot)}` } : {}),
+				...(bot?.harness ? { botHarness: bot.harness } : {}),
 				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && options.botChain?.some((id) => id.startsWith('remote:')) ? { botRemote: true } : {}),
@@ -795,6 +799,8 @@ export class Agent {
 			const timeoutController = new AbortController();
 			const startTimeout = (): void => {
 				clearTimeout(timeoutTimer);
+				// A coding agent's turn has no time limit, like its sessions; it is stopped from the chat or from Activity.
+				if (bot?.harness) return;
 				timeoutTimer = setTimeout(
 					() => timeoutController.abort(new DOMException('Run timed out.', 'TimeoutError')),
 					10 * 60_000
@@ -917,9 +923,11 @@ export class Agent {
 				record.request.workspaceId === id
 		);
 		const delegatedBy = sessionStarter(currentWorkspace().sessions, sessionId);
+		const harness = sessionBot(currentWorkspace().sessions, sessionId)?.harness?.id;
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
+			...(harness ? { harness: codingHarnesses().find((entry) => entry.info.id === harness)?.info.name ?? harness } : {}),
 			...(active
 				? {
 						activeRun: {

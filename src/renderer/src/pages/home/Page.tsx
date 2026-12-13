@@ -938,7 +938,7 @@ function PageContent(): ReactElement {
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			<StableModel sessionId={chatSessionId} onContext={setModelContext} compact />
+			{agent.harness ? <span className="truncate px-2">{agent.harness}</span> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
 		</div>
 	);
 

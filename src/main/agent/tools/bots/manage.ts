@@ -98,6 +98,7 @@ export function manage(
 		prompt: description ?? current.prompt,
 		model: current.model,
 		effort: current.effort,
+		harness: current.harness,
 		skills: current.skills,
 		toolsOff: current.toolsOff,
 		toolsAsk: current.toolsAsk,
