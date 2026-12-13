@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Bot as BotIcon, Calendar, ChevronRight, Clock, Cpu, FileText, Gauge, History, LoaderCircle, MessageSquare, PanelRight, Puzzle, Settings, Wrench, type LucideIcon } from 'lucide-react';
+import { Bot as BotIcon, ChevronRight, Clock, History, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
-import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
@@ -20,9 +19,7 @@ import { BotMemory } from './Memory';
 import { ago } from './ago';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
-import { BOT_TOOL_GROUPS } from './tools';
 import { transcript } from '../transcript';
-import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { describeStarter } from './starter';
 
 const MIN_WIDTH = 240;
@@ -35,11 +32,9 @@ export function BotPanel(): ReactElement | null {
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
 	// A bot chat just started: it is not listed among the bot's chats until its first message.
 	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
-	// The bot as the setup form loaded it; a reload while the bot works must not reset what is being typed.
+	// The bot as the form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
-	const [editing, setEditing] = useState(false);
-	const [expanded, setExpanded] = useState(false);
 	const { confirm, dialog } = useConfirmation();
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
@@ -80,7 +75,6 @@ export function BotPanel(): ReactElement | null {
 	useEffect(() => {
 		const show = (): void => {
 			setActive('home');
-			setEditing(true);
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
 		};
@@ -91,12 +85,7 @@ export function BotPanel(): ReactElement | null {
 	if (!found) return null;
 	const { bot, chats, bots } = found;
 	const running = chats.filter((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
-	const working = Boolean(bot.status) || running.length > 0;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
-	const fallback = t('bots.default', 'Default');
-	const tools = BOT_TOOL_GROUPS.flatMap((group) =>
-		group.tools.filter(([, id]) => !bot.toolsOff.includes(id)).map(([label, id]) => ({ label, id }))
-	);
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
@@ -259,15 +248,6 @@ export function BotPanel(): ReactElement | null {
 		</Button>
 	);
 
-	const details: [LucideIcon, string, string][] = [
-		[Cpu, t('bots.setup.model', 'Model'), bot.model?.modelId ?? fallback],
-		[Gauge, t('bots.setup.effort', 'Effort'), bot.effort ?? fallback],
-		[Puzzle, t('bots.setup.skills', 'Skills'), bot.skills ? String(bot.skills.length) : t('bots.setup.all', 'All')],
-		[Wrench, t('bots.tools', 'Tools'), String(tools.length)],
-		[Activity, t('bots.setup.online', 'Online'), bot.online ? t('common.yes', 'Yes') : t('common.no', 'No')],
-		[MessageSquare, t('bots.setup.chats', 'Chats'), String(chats.length)],
-		[Calendar, t('bots.setup.created', 'Created'), new Date(bot.createdAt).toLocaleDateString(i18n.language)],
-	];
 	const value = (text: ReactNode): ReactElement => <span className="shrink-0 px-2 text-sm text-muted-foreground tabular-nums">{text}</span>;
 
 	if (hidden) {
@@ -331,100 +311,27 @@ export function BotPanel(): ReactElement | null {
 					</TabsList>
 					{toggle}
 				</header>
-				{editing ? (
-					<TabsContent value="home" className="flex min-h-0 flex-col">
-						<BotEdit
-							inline
-							open
-							bot={setup}
-							onOpenChange={setEditing}
-							onSaved={(saved) => {
-								setSetup(saved);
-								setEditing(false);
-								load();
-							}}
-						>
-							{setup && <BotMemory id={setup.id} />}
-						</BotEdit>
-					</TabsContent>
-				) : (
-				<TabsContent value="home" className="flex min-h-0 flex-col gap-6 overflow-y-auto px-2.5 py-4">
-					<div className="flex min-w-0 items-center gap-3 rounded-xl bg-muted/50 p-3">
-						<span className="relative shrink-0">
-							<BotAvatarView avatar={bot.avatar} className="size-10 rounded-lg" />
-							{working && <LoaderCircle className="absolute -right-1 -bottom-1 size-3.5 animate-spin rounded-full bg-sidebar text-amber-500" />}
-						</span>
-						<span className="grid min-w-0 flex-1 gap-0.5">
-							<span className="truncate text-base font-medium">{bot.name}</span>
-							<span className="truncate text-xs text-muted-foreground">{bot.status?.task ?? chats[0]?.title?.trim() ?? t('bots.noChats', 'No chats yet')}</span>
-						</span>
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.edit', 'Edit bot')} onClick={() => {
-							setSetup(bot);
-							setEditing(true);
-						}}>
-							<Settings />
-						</Button>
-					</div>
-					{running.length > 0 && (
-						<BotSection title={t('bots.inProgress', 'In progress')}>
-							<ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>
-						</BotSection>
-					)}
-					{bot.goal && (
-						<BotSection title={t('bots.automations', 'Automations')}>
-							<BotRow
-								icon={Clock}
-								title={<span className="line-clamp-2" title={bot.goal}>{bot.goal}</span>}
-								hint={
-								[
-									bot.schedule && describeSchedule(bot.schedule, t),
-									bot.trigger?.kind === 'files' && t('bots.onFiles', { folder: bot.trigger.folder || '/', defaultValue: 'When files change in {{folder}}' }),
-									bot.trigger?.kind === 'start' && t('bots.watch.start', 'When the app starts'),
-								]
-									.filter(Boolean)
-									.join(' · ') || t('bots.onDemand', 'On demand')
-							}
-							/>
-						</BotSection>
-					)}
-					<BotSection title={t('bots.details', 'Details')}>
-						{details.map(([icon, label, text]) => (
-							<BotRow key={label} icon={icon} title={label}>
-								{value(text)}
-							</BotRow>
-						))}
-					</BotSection>
-					{bot.prompt && (
-						<BotSection title={t('bots.descriptionTitle', 'Description')}>
-							<BotRow icon={FileText} title={<span className={cn('whitespace-pre-wrap text-muted-foreground', !expanded && 'line-clamp-5')}>{bot.prompt}</span>} below>
-								<Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-									{expanded ? t('bots.showLess', 'Show less') : t('bots.showMore', 'Show more')}
-								</Button>
-							</BotRow>
-						</BotSection>
-					)}
-					{bot.skills && bot.skills.length > 0 && (
-						<BotSection title={t('bots.setup.skills', 'Skills')}>
-							{bot.skills.map((name) => (
-								<BotRow key={name} icon={Puzzle} title={<span className="font-mono">{name}</span>} />
-							))}
-						</BotSection>
-					)}
-					{tools.length > 0 && (
-						<BotSection title={t('bots.tools', 'Tools')}>
-							{tools.map(({ label, id }) => (
-								<BotRow key={id} icon={Wrench} title={label}>
-									{value(bot.toolsAsk?.includes(id) ? t('bots.toolsAsk', 'Ask first') : t('bots.toolsAllowed', 'Allowed'))}
-								</BotRow>
-							))}
-						</BotSection>
-					)}
-					{bot.runs && bot.runs.length > 0 && (
-						<BotSection title={t('bots.recentRuns', 'Recent runs')}>
-							{bot.runs.map((run) => (
-								<BotRow
-									key={run.at}
-									onClick={() => setSessionId(run.session)}
+				<TabsContent value="home" className="flex min-h-0 flex-col">
+					<BotEdit
+						inline
+						open
+						bot={setup}
+						onSaved={(saved) => {
+							setSetup(saved);
+							load();
+						}}
+					>
+						{running.length > 0 && (
+							<BotSection title={t('bots.inProgress', 'In progress')}>
+								<ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>
+							</BotSection>
+						)}
+						{bot.runs && bot.runs.length > 0 && (
+							<BotSection title={t('bots.recentRuns', 'Recent runs')}>
+								{bot.runs.map((run) => (
+									<BotRow
+										key={run.at}
+										onClick={() => setSessionId(run.session)}
 										icon={Clock}
 										title={
 											<span title={run.error} className={cn(run.error && 'text-destructive')}>
@@ -439,11 +346,12 @@ export function BotPanel(): ReactElement | null {
 											</span>
 										)}
 									</BotRow>
-							))}
-						</BotSection>
-					)}
+								))}
+							</BotSection>
+						)}
+						{setup && <BotMemory id={setup.id} />}
+					</BotEdit>
 				</TabsContent>
-				)}
 				<TabsContent value="chats" className="min-h-0 overflow-y-auto px-2.5 py-3">
 					{error && (
 						<p role="alert" className="px-2.5 pb-2 text-xs text-destructive">

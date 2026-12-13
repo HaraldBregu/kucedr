@@ -312,7 +312,7 @@ export function BotEdit({
 				</Popover>
 				<Input
 					id="bot-name"
-					autoFocus
+					autoFocus={!inline}
 					value={name}
 					maxLength={60}
 					aria-label={t('bots.name', 'Name')}
@@ -563,23 +563,8 @@ export function BotEdit({
 	if (inline)
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
-				{onOpenChange && (
-					<div className="flex h-14 shrink-0 items-center gap-2 border-b border-sidebar-border/60 px-2.5">
-						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('common.back', 'Back')} onClick={() => onOpenChange(false)}>
-							<ChevronLeft />
-						</Button>
-						<span className="truncate text-base text-muted-foreground">{bot?.name ?? name}</span>
-						<span className="text-base text-muted-foreground">/</span>
-						<span className="shrink-0 text-base font-semibold">{t('bots.settings', 'Settings')}</span>
-					</div>
-				)}
 				{form}
 				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
-					{onOpenChange && (
-						<Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-							{t('common.cancel', 'Cancel')}
-						</Button>
-					)}
 					{submit}
 				</div>
 			</div>
