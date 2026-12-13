@@ -6,9 +6,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 export function BotSection({ title, children }: { readonly title: ReactNode; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible defaultOpen render={<section className="flex flex-col" />}>
-			<CollapsibleTrigger className="group/section flex h-8 items-center justify-between rounded-md px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-				<h3>{title}</h3>
-				<ChevronDown className="size-4 transition-transform group-data-[panel-open]/section:rotate-0 -rotate-90" aria-hidden="true" />
+			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
+			<CollapsibleTrigger
+				nativeButton={false}
+				render={<h3 />}
+				className="group/section flex h-8 cursor-default items-center justify-between rounded-md px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				{title}
+				<ChevronDown className="size-4 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
 			</CollapsibleTrigger>
 			<CollapsibleContent>
 				<div className="mt-1 overflow-hidden rounded-xl bg-muted/50">{children}</div>
