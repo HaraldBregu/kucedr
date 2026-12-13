@@ -515,7 +515,9 @@ export function BotEdit({
 	if (inline)
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
-				{identity}
+				<div className="flex h-12 shrink-0 items-center justify-end px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+					{toolbar}
+				</div>
 				{form}
 				{!locked && (
 					<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
