@@ -16,7 +16,7 @@ export function BotSection({ title, children }: { readonly title: ReactNode; rea
 				<ChevronDown className="size-4 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
 			</CollapsibleTrigger>
 			<CollapsibleContent>
-				<div className="mt-1 overflow-hidden rounded-xl bg-muted/50">{children}</div>
+				<div className="overflow-hidden rounded-xl bg-muted/50">{children}</div>
 			</CollapsibleContent>
 		</Collapsible>
 	);
