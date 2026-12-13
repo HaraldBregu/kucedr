@@ -42,7 +42,14 @@ export async function delegate(
 		);
 		if (input.action === 'list')
 			return [
-				...others.map((bot) => ({ name: bot.name, about: bot.prompt.slice(0, 300), job: jobs.status(bot.id)?.status, ...(bot.status ? { working: bot.status } : {}) })),
+				...others.map((bot) => ({
+					name: bot.name,
+					about: bot.prompt.slice(0, 300),
+					// What the bot does by itself and what starts it.
+					...(bot.goal ? { own: { goal: bot.goal.slice(0, 300), ...(bot.schedule ? { schedule: bot.schedule } : {}), ...(bot.trigger ? { trigger: bot.trigger } : {}) } } : {}),
+					job: jobs.status(bot.id)?.status,
+					...(bot.status ? { working: bot.status } : {}),
+				})),
 				...network.slice(0, MAX_NETWORK).map((bot) => ({ network: true, id: bot.id, name: bot.name, about: bot.description, job: jobs.status(bot.id)?.status })),
 			];
 		return [

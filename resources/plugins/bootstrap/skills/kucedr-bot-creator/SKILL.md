@@ -1,29 +1,29 @@
 ---
 name: kucedr-bot-creator
-description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools, skills and an optional scheduled goal, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar, tools or schedule, or remove a bot.
-version: 1.3.0
+description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools, skills and an optional task it does by itself on a schedule or a trigger, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar, tools, task, schedule or trigger, or remove a bot.
+version: 1.4.0
 harnesses: [kucedr]
 license: MIT
 ---
 
 # Kucedr bot creator
 
-Makes and edits the user's bots through the `application` tool with `type` set to `bot`. The app stores the bot in the current workspace, validates it, schedules its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
+Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it, sets up what starts its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
 
 ## Workflow
 
-1. Run `application` action `list` with `type` `bot` to see the bots that exist. A new name must not clash with one of them, ignoring case. If `list` is refused here, skip this step: `create` refuses a name that is taken.
+1. Run `bot` action `list` to see the bots that exist, with the task each already does by itself under `own`. A new name must not clash with one of them, ignoring case. If `list` is refused here, skip this step: `create` refuses a name that is taken.
 2. Pin down each bot; when the user wants several, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
    - **Job**: what the bot is for, with one or two example requests.
-   - **Goal and schedule**: whether it should also work by itself, on what, and how often.
+   - **Own task**: whether it should also work by itself, on what, and what starts it: a schedule, a file change in a folder, the app starting, or only the user. A bot has one such task.
    - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
 3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
-5. Show the user the name, avatar, a summary of the description, the goal and schedule, and the tools that will be on. Make changes until they agree.
-6. Run `application` action `create` with `type` `bot` and `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
-7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it.
+5. Show the user the name, avatar, a summary of the description, the goal with its schedule and trigger, and the tools that will be on. Make changes until they agree.
+6. Run `bot` action `create` with `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
+7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it. In its own chat a bot can also change its goal, schedule and trigger when the user asks it to.
 
-To change a bot, run `application` action `update` with `type` `bot` and `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete bots, run `application` action `delete` with `type` `bot` and `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
+To change a bot, run `bot` action `update` with `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete bots, run `bot` action `delete` with `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
 
 ## Properties
 
@@ -34,7 +34,7 @@ To change a bot, run `application` action `update` with `type` `bot` and `name` 
 | `image` | Required to create. A picture name from the avatar list. |
 | `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
 | `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
-| `goal` | What the bot does by itself, at most 4,000 characters, written as a full task because no one is there to explain it. |
+| `goal` | The one task the bot does by itself in the background, at most 4,000 characters, written as a full task because no one is there to explain it. It runs in a chat of its own that the user can read, with every tool the bot has and nobody to ask. Without a schedule or a trigger it runs only when the user starts it. |
 | `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out for no schedule. |
 | `trigger` | What else starts the goal. `{ "kind": "files", "folder": "inbox" }` starts it when a file changes in that folder of the workspace files; `{ "kind": "start" }` when the app starts; `{ "kind": "none" }` clears it. It needs a goal. |
 | `toolsOff` | Required to create. The ids of the tools switched off. |
@@ -46,7 +46,7 @@ To change a bot, run `application` action `update` with `type` `bot` and `name` 
 
 ### Tools
 
-A new bot starts with only the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`. The system tools (`profile`, `memory`, `ask`, `application`) are always on. So by default `toolsOff` is:
+A new bot starts with only the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`. The system tools (`memory`, `ask`, `application` and the bot's own `setup`) are always on. So by default `toolsOff` is:
 
 ```json
 ["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task", "agent", "bot"]
@@ -76,6 +76,6 @@ For example: a coding helper is `developer`, a news digest is `researcher`, an i
 ## Rules
 
 - Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
-- Never delete a bot, or turn on `use_computer`, `online` or a schedule, unless the user asked for it.
+- Never delete a bot, or turn on `use_computer`, `online`, a schedule or a trigger, unless the user asked for it.
 - Never put passwords, keys or other secrets in the description or goal. A bot reads its own description on every turn.
-- When `application` refuses something, such as a duplicate name, a schedule without a goal, or an unknown picture, fix that property and try again. Do not work around the tool.
+- When `bot` refuses something, such as a duplicate name, a schedule or trigger without a goal, a trigger folder that does not exist, or an unknown picture, fix that property and try again. Do not work around the tool.

@@ -20,7 +20,7 @@ export const botProperties = z.object({
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
-	goal: z.string().max(4000).optional().describe('What the bot works on by itself; empty to clear.'),
+	goal: z.string().max(4000).optional().describe('The one task the bot does by itself in the background, written in full because nobody is there to explain it; empty to clear.'),
 	schedule: z.string().optional().describe('Five-field cron for the goal; empty for no schedule.'),
 	trigger: z
 		.discriminatedUnion('kind', [
