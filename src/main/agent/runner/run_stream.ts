@@ -315,8 +315,15 @@ async function* loop(
 		if (activationTool) tools.push(activationTool);
 	}
 
-	// A bot reaches only the MCP servers picked for it.
-	const loadMcp = (): ReturnType<typeof loadMcpTools> => loadMcpTools(signal, input.botMcp);
+	// A bot has only the MCP tools picked for it; a server that never listed its tools has none to pick.
+	const loadMcp = async (): ReturnType<typeof loadMcpTools> => {
+		const mcp = await loadMcpTools(signal);
+		const own = input.botMcp;
+		if (!own) return mcp;
+		const picked = (tool: Tool): boolean =>
+			tool.policy?.kind === 'mcp' && own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`);
+		return { ...mcp, tools: mcp.tools.filter(picked), entries: mcp.entries.filter((entry) => picked(entry.tool)), uncataloged: [] };
+	};
 	let closeMcp: (() => Promise<void>) | undefined;
 	let mcpDiscovery: McpDiscoveryDiagnostics | undefined;
 	let mcpEntries: import('./run_discovery').DiscoveredMcpTool[] = [];

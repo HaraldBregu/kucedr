@@ -32,8 +32,8 @@ stay.
 - A bot run uses the bot's prompt in place of the main persona
   (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
   (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`
-  or the `application` tool; those are the main agent's. A bot has the tools of an MCP server only
-  when that server is picked for it (`Bot.mcp`, none by default; changed 2026-12-13).
+  or the `application` tool; those are the main agent's. A bot has an MCP tool only when
+  that tool is picked for it (`Bot.mcp`, none by default; changed 2026-12-13).
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
@@ -103,7 +103,7 @@ stay.
 | 28.20 | Working status | While a bot's turn loop runs, its record carries `status` (session, task or chat, since); its prompt says so, `list` and `status` show it, and a send to it is refused with the detail | Built 2026-12-11, not run in the app; `bots/status.ts` | |
 | 28.11 | In-app check | Every item above walked through in the built app: two workspaces, bots in one only, a main-to-bot task, a bot-to-bot task, a question back, a restart mid-job | Open | S |
 | 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Partly: since 2026-12-13 handed and background chats are listed in the bot's History and can be read while they run. Still open: the waiting state and question from `Agent.botJobs`, and a stop button for a background run | S |
-| 28.13 | MCP tools per bot | The bot form lists the MCP servers with a switch each; a bot has none unless picked | Built 2026-12-13 per server, not run in the app; `Bot.mcp`, the loader's own server filter. Open: a switch per tool | |
+| 28.13 | MCP tools per bot | The bot form lists the MCP tools by server with a switch each; a bot has none unless picked | Built 2026-12-13, not run in the app; `Bot.mcp`, filtered in `runner/run_stream.ts`. A server that has never listed its tools shows none to pick | |
 | 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Open; jobs are in memory only | S |
 | 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
 | 28.16 | Triggers | A bot's task starts from a listener besides its schedule: a file change in a workspace folder, or the app starting | Built 2026-12-13, not run in the app; `bots/listen.ts` and one file per kind in `bots/listeners/`, `Bot.trigger`. One trigger per bot. A file change waits for 30 quiet seconds, runs at most every 5 minutes and is dropped while the bot is busy. Open: webhook and other kinds | S |

@@ -38,7 +38,7 @@ To change a bot, run `bot` action `update` with `name` set to its current name, 
 | `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out for no schedule. |
 | `trigger` | What else starts the goal. `{ "kind": "files", "folder": "inbox" }` starts it when a file changes in that folder of the workspace files; `{ "kind": "start" }` when the app starts; `{ "kind": "none" }` clears it. It needs a goal. |
 | `toolsOff` | Required to create. The ids of the tools switched off. |
-| `mcp` | Ids of the MCP servers the bot may use, such as `["macchinazero"]`. None when left out, so a bot has no MCP tools unless they are named here. Only when the job needs one. |
+| `mcp` | The MCP tools the bot may use, each as `mcp__<server id>__<tool name>`, such as `["mcp__macchinazero__news"]`; these are the ids the tools have in your own tool list. None when left out, so a bot has no MCP tool unless it is named here. Only what the job needs. |
 | `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
 | `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
 | `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |

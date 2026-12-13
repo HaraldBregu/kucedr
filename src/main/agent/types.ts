@@ -184,7 +184,7 @@ type RuntimeInputBase = Pick<
 	botSkills?: readonly string[];
 	// The tools a bot asks the user for first.
 	botAsk?: readonly string[];
-	// The MCP servers a bot may use, by id; left out for a run that is not a bot's.
+	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
 	botMcp?: readonly string[];
 	approvalWindowId?: number;
 	explicitSkill?: string;

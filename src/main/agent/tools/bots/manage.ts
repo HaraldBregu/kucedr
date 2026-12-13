@@ -34,7 +34,7 @@ export const botProperties = z.object({
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
 	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create.'),
-	mcp: z.array(z.string()).optional().describe('Ids of the MCP servers the bot may use, as listed in Settings; none when left out.'),
+	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
 });

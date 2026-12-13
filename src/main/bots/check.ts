@@ -34,7 +34,7 @@ export function checkBot(input: BotInput): BotInput {
 	if (input.toolsAsk !== undefined && (!Array.isArray(input.toolsAsk) || input.toolsAsk.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot tools.');
 	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
-		throw new Error('Invalid bot MCP servers.');
+		throw new Error('Invalid bot MCP tools.');
 	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
 	if (goal.length > 4000) throw new Error('The task must be at most 4,000 characters.');
 	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';

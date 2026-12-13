@@ -19,7 +19,7 @@ import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { MediaModel } from '../../workspace/MediaModel';
-import { Picker } from './Picker';
+import { Picker, type PickerGroup } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
@@ -86,7 +86,7 @@ export function BotEdit({
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
-	const [servers, setServers] = useState<{ id: string; label: string }[]>([]);
+	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
 	const [online, setOnline] = useState(false);
 	const [goal, setGoal] = useState('');
@@ -120,7 +120,22 @@ export function BotEdit({
 		setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
 			.registry()
-			.then((registry) => setServers(registry.servers.filter((server) => server.data.enabled !== false).map((server) => ({ id: server.id, label: server.data.name || server.id }))))
+			.then((registry) =>
+				Promise.all(
+					registry.servers
+						.filter((server) => server.data.enabled !== false)
+						.map(async (server) => {
+							const listed = await window.mcp.catalog(server.id).catch(() => undefined);
+							const tools = listed?.toolDetails ?? listed?.tools.map((name) => ({ name, description: undefined })) ?? [];
+							return {
+								title: server.data.name || server.id,
+								icon: Network,
+								items: tools.map((tool) => ({ id: `mcp__${server.id}__${tool.name}`, label: tool.name, description: tool.description })),
+							};
+						})
+				)
+			)
+			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
 		setOnline(source?.online === true);
 		void window.app.messagingStatus().then((status) => setAddress(status.address));
@@ -389,10 +404,10 @@ export function BotEdit({
 					/>
 				</BotRow>
 				{servers.length > 0 && (
-					<BotRow icon={Network} title={<span title={t('bots.mcpHint', 'The MCP servers whose tools the bot may use. It has none unless you pick them here.')}>{t('bots.mcp', 'MCP servers')}</span>}>
+					<BotRow icon={Network} title={<span title={t('bots.mcpHint', 'The MCP tools the bot may use. It has none unless you pick them here.')}>{t('bots.mcp', 'MCP tools')}</span>}>
 						<Picker
-							label={t('bots.mcp', 'MCP servers')}
-							groups={[{ title: t('bots.mcp', 'MCP servers'), icon: Network, items: servers }]}
+							label={t('bots.mcp', 'MCP tools')}
+							groups={servers}
 							selected={mcp}
 							onToggle={(ids, enabled) => setMcp((current) => (enabled ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
 						/>
