@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Activity, ArrowUp, Bot as BotIcon, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarStyles } from '@/components/app/bots/styles';
-import { ModelProviderSelect, type ModelProviderGroup } from '@/components/model-provider-select';
+import { ModelProviderSelect } from '@/components/model-provider-select';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -22,12 +22,10 @@ import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
+import { BotHarness } from './Harness';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
-
-// Marks a pick in the model list that is a coding agent, not a provider.
-const HARNESS = 'harness:';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
@@ -84,8 +82,10 @@ export function BotEdit({
 	const [drawing, setDrawing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
-	// The signed-in coding agents, listed with the providers; one of them can answer in place of a model.
-	const [agents, setAgents] = useState<(Omit<ModelProviderGroup, 'models'> & { readonly models: readonly { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] })[]>([]);
+	// The coding agent that answers in place of Kucedr's own agent, with its model; an empty model is the agent's own in Settings > Coding.
+	const [harness, setHarness] = useState<{ id: string; modelId: string }>();
+	// The coding agents with the models they can run; one that is not signed in has none.
+	const [agents, setAgents] = useState<{ id: string; name: string; icon?: string; iconDark?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] }[]>([]);
 	const [address, setAddress] = useState<string | null>(null);
 	// What the owner pastes into the registry file; a bot has its id only once it is saved.
 	const entry =
@@ -143,7 +143,7 @@ export function BotEdit({
 					list.map(async ({ id, name, icon, iconDark }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { id: `${HARNESS}${id}`, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels }])).values()] };
+						return { id, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels }])).values()] };
 					})
 				)
 			)
@@ -151,8 +151,8 @@ export function BotEdit({
 			.catch(() => setAgents([]));
 		const thinking = source?.harness?.effort;
 		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
-		if (source?.harness) setModel({ providerId: `${HARNESS}${source.harness.id}`, modelId: source.harness.modelId ?? '' });
-		else if (source?.model) setModel(source.model);
+		setHarness(source?.harness ? { id: source.harness.id, modelId: source.harness.modelId ?? '' } : undefined);
+		if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
@@ -171,10 +171,9 @@ export function BotEdit({
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	const harness = model.providerId.startsWith(HARNESS) ? model.providerId.slice(HARNESS.length) : undefined;
-	const agent = agents.find((group) => group.id === model.providerId);
+	const agent = agents.find((group) => group.id === harness?.id);
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
-	const thinking = (agent?.models.find((item) => item.id === model.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
@@ -214,7 +213,7 @@ export function BotEdit({
 			prompt,
 			avatar,
 			...(harness
-				? { harness: { id: harness, modelId: model.modelId, effort: thinking.find((level) => level === effort) } }
+				? { harness: { ...harness, effort: thinking.find((level) => level === effort) } }
 				: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
 			skills,
 			toolsOff,
@@ -331,25 +330,24 @@ export function BotEdit({
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow
-					icon={Cpu}
-					title={t('bots.model', 'Model')}
-					hint={
-						harness
-							? t('bots.harnessHint', {
-									name: agent?.name ?? harness,
-									defaultValue:
-										"{{name}} answers as this bot in the workspace's files, with its own tools, skills and MCP servers, so there are none to pick here. What it may do without asking is set in Settings › Coding; its work and its requests show in Activity.",
-								})
-							: undefined
-					}
+					icon={BotIcon}
+					title={t('bots.runsOn', 'Runs on')}
+					hint={harness ? t('bots.harnessHint', 'Works with its own tools, skills and MCP servers.') : undefined}
 				>
+					<BotHarness
+						agents={agents.filter((group) => group.models.length > 0 || group.id === harness?.id)}
+						value={harness?.id}
+						onChange={(id) => setHarness((current) => (id === current?.id ? current : id ? { id, modelId: '' } : undefined))}
+					/>
+				</BotRow>
+				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
 							idPrefix="bot"
-							providerGroups={[...groups, ...agents]}
-							providerId={model.providerId}
-							modelId={model.modelId}
-							onChange={(providerId, modelId) => setModel({ providerId, modelId })}
-							disabled={groups.length === 0}
+							providerGroups={harness ? (agent ? [agent] : []) : groups}
+							providerId={harness ? harness.id : model.providerId}
+							modelId={harness ? harness.modelId : model.modelId}
+							onChange={(providerId, modelId) => (harness ? setHarness({ id: harness.id, modelId }) : setModel({ providerId, modelId }))}
+							disabled={harness ? !agent?.models.length : groups.length === 0}
 							inline
 							buttonDropdown
 							compactPopover
@@ -359,7 +357,7 @@ export function BotEdit({
 							onEffortChange={setEffort}
 							showFieldLabel={false}
 							buttonClassName="h-8 max-w-48 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>span:has(img)]:hidden [&>svg:last-child]:size-4 [&>svg:last-child]:-rotate-90"
-							labels={{ label: t('bots.model', 'Model') }}
+							labels={{ label: t('bots.model', 'Model'), ...(harness ? { placeholder: t('bots.harnessModel', 'Default') } : {}) }}
 						/>
 				</BotRow>
 				{!harness && (

@@ -35,8 +35,9 @@ stay.
   or the `application` tool; those are the main agent's. A bot has an MCP tool only when
   that tool is picked for it (`Bot.mcp`, none by default; changed 2026-12-13).
 - A bot can run on a coding agent from Settings › Coding in place of a model (`Bot.harness`, added
-  2026-12-13, not run in the app). The agent is picked in the bot's model list, next to the
-  providers, with its model and effort; only signed-in agents show. The bot's chat is then one coding session with the chat's
+  2026-12-13, not run in the app). The form has a "Runs on" row to
+  pick Kucedr or a signed-in agent (`pages/home/bots/Harness.tsx`); the Model row then lists that
+  agent's models and efforts only. The bot's chat is then one coding session with the chat's
   id (`CodingSessions.turn`, `agent/runner/harness.ts`): it works in the workspace's files with
   the agent's own tools and skills, shows in Activity, and asks for approvals there as Settings ›
   Coding says, also in background runs. The bot's prompt, its "This session" part and its memory

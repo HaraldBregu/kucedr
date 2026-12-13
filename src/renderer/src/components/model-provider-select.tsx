@@ -21,9 +21,6 @@ import type { ModelReasoningEffort } from '@shared/agent_types';
 export interface ModelProviderGroup {
 	readonly id: string;
 	readonly name?: string;
-	// Shown in place of the provider catalogue's icons, for a group that is not a provider.
-	readonly icon?: string;
-	readonly iconDark?: string;
 	readonly discoveryLabel?: string;
 	readonly models: readonly { readonly id: string; readonly name: string; readonly discovered?: boolean }[];
 }
@@ -171,8 +168,8 @@ export function ModelProviderSelect({
 						selectedGroup &&
 						(() => {
 							const provider = getProviderCatalogItem(selectedGroup.id);
-							const light = selectedGroup.icon ?? provider.iconLightUrl ?? provider.iconDarkUrl;
-							const dark = selectedGroup.iconDark ?? selectedGroup.icon ?? provider.iconDarkUrl ?? provider.iconLightUrl;
+							const light = provider.iconLightUrl ?? provider.iconDarkUrl;
+							const dark = provider.iconDarkUrl ?? provider.iconLightUrl;
 							return light && dark ? (
 								<span className="size-4 shrink-0">
 									<img src={light} alt="" className="size-full object-contain dark:hidden" />
@@ -198,14 +195,14 @@ export function ModelProviderSelect({
 					compactPopover && 'w-80 p-0'
 				)}
 			>
-				{compactPopover && (
+				{compactPopover && providerGroups.length > 1 && (
 					<div className="flex shrink-0 overflow-x-auto border-b px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Providers">
 						{providerGroups
 							.filter((group) => group.models.length > 0)
 							.map((group) => {
 								const provider = getProviderCatalogItem(group.id);
-								const light = group.icon ?? provider.iconLightUrl ?? provider.iconDarkUrl;
-								const dark = group.iconDark ?? group.icon ?? provider.iconDarkUrl ?? provider.iconLightUrl;
+								const light = provider.iconLightUrl ?? provider.iconDarkUrl;
+								const dark = provider.iconDarkUrl ?? provider.iconLightUrl;
 								return (
 									<Tooltip key={group.id}>
 									<TooltipTrigger
