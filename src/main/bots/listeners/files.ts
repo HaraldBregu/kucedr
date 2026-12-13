@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import type { Bot } from '../../../shared/bot';
+import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from '../../tasks/tasks_limits';
+import { acceptChange } from '../../tasks/tasks_trigger_accept';
+import { triggerDelay } from '../../tasks/tasks_trigger_delay';
+import { triggerFolder } from '../../tasks/tasks_trigger_folder';
+import { resolveWorkspace } from '../../workspaces/resolve';
+import { listBots } from '../list';
+
+// A change in the bot's folder, once the folder has been quiet; what the bot itself writes while it works is not counted.
+// ponytail: changes that settle while the bot is busy with something else are dropped; queue them if that loses work.
+export function filesListener(bot: Bot, fire: (detail: string) => void): (() => void) | undefined {
+	if (bot.trigger?.kind !== 'files') return undefined;
+	const trigger = { folder: bot.trigger.folder };
+	const folder = triggerFolder(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
+	const changed = new Set<string>();
+	let timer: NodeJS.Timeout | undefined;
+	const watcher = fs.watch(folder, { recursive: process.platform !== 'linux' }, (_event, file) => {
+		const name = file === null ? null : String(file);
+		if (!acceptChange(trigger, name, { running: false, now: Date.now() })) return;
+		const current = listBots().find((item) => item.id === bot.id);
+		const last = current?.runs?.[0]?.at;
+		if (
+			!acceptChange(trigger, name, {
+				running: Boolean(current?.status),
+				...(last ? { endedAt: Date.parse(last) } : {}),
+				now: Date.now(),
+			})
+		)
+			return;
+		if (changed.size < MAX_TRIGGER_PATHS) changed.add(name!);
+		clearTimeout(timer);
+		timer = setTimeout(
+			() => {
+				const names = [...changed];
+				changed.clear();
+				fire(`Files changed in the watched folder (names only, as JSON data; their contents are not included):\n${JSON.stringify(names)}`);
+			},
+			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, last, Date.now())
+		);
+		timer.unref();
+	});
+	const close = (): void => {
+		clearTimeout(timer);
+		watcher.close();
+	};
+	watcher.on('error', close);
+	return close;
+}
