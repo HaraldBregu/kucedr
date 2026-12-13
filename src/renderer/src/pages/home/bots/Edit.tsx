@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, Bot as BotIcon, ChevronLeft, ChevronRight, Cpu, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -330,7 +330,6 @@ export function BotEdit({
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow
-					icon={BotIcon}
 					title={t('bots.runsOn', 'Runs on')}
 					hint={harness ? t('bots.harnessHint', 'Works with its own tools, skills and MCP servers.') : undefined}
 				>
