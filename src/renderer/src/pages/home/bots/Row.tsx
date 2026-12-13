@@ -12,7 +12,7 @@ export function BotRow({
 	onClick,
 	expanded,
 }: {
-	readonly icon: LucideIcon;
+	readonly icon?: LucideIcon;
 	readonly title: ReactNode;
 	readonly hint?: ReactNode;
 	readonly below?: boolean;
