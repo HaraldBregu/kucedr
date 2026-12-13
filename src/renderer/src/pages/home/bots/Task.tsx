@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ListTodo, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { BotTaskInput } from '@shared/bot';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ export function BotTaskRow({
 					? t('bots.scheduleHint', 'It runs only while the app is open.')
 					: undefined;
 	return (
-		<BotRow icon={ListTodo} title={t('bots.task', 'Task')} hint={hint} below>
+		<BotRow title={t('bots.task', 'Task')} hint={hint} below>
 			<Textarea
 				value={task.text}
 				maxLength={4000}

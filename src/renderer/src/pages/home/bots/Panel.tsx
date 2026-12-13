@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Bot as BotIcon, ChevronRight, Clock, History, PanelRight } from 'lucide-react';
+import { Bot as BotIcon, ChevronRight, History, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -340,7 +340,6 @@ export function BotPanel(): ReactElement | null {
 									<BotRow
 										key={run.at}
 										onClick={() => setSessionId(run.session)}
-										icon={Clock}
 										title={
 											<span title={run.error} className={cn(run.error && 'text-destructive')}>
 												{run.error ? t('bots.failed', 'Failed') : describeStarter(run.trigger, bots, t)}

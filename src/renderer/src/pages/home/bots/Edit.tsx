@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, Bot as BotIcon, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Activity, ArrowUp, Bot as BotIcon, ChevronLeft, ChevronRight, Cpu, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -424,7 +424,7 @@ export function BotEdit({
 				</>
 				)}
 				{!harness && online && entry && (
-					<BotRow icon={Copy} title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
+					<BotRow title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
 						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
 						<Button type="button" variant="outline" className="rounded-full" onClick={() => void navigator.clipboard.writeText(entry)}>
 							{t('bots.copyEntry', 'Copy entry')}
@@ -434,7 +434,6 @@ export function BotEdit({
 			</BotSection>
 			<BotSection title={t('bots.instructions', 'Instructions')}>
 				<BotRow
-					icon={FileText}
 					title={
 						<span className="flex items-baseline justify-between gap-2">
 							<Label htmlFor="bot-prompt" className="text-sm font-normal">
