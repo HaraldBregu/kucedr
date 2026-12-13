@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
+import { cn } from '@/lib/utils';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
@@ -530,6 +531,7 @@ export function BotEdit({
 	if (inline)
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
+				{identity}
 				{form}
 				{!locked && (
 					<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
