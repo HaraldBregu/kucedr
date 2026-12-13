@@ -105,4 +105,6 @@ export interface BotsApi {
 	memory(id: string): Promise<MemoryEntry[]>;
 	updateMemory(id: string, fact: string, text: string): Promise<void>;
 	forgetMemory(id: string, fact: string): Promise<void>;
+	// Opens the folder that holds the bot's memory.
+	openMemory(id: string): Promise<void>;
 }

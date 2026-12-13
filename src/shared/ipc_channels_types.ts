@@ -1839,4 +1839,5 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.memory]: { args: [id: string]; result: MemoryEntry[] };
 	[BotChannels.updateMemory]: { args: [id: string, fact: string, text: string]; result: void };
 	[BotChannels.forgetMemory]: { args: [id: string, fact: string]; result: void };
+	[BotChannels.openMemory]: { args: [id: string]; result: void };
 }

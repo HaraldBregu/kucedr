@@ -722,6 +722,7 @@ export const BotChannels = {
 	memory: 'bots:memory',
 	updateMemory: 'bots:updateMemory',
 	forgetMemory: 'bots:forgetMemory',
+	openMemory: 'bots:openMemory',
 } as const;
 
 export const MemoryChannels = {

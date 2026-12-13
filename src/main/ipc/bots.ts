@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import { shell } from 'electron';
 import type { BotInput } from '../../shared/bot';
 import { BotChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
@@ -95,6 +97,14 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.forgetMemory, async (event, id: string, fact: string) => {
 			trusted.assert(event);
 			await memory(id).forget(fact);
+		});
+		registerCommandWithEvent(BotChannels.openMemory, async (event, id: string) => {
+			trusted.assert(event);
+			memory(id);
+			const folder = botMemory(currentWorkspace(), id).memory;
+			await mkdir(folder, { recursive: true });
+			const error = await shell.openPath(folder);
+			if (error) throw new Error(error);
 		});
 	}
 }

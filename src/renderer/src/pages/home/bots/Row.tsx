@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -10,6 +10,7 @@ export function BotRow({
 	below,
 	children,
 	onClick,
+	onContextMenu,
 	expanded,
 }: {
 	readonly icon?: LucideIcon;
@@ -18,6 +19,7 @@ export function BotRow({
 	readonly below?: boolean;
 	readonly children?: ReactNode;
 	readonly onClick?: () => void;
+	readonly onContextMenu?: (event: MouseEvent) => void;
 	readonly expanded?: boolean;
 }): ReactElement {
 	const Root = onClick ? 'button' : 'div';
@@ -26,6 +28,7 @@ export function BotRow({
 		<Root
 			type={onClick ? 'button' : undefined}
 			onClick={onClick}
+			onContextMenu={onContextMenu}
 			aria-expanded={expanded}
 			className={cn('group/row flex w-full gap-3 pl-3 text-left', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
 		>

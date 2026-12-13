@@ -15,4 +15,5 @@ export const bots: BotsApi = {
 	memory: (id) => typedInvokeUnwrap(BotChannels.memory, id),
 	updateMemory: (id, fact, text) => typedInvokeUnwrap(BotChannels.updateMemory, id, fact, text),
 	forgetMemory: (id, fact) => typedInvokeUnwrap(BotChannels.forgetMemory, id, fact),
+	openMemory: (id) => typedInvokeUnwrap(BotChannels.openMemory, id),
 };
