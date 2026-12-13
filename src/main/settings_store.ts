@@ -74,6 +74,7 @@ export type AppSettingsState = {
 	selectedTheme: import('../shared/plugin_types').ThemeSelection | null;
 	windowSize: WindowSize;
 	windowBounds: { width: number; height: number } | null;
+	windowMaximized: boolean;
 	microphoneInputId: string;
 	voiceAgentAppearance: VoiceAgentAppearance;
 	launchCount: number;
@@ -107,6 +108,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	selectedTheme: null,
 	windowSize: '1200x800',
 	windowBounds: null,
+	windowMaximized: false,
 	microphoneInputId: 'default',
 	voiceAgentAppearance: 'persona',
 	launchCount: 0,
@@ -381,8 +383,13 @@ export function getWindowBounds(): { width: number; height: number } {
 	return store.get('windowBounds') ?? WINDOW_SIZES[getWindowSize()];
 }
 
-export function setWindowBounds(width: number, height: number): void {
+export function setWindowBounds(width: number, height: number, maximized: boolean): void {
 	store.set('windowBounds', { width, height });
+	store.set('windowMaximized', maximized);
+}
+
+export function getWindowMaximized(): boolean {
+	return store.get('windowMaximized');
 }
 
 export function getMicrophoneInputId(): string {

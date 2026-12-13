@@ -10,7 +10,7 @@ import { readWorkspaces } from './workspaces/read';
 import { getPlatformTranslucencyOptions } from './translucency';
 import { attachRouteNavigation } from './attach_route_navigation';
 import { reloadAfterCrash } from './reload_after_crash';
-import { getLastWorkspace, getWindowBounds, setLastWorkspace, setWindowBounds } from './settings_store';
+import { getLastWorkspace, getWindowBounds, getWindowMaximized, setLastWorkspace, setWindowBounds } from './settings_store';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { WindowChannels } from '../shared/ipc_channels_definitions';
 
@@ -120,7 +120,7 @@ export class Main {
 		win.on('focus', () => setLastWorkspace(boundWorkspaces.get(contentsId) ?? DEFAULT_WORKSPACE));
 		win.on('close', () => {
 			const { width, height } = win.getNormalBounds();
-			setWindowBounds(width, height);
+			setWindowBounds(width, height, win.isMaximized());
 		});
 
 		attachWindowHandlers(win);
@@ -130,6 +130,7 @@ export class Main {
 
 		win.once('ready-to-show', () => {
 			win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
+			if (getWindowMaximized()) win.maximize();
 			win.show();
 			onReadyToShow?.(win);
 		});
