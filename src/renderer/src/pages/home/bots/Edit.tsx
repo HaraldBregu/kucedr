@@ -248,7 +248,7 @@ export function BotEdit({
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
 				<Popover>
 					<PopoverTrigger asChild>
