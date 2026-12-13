@@ -35,6 +35,7 @@ export function BotPanel(): ReactElement | null {
 	// The bot as the form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
 	const [active, setActive] = useState('home');
+	const [editing, setEditing] = useState(false);
 	const { confirm, dialog } = useConfirmation();
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
@@ -75,6 +76,7 @@ export function BotPanel(): ReactElement | null {
 	useEffect(() => {
 		const show = (): void => {
 			setActive('home');
+			setEditing(true);
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
 		};
@@ -316,8 +318,14 @@ export function BotPanel(): ReactElement | null {
 						inline
 						open
 						bot={setup}
+						editing={editing}
+						onEditingChange={(next) => {
+							if (next) setSetup(bot);
+							setEditing(next);
+						}}
 						onSaved={(saved) => {
 							setSetup(saved);
+							setEditing(false);
 							load();
 						}}
 					>

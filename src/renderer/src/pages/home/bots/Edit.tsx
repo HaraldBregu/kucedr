@@ -50,12 +50,15 @@ const randomAvatar = (): BotAvatar => {
 	return styles[Math.floor(Math.random() * styles.length)];
 };
 
-// Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog.
+// Creates a bot, or edits one when bot is given, or creates a copy of from; inline, the form sits in the page instead of a dialog,
+// and with onEditingChange it stays read-only until Edit is clicked.
 export function BotEdit({
 	open,
 	bot,
 	from,
 	inline,
+	editing,
+	onEditingChange,
 	onOpenChange,
 	onSaved,
 	children,
@@ -64,6 +67,8 @@ export function BotEdit({
 	readonly bot?: Bot;
 	readonly from?: Bot;
 	readonly inline?: boolean;
+	readonly editing?: boolean;
+	readonly onEditingChange?: (editing: boolean) => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
 	// Shown at the end of the form.
@@ -138,7 +143,7 @@ export function BotEdit({
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
-	}, [open, bot, from, t]);
+	}, [open, bot, from, t, editing]);
 
 	const at = Math.max(0, choices.findIndex((style) => style.image === avatar?.image));
 	const beside = (step: number): BotAvatar => choices[(at + step + choices.length) % choices.length];
@@ -233,8 +238,10 @@ export function BotEdit({
 			.finally(() => setSaving(false));
 	};
 
+	const locked = Boolean(onEditingChange) && !editing;
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+			<fieldset disabled={locked} className="contents">
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
 				<Popover>
 					<PopoverTrigger asChild>
@@ -389,7 +396,7 @@ export function BotEdit({
 							: undefined
 					}
 				>
-					<Switch id="bot-online" checked={online} onCheckedChange={setOnline} className="shrink-0" />
+					<Switch id="bot-online" checked={online} disabled={locked} onCheckedChange={setOnline} className="shrink-0" />
 				</BotRow>
 				{online && entry && (
 					<BotRow icon={Copy} title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
@@ -546,6 +553,7 @@ export function BotEdit({
 					</div>
 				</BotRow>
 			</BotSection>
+			</fieldset>
 			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
@@ -565,7 +573,20 @@ export function BotEdit({
 			<div className="flex min-h-0 flex-1 flex-col">
 				{form}
 				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
-					{submit}
+					{locked ? (
+						<Button type="button" onClick={() => onEditingChange?.(true)}>
+							{t('common.edit', 'Edit')}
+						</Button>
+					) : (
+						<>
+							{onEditingChange && (
+								<Button type="button" variant="outline" onClick={() => onEditingChange(false)}>
+									{t('common.cancel', 'Cancel')}
+								</Button>
+							)}
+							{submit}
+						</>
+					)}
 				</div>
 			</div>
 		);
