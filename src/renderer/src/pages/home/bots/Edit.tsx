@@ -13,7 +13,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
-import { cn } from '@/lib/utils';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
@@ -59,7 +58,7 @@ export function BotEdit({
 	readonly onEditingChange?: (editing: boolean) => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
-	// Inline, shown at the end of the top bar.
+	// Inline, shown in the top bar.
 	readonly toolbar?: ReactNode;
 	// Shown before the settings.
 	readonly top?: ReactNode;
