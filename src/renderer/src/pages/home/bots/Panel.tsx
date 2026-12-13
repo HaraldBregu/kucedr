@@ -298,42 +298,34 @@ export function BotPanel(): ReactElement | null {
 				}}
 			/>
 			{dialog}
-			<Tabs value={active} onValueChange={(next) => setActive(String(next))} className="min-h-0 flex-1 gap-0">
-				<header className="flex h-12 shrink-0 items-center justify-between px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-					<TabsList variant="line" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
-						<TabsTrigger value="home" className="px-2.5">
-							<BotIcon />
-							{t('bots.tabs.home', 'Home')}
-						</TabsTrigger>
-						<TabsTrigger value="chats" className="px-2.5">
-							<History />
-							{t('bots.tabs.history', 'History')}
-							{chats.length > 0 && <span className="text-xs text-muted-foreground tabular-nums">{chats.length}</span>}
-						</TabsTrigger>
-					</TabsList>
-					{toggle}
-				</header>
-				<TabsContent value="home" className="flex min-h-0 flex-col">
-					<BotEdit
-						inline
-						open
-						bot={setup}
-						editing={editing}
-						onEditingChange={(next) => {
-							if (next) setSetup(bot);
-							setEditing(next);
-						}}
-						onSaved={(saved) => {
-							setSetup(saved);
-							setEditing(false);
-							load();
-						}}
-					>
-						{running.length > 0 && (
-							<BotSection title={t('bots.inProgress', 'In progress')}>
-								<ul className="flex min-w-0 flex-col gap-1 p-1.5">{running.map(chat)}</ul>
-							</BotSection>
-						)}
+			<BotEdit
+				inline
+				open
+				bot={setup}
+				editing={editing}
+				onEditingChange={(next) => {
+					if (next) setSetup(bot);
+					setEditing(next);
+				}}
+				onSaved={(saved) => {
+					setSetup(saved);
+					setEditing(false);
+					load();
+				}}
+				toolbar={toggle}
+				top={
+					chats.length > 0 && (
+						<BotSection title={t('bots.chatList', 'Chats')}>
+							{error && (
+								<p role="alert" className="px-3 pt-2 text-xs text-destructive">
+									{error}
+								</p>
+							)}
+							<ul className="flex min-w-0 flex-col gap-1 p-1.5">{chats.map(chat)}</ul>
+						</BotSection>
+					)
+				}
+			>
 						{bot.runs && bot.runs.length > 0 && (
 							<BotSection title={t('bots.recentRuns', 'Recent runs')}>
 								{bot.runs.map((run) => (
