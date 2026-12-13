@@ -1,7 +1,7 @@
 ---
 name: kucedr-bot-creator
-description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools, skills and an optional task it does by itself on a schedule or a trigger, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar, tools, task, schedule or trigger, or remove a bot.
-version: 1.4.0
+description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
+version: 1.5.0
 harnesses: [kucedr]
 license: MIT
 ---
@@ -15,7 +15,6 @@ Makes and edits the user's bots through the `bot` tool. The app stores the bot i
 1. Run `bot` action `list` to see the bots that exist, with the task each already does by itself under `own`. A new name must not clash with one of them, ignoring case. If `list` is refused here, skip this step: `create` refuses a name that is taken.
 2. Pin down each bot; when the user wants several, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
    - **Job**: what the bot is for, with one or two example requests.
-   - **Own task**: whether it should also work by itself, on what, and what starts it: a schedule, a file change in a folder, the app starting, or only the user. A bot has one such task.
    - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
 3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
@@ -34,9 +33,6 @@ To change a bot, run `bot` action `update` with `name` set to its current name, 
 | `image` | Required to create. A picture name from the avatar list. |
 | `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
 | `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
-| `goal` | The one task the bot does by itself in the background, at most 4,000 characters, written as a full task because no one is there to explain it. It runs in a chat of its own that the user can read, with every tool the bot has and nobody to ask. Without a schedule or a trigger it runs only when the user starts it. |
-| `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out for no schedule. |
-| `trigger` | What else starts the goal. `{ "kind": "files", "folder": "inbox" }` starts it when a file changes in that folder of the workspace files; `{ "kind": "start" }` when the app starts; `{ "kind": "none" }` clears it. It needs a goal. |
 | `toolsOff` | Required to create. The ids of the tools switched off. |
 | `mcp` | The MCP tools the bot may use, each as `mcp__<server id>__<tool name>`, such as `["mcp__macchinazero__news"]`; these are the ids the tools have in your own tool list. None when left out, so a bot has no MCP tool unless it is named here. Only what the job needs. |
 | `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
