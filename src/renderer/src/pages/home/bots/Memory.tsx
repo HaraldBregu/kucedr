@@ -27,7 +27,19 @@ export function BotMemory({ id }: { readonly id: string }): ReactElement {
 	return (
 		<>
 		<BotSection title={t('bots.memory', 'Memory')}>
-				<BotRow icon={Brain} expanded={open} onClick={() => setOpen(!open)} title={<span title={t('bots.memoryHint', 'What the bot remembers from its own chats and tasks, kept apart from your main memory.')}>{t('bots.memory', 'Memory')}</span>}>
+				<BotRow
+					icon={Brain}
+					expanded={open}
+					onClick={() => setOpen(!open)}
+					onContextMenu={(event) => {
+						event.preventDefault();
+						void window.win
+							.showContextMenu([{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') }])
+							.then((action) => {
+								if (action === 'open-location') void window.bots.openMemory(id).catch(fail);
+							});
+					}}
+					title={<span title={t('bots.memoryHint', 'What the bot remembers from its own chats and tasks, kept apart from your main memory.')}>{t('bots.memory', 'Memory')}</span>}>
 					<span className="flex shrink-0 items-center gap-1.5 px-2 text-sm text-muted-foreground">
 						{t('bots.facts', { count: facts.length, defaultValue: '{{count}} facts' })}
 						<ChevronRight className={cn('size-4 transition-transform', open && 'rotate-90')} />
