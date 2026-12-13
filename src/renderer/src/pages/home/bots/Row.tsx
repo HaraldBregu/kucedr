@@ -29,7 +29,7 @@ export function BotRow({
 			aria-expanded={expanded}
 			className={cn('group/row flex w-full gap-3 pl-3 text-left', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
 		>
-			<Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+			{Icon && <Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 			{below ? (
 				<div className="flex min-w-0 flex-1 flex-col items-start gap-3 border-b border-border/60 py-3 pr-3 group-last/row:border-b-0">
 					<div className="w-full">
