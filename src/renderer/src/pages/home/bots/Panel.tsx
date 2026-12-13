@@ -250,6 +250,7 @@ export function BotPanel(): ReactElement | null {
 						menu();
 					}}
 				>
+					<MessageCircle className="text-muted-foreground" aria-hidden="true" />
 					{item.runStatus ? (
 						<TextShimmer
 							duration={2}
