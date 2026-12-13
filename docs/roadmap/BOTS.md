@@ -48,6 +48,9 @@ stay.
   chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
   ended and the files it changed. The three latest are kept, a chat that goes on replaces its
   own line, and a new chat starts with them. Nothing is written while memory is switched off.
+  Several chats of one such bot share that memory and the folder: one writes at a time and the
+  others wait their turn (the coding sessions' folder queue), and each turn starts with what the
+  bot's other chats of the last day are on and which files they changed (`bots/others.ts`).
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and

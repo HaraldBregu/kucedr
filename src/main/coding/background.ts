@@ -198,10 +198,10 @@ export class CodingSessions {
 	}
 
 	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
-	// No chat is woken: the caller has the result. The instructions go ahead of the first task only.
+	// No chat is woken: the caller has the result. The instructions go ahead of the first task only, the note ahead of every task.
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
-		request: CodingStart & { id: string; name: string; workspaceId: string },
+		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string },
 		onText: (delta: string) => void,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
@@ -209,8 +209,10 @@ export class CodingSessions {
 		if (known && known.harness !== request.name) await this.delete(known.workspaceId, known.id);
 		this.taps.set(request.id, onText);
 		try {
-			if (this.live.has(request.id)) await this.send('', request.workspaceId, request.id, request.task);
-			else await this.start('', request);
+			const { note, ...start } = request;
+			const join = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join('\n\n');
+			if (this.live.has(request.id)) await this.send('', request.workspaceId, request.id, join(note, request.task));
+			else await this.start('', { ...start, instructions: join(request.instructions, note) });
 			const entry = this.owned(request.workspaceId, request.id);
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });

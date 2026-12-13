@@ -1,6 +1,7 @@
 import { promptMemory } from '../../memory/prompt';
 import type { MemoryService } from '../../../shared/memory_types';
 import { logSession } from '../../bots/log';
+import { botOthers } from '../../bots/others';
 import type { CodingSessions } from '../../coding/background';
 import { currentWorkspace } from '../../workspaces/current';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
@@ -43,7 +44,17 @@ export async function* harness(
 		const deltas = new ReadableStream<string>({
 			start(controller) {
 				turn = coding.turn(
-					{ id: session.id, name: id, folder: workspace.files, task, instructions, model: modelId, effort, workspaceId: workspace.id },
+					{
+						id: session.id,
+						name: id,
+						folder: workspace.files,
+						task,
+						instructions,
+						note: botOthers(coding, session.sessionsPath, session.id),
+						model: modelId,
+						effort,
+						workspaceId: workspace.id,
+					},
 					(delta) => controller.enqueue(delta),
 					signal
 				);
