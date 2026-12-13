@@ -63,6 +63,9 @@ export interface Bot {
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
+	// A coding agent from Settings > Coding that answers in place of a model, by its id; it works in the workspace's files with its own tools,
+	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
+	readonly harness?: { readonly id: string; readonly modelId?: string };
 	// Skills the bot may load, by name; bots made before skills could be picked have every skill.
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
