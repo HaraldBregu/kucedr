@@ -241,12 +241,12 @@ export function BotEdit({
 	const locked = Boolean(onEditingChange) && !editing;
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
-			<fieldset disabled={locked} className="contents">
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
 				<Popover>
 					<PopoverTrigger asChild>
 						<button
 							type="button"
+							disabled={locked}
 							aria-label={t('bots.editAvatar', 'Edit avatar')}
 							title={t('bots.editAvatar', 'Edit avatar')}
 							className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
@@ -325,9 +325,17 @@ export function BotEdit({
 					aria-label={t('bots.name', 'Name')}
 					onChange={(event) => setName(event.target.value)}
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
+					disabled={locked}
 					className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
+				{locked && (
+					<Button type="button" variant="ghost" size="sm" onClick={() => onEditingChange?.(true)}>
+						<Pencil />
+						{t('common.edit', 'Edit')}
+					</Button>
+				)}
 			</div>
+			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
@@ -572,22 +580,16 @@ export function BotEdit({
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
 				{form}
-				<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
-					{locked ? (
-						<Button type="button" onClick={() => onEditingChange?.(true)}>
-							{t('common.edit', 'Edit')}
-						</Button>
-					) : (
-						<>
-							{onEditingChange && (
-								<Button type="button" variant="outline" onClick={() => onEditingChange(false)}>
-									{t('common.cancel', 'Cancel')}
-								</Button>
-							)}
-							{submit}
-						</>
-					)}
-				</div>
+				{!locked && (
+					<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
+						{onEditingChange && (
+							<Button type="button" variant="outline" onClick={() => onEditingChange(false)}>
+								{t('common.cancel', 'Cancel')}
+							</Button>
+						)}
+						{submit}
+					</div>
+				)}
 			</div>
 		);
 
