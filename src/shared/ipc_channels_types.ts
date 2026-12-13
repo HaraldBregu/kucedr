@@ -91,6 +91,10 @@ export interface CodingInvokeChannelMap {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingCatalog;
 	};
+	[CodingChannels.listCommands]: {
+		args: [runtime?: import('./coding_types').CoderHarness];
+		result: import('./coding_types').CodingCommand[];
+	};
 	[CodingChannels.connect]: {
 		args: [runtime?: import('./coding_types').CoderHarness];
 		result: import('./coding_types').CodingAuthStatus;

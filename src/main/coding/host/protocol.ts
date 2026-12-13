@@ -4,6 +4,7 @@ import type {
 	CodingAuthEvent,
 	CodingAccount,
 	CodingAuthStatus,
+	CodingCommand,
 	CodingModel,
 	CodingThinkingLevel,
 } from '../../../shared/coding_types';
@@ -45,7 +46,7 @@ export interface HostRun {
 export interface HostCall {
 	readonly type: 'call';
 	readonly entry: string;
-	readonly method: 'catalog' | 'login' | 'logout' | 'deleteSession';
+	readonly method: 'catalog' | 'commands' | 'login' | 'logout' | 'deleteSession';
 	readonly home: string;
 	readonly apiKey?: string;
 	readonly sessionId?: string;
@@ -99,6 +100,8 @@ export interface AgentModule {
 	readonly run: SdkAdapter;
 	readonly check?: (home: string) => Promise<void>;
 	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
+	/** The agent's own slash commands, for agents that take them as a message. */
+	readonly commands?: (home: string, apiKey?: string) => Promise<CodingCommand[]>;
 	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<CodingAuthStatus>;
 	readonly logout?: (home: string, account?: string) => Promise<void>;
 	readonly deleteSession?: (home: string, id: string) => Promise<void>;

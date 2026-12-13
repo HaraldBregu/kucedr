@@ -43,6 +43,16 @@ export async function* harness(
 	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
 	let task = input.message;
 	do {
+		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
+		if (/^\/(clear|new)\s*$/.test(task)) {
+			await coding.remove(session.id);
+			const cleared = `${agent.title} starts over with an empty context from your next message.`;
+			recordTurn(session, { content: cleared, model, toolCalls: [] });
+			yield { type: 'model_call_delta', delta: cleared };
+			yield { type: 'assistant_message', content: cleared, toolCalls: [] };
+			addAssistantMessage(session, cleared, [], [], undefined, input.runId);
+			break;
+		}
 		let text = '';
 		let turn!: ReturnType<CodingSessions['turn']>;
 		const items = new ReadableStream<string | { request: CoderInteraction; answer: (response: CoderInteractionResponse) => void }>({

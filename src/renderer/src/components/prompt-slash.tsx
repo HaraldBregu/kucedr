@@ -1,7 +1,8 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { AppWindow, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, type LucideIcon } from 'lucide-react';
+import { AppWindow, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import type { CodingCommand } from '@shared/coding_types';
 import type { App } from '@shared/installed_app_types';
 import type { PluginTheme } from '@shared/plugin_types';
 import type { SkillInfo } from '@shared/skills_types';
@@ -37,9 +38,12 @@ type SlashItem = {
 
 function PromptSlash({
 	skillIds,
+	harness,
 	children,
 }: {
 	readonly skillIds: readonly string[];
+	// The coding agent that answers in this chat: its own commands are listed in place of Kucedr's skills and task commands.
+	readonly harness?: { readonly id: string; readonly name: string };
 	readonly children: ReactNode;
 }): ReactElement {
 	const { t } = useTranslation();
@@ -50,6 +54,7 @@ function PromptSlash({
 	const [dismissed, setDismissed] = useState(false);
 	const [apps, setApps] = useState<App[]>([]);
 	const [skills, setSkills] = useState<SkillInfo[]>([]);
+	const [commands, setCommands] = useState<CodingCommand[]>([]);
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [sidebarTranslucency, setSidebarTranslucency] = useState<boolean | null>(null);
 	const [selectedTheme, setSelectedTheme] = useState<{ pluginId: string; themeId: string } | null>(null);
@@ -73,6 +78,19 @@ function PromptSlash({
 			.then((items) => setSkills(items.filter((skill) => !skill.diagnostics?.some((issue) => issue.level === 'error'))))
 			.catch(() => setSkills([]));
 	}, [active]);
+	const harnessId = harness?.id;
+	useEffect(() => {
+		setCommands([]);
+		if (!active || !harnessId) return;
+		let current = true;
+		void window.coding
+			.listCommands(harnessId)
+			.then((list) => current && setCommands(list))
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	}, [active, harnessId]);
 
 	useEffect(() => {
 		let active = true;
@@ -109,7 +127,20 @@ function PromptSlash({
 		query === null
 			? []
 			: [
-					...skills.map((skill) => {
+					...(harness
+						? [
+								// Every coding agent starts over the same way; its own command of that name would not outlast the turn.
+								{ name: 'clear', description: t('slash.harnessClear', 'Start over with an empty context') },
+								...commands.filter((command) => command.name !== 'clear' && command.name !== 'new'),
+							].map((command: CodingCommand) => ({
+								group: harness.name,
+								label: `/${command.name}`,
+								description: command.description,
+								icon: SquareTerminal,
+								insert: `/${command.name} `,
+							}))
+						: []),
+					...(harness ? [] : skills).map((skill) => {
 						const on = skillIds.some((id) => id.toLowerCase() === skill.id.toLowerCase());
 						return {
 							group: t('slash.skills'),
@@ -121,7 +152,7 @@ function PromptSlash({
 							insert: on ? `/skill off ${skill.id} ` : `/skill ${skill.id} `,
 						};
 					}),
-					...Object.keys(TASK_COMMANDS).map((command) => ({
+					...(harness ? [] : Object.keys(TASK_COMMANDS)).map((command) => ({
 						group: t('slash.tasks'),
 						label: command,
 						description: t(`taskCommands.about.${command.slice(1)}`),

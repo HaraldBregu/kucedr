@@ -98,6 +98,7 @@ export const CodingChannels = {
 	getSettings: 'coding:settings:get',
 	saveSettings: 'coding:settings:save',
 	listModels: 'coding:models:list',
+	listCommands: 'coding:commands:list',
 	connect: 'coding:auth:connect',
 	cancelLogin: 'coding:auth:connect:cancel',
 	answerLogin: 'coding:auth:connect:answer',

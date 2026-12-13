@@ -296,4 +296,37 @@ const removeSession: AgentModule['deleteSession'] = async (home, id) => {
 	await deleteSession(id);
 };
 
-export default { run: runClaude, catalog, deleteSession: removeSession } satisfies AgentModule;
+// Claude's slash commands, asked of the CLI as a run starts it; no model is called.
+const commands: AgentModule['commands'] = async (home, apiKey) => {
+	if (!apiKey) return [];
+	const abortController = new AbortController();
+	const conversation = query({
+		// No message is sent: the stream only keeps the CLI open for the question.
+		prompt: {
+			[Symbol.asyncIterator]: () => ({
+				next: () =>
+					new Promise<IteratorResult<SDKUserMessage>>((resolve) =>
+						abortController.signal.addEventListener('abort', () => resolve({ done: true, value: undefined }), { once: true })
+					),
+			}),
+		},
+		options: {
+			cwd: home,
+			abortController,
+			pathToClaudeCodeExecutable: executable(),
+			env: { ...process.env, ANTHROPIC_API_KEY: apiKey, CLAUDE_CONFIG_DIR: config(home), CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr' },
+			settingSources: [],
+			skills: [],
+			tools: TOOLS,
+		},
+	});
+	try {
+		return (await conversation.supportedCommands())
+			.filter(({ name }) => !name.startsWith('_'))
+			.map(({ name, description, argumentHint }) => ({ name, description, ...(argumentHint ? { hint: argumentHint } : {}) }));
+	} finally {
+		abortController.abort();
+	}
+};
+
+export default { run: runClaude, catalog, commands, deleteSession: removeSession } satisfies AgentModule;

@@ -495,7 +495,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
-	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: string }>();
+	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: { id: string; name: string } }>();
 	const resetChat = useCallback((): void => {
 		requestIdRef.current += 1;
 		resolvedSessionRef.current = undefined;
@@ -656,7 +656,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		isLoading,
 		// A bot chat the user did not start: its background work, shown without a way to write in it.
 		readOnly: started?.sessionId === sessionId && Boolean(started.by),
-		// The coding agent that answers in this chat in place of a model, by name.
+		// The coding agent that answers in this chat in place of a model.
 		harness: started?.sessionId === sessionId ? started.harness : undefined,
 		regenerate,
 		removeFollowUp,

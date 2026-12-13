@@ -927,7 +927,7 @@ export class Agent {
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
-			...(harness ? { harness: codingHarnesses().find((entry) => entry.info.id === harness)?.info.name ?? harness } : {}),
+			...(harness ? { harness: { id: harness, name: codingHarnesses().find((entry) => entry.info.id === harness)?.info.name ?? harness } } : {}),
 			...(active
 				? {
 						activeRun: {

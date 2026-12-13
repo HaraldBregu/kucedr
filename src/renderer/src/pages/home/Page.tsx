@@ -938,7 +938,7 @@ function PageContent(): ReactElement {
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			{agent.harness ? <span className="truncate px-2">{agent.harness}</span> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
+			{agent.harness ? <span className="truncate px-2">{agent.harness.name}</span> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
 		</div>
 	);
 
@@ -1016,6 +1016,7 @@ function PageContent(): ReactElement {
 						expanded={false}
 						onValueChange={agent.setInput}
 						skillIds={activeSkillIds}
+						harness={agent.harness}
 						isLoading={agent.isLoading}
 						maxHeight={360}
 						onSubmit={() => void submitPrompt()}

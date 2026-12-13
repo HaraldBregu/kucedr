@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { app, utilityProcess } from 'electron';
-import type { CodingAuthEvent, CodingAuthStatus, CodingCatalog } from '../../../shared/coding_types';
+import type { CodingAuthEvent, CodingAuthStatus, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
 import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
 import type { AgentCatalog, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
@@ -87,6 +87,10 @@ export class SdkHarness implements CodingHarness {
 				},
 			],
 		};
+	}
+
+	async listCommands(): Promise<CodingCommand[]> {
+		return ((await this.call('commands')) as CodingCommand[] | undefined) ?? [];
 	}
 
 	async connect(

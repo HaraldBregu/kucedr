@@ -75,6 +75,8 @@ interface Live {
 	reported: boolean;
 	stopped: boolean;
 	release?: (turn?: Promise<void>) => void;
+	// A bot's session that has had the bot's instructions; a command sent first goes without them.
+	briefed?: boolean;
 }
 
 type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
@@ -198,6 +200,7 @@ export class CodingSessions {
 
 	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
 	// No chat is woken: the caller has the result. The instructions go ahead of the first task only, the note ahead of every task.
+	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
 		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string },
@@ -209,10 +212,13 @@ export class CodingSessions {
 		this.taps.set(request.id, chat);
 		try {
 			const { note, ...start } = request;
-			const join = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join('\n\n');
-			if (this.live.has(request.id)) await this.send('', request.workspaceId, request.id, join(note, request.task));
-			else await this.start('', { ...start, instructions: join(request.instructions, note) });
+			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
+			const current = this.live.get(request.id);
+			const ahead = command ? '' : [current?.briefed ? '' : request.instructions, note].filter(Boolean).join('\n\n');
+			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
+			else await this.start('', { ...start, instructions: ahead });
 			const entry = this.owned(request.workspaceId, request.id);
+			if (!command) entry.briefed = true;
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
@@ -464,8 +470,11 @@ export class CodingSessions {
 				}, MAX_REVIEW_MINUTES * 60_000)
 			: undefined;
 		const turn = sent.then(
-			() => {
-				if (entry.runId === runId && entry.status === 'running') entry.status = 'idle';
+			({ output }) => {
+				if (entry.runId !== runId) return;
+				// A command the agent answers by itself, such as its context usage, writes nothing as it goes; its answer is the result.
+				if (!entry.text && output) this.record(entry, { type: 'text-delta', delta: output, runId, projectId: entry.projectId, sessionId: entry.id });
+				if (entry.status === 'running') entry.status = 'idle';
 			},
 			(error: unknown) => {
 				if (entry.runId !== runId || !this.active(entry)) return;

@@ -13,6 +13,7 @@ export const coding: CodingApi = {
 		return typedInvokeUnwrap(CodingChannels.saveSettings, settings);
 	},
 	listModels: (runtime) => typedInvokeUnwrap(CodingChannels.listModels, runtime),
+	listCommands: (runtime) => typedInvokeUnwrap(CodingChannels.listCommands, runtime),
 	connect: (onEvent, runtime) => {
 		const unsubscribe = typedOn(CodingChannels.authEvent, (event) => onEvent?.(event));
 		return typedInvokeUnwrap(CodingChannels.connect, runtime).finally(unsubscribe);

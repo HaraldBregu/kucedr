@@ -60,6 +60,10 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.listModels(runtime);
 		});
+		registerQueryWithEvent(CodingChannels.listCommands, (event, runtime) => {
+			assertCodingCaller(event);
+			return coding.listCommands(runtime);
+		});
 		registerCommandWithEvent(CodingChannels.connect, (event, runtime) => {
 			assertCodingCaller(event);
 			const callerId = event.sender.id;

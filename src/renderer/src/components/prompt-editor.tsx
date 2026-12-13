@@ -12,6 +12,8 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
 	readonly skillIds?: readonly string[];
+	// The coding agent that answers in this chat; the slash menu then lists its commands.
+	readonly harness?: { readonly id: string; readonly name: string };
 	readonly hideEditor?: boolean;
 	readonly onEditorReady?: (editor: Editor) => void;
 };
@@ -21,12 +23,14 @@ function PromptEditorArea({
 	ariaLabel,
 	onVisualLineChange,
 	skillIds,
+	harness,
 	onEditorReady,
 }: {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
 	readonly skillIds?: readonly string[];
+	readonly harness?: { readonly id: string; readonly name: string };
 	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
 	const { value, setValue, onSubmit, disabled, textareaRef } = usePromptInput();
@@ -50,7 +54,7 @@ function PromptEditorArea({
 	);
 
 	return skillIds ? (
-		<PromptSlash skillIds={skillIds}>
+		<PromptSlash skillIds={skillIds} harness={harness}>
 			{editor}
 		</PromptSlash>
 	) : (
@@ -62,6 +66,7 @@ function PromptEditor({
 	placeholder,
 	ariaLabel,
 	skillIds,
+	harness,
 	expanded,
 	value,
 	hideEditor,
@@ -82,6 +87,7 @@ function PromptEditor({
 				ariaLabel={ariaLabel}
 				onVisualLineChange={autoExpand ? setHasMultipleVisualLines : undefined}
 				skillIds={skillIds}
+				harness={harness}
 				onEditorReady={onEditorReady}
 			/>}
 		</PromptInput>

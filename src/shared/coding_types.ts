@@ -70,6 +70,14 @@ export interface CodingAccount {
 	readonly name: string;
 }
 
+/** A command of a coding agent's own, sent as a message that starts with a slash and its name. */
+export interface CodingCommand {
+	readonly name: string;
+	readonly description: string;
+	/** What may follow the name, as the agent words it. */
+	readonly hint?: string;
+}
+
 export interface CodingCatalog {
 	readonly providers: readonly CodingProvider[];
 }

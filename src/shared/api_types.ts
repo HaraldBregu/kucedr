@@ -311,6 +311,7 @@ export interface CodingApi {
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
 	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
+	listCommands: (runtime?: CoderHarness) => Promise<import('./coding_types').CodingCommand[]>;
 	connect: (
 		onEvent?: (event: CodingAuthEvent) => void,
 		runtime?: CoderHarness

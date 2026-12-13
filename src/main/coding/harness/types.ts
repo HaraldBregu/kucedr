@@ -3,6 +3,7 @@ import type {
 	CodingSettings,
 	CodingResponseEvent,
 	CodingCatalog,
+	CodingCommand,
 	CodingAuthEvent,
 	CodingAuthStatus,
 	CoderInteraction,
@@ -54,6 +55,7 @@ export interface HarnessContext {
 export interface CodingHarness {
 	run(input: string, context: HarnessContext): Promise<string>;
 	listModels(): Promise<CodingCatalog>;
+	listCommands?(): Promise<CodingCommand[]>;
 	deleteSession?(id: string): Promise<void>;
 	connect?(
 		signal: AbortSignal,

@@ -53,6 +53,12 @@ stay.
   chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
   ended and the files it changed. The three latest are kept, a chat that goes on replaces its
   own line, and a new chat starts with them. Nothing is written while memory is switched off.
+  A message that starts with a slash and a command name goes to the agent as it is, so the agent's
+  own commands work in the chat (2026-12-13). Claude lists its commands (`goal`, `compact`,
+  `context` and some fifty more, asked of its CLI without a model call) and the chat's slash menu
+  shows them in place of Kucedr's skills and task commands; Pi, Codex and Cline list none. `/clear`
+  is Kucedr's for every agent: it drops the agent's session, and the next message opens a new
+  one. Checked against the real Claude CLI with a scripted model server, not with an account.
   Several chats of one such bot share that memory and the folder: one writes at a time and the
   others wait their turn (the coding sessions' folder queue), and each turn starts with what the
   bot's other chats of the last day are on and which files they changed (`bots/others.ts`).

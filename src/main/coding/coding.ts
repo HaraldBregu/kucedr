@@ -115,6 +115,10 @@ export class Coder {
 			throw error;
 		}
 	}
+	// The agent's own slash commands; none for an agent that takes no commands as a message.
+	async listCommands(runtime?: CoderHarness) {
+		return (await this.requireHarness(this.getSettings(runtime).runtime).listCommands?.()) ?? [];
+	}
 	signedInHarnesses() {
 		return this.listHarnesses().filter((harness) => this.signedIn.has(harness.id));
 	}
