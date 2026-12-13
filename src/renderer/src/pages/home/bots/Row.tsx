@@ -21,6 +21,7 @@ export function BotRow({
 	readonly expanded?: boolean;
 }): ReactElement {
 	const Root = onClick ? 'button' : 'div';
+	const note = hint && <p className="text-xs text-muted-foreground">{hint}</p>;
 	return (
 		<Root
 			type={onClick ? 'button' : undefined}
@@ -28,19 +29,24 @@ export function BotRow({
 			aria-expanded={expanded}
 			className={cn('group/row flex w-full gap-3 pl-3 text-left', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
 		>
-			<Icon className={cn('size-4 shrink-0 text-muted-foreground', below ? 'mt-3.5' : 'self-center')} aria-hidden="true" />
-			<div
-				className={cn(
-					'flex min-w-0 flex-1 gap-3 border-b border-border/60 pr-3 group-last/row:border-b-0',
-					below ? 'flex-col items-start py-3' : 'min-h-11 items-center py-1.5'
-				)}
-			>
-				<div className={cn('min-w-0 flex-1', below && 'w-full')}>
-					<div className="text-sm">{title}</div>
-					{hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
+			<Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+			{below ? (
+				<div className="flex min-w-0 flex-1 flex-col items-start gap-3 border-b border-border/60 py-3 pr-3 group-last/row:border-b-0">
+					<div className="w-full">
+						<div className="text-sm">{title}</div>
+						{note}
+					</div>
+					{children}
 				</div>
-				{children}
-			</div>
+			) : (
+				<div className={cn('min-w-0 flex-1 border-b border-border/60 py-1.5 pr-3 group-last/row:border-b-0', hint && 'pb-3')}>
+					<div className="flex min-h-8 items-center gap-3">
+						<div className="min-w-0 flex-1 text-sm">{title}</div>
+						{children}
+					</div>
+					{note}
+				</div>
+			)}
 		</Root>
 	);
 }
