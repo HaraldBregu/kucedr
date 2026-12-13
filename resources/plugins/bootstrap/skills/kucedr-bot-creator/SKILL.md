@@ -31,6 +31,7 @@ To change a bot, run `bot` action `update` with `name` set to its current name, 
 | `name` | Required to create. At most 60 characters, such as `Scout` or `Inbox keeper`. |
 | `description` | Required to create. What the bot is and does, at most 20,000 characters. The bot works from it on every turn. |
 | `image` | Required to create. A picture name from the avatar list. |
+| `picture` | Only when the user wants a picture of their own as the avatar: the absolute path of a png, jpg, gif, webp or avif file, such as one you made with `media`. It is shown in place of `image`; on update, giving `image` puts the named picture back. |
 | `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
 | `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
 | `toolsOff` | Required to create. The ids of the tools switched off. |

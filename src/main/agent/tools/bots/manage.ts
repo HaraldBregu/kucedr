@@ -20,6 +20,11 @@ export const botProperties = z.object({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
 	description: z.string().max(20_000).optional().describe('What the bot is and does; required to create.'),
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
+	picture: z
+		.string()
+		.max(1000)
+		.optional()
+		.describe("The avatar as a picture of the user's own, shown in place of the named one: the absolute path of a png, jpg, gif, webp or avif file, such as one made with the media tool. On update, image puts the named picture back."),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
 	tasks: z
@@ -66,8 +71,13 @@ export function manage(
 		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
 			throw new Error(`${action}: there is no avatar picture named "${image}".`);
 	};
-	const { name, description, image, color, shadow, ...rest } = properties;
+	const checkPicture = (picture: string | undefined): void => {
+		if (picture && (!path.isAbsolute(picture) || !/\.(png|jpe?g|gif|webp|avif)$/i.test(picture) || !existsSync(picture)))
+			throw new Error(`${action}: picture must be the absolute path of an existing png, jpg, gif, webp or avif file.`);
+	};
+	const { name, description, image, color, shadow, picture, ...rest } = properties;
 	checkImage(image);
+	checkPicture(picture);
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -77,13 +87,14 @@ export function manage(
 		if (list.length === 0) throw new Error('create: bots needs at least one bot.');
 		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
 		// Every bot is checked before any is saved, so a bad entry leaves nothing half made.
-		const inputs = list.map(({ name, description, image, color, shadow, ...rest }) => {
+		const inputs = list.map(({ name, description, image, color, shadow, picture, ...rest }) => {
 			if (!name || !description || !image || !color || (!rest.toolsOff && !rest.harness))
 				throw new Error('create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.');
 			if (taken.has(name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
 			taken.add(name.toLowerCase());
 			checkImage(image);
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, toolsOff: rest.toolsOff ?? [], name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+			checkPicture(picture);
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, toolsOff: rest.toolsOff ?? [], name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -122,6 +133,7 @@ export function manage(
 			...(color ? { from: color, to: color, angle: 0 } : {}),
 			...(shadow ? { shadow } : {}),
 			...(image ? { image, file: undefined } : {}),
+			...(picture ? { file: picture } : {}),
 		},
 	});
 	changed();
