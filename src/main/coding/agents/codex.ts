@@ -226,6 +226,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 						},
 					},
 			approvalsReviewer: 'user',
+			...(run.system ? { developerInstructions: run.system } : {}),
 			sandbox: run.readOnly ? 'read-only' : run.fullAccess ? 'danger-full-access' : 'workspace-write',
 		};
 		const opened = await connection.request<{ thread: { id: string }; model: string }>(

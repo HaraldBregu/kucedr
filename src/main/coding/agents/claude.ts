@@ -127,7 +127,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			await new Promise<void>((resolve) => (wake = resolve));
 		}
 	}
-	const append = await memory(run.cwd);
+	const append = [await memory(run.cwd), run.system].filter(Boolean).join('\n\n');
 	const skills = await mountSkills('claude', run.home, run.skills ?? []);
 	const tools = new Map<string, string>();
 	const paths = new Map<string, string>();

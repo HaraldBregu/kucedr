@@ -75,8 +75,10 @@ interface Live {
 	reported: boolean;
 	stopped: boolean;
 	release?: (turn?: Promise<void>) => void;
-	// A bot's session that has had the bot's instructions; a command sent first goes without them.
+	// A bot's session that has had what goes ahead of its first task; a command sent first goes without it.
 	briefed?: boolean;
+	// Added to the agent's own system prompt on every turn.
+	system?: string;
 }
 
 type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
@@ -94,6 +96,8 @@ export interface CodingStart {
 	readonly id?: string;
 	// Sent ahead of the task, and left out of the task Activity shows.
 	readonly instructions?: string;
+	// Added to the agent's own system prompt on every turn of the session.
+	readonly system?: string;
 }
 
 
@@ -173,6 +177,7 @@ export class CodingSessions {
 					folder,
 					task: request.task,
 					...(request.review ? { review: true } : {}),
+					...(request.system ? { system: request.system } : {}),
 					projectId: '',
 					runId: '',
 					status: 'idle',
@@ -199,7 +204,8 @@ export class CodingSessions {
 	}
 
 	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
-	// No chat is woken: the caller has the result. The instructions go ahead of the first task only, the note ahead of every task.
+	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go ahead of
+	// the first task only, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
@@ -214,6 +220,7 @@ export class CodingSessions {
 			const { note, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
+			if (current) current.system = request.system;
 			const ahead = command ? '' : [current?.briefed ? '' : request.instructions, note].filter(Boolean).join('\n\n');
 			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
 			else await this.start('', { ...start, instructions: ahead });
@@ -460,7 +467,7 @@ export class CodingSessions {
 			}
 			if (entry.runId === runId) this.record(entry, event);
 		};
-		const sent = this.coder.send(OWNER, runId, request, emit);
+		const sent = this.coder.send(OWNER, runId, entry.system ? { ...request, system: entry.system } : request, emit);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
 		const limit = entry.review
 			? setTimeout(() => {

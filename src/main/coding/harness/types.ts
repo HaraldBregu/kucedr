@@ -44,6 +44,8 @@ export interface HarnessContext {
 	readonly nativeSessionId?: string;
 	/** The skills this run offers the agent. */
 	readonly skills: readonly HostSkill[];
+	/** Added to the agent's own system prompt for this turn. */
+	readonly system?: string;
 	readonly signal: AbortSignal;
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;

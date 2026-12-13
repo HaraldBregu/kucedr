@@ -233,6 +233,7 @@ export class Coder {
 				settings: session.settings,
 				nativeSessionId: session.nativeSessionId,
 				skills,
+				...(request.system ? { system: request.system } : {}),
 				signal: run.controller.signal,
 				emit: publish,
 				saveSession: async (nativeSessionId) => {

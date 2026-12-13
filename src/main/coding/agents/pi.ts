@@ -181,6 +181,7 @@ const runPi: SdkAdapter = async (run, io) => {
 		additionalSkillPaths: (run.skills ?? []).map((skill) => skill.folder),
 		noPromptTemplates: true,
 		noThemes: true,
+		...(run.system ? { appendSystemPrompt: [run.system] } : {}),
 	});
 	await resourceLoader.reload();
 	const existing = run.sessionId && SessionManager.findById(run.cwd, run.sessionId, sessionDir);

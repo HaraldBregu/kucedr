@@ -151,6 +151,8 @@ export interface CodingRunRequest {
 	readonly sessionId?: string;
 	readonly mode: CodingRunMode;
 	readonly input: string;
+	/** Added to the agent's own system prompt for this turn: who it is and what the session is. */
+	readonly system?: string;
 }
 
 export interface CodingRunResult {

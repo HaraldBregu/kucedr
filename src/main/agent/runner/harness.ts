@@ -39,7 +39,9 @@ export async function* harness(
 	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	const remembered = stored ? promptMemory(stored, input.message) : '';
-	const instructions = `${input.botPrompt ?? ''}${remembered ? `\n\n## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : ''}`;
+	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message,
+	// since it changes from turn to turn and a changed system prompt is read again in full.
+	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
 	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
 	let task = input.message;
 	do {
@@ -63,6 +65,7 @@ export async function* harness(
 						name: id,
 						folder: workspace.files,
 						task,
+						system: input.botPrompt,
 						instructions,
 						note: botOthers(coding, session.sessionsPath, session.id),
 						model: modelId,

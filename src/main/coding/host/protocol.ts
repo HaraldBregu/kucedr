@@ -39,6 +39,8 @@ export interface HostRun {
 	readonly model?: HostModel;
 	readonly apiKey?: string;
 	readonly skills?: readonly HostSkill[];
+	/** Added to the agent's own system prompt, each agent in the place it has for that. */
+	readonly system?: string;
 	readonly env: Record<string, string>;
 }
 

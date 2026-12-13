@@ -45,8 +45,10 @@ stay.
   the agent's own tools and skills, shows in Activity. With the user in the chat, what the agent asks is put to them there: an
   approval as the chat's approval card, a question as its question card
   (`agent/runner/interaction.ts`, since 2026-12-13); in a background run approvals wait in
-  Activity and questions are declined. Which actions ask at all is set in Settings › Coding. The bot's prompt, its "This session" part and its memory
-  go ahead of the first message. Its model, effort, skills, tools, MCP tools and "ask first" do
+  Activity and questions are declined. Which actions ask at all is set in Settings › Coding. The bot's name, prompt and "This session" part are added to the agent's own system prompt on
+  every turn (since 2026-12-14): Claude's preset gets them appended, Codex takes them as
+  developer instructions, Pi as an appended system prompt and Cline as its system prompt. The
+  bot's memory goes ahead of the chat's first message. Its model, effort, skills, tools, MCP tools and "ask first" do
   not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes no
   attachments, has no run timeout and cannot be reachable from the network. Only the agent's
   words are kept in the chat; its tool calls are in the session's log in Activity. Each of its

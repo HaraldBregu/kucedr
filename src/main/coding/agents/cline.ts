@@ -159,6 +159,7 @@ const runCline: SdkAdapter = async (run, io) => {
 			return approved ? { approved } : { approved, reason: 'The user declined this.' };
 		},
 		consumePendingUserMessage: () => steering.splice(0).join('\n\n') || undefined,
+		...(run.system ? { systemPrompt: run.system } : {}),
 		...(history.length ? { initialMessages: history } : {}),
 	});
 	io.saveSession(sessionId);
