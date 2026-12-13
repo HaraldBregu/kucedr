@@ -1,0 +1,13 @@
+{
+	"schemaVersion": 5,
+	"id": "hackernews",
+	"title": "Hacker News",
+	"version": "1.0.0",
+	"description": "Read and search Hacker News posts, comments, jobs and user activity through a local MCP server.",
+	"categories": [
+		"NEWS"
+	],
+	"author": "Harald Bregu",
+	"website": "https://hnrss.github.io",
+	"icon": "icon.svg"
+}
