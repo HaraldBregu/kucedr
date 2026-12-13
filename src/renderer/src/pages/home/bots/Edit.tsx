@@ -58,6 +58,10 @@ export function BotEdit({
 	readonly onEditingChange?: (editing: boolean) => void;
 	readonly onOpenChange?: (open: boolean) => void;
 	readonly onSaved: (bot: Bot, created: boolean) => void;
+	// Inline, shown at the end of the top bar.
+	readonly toolbar?: ReactNode;
+	// Shown before the settings.
+	readonly top?: ReactNode;
 	// Shown at the end of the form.
 	readonly children?: ReactNode;
 }): ReactElement {
