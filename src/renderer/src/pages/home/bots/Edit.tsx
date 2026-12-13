@@ -46,6 +46,8 @@ export function BotEdit({
 	onEditingChange,
 	onOpenChange,
 	onSaved,
+	toolbar,
+	top,
 	children,
 }: {
 	readonly open: boolean;
