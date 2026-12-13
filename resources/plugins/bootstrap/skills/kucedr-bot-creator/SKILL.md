@@ -8,7 +8,7 @@ license: MIT
 
 # Kucedr bot creator
 
-Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it, sets up what starts its goal and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
+Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
 
 ## Workflow
 
