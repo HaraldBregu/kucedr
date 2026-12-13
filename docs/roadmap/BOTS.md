@@ -34,6 +34,16 @@ stay.
   (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`
   or the `application` tool; those are the main agent's. A bot has an MCP tool only when
   that tool is picked for it (`Bot.mcp`, none by default; changed 2026-12-13).
+- A bot can run on a coding agent from Settings › Coding in place of a model (`Bot.harness`, added
+  2026-12-13, not run in the app). The agent is picked in the bot's model list, next to the
+  providers; only signed-in agents show. The bot's chat is then one coding session with the chat's
+  id (`CodingSessions.turn`, `agent/runner/harness.ts`): it works in the workspace's files with
+  the agent's own tools and skills, shows in Activity, and asks for approvals there as Settings ›
+  Coding says, also in background runs. The bot's prompt, its "This session" part and its memory
+  go ahead of the first message. Its model, effort, skills, tools, MCP tools and "ask first" do
+  not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes no
+  attachments, has no run timeout and cannot be reachable from the network. Only the agent's
+  words are kept in the chat; its tool calls are in the session's log in Activity.
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
