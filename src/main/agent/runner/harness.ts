@@ -1,5 +1,6 @@
 import { promptMemory } from '../../memory/prompt';
 import type { MemoryService } from '../../../shared/memory_types';
+import { logSession } from '../../bots/log';
 import type { CodingSessions } from '../../coding/background';
 import { currentWorkspace } from '../../workspaces/current';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
@@ -31,7 +32,8 @@ export async function* harness(
 		providerId: id,
 		tools: [],
 	};
-	const stored = !memory || isAnonymous(session.sessionsPath, session.id) ? null : await memory.read().catch(() => null);
+	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
+	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	const remembered = stored ? promptMemory(stored, input.message) : '';
 	const instructions = `${input.botPrompt ?? ''}${remembered ? `\n\n## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : ''}`;
 	let task = input.message;
@@ -52,11 +54,13 @@ export async function* harness(
 			text += delta;
 			yield { type: 'model_call_delta', delta };
 		}
-		const { status, error } = await turn;
+		const { status, error, changedFiles } = await turn;
 		recordTurn(session, { content: text, model, toolCalls: [] });
 		if (text) {
 			yield { type: 'assistant_message', content: text, toolCalls: [] };
 			addAssistantMessage(session, text, [], [], undefined, input.runId);
+			// The agent keeps nothing between chats, so each one leaves a line in the bot's memory for the next.
+			if (kept?.getConfig().enabled) await logSession(kept, session.id, task, text, changedFiles).catch(() => undefined);
 		}
 		if (status === 'failed') throw new Error(error ?? `${agent.title} failed.`);
 		if (status !== 'idle') {

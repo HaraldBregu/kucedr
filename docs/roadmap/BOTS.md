@@ -44,7 +44,10 @@ stay.
   go ahead of the first message. Its model, effort, skills, tools, MCP tools and "ask first" do
   not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes no
   attachments, has no run timeout and cannot be reachable from the network. Only the agent's
-  words are kept in the chat; its tool calls are in the session's log in Activity.
+  words are kept in the chat; its tool calls are in the session's log in Activity. Each of its
+  chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
+  ended and the files it changed. The three latest are kept, a chat that goes on replaces its
+  own line, and a new chat starts with them. Nothing is written while memory is switched off.
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
