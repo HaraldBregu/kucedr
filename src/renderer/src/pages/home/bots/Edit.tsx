@@ -237,8 +237,31 @@ export function BotEdit({
 	};
 
 	const locked = Boolean(onEditingChange) && !editing;
+	const noDrag = { WebkitAppRegion: 'no-drag' } as CSSProperties;
+	const identity = (
+			<div
+				className={inline ? 'flex h-12 shrink-0 items-center gap-2 px-2.5' : 'flex items-center gap-3 rounded-xl bg-muted/50 p-3'}
+				style={inline ? ({ WebkitAppRegion: 'drag' } as CSSProperties) : undefined}
+			>
+				<Popover>
+					<PopoverTrigger asChild>
+						<button
+							type="button"
+							disabled={locked}
+							aria-label={t('bots.editAvatar', 'Edit avatar')}
+							title={t('bots.editAvatar', 'Edit avatar')}
+							style={noDrag}
+							className={cn('group/avatar relative flex shrink-0', inline ? 'size-7 rounded-md' : 'size-10')}
+							data-avatar
+						>
+							{null}
+						</button>
+					</PopoverTrigger>
+				</Popover>
+			</div>
+	);
 	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 py-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-2 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
 				<Popover>
 					<PopoverTrigger asChild>
