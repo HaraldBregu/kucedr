@@ -130,8 +130,8 @@ export class Main {
 
 		win.once('ready-to-show', () => {
 			win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
-			if (getWindowMaximized()) win.maximize();
 			win.show();
+			if (getWindowMaximized()) win.maximize();
 			onReadyToShow?.(win);
 		});
 
