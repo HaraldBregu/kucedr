@@ -315,6 +315,8 @@ async function* loop(
 		if (activationTool) tools.push(activationTool);
 	}
 
+	// A bot reaches only the MCP servers picked for it.
+	const loadMcp = (): ReturnType<typeof loadMcpTools> => loadMcpTools(signal, input.botMcp);
 	let closeMcp: (() => Promise<void>) | undefined;
 	let mcpDiscovery: McpDiscoveryDiagnostics | undefined;
 	let mcpEntries: import('./run_discovery').DiscoveredMcpTool[] = [];
@@ -323,10 +325,11 @@ async function* loop(
 		if (!options.tools) {
 			if (
 				!bootstrap &&
+				input.botMcp?.length !== 0 &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
 			) {
-				const mcp = await loadMcpTools(signal);
+				const mcp = await loadMcp();
 				tools.push(...mcp.tools);
 				mcpEntries = mcp.entries;
 				uncatalogedMcp = mcp.uncataloged ?? [];
@@ -505,7 +508,7 @@ async function* loop(
 			}
 			if (authorizationStatus === 'authorized' || authorizationStatus === 'already_authorized') {
 				await closeMcp?.();
-				const refreshed = await loadMcpTools(signal);
+				const refreshed = await loadMcp();
 				tools = [...tools.filter((tool) => tool.policy?.kind !== 'mcp'), ...refreshed.tools];
 				mcpEntries = refreshed.entries;
 				closeMcp = refreshed.close;

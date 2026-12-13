@@ -33,6 +33,8 @@ export function checkBot(input: BotInput): BotInput {
 		throw new Error('Invalid bot tools.');
 	if (input.toolsAsk !== undefined && (!Array.isArray(input.toolsAsk) || input.toolsAsk.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot tools.');
+	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
+		throw new Error('Invalid bot MCP servers.');
 	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
 	if (goal.length > 4000) throw new Error('The task must be at most 4,000 characters.');
 	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';
@@ -61,6 +63,7 @@ export function checkBot(input: BotInput): BotInput {
 		...(input.effort ? { effort: input.effort } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
+		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(input.online === true ? { online: true } : {}),
 		...(goal ? { goal } : {}),

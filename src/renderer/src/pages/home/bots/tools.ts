@@ -1,6 +1,6 @@
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../settings/pages/assistant/tools/groups';
 
-// System tools (profile, memory, asking the user, the app) stay on for every bot and are not offered.
+// System tools are not offered: memory and asking the user stay on for every bot, the profile and the app tool are the main agent's.
 // The skill tool follows the skills picked below, so it is not offered either.
 // Search web is listed on its own in Settings, so it joins the web group here.
 export const BOT_TOOL_GROUPS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system' && group.titleKey !== 'skills').map((group) =>

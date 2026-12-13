@@ -57,6 +57,8 @@ export interface Bot {
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
+	// MCP servers the bot may use, by id; none when left out.
+	readonly mcp?: readonly string[];
 	// Tools that ask the user first in a chat with them. In the bot's own background work nobody is there to ask and they run; in a task from another user they are refused.
 	readonly toolsAsk?: readonly string[];
 	// Other users' bots may hand this bot tasks, and it may hand tasks to the bots in the online registry.

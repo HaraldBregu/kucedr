@@ -34,6 +34,7 @@ export const botProperties = z.object({
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
 	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create.'),
+	mcp: z.array(z.string()).optional().describe('Ids of the MCP servers the bot may use, as listed in Settings; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
 });
@@ -99,6 +100,7 @@ export function manage(
 		skills: current.skills,
 		toolsOff: current.toolsOff,
 		toolsAsk: current.toolsAsk,
+		mcp: current.mcp,
 		online: current.online,
 		goal: current.goal,
 		schedule: current.schedule,

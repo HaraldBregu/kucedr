@@ -686,8 +686,8 @@ export class Agent {
 			const botDeny = bot?.skills
 				? [...bot.toolsOff.filter((id) => id !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
 				: bot?.toolsOff;
-			// A bot never edits the user's own profile.
-			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny, 'profile'] : options.toolsDeny;
+			// A bot never edits the user's own profile, and the app itself is the main agent's to drive.
+			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny, 'profile', 'application'] : options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
@@ -725,6 +725,7 @@ export class Agent {
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.prompt ? `\n\n${bot.prompt}` : ''}\n\n${botSituation(request.sessionId, options.botChain, options.botRun)}${botPeers(bot)}` } : {}),
 				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
+				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && options.botChain?.some((id) => id.startsWith('remote:')) ? { botRemote: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal

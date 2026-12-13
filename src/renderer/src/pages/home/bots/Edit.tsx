@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, CalendarClock, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, ListTodo, Loader2, Pencil, Puzzle, Shield, Sparkles, Wrench, Zap } from 'lucide-react';
+import { Activity, ArrowUp, CalendarClock, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, ListTodo, Loader2, Network, Pencil, Puzzle, Shield, Sparkles, Wrench, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTrigger } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -85,6 +85,8 @@ export function BotEdit({
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
+	const [mcp, setMcp] = useState<string[]>([]);
+	const [servers, setServers] = useState<{ id: string; label: string }[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
 	const [online, setOnline] = useState(false);
 	const [goal, setGoal] = useState('');
@@ -115,6 +117,11 @@ export function BotEdit({
 		setPrompt(source?.prompt ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
+		setMcp([...(source?.mcp ?? [])]);
+		void window.mcp
+			.registry()
+			.then((registry) => setServers(registry.servers.filter((server) => server.data.enabled !== false).map((server) => ({ id: server.id, label: server.data.name || server.id }))))
+			.catch(() => setServers([]));
 		setOnline(source?.online === true);
 		void window.app.messagingStatus().then((status) => setAddress(status.address));
 		setGoal(source?.goal ?? '');
@@ -225,6 +232,7 @@ export function BotEdit({
 			skills,
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
+			mcp,
 			...(online ? { online } : {}),
 			...(goal.trim() ? { goal: goal.trim() } : {}),
 			...(goal.trim() && cron ? { schedule: cron } : {}),
@@ -380,6 +388,16 @@ export function BotEdit({
 						onToggle={toggle}
 					/>
 				</BotRow>
+				{servers.length > 0 && (
+					<BotRow icon={Network} title={<span title={t('bots.mcpHint', 'The MCP servers whose tools the bot may use. It has none unless you pick them here.')}>{t('bots.mcp', 'MCP servers')}</span>}>
+						<Picker
+							label={t('bots.mcp', 'MCP servers')}
+							groups={[{ title: t('bots.mcp', 'MCP servers'), icon: Network, items: servers }]}
+							selected={mcp}
+							onToggle={(ids, enabled) => setMcp((current) => (enabled ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
+						/>
+					</BotRow>
+				)}
 				<BotRow icon={Shield} title={<span title={t('bots.toolsAskHint', 'In a chat with you the bot asks before using these. When it works in the background nobody can answer, so it uses them without asking.')}>{t('bots.toolsAsk', 'Ask first')}</span>}>
 					<Picker
 						label={t('bots.toolsAsk', 'Ask first')}
