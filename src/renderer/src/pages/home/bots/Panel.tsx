@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import {
+	useCallback,
+	useEffect,
+	useState,
+	type CSSProperties,
+	type ReactElement,
+	type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
-import { Bot as BotIcon, ChevronRight, History, PanelRight } from 'lucide-react';
+import { ChevronRight, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -8,9 +15,7 @@ import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChatSession } from '@/contexts/chat-session';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
@@ -34,7 +39,6 @@ export function BotPanel(): ReactElement | null {
 	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
 	// The bot as the form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
-	const [active, setActive] = useState('home');
 	const [editing, setEditing] = useState(false);
 	const { confirm, dialog } = useConfirmation();
 	// The chat being renamed in place.
@@ -52,10 +56,14 @@ export function BotPanel(): ReactElement | null {
 		void window.bots
 			.list()
 			.then(async (list) => {
-				const entries = await Promise.all(list.map(async (bot) => ({ bot, chats: await window.bots.sessions(bot.id) })));
+				const entries = await Promise.all(
+					list.map(async (bot) => ({ bot, chats: await window.bots.sessions(bot.id) }))
+				);
 				const entry =
 					entries.find((item) => item.chats.some((chat) => chat.id === sessionId)) ??
-					(pending?.sessionId === sessionId ? entries.find((item) => item.bot.id === pending.botId) : undefined);
+					(pending?.sessionId === sessionId
+						? entries.find((item) => item.bot.id === pending.botId)
+						: undefined);
 				setFound(entry && { ...entry, bots: list });
 				setSetup((current) => (current?.id === entry?.bot.id ? current : entry?.bot));
 			})
@@ -68,14 +76,14 @@ export function BotPanel(): ReactElement | null {
 	}, [load]);
 
 	useEffect(() => {
-		const started = (event: Event): void => setPending((event as CustomEvent<{ botId: string; sessionId: string }>).detail);
+		const started = (event: Event): void =>
+			setPending((event as CustomEvent<{ botId: string; sessionId: string }>).detail);
 		window.addEventListener('kucedr:bot-chat', started);
 		return () => window.removeEventListener('kucedr:bot-chat', started);
 	}, []);
 
 	useEffect(() => {
 		const show = (): void => {
-			setActive('home');
 			setEditing(true);
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
@@ -86,14 +94,14 @@ export function BotPanel(): ReactElement | null {
 
 	if (!found) return null;
 	const { bot, chats, bots } = found;
-	const running = chats.filter((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
 		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
 		const leave = (): void => {
-			if (current) setSessionId(chats.find((other) => other.id !== item.id)?.id ?? crypto.randomUUID());
+			if (current)
+				setSessionId(chats.find((other) => other.id !== item.id)?.id ?? crypto.randomUUID());
 			load();
 		};
 		const menu = (): void => {
@@ -103,9 +111,21 @@ export function BotPanel(): ReactElement | null {
 					{ id: 'clear', label: t('settings.chatHistory.clear') },
 					{ id: 'compact', label: t('settings.chatHistory.compact') },
 					{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
-					{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !item.runStatus },
-					{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !item.runStatus },
-					{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !item.runStatus },
+					{
+						id: 'export:md',
+						label: t('settings.chatHistory.exportMarkdown'),
+						enabled: !item.runStatus,
+					},
+					{
+						id: 'export:html',
+						label: t('settings.chatHistory.exportHtml'),
+						enabled: !item.runStatus,
+					},
+					{
+						id: 'export:pdf',
+						label: t('settings.chatHistory.exportPdf'),
+						enabled: !item.runStatus,
+					},
 					{ type: 'separator' as const },
 					{ id: 'archive', label: t('settings.chatHistory.archive') },
 					{ id: 'delete', label: t('common.delete', 'Delete') },
@@ -140,7 +160,11 @@ export function BotPanel(): ReactElement | null {
 							if (!confirmed) return;
 							void window.agent
 								.clearMessages(item.id)
-								.then(() => window.dispatchEvent(new CustomEvent('kucedr:session-history-cleared', { detail: item.id })))
+								.then(() =>
+									window.dispatchEvent(
+										new CustomEvent('kucedr:session-history-cleared', { detail: item.id })
+									)
+								)
 								.catch(fail('clear'));
 						});
 					if (action === 'compact')
@@ -153,18 +177,26 @@ export function BotPanel(): ReactElement | null {
 							void window.agent
 								.compactSession(item.id)
 								.then((result) => {
-									if (result.status === 'compacted') window.dispatchEvent(new CustomEvent('kucedr:session-compacted', { detail: item.id }));
+									if (result.status === 'compacted')
+										window.dispatchEvent(
+											new CustomEvent('kucedr:session-compacted', { detail: item.id })
+										);
 								})
 								.catch(fail('compact'));
 						});
-					if (action === 'archive') void window.agent.archiveSession(item.id, true).then(leave).catch(fail('archive'));
+					if (action === 'archive')
+						void window.agent.archiveSession(item.id, true).then(leave).catch(fail('archive'));
 					if (action === 'delete')
 						void confirm({
 							title: t('common.delete', 'Delete'),
-							description: t('bots.confirmDeleteChat', { title, defaultValue: 'Delete {{title}}?' }),
+							description: t('bots.confirmDeleteChat', {
+								title,
+								defaultValue: 'Delete {{title}}?',
+							}),
 							confirmLabel: t('common.delete', 'Delete'),
 						}).then((confirmed) => {
-							if (confirmed) void window.agent.deleteSession(item.id).then(leave).catch(fail('delete'));
+							if (confirmed)
+								void window.agent.deleteSession(item.id).then(leave).catch(fail('delete'));
 						});
 				});
 		};
@@ -204,7 +236,11 @@ export function BotPanel(): ReactElement | null {
 				<button
 					type="button"
 					aria-current={current ? 'page' : undefined}
-					className={cn(SPLIT_ITEM_CLASS, 'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent', current && 'font-medium text-sidebar-foreground')}
+					className={cn(
+						SPLIT_ITEM_CLASS,
+						'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
+						current && 'font-medium text-sidebar-foreground'
+					)}
 					onClick={() => {
 						setSessionId(item.id);
 						setSessionTitle?.(title, item.id);
@@ -215,13 +251,21 @@ export function BotPanel(): ReactElement | null {
 					}}
 				>
 					{item.runStatus ? (
-						<TextShimmer duration={2} className="truncate" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
+						<TextShimmer
+							duration={2}
+							className="truncate"
+							style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}
+						>
 							{title}
 						</TextShimmer>
 					) : (
 						<span className="truncate">{title}</span>
 					)}
-					{item.delegatedBy && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{describeStarter(item.delegatedBy, bots, t)}</span>}
+					{item.delegatedBy && (
+						<span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
+							{describeStarter(item.delegatedBy, bots, t)}
+						</span>
+					)}
 				</button>
 			</li>
 		);
@@ -250,7 +294,9 @@ export function BotPanel(): ReactElement | null {
 		</Button>
 	);
 
-	const value = (text: ReactNode): ReactElement => <span className="shrink-0 px-2 text-sm text-muted-foreground tabular-nums">{text}</span>;
+	const value = (text: ReactNode): ReactElement => (
+		<span className="shrink-0 px-2 text-sm text-muted-foreground tabular-nums">{text}</span>
+	);
 
 	if (hidden) {
 		// ponytail: the navigation bar renders before this panel, so the slot exists once the bot has loaded.
@@ -326,52 +372,30 @@ export function BotPanel(): ReactElement | null {
 					)
 				}
 			>
-						{bot.runs && bot.runs.length > 0 && (
-							<BotSection title={t('bots.recentRuns', 'Recent runs')}>
-								{bot.runs.map((run) => (
-									<BotRow
-										key={run.at}
-										onClick={() => setSessionId(run.session)}
-										title={
-											<span title={run.error} className={cn(run.error && 'text-destructive')}>
-												{run.error ? t('bots.failed', 'Failed') : describeStarter(run.trigger, bots, t)}
-											</span>
-										}
-									>
-										{value(
-											<span className="flex items-center gap-1.5">
-												{ago(Date.parse(run.at), i18n.language)}
-												<ChevronRight className="size-4" />
-											</span>
-										)}
-									</BotRow>
-								))}
-							</BotSection>
-						)}
-						{setup && <BotMemory id={setup.id} />}
-					</BotEdit>
-				</TabsContent>
-				<TabsContent value="chats" className="min-h-0 overflow-y-auto px-2.5 py-3">
-					{error && (
-						<p role="alert" className="px-2.5 pb-2 text-xs text-destructive">
-							{error}
-						</p>
-					)}
-					{chats.length > 0 ? (
-						<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
-					) : (
-						<Empty>
-							<EmptyHeader>
-								<EmptyMedia variant="icon">
-									<History />
-								</EmptyMedia>
-								<EmptyTitle>{t('bots.noChats', 'No chats yet')}</EmptyTitle>
-								<EmptyDescription>{t('bots.noChatsHint', 'Chats with {{name}} show up here.', { name: bot.name })}</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					)}
-				</TabsContent>
-			</Tabs>
+				{bot.runs && bot.runs.length > 0 && (
+					<BotSection title={t('bots.recentRuns', 'Recent runs')}>
+						{bot.runs.map((run) => (
+							<BotRow
+								key={run.at}
+								onClick={() => setSessionId(run.session)}
+								title={
+									<span title={run.error} className={cn(run.error && 'text-destructive')}>
+										{run.error ? t('bots.failed', 'Failed') : describeStarter(run.trigger, bots, t)}
+									</span>
+								}
+							>
+								{value(
+									<span className="flex items-center gap-1.5">
+										{ago(Date.parse(run.at), i18n.language)}
+										<ChevronRight className="size-4" />
+									</span>
+								)}
+							</BotRow>
+						))}
+					</BotSection>
+				)}
+				{setup && <BotMemory id={setup.id} />}
+			</BotEdit>
 		</aside>
 	);
 }
