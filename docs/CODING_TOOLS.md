@@ -1,5 +1,7 @@
 # Coding agent tools plan
 
+> **2026-12-13:** the `agent` tool was removed on the owner's request. The chat agent and bots on a model can no longer start, steer or read coding sessions; a coding agent is reached only by a bot that runs on it ([Bots](roadmap/BOTS.md), 28.22). Settings › Coding, the harness adapters, the folder queue and Activity stay. What follows describes the tool as it was.
+
 Status: proposal, 2026-11-26, reworked 2026-12-04. Steps 2–6 built 2026-12-04 with Codex, checked
 with a fake harness and a production build, not run in the app. Step 8 built the same day for Claude
 Agent, OpenCode and Cline, checked against a fake ACP agent, not run with a real one. Steps 1 and 7

@@ -59,7 +59,6 @@ Take ids out of that list only for what the job needs:
 | `media` | Making images, video or sound. |
 | `knowledge` | Searching the user's indexed documents. |
 | `task` | Managing scheduled tasks. |
-| `agent` | Handing coding work to an installed coding agent. |
 | `bot` | Handing work to the user's other bots. |
 
 ## Avatars

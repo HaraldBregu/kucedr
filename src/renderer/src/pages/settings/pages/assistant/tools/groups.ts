@@ -24,7 +24,6 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 		titleKey: 'coordination',
 		icon: Network,
 		tools: [
-			['Agent', 'agent', 'Starts and manages agents, such as coding agents, that work in the background.'],
 			['Bot', 'bot', 'Lists, creates, changes and deletes the user\'s bots, and hands them tasks.'],
 		],
 	},

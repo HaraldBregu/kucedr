@@ -71,8 +71,8 @@ it('queues a writing session in a sibling folder of the same git repository unti
 		})
 	).resolves.toMatchObject({ status: 'queued', waitsFor: first.session });
 	ends[0]();
-	await sessions.status('chat', 'w', first.session, true);
-	expect(sessions.list('w').map((entry) => entry.status)).toEqual(['idle', 'running', 'queued']);
+	for (let tick = 0; tick < 10; tick += 1) await Promise.resolve();
+	expect(sessions.activity().sessions.map((entry) => entry.status).sort()).toEqual(['idle', 'queued', 'running']);
 });
 
 it('lets read-only sessions share a repository and lets separate repositories run side by side', async () => {

@@ -6,7 +6,6 @@ const OUTBOUND = new Set([
 	'bash',
 	'process',
 	'use_computer',
-	'agent',
 ]);
 
 // action: the call's action, since only a send of the bot tool hands text to a bot.

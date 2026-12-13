@@ -1502,7 +1502,7 @@
 		},
 		"coding": {
 			"title": "Coding",
-			"description": "Agenti di coding a cui l'assistente può affidare lavoro sul codice. Lavorano in background e li segui dal pulsante Attività nella barra in alto.",
+			"description": "Agenti di coding su cui un bot può girare al posto di un modello. Lavorano in background e li segui dal pulsante Attività nella barra in alto.",
 			"agents": "Agenti",
 			"agentsDescription": "Ogni agente accede con il proprio account. I prompt e i file che legge arrivano al suo fornitore così come sono.",
 			"none": "Nessun agente di coding installato",
@@ -1537,7 +1537,7 @@
 			"modelHint": "Il modello che questo agente usa per le nuove sessioni.",
 			"noAgentModels": "Accedi per scegliere uno dei suoi modelli.",
 			"effort": "Impegno",
-			"effortDescription": "Quanto ragiona questo agente di default nelle nuove sessioni. L'agente principale può chiederne un altro quando avvia una sessione.",
+			"effortDescription": "Quanto ragiona questo agente di default nelle nuove sessioni. Un bot che gira su di esso può sceglierne un altro.",
 			"effortLevels": {
 				"off": "Disattivato",
 				"minimal": "Minimo",

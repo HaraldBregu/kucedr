@@ -87,7 +87,6 @@ export function isAgentToolAllowedForProfile(
 	if (tool.id === 'ask') return profileId === 'chat';
 	// Off in voice: the desktop is controlled from a chat, where each app is approved on screen.
 	if (tool.id === 'use_computer') return profileId === 'chat';
-	if (tool.id === 'agent') return profileId === 'chat';
 	return true;
 }
 

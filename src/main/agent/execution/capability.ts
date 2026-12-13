@@ -55,10 +55,6 @@ export function builtinCapability(
 	}
 	if (PAID.has(id)) return { effects: ['paid', 'write'] };
 	if (id === 'bash') return { effects: ['execute'] };
-	if (id === 'agent')
-		return {
-			effects: ['agents', 'status', 'sessions'].includes(action) ? ['read'] : ['execute'],
-		};
 	if (id === 'process')
 		return {
 			effects: ['list', 'log', 'poll'].includes(action) ? ['read'] : ['execute'],

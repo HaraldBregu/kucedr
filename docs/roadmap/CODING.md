@@ -1,6 +1,9 @@
 # 20. Coding agents
 
 Part of the [Roadmap](README.md). Status: proposal; 20.1, 20.6, 20.7, 20.11 built and 20.5, 20.8 in part on 2026-12-04; 20.9 built 2026-12-08. Plan: [Coding agent tools](../CODING_TOOLS.md).
+
+> **2026-12-13:** the `agent` tool was removed on the owner's request. The chat agent and bots on a model can no longer start, steer or read coding sessions; a coding agent is reached only by a bot that runs on it ([Bots](BOTS.md), 28.22). Settings › Coding, the harness adapters, the folder queue and Activity stay. What follows describes the tool as it was.
+
 Decided 2026-12-04: no coding page. The main agent starts, checks, steers and stops coding agents
 through one tool, in the background by default; sessions are tracked on the Activity page
 ([3.36](EXPERIENCE.md)) and the user never chats with them. This replaces the

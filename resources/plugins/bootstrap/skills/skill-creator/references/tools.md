@@ -23,7 +23,6 @@ The tools the Kucedr agent has. A skill may only instruct these, by the id in th
 | `profile` | Read or replace the identity, soul or user profile. | `read`, `write`, `complete` |
 | `task` | Scheduled or on-demand background tasks. New tasks start disabled. | `list`, `create`, `update`, `delete`, `run` |
 | `messages` | Send and read messages between agents; when enabled. | `send`, `read` |
-| `agent` | Hand work to an installed coding agent in a project folder; when one is installed. | `agents`, `models`, `start`, `status`, `send`, `stop`, `sessions`, `log`, `delete` |
 | `skill` | Load another skill by name, or list skills. | `load`, `list` |
 
 Plugin scripts (charts, backups, the Knowledge mirror and whatever other plugins add) are not tools. A skill runs one through `application`: `script_load` with the script `name` first, then `script_run` with the input the loaded instructions describe.

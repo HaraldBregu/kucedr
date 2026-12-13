@@ -1,6 +1,6 @@
 ---
 name: develop
-description: Build a feature or make a code change in a project folder with Kucedr's own tools - read, edit, patch and write for files, bash for searching, building and testing, process for servers, undo to back out a bad edit, and a hand-off to a coding agent when the change is large. Orients in the repository first, picks who does the work, makes the change in the project's style, runs it, and reports what changed and how it was checked. Use when the user asks to implement, add, change, wire up or prototype something in code. For a bug use the debug skill; for a review use code-review.
+description: Build a feature or make a code change in a project folder with Kucedr's own tools - read, edit, patch and write for files, bash for searching, building and testing, process for servers, and undo to back out a bad edit. Orients in the repository first, picks who does the work, makes the change in the project's style, runs it, and reports what changed and how it was checked. Use when the user asks to implement, add, change, wire up or prototype something in code. For a bug use the debug skill; for a review use code-review.
 version: 1.0.0
 harnesses: [kucedr]
 license: MIT
@@ -28,7 +28,6 @@ Turn a request into a working, verified change in the user's project.
 ## 2. Decide who does it
 
 - **You, with the file tools**: one to a few files, or anything you can finish and check in this reply.
-- **A coding agent** (`agent`, action `start`): many files, long build-and-fix loops, or the user names an agent. Load the delegate skill for how to brief and follow it.
 - **A plan** (`plan`): when the goal needs several steps with different owners, or approval before costly steps. Record it, then work through approved steps and log them with `plan` (action `step`).
 
 When unsure, do the first step yourself and decide again.

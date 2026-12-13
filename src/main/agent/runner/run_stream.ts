@@ -71,7 +71,6 @@ import { agentLocation } from '../../shared/agent_location';
 import { profileStatus } from '../system/system_profile_status';
 import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
-import { agentTool } from '../tools/agent/agent';
 import type { BotJobs } from '../tools/bots/delegate';
 import { botTool } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
@@ -270,8 +269,6 @@ async function* loop(
 	if (!options.tools && !bootstrap) {
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
-		if (session.category === 'main' && options.coding?.available())
-			tools.push(agentTool(options.coding));
 		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
 			tools.push(botTool(options.bots.jobs, options.bots.chain));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
@@ -395,7 +392,6 @@ async function* loop(
 				'use_web_browser',
 				'process',
 				'subagent',
-				'agent',
 				'caller',
 				'setup',
 				'bot',

@@ -23,9 +23,7 @@ import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
 const OWNER = -1;
 const MAX_TEXT = 12_000;
 const MAX_EVENTS = 50;
-export const MAX_WAIT_MS = 510_000;
 const MAX_REVIEW_MINUTES = 30;
-const MAX_STOP_MS = 5000;
 
 export interface CodingSessionSummary {
 	readonly session: string;
@@ -72,13 +70,12 @@ interface Live {
 	usage?: CodingUsage;
 	error?: string;
 	turn: Promise<void>;
-	attention: Set<() => void>;
 	reported: boolean;
 	stopped: boolean;
 	release?: (turn?: Promise<void>) => void;
 }
 
-type Saved = Omit<Live, 'changedFiles' | 'turn' | 'attention' | 'reported' | 'release'> & { changedFiles: string[] };
+type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
 
 export interface CodingStart {
 	readonly name?: string;
@@ -95,8 +92,6 @@ export interface CodingStart {
 	readonly instructions?: string;
 }
 
-const MAX_HISTORY = 60;
-const clip = (text: string, size: number): string => (text.length > size ? `…${text.slice(-size)}` : text);
 
 // Coding-agent sessions the chat agent starts and manages in the background.
 export class CodingSessions {
@@ -140,10 +135,6 @@ export class CodingSessions {
 		return catalog.providers.flatMap((provider) => provider.models.map(({ id, name: title }) => ({ id, name: title })));
 	}
 
-	available(): boolean {
-		return this.coder.signedInHarnesses().length > 0;
-	}
-
 	async start(chatId: string, request: CodingStart): Promise<CodingSessionSummary> {
 		const folder = this.folder(request.folder);
 		const agent = this.agent(request.name, request.type);
@@ -181,7 +172,6 @@ export class CodingSessions {
 					declined: [],
 					questions: [],
 					turn: Promise.resolve(),
-					attention: new Set(),
 					reported: false,
 					stopped: false,
 				},
@@ -224,16 +214,6 @@ export class CodingSessions {
 		}
 	}
 
-	fullAccess(workspaceId: string, request: { name?: string; type?: string; review?: boolean; session?: string }): boolean {
-		try {
-			const entry = request.session ? this.owned(workspaceId, request.session) : undefined;
-			if (request.review || entry?.review) return false;
-			return this.coder.getSettings(entry ? entry.harness : this.agent(request.name, request.type).id).toolMode === 'auto';
-		} catch {
-			return false;
-		}
-	}
-
 	private agent(name?: string, type?: string) {
 		const signedIn = this.coder.signedInHarnesses();
 		const agent = name
@@ -271,31 +251,6 @@ export class CodingSessions {
 					: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text }
 			)
 		);
-	}
-
-	async status(chatId: string, workspaceId: string, id: string, wait: boolean, signal?: AbortSignal) {
-		const entry = this.owned(workspaceId, id);
-		entry.chatId = chatId;
-		if (wait && (entry.status === 'running' || entry.status === 'queued')) await this.wait(entry, signal);
-		return this.summary(entry);
-	}
-
-	// Returns once the turn has ended, so the summary is the final one.
-	async stop(workspaceId: string, id: string): Promise<CodingSessionSummary> {
-		const entry = this.owned(workspaceId, id);
-		if (this.halt(entry) && this.active(entry))
-			await Promise.race([entry.turn, new Promise((resolve) => setTimeout(resolve, MAX_STOP_MS))]);
-		return this.summary(entry, false);
-	}
-
-	// Without each session's last output, which status returns: a workspace can hold many sessions.
-	list(workspaceId: string) {
-		return [...this.live.values()]
-			.filter((entry) => entry.workspaceId === workspaceId)
-			.map((entry) => {
-				const { text: _text, ...summary } = this.summary(entry, false);
-				return summary;
-			});
 	}
 
 	// A deleted chat's sessions keep running and stay in the workspace; their report has no chat to go to.
@@ -340,29 +295,6 @@ export class CodingSessions {
 		const entry = this.live.get(id);
 		if (!entry) throw new Error(`Coding session '${id}' not found.`);
 		return this.coder.getSession(entry.projectId, id);
-	}
-
-	// The session's latest messages, commands and tool calls, shortened for the chat agent.
-	async history(workspaceId: string, id: string) {
-		const entry = this.owned(workspaceId, id);
-		if (!entry.projectId) return { session: id, status: entry.status, omitted: 0, blocks: [] };
-		const { blocks } = await this.coder.getSession(entry.projectId, id);
-		return {
-			session: id,
-			status: entry.status,
-			omitted: Math.max(0, blocks.length - MAX_HISTORY),
-			blocks: blocks.slice(-MAX_HISTORY).map((block) => {
-				if (block.type === 'message') return { [block.role]: clip(block.content, 4000) };
-				if (block.type === 'command')
-					return {
-						command: block.command,
-						status: block.status,
-						...(block.exitCode !== undefined ? { exitCode: block.exitCode } : {}),
-						...(block.output ? { output: clip(block.output, 2000) } : {}),
-					};
-				return { tool: block.toolName, status: block.status };
-			}),
-		};
 	}
 
 	// Removes a finished session with its log and the agent's own copy of the conversation.
@@ -486,25 +418,6 @@ export class CodingSessions {
 				targets.some((target) => samePathOrWithin(target, entry.folder))
 		);
 		return entry && { session: entry.id, folder: entry.folder };
-	}
-
-	private async wait(entry: Live, signal?: AbortSignal): Promise<void> {
-		let timer: NodeJS.Timeout | undefined;
-		let wake: (() => void) | undefined;
-		await Promise.race([
-			entry.turn,
-			new Promise<void>((resolve) => {
-				wake = () => resolve();
-				timer = setTimeout(wake, MAX_WAIT_MS);
-				entry.attention.add(wake);
-				signal?.addEventListener('abort', wake, { once: true });
-			}),
-		]);
-		clearTimeout(timer);
-		if (wake) {
-			entry.attention.delete(wake);
-			signal?.removeEventListener('abort', wake);
-		}
 	}
 
 	private async run(entry: Live, request: CodingRunRequest): Promise<Live> {
@@ -632,7 +545,6 @@ export class CodingSessions {
 			};
 			this.approvals.set(event.requestId, approval);
 			entry.status = 'waiting';
-			for (const wake of entry.attention) wake();
 			this.onApproval?.(approval);
 		} else if (event.type === 'interaction-resolved') {
 			const approval = this.approvals.get(event.requestId);
@@ -672,7 +584,6 @@ export class CodingSessions {
 							: saved.status,
 				changedFiles: new Set(saved.changedFiles),
 				turn: Promise.resolve(),
-				attention: new Set(),
 				reported: true,
 			});
 		return live;
@@ -681,7 +592,7 @@ export class CodingSessions {
 	// ponytail: one file for every session, rewritten when a turn starts or ends; split it per session if it grows large.
 	private save(): void {
 		const saved: Saved[] = [...this.live.values()].map(
-			({ turn: _turn, attention: _attention, reported: _reported, release: _release, ...entry }) => ({
+			({ turn: _turn, reported: _reported, release: _release, ...entry }) => ({
 				...entry,
 				changedFiles: [...entry.changedFiles],
 			})
