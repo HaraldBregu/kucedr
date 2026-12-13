@@ -250,7 +250,11 @@ export function BotEdit({
 							disabled={locked}
 							aria-label={t('bots.editAvatar', 'Edit avatar')}
 							title={t('bots.editAvatar', 'Edit avatar')}
-							className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
+							style={noDrag}
+							className={cn(
+								'group/avatar relative flex shrink-0 items-center justify-center overflow-hidden outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring',
+								inline ? 'size-7 rounded-md' : 'size-10 rounded-lg'
+							)}
 						>
 							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
 							<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100">
