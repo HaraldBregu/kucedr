@@ -173,7 +173,7 @@ export function BotEdit({
 			.select()
 			.then((files) => {
 				const file = files?.find((entry) => /\.(png|jpe?g|gif|webp|avif)$/i.test(entry.name))?.path;
-				if (file) setAvatar((current) => ({ ...(current ?? randomAvatar()), file }));
+				if (file) pick({ ...(avatar ?? randomAvatar()), file });
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
@@ -207,7 +207,7 @@ export function BotEdit({
 			.then((result) => {
 				if (!result.path) throw new Error('Unable to save the generated image.');
 				const file = result.path;
-				setAvatar((current) => ({ ...(current ?? randomAvatar()), file }));
+				pick({ ...(avatar ?? randomAvatar()), file });
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 			.finally(() => setDrawing(false));
@@ -237,6 +237,16 @@ export function BotEdit({
 	};
 
 	const locked = Boolean(onEditingChange) && !editing;
+	// Not editing, a new avatar is saved right away.
+	const pick = (next: BotAvatar): void => {
+		setAvatar(next);
+		if (!locked || !bot) return;
+		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...input } = bot;
+		void window.bots
+			.update(id, { ...input, avatar: next })
+			.then((saved) => onSaved(saved, false))
+			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+	};
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
@@ -244,7 +254,6 @@ export function BotEdit({
 					<PopoverTrigger asChild>
 						<button
 							type="button"
-							disabled={locked}
 							aria-label={t('bots.editAvatar', 'Edit avatar')}
 							title={t('bots.editAvatar', 'Edit avatar')}
 							className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
@@ -257,17 +266,17 @@ export function BotEdit({
 					</PopoverTrigger>
 					<PopoverContent align="start" className="flex w-96 flex-col gap-3">
 						<div className="flex items-center justify-center gap-3">
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.previousAvatar', 'Previous')} onClick={() => setAvatar(beside(-1))}>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.previousAvatar', 'Previous')} onClick={() => pick(beside(-1))}>
 								<ChevronLeft />
 							</Button>
-							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAvatar(beside(-1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
+							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => pick(beside(-1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
 								<BotAvatarView avatar={beside(-1)} className="size-full" />
 							</button>
 							<div className="size-32 shrink-0 overflow-hidden rounded-3xl">{avatar && <BotAvatarView avatar={avatar} className="size-full" />}</div>
-							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAvatar(beside(1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
+							<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => pick(beside(1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
 								<BotAvatarView avatar={beside(1)} className="size-full" />
 							</button>
-							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.nextAvatar', 'Next')} onClick={() => setAvatar(beside(1))}>
+							<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.nextAvatar', 'Next')} onClick={() => pick(beside(1))}>
 								<ChevronRight />
 							</Button>
 						</div>
