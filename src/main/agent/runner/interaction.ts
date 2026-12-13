@@ -1,5 +1,5 @@
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
-import { waitForToolPermission } from '../permissions';
+import { waitForToolPermission } from '../permissions/permissions_pending';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import type { RuntimeEvent } from '../types';
 import { waitForUserInput } from '../user_input/user_input_pending';

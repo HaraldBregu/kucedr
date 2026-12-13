@@ -6,6 +6,8 @@ import type {
 	CodingActivity,
 	CodingActivityApproval,
 	CodingActivityStatus,
+	CoderInteraction,
+	CoderInteractionResponse,
 	CodingResponseEvent,
 	CodingRunRequest,
 	CodingSettings,
@@ -93,11 +95,18 @@ export interface CodingStart {
 }
 
 
+// The chat of a bot that runs on a coding agent: it shows the agent's words as they come and, when its user is in it,
+// answers what the agent asks; without ask the requests wait in Activity.
+export interface BotChat {
+	text(delta: string): void;
+	ask?(request: CoderInteraction): Promise<CoderInteractionResponse>;
+}
+
 // Coding-agent sessions the chat agent starts and manages in the background.
 export class CodingSessions {
 	private loaded?: Map<string, Live>;
 	private readonly approvals = new Map<string, CodingActivityApproval & { runId: string }>();
-	private readonly taps = new Map<string, (delta: string) => void>();
+	private readonly taps = new Map<string, BotChat>();
 	private refreshed = 0;
 	onChange?: () => void;
 	onApproval?: (approval: CodingActivityApproval) => void;
@@ -192,12 +201,12 @@ export class CodingSessions {
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
 		request: CodingStart & { id: string; name: string; workspaceId: string; note?: string },
-		onText: (delta: string) => void,
+		chat: BotChat,
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
 		if (known && known.harness !== request.name) await this.delete(known.workspaceId, known.id);
-		this.taps.set(request.id, onText);
+		this.taps.set(request.id, chat);
 		try {
 			const { note, ...start } = request;
 			const join = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join('\n\n');
@@ -501,7 +510,7 @@ export class CodingSessions {
 		};
 		if (event.type === 'text-delta') {
 			entry.text = (entry.text + event.delta).slice(-MAX_TEXT);
-			this.taps.get(entry.id)?.(event.delta);
+			this.taps.get(entry.id)?.text(event.delta);
 		}
 		if (event.type === 'text-delta' || event.type === 'thinking-delta' || event.type === 'command-output') {
 			// ponytail: streamed output shows in Activity as a sign of life every few seconds, not on each word.
@@ -522,6 +531,7 @@ export class CodingSessions {
 				...(cost ? { cost } : {}),
 			};
 		}
+		const ask = this.taps.get(entry.id)?.ask;
 		if (event.type === 'command-start') note(`ran ${event.command}`);
 		else if (event.type === 'tool-end' && event.paths?.length) {
 			const files = event.paths.map((file) =>
@@ -529,6 +539,11 @@ export class CodingSessions {
 			);
 			for (const file of files) entry.changedFiles.add(file);
 			note(`changed ${files.join(', ')}`);
+		} else if (event.type === 'interaction' && ask) {
+			entry.status = 'waiting';
+			void ask(event)
+				.catch((): CoderInteractionResponse => ({ approved: false }))
+				.then((response) => this.coder.respond(event.runId, event.requestId, response, OWNER));
 		} else if (event.type === 'interaction' && event.kind === 'input') {
 			// Questions go back to the chat agent, which asks the user and replies with send.
 			entry.questions.push(...(event.questions ?? []).map((question) => question.question));

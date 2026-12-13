@@ -174,13 +174,13 @@ const runClaude: SdkAdapter = async (run, io) => {
 			...(run.sessionId ? { resume: run.sessionId } : {}),
 			canUseTool: async (toolName, input) => {
 				if (READ_ONLY.includes(toolName)) return { behavior: 'allow', updatedInput: input };
-				// Questions go to the chat agent, which asks the user and answers in a later message.
+				// A question is answered only when the session's chat has the user in it; otherwise it ends up in the reply.
 				if (toolName === 'AskUserQuestion') {
 					const questions = (Array.isArray(input.questions) ? input.questions : []) as {
 						question?: unknown;
 						options?: { label?: unknown }[];
 					}[];
-					await io.ask({
+					const { approved, answers } = await io.ask({
 						toolName,
 						input,
 						kind: 'input',
@@ -190,6 +190,14 @@ const runClaude: SdkAdapter = async (run, io) => {
 							...(Array.isArray(item.options) ? { options: item.options.map((option) => String(option.label ?? '')) } : {}),
 						})),
 					});
+					if (approved && answers)
+						return {
+							behavior: 'allow',
+							updatedInput: {
+								...input,
+								answers: Object.fromEntries(questions.map((item, index) => [String(item.question ?? ''), answers[String(index)] ?? ''])),
+							},
+						};
 					return {
 						behavior: 'deny',
 						message: 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.',

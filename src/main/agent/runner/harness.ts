@@ -3,14 +3,17 @@ import type { MemoryService } from '../../../shared/memory_types';
 import { logSession } from '../../bots/log';
 import { botOthers } from '../../bots/others';
 import type { CodingSessions } from '../../coding/background';
+import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { currentWorkspace } from '../../workspaces/current';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
 import { isAnonymous } from '../session/session_is_anonymous';
 import type { RuntimeEvent, RuntimeInput } from '../types';
+import { interaction } from './interaction';
 import { deliverFollowUps } from './run_follow_ups';
 
 // The run of a bot that works on a coding agent: the agent answers in place of a model, with its own tools, in the workspace's files.
-// The chat's turns are the turns of one coding session, which shows in Activity like any other and asks for approvals there.
+// The chat's turns are the turns of one coding session, which shows in Activity like any other. With the user in the chat the agent's
+// approvals and questions are put to them there; in a background run they wait in Activity.
 // ponytail: only the agent's words reach the chat; its tool calls and commands are in the session's log in Activity.
 export async function* harness(
 	session: SessionState,
@@ -37,11 +40,12 @@ export async function* harness(
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	const remembered = stored ? promptMemory(stored, input.message) : '';
 	const instructions = `${input.botPrompt ?? ''}${remembered ? `\n\n## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : ''}`;
+	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
 	let task = input.message;
 	do {
 		let text = '';
 		let turn!: ReturnType<CodingSessions['turn']>;
-		const deltas = new ReadableStream<string>({
+		const items = new ReadableStream<string | { request: CoderInteraction; answer: (response: CoderInteractionResponse) => void }>({
 			start(controller) {
 				turn = coding.turn(
 					{
@@ -55,15 +59,22 @@ export async function* harness(
 						effort,
 						workspaceId: workspace.id,
 					},
-					(delta) => controller.enqueue(delta),
+					{
+						text: (delta) => controller.enqueue(delta),
+						...(asks ? { ask: (request) => new Promise((answer) => controller.enqueue({ request, answer })) } : {}),
+					},
 					signal
 				);
 				void turn.catch(() => undefined).then(() => controller.close());
 			},
 		});
-		for await (const delta of deltas) {
-			text += delta;
-			yield { type: 'model_call_delta', delta };
+		for await (const item of items) {
+			if (typeof item !== 'string') {
+				item.answer(yield* interaction(item.request, asks!.runId, asks!.windowId, signal));
+				continue;
+			}
+			text += item;
+			yield { type: 'model_call_delta', delta: item };
 		}
 		const { status, error, changedFiles } = await turn;
 		recordTurn(session, { content: text, model, toolCalls: [] });

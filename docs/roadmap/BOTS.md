@@ -42,8 +42,10 @@ stay.
   pick Kucedr or a signed-in agent (`pages/home/bots/Harness.tsx`); the Model row then lists that
   agent's models and efforts only. The bot's chat is then one coding session with the chat's
   id (`CodingSessions.turn`, `agent/runner/harness.ts`): it works in the workspace's files with
-  the agent's own tools and skills, shows in Activity, and asks for approvals there as Settings ›
-  Coding says, also in background runs. The bot's prompt, its "This session" part and its memory
+  the agent's own tools and skills, shows in Activity. With the user in the chat, what the agent asks is put to them there: an
+  approval as the chat's approval card, a question as its question card
+  (`agent/runner/interaction.ts`, since 2026-12-13); in a background run approvals wait in
+  Activity and questions are declined. Which actions ask at all is set in Settings › Coding. The bot's prompt, its "This session" part and its memory
   go ahead of the first message. Its model, effort, skills, tools, MCP tools and "ask first" do
   not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes no
   attachments, has no run timeout and cannot be reachable from the network. Only the agent's
