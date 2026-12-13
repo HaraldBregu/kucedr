@@ -1,8 +1,8 @@
 import cron from 'node-cron';
-import type { Bot } from '../../../shared/bot';
+import type { Bot, BotTrigger } from '../../../shared/bot';
 
-export function scheduleListener(bot: Bot, fire: () => void): (() => void) | undefined {
-	if (!bot.schedule || !cron.validate(bot.schedule)) return undefined;
-	const job = cron.schedule(bot.schedule, () => fire(), { name: `bots:${bot.id}` });
+export function scheduleListener(_bot: Bot, trigger: BotTrigger, fire: () => void): (() => void) | undefined {
+	if (trigger.kind !== 'schedule' || !cron.validate(trigger.cron)) return undefined;
+	const job = cron.schedule(trigger.cron, () => fire());
 	return () => void job.destroy();
 }

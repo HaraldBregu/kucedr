@@ -45,8 +45,8 @@ export async function delegate(
 				...others.map((bot) => ({
 					name: bot.name,
 					about: bot.prompt.slice(0, 300),
-					// What the bot does by itself and what starts it.
-					...(bot.goal ? { own: { goal: bot.goal.slice(0, 300), ...(bot.schedule ? { schedule: bot.schedule } : {}), ...(bot.trigger ? { trigger: bot.trigger } : {}) } } : {}),
+					// What the bot does by itself and what starts each.
+					...(bot.tasks?.length ? { tasks: bot.tasks.map(({ text, trigger }) => ({ text: text.slice(0, 300), ...(trigger ? { trigger } : {}) })) } : {}),
 					job: jobs.status(bot.id)?.status,
 					...(bot.status ? { working: bot.status } : {}),
 				})),

@@ -13,6 +13,7 @@ import { resourceRoot } from '../../../shared/resource_root';
 import { currentWorkspace } from '../../../workspaces/current';
 import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
+import { triggerSchema } from './trigger';
 
 export const botProperties = z.object({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
@@ -20,16 +21,16 @@ export const botProperties = z.object({
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
-	goal: z.string().max(4000).optional().describe('The one task the bot does by itself in the background, written in full because nobody is there to explain it; empty to clear.'),
-	schedule: z.string().optional().describe('Five-field cron for the goal; empty for no schedule.'),
-	trigger: z
-		.discriminatedUnion('kind', [
-			z.object({ kind: z.literal('files'), folder: z.string().max(500).describe('A folder in the workspace files, relative to them.') }),
-			z.object({ kind: z.literal('start') }),
-			z.object({ kind: z.literal('none') }),
-		])
+	tasks: z
+		.array(
+			z.object({
+				text: z.string().trim().min(1).max(4000).describe('What to do, written in full because nobody is there to explain it.'),
+				trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
+			})
+		)
+		.max(20)
 		.optional()
-		.describe('What else starts the goal: files when a file changes in the folder, start when the app starts, none to clear.'),
+		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has; an empty list removes them.'),
 	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out."),
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
@@ -55,7 +56,7 @@ export function manage(
 		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))
 			throw new Error(`${action}: there is no avatar picture named "${image}".`);
 	};
-	const { name, description, image, color, shadow, trigger, ...rest } = properties;
+	const { name, description, image, color, shadow, ...rest } = properties;
 	checkImage(image);
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
@@ -66,13 +67,13 @@ export function manage(
 		if (list.length === 0) throw new Error('create: bots needs at least one bot.');
 		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
 		// Every bot is checked before any is saved, so a bad entry leaves nothing half made.
-		const inputs = list.map(({ name, description, image, color, shadow, trigger, ...rest }) => {
+		const inputs = list.map(({ name, description, image, color, shadow, ...rest }) => {
 			if (!name || !description || !image || !color || !rest.toolsOff)
 				throw new Error('create: each bot needs name, description, image, color and toolsOff.');
 			if (taken.has(name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
 			taken.add(name.toLowerCase());
 			checkImage(image);
-			return checkBot({ skills: [], ...rest, ...(trigger && trigger.kind !== 'none' ? { trigger } : {}), toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+			return checkBot({ skills: [], ...rest, toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -102,9 +103,7 @@ export function manage(
 		toolsAsk: current.toolsAsk,
 		mcp: current.mcp,
 		online: current.online,
-		goal: current.goal,
-		schedule: current.schedule,
-		trigger: trigger ? (trigger.kind === 'none' ? undefined : trigger) : current.trigger,
+		tasks: current.tasks,
 		...rest,
 		avatar: {
 			...current.avatar,

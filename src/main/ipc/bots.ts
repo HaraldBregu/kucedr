@@ -25,7 +25,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		agent: Pick<Agent, 'listSessions' | 'runBotGoal'>;
+		agent: Pick<Agent, 'listSessions' | 'runBotTask'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		registerQueryWithEvent(BotChannels.list, (event) => {
@@ -55,10 +55,10 @@ export class BotsIpc {
 			if (typeof sessionId !== 'string' || !sessionId) throw new Error('Invalid chat id.');
 			pendingBots.set(sessionId, id);
 		});
-		registerCommandWithEvent(BotChannels.run, (event, id: string) => {
+		registerCommandWithEvent(BotChannels.run, (event, id: string, task: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			agent.runBotGoal(id, 'manual');
+			agent.runBotTask(id, task, 'manual');
 		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);

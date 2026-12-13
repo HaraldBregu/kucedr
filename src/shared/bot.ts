@@ -22,17 +22,30 @@ export interface BotStatus {
 	readonly since: string;
 }
 
-// What starts a bot on its task besides its schedule; a new kind needs a listener in main/bots/listeners.
+// What starts one of a bot's background tasks; a new kind needs a listener in main/bots/listeners.
 export type BotTrigger =
+	// Five-field cron.
+	| { readonly kind: 'schedule'; readonly cron: string }
 	// A folder inside the workspace files, relative to them; empty is the files folder itself.
 	| { readonly kind: 'files'; readonly folder: string }
 	| { readonly kind: 'start' };
 
-// One run a bot made on its own goal.
+// Work a bot does by itself in the background, in a chat of its own.
+export interface BotTask {
+	readonly id: string;
+	// What to do, written in full because nobody is there to explain it.
+	readonly text: string;
+	// Without it the task runs only when the user starts it.
+	readonly trigger?: BotTrigger;
+}
+
+// One run a bot made of one of its background tasks.
 export interface BotRun {
 	readonly at: string;
 	readonly session: string;
-	readonly trigger: 'schedule' | 'manual' | BotTrigger['kind'];
+	// The task's id; runs kept from before bots had several tasks have none.
+	readonly task?: string;
+	readonly trigger: 'manual' | BotTrigger['kind'];
 	readonly durationMs: number;
 	readonly error?: string;
 }
@@ -43,11 +56,8 @@ export interface Bot {
 	readonly prompt: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
-	// What the bot works on by itself, from its schedule, its trigger or "Run now".
-	readonly goal?: string;
-	// Five-field cron; without it the goal runs only on its trigger or on demand.
-	readonly schedule?: string;
-	readonly trigger?: BotTrigger;
+	// What the bot works on by itself in the background.
+	readonly tasks?: readonly BotTask[];
 	// Its own runs, newest first, at most 20; written by the app.
 	readonly runs?: readonly BotRun[];
 	readonly avatar: BotAvatar;
@@ -68,7 +78,10 @@ export interface Bot {
 	readonly createdAt: string;
 }
 
-export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'>;
+// A task that is new has no id yet; saving gives it one.
+export type BotTaskInput = Omit<BotTask, 'id'> & { readonly id?: string };
+
+export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
 
 export interface BotsApi {
 	list(): Promise<Bot[]>;
@@ -78,8 +91,8 @@ export interface BotsApi {
 	// Marks a chat that has not started yet as belonging to the bot.
 	start(id: string, sessionId: string): Promise<void>;
 	sessions(id: string): Promise<AgentSessionSummary[]>;
-	// Starts the bot on its goal now.
-	run(id: string): Promise<void>;
+	// Starts one of the bot's background tasks now.
+	run(id: string, task: string): Promise<void>;
 	// The facts in the bot's own memory, retired ones included.
 	memory(id: string): Promise<MemoryEntry[]>;
 	updateMemory(id: string, fact: string, text: string): Promise<void>;

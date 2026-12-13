@@ -116,7 +116,11 @@ export function Bots(): ReactElement {
 		void window.win
 			.showContextMenu([
 				{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
-				...(bot.goal ? [{ id: 'run', label: t('bots.run', 'Run now'), enabled: !working }] : []),
+				...(bot.tasks ?? []).map((task) => ({
+					id: `run:${task.id}`,
+					label: t('bots.runTask', { task: task.text.split('\n')[0].slice(0, 40), defaultValue: 'Run now: {{task}}' }),
+					enabled: !working,
+				})),
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
 				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
 				{ type: 'separator' as const },
@@ -124,9 +128,9 @@ export function Bots(): ReactElement {
 			])
 			.then((action) => {
 				if (action === 'new') startChat(bot);
-				if (action === 'run')
+				if (action?.startsWith('run:'))
 					void window.bots
-						.run(bot.id)
+						.run(bot.id, action.slice(4))
 						.then(load)
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'edit') {
@@ -310,6 +314,7 @@ export function Bots(): ReactElement {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 						const failure = working ? undefined : bot.runs?.[0]?.error;
+						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
 							<li key={bot.id}>
 								<div
@@ -354,7 +359,7 @@ export function Bots(): ReactElement {
 												</span>
 											) : (
 												<span className="truncate text-sm text-sidebar-foreground">
-													{list[0]?.title?.trim() || (bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.noChats', 'No chats yet'))}
+													{list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
 												</span>
 											)}
 										</span>

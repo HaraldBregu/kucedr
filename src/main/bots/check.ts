@@ -1,14 +1,12 @@
-import type { BotInput } from '../../shared/bot';
-import { normalizeCron } from '../tasks/tasks_normalize_cron';
-import { triggerFolder } from '../tasks/tasks_trigger_folder';
-import { currentWorkspace } from '../workspaces/current';
+import type { Bot, BotInput } from '../../shared/bot';
+import { checkTask } from './task';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 const IMAGE = /^[a-z]{1,40}$/;
 const EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
-export function checkBot(input: BotInput): BotInput {
+export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
 	if (!name || name.length > 60) throw new Error('A bot needs a name of at most 60 characters.');
 	if (typeof input.prompt !== 'string' || input.prompt.length > 20_000)
@@ -35,19 +33,10 @@ export function checkBot(input: BotInput): BotInput {
 		throw new Error('Invalid bot tools.');
 	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot MCP tools.');
-	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
-	if (goal.length > 4000) throw new Error('The task must be at most 4,000 characters.');
-	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';
-	const { trigger } = input;
-	if (trigger !== undefined && trigger.kind !== 'start' && (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > 500))
-		throw new Error('Invalid bot trigger.');
-	if ((schedule || trigger) && !goal) throw new Error('A schedule or a trigger needs a task.');
-	if (trigger?.kind === 'files')
-		try {
-			triggerFolder(currentWorkspace().files, trigger.folder);
-		} catch (error) {
-			throw new Error(error instanceof Error && !('code' in error) ? error.message : 'The trigger folder was not found in the workspace files.', { cause: error });
-		}
+	if (input.tasks !== undefined && (!Array.isArray(input.tasks) || input.tasks.length > 20))
+		throw new Error('A bot can have at most 20 background tasks.');
+	const tasks = (input.tasks ?? []).map(checkTask);
+	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	return {
 		name,
 		prompt: input.prompt.trim(),
@@ -66,8 +55,6 @@ export function checkBot(input: BotInput): BotInput {
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(input.online === true ? { online: true } : {}),
-		...(goal ? { goal } : {}),
-		...(schedule ? { schedule } : {}),
-		...(trigger ? { trigger: trigger.kind === 'files' ? { kind: 'files', folder: trigger.folder.trim() } : { kind: 'start' } } : {}),
+		...(tasks.length ? { tasks } : {}),
 	};
 }

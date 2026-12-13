@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, CalendarClock, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, ListTodo, Loader2, Network, Pencil, Puzzle, Shield, Sparkles, Wrench, Zap } from 'lucide-react';
+import { Activity, ArrowUp, ChevronLeft, ChevronRight, Copy, Cpu, FileText, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Bot, BotAvatar, BotInput, BotTrigger } from '@shared/bot';
+import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarStyles } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
@@ -10,7 +10,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
@@ -22,28 +21,12 @@ import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
-import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
+import { BotTaskRow } from './Task';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
-
-type Every = 'none' | 'hour' | 'day' | 'weekdays' | 'week' | 'custom';
-type Watch = 'none' | BotTrigger['kind'];
-
-// Reads a saved cron back into the simple choices; anything else is a custom cron.
-const readSchedule = (cron: string | undefined): { every: Every; time: string; weekday: string } => {
-	const base = { every: 'none' as Every, time: '09:00', weekday: '1' };
-	if (!cron) return base;
-	if (cron === '0 * * * *') return { ...base, every: 'hour' };
-	const match = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])$/.exec(cron);
-	if (!match) return { ...base, every: 'custom' };
-	const time = `${match[2].padStart(2, '0')}:${match[1].padStart(2, '0')}`;
-	if (match[3] === '*') return { ...base, every: 'day', time };
-	if (match[3] === '1-5') return { ...base, every: 'weekdays', time };
-	return { every: 'week', time, weekday: match[3] };
-};
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -74,7 +57,7 @@ export function BotEdit({
 	// Shown at the end of the form.
 	readonly children?: ReactNode;
 }): ReactElement {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
 	const [choices] = useState(avatarStyles);
 	const [describing, setDescribing] = useState(false);
@@ -89,13 +72,8 @@ export function BotEdit({
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
 	const [online, setOnline] = useState(false);
-	const [goal, setGoal] = useState('');
-	const [schedule, setSchedule] = useState('');
-	const [every, setEvery] = useState<Every>('none');
-	const [time, setTime] = useState('09:00');
-	const [weekday, setWeekday] = useState('1');
-	const [watch, setWatch] = useState<Watch>('none');
-	const [folder, setFolder] = useState('');
+	// Every task in the form has an id, so rows keep their place; a copied bot's tasks get new ones.
+	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [enhancing, setEnhancing] = useState(false);
@@ -139,14 +117,7 @@ export function BotEdit({
 			.catch(() => setServers([]));
 		setOnline(source?.online === true);
 		void window.app.messagingStatus().then((status) => setAddress(status.address));
-		setGoal(source?.goal ?? '');
-		setSchedule(source?.schedule ?? '');
-		const read = readSchedule(source?.schedule);
-		setEvery(read.every);
-		setTime(read.time);
-		setWeekday(read.weekday);
-		setWatch(source?.trigger?.kind ?? 'none');
-		setFolder(source?.trigger?.kind === 'files' ? source.trigger.folder : '');
+		setTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })));
 		void window.skills
 			.list()
 			.then((list) => {
@@ -183,35 +154,10 @@ export function BotEdit({
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
-	const [hour, minute] = (time || '09:00').split(':').map(Number);
-	const cron =
-		every === 'none'
-			? ''
-			: every === 'custom'
-				? schedule.trim()
-				: every === 'hour'
-					? '0 * * * *'
-					: `${minute} ${hour} * * ${every === 'day' ? '*' : every === 'weekdays' ? '1-5' : weekday}`;
-	const everyLabels: Record<Every, string> = {
-		none: t('bots.every.none', 'Only when I start it'),
-		hour: t('bots.every.hour', 'Every hour'),
-		day: t('bots.every.day', 'Every day'),
-		weekdays: t('bots.every.weekdays', 'Monday to Friday'),
-		week: t('bots.every.week', 'Every week'),
-		custom: t('bots.every.custom', 'Custom'),
-	};
-	const watchLabels: Record<Watch, string> = {
-		none: t('bots.watch.none', 'Nothing else'),
-		files: t('bots.watch.files', 'When files change in a folder'),
-		start: t('bots.watch.start', 'When the app starts'),
-	};
-	// 7 January 2024 is a Sunday, cron's day 0.
-	const dayName = (day: string): string =>
-		new Intl.DateTimeFormat(i18n.language, { weekday: 'long' }).format(new Date(2024, 0, 7 + Number(day)));
 	const improve = (): void => {
 		setEnhancing(true);
 		setError('');
-		void enhance({ name, prompt, goal })
+		void enhance({ name, prompt, goal: tasks.map((task) => task.text).join('\n\n') })
 			.then((text) => text && setPrompt(text))
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
 			.finally(() => setEnhancing(false));
@@ -249,9 +195,7 @@ export function BotEdit({
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
 			...(online ? { online } : {}),
-			...(goal.trim() ? { goal: goal.trim() } : {}),
-			...(goal.trim() && cron ? { schedule: cron } : {}),
-			...(goal.trim() && watch !== 'none' ? { trigger: watch === 'files' ? { kind: watch, folder: folder.trim() } : { kind: watch } } : {}),
+			tasks: tasks.filter((task) => task.text.trim()),
 		};
 		setSaving(true);
 		setError('');
@@ -487,112 +431,25 @@ export function BotEdit({
 					</div>
 				</BotRow>
 			</BotSection>
-			<BotSection title={t('bots.automation', 'Automation')}>
-				<BotRow
-					icon={ListTodo}
-					title={<Label htmlFor="bot-goal" className="text-sm font-normal">{t('bots.task', 'Task')}</Label>}
-					hint={t('bots.ownHint', 'Give the bot a task and it does it in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')}
-					below
-				>
-					<Textarea
-						id="bot-goal"
-						value={goal}
-						maxLength={4000}
-						onChange={(event) => setGoal(event.target.value)}
-						placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
-						className="max-h-40 min-h-16"
+			<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
+				{tasks.map((task) => (
+					<BotTaskRow
+						key={task.id}
+						task={task}
+						onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
+						onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
 					/>
-				</BotRow>
+				))}
 				<BotRow
-					icon={CalendarClock}
-					title={t('bots.repeat', 'Repeat')}
+					icon={Plus}
+					title={t('bots.addTask', 'Add a background task')}
 					hint={
-						every === 'custom'
-							? schedule.trim()
-								? describeSchedule(schedule.trim(), t)
-								: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
-							: t('bots.scheduleHint', 'It runs only while the app is open.')
+						tasks.length === 0
+							? t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')
+							: undefined
 					}
-					below
-				>
-					<div className="flex w-full flex-wrap items-center gap-2">
-						<Select value={every} disabled={!goal.trim()} onValueChange={(value) => value && setEvery(value as Every)}>
-							<SelectTrigger className="w-auto" aria-label={t('bots.schedule', 'Schedule')}>
-								<SelectValue>{everyLabels[every]}</SelectValue>
-							</SelectTrigger>
-							<SelectContent>
-								{(Object.keys(everyLabels) as Every[]).map((value) => (
-									<SelectItem key={value} value={value}>
-										{everyLabels[value]}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						{every === 'week' && (
-							<Select value={weekday} disabled={!goal.trim()} onValueChange={(value) => value && setWeekday(value)}>
-								<SelectTrigger className="w-auto capitalize" aria-label={t('bots.weekday', 'Day')}>
-									<SelectValue>{dayName(weekday)}</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{['1', '2', '3', '4', '5', '6', '0'].map((day) => (
-										<SelectItem key={day} value={day} className="capitalize">
-											{dayName(day)}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						)}
-						{(every === 'day' || every === 'weekdays' || every === 'week') && (
-							<Input type="time" value={time} disabled={!goal.trim()} onChange={(event) => setTime(event.target.value)} aria-label={t('bots.time', 'Time')} className="w-28" />
-						)}
-						{every === 'custom' && (
-							<Input
-								value={schedule}
-								disabled={!goal.trim()}
-								onChange={(event) => setSchedule(event.target.value)}
-								placeholder="0 9 * * 1-5"
-								aria-label={t('bots.cron', 'Cron expression')}
-								className="min-w-0 flex-1 font-mono"
-							/>
-						)}
-					</div>
-				</BotRow>
-				<BotRow
-					icon={Zap}
-					title={t('bots.trigger', 'Trigger')}
-					hint={
-						watch === 'files'
-							? t('bots.triggerFilesHint', 'A folder inside the workspace files; leave it empty for all of them. The task starts once the folder has been quiet for 30 seconds, at most every 5 minutes.')
-							: t('bots.triggerHint', 'What else starts the task, besides the schedule.')
-					}
-					below
-				>
-					<div className="flex w-full flex-wrap items-center gap-2">
-						<Select value={watch} disabled={!goal.trim()} onValueChange={(value) => value && setWatch(value as Watch)}>
-							<SelectTrigger className="w-auto" aria-label={t('bots.trigger', 'Trigger')}>
-								<SelectValue>{watchLabels[watch]}</SelectValue>
-							</SelectTrigger>
-							<SelectContent>
-								{(Object.keys(watchLabels) as Watch[]).map((value) => (
-									<SelectItem key={value} value={value}>
-										{watchLabels[value]}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-						{watch === 'files' && (
-							<Input
-								value={folder}
-								maxLength={500}
-								disabled={!goal.trim()}
-								onChange={(event) => setFolder(event.target.value)}
-								placeholder="inbox"
-								aria-label={t('bots.triggerFolder', 'Folder')}
-								className="min-w-0 flex-1"
-							/>
-						)}
-					</div>
-				</BotRow>
+					onClick={() => setTasks((current) => [...current, { id: crypto.randomUUID(), text: '' }])}
+				/>
 			</BotSection>
 			</fieldset>
 			{children}

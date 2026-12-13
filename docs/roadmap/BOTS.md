@@ -47,8 +47,12 @@ stay.
 - The system prompt has a "This session" part that differs by what the chat is: a chat with the
   user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
   from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
-- In a chat with the user a bot has the `setup` tool (`agent/tools/bots/setup.ts`) to read and
-  change its own task, schedule and trigger. It is not there in background runs or handed tasks,
+- A bot has a list of background tasks (`Bot.tasks`, at most 20): each is a text and an optional
+  trigger (a schedule, a file change in a workspace folder, or the app starting). A task without
+  a trigger runs only when the user starts it. The single `goal` with its schedule and trigger
+  was removed 2026-12-13; bots saved with one lose it.
+- In a chat with the user a bot has the `setup` tool (`agent/tools/bots/setup.ts`) to show, add,
+  change and remove its own background tasks. It is not there in background runs or handed tasks,
   and it cannot change the bot's tools, model or prompt. Added 2026-12-13.
 - A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
   of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
@@ -106,8 +110,8 @@ stay.
 | 28.13 | MCP tools per bot | The bot form lists the MCP tools by server with a switch each; a bot has none unless picked | Built 2026-12-13, not run in the app; `Bot.mcp`, filtered in `runner/run_stream.ts`. A server that has never listed its tools shows none to pick | |
 | 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Open; jobs are in memory only | S |
 | 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
-| 28.16 | Triggers | A bot's task starts from a listener besides its schedule: a file change in a workspace folder, or the app starting | Built 2026-12-13, not run in the app; `bots/listen.ts` and one file per kind in `bots/listeners/`, `Bot.trigger`. One trigger per bot. A file change waits for 30 quiet seconds, runs at most every 5 minutes and is dropped while the bot is busy. Open: webhook and other kinds | S |
-| 28.21 | Task and schedule | A bot has a task (the `goal` field) and an optional cron schedule on its own record; the schedule or "Run now" starts it in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Built 2026-12-11, not run in the app; `bots/listeners/schedule.ts`, `Agent.runBotGoal`. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
+| 28.16 | Triggers | A background task starts from a listener: a schedule, a file change in a workspace folder, or the app starting | Built 2026-12-13, not run in the app; `bots/listen.ts` and one file per kind in `bots/listeners/`, `BotTask.trigger`. One trigger per task. A file change waits for 30 quiet seconds, runs at most every 5 minutes and is dropped while the bot is busy. Open: webhook and other kinds | S |
+| 28.21 | Background tasks | A bot has a list of background tasks on its own record, each with what starts it; a trigger or "Run now" starts one in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Rebuilt 2026-12-13 as a list, not run in the app; `bots/task.ts`, `Agent.runBotTask`. A bot runs one at a time and a task that comes due meanwhile is skipped. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
 | 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
 | 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Open; the main memory page is the template | M |
 | 28.19 | Voice bots | A bot answers in the voice mode | Open, last | M |

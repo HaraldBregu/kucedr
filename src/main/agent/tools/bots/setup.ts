@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
+import type { BotTaskInput } from '../../../../shared/bot';
 import { listBots } from '../../../bots/list';
 import { listenBots } from '../../../bots/listen';
 import { updateBot } from '../../../bots/update';
@@ -7,20 +8,25 @@ import { currentWorkspace } from '../../../workspaces/current';
 import { sendToWorkspace } from '../../../workspaces/send';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
-import { botProperties } from './manage';
+import { triggerSchema } from './trigger';
 
 const inputSchema = z.object({
-	action: z.enum(['show', 'set']),
-	goal: z
+	action: z.enum(['show', 'add', 'change', 'remove']),
+	id: z.string().optional().describe('change, remove: the id of the task, from show.'),
+	text: z
 		.string()
+		.trim()
+		.min(1)
 		.max(4000)
 		.optional()
-		.describe('set: the task you do on your own in the background, written in full because nobody is there to explain it. Empty clears it with its schedule and trigger.'),
-	schedule: botProperties.shape.schedule,
-	trigger: botProperties.shape.trigger,
+		.describe('add, change: what to do, written in full because nobody is there to explain it.'),
+	trigger: z
+		.union([triggerSchema, z.object({ kind: z.literal('none') })])
+		.optional()
+		.describe('add, change: what starts the task. none, or left out on add: only the user starts it.'),
 });
 
-// A bot's own tool, in a chat with the user only: reads and sets the task it does in the background and what starts it.
+// A bot's own tool, in a chat with the user only: reads and changes the background tasks it does by itself.
 // Its tools, model and prompt stay the user's to change, so a bot cannot give itself more than it was given.
 export function setupTool(botId: string): Tool {
 	return tool({
@@ -28,32 +34,39 @@ export function setupTool(botId: string): Tool {
 		category: 'delegation',
 		name: 'Setup',
 		description:
-			'Read and change your own background work: the one task you do by yourself, the schedule that starts it and the trigger that starts it. action show returns them with your last runs. action set changes only the fields you give, and only when the user asked for it. The task then runs in a chat of its own where nobody can answer, with the tools you have.',
+			'Read and change your own background tasks: the work you do by yourself, each with what starts it. action show lists them with their ids and your last runs. action add makes one from text and trigger; action change sets the given text or trigger of the task with that id; action remove deletes it. Change them only when the user asked for it. Each task runs in a chat of its own where nobody can answer, with the tools you have, and one at a time.',
 		inputSchema,
-		execute: async ({ action, goal, schedule, trigger }) => {
+		execute: async ({ action, id, text, trigger }) => {
 			const find = () => {
 				const found = listBots().find((bot) => bot.id === botId);
 				if (!found) throw new Error(`${action}: this bot no longer exists.`);
 				return found;
 			};
-			if (action === 'set') {
-				const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...current } = find();
-				const cleared = goal !== undefined && !goal.trim();
-				updateBot(id, {
-					...current,
-					goal: goal ?? current.goal,
-					schedule: cleared ? '' : (schedule ?? current.schedule),
-					trigger: cleared || trigger?.kind === 'none' ? undefined : (trigger ?? current.trigger),
-				});
+			if (action !== 'show') {
+				const { id: _id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, tasks = [], ...current } = find();
+				const starts = trigger && trigger.kind !== 'none' ? { trigger } : {};
+				let next: BotTaskInput[];
+				if (action === 'add') {
+					if (!text) throw new Error('add: text is required.');
+					next = [...tasks, { text, ...starts }];
+				} else {
+					const task = tasks.find((item) => item.id === id);
+					if (!task) throw new Error(`${action}: no task has the id "${id ?? ''}". Use action show.`);
+					next =
+						action === 'remove'
+							? tasks.filter((item) => item !== task)
+							: tasks.map((item) =>
+									item === task ? { id: task.id, text: text ?? task.text, ...(trigger ? starts : task.trigger ? { trigger: task.trigger } : {}) } : item
+								);
+				}
+				updateBot(botId, { ...current, tasks: next });
 				listenBots();
 				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
 			const bot = find();
 			return {
-				goal: bot.goal ?? null,
-				schedule: bot.schedule ?? null,
-				trigger: bot.trigger ?? null,
-				runs: (bot.runs ?? []).slice(0, 5).map(({ at, trigger, error }) => ({ at, trigger, ...(error ? { error } : {}) })),
+				tasks: bot.tasks ?? [],
+				runs: (bot.runs ?? []).slice(0, 5).map(({ at, task, trigger: by, error }) => ({ at, ...(task ? { task } : {}), trigger: by, ...(error ? { error } : {}) })),
 			};
 		},
 	});
