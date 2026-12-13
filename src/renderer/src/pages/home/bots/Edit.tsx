@@ -330,12 +330,18 @@ export function BotEdit({
 					className="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
 				{locked && (
-					<Button type="button" variant="ghost" size="sm" onClick={() => onEditingChange?.(true)}>
+					<Button type="button" variant="ghost" size="sm" style={noDrag} onClick={() => onEditingChange?.(true)}>
 						<Pencil />
 						{t('common.edit', 'Edit')}
 					</Button>
 				)}
+				{inline && toolbar}
 			</div>
+	);
+	const form = (
+		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-2 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
+			{!inline && identity}
+			{top}
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow
