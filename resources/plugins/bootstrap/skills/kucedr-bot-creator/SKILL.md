@@ -74,6 +74,19 @@ The pictures are dragon mascots dressed for a role. Choose by role:
 
 For example: a coding helper is `developer`, a news digest is `researcher`, an inbox or calendar helper is `secretary`, a marketing writer is `promoter`, a tutor is `mentor`, and a travel planner is `navigator`. `dragon`, `closeup` and `horned` are plain mascots for a bot with no clear role. A name not in this list is refused.
 
+## Hacker News bot
+
+When the user wants a bot that follows Hacker News, build it on the Hacker News plugin's `feed` tool, not on web search.
+
+1. Check that `mcp__hackernews__feed` is in your own tool list. If it is not, tell the user to install the Hacker News plugin from the catalogue first, and stop there.
+2. Ask only for what is missing: the topics or keywords, which part of Hacker News (front page, new posts, Ask, Show, jobs, the hiring threads, one user), how many entries, and whether it runs by itself.
+3. Set `mcp` to `["mcp__hackernews__feed"]`, `image` to `researcher`, and keep the default `toolsOff`. Take `fetch_web_page` out of it only when the bot must read the linked articles, not just list them.
+4. In the description, tell the bot how to call `feed`, because it knows nothing else about it:
+   - `feed` picks the list: `frontpage`, `newest`, `best`, `ask`, `show`, `jobs`, `whoishiring/jobs`, `newcomments` and more. `submitted`, `threads`, `user` and `favorites` need `id` set to a username; `item` needs `id` set to a thread id.
+   - `q` searches by keyword, several joined with ` OR `. `points` and `comments` keep only entries above that number. `count` is how many, up to 100.
+   - Each entry has `title`, `author`, `date`, `link`, `discussion` and `text`. Tell it to give the title with both links, and never to invent an entry the tool did not return.
+5. For a bot that works by itself, write the goal as the full task, such as: `Call feed with feed "frontpage", points 200 and count 15. Write a digest of the entries about AI and programming languages, one line each with the title, the points and the discussion link, to digests/<today's date>.md.` Add a schedule, such as `0 8 * * *` for every day at 08:00, only when the user asked for one.
+
 ## Rules
 
 - Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
