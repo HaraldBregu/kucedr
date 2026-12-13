@@ -62,7 +62,8 @@ export function Bots(): ReactElement {
 			.then(async (list) => {
 				setBots(list);
 				setLoaded(true);
-				const entries = await Promise.all(list.map(async (bot) => [bot.id, await window.bots.sessions(bot.id)] as const));
+				// Only the chats the user has with the bot; its background work shows in the bot's history.
+				const entries = await Promise.all(list.map(async (bot) => [bot.id, (await window.bots.sessions(bot.id)).filter((chat) => !chat.delegatedBy)] as const));
 				setChats(Object.fromEntries(entries));
 				// The open chat keeps its title, also after switching workspace and back.
 				const chat = entries.flatMap(([, list]) => list).find((item) => item.id === sessionId);

@@ -2,6 +2,9 @@ import { rmSync } from 'node:fs';
 import path from 'node:path';
 import { session } from 'electron';
 import { closeTab } from '../agent/tools/web/browser/close';
+import { listenBots } from '../bots/listen';
+import { removeBot } from '../bots/remove';
+import { workspaceBots } from '../bots/workspace';
 import { workspaceTabs } from '../agent/tools/web/browser/local';
 import { deleteSchedule } from '../tasks/tasks_delete_schedule';
 import { listSchedules } from '../tasks/tasks_list_schedules';
@@ -22,6 +25,8 @@ export async function removeWorkspace(id: string): Promise<void> {
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
+	for (const bot of workspaceBots(id)) removeBot(bot.id);
+	listenBots();
 	openedWorkspaces.delete(id);
 	writeWorkspaces(records.filter((entry) => entry !== record));
 	setWorkspaceRoute(id, 'direct');

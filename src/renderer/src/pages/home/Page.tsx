@@ -1224,6 +1224,7 @@ function PageContent(): ReactElement {
 										onReply={agent.replyToMessage}
 										onRegenerate={agent.regenerate}
 										onContinue={agent.continueReply}
+										readOnly={agent.readOnly}
 									/>
 									<ChatContainerScrollAnchor className="h-[calc(var(--composer-height,7rem)+3rem)]" />
 								</ChatContainerContent>
@@ -1240,7 +1241,13 @@ function PageContent(): ReactElement {
 							</ChatContainerRoot>
 						</>
 					)}
-					{composer}
+					{agent.readOnly ? (
+						<p className="absolute inset-x-0 bottom-0 z-20 bg-background px-4 pb-4 pt-3 text-center text-sm text-muted-foreground">
+							{t('bots.readOnly', 'This chat is the bot working in the background. You can read it, not write in it.')}
+						</p>
+					) : (
+						composer
+					)}
 					<ImageViewer images={images} index={viewerIndex} onNavigate={setViewerIndex} onClose={() => setViewerIndex(null)} />
 					{chatSearch.query ? (
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>

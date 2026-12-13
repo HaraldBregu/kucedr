@@ -5,10 +5,10 @@ import type { AppRegistry } from '../apps/app_registry';
 import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { createBot } from '../bots/create';
+import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
 import { pendingBots } from '../bots/pending';
 import { removeBot } from '../bots/remove';
-import { scheduleBots } from '../bots/schedule';
 import { updateBot } from '../bots/update';
 import { workspaceBots } from '../bots/workspace';
 import { currentWorkspace } from '../workspaces/current';
@@ -28,7 +28,6 @@ export class BotsIpc {
 		agent: Pick<Agent, 'listSessions' | 'runBotGoal'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
-		const reschedule = (): void => scheduleBots((id) => agent.runBotGoal(id, 'schedule'));
 		registerQueryWithEvent(BotChannels.list, (event) => {
 			trusted.assert(event);
 			return workspaceBots(currentWorkspace().id);
@@ -36,19 +35,19 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
 			const bot = createBot(input);
-			reschedule();
+			listenBots();
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput) => {
 			trusted.assert(event);
 			const bot = updateBot(id, input);
-			reschedule();
+			listenBots();
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, (event, id: string) => {
 			trusted.assert(event);
 			removeBot(id);
-			reschedule();
+			listenBots();
 		});
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string) => {
 			trusted.assert(event);
@@ -63,7 +62,7 @@ export class BotsIpc {
 		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);
-			return agent.listSessions('main', id, false);
+			return agent.listSessions('main', id);
 		});
 		const memory = (id: string): MemoryService => {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');

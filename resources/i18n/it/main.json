@@ -3535,9 +3535,7 @@
 			"taskFailed": "Attività non riuscita"
 		},
 		"message": {
-			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente",
-			"botFinished": "{{bot}} ha completato il lavoro",
-			"botFailed": "{{bot}} non è riuscito a completare il lavoro"
+			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente"
 		}
 	},
 	"creativityPresets": {

@@ -35,9 +35,10 @@ To change a bot, run `application` action `update` with `type` `bot` and `name` 
 | `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
 | `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
 | `goal` | What the bot does by itself, at most 4,000 characters, written as a full task because no one is there to explain it. |
-| `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out to run the goal only on demand. |
+| `schedule` | A five-field cron for the goal, such as `0 9 * * 1-5` for weekdays at 09:00. It needs a goal. Leave it out for no schedule. |
+| `trigger` | What else starts the goal. `{ "kind": "files", "folder": "inbox" }` starts it when a file changes in that folder of the workspace files; `{ "kind": "start" }` when the app starts; `{ "kind": "none" }` clears it. It needs a goal. |
 | `toolsOff` | Required to create. The ids of the tools switched off. |
-| `toolsAsk` | Ids of tools that ask the user before each use. In a scheduled run nobody can answer, so they are refused there. |
+| `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
 | `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
 | `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |
 | `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |

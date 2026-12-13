@@ -24,7 +24,6 @@ import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
 import { startMessaging } from './messaging/wire';
 import { botStore } from './bots/store';
-import { scheduleBots } from './bots/schedule';
 import type { WorkEvent } from '../shared/event_types';
 import { readWorkspaces } from './workspaces/read';
 import { withinWorkspace } from './workspaces/within';
@@ -100,6 +99,10 @@ export function bootstrapServices(): BootstrapResult {
 	};
 	codingSessions.onSettled = wake;
 	agentService.onBotSettled = wake;
+	agentService.onBotRun = (sessionId, workspaceId) => {
+		eventBus.broadcastToWindows(AgentChannels.runStarted, { sessionId, workspaceId });
+		return (event) => eventBus.broadcastToWindows(AgentChannels.response, event);
+	};
 	eventListeners.add((event) => eventBus.emit('work:event', event));
 	const busy = (chatId: string, workspaceId: string): boolean =>
 		withinWorkspace(workspaceId, () => agentService.getSessionSnapshot(chatId).activeRun !== undefined);
@@ -120,7 +123,6 @@ export function bootstrapServices(): BootstrapResult {
 	const authService = new AuthService(accountProvider ?? null);
 	// A crash can leave a bot marked as working.
 	botStore().set('bots', botStore().get('bots').map(({ status: _stale, ...bot }) => bot));
-	scheduleBots((id) => agentService.runBotGoal(id, 'schedule'));
 	const stopMessaging = cloudClient ? startMessaging(cloudClient, authService, (message) => agentService.remoteBotMessage(message)) : undefined;
 	const storageOperations = new StorageOperations(
 		(status) => {

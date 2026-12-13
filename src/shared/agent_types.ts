@@ -295,7 +295,8 @@ export interface AgentSessionSummary {
 	archived?: boolean;
 	category: AgentSessionCategory;
 	runStatus?: 'queued' | 'running' | 'cancelling';
-	// Who handed this bot chat over: "main" or a bot id; such chats show only in the bot's history.
+	// Who started this bot chat when it was not the user: "main", a bot id, "remote:" and an account, or what started the bot's own run.
+	// Such chats show only in the bot's history and cannot be written in.
 	delegatedBy?: string;
 }
 
@@ -338,6 +339,8 @@ export interface AgentSessionSearchResult {
 
 export interface AgentSessionSnapshot {
 	messages: AgentHistoryMessage[];
+	// Set for a bot chat the user did not start; see AgentSessionSummary.
+	delegatedBy?: string;
 	activeRun?: {
 		runId: string;
 		message: string;

@@ -17,6 +17,7 @@ export const Messages = memo(function Messages({
 	onReply,
 	onRegenerate,
 	onContinue,
+	readOnly,
 }: {
 	readonly sessionId?: string;
 	readonly messages: readonly HomeChatMessage[];
@@ -31,6 +32,8 @@ export const Messages = memo(function Messages({
 	readonly onReply: (message: { id: string; content: string }) => void;
 	readonly onRegenerate: (messageId: string) => Promise<boolean>;
 	readonly onContinue: (prompt: string) => void;
+	// The chat can be read but not written in: no edit, reply, regenerate or continue.
+	readonly readOnly?: boolean;
 }): ReactElement {
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
@@ -74,7 +77,7 @@ export const Messages = memo(function Messages({
 						<Turn
 							key={message.id}
 							message={message}
-							canEdit={!isLoading && !voiceMode}
+							canEdit={!isLoading && !voiceMode && !readOnly}
 							onEdit={edit}
 						/>
 					);
@@ -108,11 +111,11 @@ export const Messages = memo(function Messages({
 						isStreaming={isLoading && message.id === activeAgentId}
 						showHeader={showAssistantHeader}
 						className={groupedAssistantClassName}
-						onReply={onReply}
+						onReply={readOnly ? undefined : onReply}
 						canRegenerate={!isLoading && !voiceMode}
-						onRegenerate={firstUser >= 0 && firstUser < index ? regenerate : undefined}
+						onRegenerate={!readOnly && firstUser >= 0 && firstUser < index ? regenerate : undefined}
 						canAct={index === messages.length - 1 && message.state === 'completed' && !isLoading}
-						onContinue={onContinue}
+						onContinue={readOnly ? undefined : onContinue}
 					/>
 				);
 			})}

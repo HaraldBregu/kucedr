@@ -23,6 +23,7 @@ import { BotSection } from './Section';
 import { BOT_TOOL_GROUPS } from './tools';
 import { transcript } from '../transcript';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
+import { describeStarter } from './starter';
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
@@ -31,7 +32,7 @@ const MAX_WIDTH = 640;
 export function BotPanel(): ReactElement | null {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
-	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[] }>();
+	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
 	// A bot chat just started: it is not listed among the bot's chats until its first message.
 	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
 	// The bot as the setup form loaded it; a reload while the bot works must not reset what is being typed.
@@ -59,7 +60,7 @@ export function BotPanel(): ReactElement | null {
 				const entry =
 					entries.find((item) => item.chats.some((chat) => chat.id === sessionId)) ??
 					(pending?.sessionId === sessionId ? entries.find((item) => item.bot.id === pending.botId) : undefined);
-				setFound(entry);
+				setFound(entry && { ...entry, bots: list });
 				setSetup((current) => (current?.id === entry?.bot.id ? current : entry?.bot));
 			})
 			.catch(() => setFound(undefined));
@@ -88,7 +89,7 @@ export function BotPanel(): ReactElement | null {
 	}, []);
 
 	if (!found) return null;
-	const { bot, chats } = found;
+	const { bot, chats, bots } = found;
 	const running = chats.filter((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
 	const working = Boolean(bot.status) || running.length > 0;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
@@ -229,6 +230,7 @@ export function BotPanel(): ReactElement | null {
 					) : (
 						<span className="truncate">{title}</span>
 					)}
+					{item.delegatedBy && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{describeStarter(item.delegatedBy, bots, t)}</span>}
 				</button>
 			</li>
 		);
@@ -373,7 +375,15 @@ export function BotPanel(): ReactElement | null {
 							<BotRow
 								icon={Clock}
 								title={<span className="line-clamp-2" title={bot.goal}>{bot.goal}</span>}
-								hint={bot.schedule ? describeSchedule(bot.schedule, t) : t('bots.onDemand', 'On demand')}
+								hint={
+								[
+									bot.schedule && describeSchedule(bot.schedule, t),
+									bot.trigger?.kind === 'files' && t('bots.onFiles', { folder: bot.trigger.folder || '/', defaultValue: 'When files change in {{folder}}' }),
+									bot.trigger?.kind === 'start' && t('bots.watch.start', 'When the app starts'),
+								]
+									.filter(Boolean)
+									.join(' · ') || t('bots.onDemand', 'On demand')
+							}
 							/>
 						</BotSection>
 					)}
@@ -418,7 +428,7 @@ export function BotPanel(): ReactElement | null {
 										icon={Clock}
 										title={
 											<span title={run.error} className={cn(run.error && 'text-destructive')}>
-												{run.error ? t('bots.failed', 'Failed') : run.trigger === 'schedule' ? t('bots.scheduled', 'Scheduled') : t('bots.manual', 'Manual')}
+												{run.error ? t('bots.failed', 'Failed') : describeStarter(run.trigger, bots, t)}
 											</span>
 										}
 									>

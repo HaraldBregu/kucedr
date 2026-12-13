@@ -1,5 +1,7 @@
 import type { BotInput } from '../../shared/bot';
 import { normalizeCron } from '../tasks/tasks_normalize_cron';
+import { triggerFolder } from '../tasks/tasks_trigger_folder';
+import { currentWorkspace } from '../workspaces/current';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -34,7 +36,16 @@ export function checkBot(input: BotInput): BotInput {
 	const goal = typeof input.goal === 'string' ? input.goal.trim() : '';
 	if (goal.length > 4000) throw new Error('The task must be at most 4,000 characters.');
 	const schedule = typeof input.schedule === 'string' ? normalizeCron(input.schedule) : '';
-	if (schedule && !goal) throw new Error('A schedule needs a task.');
+	const { trigger } = input;
+	if (trigger !== undefined && trigger.kind !== 'start' && (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > 500))
+		throw new Error('Invalid bot trigger.');
+	if ((schedule || trigger) && !goal) throw new Error('A schedule or a trigger needs a task.');
+	if (trigger?.kind === 'files')
+		try {
+			triggerFolder(currentWorkspace().files, trigger.folder);
+		} catch (error) {
+			throw new Error(error instanceof Error && !('code' in error) ? error.message : 'The trigger folder was not found in the workspace files.', { cause: error });
+		}
 	return {
 		name,
 		prompt: input.prompt.trim(),
@@ -54,5 +65,6 @@ export function checkBot(input: BotInput): BotInput {
 		...(input.online === true ? { online: true } : {}),
 		...(goal ? { goal } : {}),
 		...(schedule ? { schedule } : {}),
+		...(trigger ? { trigger: trigger.kind === 'files' ? { kind: 'files', folder: trigger.folder.trim() } : { kind: 'start' } } : {}),
 	};
 }

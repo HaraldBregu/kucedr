@@ -495,6 +495,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
+	const [started, setStarted] = useState<{ sessionId: string; by?: string }>();
 	const resetChat = useCallback((): void => {
 		requestIdRef.current += 1;
 		resolvedSessionRef.current = undefined;
@@ -532,6 +533,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		)
 			.then((snapshot) => {
 				if (!snapshot || cancelled || localInteractionRef.current) return;
+				setStarted({ sessionId, by: snapshot.delegatedBy });
 				const users = snapshot.messages.flatMap((message, index) =>
 					message.role === 'user' ? [index] : []
 				);
@@ -652,6 +654,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		input,
 		inputRef,
 		isLoading,
+		// A bot chat the user did not start: its background work, shown without a way to write in it.
+		readOnly: started?.sessionId === sessionId && Boolean(started.by),
 		regenerate,
 		removeFollowUp,
 		replyTo,

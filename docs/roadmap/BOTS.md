@@ -39,15 +39,20 @@ stay.
   stay out of the main chat list.
 - Each tool a bot has is either allowed or "ask first" (`Bot.toolsAsk`, picked in the form).
   Allowed tools run without asking, also in handed tasks. "Ask first" tools show the approval in
-  a chat with the user and are refused in a handed or scheduled task, where nobody can answer
-  (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay denied. Added 2026-12-11.
+  a chat with the user. In the bot's own background work (its task, or a task from the main chat
+  or another of the user's bots) nobody can answer and they run without asking; in a task from
+  another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
+  denied. Added 2026-12-11, background rule changed 2026-12-13.
+- The system prompt has a "This session" part that differs by what the chat is: a chat with the
+  user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
+  from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
 - A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
   of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
 - A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its facts
   can be read, edited and forgotten in its setup (`pages/home/bots/Memory.tsx`). Added
-  2026-12-11.
+  2026-12-11. A task from another user is not extracted (2026-12-13).
 - Deleting a bot removes its memory; its chats stay and show in the main chat list again
-  (`bots/remove.ts`).
+  (`bots/remove.ts`). Deleting a workspace deletes its bots (`workspaces/remove.ts`).
 
 **Talking to bots**
 
@@ -55,15 +60,20 @@ stay.
   a chat to rename, clear, open, export or delete it (`pages/home/bots/Bots.tsx`).
 - The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `send`,
   `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot runs
-  one task at a time, and a chain is at most two bots deep.
+  one task at a time, and a chain is at most two bots deep. Two bots keep one lasting chat: all
+  that bot A sends to bot B lands in the same chat on B's side (`bots/pair.ts`). The main chat
+  starts a new chat for each task.
 - Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
   is woken; a calling bot gets the report as its next turn (`Agent.runBotJob`,
   `Agent.notifyBotCaller`).
 - Asking back: a bot working on a handed task has the `caller` tool
   (`agent/tools/bots/caller.ts`) to ask whoever sent it; the job waits until the answer comes
   through `send`.
-- Handed chats carry `delegatedBy`, stay out of the sidebar and show in Settings › Chat history as
-  "Bot task".
+- Every bot chat the user did not start carries `delegatedBy` in its `info.json`: `main`, a bot
+  id, `remote:` and an account, or what started the bot's own run (`schedule`, `manual`, `files`,
+  `start`). Such chats stay out of the sidebar, show in the bot panel's History with a label, and
+  open read-only: no prompt input, and a send into one is refused (`bots/starter.ts`,
+  `ipc/agent.ts`). An open one shows the run live. Changed 2026-12-13.
 - A bot's reply reaches the caller marked as the bot's own words, not instructions.
 
 **Create and edit**
@@ -88,12 +98,12 @@ stay.
 | 28.10 | Bot avatars | Generated styles of the Kucedr mark, with a shuffle | Built | |
 | 28.20 | Working status | While a bot's turn loop runs, its record carries `status` (session, task or chat, since); its prompt says so, `list` and `status` show it, and a send to it is refused with the detail | Built 2026-12-11, not run in the app; `bots/status.ts` | |
 | 28.11 | In-app check | Every item above walked through in the built app: two workspaces, bots in one only, a main-to-bot task, a bot-to-bot task, a question back, a restart mid-job | Open | S |
-| 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Open; the state is in `Agent.botJobs`, no IPC or UI yet | M |
+| 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Partly: since 2026-12-13 handed and background chats are listed in the bot's History and can be read while they run. Still open: the waiting state and question from `Agent.botJobs`, and a stop button for a background run | S |
 | 28.13 | MCP tools per bot | The bot form lists MCP tools with a switch each | Open | S |
 | 28.14 | Jobs that survive a restart | A job running at quit is shown as stopped after the restart instead of forgotten | Open; jobs are in memory only | S |
 | 28.15 | Long jobs | A bot job is not cut by the 10-minute run timeout (`agent/agent.ts`) | Open | S |
-| 28.16 | Triggers | A bot starts from a file change or a webhook | Open; the schedule part is built as 28.21 | M |
-| 28.21 | Task and schedule | A bot has a task (the `goal` field) and an optional cron schedule on its own record; the schedule or "Run now" starts it in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Built 2026-12-11, not run in the app; `bots/schedule.ts`, `Agent.runBotGoal`. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
+| 28.16 | Triggers | A bot's task starts from a listener besides its schedule: a file change in a workspace folder, or the app starting | Built 2026-12-13, not run in the app; `bots/listen.ts` and one file per kind in `bots/listeners/`, `Bot.trigger`. One trigger per bot. A file change waits for 30 quiet seconds, runs at most every 5 minutes and is dropped while the bot is busy. Open: webhook and other kinds | S |
+| 28.21 | Task and schedule | A bot has a task (the `goal` field) and an optional cron schedule on its own record; the schedule or "Run now" starts it in a chat of its own, the card shows working, failed or the schedule, and its runs are kept on the bot | Built 2026-12-11, not run in the app; `bots/listeners/schedule.ts`, `Agent.runBotGoal`. No catch-up for times missed while closed, one fixed token ceiling, still under the 10-minute timeout (28.15) |
 | 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
 | 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Open; the main memory page is the template | M |
 | 28.19 | Voice bots | A bot answers in the voice mode | Open, last | M |

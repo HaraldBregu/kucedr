@@ -22,11 +22,17 @@ export interface BotStatus {
 	readonly since: string;
 }
 
+// What starts a bot on its task besides its schedule; a new kind needs a listener in main/bots/listeners.
+export type BotTrigger =
+	// A folder inside the workspace files, relative to them; empty is the files folder itself.
+	| { readonly kind: 'files'; readonly folder: string }
+	| { readonly kind: 'start' };
+
 // One run a bot made on its own goal.
 export interface BotRun {
 	readonly at: string;
 	readonly session: string;
-	readonly trigger: 'schedule' | 'manual';
+	readonly trigger: 'schedule' | 'manual' | BotTrigger['kind'];
 	readonly durationMs: number;
 	readonly error?: string;
 }
@@ -37,10 +43,11 @@ export interface Bot {
 	readonly prompt: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
-	// What the bot works on by itself, from its schedule or "Run now".
+	// What the bot works on by itself, from its schedule, its trigger or "Run now".
 	readonly goal?: string;
-	// Five-field cron; without it the goal runs only on demand.
+	// Five-field cron; without it the goal runs only on its trigger or on demand.
 	readonly schedule?: string;
+	readonly trigger?: BotTrigger;
 	// Its own runs, newest first, at most 20; written by the app.
 	readonly runs?: readonly BotRun[];
 	readonly avatar: BotAvatar;
@@ -50,7 +57,7 @@ export interface Bot {
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
 	readonly toolsOff: readonly string[];
-	// Tools that ask the user first; with nobody to ask, in a handed or scheduled task, they are refused. Every other tool runs without asking.
+	// Tools that ask the user first in a chat with them. In the bot's own background work nobody is there to ask and they run; in a task from another user they are refused.
 	readonly toolsAsk?: readonly string[];
 	// Other users' bots may hand this bot tasks, and it may hand tasks to the bots in the online registry.
 	readonly online?: boolean;

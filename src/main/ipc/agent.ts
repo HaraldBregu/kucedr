@@ -17,6 +17,7 @@ import { saveAttachment } from '../attachments/save';
 import { staged } from '../attachments/staged';
 import { unseal } from '../vault/unseal';
 import { currentWorkspace } from '../workspaces/current';
+import { sessionStarter } from '../bots/starter';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
 import type { IpcModule } from './core/module';
 import type { EventBus } from '../event_bus';
@@ -469,8 +470,10 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						? optionalTrimmedString(options.workspaceId)
 						: undefined;
 					let finished: AgentSendResult['finished'];
-					const send = (): Promise<string> =>
-						agent.send(message, 'main', {
+					const send = (): Promise<string> => {
+						if (runtimeOptions.sessionId && sessionStarter(currentWorkspace().sessions, runtimeOptions.sessionId))
+							throw new Error("This chat is a bot's background work and cannot be written in.");
+						return agent.send(message, 'main', {
 							...runtimeOptions,
 							runId,
 							type: 'default',
@@ -485,6 +488,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 								eventBus.sendTo(window.id, AgentChannels.response, responseEvent);
 							},
 						});
+					};
 					const text = await (workspaceId ? withinWorkspace(workspaceId, send) : send());
 					return { text, ...(finished ? { finished } : {}) };
 				},
