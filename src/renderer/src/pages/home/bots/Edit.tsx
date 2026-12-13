@@ -16,6 +16,7 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
+import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
@@ -84,7 +85,7 @@ export function BotEdit({
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	// The signed-in coding agents, listed with the providers; one of them can answer in place of a model.
-	const [agents, setAgents] = useState<ModelProviderGroup[]>([]);
+	const [agents, setAgents] = useState<(Omit<ModelProviderGroup, 'models'> & { readonly models: readonly { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] })[]>([]);
 	const [address, setAddress] = useState<string | null>(null);
 	// What the owner pastes into the registry file; a bot has its id only once it is saved.
 	const entry =
@@ -142,13 +143,14 @@ export function BotEdit({
 					list.map(async ({ id, name, icon, iconDark }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { id: `${HARNESS}${id}`, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name }])).values()] };
+						return { id: `${HARNESS}${id}`, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels }])).values()] };
 					})
 				)
 			)
 			.then(setAgents)
 			.catch(() => setAgents([]));
-		setEffort(source?.effort);
+		const thinking = source?.harness?.effort;
+		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
 		if (source?.harness) setModel({ providerId: `${HARNESS}${source.harness.id}`, modelId: source.harness.modelId ?? '' });
 		else if (source?.model) setModel(source.model);
 		else
@@ -169,8 +171,11 @@ export function BotEdit({
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
-	const efforts = effortLevels(groups, model.providerId, model.modelId);
 	const harness = model.providerId.startsWith(HARNESS) ? model.providerId.slice(HARNESS.length) : undefined;
+	const agent = agents.find((group) => group.id === model.providerId);
+	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
+	const thinking = (agent?.models.find((item) => item.id === model.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
+	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
@@ -208,8 +213,9 @@ export function BotEdit({
 			name: name.trim(),
 			prompt,
 			avatar,
-			...(harness ? { harness: { id: harness, modelId: model.modelId } } : model.providerId && model.modelId ? { model } : {}),
-			...(effort && efforts.levels.includes(effort) ? { effort } : {}),
+			...(harness
+				? { harness: { id: harness, modelId: model.modelId, effort: thinking.find((level) => level === effort) } }
+				: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
 			skills,
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
@@ -330,9 +336,9 @@ export function BotEdit({
 					hint={
 						harness
 							? t('bots.harnessHint', {
-									name: agents.find((group) => group.id === model.providerId)?.name ?? harness,
+									name: agent?.name ?? harness,
 									defaultValue:
-										"{{name}} answers as this bot in the workspace's files, with its own tools and skills, so there are none to pick here. What it may do without asking is set in Settings › Coding; its work and its requests show in Activity.",
+										"{{name}} answers as this bot in the workspace's files, with its own tools, skills and MCP servers, so there are none to pick here. What it may do without asking is set in Settings › Coding; its work and its requests show in Activity.",
 								})
 							: undefined
 					}

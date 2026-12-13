@@ -187,7 +187,7 @@ type RuntimeInputBase = Pick<
 	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
 	botMcp?: readonly string[];
 	// The coding agent a bot runs on in place of a model.
-	botHarness?: { readonly id: string; readonly modelId?: string };
+	botHarness?: import('../../shared/bot').Bot['harness'];
 	approvalWindowId?: number;
 	explicitSkill?: string;
 	unloadSkill?: string;

@@ -17,7 +17,7 @@ export async function* harness(
 	coding?: CodingSessions,
 	memory?: MemoryService
 ): AsyncGenerator<RuntimeEvent> {
-	const { id, modelId } = input.botHarness!;
+	const { id, modelId, effort } = input.botHarness!;
 	const agent = coding?.agents().find((item) => item.name === id);
 	if (!coding || !agent)
 		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
@@ -41,7 +41,7 @@ export async function* harness(
 		const deltas = new ReadableStream<string>({
 			start(controller) {
 				turn = coding.turn(
-					{ id: session.id, name: id, folder: workspace.files, task, instructions, model: modelId, workspaceId: workspace.id },
+					{ id: session.id, name: id, folder: workspace.files, task, instructions, model: modelId, effort, workspaceId: workspace.id },
 					(delta) => controller.enqueue(delta),
 					signal
 				);

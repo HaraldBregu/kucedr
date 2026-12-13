@@ -1,4 +1,5 @@
 import type { Bot, BotInput } from '../../shared/bot';
+import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
 import { checkTask } from './task';
 
@@ -28,7 +29,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (
 		harness &&
 		(!codingHarnesses().some((entry) => entry.info.id === harness.id) ||
-			(harness.modelId !== undefined && typeof harness.modelId !== 'string'))
+			(harness.modelId !== undefined && typeof harness.modelId !== 'string') ||
+			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)))
 	)
 		throw new Error('Invalid bot coding agent.');
 	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
@@ -56,7 +58,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
 		...(harness
-			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}) } }
+			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}) } }
 			: {
 					...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
 					...(input.effort ? { effort: input.effort } : {}),
