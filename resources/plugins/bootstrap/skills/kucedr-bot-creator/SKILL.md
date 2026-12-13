@@ -20,7 +20,7 @@ Makes and edits the user's bots through the `bot` tool. The app stores the bot i
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
 5. Show the user the name, avatar, a summary of the description and the tools that will be on. Make changes until they agree.
 6. Run `bot` action `create` with `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
-7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat, run its goal now or edit it. In its own chat a bot can also change its goal, schedule and trigger when the user asks it to.
+7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat or edit it. A task the bot does by itself is not set here: the user asks the bot for it in its own chat.
 
 To change a bot, run `bot` action `update` with `name` set to its current name, and put only the fields that change in `properties`. To rename it, put the new name in `properties.name`. To delete bots, run `bot` action `delete` with `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
 
