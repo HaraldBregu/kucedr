@@ -32,12 +32,21 @@ export function listenBots(run = runner): void {
 	for (const bot of listBots()) {
 		if (!bot.goal) continue;
 		const kinds: Kind[] = ['schedule', ...(bot.trigger ? [bot.trigger.kind] : [])];
-		for (const kind of kinds)
+		for (const kind of kinds) {
+			// A listener fires from a timer or a watcher, where nothing catches what the start throws.
+			const fire = (detail?: string): void => {
+				try {
+					run(bot.id, kind, detail);
+				} catch (error) {
+					console.warn('[Bot]', `${bot.name}: the ${kind} listener could not start a run.`, error);
+				}
+			};
 			try {
-				const close = listeners[kind](bot, (detail) => run(bot.id, kind, detail), first);
+				const close = listeners[kind](bot, fire, first);
 				if (close) closers.push(close);
 			} catch (error) {
 				console.warn('[Bot]', `${bot.name}: the ${kind} listener was not started.`, error);
 			}
+		}
 	}
 }
