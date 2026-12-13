@@ -305,7 +305,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className="flex max-h-[172px] min-w-0 flex-col gap-0.5 overflow-y-auto">
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'max-h-[178px] overflow-y-auto')}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
