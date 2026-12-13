@@ -713,6 +713,8 @@ export const BotChannels = {
 	create: 'bots:create',
 	update: 'bots:update',
 	remove: 'bots:remove',
+	move: 'bots:move',
+	copy: 'bots:copy',
 	start: 'bots:start',
 	sessions: 'bots:sessions',
 	run: 'bots:run',

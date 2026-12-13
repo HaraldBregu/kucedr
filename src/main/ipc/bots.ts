@@ -4,9 +4,11 @@ import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
+import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
+import { moveBot } from '../bots/move';
 import { pendingBots } from '../bots/pending';
 import { removeBot } from '../bots/remove';
 import { updateBot } from '../bots/update';
@@ -25,7 +27,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		agent: Pick<Agent, 'listSessions' | 'runBotTask'>;
+		agent: Pick<Agent, 'listSessions' | 'moveSession' | 'runBotTask'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		registerQueryWithEvent(BotChannels.list, (event) => {
@@ -47,6 +49,20 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.remove, (event, id: string) => {
 			trusted.assert(event);
 			removeBot(id);
+			listenBots();
+		});
+		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
+			trusted.assert(event);
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			const chats = agent.listSessions('main', id);
+			moveBot(id, String(workspace));
+			listenBots();
+			await Promise.all(chats.map((chat) => agent.moveSession(chat.id, String(workspace))));
+		});
+		registerCommandWithEvent(BotChannels.copy, (event, id: string, workspace: string) => {
+			trusted.assert(event);
+			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
+			copyBot(id, String(workspace));
 			listenBots();
 		});
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string) => {

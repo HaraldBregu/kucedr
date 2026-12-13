@@ -5,6 +5,7 @@ import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } fr
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
+import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
+import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
 import { savePick } from '../pick/save';
 import { BotEdit } from './Edit';
@@ -32,6 +34,7 @@ export function Bots(): ReactElement {
 	const navigate = useNavigate();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
+	const { current, workspaces } = useSpaces();
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	const [editing, setEditing] = useState(false);
@@ -113,6 +116,12 @@ export function Bots(): ReactElement {
 	};
 
 	const menu = (bot: Bot, working: boolean): void => {
+		const others = workspaces.filter((workspace) => workspace.id !== current && !workspace.missing);
+		const targets = (action: string) =>
+			others.map((workspace) => ({
+				id: `${action}:${workspace.id}`,
+				label: workspace.id === DEFAULT_WORKSPACE ? t('spaces.personal') : workspace.name,
+			}));
 		void window.win
 			.showContextMenu([
 				{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
@@ -123,6 +132,12 @@ export function Bots(): ReactElement {
 				})),
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
 				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
+				...(others.length
+					? [
+							{ type: 'submenu' as const, label: t('bots.moveTo', 'Move to workspace'), items: targets('move') },
+							{ type: 'submenu' as const, label: t('bots.copyTo', 'Copy to workspace'), items: targets('copy') },
+						]
+					: []),
 				{ type: 'separator' as const },
 				{ id: 'delete', label: t('bots.delete', 'Delete bot') },
 			])
@@ -140,6 +155,18 @@ export function Bots(): ReactElement {
 					window.dispatchEvent(new Event('kucedr:bot-setup'));
 				}
 				if (action === 'copy') setCopying(bot);
+				if (action?.startsWith('move:'))
+					void window.bots
+						.move(bot.id, action.slice(5))
+						.then(() => {
+							if (chats[bot.id]?.some((chat) => chat.id === sessionId)) setSessionId(crypto.randomUUID());
+							load();
+						})
+						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+				if (action?.startsWith('copy:'))
+					void window.bots
+						.copy(bot.id, action.slice(5))
+						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 				if (action === 'delete') remove(bot);
 			});
 	};

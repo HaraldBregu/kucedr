@@ -93,6 +93,9 @@ export interface BotsApi {
 	create(input: BotInput): Promise<Bot>;
 	update(id: string, input: BotInput): Promise<Bot>;
 	remove(id: string): Promise<void>;
+	// To another workspace: a move takes the bot's chats and memory along, a copy only its setup.
+	move(id: string, workspace: string): Promise<void>;
+	copy(id: string, workspace: string): Promise<void>;
 	// Marks a chat that has not started yet as belonging to the bot.
 	start(id: string, sessionId: string): Promise<void>;
 	sessions(id: string): Promise<AgentSessionSummary[]>;

@@ -29,6 +29,9 @@ stay.
   name, system prompt, avatar, model, effort, skills, the tools switched off, and its workspace.
 - Create stamps the bot with the current workspace (`bots/create.ts`); the sidebar and the `bot`
   tool list only that workspace's bots (`bots/workspace.ts`).
+- A bot's menu in the sidebar moves it to another workspace, with its chats and memory
+  (`bots/move.ts`; not while it works), or copies its setup there as a new bot without them
+  (`bots/copy.ts`). Added 2026-12-13.
 - A bot run uses the bot's prompt in place of the main persona
   (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
   (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`

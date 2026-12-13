@@ -1828,6 +1828,8 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.create]: { args: [input: BotInput]; result: Bot };
 	[BotChannels.update]: { args: [id: string, input: BotInput]; result: Bot };
 	[BotChannels.remove]: { args: [id: string]; result: void };
+	[BotChannels.move]: { args: [id: string, workspace: string]; result: void };
+	[BotChannels.copy]: { args: [id: string, workspace: string]; result: void };
 	[BotChannels.start]: { args: [id: string, sessionId: string]; result: void };
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
 	[BotChannels.memory]: { args: [id: string]; result: MemoryEntry[] };

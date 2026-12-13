@@ -1,0 +1,21 @@
+import { existsSync, mkdirSync, renameSync } from 'node:fs';
+import path from 'node:path';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { resolveWorkspace } from '../workspaces/resolve';
+import { botMemory } from './memory';
+import { botStore } from './store';
+
+// The bot's memory goes with it to the other workspace; the caller moves its chats.
+export function moveBot(id: string, target: string): void {
+	const bots = botStore().get('bots');
+	const bot = bots.find((item) => item.id === id);
+	if (!bot) throw new Error('Bot not found.');
+	if (bot.status) throw new Error('The bot is working. Move it when it is done.');
+	const from = botMemory(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE), id).memory;
+	const to = botMemory(resolveWorkspace(target), id).memory;
+	if (from !== to && existsSync(from)) {
+		mkdirSync(path.dirname(to), { recursive: true });
+		renameSync(from, to);
+	}
+	botStore().set('bots', bots.map((item) => (item.id === id ? { ...item, workspace: target } : item)));
+}
