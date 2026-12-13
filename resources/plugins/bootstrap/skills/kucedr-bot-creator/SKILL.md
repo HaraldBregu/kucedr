@@ -38,6 +38,7 @@ To change a bot, run `bot` action `update` with `name` set to its current name, 
 | `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
 | `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
 | `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |
+| `harness` | `{ "id": "...", "modelId": "...", "effort": "..." }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
 | `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
 | `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
 

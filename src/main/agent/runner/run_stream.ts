@@ -270,7 +270,7 @@ async function* loop(
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
-			tools.push(botTool(options.bots.jobs, options.bots.chain));
+			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
 		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.

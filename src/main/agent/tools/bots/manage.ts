@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
 import { checkBot } from '../../../bots/check';
 import { createBot } from '../../../bots/create';
@@ -31,7 +32,16 @@ export const botProperties = z.object({
 		.max(20)
 		.optional()
 		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has; an empty list removes them.'),
-	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out."),
+	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
+	harness: z
+		.object({
+			id: z.string().min(1).describe('The coding agent, by its id from action harnesses.'),
+			modelId: z.string().min(1).optional().describe("One of that agent's models from action harnesses; its own default when left out."),
+			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
+		})
+		.nullable()
+		.optional()
+		.describe('A signed-in coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and toolsOff is not needed. On update, null puts the bot back on a model.'),
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
 	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create.'),
@@ -68,12 +78,12 @@ export function manage(
 		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
 		// Every bot is checked before any is saved, so a bad entry leaves nothing half made.
 		const inputs = list.map(({ name, description, image, color, shadow, ...rest }) => {
-			if (!name || !description || !image || !color || !rest.toolsOff)
-				throw new Error('create: each bot needs name, description, image, color and toolsOff.');
+			if (!name || !description || !image || !color || (!rest.toolsOff && !rest.harness))
+				throw new Error('create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.');
 			if (taken.has(name.toLowerCase())) throw new Error(`create: a bot named "${name}" already exists.`);
 			taken.add(name.toLowerCase());
 			checkImage(image);
-			return checkBot({ skills: [], ...rest, toolsOff: rest.toolsOff, name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, toolsOff: rest.toolsOff ?? [], name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -98,7 +108,6 @@ export function manage(
 		prompt: description ?? current.prompt,
 		model: current.model,
 		effort: current.effort,
-		harness: current.harness,
 		skills: current.skills,
 		toolsOff: current.toolsOff,
 		toolsAsk: current.toolsAsk,
@@ -106,6 +115,8 @@ export function manage(
 		online: current.online,
 		tasks: current.tasks,
 		...rest,
+		// A model given without a coding agent means the bot goes back to a model.
+		harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
 		avatar: {
 			...current.avatar,
 			...(color ? { from: color, to: color, angle: 0 } : {}),
