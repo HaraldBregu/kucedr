@@ -43,6 +43,7 @@ export function builtinCapability(
 		if (action === 'record_stop') return { effects: ['sensor'] };
 		return { effects: ['read'] };
 	}
+	if (id === 'setup') return { effects: action === 'set' ? ['write', 'persistence'] : ['read'] };
 	if (id === 'bot') {
 		// A made or changed bot runs on its own with its tools, so each change asks first.
 		if (['create', 'update', 'delete'].includes(action)) return { effects: ['write', 'persistence'], approval: true };

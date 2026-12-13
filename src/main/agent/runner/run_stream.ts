@@ -75,6 +75,7 @@ import { agentTool } from '../tools/agent/agent';
 import type { BotJobs } from '../tools/bots/delegate';
 import { botTool } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
+import { setupTool } from '../tools/bots/setup';
 import type { CodingSessions } from '../../coding/background';
 import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
@@ -272,6 +273,9 @@ async function* loop(
 			tools.push(botTool(options.bots.jobs, options.bots.chain));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
+		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
+		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
+			tools.push(setupTool(options.bots.chain.at(-1)!));
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
@@ -380,6 +384,7 @@ async function* loop(
 				'subagent',
 				'agent',
 				'caller',
+				'setup',
 				'bot',
 				'profile',
 				'memory',

@@ -46,6 +46,9 @@ stay.
 - The system prompt has a "This session" part that differs by what the chat is: a chat with the
   user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
   from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
+- In a chat with the user a bot has the `setup` tool (`agent/tools/bots/setup.ts`) to read and
+  change its own task, schedule and trigger. It is not there in background runs or handed tasks,
+  and it cannot change the bot's tools, model or prompt. Added 2026-12-13.
 - A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
   of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
 - A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its facts
