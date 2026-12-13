@@ -250,26 +250,6 @@ export function BotEdit({
 							disabled={locked}
 							aria-label={t('bots.editAvatar', 'Edit avatar')}
 							title={t('bots.editAvatar', 'Edit avatar')}
-							style={noDrag}
-							className={cn('group/avatar relative flex shrink-0', inline ? 'size-7 rounded-md' : 'size-10')}
-							data-avatar
-						>
-							{null}
-						</button>
-					</PopoverTrigger>
-				</Popover>
-			</div>
-	);
-	const form = (
-		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-2 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
-			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
-				<Popover>
-					<PopoverTrigger asChild>
-						<button
-							type="button"
-							disabled={locked}
-							aria-label={t('bots.editAvatar', 'Edit avatar')}
-							title={t('bots.editAvatar', 'Edit avatar')}
 							className="group/avatar relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring"
 						>
 							{avatar && <BotAvatarView avatar={avatar} className="size-full" />}
