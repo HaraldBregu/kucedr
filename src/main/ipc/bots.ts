@@ -81,6 +81,15 @@ export class BotsIpc {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
 			agent.runBotTask(id, task, 'manual');
 		});
+		registerCommandWithEvent(BotChannels.hook, async (event, id: string, task: string) => {
+			trusted.assert(event);
+			const hook = workspaceBots(currentWorkspace().id)
+				.find((bot) => bot.id === id)
+				?.tasks?.find((item) => item.id === task)?.hook;
+			const token = hook ? hookOpen(hook) : '';
+			if (!token) throw new Error('This task has no address yet. Save the bot first.');
+			return { port: await serveHooks(hookRun), token };
+		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);
 			return agent.listSessions('main', id);
