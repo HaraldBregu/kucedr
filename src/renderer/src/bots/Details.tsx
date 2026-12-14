@@ -1,44 +1,44 @@
-import { useEffect, useState, type ReactElement } from 'react';
-import { Plus } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { MoreVertical, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
+import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
+import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
-import { models, providers } from '@/lib/providers';
-import { Harness } from '@/pages/home/Harness';
 import { BotRow } from '@/pages/home/bots/Row';
 import { BotSection } from '@/pages/home/bots/Section';
 import { ago } from '@/pages/home/bots/ago';
+import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { newChat } from '@/pages/home/bots/start';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
+import { Engine } from './Engine';
 import { useWorkspaces } from './spaces';
 
+const MIN_WIDTH = 240;
+const MAX_WIDTH = 480;
+const WIDTH_KEY = 'bots-window-details-width';
+const clampWidth = (width: number): number => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width)));
+
 // The right sidebar of the bots window: who the bot is, where it lives, what answers for it, its chats and what it does on its own.
-export function Details({ bot }: { readonly bot: Bot }): ReactElement {
+export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { sessionId, setSessionId } = useChatSession();
 	const [chats, setChats] = useState<AgentSessionSummary[]>([]);
+	const [editingId, setEditingId] = useState<string>();
+	const [error, setError] = useState('');
+	const { confirm, dialog } = useConfirmation();
 	const workspaces = useWorkspaces();
-	const [harness, setHarness] = useState<string>();
-	const harnessId = bot.harness?.id;
-	useEffect(() => {
-		let active = true;
-		setHarness(undefined);
-		if (!harnessId) return;
-		void window.coding
-			.listHarnesses()
-			.then((list) => {
-				if (active) setHarness(list.find((item) => item.id === harnessId)?.name);
-			})
-			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
-	}, [harnessId]);
-
+	const [width, setWidthState] = useState(() => clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || 288));
+	const setWidth = (next: number): void => {
+		const clamped = clampWidth(next);
+		setWidthState(clamped);
+		localStorage.setItem(WIDTH_KEY, String(clamped));
+	};
 	useEffect(() => {
 		let active = true;
 		const load = (): void =>
@@ -58,41 +58,74 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 	}, [bot.id]);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
-	const provider = providers().find((item) => item.id === bot.model?.providerId)?.name;
-	const model = models().find((item) => item.id === bot.model?.modelId && item.provider.id === bot.model.providerId)?.name ?? bot.model?.modelId;
 
 	return (
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="flex w-72 shrink-0 flex-col max-[999px]:hidden"
+			className="relative flex shrink-0 flex-col max-[999px]:hidden"
+			style={{ width }}
 		>
-			<div className="flex shrink-0 flex-col items-center gap-2 p-3 pt-12 text-center">
+			{/* Drag the left edge to resize; it sits over the gap next to the chat card. */}
+			<button
+				type="button"
+				role="separator"
+				aria-label={t('bots.resizePanel', 'Resize bot sidebar')}
+				aria-orientation="vertical"
+				aria-valuemin={MIN_WIDTH}
+				aria-valuemax={MAX_WIDTH}
+				aria-valuenow={width}
+				title={t('bots.resizePanel', 'Resize bot sidebar')}
+				className="absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+				onKeyDown={(event) => {
+					// The handle is on the left edge, so ArrowLeft makes the sidebar wider.
+					const step = { ArrowLeft: 8, ArrowRight: -8 }[event.key];
+					if (step !== undefined) setWidth(width + step);
+					else if (event.key === 'Home') setWidth(MIN_WIDTH);
+					else if (event.key === 'End') setWidth(MAX_WIDTH);
+					else return;
+					event.preventDefault();
+				}}
+				onPointerDown={(event) => {
+					if (event.button !== 0) return;
+					event.preventDefault();
+					const startX = event.clientX;
+					const startWidth = width;
+					const previousCursor = document.body.style.cursor;
+					const previousUserSelect = document.body.style.userSelect;
+					document.body.style.cursor = 'col-resize';
+					document.body.style.userSelect = 'none';
+					const move = (moveEvent: PointerEvent): void => setWidth(startWidth - (moveEvent.clientX - startX));
+					const stop = (): void => {
+						window.removeEventListener('pointermove', move);
+						window.removeEventListener('pointerup', stop);
+						window.removeEventListener('pointercancel', stop);
+						document.body.style.cursor = previousCursor;
+						document.body.style.userSelect = previousUserSelect;
+					};
+					window.addEventListener('pointermove', move);
+					window.addEventListener('pointerup', stop);
+					window.addEventListener('pointercancel', stop);
+				}}
+			/>
+			<div className="flex shrink-0 flex-col items-center gap-2 px-3 py-3 pt-12 text-center">
 				<BotAvatarView avatar={bot.avatar} className="size-16" />
 				<h2 className="text-sm font-medium">{bot.name}</h2>
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
-			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pt-1">
+			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 py-3 pt-1">
 				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
-				<dl className="grid shrink-0 gap-3 rounded-xl bg-muted/50 p-3">
+				<div className="grid shrink-0 gap-3">
 					<div className="min-w-0">
-						<dt className="text-xs text-muted-foreground">{t('bots.workspace', 'Workspace')}</dt>
-						<dd className="text-sm break-words">
+						<div className="text-xs text-muted-foreground">{t('bots.workspace', 'Workspace')}</div>
+						<div className="text-sm break-words">
 							{workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace)}
-						</dd>
+						</div>
 					</div>
-					<div className="min-w-0">
-						<dt className="text-xs text-muted-foreground">{bot.harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model')}</dt>
-						{bot.harness ? (
-							<dd className="-ml-2 flex min-w-0 pt-0.5 text-sm">
-								<Harness harness={{ id: bot.harness.id, name: harness ?? bot.harness.id, modelId: bot.harness.modelId }} />
-							</dd>
-						) : (
-							<dd className="text-sm break-words">{model ? [provider, model].filter(Boolean).join(' · ') : t('bots.harnessModel', 'Default')}</dd>
-						)}
-					</div>
-				</dl>
+					<Engine bot={bot} onSaved={onSaved} />
+				</div>
 				<BotSection
+					dense
 					title={t('bots.chatList', 'Chats')}
 					action={
 						<Button
@@ -107,30 +140,116 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 						</Button>
 					}
 				>
-					{chats.length === 0 && <BotRow title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>} />}
-					{chats.map((chat) => (
-						<BotRow
-							key={chat.id}
-							onClick={() => setSessionId(chat.id)}
-							title={
-								<span className={chat.id === sessionId ? 'line-clamp-2 font-medium' : 'line-clamp-2'}>
-									{chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled')}
-								</span>
-							}
-						>
-							<span className="shrink-0 text-xs text-muted-foreground">{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}</span>
-						</BotRow>
-					))}
+					{chats.length === 0 && <BotRow dense title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>} />}
+					{chats.map((chat) => {
+						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
+						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
+						const openMenu = (): void => {
+							setError('');
+							openBotChatMenu({
+								chat,
+								title,
+								t,
+								confirm,
+								onRename: () => setEditingId(chat.id),
+								onLeave: () => {
+									const rest = chats.filter((item) => item.id !== chat.id);
+									setChats(rest);
+									if (chat.id === sessionId) setSessionId(rest[0]?.id ?? crypto.randomUUID());
+								},
+								onError: (key) => setError(t(`settings.chatHistory.errors.${key}`)),
+							});
+						};
+						if (editingId === chat.id)
+							return (
+								<div key={chat.id} className="flex w-full">
+									<div className="flex min-h-8 min-w-0 flex-1 items-center border-b border-border/60 py-1.5">
+										<Input
+											autoFocus
+											maxLength={120}
+											defaultValue={title}
+											onFocus={(event) => event.currentTarget.select()}
+											onKeyDown={(event) => {
+												if (event.key === 'Enter') event.currentTarget.blur();
+												if (event.key === 'Escape') {
+													event.currentTarget.value = title;
+													event.currentTarget.blur();
+												}
+											}}
+											onBlur={(event) => {
+												const nextTitle = event.currentTarget.value.trim();
+												setEditingId(undefined);
+												if (!nextTitle || nextTitle === title) return;
+												setChats((current) => current.map((item) => (item.id === chat.id ? { ...item, title: nextTitle } : item)));
+												void window.agent.renameSession(chat.id, nextTitle).catch(() => {
+													setChats((current) => current.map((item) => (item.id === chat.id ? { ...item, title: chat.title } : item)));
+													setError(t('settings.chatHistory.errors.rename'));
+												});
+											}}
+											aria-label={`${t('common.rename', 'Rename')} ${title}`}
+											className="h-8 min-w-0 flex-1 border-0 bg-transparent px-0 text-sm shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+										/>
+									</div>
+								</div>
+							);
+						return (
+							<div key={chat.id} className="group/chat relative">
+								<BotRow
+									dense
+									onClick={() => setSessionId(chat.id)}
+									onContextMenu={(event) => {
+										event.preventDefault();
+										openMenu();
+									}}
+									title={
+										// A chat at work shimmers, as in the main window's sidebar.
+										chat.runStatus ? (
+											<TextShimmer
+												duration={2}
+												className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}
+												style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}
+											>
+												{title}
+											</TextShimmer>
+										) : (
+											<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>{title}</span>
+										)
+									}
+								>
+									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">
+										{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
+									</span>
+								</BotRow>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									aria-label={t('common.more', 'More')}
+									title={t('common.more', 'More')}
+									className="absolute top-1/2 right-0 -translate-y-1/2 opacity-0 group-hover/chat:opacity-100 focus-visible:opacity-100 group-focus-within/chat:opacity-100"
+									onClick={openMenu}
+								>
+									<MoreVertical />
+								</Button>
+							</div>
+						);
+					})}
+					{error && (
+						<p role="alert" className="py-2 text-xs text-destructive">
+							{error}
+						</p>
+					)}
 				</BotSection>
 				{bot.tasks && bot.tasks.length > 0 && (
-					<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
+					<BotSection dense title={t('bots.backgroundTasks', 'Background tasks')}>
 						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
 						{bot.tasks.map((task) => (
-							<BotRow key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />
+							<BotRow dense key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />
 						))}
 					</BotSection>
 				)}
 			</div>
+			{dialog}
 		</aside>
 	);
 }

@@ -78,11 +78,8 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 					</div>
 				</ChatContainerRoot>
 			</div>
-			{agent.readOnly ? (
-				<p className="px-4 pb-4 pt-3 text-center text-sm text-muted-foreground">
-					{t('bots.readOnly', 'This chat is the bot working in the background. You can read it, not write in it.')}
-				</p>
-			) : (
+			{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
+			{agent.readOnly ? null : (
 				<div className="mx-auto w-full max-w-3xl px-4 pb-3">
 					{files.error && (
 						<p role="alert" className="mb-2 text-xs text-destructive">

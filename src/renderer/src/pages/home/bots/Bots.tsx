@@ -20,6 +20,7 @@ import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
+import { running } from './running';
 import { newChat } from './start';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
@@ -398,7 +399,8 @@ export function Bots(): ReactElement {
 			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: visible } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
-						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+						const count = running(bot, list);
+						const working = count > 0;
 						const failure = working ? undefined : bot.runs?.[0]?.error;
 						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
@@ -447,7 +449,12 @@ export function Bots(): ReactElement {
 												</span>
 											)}
 										</span>
-										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
+										{working && (
+											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
+												{count}
+												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+											</span>
+										)}
 										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
 									</button>
 									</div>

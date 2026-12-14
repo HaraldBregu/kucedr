@@ -809,6 +809,7 @@ export class Agent {
 					task: request.message.slice(0, 300),
 					since: new Date().toISOString(),
 				});
+				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);

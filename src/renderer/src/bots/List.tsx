@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { Folder, LoaderCircle, Plus, Search } from 'lucide-react';
+import { ChevronRight, Folder, LoaderCircle, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -13,10 +14,23 @@ import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
 import { ago } from '@/pages/home/bots/ago';
+import { running } from '@/pages/home/bots/running';
 import { newChat } from '@/pages/home/bots/start';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
+
+const COLLAPSED_KEY = 'bots-window-collapsed';
+
+// The workspaces folded away in the list, kept between launches.
+const storedCollapsed = (): string[] => {
+	try {
+		const value: unknown = JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? '[]');
+		return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+	} catch {
+		return [];
+	}
+};
 
 const latest = (item: BotChats): number => {
 	const chat = item.chats[0];
@@ -40,7 +54,10 @@ export function List({
 	const [space, setSpace] = useState(DEFAULT_WORKSPACE);
 	const spaceName = (id: string): string => (id === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === id)?.name ?? id));
 	const [error, setError] = useState('');
+	const [collapsed, setCollapsed] = useState(storedCollapsed);
 	const restored = useRef(false);
+
+	useEffect(() => localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsed)), [collapsed]);
 
 	const open = useCallback(
 		async (item: BotChats): Promise<void> => {
@@ -149,12 +166,26 @@ export function List({
 			)}
 			<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
 				{groups.map(([workspace, group]) => (
-					<section key={workspace} aria-label={spaceName(workspace)}>
-						<h2 className="px-2 py-1 text-xs font-medium text-muted-foreground">{spaceName(workspace)}</h2>
+					<Collapsible
+						key={workspace}
+						// A search shows its matches in every workspace, folded or not.
+						open={Boolean(search) || !collapsed.includes(workspace)}
+						onOpenChange={(open) => {
+							if (search) return;
+							setCollapsed((current) => (open ? current.filter((item) => item !== workspace) : [...current, workspace]));
+						}}
+						render={<section aria-label={spaceName(workspace)} />}
+					>
+						<CollapsibleTrigger className="group/workspace flex h-7 w-full items-center gap-1 rounded-md px-2 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+							<span className="truncate">{spaceName(workspace)}</span>
+							<ChevronRight className="ml-auto size-3.5 shrink-0 transition-transform group-data-[panel-open]/workspace:rotate-90" aria-hidden="true" />
+						</CollapsibleTrigger>
+						<CollapsibleContent>
 						<ul className="flex flex-col gap-0.5">
 						{group.map((item) => {
 							const { bot, chats } = item;
-							const working = Boolean(bot.status) || chats.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+							const count = running(bot, chats);
+							const working = count > 0;
 							const failure = working ? undefined : bot.runs?.[0]?.error;
 							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 							return (
@@ -188,13 +219,19 @@ export function List({
 												</span>
 											)}
 										</span>
-										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
+										{working && (
+											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
+												{count}
+												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+											</span>
+										)}
 									</button>
 								</li>
 							);
 						})}
 						</ul>
-					</section>
+						</CollapsibleContent>
+					</Collapsible>
 				))}
 			</div>
 			<BotEdit

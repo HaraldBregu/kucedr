@@ -17,13 +17,12 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
-import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
-import { transcript } from '../transcript';
+import { openBotChatMenu } from './chatMenu';
 import { newChat } from './start';
 import { describeStarter } from './starter';
 
@@ -105,100 +104,16 @@ export function BotPanel(): ReactElement | null {
 			load();
 		};
 		const menu = (): void => {
-			void window.win
-				.showContextMenu([
-					{ id: 'rename', label: t('common.rename', 'Rename') },
-					{ id: 'clear', label: t('settings.chatHistory.clear') },
-					{ id: 'compact', label: t('settings.chatHistory.compact') },
-					{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
-					{
-						id: 'export:md',
-						label: t('settings.chatHistory.exportMarkdown'),
-						enabled: !item.runStatus,
-					},
-					{
-						id: 'export:html',
-						label: t('settings.chatHistory.exportHtml'),
-						enabled: !item.runStatus,
-					},
-					{
-						id: 'export:pdf',
-						label: t('settings.chatHistory.exportPdf'),
-						enabled: !item.runStatus,
-					},
-					{ type: 'separator' as const },
-					{ id: 'archive', label: t('settings.chatHistory.archive') },
-					{ id: 'delete', label: t('common.delete', 'Delete') },
-				])
-				.then((action) => {
-					setError('');
-					if (action === 'rename') setRenaming(item.id);
-					if (action === 'open-location') void window.agent.openSessionFolder(item.id);
-					if (action?.startsWith('export:')) {
-						const format = action.slice(7) as 'md' | 'html' | 'pdf';
-						void window.agent
-							.getLastMessages(item.id)
-							.then((messages) => {
-								const markdown = transcript(title, messages, {
-									user: t('settings.chatHistory.exportUser'),
-									assistant: t('settings.chatHistory.exportAssistant'),
-								});
-								return window.app.exportDocument(
-									title.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'chat',
-									format,
-									format === 'md' ? markdown : html(title, markdown, true)
-								);
-							})
-							.catch(fail('export'));
-					}
-					if (action === 'clear')
-						void confirm({
-							title: t('settings.chatHistory.clear', 'Clear chat'),
-							description: t('settings.chatHistory.confirmClear', { title }),
-							confirmLabel: t('common.clear', 'Clear'),
-						}).then((confirmed) => {
-							if (!confirmed) return;
-							void window.agent
-								.clearMessages(item.id)
-								.then(() =>
-									window.dispatchEvent(
-										new CustomEvent('kucedr:session-history-cleared', { detail: item.id })
-									)
-								)
-								.catch(fail('clear'));
-						});
-					if (action === 'compact')
-						void confirm({
-							title: t('settings.chatHistory.compact'),
-							description: t('settings.chatHistory.confirmCompact', { title }),
-							confirmLabel: t('settings.chatHistory.compact'),
-						}).then((confirmed) => {
-							if (!confirmed) return;
-							void window.agent
-								.compactSession(item.id)
-								.then((result) => {
-									if (result.status === 'compacted')
-										window.dispatchEvent(
-											new CustomEvent('kucedr:session-compacted', { detail: item.id })
-										);
-								})
-								.catch(fail('compact'));
-						});
-					if (action === 'archive')
-						void window.agent.archiveSession(item.id, true).then(leave).catch(fail('archive'));
-					if (action === 'delete')
-						void confirm({
-							title: t('common.delete', 'Delete'),
-							description: t('bots.confirmDeleteChat', {
-								title,
-								defaultValue: 'Delete {{title}}?',
-							}),
-							confirmLabel: t('common.delete', 'Delete'),
-						}).then((confirmed) => {
-							if (confirmed)
-								void window.agent.deleteSession(item.id).then(leave).catch(fail('delete'));
-						});
-				});
+			setError('');
+			openBotChatMenu({
+				chat: item,
+				title,
+				t,
+				confirm,
+				onRename: () => setRenaming(item.id),
+				onLeave: leave,
+				onError: (key) => fail(key)(),
+			});
 		};
 		if (renaming === item.id)
 			return (

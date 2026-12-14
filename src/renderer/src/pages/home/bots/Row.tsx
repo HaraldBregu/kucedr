@@ -12,6 +12,7 @@ export function BotRow({
 	onClick,
 	onContextMenu,
 	expanded,
+	dense,
 }: {
 	readonly icon?: LucideIcon;
 	readonly title: ReactNode;
@@ -21,6 +22,8 @@ export function BotRow({
 	readonly onClick?: () => void;
 	readonly onContextMenu?: (event: MouseEvent) => void;
 	readonly expanded?: boolean;
+	// No side padding of its own, for the bots window sidebar, whose container pads it.
+	readonly dense?: boolean;
 }): ReactElement {
 	const Root = onClick ? 'button' : 'div';
 	const note = hint && <p className="text-xs text-muted-foreground">{hint}</p>;
@@ -30,11 +33,11 @@ export function BotRow({
 			onClick={onClick}
 			onContextMenu={onContextMenu}
 			aria-expanded={expanded}
-			className={cn('group/row flex w-full gap-3 pl-3 text-left', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
+			className={cn('group/row flex w-full gap-3 text-left', dense ? 'rounded-md' : 'pl-3', onClick && 'outline-none hover:bg-muted focus-visible:bg-muted')}
 		>
 			{Icon && <Icon className="mt-3.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 			{below ? (
-				<div className="flex min-w-0 flex-1 flex-col items-start gap-3 border-b border-border/60 py-3 pr-3 group-last/row:border-b-0">
+				<div className={cn('flex min-w-0 flex-1 flex-col items-start gap-3 border-b border-border/60 py-3 group-last/row:border-b-0', !dense && 'pr-3')}>
 					<div className="w-full">
 						<div className="text-sm">{title}</div>
 						{note}
@@ -42,7 +45,7 @@ export function BotRow({
 					{children}
 				</div>
 			) : (
-				<div className={cn('min-w-0 flex-1 border-b border-border/60 py-1.5 pr-3 group-last/row:border-b-0', hint && 'pb-3')}>
+				<div className={cn('min-w-0 flex-1 border-b border-border/60 py-1.5 group-last/row:border-b-0', !dense && 'pr-3', hint && 'pb-3')}>
 					<div className="flex min-h-8 items-center gap-3">
 						<div className="min-w-0 flex-1 text-sm">{title}</div>
 						{children}

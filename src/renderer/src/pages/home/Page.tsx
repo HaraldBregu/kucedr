@@ -673,11 +673,8 @@ function PageContent(): ReactElement {
 							</ChatContainerRoot>
 						</>
 					)}
-					{agent.readOnly ? (
-						<p className="absolute inset-x-0 bottom-0 z-20 bg-background px-4 pb-4 pt-3 text-center text-sm text-muted-foreground">
-							{t('bots.readOnly', 'This chat is the bot working in the background. You can read it, not write in it.')}
-						</p>
-					) : voiceCall ? (
+					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
+					{agent.readOnly ? null : voiceCall ? (
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}

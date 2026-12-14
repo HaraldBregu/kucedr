@@ -90,13 +90,25 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
 - A bot's menu moves it to another workspace with its chats and memory, or copies its setup there.
 - **Bots window.** Off by default; **Settings > General > Bots window** switches it on. A second
   tray icon then shows and hides a window with only the bots: the bots of
-  every workspace on the left, grouped by workspace and latest talked to first in each group, with a search field and a new bot button,
+  every workspace on the left, grouped by workspace and latest talked to first in each group (each group folds from its title, and the folded
+  ones are remembered; a search shows the matches of folded groups too), with a search field and a new bot button,
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its chats, its
   background tasks and what starts them) on the right when the window is at least 1000 px wide. A button in the
-  window's top bar shows and hides these details. A new bot is made in the workspace picked in its form. Its prompt has the attachment, dictation, model and usage buttons of the main chat; files are
+  window's top bar shows and hides these details. The details sidebar is resized by dragging its left edge or with the arrow keys
+  (240–480 px, remembered). A right-click or the ⋮ button shown on hover opens the same chat menu as the main window's
+  bot panel (rename in place, clear, compact, open location, export, archive, delete); both use `pages/home/bots/chatMenu.ts`. A bot-to-bot or background-task chat shows no prompt and no
+  note in its place, in this window and the main one. The details sidebar switches the bot to or from a harness and picks its
+  harness model or chat model (voice model for a voice bot) with its effort, and for a harness bot its permissions (Ask first, or Allow edits and commands), saving each change to the bot at once (`bots/Engine.tsx`). A new bot is made in the workspace picked in its form. Its prompt has the attachment, dictation, model and usage buttons of the main chat; files are
   attached from the Library or the computer, not by drop or paste. Typing `/` opens the slash menu
   of the main chat; a settings page chosen there opens in the main window. Choosing a bot moves
   the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
+- **Running sessions.** A bot item in the bots window and in the main window's bot list shows how
+  many sessions the bot has at work next to its spinner (`status.count`, set by `markBot`; see
+  `pages/home/bots/running.ts`). A chat at work shimmers in the bots window's details sidebar, as in
+  the main sidebar. The chat lists reload when a chat run starts or ends and when a bot loop starts.
+- The bots window's details sidebar is one container with 12px side padding: its sections have no
+  card and its rows and section titles no side padding of their own (`dense` on `BotRow` and
+  `BotSection`; the main window keeps its cards). Chat titles there are one line, cut off when long.
 
 ## Other changes in the same period
 

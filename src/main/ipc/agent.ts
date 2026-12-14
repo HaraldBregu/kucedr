@@ -436,7 +436,11 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 					workspaceId
 				),
 		});
-		agent.onRun = notifier.run;
+		agent.onRun = (signal) => {
+			notifier.run(signal);
+			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
+			if (signal.category === 'main') sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
+		};
 		ipcMain.handle(
 			AgentChannels.viewSession,
 			wrapIpcHandler((event, sessionId: unknown): void => {

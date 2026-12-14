@@ -1,16 +1,17 @@
 import type { ReactElement, ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-// A titled card of bot settings rows; the title folds it away.
-export function BotSection({ title, action, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly children: ReactNode }): ReactElement {
+// A titled card of bot settings rows; the title folds it away. Dense: no card and no side padding, for the bots window sidebar.
+export function BotSection({ title, action, dense, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible defaultOpen render={<section className="flex flex-col" />}>
 			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
 			<CollapsibleTrigger
 				nativeButton={false}
 				render={<h3 />}
-				className="group/section flex h-8 cursor-default items-center justify-between rounded-md px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className={cn('group/section flex h-8 cursor-default items-center justify-between rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !dense && 'px-3')}
 			>
 				{title}
 				<span className="flex items-center gap-1">
@@ -23,7 +24,7 @@ export function BotSection({ title, action, children }: { readonly title: ReactN
 				</span>
 			</CollapsibleTrigger>
 			<CollapsibleContent>
-				<div className="overflow-hidden rounded-xl bg-muted/50">{children}</div>
+				<div className={cn(!dense && 'overflow-hidden rounded-xl bg-muted/50')}>{children}</div>
 			</CollapsibleContent>
 		</Collapsible>
 	);

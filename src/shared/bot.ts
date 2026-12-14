@@ -20,6 +20,8 @@ export interface BotStatus {
 	readonly kind: 'task' | 'chat';
 	readonly task: string;
 	readonly since: string;
+	// How many turn loops the bot runs at once; set by the app.
+	readonly count?: number;
 }
 
 // What starts one of a bot's background tasks; a new kind needs a listener in main/bots/listeners.
