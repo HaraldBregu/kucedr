@@ -49,7 +49,18 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				.max(20)
 				.optional()
 				.describe('delete: the names of the bots to remove.'),
-		}),
+				},
+				{
+					error: (issue) =>
+						issue.code === 'unrecognized_keys'
+							? `${issue.keys.join(', ')} cannot stand beside action. A bot's own fields, such as description or detail, go inside properties, or inside each entry of bots or updates.`
+							: undefined,
+				}
+			)
+			.refine(
+				({ action, name, updates, properties }) => action !== 'update' || updates !== undefined || (Boolean(name) && Object.keys(properties ?? {}).length > 0),
+				'update: nothing to change. Pass updates, or name with the fields that change inside properties.'
+			),
 		execute: async ({ action, name, query, text, session, allow, answers, bots, updates, properties, names }) => {
 			if (action === 'harnesses') return harnesses(coding);
 			if (action === 'create' || action === 'update' || action === 'delete') {
