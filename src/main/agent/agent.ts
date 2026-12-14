@@ -792,6 +792,8 @@ export class Agent {
 		let memory = this.memory;
 		let working: string | undefined;
 		let logs = false;
+		let failed: string | undefined;
+		const startedAt = Date.now();
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const bot =
