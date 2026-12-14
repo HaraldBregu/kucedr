@@ -911,7 +911,16 @@ export class Agent {
 				sandbox: this.sandbox,
 				...(memory ? { memory } : {}),
 				coding: this.coding,
-				...(request.category === 'main' ? { bots: this.botCalls(bot?.id ?? 'main', options.botChain ?? [], request.sessionId) } : {}),
+				...(request.category === 'main'
+					? {
+							bots: this.botCalls(
+								bot?.id ?? 'main',
+								options.botChain ?? [],
+								request.sessionId,
+								options.botChain?.length ? !this.botJobs.get(request.sessionId)?.reported : options.windowId !== undefined && !options.internal
+							),
+						}
+					: {}),
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
 				compactionFailed: this.compactionFailed,
