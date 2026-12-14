@@ -36,42 +36,72 @@ const readSchedule = (cron: string): { when: When; time: string; weekday: string
 };
 
 // One background task in the bot form: what the bot does by itself and what starts it.
+// botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for.
 export function BotTaskRow({
 	task,
+	botId,
+	bots = [],
 	onChange,
 	onRemove,
 }: {
 	readonly task: BotTaskInput;
+	readonly botId?: string;
+	readonly bots?: readonly Bot[];
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
+	const [copied, setCopied] = useState(false);
 	const { trigger, ...rest } = task;
 	const { when, time, weekday } =
-		trigger?.kind === 'schedule' ? readSchedule(trigger.cron) : { when: (trigger?.kind ?? 'manual') as When, time: '09:00', weekday: '1' };
+		trigger?.kind === 'schedule'
+			? readSchedule(trigger.cron)
+			: { when: (trigger?.kind === 'device' ? trigger.on : (trigger?.kind ?? 'manual')) as When, time: '09:00', weekday: '1' };
 	const start = (next: When, at = time, day = weekday): void => {
 		const [hour, minute] = (at || '09:00').split(':').map(Number);
+		const fixed = TRIGGERS[next];
 		onChange({
 			...rest,
 			...(next === 'manual'
 				? {}
-				: next === 'files'
-					? { trigger: { kind: 'files', folder: '' } }
-					: next === 'start'
-						? { trigger: { kind: 'start' } }
-						: {
-								trigger: {
-									kind: 'schedule',
-									cron:
-										next === 'custom'
-											? ''
-											: next === 'hour'
-												? '0 * * * *'
-												: `${minute} ${hour} * * ${next === 'day' ? '*' : next === 'weekdays' ? '1-5' : day}`,
-								},
-							}),
+				: fixed
+					? { trigger: fixed }
+					: {
+							trigger: {
+								kind: 'schedule',
+								cron:
+									next === 'custom'
+										? ''
+										: next === 'hour'
+											? '0 * * * *'
+											: `${minute} ${hour} * * ${next === 'day' ? '*' : next === 'weekdays' ? '1-5' : day}`,
+							},
+						}),
 		});
 	};
+	// The task has an address once it was saved with this trigger.
+	const address = botId && task.id && task.hook ? { bot: botId, task: task.id } : undefined;
+	const copy = (): void => {
+		if (!address) return;
+		void window.bots
+			.hook(address.bot, address.task)
+			.then(({ port, token }) =>
+				navigator.clipboard.writeText(
+					`curl -X POST http://127.0.0.1:${port}/hook/${address.task} -H "Authorization: Bearer ${token}" -H "Content-Type: text/plain" -d "What happened"`
+				)
+			)
+			.then(() => {
+				setCopied(true);
+				setTimeout(() => setCopied(false), 2000);
+			})
+			.catch(() => undefined);
+	};
+	const outcomes = {
+		any: t('bots.event.any', 'Finishes or fails'),
+		done: t('bots.event.done', 'Finishes'),
+		failed: t('bots.event.failed', 'Fails'),
+	};
+	const anyBot = t('bots.event.anyBot', 'Any bot');
 	const labels: Record<When, string> = {
 		manual: t('bots.every.none', 'Only when I start it'),
 		hour: t('bots.every.hour', 'Every hour'),
