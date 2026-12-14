@@ -89,6 +89,7 @@ import { AttachmentButton } from './attachments/Button';
 import { AttachmentTray } from './attachments/Tray';
 import { RecorderError } from './components/RecorderError';
 import { VoiceButton } from './components/VoiceButton';
+import { VoicePanel } from './Voice';
 import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useVoiceMode } from './hooks/useVoiceMode';
