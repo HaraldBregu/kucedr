@@ -993,10 +993,23 @@ export class Agent {
 				return { text: response, stopReason: 'cancelled', ...(result ? { result } : {}) };
 			}
 			const cause = toError(error, 'Agent request failed.');
+			failed = cause.message;
 			throw cause;
 		} finally {
 			clearTimeout(timeoutTimer);
 			if (working) markBot(working, request.sessionId);
+			// A turn in a chat with the user ends like a task for the bots that wait for this one; a turn that was stopped starts nothing.
+			// Tasks handed over and the bot's own tasks tell of their end where they settle.
+			const stop = result ? normalizeStopReason(result.stopReason) : undefined;
+			if (working && !options.botChain && !controller.signal.aborted && stop !== 'cancelled')
+				this.botEnded(
+					working,
+					currentWorkspace().id,
+					[],
+					startedAt,
+					response,
+					failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined)
+				);
 			// What another user's bot sent is not kept: it could plant facts for every later run.
 			const foreign = options.botChain?.some((id) => id.startsWith('remote:')) === true;
 			if (session.id && request.category === 'main' && !foreign && !isAnonymous(session.sessionsPath, session.id)) {
