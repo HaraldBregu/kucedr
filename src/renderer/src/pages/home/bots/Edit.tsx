@@ -532,7 +532,7 @@ export function BotEdit({
 						</DialogHeader>
 						{draft && (
 							<div className="-ml-3">
-								<BotTaskRow task={draft} onChange={setDraft} />
+								<BotTaskRow task={draft} bots={others} onChange={setDraft} />
 							</div>
 						)}
 						<DialogFooter>
