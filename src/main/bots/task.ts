@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { BotTask, BotTaskInput } from '../../shared/bot';
+import { hookSeal } from '../tasks/tasks_hook_seal';
+import { hookToken } from '../tasks/tasks_hook_token';
 import { normalizeCron } from '../tasks/tasks_normalize_cron';
 import { triggerFolder } from '../tasks/tasks_trigger_folder';
 import { currentWorkspace } from '../workspaces/current';
+import { listBots } from './list';
+import { workspaceBots } from './workspace';
 
 // One background task as it is saved: trimmed, with an id and a trigger that can be listened for.
 export function checkTask(input: BotTaskInput): BotTask {
