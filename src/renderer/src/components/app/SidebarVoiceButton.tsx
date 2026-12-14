@@ -27,8 +27,8 @@ export function SidebarVoiceButton({
 					<Button
 						type="button"
 						variant="ghost"
-						size="icon"
-						className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary"
+						size={size}
+						className={className}
 						aria-label={t('settings.tabs.voice')}
 						onClick={() => {
 							setVoiceError(null);
