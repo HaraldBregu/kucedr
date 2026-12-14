@@ -40,7 +40,7 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-l border-sidebar-border/60 bg-sidebar p-3 pt-12 text-sidebar-foreground max-[999px]:hidden"
+			className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto p-3 pt-12 max-[999px]:hidden"
 		>
 			<div className="flex flex-col items-center gap-2 text-center">
 				<BotAvatarView avatar={bot.avatar} className="size-16" />

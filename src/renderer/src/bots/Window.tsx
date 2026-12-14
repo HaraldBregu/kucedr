@@ -5,6 +5,7 @@ import type { Bot } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Button } from '@/components/ui/button';
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
+import { cn } from '@/lib/utils';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -24,54 +25,55 @@ export function Window(): ReactElement {
 	}, [sessionId]);
 
 	return (
-		<div className="app-translucent-window app-sidebar-window flex h-screen overflow-hidden text-foreground">
-			<aside
-				data-slot="split-pane-sidebar"
-				data-state="expanded"
-				aria-label={t('bots.title', 'Bots')}
-				className="flex w-72 shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground"
-			>
-				<List selected={open?.bot.id} onSelect={(bot, id) => setOpen({ bot, sessionId: id })} />
-			</aside>
-			<ChatSessionContext.Provider
-				value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
-			>
-				<main className="flex min-w-0 flex-1 flex-col bg-background">
-					<header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/60 px-4" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+		<div className="app-translucent-window app-sidebar-window h-screen overflow-hidden text-foreground">
+			{/* The whole window is sidebar surface; the chat sits on it as a card. */}
+			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
+				<aside
+					aria-label={t('bots.title', 'Bots')}
+					className="flex w-72 shrink-0 flex-col"
+				>
+					<List selected={open?.bot.id} onSelect={(bot, id) => setOpen({ bot, sessionId: id })} />
+				</aside>
+				<ChatSessionContext.Provider
+					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
+				>
+					<main className={cn('my-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sidebar-border/60 bg-background text-foreground max-[999px]:mr-2', !(open && details) && 'mr-2')}>
+						<header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/60 px-4" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+							{open && (
+								<>
+									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
+									<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+										aria-controls="bot-details"
+										aria-expanded={details}
+										title={t('bots.togglePanel', 'Toggle bot sidebar')}
+										className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+										style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+										onClick={() => {
+											setDetails(!details);
+											localStorage.setItem('bots-window-details', details ? '0' : '1');
+										}}
+									>
+										<PanelRight className="size-4" strokeWidth={1.8} />
+									</Button>
+								</>
+							)}
+						</header>
 						{open && (
-							<>
-								<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
-								<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon"
-									aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
-									aria-controls="bot-details"
-									aria-expanded={details}
-									title={t('bots.togglePanel', 'Toggle bot sidebar')}
-									className="size-8 shrink-0 rounded-full max-[999px]:hidden"
-									style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-									onClick={() => {
-										setDetails(!details);
-										localStorage.setItem('bots-window-details', details ? '0' : '1');
-									}}
-								>
-									<PanelRight className="size-4" strokeWidth={1.8} />
-								</Button>
-							</>
+							<ChatModeContext.Provider value={{ mode, setMode }}>
+								<Provider key={open.sessionId}>
+									<Chat bot={open.bot} />
+								</Provider>
+							</ChatModeContext.Provider>
 						)}
-					</header>
-					{open && (
-						<ChatModeContext.Provider value={{ mode, setMode }}>
-							<Provider key={open.sessionId}>
-								<Chat bot={open.bot} />
-							</Provider>
-						</ChatModeContext.Provider>
-					)}
-				</main>
-				{open && details && <Details bot={open.bot} />}
-			</ChatSessionContext.Provider>
+					</main>
+					{open && details && <Details bot={open.bot} />}
+				</ChatSessionContext.Provider>
+			</div>
 		</div>
 	);
 }
