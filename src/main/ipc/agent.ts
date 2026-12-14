@@ -471,7 +471,11 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 						: undefined;
 					let finished: AgentSendResult['finished'];
 					const send = (): Promise<string> => {
-						if (runtimeOptions.sessionId && sessionStarter(currentWorkspace().sessions, runtimeOptions.sessionId))
+						if (
+							runtimeOptions.sessionId &&
+							sessionStarter(currentWorkspace().sessions, runtimeOptions.sessionId) &&
+							!agent.botAsks(runtimeOptions.sessionId)
+						)
 							throw new Error("This chat is a bot's background work and cannot be written in.");
 						return agent.send(message, 'main', {
 							...runtimeOptions,
