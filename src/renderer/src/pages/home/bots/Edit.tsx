@@ -509,15 +509,15 @@ export function BotEdit({
 					/>
 				))}
 				<BotRow
-					icon={Plus}
-					title={t('bots.addTask', 'Add a background task')}
-					hint={
-						tasks.length === 0
-							? t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')
-							: undefined
+					title={
+						<span title={t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')}>
+							{t('bots.addTask', 'Add a background task')}
+						</span>
 					}
 					onClick={() => setTasks((current) => [...current, { id: crypto.randomUUID(), text: '' }])}
-				/>
+				>
+					<Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+				</BotRow>
 			</BotSection>
 			</fieldset>
 			{children}
