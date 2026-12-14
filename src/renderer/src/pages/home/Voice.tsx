@@ -48,7 +48,7 @@ export function VoicePanel({
 
 	return (
 		<div className="flex flex-col items-center bg-background px-4 pb-4">
-			<div className="flex h-[30rem] w-full max-w-3xl items-center justify-center overflow-hidden">
+			<div className="flex h-[40rem] w-full max-w-3xl items-center justify-center overflow-hidden">
 				{voice.pendingPermission ? (
 					<div className="h-full w-full overflow-y-auto p-3">
 						<ToolPermissionCard
@@ -61,7 +61,7 @@ export function VoicePanel({
 						appearance={voiceAgentAppearance}
 						state={state}
 						level={state === 'speaking' ? 0.72 : state === 'listening' ? 0.28 : 0.16}
-						size={voiceAgentAppearance === 'persona' ? 300 : 440}
+						size={voiceAgentAppearance === 'persona' ? 420 : 600}
 					/>
 				)}
 			</div>
