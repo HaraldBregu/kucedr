@@ -3,6 +3,8 @@ import { PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
+import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
+import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { Button } from '@/components/ui/button';
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { cn } from '@/lib/utils';
@@ -18,6 +20,8 @@ export function Window(): ReactElement {
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
+	const isMac = navigator.platform.startsWith('Mac');
+	const { isMaximized } = useWindowState();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 
 	useEffect(() => {
@@ -38,7 +42,7 @@ export function Window(): ReactElement {
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
 					<main className={cn('my-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sidebar-border/60 bg-background text-foreground max-[999px]:mr-2', !(open && details) && 'mr-2')}>
-						<header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/60 px-4" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', isMac && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
 								<>
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
@@ -61,6 +65,12 @@ export function Window(): ReactElement {
 										<PanelRight className="size-4" strokeWidth={1.8} />
 									</Button>
 								</>
+							)}
+							{/* Windows and Linux have no native buttons on a frameless window. */}
+							{!isMac && (
+								<div className={cn('h-full', !open && 'ml-auto')}>
+									<WindowControls isMaximized={isMaximized} />
+								</div>
 							)}
 						</header>
 						{open && (
