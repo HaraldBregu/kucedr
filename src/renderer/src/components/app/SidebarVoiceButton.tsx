@@ -1,6 +1,7 @@
 import { AudioLines } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
@@ -8,7 +9,8 @@ import { ensureAppMicrophoneAccess } from '@/pages/home/hooks/audio';
 
 export function SidebarVoiceButton(): React.JSX.Element {
 	const { t } = useTranslation();
-	const { sessionId } = useChatSession();
+	const navigate = useNavigate();
+	const { setSessionId } = useChatSession();
 	const [voiceError, setVoiceError] = useState<string | null>(null);
 	const label = voiceError ?? t('settings.tabs.voice');
 
@@ -25,7 +27,11 @@ export function SidebarVoiceButton(): React.JSX.Element {
 						onClick={() => {
 							setVoiceError(null);
 							void ensureAppMicrophoneAccess()
-								.then(() => window.win.openVoiceConversation(sessionId))
+								.then(() => {
+									const id = crypto.randomUUID();
+									setSessionId(id);
+									navigate('/home', { state: { voice: id } });
+								})
 								.catch((error: unknown) => {
 									setVoiceError(
 										error instanceof Error && error.message.trim()
