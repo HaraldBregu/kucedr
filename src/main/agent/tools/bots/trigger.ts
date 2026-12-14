@@ -12,9 +12,9 @@ export const triggerSchema = z.discriminatedUnion('kind', [
 		.object({
 			kind: z.literal('event'),
 			bot: z.string().max(100).optional().describe('The name of the bot to wait for; any bot of the workspace when left out.'),
-			outcome: z.enum(['done', 'failed']).optional().describe('Only when that task finished (done) or failed; either when left out.'),
+			outcome: z.enum(['done', 'failed']).optional().describe('Only when that work finished (done) or failed; either when left out.'),
 		})
-		.describe("The task starts when another bot of the workspace ends one of its own background tasks, and gets that bot's last reply. A bot is never started by a run it led to itself."),
+		.describe("The task starts each time another bot of the workspace ends a piece of work: a reply in a chat with the user, a task handed to it or one of its own background tasks. It gets that bot's last reply. A bot is never started by work it led to itself."),
 	z.object({
 		kind: z.literal('device'),
 		on: z
