@@ -303,8 +303,11 @@ export class Agent {
 	}
 
 	// A bot works in its own chat in the background, so its memory and history stay its own; the chain stops loops and deep nesting.
-	private botCalls(self: string, callers: string[], callerSession: string): { jobs: BotJobs; chain: string[] } {
+	// user: the run was started by the user's or its caller's own message, not by a report from a bot it handed work to.
+	private botCalls(self: string, callers: string[], callerSession: string, user: boolean): { jobs: BotJobs; chain: string[] } {
 		const chain = [...callers, self];
+		const handed = this.botJobs.get(callerSession);
+		const boss = listBots().find((bot) => bot.id === callers.at(-1));
 		const jobs: BotJobs = {
 			send: (botId, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
