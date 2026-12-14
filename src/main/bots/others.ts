@@ -32,7 +32,7 @@ export function botOthers(coding: Pick<CodingSessions, 'activity'>, sessionsPath
 		'You are also at work in other sessions in this folder, each with its own task, and those at work now write here at the same time as you, so read a file again right before you change it. Keep to your own task: leave theirs and the files they changed to them, and do not undo their changes. When your task needs one of their files, change only what it needs.',
 		...others.map(
 			(entry) =>
-				`- ${STATE[entry.status]}: "${entry.task.trim().replace(/\s+/gu, ' ').slice(0, 200)}"${entry.changedFiles.length ? ` Changed files: ${entry.changedFiles.slice(0, 10).join(', ')}.` : ''}`
+				`- ${STATE[entry.status]}: "${entry.task.trim().replace(/\s+/gu, ' ').slice(0, 200)}"${entry.lastEvent ? ` Last step: ${entry.lastEvent.replace(/\s+/gu, ' ').slice(0, 150)}.` : ''}${entry.changedFiles.length ? ` Changed files: ${entry.changedFiles.slice(0, 10).join(', ')}.` : ''}`
 		),
 	].join('\n');
 }
