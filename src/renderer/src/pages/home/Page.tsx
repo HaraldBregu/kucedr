@@ -621,6 +621,13 @@ function PageContent(): ReactElement {
 		() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id),
 		[agent.chatState.messages]
 	);
+	const promptHistory = useMemo(
+		() =>
+			visibleMessages.flatMap((message) =>
+				message.role === 'user' && message.content !== '' ? [message.content] : []
+			),
+		[visibleMessages]
+	);
 	const activeSkillIds = useMemo(() => {
 		for (const message of [...agent.chatState.messages].reverse()) {
 			if (message.role === 'agent' && message.skillIds !== undefined) return message.skillIds;
@@ -1021,6 +1028,7 @@ function PageContent(): ReactElement {
 						onValueChange={agent.setInput}
 						skillIds={activeSkillIds}
 						harness={agent.harness}
+						history={promptHistory}
 						isLoading={agent.isLoading}
 						maxHeight={360}
 						onSubmit={() => void submitPrompt()}

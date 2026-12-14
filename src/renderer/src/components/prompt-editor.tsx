@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
 import {
 	PromptInput,
@@ -16,6 +16,7 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	// The coding agent that answers in this chat; the slash menu then lists its commands.
 	readonly harness?: { readonly id: string; readonly name: string };
 	readonly hideEditor?: boolean;
+	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
 };
 
@@ -25,6 +26,7 @@ function PromptEditorArea({
 	onVisualLineChange,
 	skillIds,
 	harness,
+	history,
 	onEditorReady,
 }: {
 	readonly placeholder?: string;
@@ -32,26 +34,44 @@ function PromptEditorArea({
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
 	readonly skillIds?: readonly string[];
 	readonly harness?: { readonly id: string; readonly name: string };
+	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
 }): ReactElement {
 	const { value, setValue, onSubmit, disabled, textareaRef } = usePromptInput();
+	const historyIndexRef = useRef(-1);
+
+	const handleHistoryKey = (event: KeyboardEvent<HTMLDivElement>): void => {
+		if (!history || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+		if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+		const browsing = value !== '' && value === history[historyIndexRef.current];
+		if (!browsing && (value !== '' || event.key === 'ArrowDown')) return;
+		const index = browsing
+			? historyIndexRef.current + (event.key === 'ArrowUp' ? -1 : 1)
+			: history.length - 1;
+		if (index < 0) return;
+		historyIndexRef.current = index;
+		setValue(history[index] ?? '');
+		event.preventDefault();
+	};
 
 	const editor = (
-		<TextEditor
-			value={value}
-			onValueChange={setValue}
-			onSubmit={onSubmit}
-			disabled={disabled}
-			placeholder={placeholder}
-			ariaLabel={ariaLabel}
-			onVisualLineChange={onVisualLineChange}
-			onEditorReady={(editor) => {
-				// ponytail: PromptInput uses this ref to focus the editor and locate its container
-				textareaRef.current = editor.view.dom as unknown as HTMLTextAreaElement;
-				onEditorReady?.(editor);
-			}}
-			className="max-h-[34vh] min-h-6 overflow-y-auto text-base leading-6 text-foreground"
-		/>
+		<div onKeyDownCapture={handleHistoryKey}>
+			<TextEditor
+				value={value}
+				onValueChange={setValue}
+				onSubmit={onSubmit}
+				disabled={disabled}
+				placeholder={placeholder}
+				ariaLabel={ariaLabel}
+				onVisualLineChange={onVisualLineChange}
+				onEditorReady={(editor) => {
+					// ponytail: PromptInput uses this ref to focus the editor and locate its container
+					textareaRef.current = editor.view.dom as unknown as HTMLTextAreaElement;
+					onEditorReady?.(editor);
+				}}
+				className="max-h-[34vh] min-h-6 overflow-y-auto text-base leading-6 text-foreground"
+			/>
+		</div>
 	);
 
 	return skillIds ? (
@@ -73,6 +93,7 @@ function PromptEditor({
 	expanded,
 	value,
 	hideEditor,
+	history,
 	onEditorReady,
 	...props
 }: PromptEditorProps): ReactElement {
@@ -91,6 +112,7 @@ function PromptEditor({
 				onVisualLineChange={autoExpand ? setHasMultipleVisualLines : undefined}
 				skillIds={skillIds}
 				harness={harness}
+				history={history}
 				onEditorReady={onEditorReady}
 			/>}
 		</PromptInput>
