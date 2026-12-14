@@ -533,7 +533,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		)
 			.then((snapshot) => {
 				if (!snapshot || cancelled || localInteractionRef.current) return;
-				setStarted({ sessionId, by: snapshot.delegatedBy, harness: snapshot.harness, bot: snapshot.bot });
+				setStarted({ sessionId, by: snapshot.asking ? undefined : snapshot.delegatedBy, harness: snapshot.harness, bot: snapshot.bot });
 				const users = snapshot.messages.flatMap((message, index) =>
 					message.role === 'user' ? [index] : []
 				);
