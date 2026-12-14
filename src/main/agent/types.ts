@@ -178,6 +178,8 @@ type RuntimeInputBase = Pick<
 	toolsDeny?: string[];
 	// A bot's name and system prompt, added to the system prompt as its role.
 	botPrompt?: string;
+	// What the bot's other sessions are doing now, for the run's context; a bot on a coding agent gets its own note.
+	botNote?: string;
 	// The bot works on a task from another user's bot: nothing it would have to ask for is allowed.
 	botRemote?: boolean;
 	// The skills a bot may load; unset leaves every skill.
