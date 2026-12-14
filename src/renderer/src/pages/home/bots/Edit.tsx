@@ -75,6 +75,7 @@ export function BotEdit({
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
+	const [allowCoding, setAllowCoding] = useState(false);
 	const [mcp, setMcp] = useState<string[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
