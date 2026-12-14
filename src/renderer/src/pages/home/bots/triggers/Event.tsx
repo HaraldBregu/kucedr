@@ -41,7 +41,7 @@ export function EventTrigger({
 			</BotRow>
 			<BotRow
 				title={t('bots.event.outcome', 'When its task')}
-				hint={t('bots.triggerEventHint', 'The task starts when that bot ends one of its own background tasks, and gets its last reply. A bot is never started by a run it led to itself.')}
+				hint={t('bots.triggerEventHint', 'The task starts each time that bot ends a piece of work: a reply in a chat with you, a task handed to it or one of its own background tasks. It gets the last reply. A bot is never started by work it led to itself.')}
 			>
 				<Select value={trigger.outcome ?? 'any'} onValueChange={(value) => value && set(trigger.bot, value === 'any' ? undefined : (value as 'done' | 'failed'))}>
 					<SelectTrigger className="w-auto" aria-label={t('bots.event.outcome', 'When its task')}>
