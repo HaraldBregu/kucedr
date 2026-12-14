@@ -1,22 +1,35 @@
-import type { Bot, BotTrigger } from '../../shared/bot';
+import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
 import { listBots } from './list';
+import { deviceListener } from './listeners/device';
+import { eventListener } from './listeners/event';
 import { filesListener } from './listeners/files';
 import { scheduleListener } from './listeners/schedule';
 import { startListener } from './listeners/start';
+import { webhookListener } from './listeners/webhook';
 
-// Starts listening for one trigger of a bot's task and returns how to stop; fire starts the task, with what set it off as detail.
+// Starts listening for one trigger of a bot's task and returns how to stop; fire starts the task, with what set it off as detail
+// and, when another bot's run did, the bots whose runs led to it as chain.
 // first is true only the first time the listeners are set up after the app starts.
-type Listener = (bot: Bot, trigger: BotTrigger, fire: (detail?: string) => void, first: boolean) => (() => void) | undefined;
+type Listener = (
+	bot: Bot,
+	trigger: BotTrigger,
+	fire: (detail?: string, chain?: readonly string[]) => void,
+	first: boolean,
+	task: BotTask
+) => (() => void) | undefined;
 
 // Everything that can start a background task. A new kind is a member of BotTrigger, a file in listeners and a line here.
 const listeners: Record<BotTrigger['kind'], Listener> = {
 	schedule: scheduleListener,
 	files: filesListener,
 	start: startListener,
+	webhook: webhookListener,
+	event: eventListener,
+	device: deviceListener,
 };
 
 const closers: (() => void)[] = [];
-let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string) => void) | undefined;
+let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string, chain?: readonly string[]) => void) | undefined;
 let listened = false;
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
