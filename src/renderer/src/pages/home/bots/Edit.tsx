@@ -219,7 +219,6 @@ export function BotEdit({
 			skills,
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
-			allowCoding,
 			mcp,
 			tasks: tasks.filter((task) => task.text.trim()),
 		};
