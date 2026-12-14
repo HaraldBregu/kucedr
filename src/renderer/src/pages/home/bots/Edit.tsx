@@ -101,6 +101,7 @@ export function BotEdit({
 		const source = bot ?? from;
 		setAvatar(source?.avatar ?? randomAvatar());
 		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
+		setDetail(source?.detail ?? '');
 		setDescription(source?.description ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
