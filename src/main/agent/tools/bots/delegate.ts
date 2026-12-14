@@ -109,6 +109,10 @@ export async function delegate(
 	if (input.action === 'status')
 		return { jobs: jobs.status(bot.id), ...(bot.status ? { working: bot.status } : {}) };
 	if (input.action === 'stop') return { stopped: jobs.stop(bot.id, input.session) };
+	if (input.action === 'answer') {
+		if (input.allow === undefined && !input.answers?.length) throw new Error('bot answer: allow or answers is required.');
+		return jobs.answer(bot.id, input.session, { allow: input.allow, answers: input.answers });
+	}
 	if (!input.text) throw new Error('bot send: text is required.');
 	const { session, status } = jobs.send(bot.id, input.text, input.session);
 	return { session, status };
