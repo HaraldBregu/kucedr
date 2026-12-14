@@ -41,7 +41,7 @@ const MAX_NETWORK = 50;
 export async function delegate(
 	jobs: BotJobs,
 	chain: readonly string[],
-	input: { action: 'list' | 'show' | 'send' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string }
+	input: { action: 'list' | 'show' | 'send' | 'answer' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string; allow?: boolean; answers?: string[] }
 ): Promise<unknown> {
 	const others = workspaceBots(currentWorkspace().id).filter((bot) => !chain.includes(bot.id));
 	const states = (id: string) => jobs.status(id).map(({ session, status }) => ({ session, status }));
