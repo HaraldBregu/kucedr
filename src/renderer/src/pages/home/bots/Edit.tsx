@@ -504,28 +504,27 @@ export function BotEdit({
 			) : (
 				<div className="overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
 			)}
-			<Dialog open={draft !== undefined} onOpenChange={(open) => !open && setDraft(undefined)}>
-				<DialogContent className="sm:max-w-lg">
-					<DialogHeader>
-						<DialogTitle>{t('bots.addTask', 'Add a background task')}</DialogTitle>
-						<DialogDescription>
-							{t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')}
-						</DialogDescription>
-					</DialogHeader>
-					{draft && (
-						<div className="-ml-3">
-							<BotTaskRow task={draft} onChange={setDraft} />
-						</div>
-					)}
-					<DialogFooter>
-						<DialogClose render={<Button variant="outline">{t('common.cancel', 'Cancel')}</Button>} />
-						<Button type="button" disabled={!draft?.text.trim()} onClick={() => draft && addTask(draft)}>
-							{t('bots.addTaskConfirm', 'Add task')}
-						</Button>
-					</DialogFooter>
-				</DialogContent>
-			</Dialog>
+			{!inline && (
+				<Dialog open={draft !== undefined} onOpenChange={(open) => !open && setDraft(undefined)}>
+					<DialogContent className="sm:max-w-lg">
+						<DialogHeader>
+							<DialogTitle>{t('bots.addTask', 'Add a background task')}</DialogTitle>
+							<DialogDescription>{ownHint}</DialogDescription>
+						</DialogHeader>
+						{draft && (
+							<div className="-ml-3">
+								<BotTaskRow task={draft} onChange={setDraft} />
+							</div>
+						)}
+						<DialogFooter>
+							<DialogClose render={<Button variant="outline">{t('common.cancel', 'Cancel')}</Button>} />
+							{addButton}
+						</DialogFooter>
+					</DialogContent>
+				</Dialog>
+			)}
 			{children}
+			{inline && bot && <BotMemory id={bot.id} onOpen={() => setPage('memory')} />}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}
