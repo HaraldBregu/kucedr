@@ -511,6 +511,8 @@ export function BotEdit({
 							<BotTaskRow
 								key={task.id}
 								task={task}
+								botId={bot?.id}
+								bots={others}
 								onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
 								onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
 							/>
