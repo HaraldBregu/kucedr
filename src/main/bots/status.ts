@@ -1,12 +1,11 @@
 import type { BotStatus } from '../../shared/bot';
+import { botLoops } from './loops';
 import { botStore } from './store';
-
-const running = new Map<string, BotStatus[]>();
 
 // A bot's turn loop started in a session (status given) or ended (left out); the record shows the oldest loop still running.
 export function markBot(id: string, session: string, status?: BotStatus): void {
-	const loops = [...(running.get(id) ?? []).filter((item) => item.session !== session), ...(status ? [status] : [])];
-	running.set(id, loops);
+	const loops = [...(botLoops.get(id) ?? []).filter((item) => item.session !== session), ...(status ? [status] : [])];
+	botLoops.set(id, loops);
 	botStore().set(
 		'bots',
 		botStore()
