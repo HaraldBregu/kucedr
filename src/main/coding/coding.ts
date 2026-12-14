@@ -194,6 +194,10 @@ export class Coder {
 					)
 				)
 					throw new Error('Save session settings before starting a run.');
+				if (request.toolMode && request.toolMode !== session.settings.toolMode) {
+					session = { ...session, settings: { ...session.settings, toolMode: request.toolMode } };
+					this.sessions.save(session);
+				}
 			} else if (request.sessionId && request.projectId) {
 				throw new Error('Coder session was not found for this project.');
 			} else {
