@@ -719,6 +719,7 @@ export const BotChannels = {
 	start: 'bots:start',
 	sessions: 'bots:sessions',
 	run: 'bots:run',
+	hook: 'bots:hook',
 	memory: 'bots:memory',
 	updateMemory: 'bots:updateMemory',
 	forgetMemory: 'bots:forgetMemory',
