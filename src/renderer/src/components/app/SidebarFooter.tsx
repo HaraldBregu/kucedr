@@ -38,7 +38,6 @@ import { useCommandMenu } from '@/contexts/command-menu';
 import { useLock } from '@/hooks/lock';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
-import { SidebarVoiceButton } from './SidebarVoiceButton';
 
 export function AppSidebarFooter(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -128,7 +127,24 @@ export function AppSidebarFooter(): React.JSX.Element {
 						} />
 						<TooltipContent>{t('settings.title')}</TooltipContent>
 						</Tooltip>
-						<SidebarVoiceButton />
+						<Tooltip>
+						<TooltipTrigger render={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon"
+							className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary"
+							aria-label={t('settings.tabs.plugins')}
+							onClick={() => {
+								playSound('navigate');
+								navigate('/settings/plugins');
+							}}
+						>
+							<Plug className="size-4" strokeWidth={1.8} />
+						</Button>
+						} />
+						<TooltipContent>{t('settings.tabs.plugins')}</TooltipContent>
+						</Tooltip>
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
 							side="top"
