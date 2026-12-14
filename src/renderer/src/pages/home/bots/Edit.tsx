@@ -279,7 +279,7 @@ export function BotEdit({
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
-				<div className="flex items-start justify-between gap-3">
+				<div className={inline ? 'flex items-start justify-between gap-3' : 'mb-2 flex items-start justify-between gap-3'}>
 					<Popover>
 						<PopoverTrigger asChild>
 							<button
