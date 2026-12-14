@@ -385,7 +385,8 @@ export class CodingSessions {
 	// One writer per path: a folder cannot hold, or sit inside, the folder of another running session.
 	// Read-only sessions cannot collide, so the same task can go to two agents at once.
 	// Sibling folders of one git repository share its index and branch, so they count as one path.
-	private blocker({ id, folder, review }: Live): Live | undefined {
+	private blocker({ id, folder, review, bot }: Live): Live | undefined {
+		if (bot) return undefined;
 		const shared = repository(folder);
 		const overlaps = (other: string): boolean =>
 			other === folder || other.startsWith(folder + path.sep) || folder.startsWith(other + path.sep);
