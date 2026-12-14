@@ -439,12 +439,11 @@ export class Agent {
 	}
 
 	// A bot's coding agent wants a permission or has a question in a task another bot handed it: that bot is told, and the agent
-	// waits for its answer. allowed: the bot that handed the task over lets permissions through.
-	private askBotCaller(job: BotJobRecord, allowed: boolean, request: CoderInteraction): Promise<CoderInteractionResponse> {
+	// waits for its answer. A permission is always the user's to give: the bot puts it to them and passes their answer on.
+	private askBotCaller(job: BotJobRecord, request: CoderInteraction): Promise<CoderInteractionResponse> {
 		const question = request.kind === 'input';
 		// A key or password is never passed through a chat.
 		if (question && (!request.questions?.length || request.questions.some((item) => item.secret))) return Promise.resolve({ approved: false });
-		if (!question && allowed) return Promise.resolve({ approved: true });
 		if (this.botJobs.get(job.session) !== job || this.botJobs.get(job.callerSession)?.status === 'stopped')
 			return Promise.resolve({ approved: false });
 		const name = listBots().find((item) => item.id === job.bot)?.name ?? job.bot;
