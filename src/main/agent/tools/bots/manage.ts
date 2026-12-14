@@ -142,6 +142,7 @@ export function manage(
 			toolsAsk: current.toolsAsk,
 			mcp: current.mcp,
 			online: current.online,
+			allowCoding: current.allowCoding,
 			tasks: current.tasks,
 			...rest,
 			// A model given without a coding agent means the bot goes back to a model.
