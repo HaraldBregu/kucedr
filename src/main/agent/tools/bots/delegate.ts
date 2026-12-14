@@ -37,6 +37,7 @@ export async function delegate(
 	input: { action: 'list' | 'show' | 'send' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string }
 ): Promise<unknown> {
 	const others = workspaceBots(currentWorkspace().id).filter((bot) => !chain.includes(bot.id));
+	const states = (id: string) => jobs.status(id).map(({ session, status }) => ({ session, status }));
 	if (input.action === 'list' || (input.action === 'status' && !input.name)) {
 		const query = input.action === 'list' ? input.query?.toLowerCase() : undefined;
 		const network = (await jobs.remote().catch(() => [])).filter(
