@@ -676,6 +676,8 @@
 			"openScreenRecording": "Apri Registrazione Schermo",
 			"menuBar": "Mostra icona nel menu",
 			"menuBarDescription": "Mostra o nascondi l'icona di Kucedr nella barra dei menu",
+			"botsWindow": "Finestra dei bot",
+			"botsWindowDescription": "Aggiunge una seconda icona nella barra dei menu che apre una finestra con i soli bot. Richiede l'icona nella barra dei menu.",
 			"windowSize": "Dimensioni finestra",
 			"windowSizeDescription": "Ridimensiona questa finestra e usa le dimensioni selezionate per le nuove finestre.",
 			"chatTextSize": {

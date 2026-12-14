@@ -88,7 +88,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   logo and model and offers its slash commands. File upload and skill badges are hidden for a
   harness bot. Images and PDFs are sent on to the coding agent.
 - A bot's menu moves it to another workspace with its chats and memory, or copies its setup there.
-- **Bots window.** A second tray icon shows and hides a window with only the bots: the bots of
+- **Bots window.** Off by default; **Settings > General > Bots window** switches it on. A second
+  tray icon then shows and hides a window with only the bots: the bots of
   every workspace on the left, latest talked to first, with a search field and a new bot button,
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its
   background tasks and what starts them) on the right when the window is at least 1000 px wide. A button in the

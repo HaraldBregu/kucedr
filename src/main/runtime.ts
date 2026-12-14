@@ -7,6 +7,7 @@ import { setTrayEnabled } from './set_tray_enabled';
 import {
 	getTrayEnabled,
 	setTrayEnabled as setStoredTrayEnabled,
+	getBotsWindow,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled,
@@ -207,6 +208,11 @@ const trayManager = new Tray({
 });
 
 const botsTray = new BotsTray(() => (isLocked() ? mainWindow.showOrCreate() : botsWindow.toggle()));
+// The bots tray icon shows only while the bots window is switched on in the settings, and the tray with it.
+const syncBotsTray = (): void => {
+	setTrayEnabled(botsTray, getTrayEnabled() && getBotsWindow());
+	if (!getBotsWindow()) botsWindow.hide();
+};
 
 voiceWindow.setOnVisibilityChange(() => {
 	trayManager.updateContextMenu();
@@ -248,7 +254,7 @@ const menuManager = new Menu({
 	onTrayEnabledChange: (enabled) => {
 		setStoredTrayEnabled(enabled);
 		setTrayEnabled(trayManager, enabled);
-		setTrayEnabled(botsTray, enabled);
+		syncBotsTray();
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
 	getKeepAwake,
@@ -356,7 +362,7 @@ app.whenReady().then(async () => {
 	const storedLanguage = getLanguage();
 	menuManager.updateLanguage(storedLanguage);
 	setTrayEnabled(trayManager, getTrayEnabled());
-	setTrayEnabled(botsTray, getTrayEnabled());
+	syncBotsTray();
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
@@ -364,8 +370,10 @@ app.whenReady().then(async () => {
 	eventBus.on('tray:set-enabled', (event) => {
 		const { enabled } = event.payload as { enabled: boolean };
 		setTrayEnabled(trayManager, enabled);
-		setTrayEnabled(botsTray, enabled);
+		syncBotsTray();
 	});
+
+	eventBus.on('bots-window:set-enabled', syncBotsTray);
 
 	// Sync native menu + tray when language changes from renderer settings
 	eventBus.on('language:changed', (event) => {

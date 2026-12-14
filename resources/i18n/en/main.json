@@ -676,6 +676,8 @@
 			"openScreenRecording": "Open Screen Recording",
 			"menuBar": "Show Tray Icon",
 			"menuBarDescription": "Show or hide the Kucedr icon in the system tray",
+			"botsWindow": "Bots window",
+			"botsWindowDescription": "Add a second tray icon that opens a window with only your bots. Needs the tray icon.",
 			"windowSize": "Window size",
 			"windowSizeDescription": "Resize this window and use the selected size for new windows.",
 			"chatTextSize": {

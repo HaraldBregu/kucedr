@@ -83,6 +83,12 @@ export const app: AppApi = {
 	getTrayEnabled: (): Promise<boolean> => {
 		return typedInvokeUnwrap(AppChannels.getTrayEnabled);
 	},
+	setBotsWindow: (enabled: boolean): Promise<void> => {
+		return typedInvokeUnwrap(AppChannels.setBotsWindow, enabled);
+	},
+	getBotsWindow: (): Promise<boolean> => {
+		return typedInvokeUnwrap(AppChannels.getBotsWindow);
+	},
 	getLaunchState: () => {
 		return typedInvokeUnwrap(AppChannels.getLaunchState);
 	},
