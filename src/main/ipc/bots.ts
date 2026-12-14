@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { shell } from 'electron';
 import type { BotInput } from '../../shared/bot';
 import { BotChannels } from '../../shared/ipc_channels_definitions';
@@ -10,6 +12,7 @@ import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
+import { memoryPath } from '../memory/path';
 import { moveBot } from '../bots/move';
 import { pendingBots } from '../bots/pending';
 import { removeBot } from '../bots/remove';
@@ -101,9 +104,11 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.openMemory, async (event, id: string) => {
 			trusted.assert(event);
 			memory(id);
-			const folder = botMemory(currentWorkspace(), id).memory;
-			await mkdir(folder, { recursive: true });
-			const error = await shell.openPath(folder);
+			const file = memoryPath(botMemory(currentWorkspace(), id));
+			if (existsSync(file)) return shell.showItemInFolder(file);
+			// Nothing remembered yet: the file does not exist, so open the folder it will be in.
+			await mkdir(path.dirname(file), { recursive: true });
+			const error = await shell.openPath(path.dirname(file));
 			if (error) throw new Error(error);
 		});
 	}
