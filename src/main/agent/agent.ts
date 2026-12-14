@@ -1029,6 +1029,7 @@ export class Agent {
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
+			...(delegatedBy && this.botAsks(sessionId) ? { asking: true } : {}),
 			...(bot ? { bot: { name: bot.name, avatar: bot.avatar } } : {}),
 			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}) } } : {}),
 			...(active
