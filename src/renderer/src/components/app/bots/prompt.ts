@@ -13,7 +13,7 @@ export function avatarPrompt({ name, detail, description, character }: { readonl
 		called && `Its name is "${called}"; let the name shape its personality, expression and colours.`,
 		role && `Its role: ${role}.`,
 		work && `What it does, for context only: ${work}`,
-		'Give it clothes and one clear prop in its hands that show this role at a glance.',
+		(role || work) && 'Give it clothes and one clear prop in its hands that show this role at a glance.',
 		'Style: bold, clean dark brown outlines, flat bright colours with soft shading, rosy cheeks, a warm and cheerful expression, like a polished vector sticker.',
 		'Composition: head and shoulders, centred, facing the viewer, filling most of the frame, on a plain pale sky-blue background.',
 		'No text, letters, numbers, logos, watermarks, borders or frames anywhere in the picture.',

@@ -1,8 +1,9 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ArrowUp, AudioLines, ChevronLeft, ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
+import { AudioLines, ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
+import { avatarPrompt } from '@/components/app/bots/prompt';
 import { avatarStyles } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { PromptFolders } from '@/components/prompt-folders';
@@ -14,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
@@ -75,7 +77,6 @@ export function BotEdit({
 	const { t } = useTranslation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
 	const [choices] = useState(avatarStyles);
-	const [describing, setDescribing] = useState(false);
 	const [look, setLook] = useState('');
 	// The pictures in the library, read when the select opens.
 	const [pictures, setPictures] = useState<LibraryFile[]>([]);
@@ -187,8 +188,6 @@ export function BotEdit({
 		setDraft(undefined);
 	}, [bot?.id]);
 
-	const at = Math.max(0, choices.findIndex((style) => style.image === avatar?.image));
-	const beside = (step: number): BotAvatar => choices[(at + step + choices.length) % choices.length];
 	const upload = (): void => {
 		setError('');
 		void window.library
@@ -221,7 +220,7 @@ export function BotEdit({
 			.getWorkspaceImageModel()
 			.then(({ providerId, modelId }) =>
 				window.models.image.createImage({
-					prompt: `A square profile picture for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}, drawn in cartoon style: ${look.trim() ? look.trim().slice(0, 300) : 'a friendly character'}. Centered head and shoulders, plain background, no text.${description.trim() ? ` What the bot does: ${description.trim().slice(0, 300)}` : ''}`,
+					prompt: avatarPrompt({ name, detail, description, character: look }),
 					...(providerId && modelId ? { providerId, modelId } : {}),
 				})
 			)
@@ -317,93 +316,104 @@ export function BotEdit({
 								</span>
 							</button>
 						</PopoverTrigger>
-						<PopoverContent align="start" className="flex w-96 flex-col gap-3">
-							<div className="flex items-center justify-center gap-3">
-								<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.previousAvatar', 'Previous')} onClick={() => pick(beside(-1))}>
-									<ChevronLeft />
-								</Button>
-								<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => pick(beside(-1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
-									<BotAvatarView avatar={beside(-1)} className="size-full" />
-								</button>
-								<div className="size-32 shrink-0 overflow-hidden rounded-3xl">{avatar && <BotAvatarView avatar={avatar} className="size-full" />}</div>
-								<button type="button" tabIndex={-1} aria-hidden="true" onClick={() => pick(beside(1))} className="size-14 shrink-0 overflow-hidden rounded-lg opacity-50 transition-opacity hover:opacity-100">
-									<BotAvatarView avatar={beside(1)} className="size-full" />
-								</button>
-								<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.nextAvatar', 'Next')} onClick={() => pick(beside(1))}>
-									<ChevronRight />
-								</Button>
+						<PopoverContent align="start" className="flex w-80 flex-col gap-3">
+							<div className="relative mx-auto size-28 shrink-0 overflow-hidden rounded-2xl">
+								{avatar && <BotAvatarView avatar={avatar} className="size-full rounded-none" />}
+								{drawing && (
+									<span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white">
+										<Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
+									</span>
+								)}
 							</div>
-							{describing && (
-								<>
-									<form
-										className="flex items-center gap-2"
-										onSubmit={(event) => {
-											event.preventDefault();
-											draw();
-										}}
-									>
-										<Input
-											autoFocus
-											value={look}
-											maxLength={300}
-											aria-label={t('bots.character', 'A character, such as Gandalf from The Lord of the Rings…')}
-											className="focus-visible:outline-none!"
-											placeholder={t('bots.character', 'A character, such as Gandalf from The Lord of the Rings…')}
-											onChange={(event) => setLook(event.target.value)}
-										/>
-										<Button type="submit" size="icon-sm" disabled={drawing} aria-label={t('bots.generateAvatar', 'Generate with AI')}>
-											{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <ArrowUp />}
-										</Button>
-									</form>
-									<div className="flex min-w-0 items-center justify-between gap-2">
-										<Label>{t('bots.imageModel', 'Image model')}</Label>
-										<MediaModel kind="image" />
-									</div>
-								</>
-							)}
+							<form
+								className="flex flex-col gap-2"
+								onSubmit={(event) => {
+									event.preventDefault();
+									draw();
+								}}
+							>
+								<Label htmlFor="bot-look">{t('bots.look', 'Character (optional)')}</Label>
+								<div className="flex items-center gap-2">
+									<Input
+										id="bot-look"
+										value={look}
+										maxLength={300}
+										className="focus-visible:outline-none!"
+										placeholder={t('bots.character', 'Such as Gandalf')}
+										onChange={(event) => setLook(event.target.value)}
+									/>
+									<Button type="submit" disabled={drawing}>
+										{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
+										{t('bots.generate', 'Generate')}
+									</Button>
+								</div>
+								<p className="text-xs text-muted-foreground">{t('bots.generateHint', "Drawn from the bot's name, detail and what it does.")}</p>
+								<div className="flex min-w-0 items-center justify-between gap-2">
+									<Label>{t('bots.imageModel', 'Image model')}</Label>
+									<MediaModel kind="image" />
+								</div>
+							</form>
 							{error && (
 								<p role="alert" className="text-sm text-destructive">
 									{error}
 								</p>
 							)}
-							<Select
-								value={avatar?.file ?? ''}
-								onOpenChange={(open) => {
-									if (open)
-										void window.library
-											.list()
-											.then((files) => setPictures(files.filter((file) => file.kind !== 'folder' && PICTURE.test(file.name))))
-											.catch(() => setPictures([]));
-								}}
-								onValueChange={(file) => file && pick({ ...(avatar ?? randomAvatar()), file })}
-							>
-								<SelectTrigger className="w-full" aria-label={t('bots.fromLibrary', 'Choose from the library')}>
-									<Library />
-									<SelectValue>{avatar?.file?.split(/[\\/]/).pop() ?? t('bots.fromLibrary', 'Choose from the library')}</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{pictures.length === 0 && (
-										<SelectItem value="" disabled>
-											{t('bots.noPictures', 'No pictures in the library')}
-										</SelectItem>
-									)}
-									{pictures.map((file) => (
-										<SelectItem key={file.path} value={file.path}>
-											<img src={libraryFileUrl(file.path)} alt="" className="size-6 rounded object-cover" />
-											<span className="truncate">{file.relativePath}</span>
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-							<div className="flex justify-center gap-1">
-								<Button type="button" variant="ghost" size="sm" onClick={upload}>
+							<div role="radiogroup" aria-label={t('bots.pictures', 'Pictures')} className="grid grid-cols-6 gap-1.5 border-t pt-3">
+								{choices.map((style) => {
+									const selected = !avatar?.file && avatar?.image === style.image;
+									return (
+										<button
+											key={style.image}
+											type="button"
+											role="radio"
+											aria-checked={selected}
+											aria-label={style.image}
+											title={style.image}
+											onClick={() => pick(style)}
+											className={cn(
+												'aspect-square overflow-hidden rounded-lg outline-none transition-shadow hover:ring-2 hover:ring-foreground/20 focus-visible:ring-2 focus-visible:ring-ring',
+												selected && 'ring-2 ring-primary hover:ring-primary'
+											)}
+										>
+											<BotAvatarView avatar={style} className="size-full rounded-none" />
+										</button>
+									);
+								})}
+							</div>
+							<div className="grid grid-cols-2 gap-2">
+								<Button type="button" variant="outline" size="sm" onClick={upload}>
 									<ImageUp />
 									{t('bots.upload', 'Upload')}
 								</Button>
-								<Button type="button" variant={describing ? 'secondary' : 'ghost'} size="sm" aria-pressed={describing} onClick={() => setDescribing((current) => !current)}>
-									<Sparkles />
-									{t('bots.generate', 'Generate')}
-								</Button>
+								<Select
+									value={avatar?.file ?? ''}
+									onOpenChange={(open) => {
+										if (open)
+											void window.library
+												.list()
+												.then((files) => setPictures(files.filter((file) => file.kind !== 'folder' && PICTURE.test(file.name))))
+												.catch(() => setPictures([]));
+									}}
+									onValueChange={(file) => file && pick({ ...(avatar ?? randomAvatar()), file })}
+								>
+									<SelectTrigger size="sm" className="w-full" aria-label={t('bots.fromLibrary', 'Choose from the library')}>
+										<Library />
+										<SelectValue>{t('bots.library', 'Library')}</SelectValue>
+									</SelectTrigger>
+									<SelectContent>
+										{pictures.length === 0 && (
+											<SelectItem value="" disabled>
+												{t('bots.noPictures', 'No pictures in the library')}
+											</SelectItem>
+										)}
+										{pictures.map((file) => (
+											<SelectItem key={file.path} value={file.path}>
+												<img src={libraryFileUrl(file.path)} alt="" className="size-6 rounded object-cover" />
+												<span className="truncate">{file.relativePath}</span>
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
 							</div>
 						</PopoverContent>
 					</Popover>
