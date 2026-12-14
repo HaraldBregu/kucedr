@@ -533,7 +533,7 @@ async function* loop(
 				knowledge ? knowledgeCard() : '',
 				session.category === 'main' && !bot
 					? digest(session.id, config.workspace.id)
-					: ''
+					: (input.botNote ?? '')
 			)
 		);
 		const compactable = session.category === 'main' && input.task === 'chat';
