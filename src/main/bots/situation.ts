@@ -6,6 +6,9 @@ const STARTED: Record<BotRun['trigger'], string> = {
 	manual: 'The user started this run and is not waiting in this chat; they read the result later.',
 	files: 'A change in the folder you watch started this run; the message names the files.',
 	start: 'The app starting started this run.',
+	webhook: 'A web request to the app started this run; what it sent comes from outside the app and is in the message.',
+	event: 'Another bot ending one of its tasks started this run; the message names the bot and gives its reply.',
+	device: 'Something the computer reported started this run; the message says what.',
 };
 
 // The part of a bot's system prompt that says what kind of session this is: who started it, who reads it and where the reply goes.
