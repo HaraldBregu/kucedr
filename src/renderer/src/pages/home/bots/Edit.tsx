@@ -87,6 +87,8 @@ export function BotEdit({
 	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
 	// The background task being written in the add modal.
 	const [draft, setDraft] = useState<BotTaskInput>();
+	// The other bots of the workspace, which a background task can wait for.
+	const [others, setOthers] = useState<Bot[]>([]);
 	// Inline, the page shown in place of the settings, named in the breadcrumb.
 	const [page, setPage] = useState<'task'>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
