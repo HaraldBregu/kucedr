@@ -542,10 +542,8 @@ export class Agent {
 		const { from, threadId, kind } = message;
 		if (kind !== 'task') {
 			// ponytail: jobs live in memory, so a reply that comes after a restart finds no job and is dropped.
-			const job = [...this.botJobs.values()].find(
-				(item) => item.address === from && item.session === threadId && item.status === 'running'
-			);
-			if (!job) return;
+			const job = this.botJobs.get(threadId);
+			if (job?.address !== from || job.status !== 'running') return;
 			clearTimeout(job.unanswered);
 			if (kind !== 'ack') this.settleBotJob(job, job.label ?? from, kind, message.body);
 			return;
