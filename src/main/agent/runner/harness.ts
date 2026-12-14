@@ -76,7 +76,7 @@ export async function* harness(
 					},
 					{
 						text: (delta) => controller.enqueue(delta),
-						...(asks ? { ask: (request) => new Promise((answer) => controller.enqueue({ request, answer })) } : {}),
+						...(asks ? { ask: (request) => new Promise((answer) => controller.enqueue({ request, answer })) } : permit ? { ask: permit } : {}),
 					},
 					signal
 				);
