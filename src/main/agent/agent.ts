@@ -101,6 +101,7 @@ import { botNow } from '../bots/now';
 import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
+import { logSession } from '../bots/log';
 import { pairSession } from '../bots/pair';
 import { botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
