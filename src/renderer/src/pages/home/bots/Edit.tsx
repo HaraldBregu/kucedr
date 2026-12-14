@@ -377,7 +377,6 @@ export function BotEdit({
 				<BotRow
 					icon={Cpu}
 					title={t('bots.model', 'Model')}
-					hint={harness ? t('bots.harnessHint', 'Works with its own tools, skills and MCP servers.') : undefined}
 				>
 					<ModelProviderSelect
 						idPrefix="bot"
