@@ -153,6 +153,8 @@ export interface CodingRunRequest {
 	readonly input: string;
 	/** Added to the agent's own system prompt for this turn: who it is and what the session is. */
 	readonly system?: string;
+	/** A bot's current choice of asking first or not; it replaces the existing session's own. */
+	readonly toolMode?: 'coding' | 'auto';
 }
 
 export interface CodingRunResult {
