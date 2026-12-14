@@ -50,6 +50,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	return {
 		name,
+		...(detail ? { detail } : {}),
 		description: input.description.trim(),
 		avatar: {
 			from: avatar.from,
