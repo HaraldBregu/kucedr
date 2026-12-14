@@ -210,8 +210,8 @@ export class CodingSessions {
 	}
 
 	// One turn of a bot that runs on a coding agent, in the session that carries its chat's id; returns once the turn has ended.
-	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go ahead of
-	// the first task only, the note ahead of every task.
+	// No chat is woken: the caller has the result. system joins the agent's system prompt on every turn; the instructions go whole ahead
+	// of the first task and after that only their new lines, the note ahead of every task.
 	// A task that starts with a slash is one of the agent's own commands and goes as it is, since anything ahead of it would make it plain text.
 	// ponytail: a chat whose bot moved to another agent starts over there without the old agent's context; replay the chat if that is missed.
 	async turn(
