@@ -111,6 +111,12 @@ export function BotTaskRow({
 		custom: t('bots.every.custom', 'Custom schedule'),
 		files: t('bots.watch.files', 'When files change in a folder'),
 		start: t('bots.watch.start', 'When the app starts'),
+		webhook: t('bots.watch.webhook', 'When a web request arrives'),
+		event: t('bots.watch.event', 'When another bot ends a task'),
+		wake: t('bots.watch.wake', 'When the computer wakes'),
+		unlock: t('bots.watch.unlock', 'When the screen is unlocked'),
+		online: t('bots.watch.online', 'When the network comes back'),
+		battery: t('bots.watch.battery', 'When the computer switches to battery'),
 	};
 	// 7 January 2024 is a Sunday, cron's day 0.
 	const dayName = (day: string): string =>
