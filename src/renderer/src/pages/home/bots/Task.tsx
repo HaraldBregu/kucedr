@@ -9,7 +9,19 @@ import { Textarea } from '@/components/ui/textarea';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 import { BotRow } from './Row';
 
-type When = 'manual' | 'hour' | 'day' | 'weekdays' | 'week' | 'custom' | 'files' | 'start';
+type When = 'manual' | 'hour' | 'day' | 'weekdays' | 'week' | 'custom' | 'files' | 'start' | 'webhook' | 'event' | 'wake' | 'unlock' | 'online' | 'battery';
+
+// The choices that are a trigger as they stand; the others are schedules.
+const TRIGGERS: Partial<Record<When, BotTrigger>> = {
+	files: { kind: 'files', folder: '' },
+	start: { kind: 'start' },
+	webhook: { kind: 'webhook' },
+	event: { kind: 'event' },
+	wake: { kind: 'device', on: 'wake' },
+	unlock: { kind: 'device', on: 'unlock' },
+	online: { kind: 'device', on: 'online' },
+	battery: { kind: 'device', on: 'battery' },
+};
 
 // Reads a saved cron back into the simple choices; anything else is a custom cron.
 const readSchedule = (cron: string): { when: When; time: string; weekday: string } => {
