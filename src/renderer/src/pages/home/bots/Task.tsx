@@ -198,6 +198,44 @@ export function BotTaskRow({
 						className="min-w-0 flex-1 focus-visible:outline-none!"
 					/>
 				)}
+				{trigger?.kind === 'event' && (
+					<>
+						<Select value={trigger.bot ?? 'any'} onValueChange={(value) => value && onChange({ ...rest, trigger: { kind: 'event', ...(value === 'any' ? {} : { bot: value }), ...(trigger.outcome ? { outcome: trigger.outcome } : {}) } })}>
+							<SelectTrigger className="w-auto" aria-label={t('bots.event.bot', 'Bot')}>
+								<SelectValue>{bots.find((bot) => bot.id === trigger.bot)?.name ?? anyBot}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="any">{anyBot}</SelectItem>
+								{bots.map((bot) => (
+									<SelectItem key={bot.id} value={bot.id}>
+										{bot.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						<Select
+							value={trigger.outcome ?? 'any'}
+							onValueChange={(value) => value && onChange({ ...rest, trigger: { kind: 'event', ...(trigger.bot ? { bot: trigger.bot } : {}), ...(value === 'any' ? {} : { outcome: value as 'done' | 'failed' }) } })}
+						>
+							<SelectTrigger className="w-auto" aria-label={t('bots.event.outcome', 'Outcome')}>
+								<SelectValue>{outcomes[trigger.outcome ?? 'any']}</SelectValue>
+							</SelectTrigger>
+							<SelectContent>
+								{(Object.keys(outcomes) as (keyof typeof outcomes)[]).map((value) => (
+									<SelectItem key={value} value={value}>
+										{outcomes[value]}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</>
+				)}
+				{trigger?.kind === 'webhook' && address && (
+					<Button type="button" variant="outline" size="sm" onClick={copy}>
+						{copied ? <Check /> : <Copy />}
+						{copied ? t('bots.webhookCopied', 'Copied') : t('bots.webhookCopy', 'Copy command')}
+					</Button>
+				)}
 				{onRemove && (
 					<Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={t('bots.removeTask', 'Remove task')} title={t('bots.removeTask', 'Remove task')} className="ml-auto">
 						<X />
