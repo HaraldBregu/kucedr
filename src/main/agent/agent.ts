@@ -108,6 +108,7 @@ import { remoteSession } from '../bots/remote';
 import { markBot } from '../bots/status';
 import { recordRun } from '../bots/ran';
 import type { BotRun } from '../../shared/bot';
+import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
 import { notifyMessage } from '../notifications/message';
 import { sendToWorkspace } from '../workspaces/send';
 import { AgentChannels } from '../../shared/ipc_channels_definitions';
