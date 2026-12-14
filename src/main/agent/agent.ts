@@ -763,6 +763,7 @@ export class Agent {
 		let route: MemoryRoute | undefined;
 		let memory = this.memory;
 		let working: string | undefined;
+		let logs = false;
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
 			const bot =
