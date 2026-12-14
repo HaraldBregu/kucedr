@@ -8,6 +8,7 @@ import { currentWorkspace } from '../../../workspaces/current';
 import { sendToWorkspace } from '../../../workspaces/send';
 import { tool } from '../tool';
 import type { Tool } from '../../types';
+import { shownTasks } from './shown';
 import { triggerSchema } from './trigger';
 
 const inputSchema = z.object({
