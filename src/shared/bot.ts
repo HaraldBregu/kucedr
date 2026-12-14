@@ -31,7 +31,8 @@ export type BotTrigger =
 	| { readonly kind: 'start' }
 	// A request to the app's address on this computer.
 	| { readonly kind: 'webhook' }
-	// Another bot of the workspace ended one of its background tasks. bot: its id, any bot when left out; outcome: only then, either when left out.
+	// Another bot of the workspace ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
+	// bot: its id, any bot when left out; outcome: only then, either when left out.
 	| { readonly kind: 'event'; readonly bot?: string; readonly outcome?: 'done' | 'failed' }
 	// Something the computer reports; unlock and battery are not reported on Linux.
 	| { readonly kind: 'device'; readonly on: 'wake' | 'unlock' | 'online' | 'battery' };
