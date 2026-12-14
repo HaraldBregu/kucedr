@@ -141,6 +141,7 @@ export function manage(
 		const input = {
 			name: name ?? current.name,
 			description: description ?? current.description,
+			detail: current.detail,
 			model: current.model,
 			effort: current.effort,
 			skills: current.skills,
