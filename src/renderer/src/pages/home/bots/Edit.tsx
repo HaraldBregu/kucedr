@@ -241,15 +241,33 @@ export function BotEdit({
 
 	const locked = Boolean(onEditingChange) && !editing;
 	// Not editing, a new avatar is saved right away.
-	const pick = (next: BotAvatar): void => {
-		setAvatar(next);
+	const persist = (patch: Partial<BotInput>): void => {
 		if (!locked || !bot) return;
 		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...input } = bot;
 		void window.bots
-			.update(id, { ...input, avatar: next })
+			.update(id, { ...input, ...patch })
 			.then((saved) => onSaved(saved, false))
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
+	const pick = (next: BotAvatar): void => {
+		setAvatar(next);
+		persist({ avatar: next });
+	};
+	const addTask = (task: BotTaskInput): void => {
+		const next = [...tasks, task];
+		setTasks(next);
+		setDraft(undefined);
+		persist({ tasks: next });
+	};
+	const addRow = (
+		<BotRow
+			icon={tasks.length ? undefined : ListTodo}
+			title={t('bots.addTask', 'Add a background task')}
+			onClick={() => setDraft({ id: crypto.randomUUID(), text: '' })}
+		>
+			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+		</BotRow>
+	);
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-3">
