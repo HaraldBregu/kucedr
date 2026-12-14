@@ -71,6 +71,11 @@ export function VoicePanel({
 						{voice.errorMessage}
 					</p>
 				) : null}
+				{voice.requiresConfiguration ? (
+					<Button type="button" variant="link" size="sm" className="self-center" onClick={() => navigate('/settings/voice')}>
+						Open voice settings
+					</Button>
+				) : null}
 				<div className="flex items-center justify-center gap-2">
 					<button
 						type="button"
