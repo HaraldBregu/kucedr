@@ -162,6 +162,8 @@ export function manage(
 			...rest,
 			// A model given without a coding agent means the bot goes back to a model.
 			harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
+			// A model or a coding agent given takes the place of a voice model.
+			voice: rest.model || rest.harness ? undefined : current.voice,
 			avatar: {
 				...current.avatar,
 				...(color ? { from: color, to: color, angle: 0 } : {}),
