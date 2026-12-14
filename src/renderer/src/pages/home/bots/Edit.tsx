@@ -333,16 +333,21 @@ export function BotEdit({
 								}}
 							>
 								<Label htmlFor="bot-look">{t('bots.look', 'Character (optional)')}</Label>
-								<div className="flex items-center gap-2">
-									<Input
+								<div className="relative">
+									<Textarea
 										id="bot-look"
 										value={look}
 										maxLength={300}
-										className="focus-visible:outline-none!"
-										placeholder={t('bots.character', 'Such as Gandalf')}
+										className="min-h-20 resize-none pb-10 focus-visible:outline-none!"
+										placeholder={t('bots.character', 'Such as Gandalf from The Lord of the Rings')}
 										onChange={(event) => setLook(event.target.value)}
+										onKeyDown={(event) => {
+											if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+											event.preventDefault();
+											if (!drawing) draw();
+										}}
 									/>
-									<Button type="submit" disabled={drawing}>
+									<Button type="submit" size="sm" disabled={drawing} className="absolute right-2 bottom-2">
 										{drawing ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
 										{t('bots.generate', 'Generate')}
 									</Button>
