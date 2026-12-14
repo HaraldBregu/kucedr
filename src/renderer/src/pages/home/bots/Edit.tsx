@@ -236,7 +236,9 @@ export function BotEdit({
 			avatar,
 			...(harness
 				? { harness: { ...harness, toolMode: harness.toolMode ?? 'coding', effort: thinking.find((level) => level === effort) } }
-				: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
+				: voice
+					? { voice }
+					: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
 			...(transcription.providerId && transcription.modelId ? { transcription } : {}),
 			skills,
 			toolsOff,
