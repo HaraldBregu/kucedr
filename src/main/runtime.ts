@@ -63,6 +63,8 @@ import { authLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { VoiceWindow } from './voice_window';
+import { BotsWindow } from './bots_window';
+import { BotsTray } from './bots_tray';
 import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
@@ -115,6 +117,7 @@ const services = bootstrapServices();
 const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const voiceWindow = new VoiceWindow(windowFactory, windowContextManager);
+const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
 	agentService.start(logger);
@@ -125,6 +128,7 @@ lockChanged.on('change', (state: LockState) => {
 	eventBus.broadcast(AppChannels.lockChanged, state);
 	if (!state.locked) return;
 	voiceWindow.end();
+	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
 	for (const { window } of openAppWindows.values()) {
@@ -202,6 +206,8 @@ const trayManager = new Tray({
 	},
 });
 
+const botsTray = new BotsTray(() => (isLocked() ? mainWindow.showOrCreate() : botsWindow.toggle()));
+
 voiceWindow.setOnVisibilityChange(() => {
 	trayManager.updateContextMenu();
 });
@@ -242,6 +248,7 @@ const menuManager = new Menu({
 	onTrayEnabledChange: (enabled) => {
 		setStoredTrayEnabled(enabled);
 		setTrayEnabled(trayManager, enabled);
+		setTrayEnabled(botsTray, enabled);
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
 	getKeepAwake,
@@ -349,6 +356,7 @@ app.whenReady().then(async () => {
 	const storedLanguage = getLanguage();
 	menuManager.updateLanguage(storedLanguage);
 	setTrayEnabled(trayManager, getTrayEnabled());
+	setTrayEnabled(botsTray, getTrayEnabled());
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
@@ -356,6 +364,7 @@ app.whenReady().then(async () => {
 	eventBus.on('tray:set-enabled', (event) => {
 		const { enabled } = event.payload as { enabled: boolean };
 		setTrayEnabled(trayManager, enabled);
+		setTrayEnabled(botsTray, enabled);
 	});
 
 	// Sync native menu + tray when language changes from renderer settings

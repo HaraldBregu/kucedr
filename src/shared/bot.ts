@@ -99,8 +99,16 @@ export type BotTaskInput = Omit<BotTask, 'id'> & { readonly id?: string };
 
 export type BotInput = Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs' | 'tasks'> & { readonly tasks?: readonly BotTaskInput[] };
 
+// A bot with the chats the user has with it, latest first.
+export interface BotChats {
+	readonly bot: Bot;
+	readonly chats: readonly AgentSessionSummary[];
+}
+
 export interface BotsApi {
 	list(): Promise<Bot[]>;
+	// The bots of every workspace, for the bots window.
+	all(): Promise<BotChats[]>;
 	create(input: BotInput): Promise<Bot>;
 	update(id: string, input: BotInput): Promise<Bot>;
 	remove(id: string): Promise<void>;

@@ -1829,6 +1829,7 @@ export interface MemoryInvokeChannelMap {
 	};
 	[MemoryChannels.clear]: { args: []; result: void };
 	[BotChannels.list]: { args: []; result: Bot[] };
+	[BotChannels.all]: { args: []; result: import('./bot').BotChats[] };
 	[BotChannels.create]: { args: [input: BotInput]; result: Bot };
 	[BotChannels.update]: { args: [id: string, input: BotInput]; result: Bot };
 	[BotChannels.remove]: { args: [id: string]; result: void };

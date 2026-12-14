@@ -1,0 +1,172 @@
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { LoaderCircle, Plus, Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { Bot, BotChats } from '@shared/bot';
+import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
+import { BotAvatarView } from '@/components/app/bots/avatar';
+import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { BotEdit } from '@/pages/home/bots/Edit';
+import { ago } from '@/pages/home/bots/ago';
+import { newChat } from '@/pages/home/bots/start';
+import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
+import { active } from '@/spaces/active';
+
+const latest = (item: BotChats): number => {
+	const chat = item.chats[0];
+	return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
+};
+
+// The bots of every workspace, the one talked to last first.
+export function List({
+	selected,
+	onSelect,
+}: {
+	readonly selected?: string;
+	readonly onSelect: (bot: Bot, sessionId: string) => void;
+}): ReactElement {
+	const { t, i18n } = useTranslation();
+	const [items, setItems] = useState<BotChats[]>([]);
+	const [query, setQuery] = useState('');
+	const [editing, setEditing] = useState(false);
+	const [error, setError] = useState('');
+	const restored = useRef(false);
+
+	const open = useCallback(
+		async (item: BotChats): Promise<void> => {
+			try {
+				// A bot is talked to in its own workspace, so the window moves there first.
+				const workspace = item.bot.workspace ?? DEFAULT_WORKSPACE;
+				await window.workspaces.select(workspace);
+				active.id = workspace;
+				const sessionId = item.chats[0]?.id ?? (await newChat(item.bot));
+				localStorage.setItem('bots-window-bot', item.bot.id);
+				setError('');
+				onSelect(item.bot, sessionId);
+			} catch {
+				setError(t('bots.errors.start', 'The chat could not be started.'));
+			}
+		},
+		[onSelect, t]
+	);
+
+	const load = useCallback((): void => {
+		void window.bots
+			.all()
+			.then((list) => {
+				setItems(list);
+				if (restored.current) return;
+				restored.current = true;
+				const last = list.find((item) => item.bot.id === localStorage.getItem('bots-window-bot'));
+				if (last) void open(last);
+			})
+			.catch(() => setError(t('bots.errors.load', 'Bots could not be loaded.')));
+	}, [open, t]);
+
+	// ponytail: chats of other workspaces send no change event here, so the list also reloads when a run starts and on focus
+	useEffect(() => {
+		load();
+		const offSessions = window.agent.onSessionsChanged(load);
+		const offRuns = window.agent.onRunStarted(load);
+		window.addEventListener('focus', load);
+		return () => {
+			offSessions();
+			offRuns();
+			window.removeEventListener('focus', load);
+		};
+	}, [load]);
+
+	const search = query.trim().toLowerCase();
+	const shown = items.filter((item) => !search || item.bot.name.toLowerCase().includes(search)).sort((a, b) => latest(b) - latest(a));
+
+	return (
+		<>
+			<header
+				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', navigator.platform.startsWith('Mac') ? 'pl-20' : 'pl-3')}
+				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
+			>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					className="size-8 rounded-full"
+					style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+					aria-label={t('bots.new', 'New bot')}
+					onClick={() => setEditing(true)}
+				>
+					<Plus className="size-4" strokeWidth={1.8} />
+				</Button>
+			</header>
+			<div className="relative mx-2 mb-2">
+				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+				<Input
+					type="search"
+					value={query}
+					placeholder={t('common.search', 'Search')}
+					aria-label={t('common.search', 'Search')}
+					className="h-9 pl-8 [&::-webkit-search-cancel-button]:hidden"
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+			</div>
+			{error && (
+				<p role="alert" className="px-4 pb-1 text-xs text-destructive">
+					{error}
+				</p>
+			)}
+			<ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+				{shown.map((item) => {
+					const { bot, chats } = item;
+					const working = Boolean(bot.status) || chats.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+					const failure = working ? undefined : bot.runs?.[0]?.error;
+					const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
+					return (
+						<li key={bot.id}>
+							<button
+								type="button"
+								aria-current={bot.id === selected}
+								className={cn(
+									'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+									bot.id === selected && 'bg-sidebar-accent'
+								)}
+								onClick={() => void open(item)}
+							>
+								<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
+								<span className="grid min-w-0 flex-1 gap-0.5">
+									<span className="flex items-baseline gap-2">
+										<span className="truncate text-sm font-medium">{bot.name}</span>
+										{chats[0] && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
+									</span>
+									{working ? (
+										<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
+											{bot.status?.task ?? t('bots.working', 'Working')}
+										</TextShimmer>
+									) : failure ? (
+										<span className="truncate text-sm text-destructive" title={failure}>
+											{t('bots.failedShort', 'Last run failed')}
+										</span>
+									) : (
+										<span className="truncate text-sm text-muted-foreground">
+											{bot.detail?.trim() || chats[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
+										</span>
+									)}
+								</span>
+								{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+			<BotEdit
+				open={editing}
+				onOpenChange={setEditing}
+				onSaved={(bot, created) => {
+					setEditing(false);
+					load();
+					if (created) void open({ bot, chats: [] });
+				}}
+			/>
+		</>
+	);
+}

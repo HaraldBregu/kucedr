@@ -711,6 +711,7 @@ export const BrowserChannels = {
 
 export const BotChannels = {
 	list: 'bots:list',
+	all: 'bots:all',
 	create: 'bots:create',
 	update: 'bots:update',
 	remove: 'bots:remove',

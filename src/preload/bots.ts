@@ -4,6 +4,7 @@ import { typedInvokeUnwrap } from '../shared/ipc_types';
 
 export const bots: BotsApi = {
 	list: () => typedInvokeUnwrap(BotChannels.list),
+	all: () => typedInvokeUnwrap(BotChannels.all),
 	create: (input) => typedInvokeUnwrap(BotChannels.create, input),
 	update: (id, input) => typedInvokeUnwrap(BotChannels.update, id, input),
 	remove: (id) => typedInvokeUnwrap(BotChannels.remove, id),

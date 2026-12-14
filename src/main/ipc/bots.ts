@@ -10,6 +10,7 @@ import type { MemoryService } from '../../shared/memory_types';
 import { botMemory } from '../bots/memory';
 import { copyBot } from '../bots/copy';
 import { createBot } from '../bots/create';
+import { listBots } from '../bots/list';
 import { listenBots } from '../bots/listen';
 import { memoryFor } from '../memory/for';
 import { memoryPath } from '../memory/path';
@@ -23,6 +24,9 @@ import { triggerFolder } from '../tasks/tasks_trigger_folder';
 import { updateBot } from '../bots/update';
 import { workspaceBots } from '../bots/workspace';
 import { currentWorkspace } from '../workspaces/current';
+import { resolveWorkspace } from '../workspaces/resolve';
+import { workspaceScope } from '../workspaces/scope';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import { TrustedRenderer } from './core/trusted';
@@ -42,6 +46,19 @@ export class BotsIpc {
 		registerQueryWithEvent(BotChannels.list, (event) => {
 			trusted.assert(event);
 			return workspaceBots(currentWorkspace().id);
+		});
+		registerQueryWithEvent(BotChannels.all, (event) => {
+			trusted.assert(event);
+			return listBots().flatMap((bot) => {
+				try {
+					const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
+					const chats = workspaceScope.run(workspace, () => agent.listSessions('main', bot.id));
+					return [{ bot, chats: chats.filter((chat) => !chat.delegatedBy) }];
+				} catch {
+					// Its workspace is gone, so the bot cannot be talked to.
+					return [];
+				}
+			});
 		});
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
