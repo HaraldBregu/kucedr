@@ -67,10 +67,12 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		},
 		...(harness
 			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}) } }
-			: {
-					...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
-					...(input.effort ? { effort: input.effort } : {}),
-				}),
+			: voice?.providerId && voice.modelId
+				? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
+				: {
+						...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
+						...(input.effort ? { effort: input.effort } : {}),
+					}),
 		...(transcription?.providerId && transcription.modelId ? { transcription: { providerId: transcription.providerId, modelId: transcription.modelId } } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
