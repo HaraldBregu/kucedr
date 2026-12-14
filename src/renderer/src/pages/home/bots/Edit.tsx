@@ -593,7 +593,7 @@ export function BotEdit({
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
-							<BotTaskRow task={draft} onChange={setDraft} />
+							<BotTaskRow task={draft} bots={others} onChange={setDraft} />
 						</div>
 						<div className="flex justify-end gap-2">
 							<Button
