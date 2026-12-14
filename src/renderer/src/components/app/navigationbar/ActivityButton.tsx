@@ -36,12 +36,7 @@ export function ActivityButton(): React.JSX.Element {
 		session.status === 'running' || session.status === 'waiting';
 	// Queued sessions first: ending a running one would start the next in its queue.
 	const stoppable = [...sessions.filter((session) => session.status === 'queued'), ...sessions.filter(live)];
-	const working = board.filter((entry) => entry.state === 'running');
-	const running = {
-		agents: sessions.filter(live).length,
-		scripts: working.filter((entry) => entry.kind === 'script').length,
-		tasks: working.filter((entry) => entry.kind === 'task' && entry.workspaceId === current).length,
-	};
+	const busy = sessions.some(live) || board.some((entry) => entry.state === 'running');
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
