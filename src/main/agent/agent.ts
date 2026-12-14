@@ -97,6 +97,7 @@ import { codingHarnesses } from '../coding/harnesses';
 import { sessionBot } from '../bots/session';
 import { sessionStarter } from '../bots/starter';
 import { botMemory } from '../bots/memory';
+import { botNow } from '../bots/now';
 import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
