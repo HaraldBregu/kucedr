@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { PromptEditor } from '@/components/prompt-editor';
@@ -7,17 +7,21 @@ import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } fr
 import { PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
+import { Harness } from '@/pages/home/Harness';
 import { Messages } from '@/pages/home/Messages';
+import { Model } from '@/pages/home/Model';
+import { Usage } from '@/pages/home/Usage';
 import { welcomeMessage } from '@/pages/home/context';
 import { useHomeAgent } from '@/pages/home/hooks';
 
 const setMode = (): void => {};
 
-// The chat with one bot: its replies and a text prompt.
+// The chat with one bot: its replies and a prompt with the buttons of the main chat, without files and dictation.
 export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const { t } = useTranslation();
 	const { sessionId } = useChatSession();
 	const agent = useHomeAgent({ setMode });
+	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
 
 	return (
@@ -51,7 +55,6 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 				</p>
 			) : (
 				<div className="mx-auto w-full max-w-3xl px-4 pb-3">
-					{/* ponytail: text only; files, dictation and the model picker stay in the main window */}
 					<PromptEditor
 						placeholder={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
 						ariaLabel={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
@@ -62,7 +65,29 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						maxHeight={240}
 						onSubmit={() => void agent.handleSubmit()}
 						textareaRef={agent.inputRef}
+						belowContent={
+							<div className="flex items-center justify-end pt-0.5">
+								<div className="flex min-w-0 items-center gap-1">
+									<div className="flex min-w-0 items-center text-xs text-muted-foreground">
+										{agent.harness ? <Harness harness={agent.harness} /> : <Model sessionId={sessionId} onContext={setModel} compact />}
+									</div>
+									{model?.modelId ? (
+										<Usage
+											className="h-7 rounded-md hover:bg-transparent"
+											ringOnly
+											providerId={model.providerId}
+											modelId={model.modelId}
+											contextWindow={model.contextWindow}
+											messages={agent.chatState.messages}
+											draft={agent.input}
+											hasAttachments={false}
+										/>
+									) : null}
+								</div>
+							</div>
+						}
 						wrapperClassName="max-w-none"
+						detachedControls
 						className="w-full"
 						inputClassName="rounded-xl px-2"
 						trailingAction={
