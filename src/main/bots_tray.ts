@@ -9,11 +9,9 @@ export class BotsTray {
 	constructor(private readonly onToggle: () => void) {}
 
 	create(): void {
-		const isMac = process.platform === 'darwin';
-		const icon = isMac
-			? nativeImage.createFromPath(path.join(resourceRoot(), 'resources/icons/mac/botsTemplate.png'))
-			: nativeImage.createFromPath(path.join(resourceRoot(), 'resources/bots/dragon.png')).resize({ width: 16, height: 16 });
-		if (isMac) icon.setTemplateImage(true);
+		const icon = nativeImage.createFromPath(
+			path.join(resourceRoot(), process.platform === 'win32' ? 'resources/icons/win/bots.ico' : 'resources/icons/png/bots.png')
+		);
 
 		this.tray = new ElectronTray(icon);
 		this.tray.setToolTip('Kucedr Bots');
