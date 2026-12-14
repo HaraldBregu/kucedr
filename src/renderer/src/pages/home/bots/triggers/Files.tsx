@@ -32,18 +32,20 @@ export function FilesTrigger({
 			}
 			below
 		>
-			<div className="flex w-full gap-2">
+			<div className="relative w-full">
 				<Input
 					value={trigger.folder}
 					maxLength={500}
 					onChange={(event) => onChange({ kind: 'files', folder: event.target.value })}
 					placeholder="inbox"
 					aria-label={t('bots.triggerFolder', 'Folder')}
-					className="min-w-0 flex-1 focus-visible:outline-none!"
+					className="pr-10 focus-visible:outline-none!"
 				/>
-				<Button type="button" variant="outline" size="icon" aria-label={t('bots.chooseFolder', 'Choose a folder')} title={t('bots.chooseFolder', 'Choose a folder')} onClick={pick}>
-					<FolderOpen />
-				</Button>
+				<div className="absolute inset-y-0 right-1.5 z-10 flex items-center">
+					<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.chooseFolder', 'Choose a folder')} title={t('bots.chooseFolder', 'Choose a folder')} onClick={pick}>
+						<FolderOpen />
+					</Button>
+				</div>
 			</div>
 		</BotRow>
 	);
