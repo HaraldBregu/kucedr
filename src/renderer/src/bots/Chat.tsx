@@ -1,7 +1,6 @@
-import { useMemo, type CSSProperties, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
-import { BotAvatarView } from '@/components/app/bots/avatar';
 import { PromptEditor } from '@/components/prompt-editor';
 import { PromptSubmit } from '@/components/prompt-submit';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
@@ -23,10 +22,6 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 
 	return (
 		<>
-			<header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/60 px-4" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
-				<BotAvatarView avatar={bot.avatar} className="size-8 shrink-0" />
-				<h1 className="truncate text-sm font-medium">{bot.name}</h1>
-			</header>
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]">
 					<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-6 pt-6">

@@ -21,8 +21,8 @@ export class BotsWindow {
 	private createWindowOptions() {
 		const isMac = process.platform === 'darwin';
 		return {
-			width: 960,
-			height: 640,
+			width: 1240,
+			height: 720,
 			minWidth: 680,
 			minHeight: 440,
 			frame: false,

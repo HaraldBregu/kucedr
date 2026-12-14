@@ -90,7 +90,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
 - A bot's menu moves it to another workspace with its chats and memory, or copies its setup there.
 - **Bots window.** A second tray icon shows and hides a window with only the bots: the bots of
   every workspace on the left, latest talked to first, with a search field and a new bot button,
-  and the chat with the chosen bot on the right. Its prompt takes text only. Choosing a bot moves
+  the chat with the chosen bot in the middle, and a few details of it (what it does, its background tasks and what starts
+  them) on the right when the window is at least 1000 px wide. Its prompt takes text only. Choosing a bot moves
   the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
 
 ## Other changes in the same period

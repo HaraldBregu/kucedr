@@ -1,12 +1,14 @@
 import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
+import { BotAvatarView } from '@/components/app/bots/avatar';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
+import { Details } from './Details';
 import { List } from './List';
 
-// The bots window: every bot on the left, the chat with the chosen one on the right.
+// The bots window: every bot on the left, the chat with the chosen one in the middle, a few details of it on the right.
 export function Window(): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
@@ -26,20 +28,26 @@ export function Window(): ReactElement {
 			>
 				<List selected={open?.bot.id} onSelect={(bot, id) => setOpen({ bot, sessionId: id })} />
 			</aside>
-			<main className="flex min-w-0 flex-1 flex-col bg-background">
-				{open ? (
-					<ChatSessionContext.Provider
-						key={open.sessionId}
-						value={{ sessionId: open.sessionId, setSessionId: (id) => setOpen({ bot: open.bot, sessionId: id }) }}
-					>
-						<Provider>
+			<ChatSessionContext.Provider
+				value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
+			>
+				<main className="flex min-w-0 flex-1 flex-col bg-background">
+					<header className="flex h-12 shrink-0 items-center gap-3 border-b border-border/60 px-4" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+						{open && (
+							<>
+								<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
+								<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
+							</>
+						)}
+					</header>
+					{open && (
+						<Provider key={open.sessionId}>
 							<Chat bot={open.bot} />
 						</Provider>
-					</ChatSessionContext.Provider>
-				) : (
-					<div className="h-full" style={{ WebkitAppRegion: 'drag' } as CSSProperties} />
-				)}
-			</main>
+					)}
+				</main>
+				{open && <Details bot={open.bot} />}
+			</ChatSessionContext.Provider>
 		</div>
 	);
 }
