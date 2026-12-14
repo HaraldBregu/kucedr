@@ -82,6 +82,8 @@ interface Live {
 	system?: string;
 	// A bot's session: it works in the workspace's files beside the other bot sessions, so it neither waits for the folder nor holds it.
 	bot?: boolean;
+	// A bot's current choice of asking first or not, applied to the session on its next turn.
+	toolMode?: 'coding' | 'auto';
 }
 
 type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
