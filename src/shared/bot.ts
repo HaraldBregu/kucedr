@@ -113,6 +113,8 @@ export interface BotsApi {
 	run(id: string, task: string): Promise<void>;
 	// Where a saved webhook task takes its requests on this computer, with its secret.
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
+	// Lets the user pick a folder for a files trigger, starting in the workspace files; the answer is relative to them, and nothing when they cancel.
+	folder(): Promise<string | undefined>;
 	// The bot's own memory file, as markdown.
 	memory(id: string): Promise<string>;
 	updateMemory(id: string, fact: string, text: string): Promise<void>;
