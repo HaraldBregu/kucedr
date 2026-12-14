@@ -21,6 +21,10 @@ jest.mock('@/contexts', () => ({
 	useApp: () => ({ voiceAgentAppearance: 'orb-07' }),
 }));
 
+jest.mock('react-router-dom', () => ({
+	useNavigate: () => jest.fn(),
+}));
+
 jest.mock('@/pages/home/hooks/useRealtimeVoice', () => ({
 	useRealtimeVoice: jest.fn(),
 }));
