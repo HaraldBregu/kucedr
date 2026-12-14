@@ -728,6 +728,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate">{t('navigationBar.newChat', 'New Chat')}</span>
 						</SidebarMenuButton>
+						<SidebarVoiceButton size="icon-sm" className="absolute inset-y-0 right-9 my-auto text-muted-foreground" />
 						<Button
 							type="button"
 							variant="ghost"
