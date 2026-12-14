@@ -394,6 +394,7 @@ export class CodingSessions {
 			(entry) =>
 				entry.id !== id &&
 				this.active(entry) &&
+				!entry.bot &&
 				!(review && entry.review) &&
 				(overlaps(entry.folder) || (shared !== undefined && repository(entry.folder) === shared))
 		);
