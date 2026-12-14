@@ -25,6 +25,12 @@ export const botProperties = z.object({
 		.describe(
 			"The bot's instructions, addressed to it as you: who it is, what it does, how it answers and what it hands back. It works from them on every turn; the user sees them as What it does, and other bots read the first lines to decide what to ask it. Required to create."
 		),
+	detail: z
+		.string()
+		.trim()
+		.max(60)
+		.optional()
+		.describe("The bot's specialization in a word or two, such as Developer, Researcher or Social media; shown with its name. On update an empty text removes it."),
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	picture: z
 		.string()
