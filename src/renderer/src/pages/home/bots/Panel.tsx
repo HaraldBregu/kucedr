@@ -7,7 +7,7 @@ import {
 	type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, MessageCircle, PanelRight } from 'lucide-react';
+import { ChevronRight, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -249,7 +249,6 @@ export function BotPanel(): ReactElement | null {
 						menu();
 					}}
 				>
-					<MessageCircle className="text-muted-foreground" aria-hidden="true" />
 					{item.runStatus ? (
 						<TextShimmer
 							duration={2}
