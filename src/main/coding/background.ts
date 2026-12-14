@@ -75,8 +75,9 @@ interface Live {
 	reported: boolean;
 	stopped: boolean;
 	release?: (turn?: Promise<void>) => void;
-	// A bot's session that has had what goes ahead of its first task; a command sent first goes without it.
-	briefed?: boolean;
+	// The lines a bot's session has had of what goes ahead of its tasks, so a later task brings only the new ones;
+	// a command sent first goes without them.
+	given?: string[];
 	// Added to the agent's own system prompt on every turn.
 	system?: string;
 	// A bot's session: it works in the workspace's files beside the other bot sessions, so it neither waits for the folder nor holds it.
