@@ -78,6 +78,9 @@ export interface Bot {
 	readonly toolsAsk?: readonly string[];
 	// Other users' bots may hand this bot tasks, and it may hand tasks to the bots in the online registry.
 	readonly online?: boolean;
+	// What a bot on a coding agent asks to be allowed, in a task this bot handed it, is allowed at once.
+	// Left out, this bot puts each request to the user in its chat and passes their answer on.
+	readonly allowCoding?: boolean;
 	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.
 	readonly workspace?: string;
 	readonly createdAt: string;
