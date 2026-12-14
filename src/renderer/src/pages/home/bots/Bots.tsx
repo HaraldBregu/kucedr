@@ -234,8 +234,8 @@ export function Bots(): ReactElement {
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
-	// More than three bots: the list resizes between three rows and six.
-	const least = 3 * ROW - 2;
+	// More than one bot: the list resizes between one row and as many as there are bots, six at most.
+	const least = ROW - 2;
 	const most = Math.min(6, shown.length) * ROW - 2;
 	const resize = (next: number): void => {
 		const clamped = Math.min(most, Math.max(least, next));
@@ -343,7 +343,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: Math.min(most, height) } : undefined}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 1 && 'overflow-y-auto')} style={shown.length > 1 ? { maxHeight: Math.min(most, height) } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
@@ -405,7 +405,7 @@ export function Bots(): ReactElement {
 						);
 					})}
 				</ul>
-				{shown.length > 3 && (
+				{shown.length > 1 && (
 					<button
 						type="button"
 						role="separator"
