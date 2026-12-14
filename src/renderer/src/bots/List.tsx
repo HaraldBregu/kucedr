@@ -22,7 +22,7 @@ const latest = (item: BotChats): number => {
 	return chat ? (chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs) : 0;
 };
 
-// The bots of every workspace, the one talked to last first.
+// The bots of every workspace, grouped by workspace, the one talked to last first in each.
 export function List({
 	selected,
 	onSelect,
@@ -87,6 +87,11 @@ export function List({
 
 	const search = query.trim().toLowerCase();
 	const shown = items.filter((item) => !search || item.bot.name.toLowerCase().includes(search)).sort((a, b) => latest(b) - latest(a));
+	// One group per workspace, in the order of the workspace list.
+	const ids = [...new Set([...workspaces.map((item) => item.id), ...shown.map((item) => item.bot.workspace ?? DEFAULT_WORKSPACE)])];
+	const groups = ids
+		.map((id) => [id, shown.filter((item) => (item.bot.workspace ?? DEFAULT_WORKSPACE) === id)] as const)
+		.filter(([, group]) => group.length > 0);
 
 	return (
 		<>
@@ -125,49 +130,56 @@ export function List({
 					{error}
 				</p>
 			)}
-			<ul className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
-				{shown.map((item) => {
-					const { bot, chats } = item;
-					const working = Boolean(bot.status) || chats.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
-					const failure = working ? undefined : bot.runs?.[0]?.error;
-					const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
-					return (
-						<li key={bot.id}>
-							<button
-								type="button"
-								aria-current={bot.id === selected}
-								className={cn(
-									'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
-									bot.id === selected && 'bg-sidebar-accent'
-								)}
-								onClick={() => void open(item)}
-							>
-								<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
-								<span className="grid min-w-0 flex-1 gap-0.5">
-									<span className="flex items-baseline gap-2">
-										<span className="truncate text-sm font-medium">{bot.name}</span>
-										{chats[0] && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
-									</span>
-									{working ? (
-										<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
-											{bot.status?.task ?? t('bots.working', 'Working')}
-										</TextShimmer>
-									) : failure ? (
-										<span className="truncate text-sm text-destructive" title={failure}>
-											{t('bots.failedShort', 'Last run failed')}
+			<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+				{groups.map(([workspace, group]) => (
+					<section key={workspace} aria-label={spaceName(workspace)}>
+						<h2 className="px-2 py-1 text-xs font-medium text-muted-foreground">{spaceName(workspace)}</h2>
+						<ul className="flex flex-col gap-0.5">
+						{group.map((item) => {
+							const { bot, chats } = item;
+							const working = Boolean(bot.status) || chats.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
+							const failure = working ? undefined : bot.runs?.[0]?.error;
+							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
+							return (
+								<li key={bot.id}>
+									<button
+										type="button"
+										aria-current={bot.id === selected}
+										className={cn(
+											'flex w-full min-w-0 items-center gap-2.5 rounded-lg p-2 text-left outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring',
+											bot.id === selected && 'bg-sidebar-accent'
+										)}
+										onClick={() => void open(item)}
+									>
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
+										<span className="grid min-w-0 flex-1 gap-0.5">
+											<span className="flex items-baseline gap-2">
+												<span className="truncate text-sm font-medium">{bot.name}</span>
+												{chats[0] && <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(latest(item), i18n.language)}</span>}
+											</span>
+											{working ? (
+												<TextShimmer duration={2} className="truncate text-sm" style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}>
+													{bot.status?.task ?? t('bots.working', 'Working')}
+												</TextShimmer>
+											) : failure ? (
+												<span className="truncate text-sm text-destructive" title={failure}>
+													{t('bots.failedShort', 'Last run failed')}
+												</span>
+											) : (
+												<span className="truncate text-sm text-muted-foreground">
+													{bot.detail?.trim() || chats[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
+												</span>
+											)}
 										</span>
-									) : (
-										<span className="truncate text-sm text-muted-foreground">
-											{bot.detail?.trim() || chats[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-										</span>
-									)}
-								</span>
-								{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
-							</button>
-						</li>
-					);
-				})}
-			</ul>
+										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
+									</button>
+								</li>
+							);
+						})}
+						</ul>
+					</section>
+				))}
+			</div>
 			<BotEdit
 				open={editing}
 				onOpenChange={setEditing}
