@@ -581,12 +581,12 @@ export class Agent {
 
 	// The caller hears back: a bot working on its own handed task gets it as its next turn, a chat is woken.
 	private notifyBotCaller(job: BotJobRecord, report: string): void {
-		const caller = this.botJobs.get(job.callers.at(-1)!);
-		if (caller?.session === job.callerSession) {
+		const caller = this.botJobs.get(job.callerSession);
+		if (caller) {
 			if (caller.status === 'running') caller.inbox.push(report);
 			else if (caller.status !== 'stopped')
 				withinWorkspace(caller.workspaceId, () =>
-					this.runBotJob(job.callers.at(-1)!, report, caller.session, caller.callers, caller.callerSession)
+					this.runBotJob(caller.bot, report, caller.session, caller.callers, caller.callerSession)
 				);
 			return;
 		}
