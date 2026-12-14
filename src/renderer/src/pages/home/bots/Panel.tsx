@@ -7,7 +7,7 @@ import {
 	type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, PanelRight } from 'lucide-react';
+import { ChevronRight, MoreVertical, PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
