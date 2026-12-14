@@ -207,6 +207,9 @@ export class Agent {
 	// ponytail: bot jobs live in memory, so a restart forgets them; the bot's chat keeps the reply.
 	private readonly botJobs = new Map<string, BotJobRecord>();
 	private readonly botTasks = new Set<string>();
+	// The bots whose runs led to the work in a bot chat, by session, so the end of that work does not start one of them again.
+	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
+	private readonly botChains = new Map<string, readonly string[]>();
 	// Wakes a chat with a bot's result or question; set at startup like the coding sessions' report.
 	onBotSettled?: (sessionId: string, workspaceId: string, report: string) => Promise<unknown>;
 	// Tells the windows a bot's background run started and returns where its events go, so an open chat shows it live.
