@@ -1,6 +1,5 @@
 import {
 	memo,
-	useCallback,
 	useEffect,
 	useLayoutEffect,
 	useMemo,
@@ -10,52 +9,20 @@ import {
 } from 'react';
 import { resize } from 'motion/react';
 import {
-	AlertCircle,
 	Bot,
-	FileAudioIcon,
-	FileCodeIcon,
-	FileImageIcon,
-	FileTextIcon,
 	Globe,
 	Link,
-	Library,
-	Mic,
-	MonitorUp,
-	Plus,
 	Puzzle,
 	Settings,
 	SquareTerminal,
-	TableIcon,
-	X,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
-import type { LibraryFile } from '../../../../shared/library_types';
-import type { AgentPromptInputCapabilities } from '../../../../shared/agent_types';
-import { attachmentLimitError } from '../../../../shared/attachment_limit';
-import { workspaceFileType } from '../../../../shared/workspace';
 import { PageContainer, Split } from '@/components/app/base/page';
-import { AudioPlayer } from '@/components/audio-player';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-	Attachment,
-	AttachmentAction,
-	AttachmentActions,
-	AttachmentContent,
-	AttachmentDescription,
-	AttachmentGroup,
-	AttachmentMedia,
-	AttachmentTitle,
-} from '@/components/ui/attachment';
 import {
 	ChatContainerContent,
 	ChatContainerRoot,
@@ -74,13 +41,9 @@ import type { BotAvatar } from '@shared/bot';
 import { PromptEditor } from '@/components/prompt-editor';
 import { PromptSubmit } from '@/components/prompt-submit';
 import {
-	PromptInputAction,
 	PromptInputActions,
-	usePromptInput,
-	type PromptInputVoiceMode,
 } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
-import { useChatMode, type ChatMode } from '@/contexts/chat-mode';
 import { useApp } from '@/contexts';
 import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
@@ -110,28 +73,10 @@ import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/link
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
-import { accepts } from './attachments/accepts';
-import { largeAttachmentError } from './attachments/large';
 import { Provider, welcomeMessage } from './context';
 import {
-	useAudioRecorder,
 	useHomeAgent,
-	useRealtimeDictation,
-	useVoiceButtonMode,
-	type VoiceButtonMode,
 } from './hooks';
-import { fileToSttAudioInput } from './hooks/stt';
-import { dictationLanguage } from './hooks/language';
-import { voiceButtonMode as readVoiceButtonMode } from './hooks/mode';
-import { useInsertion } from './hooks/useInsertion';
-import { useSilence } from './hooks/useSilence';
-import type { PromptAttachment } from './attachments/types';
-import { Preview } from './attachments/Preview';
-import { formatFileSize } from './attachments/size';
-import { attachmentPath } from './attachments/path';
-import { readDraftAttachments } from './attachments/read';
-import { saveDraftAttachments } from './attachments/save';
-import { keepAttachment } from './attachments/keep';
 import { HomeSidebar } from './Sidebar';
 import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
 import { Model } from './Model';
@@ -140,64 +85,17 @@ import { Announcer } from './Announcer';
 import { UpdatesOffer } from './Updates';
 import { EncryptedNotice } from './Encrypted';
 import { Microphone } from './Microphone';
+import { AttachmentButton } from './attachments/Button';
+import { AttachmentTray } from './attachments/Tray';
+import { RecorderError } from './components/RecorderError';
+import { VoiceButton } from './components/VoiceButton';
+import { useAttachments } from './hooks/useAttachments';
+import { useVoiceInput } from './hooks/useVoiceInput';
+import { useVoiceMode } from './hooks/useVoiceMode';
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
-
-function attachmentId(): string {
-	if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-	return `attachment-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
-function formatDuration(durationMs: number): string {
-	const totalSeconds = Math.max(0, Math.floor(durationMs / 1000));
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-	return hours > 0
-		? `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-		: `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
-
-function filesToAttachments(files: File[]): PromptAttachment[] {
-	return files.map((file) => ({
-		id: attachmentId(),
-		kind: 'file',
-		file,
-		path: attachmentPath(file) || undefined,
-	}));
-}
-
-function RecorderErrorMessage({
-	message,
-	actionLabel,
-	onAction,
-}: {
-	readonly message: string | null;
-	readonly actionLabel?: string;
-	readonly onAction?: () => void;
-}): ReactElement | null {
-	if (!message) return null;
-
-	return (
-		<div className="mb-2 flex min-w-0 items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-destructive shadow-sm">
-			<AlertCircle className="size-4 shrink-0" />
-			<p className="min-w-0 flex-1 truncate text-xs font-medium">{message}</p>
-			{actionLabel && onAction ? (
-				<Button
-					type="button"
-					variant="outline"
-					size="xs"
-					className="shrink-0 border-destructive/30 bg-background/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
-					onClick={onAction}
-				>
-					{actionLabel}
-				</Button>
-			) : null}
-		</div>
-	);
-}
 
 function EmptyConversation({ avatar }: { readonly avatar?: BotAvatar }): ReactElement {
 	const { t } = useTranslation();
@@ -232,172 +130,6 @@ function EmptyConversation({ avatar }: { readonly avatar?: BotAvatar }): ReactEl
 				</Button>
 			</EmptyContent>
 		</Empty>
-	);
-}
-
-function AttachmentTray({
-	attachments,
-	onRemove,
-}: {
-	readonly attachments: readonly PromptAttachment[];
-	readonly onRemove: (id: string) => void;
-}): ReactElement | null {
-	if (attachments.length === 0) return null;
-
-	return (
-		<AttachmentGroup className="w-full" onClick={(event) => event.stopPropagation()}>
-			{attachments.map((attachment) => {
-				const isAudio = attachment.kind === 'audio';
-				const title = isAudio
-					? `Audio ${formatDuration(attachment.durationMs ?? 0)}`
-					: attachment.file.name;
-				const extension = attachment.file.name.split('.').pop()?.toUpperCase() ?? 'FILE';
-				const isImage = attachment.file.type.startsWith('image/');
-				const Icon =
-					isAudio || attachment.file.type.startsWith('audio/')
-						? FileAudioIcon
-						: isImage
-							? FileImageIcon
-							: /\.(csv|xlsx?|ods)$/i.test(attachment.file.name)
-								? TableIcon
-								: /\.(jsx?|tsx?|json|html|css|py|sh)$/i.test(attachment.file.name)
-									? FileCodeIcon
-									: FileTextIcon;
-
-				return (
-					<Attachment
-						key={attachment.id}
-						size="sm"
-						className={cn(
-							'rounded-[16px] has-data-[slot=attachment-content]:px-3 has-data-[slot=attachment-content]:py-2.5 has-data-[slot=attachment-media]:p-2.5',
-							isAudio ? 'w-80' : 'w-64'
-						)}
-					>
-						<AttachmentMedia variant={isImage ? 'image' : 'icon'}>
-							{isImage ? (
-								<Preview
-									file={attachment.file}
-									path={attachment.path}
-									name={attachment.file.name}
-									mimeType={attachment.file.type}
-								/>
-							) : (
-								<Icon />
-							)}
-						</AttachmentMedia>
-						<AttachmentContent>
-							<AttachmentTitle title={title}>{title}</AttachmentTitle>
-							<AttachmentDescription>
-								{extension} · {formatFileSize(attachment.file.size)}
-							</AttachmentDescription>
-						</AttachmentContent>
-						<AttachmentActions>
-							<AttachmentAction
-								type="button"
-								aria-label={`Remove ${title}`}
-								onClick={() => onRemove(attachment.id)}
-							>
-								<X className="size-3.5" />
-							</AttachmentAction>
-						</AttachmentActions>
-						{isAudio && attachment.url ? (
-							<AudioPlayer
-								src={attachment.url}
-								className="basis-full border-0 bg-transparent px-1 py-1"
-							/>
-						) : null}
-					</Attachment>
-				);
-			})}
-		</AttachmentGroup>
-	);
-}
-
-function AttachmentButton({
-	disabled,
-	disabledReason,
-	onLibrarySelect,
-	className,
-}: {
-	readonly disabled?: boolean;
-	readonly disabledReason?: string;
-	readonly onLibrarySelect: () => void;
-	readonly className?: string;
-}): ReactElement {
-	const { triggerFileUpload } = usePromptInput();
-	return (
-		<DropdownMenu>
-			<PromptInputAction tooltip={disabledReason ?? 'Add attachment'} showTooltipWhenDisabled={disabled}>
-				<DropdownMenuTrigger asChild>
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon"
-						className={cn('size-9 rounded-full text-foreground hover:bg-accent', className)}
-						aria-label="Add attachment"
-						disabled={disabled}
-					>
-						<Plus className="size-4" />
-					</Button>
-				</DropdownMenuTrigger>
-			</PromptInputAction>
-			<DropdownMenuContent align="start" side="top" className="w-52">
-				<DropdownMenuItem onSelect={onLibrarySelect}>
-					<Library className="size-4" />
-					From Library
-				</DropdownMenuItem>
-				<DropdownMenuItem onSelect={triggerFileUpload}>
-					<MonitorUp className="size-4" />
-					From computer
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-function VoiceButton({
-	onVoiceModeRequest,
-	disabled,
-	disabledReason,
-	mode,
-	className,
-}: {
-	readonly onVoiceModeRequest: () => void;
-	readonly disabled?: boolean;
-	readonly disabledReason?: string;
-	readonly mode: VoiceButtonMode;
-	readonly className?: string;
-}): ReactElement {
-	const isDisabled = disabled || mode === 'disabled';
-	const reason =
-		mode === 'disabled' ? 'Choose a speech-to-text provider and model in Settings.' : disabledReason;
-
-	const button = (
-		<Button
-			type="button"
-			variant="ghost"
-			size="icon"
-			className={cn('size-9 rounded-full text-foreground hover:bg-accent [&_svg]:size-5', className)}
-			aria-label="Dictate"
-			aria-description={reason}
-			disabled={isDisabled}
-			onClick={onVoiceModeRequest}
-		>
-			<Mic />
-		</Button>
-	);
-
-	return (
-		<Tooltip>
-			<TooltipTrigger
-				key={isDisabled ? 'disabled' : 'enabled'}
-				render={isDisabled ? <span className="inline-flex">{button}</span> : button}
-			/>
-			<TooltipContent side="top" className="flex-col items-start gap-1">
-				<span>Dictate</span>
-				{reason ? <span className="opacity-70">{reason}</span> : null}
-			</TooltipContent>
-		</Tooltip>
 	);
 }
 
@@ -447,7 +179,8 @@ function VoiceButton({
 // }
 
 function PageContent(): ReactElement {
-	const { mode, setMode } = useChatMode();
+	const voice = useVoiceMode();
+	const { voiceMode, updateMode } = voice;
 	const { sessionId: chatSessionId } = useChatSession();
 	const startedBot = useStartedBot(chatSessionId);
 	const { chatOutline } = useApp();
@@ -455,21 +188,6 @@ function PageContent(): ReactElement {
 	const workspaceRef = useRef<HTMLDivElement>(null);
 	const composerRef = useRef<HTMLDivElement>(null);
 	const chatScrollRef = useRef<StickToBottomContext>(null);
-	const [voiceMode, setVoiceMode] = useState<PromptInputVoiceMode | null>(null);
-	const [activeDictationMode, setActiveDictationMode] = useState<VoiceButtonMode | null>(null);
-	const updateMode = useCallback(
-		(nextMode: ChatMode): void => {
-			if (nextMode === 'chat') {
-				setActiveDictationMode(null);
-				setVoiceMode(null);
-			}
-			setMode(nextMode);
-		},
-		[setMode]
-	);
-	const closeVoiceUi = useCallback((): void => {
-		updateMode('chat');
-	}, [updateMode]);
 	const agent = useHomeAgent({ setMode: updateMode });
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {
@@ -486,11 +204,6 @@ function PageContent(): ReactElement {
 		return () => window.cancelAnimationFrame(frame);
 	}, [focusRequest, chatSessionId, agent.historyLoading, updateMode]);
 	const [editor, setEditor] = useState<Editor | null>(null);
-	const insertion = useInsertion(editor);
-	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
-	const recorder = useAudioRecorder();
-	const voiceButtonMode = useVoiceButtonMode();
-	const [attachments, setAttachments] = useState<PromptAttachment[]>([]);
 	const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
 	const [previewsFor, setPreviewsFor] = useState<string | null>(null);
 	const { t } = useTranslation();
@@ -518,28 +231,23 @@ function PageContent(): ReactElement {
 		return () => window.removeEventListener('kucedr:show-browser', show);
 	}, [browserAlive, chatSessionId]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
-	const [capabilities, setCapabilities] = useState<AgentPromptInputCapabilities | null>();
-	const harnessId = agent.harness?.id;
-	const filesAccept =
-		capabilities === undefined ? undefined : capabilities?.rules.length ? capabilities.accept : '';
-	useEffect(() => {
-		let active = true;
-		void window.agent
-			.getPromptInputCapabilities(
-				harnessId
-					? { harness: harnessId }
-					: modelContext?.providerId && modelContext.modelId
-						? { providerId: modelContext.providerId, modelId: modelContext.modelId }
-						: undefined
-			)
-			.then((result) => {
-				if (active) setCapabilities(result);
-			})
-			.catch(() => undefined);
-		return () => {
-			active = false;
-		};
-	}, [harnessId, modelContext?.providerId, modelContext?.modelId]);
+	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
+	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
+	const {
+		busy: voiceBusy,
+		buttonMode: voiceButtonMode,
+		disabledReason: voiceButtonDisabledReason,
+		error: voiceErrorMessage,
+		errorAction: voiceErrorAction,
+		start: startDictation,
+		cancel: cancelDictation,
+		confirm: confirmDictation,
+		elapsedMs: activeVoiceElapsedMs,
+		muted: activeVoiceMuted,
+		stream: activeVoiceStream,
+		setMuted: activeVoiceSetMuted,
+		status: voiceStatus,
+	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone') });
 	const location = useLocation();
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -572,39 +280,6 @@ function PageContent(): ReactElement {
 			window.removeEventListener('kucedr:search-chat', search);
 		};
 	}, [updateMode]);
-	const [attachmentsSessionId, setAttachmentsSessionId] = useState<string | null>(null);
-	useEffect(() => {
-		let active = true;
-		setAttachments([]);
-		setAttachmentsSessionId(null);
-		void Promise.all(
-			readDraftAttachments(chatSessionId).map(async (entry): Promise<PromptAttachment | null> => {
-				try {
-					const bytes = await window.agent.readPromptFile(entry.path);
-					const file = new File([new Uint8Array(bytes)], entry.name, { type: entry.mimeType });
-					attachmentPath(file, entry.path);
-					return { id: attachmentId(), kind: 'file', file, path: entry.path };
-				} catch {
-					return null;
-				}
-			})
-		).then((restored) => {
-			if (!active) return;
-			setAttachments((current) => [
-				...restored.filter((item): item is PromptAttachment => item !== null),
-				...current,
-			]);
-			setAttachmentsSessionId(chatSessionId);
-		});
-		return () => {
-			active = false;
-		};
-	}, [chatSessionId]);
-	useEffect(() => {
-		if (attachmentsSessionId === chatSessionId) saveDraftAttachments(chatSessionId, attachments);
-	}, [attachments, attachmentsSessionId, chatSessionId]);
-	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
-	const [attachmentError, setAttachmentError] = useState<string | null>(null);
 	const [online, setOnline] = useState(navigator.onLine);
 	useEffect(() => {
 		const update = (): void => setOnline(navigator.onLine);
@@ -615,8 +290,6 @@ function PageContent(): ReactElement {
 			window.removeEventListener('offline', update);
 		};
 	}, []);
-	const [transcribingRecording, setTranscribingRecording] = useState(false);
-	const transcriptionRunRef = useRef(0);
 	const visibleMessages = useMemo(
 		() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id),
 		[agent.chatState.messages]
@@ -674,268 +347,9 @@ function PageContent(): ReactElement {
 		updateSpacing();
 		return resize(composer, updateSpacing);
 	}, [showEmptyConversation]);
-	const hasPromptText = agent.input.trim().length > 0;
-	const dictationStatus = dictation.status;
-	const cancelDictationSession = dictation.cancel;
-	const recorderStatus = recorder.status;
-	const cancelRecordingSession = recorder.cancel;
-	const dictationBusy =
-		dictationStatus === 'checking-permission' ||
-		dictationStatus === 'connecting' ||
-		dictationStatus === 'finishing';
-	const recordingBusy =
-		recorderStatus === 'checking-permission' ||
-		recorderStatus === 'stopping' ||
-		transcribingRecording;
-	const voiceBusy = dictationBusy || recordingBusy;
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
-	const activeVoiceElapsedMs =
-		activeDictationMode === 'record' ? recorder.elapsedMs : dictation.elapsedMs;
-	const activeVoiceMuted = activeDictationMode === 'record' ? recorder.isMuted : dictation.isMuted;
-	const activeVoiceStream = activeDictationMode === 'record' ? recorder.stream : dictation.stream;
-	const activeVoiceSetMuted =
-		activeDictationMode === 'record' ? recorder.setMuted : dictation.setMuted;
-	const voiceErrorMessage =
-		transcriptionErrorMessage ?? recorder.errorMessage ?? dictation.errorMessage;
-	const voiceErrorAction = voiceErrorMessage?.toLowerCase().includes('microphone')
-		? {
-				label: 'Open Microphone settings',
-				action: () => navigate('/settings/general/media/microphone'),
-			}
-		: undefined;
-	const voiceButtonDisabledReason =
-		voiceButtonMode === 'disabled'
-			? 'Choose a speech-to-text provider and model in Settings.'
-			: voiceBusy
-				? 'Wait for the current voice operation to finish.'
-				: agent.isLoading
-					? 'Wait for the current response to finish.'
-					: undefined;
 
-	useEffect(() => {
-		if (mode !== 'chat') return;
-		if (
-			dictationStatus === 'checking-permission' ||
-			dictationStatus === 'connecting' ||
-			dictationStatus === 'recording'
-		) {
-			void cancelDictationSession();
-		}
-		if (
-			recorderStatus === 'checking-permission' ||
-			recorderStatus === 'recording' ||
-			recorderStatus === 'stopping'
-		) {
-			void cancelRecordingSession();
-		}
-	}, [cancelDictationSession, cancelRecordingSession, dictationStatus, mode, recorderStatus]);
-
-	useEffect(() => () => setMode('chat'), [setMode]);
-
-	const removeAttachment = useCallback((id: string): void => {
-		setAttachmentError(null);
-		setAttachments((current) =>
-			current.filter((attachment) => {
-				if (attachment.id !== id) return true;
-				if (attachment.url) {
-					URL.revokeObjectURL(attachment.url);
-				}
-				if (attachment.path) void window.agent.dropPromptFile(attachment.path).catch(() => undefined);
-				return false;
-			})
-		);
-	}, []);
-
-	const clearAttachments = useCallback((): void => {
-		setAttachments((current) => {
-			for (const attachment of current) {
-				if (attachment.url) URL.revokeObjectURL(attachment.url);
-			}
-			return [];
-		});
-	}, []);
-
-	const addFiles = useCallback(
-		(files: File[]): void => {
-			const accepted = files.filter((file) => accepts(file.name, filesAccept));
-			const rejected = files.filter((file) => !accepts(file.name, filesAccept));
-			const limitError =
-				attachmentLimitError(
-					[...attachments.map((attachment) => attachment.file), ...accepted],
-					capabilities?.rules ?? []
-				) ?? largeAttachmentError(accepted, capabilities?.rules ?? []);
-			setAttachmentError(
-				[
-					rejected.length > 0
-						? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
-						: undefined,
-					limitError,
-				]
-					.filter(Boolean)
-					.join(' ') || null
-			);
-			if (limitError) return;
-			void Promise.allSettled(accepted.map((file) => keepAttachment(file, chatSessionId))).then(() =>
-				setAttachments((current) => [...current, ...filesToAttachments(accepted)])
-			);
-		},
-		[attachments, capabilities, chatSessionId, filesAccept]
-	);
-
-	const addLibraryFiles = useCallback(
-		async (files: LibraryFile[]): Promise<void> => {
-			try {
-				// ponytail: reads every selected Library file before filtering; filter by name first if huge unsupported files get attached
-				addFiles(
-					await Promise.all(
-						files.map(async (entry) => {
-							const bytes = await window.agent.readPromptFile(entry.path);
-							const file = new File([new Uint8Array(bytes)], entry.name, {
-								type: workspaceFileType(entry.name).mimeType ?? '',
-							});
-							attachmentPath(file, entry.path);
-							return file;
-						})
-					)
-				);
-			} catch {
-				setAttachmentError('Could not attach Library files. Please try again.');
-			}
-		},
-		[addFiles]
-	);
-
-	const submitPrompt = async (): Promise<void> => {
-		if (agent.isLoading) {
-			if (hasPromptText && attachments.length > 0) {
-				setAttachmentError('Wait for the reply to finish to send files.');
-				return;
-			}
-			await agent.handleSubmit();
-			return;
-		}
-		const unsupported = attachments.filter((attachment) => !accepts(attachment.file.name, filesAccept));
-		const limitError =
-			attachmentLimitError(
-				attachments.map((attachment) => attachment.file),
-				capabilities?.rules ?? []
-			) ?? largeAttachmentError(
-				attachments.map((attachment) => attachment.file),
-				capabilities?.rules ?? []
-			);
-		if (unsupported.length > 0 || limitError) {
-			setAttachmentError(
-				unsupported.length > 0
-					? `${unsupported.map((attachment) => attachment.file.name).join(', ')} can't be sent to this model. Remove it to send.`
-					: (limitError ?? null)
-			);
-			return;
-		}
-		const submitted = attachments;
-		const submittedFiles = attachments.map((attachment) => attachment.file);
-		setAttachmentError(null);
-		setChatSearch({ query: '' });
-		saveDraftAttachments(chatSessionId, []);
-		clearAttachments();
-		await agent.handleSubmit(submittedFiles, () =>
-			setAttachments((current) => [...submitted, ...current])
-		);
-	};
-
-	const returnToChat = (): void => {
-		closeVoiceUi();
-	};
-
-	const startDictation = async (): Promise<void> => {
-		setTranscriptionErrorMessage(null);
-		const buttonMode =
-			voiceButtonMode === 'disabled'
-				? await readVoiceButtonMode().catch(() => voiceButtonMode)
-				: voiceButtonMode;
-		if (buttonMode === 'disabled') {
-			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
-			return;
-		}
-		insertion.begin();
-		setActiveDictationMode(buttonMode);
-		setVoiceMode('dictation');
-		updateMode('voice');
-		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start();
-		if (!started) updateMode('chat');
-	};
-
-	const cancelDictation = async (): Promise<void> => {
-		transcriptionRunRef.current += 1;
-		setTranscribingRecording(false);
-		if (activeDictationMode === 'record') {
-			await recorder.cancel();
-		} else {
-			await dictation.cancel();
-		}
-		returnToChat();
-	};
-
-	const confirmDictation = async (): Promise<void> => {
-		if (activeDictationMode === 'record') {
-			const runId = transcriptionRunRef.current + 1;
-			transcriptionRunRef.current = runId;
-			setTranscribingRecording(true);
-			setTranscriptionErrorMessage(null);
-
-			try {
-				const recording = await recorder.stop();
-				if (!recording) {
-					returnToChat();
-					return;
-				}
-
-				try {
-					const result = await window.models.transcribe.transcribe({
-						audio: await fileToSttAudioInput(recording.file),
-						language: dictationLanguage(),
-					});
-					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
-				} finally {
-					if (recording.url) URL.revokeObjectURL(recording.url);
-				}
-			} catch (error) {
-				const message =
-					error instanceof Error && error.message.trim()
-						? error.message
-						: 'Speech transcription failed.';
-				if (transcriptionRunRef.current === runId) setTranscriptionErrorMessage(message);
-			} finally {
-				if (transcriptionRunRef.current === runId) {
-					setTranscribingRecording(false);
-					returnToChat();
-				}
-			}
-			return;
-		}
-
-		await dictation.finish();
-		returnToChat();
-	};
-
-	useSilence(voiceMode === 'dictation' ? activeVoiceStream : null, (heard) =>
-		void (heard ? confirmDictation() : cancelDictation())
-	);
-	useEffect(() => {
-		const toggle = (): void => {
-			if (voiceMode === 'dictation') {
-				if (!voiceBusy) void confirmDictation();
-			} else if (mode === 'chat' && !voiceBusy && !agent.isLoading) void startDictation();
-		};
-		const cancel = (event: KeyboardEvent): void => {
-			if (event.key === 'Escape' && voiceMode === 'dictation') void cancelDictation();
-		};
-		window.addEventListener('kucedr:dictate', toggle);
-		window.addEventListener('keydown', cancel);
-		return () => {
-			window.removeEventListener('kucedr:dictate', toggle);
-			window.removeEventListener('keydown', cancel);
-		};
-	});
+	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
 
 	const attachmentButton =
 		voiceMode === 'dictation' ? undefined : (
@@ -1005,7 +419,7 @@ function PageContent(): ReactElement {
 				)}
 				<ChatBackground sessionId={chatSessionId} />
 				{attachmentError && <p role="alert" className="mb-2 text-xs text-destructive">{attachmentError}</p>}
-				<RecorderErrorMessage
+				<RecorderError
 					message={voiceErrorMessage}
 					actionLabel={voiceErrorAction?.label}
 					onAction={voiceErrorAction?.action}
@@ -1070,7 +484,7 @@ function PageContent(): ReactElement {
 						voiceMuted={activeVoiceMuted}
 						voiceMediaStream={activeVoiceStream}
 						voiceAnalyser={null}
-						voiceStatus={activeDictationMode === 'record' ? (transcribingRecording ? 'Transcribing…' : 'Recording') : dictationBusy ? (dictationStatus === 'finishing' ? 'Finishing…' : 'Connecting…') : 'Listening'}
+						voiceStatus={voiceStatus}
 						voiceWaveformActive={true}
 						onVoiceMutedChange={activeVoiceSetMuted}
 						onVoiceCancel={() => void cancelDictation()}

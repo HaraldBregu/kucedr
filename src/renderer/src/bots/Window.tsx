@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { Button } from '@/components/ui/button';
+import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -15,6 +16,7 @@ export function Window(): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
+	const [mode, setMode] = useState<ChatMode>('chat');
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 
 	useEffect(() => {
@@ -61,9 +63,11 @@ export function Window(): ReactElement {
 						)}
 					</header>
 					{open && (
-						<Provider key={open.sessionId}>
-							<Chat bot={open.bot} />
-						</Provider>
+						<ChatModeContext.Provider value={{ mode, setMode }}>
+							<Provider key={open.sessionId}>
+								<Chat bot={open.bot} />
+							</Provider>
+						</ChatModeContext.Provider>
 					)}
 				</main>
 				{open && details && <Details bot={open.bot} />}

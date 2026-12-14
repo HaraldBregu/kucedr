@@ -93,8 +93,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   every workspace on the left, latest talked to first, with a search field and a new bot button,
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its
   background tasks and what starts them) on the right when the window is at least 1000 px wide. A button in the
-  window's top bar shows and hides these details. A new bot is made in the workspace picked in its form. Its prompt has the model picker, usage ring and send button of the main chat, and takes text
-  only. Choosing a bot moves
+  window's top bar shows and hides these details. A new bot is made in the workspace picked in its form. Its prompt has the attachment, dictation, model and usage buttons of the main chat; files are
+  attached from the Library or the computer, not by drop or paste. Choosing a bot moves
   the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
 
 ## Other changes in the same period

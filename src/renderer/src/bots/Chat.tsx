@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactElement } from 'react';
+import type { Editor } from '@tiptap/react';
 import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
@@ -10,19 +11,33 @@ import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import { Harness } from '@/pages/home/Harness';
 import { Messages } from '@/pages/home/Messages';
+import { Microphone } from '@/pages/home/Microphone';
 import { Model } from '@/pages/home/Model';
 import { Usage } from '@/pages/home/Usage';
+import { AttachmentButton } from '@/pages/home/attachments/Button';
+import { AttachmentTray } from '@/pages/home/attachments/Tray';
+import { LibraryPicker } from '@/pages/home/components/LibraryPicker';
+import { RecorderError } from '@/pages/home/components/RecorderError';
+import { VoiceButton } from '@/pages/home/components/VoiceButton';
 import { welcomeMessage } from '@/pages/home/context';
 import { useHomeAgent } from '@/pages/home/hooks';
+import { useAttachments } from '@/pages/home/hooks/useAttachments';
+import { useVoiceInput } from '@/pages/home/hooks/useVoiceInput';
+import { useVoiceMode } from '@/pages/home/hooks/useVoiceMode';
 
-const setMode = (): void => {};
-
-// The chat with one bot: its replies and a prompt with the buttons of the main chat, without files and dictation.
+// The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat.
 export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const { t } = useTranslation();
 	const { sessionId } = useChatSession();
-	const agent = useHomeAgent({ setMode });
+	const voice = useVoiceMode();
+	const agent = useHomeAgent({ setMode: voice.updateMode });
+	const [editor, setEditor] = useState<Editor | null>(null);
+	const [library, setLibrary] = useState(false);
 	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
+	const files = useAttachments({ sessionId, harnessId: agent.harness?.id, model });
+	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading });
+	const dictating = voice.voiceMode === 'dictation';
+	const submit = (): void => void files.send(agent);
 	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
 
 	return (
@@ -56,6 +71,17 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 				</p>
 			) : (
 				<div className="mx-auto w-full max-w-3xl px-4 pb-3">
+					{files.error && (
+						<p role="alert" className="mb-2 text-xs text-destructive">
+							{files.error}
+						</p>
+					)}
+					<RecorderError message={speech.error} />
+					{files.attachments.length > 0 ? (
+						<div className="mb-2">
+							<AttachmentTray attachments={files.attachments} onRemove={files.remove} />
+						</div>
+					) : null}
 					<PromptEditor
 						placeholder={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
 						ariaLabel={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
@@ -64,10 +90,33 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						harness={agent.harness}
 						isLoading={agent.isLoading}
 						maxHeight={240}
-						onSubmit={() => void agent.handleSubmit()}
+						onSubmit={submit}
 						textareaRef={agent.inputRef}
+						onEditorReady={setEditor}
+						voiceMode={dictating ? voice.voiceMode : null}
+						voiceElapsedMs={speech.elapsedMs}
+						voiceMuted={speech.muted}
+						voiceMediaStream={speech.stream}
+						voiceAnalyser={null}
+						voiceStatus={speech.status}
+						voiceWaveformActive={true}
+						onVoiceMutedChange={speech.setMuted}
+						onVoiceCancel={() => void speech.cancel()}
+						onVoiceConfirm={() => void speech.confirm()}
+						onFilesChange={files.add}
+						filesAccept={files.accept}
 						belowContent={
-							<div className="flex items-center justify-end pt-0.5">
+							<div className="flex items-center justify-between pt-0.5">
+								<div className="flex items-center gap-1.5">
+									{dictating ? null : (
+										<AttachmentButton
+											disabled={speech.busy || files.accept === ''}
+											disabledReason={files.accept === '' ? "This model doesn't accept files." : undefined}
+											onLibrarySelect={() => setLibrary(true)}
+											className="size-7 rounded-md"
+										/>
+									)}
+								</div>
 								<div className="flex min-w-0 items-center gap-1">
 									<div className="flex min-w-0 items-center text-xs text-muted-foreground">
 										{agent.harness ? <Harness harness={agent.harness} /> : <Model sessionId={sessionId} onContext={setModel} compact />}
@@ -81,7 +130,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 											contextWindow={model.contextWindow}
 											messages={agent.chatState.messages}
 											draft={agent.input}
-											hasAttachments={false}
+											hasAttachments={files.attachments.length > 0}
 										/>
 									) : null}
 								</div>
@@ -93,6 +142,16 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						inputClassName="min-h-14 rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
+								<div className="group/mic flex items-center">
+									<VoiceButton
+										onVoiceModeRequest={() => void speech.start()}
+										disabled={speech.busy || agent.isLoading}
+										disabledReason={speech.disabledReason}
+										mode={speech.buttonMode}
+										className="size-8 rounded-full [&_svg]:size-4"
+									/>
+									<Microphone disabled={speech.busy} />
+								</div>
 								{agent.isLoading && (
 									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
 										<Square className="size-4 fill-current" />
@@ -105,8 +164,8 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 										size="icon"
 										className="size-8 rounded-full"
 										aria-label="Send message"
-										disabled={!agent.input.trim()}
-										onClick={() => void agent.handleSubmit()}
+										disabled={!agent.input.trim() && files.attachments.length === 0}
+										onClick={submit}
 									>
 										<ArrowUp className="size-5" />
 									</Button>
@@ -114,6 +173,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 							</PromptInputActions>
 						}
 					/>
+					<LibraryPicker open={library} onOpenChange={setLibrary} onSelect={files.addLibrary} />
 				</div>
 			)}
 		</>
