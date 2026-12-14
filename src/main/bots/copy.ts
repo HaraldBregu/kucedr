@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Bot } from '../../shared/bot';
+import { hookSeal } from '../tasks/tasks_hook_seal';
+import { hookToken } from '../tasks/tasks_hook_token';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { botStore } from './store';
 
