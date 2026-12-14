@@ -254,6 +254,42 @@ export function Bots(): ReactElement {
 			render={<SidebarGroup />}
 		>
 			{dialog}
+			{/* At the top of the section, which sits at the bottom of the sidebar: dragging up shows more bots. */}
+			{!collapsed && shown.length > 1 && (
+				<button
+					type="button"
+					role="separator"
+					aria-label={t('bots.resizeList', 'Resize bot list')}
+					aria-orientation="horizontal"
+					aria-valuemin={least}
+					aria-valuemax={most}
+					aria-valuenow={Math.min(most, height)}
+					className="relative h-2 w-full cursor-row-resize touch-none outline-none after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+					onKeyDown={(event) => {
+						if (event.key === 'ArrowUp') resize(Math.min(most, height) + ROW);
+						if (event.key === 'ArrowDown') resize(Math.min(most, height) - ROW);
+					}}
+					onPointerDown={(event) => {
+						if (event.button !== 0) return;
+						event.preventDefault();
+						const startY = event.clientY;
+						const start = Math.min(most, height);
+						const move = (moved: PointerEvent): void => resize(start - moved.clientY + startY);
+						const stop = (): void => {
+							window.removeEventListener('pointermove', move);
+							window.removeEventListener('pointerup', stop);
+							window.removeEventListener('pointercancel', stop);
+							document.body.style.cursor = '';
+							document.body.style.userSelect = '';
+						};
+						document.body.style.cursor = 'row-resize';
+						document.body.style.userSelect = 'none';
+						window.addEventListener('pointermove', move);
+						window.addEventListener('pointerup', stop);
+						window.addEventListener('pointercancel', stop);
+					}}
+				/>
+			)}
 			<div className="group/head relative">
 				<CollapsibleTrigger
 					nativeButton={collapsed}
@@ -405,41 +441,6 @@ export function Bots(): ReactElement {
 						);
 					})}
 				</ul>
-				{shown.length > 1 && (
-					<button
-						type="button"
-						role="separator"
-						aria-label={t('bots.resizeList', 'Resize bot list')}
-						aria-orientation="horizontal"
-						aria-valuemin={least}
-						aria-valuemax={most}
-						aria-valuenow={Math.min(most, height)}
-						className="relative h-2 w-full cursor-row-resize touch-none outline-none after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
-						onKeyDown={(event) => {
-							if (event.key === 'ArrowUp') resize(Math.min(most, height) - ROW);
-							if (event.key === 'ArrowDown') resize(Math.min(most, height) + ROW);
-						}}
-						onPointerDown={(event) => {
-							if (event.button !== 0) return;
-							event.preventDefault();
-							const startY = event.clientY;
-							const start = Math.min(most, height);
-							const move = (moved: PointerEvent): void => resize(start + moved.clientY - startY);
-							const stop = (): void => {
-								window.removeEventListener('pointermove', move);
-								window.removeEventListener('pointerup', stop);
-								window.removeEventListener('pointercancel', stop);
-								document.body.style.cursor = '';
-								document.body.style.userSelect = '';
-							};
-							document.body.style.cursor = 'row-resize';
-							document.body.style.userSelect = 'none';
-							window.addEventListener('pointermove', move);
-							window.addEventListener('pointerup', stop);
-							window.addEventListener('pointercancel', stop);
-						}}
-					/>
-				)}
 			</CollapsibleContent>
 			{edit}
 		</Collapsible>
