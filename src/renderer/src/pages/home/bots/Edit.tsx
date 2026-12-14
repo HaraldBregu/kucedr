@@ -478,20 +478,6 @@ export function BotEdit({
 						onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
 					/>
 				</BotRow>
-				<BotRow
-					icon={ShieldCheck}
-					title={
-						<Label
-							htmlFor="bot-allow-coding"
-							className="text-sm font-normal"
-							title={t('bots.allowCodingHint', 'When a bot on a coding agent, in a task this bot handed it, asks to be allowed something: on, it is allowed at once; off, this bot asks you in its chat and passes your answer on.')}
-						>
-							{t('bots.allowCoding', 'Allow coding bots')}
-						</Label>
-					}
-				>
-					<Switch id="bot-allow-coding" checked={allowCoding} disabled={locked} onCheckedChange={setAllowCoding} className="shrink-0" />
-				</BotRow>
 				</>
 				)}
 			</div>
