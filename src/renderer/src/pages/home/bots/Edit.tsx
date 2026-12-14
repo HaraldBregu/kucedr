@@ -541,11 +541,63 @@ export function BotEdit({
 	if (inline)
 		return (
 			<div className="flex min-h-0 flex-1 flex-col">
-				<div className="flex h-12 shrink-0 items-center justify-end px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+				<div className="flex h-12 shrink-0 items-center justify-between gap-2 px-2.5" style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+					<nav aria-label={t('bots.breadcrumb', 'Bot pages')} className="flex min-w-0 items-center text-xs text-muted-foreground" style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}>
+						{page ? (
+							<button
+								type="button"
+								onClick={() => {
+									setPage(undefined);
+									setDraft(undefined);
+								}}
+								className="min-w-0 truncate rounded-sm px-1.5 font-medium outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/55"
+							>
+								{bot?.name ?? name}
+							</button>
+						) : (
+							<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
+								{bot?.name ?? name}
+							</span>
+						)}
+						{page && (
+							<>
+								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
+								<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
+									{page === 'memory' ? t('bots.memory', 'Memory') : t('bots.addTask', 'Add a background task')}
+								</span>
+							</>
+						)}
+					</nav>
 					{toolbar}
 				</div>
-				{form}
-				{!locked && (
+				{page === 'memory' && bot ? (
+					<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-2 pb-4">
+						<BotMemoryPage id={bot.id} />
+					</div>
+				) : page === 'task' && draft ? (
+					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
+						<p className="text-sm text-muted-foreground">{ownHint}</p>
+						<div className="overflow-hidden rounded-xl bg-muted/50">
+							<BotTaskRow task={draft} onChange={setDraft} />
+						</div>
+						<div className="flex justify-end gap-2">
+							<Button
+								type="button"
+								variant="outline"
+								onClick={() => {
+									setPage(undefined);
+									setDraft(undefined);
+								}}
+							>
+								{t('common.cancel', 'Cancel')}
+							</Button>
+							{addButton}
+						</div>
+					</div>
+				) : (
+					form
+				)}
+				{!locked && !page && (
 					<div className="flex shrink-0 justify-end gap-2 border-t border-sidebar-border/60 px-2.5 py-4">
 						{onEditingChange && (
 							<Button type="button" variant="outline" onClick={() => onEditingChange(false)}>
