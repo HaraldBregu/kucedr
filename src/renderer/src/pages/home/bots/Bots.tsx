@@ -85,13 +85,9 @@ export function Bots(): ReactElement {
 	};
 
 	const startChat = (bot: Bot): void => {
-		const id = crypto.randomUUID();
 		playSound('navigate');
-		void window.bots
-			.start(bot.id, id)
-			.then(() => {
-				if (bot.model) savePick(id, bot.model);
-				window.dispatchEvent(new CustomEvent('kucedr:bot-chat', { detail: { botId: bot.id, sessionId: id } }));
+		void startChat(bot)
+			.then((id) => {
 				show(id, bot.name);
 				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
 			})
