@@ -480,7 +480,7 @@ export class Agent {
 	}
 
 	// A bot starts on one of its background tasks in a new chat of its own. detail: what set it off, as the listener put it.
-	// ponytail: a task that comes due while the bot works is skipped, not queued; queue them if runs go missing.
+	// ponytail: a task that comes due while its last run still works is skipped, not queued; queue them if runs go missing.
 	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string): void {
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
@@ -488,15 +488,17 @@ export class Agent {
 			if (trigger === 'manual') throw new Error('That background task no longer exists.');
 			return;
 		}
-		if (bot.status) {
-			if (trigger === 'manual') throw new Error('The bot is already working.');
+		if (this.botTasks.has(taskId)) {
+			if (trigger === 'manual') throw new Error('That background task is already running.');
 			return;
 		}
+		this.botTasks.add(taskId);
 		const workspaceId = bot.workspace ?? DEFAULT_WORKSPACE;
 		const sessionId = randomUUID();
 		const startedAt = Date.now();
 		let failure: string | undefined;
 		const settle = (): void => {
+			this.botTasks.delete(taskId);
 			recordRun(botId, {
 				at: new Date().toISOString(),
 				session: sessionId,
