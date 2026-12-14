@@ -358,15 +358,18 @@ export function BotEdit({
 					disabled={locked}
 					className="h-9 min-w-0 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
-				<Textarea
-					aria-label={t('bots.prompt', 'What it does')}
-					value={description}
-					maxLength={300}
-					disabled={locked}
-					onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
-					placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-					className="min-h-16 resize-none"
-				/>
+				{locked ? (
+					description && <p className="text-sm text-muted-foreground">{description}</p>
+				) : (
+					<Textarea
+						aria-label={t('bots.prompt', 'What it does')}
+						value={description}
+						maxLength={300}
+						onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
+						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
+						className="min-h-16 resize-none"
+					/>
+				)}
 			</div>
 			{top}
 			<fieldset disabled={locked} className="contents">
