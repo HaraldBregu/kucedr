@@ -71,7 +71,6 @@ export function BotEdit({
 	const [look, setLook] = useState('');
 	const [name, setName] = useState('');
 	const [description, setDescription] = useState('');
-	const [prompt, setPrompt] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
@@ -99,7 +98,7 @@ export function BotEdit({
 	// What the owner pastes into the registry file; a bot has its id only once it is saved.
 	const entry =
 		bot && address
-			? JSON.stringify({ id: bot.id, name: name.trim(), description: description.trim() || prompt.trim().slice(0, 300), address }, null, 2)
+			? JSON.stringify({ id: bot.id, name: name.trim(), description: description.replace(/\s+/g, ' ').trim().slice(0, 300), address }, null, 2)
 			: '';
 
 	useEffect(() => {
@@ -108,7 +107,6 @@ export function BotEdit({
 		setAvatar(source?.avatar ?? randomAvatar());
 		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
 		setDescription(source?.description ?? '');
-		setPrompt(source?.prompt ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
 		setMcp([...(source?.mcp ?? [])]);
@@ -203,7 +201,7 @@ export function BotEdit({
 			.getWorkspaceImageModel()
 			.then(({ providerId, modelId }) =>
 				window.models.image.createImage({
-					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${look.trim() ? ` Look: ${look.trim().slice(0, 300)}.` : ''}${prompt.trim() ? ` What the bot does: ${prompt.trim().slice(0, 300)}` : ''}`,
+					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${look.trim() ? ` Look: ${look.trim().slice(0, 300)}.` : ''}${description.trim() ? ` What the bot does: ${description.trim().slice(0, 300)}` : ''}`,
 					...(providerId && modelId ? { providerId, modelId } : {}),
 				})
 			)
@@ -220,7 +218,6 @@ export function BotEdit({
 		const input: BotInput = {
 			name: name.trim(),
 			description,
-			prompt,
 			avatar,
 			...(harness
 				? { harness: { ...harness, effort: thinking.find((level) => level === effort) } }
@@ -376,15 +373,15 @@ export function BotEdit({
 					className="h-9 min-w-0 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
 				{locked ? (
-					description && <p className="text-sm text-muted-foreground">{description}</p>
+					description && <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</p>
 				) : (
 					<Textarea
 						aria-label={t('bots.prompt', 'What it does')}
 						value={description}
-						maxLength={300}
-						onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
+						maxLength={20000}
+						onChange={(event) => setDescription(event.target.value)}
 						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className="min-h-16 resize-none"
+						className="max-h-64 min-h-16"
 					/>
 				)}
 			</div>

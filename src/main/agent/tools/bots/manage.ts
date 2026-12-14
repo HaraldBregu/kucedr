@@ -94,7 +94,7 @@ export function manage(
 			taken.add(name.toLowerCase());
 			checkImage(image);
 			checkPicture(picture);
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, toolsOff: rest.toolsOff ?? [], name, prompt: description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, toolsOff: rest.toolsOff ?? [], name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -116,7 +116,7 @@ export function manage(
 	const current = find(target);
 	const saved = updateBot(current.id, {
 		name: name ?? current.name,
-		prompt: description ?? current.prompt,
+		description: description ?? current.description,
 		model: current.model,
 		effort: current.effort,
 		skills: current.skills,
