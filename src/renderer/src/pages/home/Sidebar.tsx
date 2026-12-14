@@ -33,6 +33,7 @@ import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
+import { SidebarVoiceButton } from '@/components/app/SidebarVoiceButton';
 import { Bots } from './bots/Bots';
 import { stored } from './stored';
 import { transcript } from './transcript';
