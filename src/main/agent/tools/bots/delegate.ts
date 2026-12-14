@@ -54,6 +54,7 @@ export async function delegate(
 			return [
 				...others.map((bot) => ({
 					name: bot.name,
+					...(bot.detail ? { detail: bot.detail } : {}),
 					about: bot.description.slice(0, 300),
 					// The coding agent that answers as the bot in place of a model.
 					...(bot.harness ? { harness: bot.harness } : {}),
