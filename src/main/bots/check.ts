@@ -11,6 +11,8 @@ const EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh',
 export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
 	if (!name || name.length > 60) throw new Error('A bot needs a name of at most 60 characters.');
+	const detail = input.detail === undefined ? '' : typeof input.detail === 'string' ? input.detail.trim() : undefined;
+	if (detail === undefined || detail.length > 60) throw new Error("A bot's detail must be at most 60 characters.");
 	if (typeof input.description !== 'string' || input.description.length > 20_000)
 		throw new Error('What the bot does must be at most 20,000 characters.');
 	const { avatar, model, harness } = input;
