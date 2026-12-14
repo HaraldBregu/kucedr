@@ -137,7 +137,7 @@ stay.
 | 28.8 | Main agent drives bots | The main chat lists bots, hands them tasks, reads their state and stops them | Built | |
 | 28.9 | Questions back to the caller | A working bot asks whoever sent it and goes on with the answer | Built | |
 | 28.10 | Bot avatars | Generated styles of the Kucedr mark, with a shuffle | Built | |
-| 28.20 | Working status | While a bot's turn loop runs, its record carries `status` (session, task or chat, since); its prompt says so, `list` and `status` show it, and a send to it is refused with the detail | Built 2026-12-11, not run in the app; `bots/status.ts` | |
+| 28.20 | Working status | While a bot's turn loop runs, its record carries `status` (session, task or chat, since); its prompt says so, `list` and `status` show it. Since 2026-12-14 a send to a working bot is taken and runs beside its other work | Built 2026-12-11, not run in the app; `bots/status.ts` | |
 | 28.11 | In-app check | Every item above walked through in the built app: two workspaces, bots in one only, a main-to-bot task, a bot-to-bot task, a question back, a restart mid-job | Open | S |
 | 28.12 | Job state in the interface | The bot card shows working, waiting, failed or idle, and a waiting question can be seen without opening the calling chat | Partly: since 2026-12-13 handed and background chats are listed in the bot's History and can be read while they run. Still open: the waiting state and question from `Agent.botJobs`, and a stop button for a background run | S |
 | 28.13 | MCP tools per bot | The bot form lists the MCP tools by server with a switch each; a bot has none unless picked | Built 2026-12-13, not run in the app; `Bot.mcp`, filtered in `runner/run_stream.ts`. A server that has never listed its tools shows none to pick | |
