@@ -48,7 +48,7 @@ export function VoicePanel({
 
 	return (
 		<div className="flex flex-col items-center bg-background px-4 pb-4">
-			<div className="flex h-56 w-full max-w-3xl items-center justify-center overflow-hidden">
+			<div className="flex h-80 w-full max-w-3xl items-center justify-center overflow-hidden">
 				{voice.pendingPermission ? (
 					<div className="h-full w-full overflow-y-auto p-3">
 						<ToolPermissionCard
