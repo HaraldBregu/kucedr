@@ -152,6 +152,13 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						inputClassName="min-h-14 rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
+								<VoiceButton
+									onVoiceModeRequest={() => void speech.start()}
+									disabled={speech.busy || agent.isLoading}
+									disabledReason={speech.disabledReason}
+									mode={speech.buttonMode}
+									className="size-8 rounded-full [&_svg]:size-4"
+								/>
 								{agent.isLoading && (
 									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
 										<Square className="size-4 fill-current" />
