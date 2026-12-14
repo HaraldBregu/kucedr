@@ -18,9 +18,9 @@ import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
-import { savePick } from '../pick/save';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
+import { startChat } from './start';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const PREVIEWS: BotAvatar[] = [
