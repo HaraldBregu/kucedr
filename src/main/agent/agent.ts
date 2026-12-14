@@ -531,6 +531,20 @@ export class Agent {
 		return this.botJobsView(job);
 	}
 
+	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
+	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
+	private botEnded(botId: string, workspaceId: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string): void {
+		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
+			bot: botId,
+			...(task ? { task } : {}),
+			workspaceId,
+			chain: [...chain, botId],
+			durationMs: Date.now() - startedAt,
+			...(failure ? { error: failure } : {}),
+			...(reply ? { report: reply.slice(0, 4000) } : {}),
+		});
+	}
+
 	// Closes a job and tells whoever handed it over; another user's bot hears back through messaging.
 	private settleBotJob(job: BotJobRecord, name: string, kind: 'reply' | 'question' | 'error', text: string): void {
 		Object.assign(job, {
