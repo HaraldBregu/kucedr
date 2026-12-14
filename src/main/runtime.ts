@@ -146,6 +146,7 @@ registerIpcHandlers(services, eventBus, {
 	openVoiceConversation: (chatSessionId) =>
 		isLocked() ? mainWindow.showOrCreate() : voiceWindow.open(chatSessionId),
 	openMain: () => mainWindow.openMain(),
+	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
 	openStart: () => mainWindow.openStart(),
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
 	onWorkspacesChanged: () => menuManager.create(),

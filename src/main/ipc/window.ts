@@ -38,6 +38,7 @@ export interface WindowIpcDeps {
 	appRegistry: AppRegistry;
 	openVoiceConversation?: (chatSessionId: string) => void;
 	openMain?: () => void;
+	showRoute?: (route: string) => void;
 	openStart?: () => void;
 }
 
@@ -62,7 +63,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openVoiceConversation, openMain, openStart }: WindowIpcDeps,
+		{ logger, appRegistry, openVoiceConversation, openMain, showRoute, openStart }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
 		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
@@ -94,6 +95,10 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 
 		ipcMain.on(WindowChannels.openMain, (event) => {
 			if (trusted(event)) openMain?.();
+		});
+
+		ipcMain.on(WindowChannels.showRoute, (event, route: unknown) => {
+			if (trusted(event) && typeof route === 'string' && /^[\w/-]{1,200}$/.test(route)) showRoute?.(route);
 		});
 
 		ipcMain.on(WindowChannels.openStart, (event) => {

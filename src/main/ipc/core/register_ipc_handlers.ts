@@ -40,6 +40,7 @@ export function registerIpcHandlers(
 	options: {
 		openVoiceConversation?: (chatSessionId: string) => void;
 		openMain?: () => void;
+		showRoute?: (route: string) => void;
 		openStart?: () => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
 		onWorkspacesChanged?: () => void;
@@ -221,6 +222,7 @@ export function registerIpcHandlers(
 				appRegistry,
 				openVoiceConversation: options.openVoiceConversation,
 				openMain: options.openMain,
+				showRoute: options.showRoute,
 				openStart: options.openStart,
 			},
 			eventBus

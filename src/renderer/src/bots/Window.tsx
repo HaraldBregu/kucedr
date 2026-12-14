@@ -6,6 +6,7 @@ import { BotAvatarView } from '@/components/app/bots/avatar';
 import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
 import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChatModeContext, type ChatMode } from '@/contexts/chat-mode';
 import { cn } from '@/lib/utils';
 import { ChatSessionContext } from '@/contexts/chat-session';
@@ -52,23 +53,29 @@ export function Window(): ReactElement {
 								<>
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
 									<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
-										aria-controls="bot-details"
-										aria-expanded={details}
-										title={t('bots.togglePanel', 'Toggle bot sidebar')}
-										className="size-8 shrink-0 rounded-full max-[999px]:hidden"
-										style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-										onClick={() => {
-											setDetails(!details);
-											localStorage.setItem('bots-window-details', details ? '0' : '1');
-										}}
-									>
-										<PanelRight className="size-4" strokeWidth={1.8} />
-									</Button>
+									<Tooltip>
+										<TooltipTrigger
+											render={
+												<Button
+													type="button"
+													variant="ghost"
+													size="icon"
+													aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+													aria-controls="bot-details"
+													aria-expanded={details}
+													className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+													style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+													onClick={() => {
+														setDetails(!details);
+														localStorage.setItem('bots-window-details', details ? '0' : '1');
+													}}
+												>
+													<PanelRight className="size-4" strokeWidth={1.8} />
+												</Button>
+											}
+										/>
+										<TooltipContent side="bottom">{t('bots.togglePanel', 'Toggle bot sidebar')}</TooltipContent>
+									</Tooltip>
 								</>
 							)}
 							{/* Windows and Linux have no native buttons on a frameless window. */}

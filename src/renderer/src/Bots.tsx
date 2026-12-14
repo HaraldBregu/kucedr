@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { loadCatalog } from './lib/providers';
+import { Forward } from './bots/Forward';
 import { Window } from './bots/Window';
 import { AppProvider } from './contexts';
 import { LockGate } from './lock/Gate';
@@ -19,7 +21,10 @@ const render = (): void => {
 		<StrictMode>
 			<AppProvider>
 				<LockGate>
-					<Window />
+					<MemoryRouter>
+						<Forward />
+						<Window />
+					</MemoryRouter>
 				</LockGate>
 			</AppProvider>
 		</StrictMode>

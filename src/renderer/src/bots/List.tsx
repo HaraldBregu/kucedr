@@ -8,6 +8,7 @@ import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
 import { BotRow } from '@/pages/home/bots/Row';
@@ -99,20 +100,27 @@ export function List({
 				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', navigator.platform.startsWith('Mac') ? 'pl-20' : 'pl-3')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					className="size-8 rounded-full"
-					style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
-					aria-label={t('bots.new', 'New bot')}
-					onClick={() => {
-						setSpace(active.id);
-						setEditing(true);
-					}}
-				>
-					<Plus className="size-4" strokeWidth={1.8} />
-				</Button>
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								className="size-8 rounded-full"
+								style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+								aria-label={t('bots.new', 'New bot')}
+								onClick={() => {
+									setSpace(active.id);
+									setEditing(true);
+								}}
+							>
+								<Plus className="size-4" strokeWidth={1.8} />
+							</Button>
+						}
+					/>
+					<TooltipContent side="bottom">{t('bots.new', 'New bot')}</TooltipContent>
+				</Tooltip>
 			</header>
 			<div className="relative mx-2 mb-2">
 				<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />

@@ -94,7 +94,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its
   background tasks and what starts them) on the right when the window is at least 1000 px wide. A button in the
   window's top bar shows and hides these details. A new bot is made in the workspace picked in its form. Its prompt has the attachment, dictation, model and usage buttons of the main chat; files are
-  attached from the Library or the computer, not by drop or paste. Choosing a bot moves
+  attached from the Library or the computer, not by drop or paste. Typing `/` opens the slash menu
+  of the main chat; a settings page chosen there opens in the main window. Choosing a bot moves
   the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
 
 ## Other changes in the same period

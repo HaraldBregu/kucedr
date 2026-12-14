@@ -6,7 +6,7 @@ import type { Bot } from '@shared/bot';
 import { PromptEditor } from '@/components/prompt-editor';
 import { Button } from '@/components/ui/button';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
-import { PromptInputActions } from '@/components/ui/prompt-input';
+import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import { Harness } from '@/pages/home/Harness';
@@ -16,8 +16,10 @@ import { Model } from '@/pages/home/Model';
 import { Usage } from '@/pages/home/Usage';
 import { AttachmentButton } from '@/pages/home/attachments/Button';
 import { AttachmentTray } from '@/pages/home/attachments/Tray';
+import { FollowUps } from '@/pages/home/components/FollowUps';
 import { LibraryPicker } from '@/pages/home/components/LibraryPicker';
 import { RecorderError } from '@/pages/home/components/RecorderError';
+import { ActiveSkills } from '@/pages/home/components/Skills';
 import { VoiceButton } from '@/pages/home/components/VoiceButton';
 import { welcomeMessage } from '@/pages/home/context';
 import { useHomeAgent } from '@/pages/home/hooks';
@@ -38,6 +40,13 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading });
 	const dictating = voice.voiceMode === 'dictation';
 	const submit = (): void => void files.send(agent);
+	const history = useMemo(() => agent.chatState.messages.flatMap((message) => (message.role === 'user' && message.content !== '' ? [message.content] : [])), [agent.chatState.messages]);
+	const skillIds = useMemo(() => {
+		for (const message of [...agent.chatState.messages].reverse()) {
+			if (message.role === 'agent' && message.skillIds !== undefined) return message.skillIds;
+		}
+		return [];
+	}, [agent.chatState.messages]);
 	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
 
 	return (
@@ -77,6 +86,8 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						</p>
 					)}
 					<RecorderError message={speech.error} />
+					{agent.harness ? null : <ActiveSkills skillIds={skillIds} disabled={agent.isLoading} onRemove={agent.unloadSkill} />}
+					<FollowUps followUps={agent.followUps} onRemove={agent.removeFollowUp} />
 					{files.attachments.length > 0 ? (
 						<div className="mb-2">
 							<AttachmentTray attachments={files.attachments} onRemove={files.remove} />
@@ -87,7 +98,9 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						ariaLabel={t('bots.message', { name: bot.name, defaultValue: 'Message {{name}}' })}
 						value={agent.input}
 						onValueChange={agent.setInput}
+						skillIds={skillIds}
 						harness={agent.harness}
+						history={history}
 						isLoading={agent.isLoading}
 						maxHeight={240}
 						onSubmit={submit}
@@ -160,22 +173,26 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 									className="size-8 rounded-full [&_svg]:size-4"
 								/>
 								{agent.isLoading && (
-									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
-										<Square className="size-4 fill-current" />
-									</Button>
+									<PromptInputAction tooltip="Stop generation">
+										<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
+											<Square className="size-4 fill-current" />
+										</Button>
+									</PromptInputAction>
 								)}
 								{(!agent.isLoading || agent.input.trim()) && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										className="size-8 rounded-full"
-										aria-label="Send message"
-										disabled={!agent.input.trim() && files.attachments.length === 0}
-										onClick={submit}
-									>
-										<ArrowUp className="size-5" />
-									</Button>
+									<PromptInputAction tooltip="Send message" showTooltipWhenDisabled>
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											className="size-8 rounded-full"
+											aria-label="Send message"
+											disabled={!agent.input.trim() && files.attachments.length === 0}
+											onClick={submit}
+										>
+											<ArrowUp className="size-5" />
+										</Button>
+									</PromptInputAction>
 								)}
 							</PromptInputActions>
 						}

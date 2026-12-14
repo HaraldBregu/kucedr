@@ -24,6 +24,9 @@ export const win: WindowApi = {
 	openMain: (): void => {
 		typedSend(WindowChannels.openMain);
 	},
+	showRoute: (route): void => {
+		typedSend(WindowChannels.showRoute, route);
+	},
 	openStart: (): void => {
 		typedSend(WindowChannels.openStart);
 	},

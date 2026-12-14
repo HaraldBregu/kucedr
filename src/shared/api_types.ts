@@ -154,6 +154,8 @@ export interface WindowApi {
 	close: () => void;
 	openVoiceConversation: (chatSessionId: string) => Promise<void>;
 	openMain: () => void;
+	// Shows a page of the main window, such as settings/general, from another window.
+	showRoute: (route: string) => void;
 	openStart: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;

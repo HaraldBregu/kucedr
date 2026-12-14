@@ -630,6 +630,7 @@ export const WindowChannels = {
 	confirmDelete: 'window:confirm-delete',
 	confirmSwitch: 'window:confirm-switch',
 	openMain: 'window:open-main',
+	showRoute: 'window:show-route',
 	openStart: 'window:open-start',
 } as const;
 
