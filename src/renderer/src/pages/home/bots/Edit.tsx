@@ -346,15 +346,17 @@ export function BotEdit({
 				)}
 			</div>
 			<BotSection title={t('bots.prompt', 'What it does')}>
-				<Textarea
-					aria-label={t('bots.prompt', 'What it does')}
-					value={description}
-					maxLength={300}
-					disabled={locked}
-					onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
-					placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-					className="min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100 dark:bg-transparent"
-				/>
+				<div className="p-3">
+					<Textarea
+						aria-label={t('bots.prompt', 'What it does')}
+						value={description}
+						maxLength={300}
+						disabled={locked}
+						onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
+						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
+						className="min-h-16 resize-none"
+					/>
+				</div>
 			</BotSection>
 			{top}
 			<fieldset disabled={locked} className="contents">
