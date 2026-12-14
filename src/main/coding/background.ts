@@ -79,6 +79,8 @@ interface Live {
 	briefed?: boolean;
 	// Added to the agent's own system prompt on every turn.
 	system?: string;
+	// A bot's session: it works in the workspace's files beside the other bot sessions, so it neither waits for the folder nor holds it.
+	bot?: boolean;
 }
 
 type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
