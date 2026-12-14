@@ -32,6 +32,7 @@ export function VoicePanel({
 	const isEnding = voice.status === 'ending';
 	const state = personaState(voice.status);
 	const { voiceAgentAppearance } = useApp();
+	const navigate = useNavigate();
 
 	useEffect(() => {
 		let cancelled = false;
