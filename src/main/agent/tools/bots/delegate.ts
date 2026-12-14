@@ -12,6 +12,8 @@ export interface BotJob {
 	readonly error?: string;
 	// waiting: what the bot asked its caller.
 	readonly question?: string;
+	// What the bot's coding agent waits on from the caller while it works, oldest first: a permission or a question.
+	readonly asks?: readonly string[];
 }
 
 export interface BotJobs {
