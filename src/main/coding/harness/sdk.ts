@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { app, utilityProcess } from 'electron';
-import type { CodingAuthEvent, CodingAuthStatus, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
+import type { CodingAuthEvent, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
 import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
-import type { AgentCatalog, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
+import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 import { killTree } from './tree';
 
@@ -98,8 +98,8 @@ export class SdkHarness implements CodingHarness {
 		signal: AbortSignal,
 		emit: (event: CodingAuthEvent) => void,
 		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
-	): Promise<CodingAuthStatus> {
-		return (await this.call('login', { signal, auth: emit, ask })) as CodingAuthStatus;
+	): Promise<AgentLogin> {
+		return (await this.call('login', { signal, auth: emit, ask })) as AgentLogin;
 	}
 
 	async disconnect(account?: string): Promise<void> {

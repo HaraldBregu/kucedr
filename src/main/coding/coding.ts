@@ -362,7 +362,7 @@ export class Coder {
 		try {
 			const harness = this.requireHarness(selected);
 			if (!harness.connect) throw new Error('Save an API key to connect this harness.');
-			const status = await harness.connect(
+			const { apiKey, ...status } = await harness.connect(
 				controller.signal,
 				emit,
 				(event) =>
@@ -381,7 +381,8 @@ export class Coder {
 					})
 			);
 			const entry = this.entry(selected);
-			if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
+			if (apiKey) this.credentials.set(entry.credentialKey, apiKey);
+			else if (entry.authentication === 'oauth2' && status.configured && this.credentials.get(entry.credentialKey))
 				this.credentials.set(entry.credentialKey, '');
 			return status;
 		} finally {

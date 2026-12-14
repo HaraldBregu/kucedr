@@ -1,18 +1,21 @@
+import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import {
 	deleteSession,
 	query,
 	type ModelUsage,
+	type Query,
 	type SDKResultMessage,
 	type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingModel, CodingUsage } from '../../../shared/coding_types';
-import type { AgentModule, SdkAdapter } from '../host/protocol';
+import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 import { mountSkills } from '../skills/mount';
 
@@ -46,14 +49,100 @@ const executable = (): string =>
 		)
 	);
 
+const ACCOUNT = 'Claude account';
+const API_KEY = 'Anthropic API key';
+
 const config = (home: string): string => path.join(home, 'config');
 
-// Every Claude model the API key can use.
-const catalog: AgentModule['catalog'] = async (_home, apiKey) => {
+// Claude's settings and sign-in stay under Kucedr's data. Without an API key Claude uses the account
+// signed in there, never a key or token from the user's shell.
+const environment = (home: string, apiKey?: string): NodeJS.ProcessEnv => {
+	const env = { ...process.env, CLAUDE_CONFIG_DIR: config(home), CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr' };
+	for (const name of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN']) delete env[name];
+	return apiKey ? { ...env, ANTHROPIC_API_KEY: apiKey } : env;
+};
+
+// Runs one command of the bundled Claude program, such as `auth status`.
+const cli = (home: string, args: string[], signal?: AbortSignal): Promise<{ stdout: string }> =>
+	promisify(execFile)(executable(), args, { env: environment(home), windowsHide: true, ...(signal ? { signal } : {}) });
+
+// `auth status` exits with 1 when nobody is signed in and still prints its answer.
+const signedIn = async (home: string): Promise<boolean> =>
+	/"loggedIn":\s*true/.test(
+		(await cli(home, ['auth', 'status', '--json']).catch((error: { stdout?: string }) => ({ stdout: error.stdout ?? '' }))).stdout
+	);
+
+// Asks the CLI a question as a run starts it; no model is called.
+const inquire = async <T>(home: string, apiKey: string | undefined, question: (conversation: Query) => Promise<T>): Promise<T> => {
+	const abortController = new AbortController();
+	const conversation = query({
+		// No message is sent: the stream only keeps the CLI open for the question.
+		prompt: {
+			[Symbol.asyncIterator]: () => ({
+				next: () =>
+					new Promise<IteratorResult<SDKUserMessage>>((resolve) =>
+						abortController.signal.addEventListener('abort', () => resolve({ done: true, value: undefined }), { once: true })
+					),
+			}),
+		},
+		options: {
+			cwd: home,
+			abortController,
+			pathToClaudeCodeExecutable: executable(),
+			env: environment(home, apiKey),
+			settingSources: [],
+			skills: [],
+			tools: TOOLS,
+		},
+	});
+	try {
+		return await question(conversation);
+	} finally {
+		abortController.abort();
+	}
+};
+
+// Every Claude model the API key can use, or the ones the signed-in Claude account's plan offers.
+const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 	const models: CodingModel[] = [];
-	for await (const model of new Anthropic({ apiKey }).models.list())
-		models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
-	return { account: 'api_key', models };
+	if (apiKey) {
+		for await (const model of new Anthropic({ apiKey }).models.list())
+			models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
+		return { account: 'api_key', models };
+	}
+	if (!(await signedIn(home))) return { models };
+	for (const model of await inquire(home, undefined, (conversation) => conversation.supportedModels()))
+		models.push({ id: model.value, name: model.displayName, reasoning: model.supportsEffort === true, contextWindow: 0 });
+	return { account: 'oauth', models };
+};
+
+const ask = async (io: HostIO, question: string, options?: string[]): Promise<string> => {
+	const response = await io.ask({
+		toolName: 'login',
+		input: question,
+		kind: 'input',
+		questions: [{ id: 'answer', question, ...(options ? { options } : { secret: true, provider: 'anthropic' }) }],
+	});
+	const answer = response.answers?.answer;
+	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	return answer;
+};
+
+// Signs Claude in with a Claude account, such as a Pro or Max plan, or with an Anthropic API key. The
+// account's sign-in is Claude's own: the bundled program opens Anthropic's page in the browser and keeps
+// what it gets; Kucedr never sees it. The API key goes to Kucedr's credentials.
+// ponytail: no pasted code for a browser on another machine; add it when someone signs in over SSH.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	if ((await ask(io, 'Sign in to Claude with', [ACCOUNT, API_KEY])) === API_KEY)
+		return { configured: true, type: 'api_key', source: 'anthropic', apiKey: await ask(io, 'Paste your Anthropic API key.') };
+	await cli(home, ['auth', 'login', '--claudeai'], io.signal).catch((error: { stderr?: string }) => {
+		throw new Error(error.stderr?.trim().split('\n').at(-1) || 'Claude sign-in failed.');
+	});
+	return { configured: true, type: 'oauth', source: 'claude.ai' };
+};
+
+const logout: AgentModule['logout'] = async (home) => {
+	await cli(home, ['auth', 'logout']);
 };
 
 // The project's CLAUDE.md files, from the folder up to the home folder, read as text: loading them
@@ -98,11 +187,10 @@ const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUs
 	};
 };
 
-// Claude runs with the API key saved in Settings > Coding. Its settings and sessions stay under
+// Claude runs with the API key or the Claude account from Settings > Coding. Its settings and sessions stay under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first. The prompt and any
 // correction go in as a stream, so a correction reaches the turn that is running.
 const runClaude: SdkAdapter = async (run, io) => {
-	if (!run.apiKey) throw new Error('Save an Anthropic API key for Claude in Settings > Coding.');
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
 	const inbox = [run.input];
@@ -143,10 +231,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			abortController,
 			pathToClaudeCodeExecutable: executable(),
 			env: {
-				...process.env,
-				ANTHROPIC_API_KEY: run.apiKey,
-				CLAUDE_CONFIG_DIR: config(run.home),
-				CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr',
+				...environment(run.home, run.apiKey),
 				// Says when every message, corrections included, has been handled.
 				CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
 				// Commands the agent runs, a repo's test script among them, do not see the API key.
@@ -296,37 +381,10 @@ const removeSession: AgentModule['deleteSession'] = async (home, id) => {
 	await deleteSession(id);
 };
 
-// Claude's slash commands, asked of the CLI as a run starts it; no model is called.
-const commands: AgentModule['commands'] = async (home, apiKey) => {
-	if (!apiKey) return [];
-	const abortController = new AbortController();
-	const conversation = query({
-		// No message is sent: the stream only keeps the CLI open for the question.
-		prompt: {
-			[Symbol.asyncIterator]: () => ({
-				next: () =>
-					new Promise<IteratorResult<SDKUserMessage>>((resolve) =>
-						abortController.signal.addEventListener('abort', () => resolve({ done: true, value: undefined }), { once: true })
-					),
-			}),
-		},
-		options: {
-			cwd: home,
-			abortController,
-			pathToClaudeCodeExecutable: executable(),
-			env: { ...process.env, ANTHROPIC_API_KEY: apiKey, CLAUDE_CONFIG_DIR: config(home), CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr' },
-			settingSources: [],
-			skills: [],
-			tools: TOOLS,
-		},
-	});
-	try {
-		return (await conversation.supportedCommands())
-			.filter(({ name }) => !name.startsWith('_'))
-			.map(({ name, description, argumentHint }) => ({ name, description, ...(argumentHint ? { hint: argumentHint } : {}) }));
-	} finally {
-		abortController.abort();
-	}
-};
+// Claude's slash commands.
+const commands: AgentModule['commands'] = async (home, apiKey) =>
+	(await inquire(home, apiKey, (conversation) => conversation.supportedCommands()))
+		.filter(({ name }) => !name.startsWith('_'))
+		.map(({ name, description, argumentHint }) => ({ name, description, ...(argumentHint ? { hint: argumentHint } : {}) }));
 
-export default { run: runClaude, catalog, commands, deleteSession: removeSession } satisfies AgentModule;
+export default { run: runClaude, catalog, commands, login, logout, deleteSession: removeSession } satisfies AgentModule;

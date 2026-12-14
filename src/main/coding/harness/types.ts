@@ -1,11 +1,10 @@
-import type { HostModel, HostSkill } from '../host/protocol';
+import type { AgentLogin, HostModel, HostSkill } from '../host/protocol';
 import type {
 	CodingSettings,
 	CodingResponseEvent,
 	CodingCatalog,
 	CodingCommand,
 	CodingAuthEvent,
-	CodingAuthStatus,
 	CoderInteraction,
 	CoderInteractionResponse,
 } from '../../../shared/coding_types';
@@ -63,7 +62,7 @@ export interface CodingHarness {
 		signal: AbortSignal,
 		emit: (event: CodingAuthEvent) => void,
 		ask: (event: Extract<CodingAuthEvent, { type: 'prompt' }>) => Promise<string>
-	): Promise<CodingAuthStatus>;
+	): Promise<AgentLogin>;
 	disconnect?(account?: string): Promise<void>;
 	destroy?(): void;
 }

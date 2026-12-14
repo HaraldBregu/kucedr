@@ -85,6 +85,9 @@ export interface HostIO {
 	reap(): Promise<void>;
 }
 
+// What a sign-in ends with. An API key given at sign-in goes to Kucedr's credentials, not to the agent.
+export type AgentLogin = CodingAuthStatus & { readonly apiKey?: string };
+
 export type SdkAdapter = (run: HostRun, io: HostIO) => Promise<string>;
 
 export interface AgentCatalog {
@@ -104,7 +107,7 @@ export interface AgentModule {
 	readonly catalog?: (home: string, apiKey?: string) => Promise<AgentCatalog>;
 	/** The agent's own slash commands, for agents that take them as a message. */
 	readonly commands?: (home: string, apiKey?: string) => Promise<CodingCommand[]>;
-	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<CodingAuthStatus>;
+	readonly login?: (home: string, apiKey: string | undefined, io: HostIO) => Promise<AgentLogin>;
 	readonly logout?: (home: string, account?: string) => Promise<void>;
 	readonly deleteSession?: (home: string, id: string) => Promise<void>;
 }
