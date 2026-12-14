@@ -408,7 +408,6 @@ export function Bots(): ReactElement {
 												</span>
 											)}
 										</span>
-										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
 										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
 									</button>
 									</div>
