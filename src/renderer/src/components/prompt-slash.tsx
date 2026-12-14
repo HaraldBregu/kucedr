@@ -42,7 +42,7 @@ function PromptSlash({
 	children,
 }: {
 	readonly skillIds: readonly string[];
-	// The coding agent that answers in this chat: its own commands are listed in place of Kucedr's skills and task commands.
+	// The coding agent that answers in this chat: its own commands are listed in place of Kucedr's skills, task commands and file upload.
 	readonly harness?: { readonly id: string; readonly name: string };
 	readonly children: ReactNode;
 }): ReactElement {
@@ -205,14 +205,14 @@ function PromptSlash({
 						icon: Palette,
 						run: () => chooseTheme({ pluginId: item.plugin.id, themeId: item.id }),
 					})),
-					{
+					...(harness ? [] : [{
 						group: 'Files',
 						label: 'Upload files',
 						hint: filesAccept === '' ? "This model doesn't accept files." : undefined,
 						icon: MonitorUp,
 						disabled: filesAccept === '',
 						run: triggerFileUpload,
-					},
+					}]),
 				].filter((item: SlashItem) => `${item.group} ${item.eyebrow ?? ''} ${item.label}`.toLowerCase().includes(query));
 	const open = items.length > 0 && !dismissed;
 
