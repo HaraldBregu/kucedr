@@ -21,13 +21,15 @@ import type { SkillInfo } from '@shared/skills_types';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
-import { BotHarness } from './Harness';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
+
+// Marks a coding agent among the model picker's providers.
+const HARNESS = 'harness:';
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -370,34 +372,45 @@ export function BotEdit({
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
 				<BotRow
-					title={t('bots.runsOn', 'Runs on')}
+					icon={Cpu}
+					title={t('bots.model', 'Model')}
 					hint={harness ? t('bots.harnessHint', 'Works with its own tools, skills and MCP servers.') : undefined}
 				>
-					<BotHarness
-						agents={agents.filter((group) => group.models.length > 0 || group.id === harness?.id)}
-						value={harness?.id}
-						onChange={(id) => setHarness((current) => (id === current?.id ? current : id ? { id, modelId: '' } : undefined))}
-					/>
-				</BotRow>
-				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
-							idPrefix="bot"
-							providerGroups={harness ? (agent ? [agent] : []) : groups}
-							providerId={harness ? harness.id : model.providerId}
-							modelId={harness ? harness.modelId : model.modelId}
-							onChange={(providerId, modelId) => (harness ? setHarness({ id: harness.id, modelId }) : setModel({ providerId, modelId }))}
-							disabled={harness ? !agent?.models.length : groups.length === 0}
-							inline
-							buttonDropdown
-							compactPopover
-							effortLevels={efforts.levels}
-							effort={effort && efforts.levels.includes(effort) ? effort : undefined}
-							defaultEffort={efforts.fallback}
-							onEffortChange={setEffort}
-							showFieldLabel={false}
-							buttonClassName="h-8 max-w-48 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>span:has(img)]:hidden [&>svg:last-child]:size-4 [&>svg:last-child]:-rotate-90"
-							labels={{ label: t('bots.model', 'Model'), ...(harness ? { placeholder: t('bots.harnessModel', 'Default') } : {}) }}
-						/>
+						idPrefix="bot"
+						providerGroups={[
+							...groups,
+							// A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
+							...agents
+								.filter((group) => group.models.length > 0 || group.id === harness?.id)
+								.map((group) => ({
+									id: `${HARNESS}${group.id}`,
+									name: group.name,
+									icon: group.icon,
+									iconDark: group.iconDark,
+									models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...group.models],
+								})),
+						]}
+						providerId={harness ? `` : model.providerId}
+						modelId={harness ? harness.modelId : model.modelId}
+						onChange={(providerId, modelId) => {
+							if (!providerId.startsWith(HARNESS)) {
+								setHarness(undefined);
+								setModel({ providerId, modelId });
+							} else setHarness({ id: providerId.slice(HARNESS.length), modelId });
+						}}
+						disabled={groups.length === 0 && agents.length === 0}
+						inline
+						buttonDropdown
+						compactPopover
+						effortLevels={efforts.levels}
+						effort={effort && efforts.levels.includes(effort) ? effort : undefined}
+						defaultEffort={efforts.fallback}
+						onEffortChange={setEffort}
+						showFieldLabel={false}
+						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:size-4 [&>svg:last-child]:-rotate-90"
+						labels={{ label: t('bots.model', 'Model') }}
+					/>
 				</BotRow>
 				{!harness && (
 				<>
