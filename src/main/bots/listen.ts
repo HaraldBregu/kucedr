@@ -54,7 +54,7 @@ export function listenBots(run = runner): void {
 				}
 			};
 			try {
-				const close = listeners[trigger.kind](bot, trigger, fire, first);
+				const close = listeners[trigger.kind](bot, trigger, fire, first, task);
 				if (close) closers.push(close);
 			} catch (error) {
 				console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener was not started.`, error);
