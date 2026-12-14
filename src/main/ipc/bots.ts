@@ -19,6 +19,7 @@ import { removeBot } from '../bots/remove';
 import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
+import { triggerFolder } from '../tasks/tasks_trigger_folder';
 import { updateBot } from '../bots/update';
 import { workspaceBots } from '../bots/workspace';
 import { currentWorkspace } from '../workspaces/current';
