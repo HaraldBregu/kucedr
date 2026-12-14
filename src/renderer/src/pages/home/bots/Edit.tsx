@@ -379,7 +379,7 @@ export function BotEdit({
 			{top}
 			<fieldset disabled={locked} className="contents">
 			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-				<BotRow icon={Terminal} title={<Label htmlFor="bot-harness" className="text-sm font-normal">{t('bots.useHarness', 'Coding agent')}</Label>}>
+				<BotRow icon={Terminal} title={<Label htmlFor="bot-harness" className="text-sm font-normal">{t('bots.useHarness', 'Use Harness')}</Label>}>
 					<Switch
 						id="bot-harness"
 						checked={Boolean(harness)}
