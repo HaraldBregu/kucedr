@@ -82,7 +82,7 @@ export function ActivityButton(): React.JSX.Element {
 								aria-label={title}
 							>
 								<Bell strokeWidth={1.8} />
-								{(running.agents > 0 || working.length > 0) && (
+								{busy && (
 									<span
 										aria-hidden="true"
 										className="pointer-events-none absolute inset-1 animate-spin rounded-full border-[1.5px] border-foreground/15 border-t-foreground/70"
