@@ -496,13 +496,15 @@ export class Agent {
 			callerSession,
 			workspaceId: currentWorkspace().id,
 			inbox: [],
+			...(reported ? { reported } : {}),
 		};
 		this.keepBotJob(job);
 		const finish = (reply: string | undefined, error?: string): void => {
+			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 			if (this.botJobs.get(sessionId) !== job || job.status !== 'running') return;
 			// Results from bots this one handed work to wake it again in the same chat.
 			if (!error && job.inbox.length) {
-				this.runBotJob(botId, job.inbox.join('\n\n'), sessionId, callers, callerSession);
+				this.runBotJob(botId, job.inbox.join('\n\n'), sessionId, callers, callerSession, true);
 				return;
 			}
 			const name = listBots().find((item) => item.id === botId)?.name ?? botId;
