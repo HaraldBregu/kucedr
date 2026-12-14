@@ -111,6 +111,8 @@ export interface BotsApi {
 	sessions(id: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;
+	// Where a saved webhook task takes its requests on this computer, with its secret.
+	hook(id: string, task: string): Promise<{ port: number; token: string }>;
 	// The bot's own memory file, as markdown.
 	memory(id: string): Promise<string>;
 	updateMemory(id: string, fact: string, text: string): Promise<void>;
