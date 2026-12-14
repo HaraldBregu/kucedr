@@ -59,7 +59,7 @@ export async function delegate(
 					// The coding agent that answers as the bot in place of a model.
 					...(bot.harness ? { harness: bot.harness } : {}),
 					// What the bot does by itself and what starts each.
-					...(bot.tasks?.length ? { tasks: bot.tasks.map(({ text, trigger }) => ({ text: text.slice(0, 300), ...(trigger ? { trigger } : {}) })) } : {}),
+					...(bot.tasks?.length ? { tasks: shownTasks(bot.tasks).map((task) => ({ ...task, text: task.text.slice(0, 300) })) } : {}),
 					jobs: states(bot.id),
 					...(bot.status ? { working: bot.status } : {}),
 				})),
