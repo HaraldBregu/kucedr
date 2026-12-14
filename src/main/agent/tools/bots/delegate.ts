@@ -16,8 +16,10 @@ export interface BotJob {
 
 export interface BotJobs {
 	send(botId: string, text: string, session: string | undefined): BotJob;
-	status(botId: string): BotJob | undefined;
-	stop(botId: string): boolean;
+	// A bot's jobs, newest first: each runs in a chat of its own.
+	status(botId: string): BotJob[];
+	// Stops the bot's open jobs, or only the one in the session.
+	stop(botId: string, session: string | undefined): boolean;
 	// Other users' bots from the online registry, each addressed by its id.
 	remote(): Promise<RemoteBot[]>;
 	sendRemote(id: string, text: string, session: string | undefined): Promise<BotJob>;
