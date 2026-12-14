@@ -6,18 +6,22 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 export function BotSection({ title, action, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible defaultOpen render={<section className="flex flex-col" />}>
-			<div className="flex items-center gap-1">
-				{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
-				<CollapsibleTrigger
-					nativeButton={false}
-					render={<h3 />}
-					className="group/section flex h-8 min-w-0 flex-1 cursor-default items-center justify-between rounded-md px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{title}
+			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
+			<CollapsibleTrigger
+				nativeButton={false}
+				render={<h3 />}
+				className="group/section flex h-8 cursor-default items-center justify-between rounded-md px-3 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				{title}
+				<span className="flex items-center gap-1">
+					{action && (
+						<span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+							{action}
+						</span>
+					)}
 					<ChevronDown className="size-4 -rotate-90 transition-transform group-data-[panel-open]/section:rotate-0" aria-hidden="true" />
-				</CollapsibleTrigger>
-				{action}
-			</div>
+				</span>
+			</CollapsibleTrigger>
 			<CollapsibleContent>
 				<div className="overflow-hidden rounded-xl bg-muted/50">{children}</div>
 			</CollapsibleContent>
