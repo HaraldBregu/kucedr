@@ -29,6 +29,7 @@ To read a bot whole, run `bot` action `show` with `name`: `list` gives only the 
 | Field | Value |
 |---|---|
 | `name` | Required to create. At most 60 characters, such as `Scout` or `Inbox keeper`. |
+| `detail` | The bot's specialization in a word or two, at most 60 characters, such as `Developer`, `Researcher` or `Social media`. The user sees it under the name in the bot's settings, and `list` shows it. Not the instructions: those go in `description`. On update, an empty text removes it. |
 | `description` | Required to create. The bot's instructions, at most 20,000 characters: it works from them on every turn, the user sees them as **What it does** in the bot's settings, and other bots read the first lines to decide what to ask it. There is no separate prompt field. |
 | `image` | Required to create. A picture name from the avatar list. |
 | `picture` | Only when the user wants a picture of their own as the avatar: the absolute path of a png, jpg, gif, webp or avif file, such as one you made with `media`. It is shown in place of `image`; on update, giving `image` puts the named picture back. |
