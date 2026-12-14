@@ -1,3 +1,4 @@
+import type { CoderInteraction, CoderInteractionResponse } from '../../../../shared/coding_types';
 import { NETWORK_BOT_ID, type RemoteBot } from '../../../../shared/messaging';
 import { workspaceBots } from '../../../bots/workspace';
 import { currentWorkspace } from '../../../workspaces/current';
@@ -27,6 +28,10 @@ export interface BotJobs {
 	sendRemote(id: string, text: string, session: string | undefined): Promise<BotJob>;
 	// The running bot asks whoever handed it the task; the answer comes as its next message.
 	ask(question: string): void;
+	// The running bot's coding agent asks the bot that handed it the task, and waits for the answer. Only in a task a bot handed over.
+	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse>;
+	// Answers the oldest thing a bot's coding agent waits on from this chat: allow for a permission, answers for its questions in their order.
+	answer(botId: string, session: string | undefined, reply: { allow?: boolean; answers?: readonly string[] }): { answered: string; open: number };
 }
 
 // ponytail: the whole registry is read and filtered here; give the registry a search of its own when it outgrows one file.
