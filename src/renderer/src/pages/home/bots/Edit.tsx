@@ -369,6 +369,18 @@ export function BotEdit({
 					disabled={locked}
 					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
 				/>
+				{(!locked || detail) && (
+					<Input
+						id="bot-detail"
+						value={detail}
+						maxLength={60}
+						aria-label={t('bots.detail', 'Detail')}
+						onChange={(event) => setDetail(event.target.value)}
+						placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
+						disabled={locked}
+						className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! disabled:h-auto disabled:border-0 disabled:px-0 disabled:opacity-100 dark:bg-input/30 dark:disabled:bg-transparent"
+					/>
+				)}
 				{locked ? (
 					description && <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</p>
 				) : (
