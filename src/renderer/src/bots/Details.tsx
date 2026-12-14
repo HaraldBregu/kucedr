@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -58,7 +58,6 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 	}, [bot.id]);
 
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
-	const value = (text: ReactNode): ReactElement => <span className="min-w-0 truncate text-sm text-muted-foreground">{text}</span>;
 	const provider = providers().find((item) => item.id === bot.model?.providerId)?.name;
 	const model = models().find((item) => item.id === bot.model?.modelId && item.provider.id === bot.model.providerId)?.name ?? bot.model?.modelId;
 
@@ -74,20 +73,25 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pt-1">
-				<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-					<BotRow title={t('bots.workspace', 'Workspace')}>
-						{value(workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace))}
-					</BotRow>
-					{bot.harness ? (
-						<BotRow title={t('bots.harness', 'Harness')}>
-							<span className="flex min-w-0 text-sm text-muted-foreground">
+				{/* Label over value: side by side they overlap in a sidebar this narrow. */}
+				<dl className="grid shrink-0 gap-3 rounded-xl bg-muted/50 p-3">
+					<div className="min-w-0">
+						<dt className="text-xs text-muted-foreground">{t('bots.workspace', 'Workspace')}</dt>
+						<dd className="text-sm break-words">
+							{workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace)}
+						</dd>
+					</div>
+					<div className="min-w-0">
+						<dt className="text-xs text-muted-foreground">{bot.harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model')}</dt>
+						{bot.harness ? (
+							<dd className="-ml-2 flex min-w-0 pt-0.5 text-sm">
 								<Harness harness={{ id: bot.harness.id, name: harness ?? bot.harness.id, modelId: bot.harness.modelId }} />
-							</span>
-						</BotRow>
-					) : (
-						<BotRow title={t('bots.model', 'Model')}>{value(model ? [provider, model].filter(Boolean).join(' · ') : t('bots.harnessModel', 'Default'))}</BotRow>
-					)}
-				</div>
+							</dd>
+						) : (
+							<dd className="text-sm break-words">{model ? [provider, model].filter(Boolean).join(' · ') : t('bots.harnessModel', 'Default')}</dd>
+						)}
+					</div>
+				</dl>
 				<BotSection
 					title={t('bots.chatList', 'Chats')}
 					action={
@@ -109,7 +113,7 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 							key={chat.id}
 							onClick={() => setSessionId(chat.id)}
 							title={
-								<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>
+								<span className={chat.id === sessionId ? 'line-clamp-2 font-medium' : 'line-clamp-2'}>
 									{chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled')}
 								</span>
 							}
