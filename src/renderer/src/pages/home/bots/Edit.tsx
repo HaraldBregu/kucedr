@@ -518,7 +518,7 @@ export function BotEdit({
 								onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
 							/>
 						))}
-					</fieldset>
+					</div>
 					{addRow}
 				</BotSection>
 			) : (
