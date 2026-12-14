@@ -109,7 +109,7 @@ export function Picker({
 							}}
 							placeholder={t('bots.search', 'Search')}
 							aria-label={t('bots.search', 'Search')}
-							className="h-8"
+							className="h-8 focus-visible:outline-none!"
 						/>
 					</div>
 				)}

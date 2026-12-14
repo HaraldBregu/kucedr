@@ -324,6 +324,7 @@ export function BotEdit({
 											value={look}
 											maxLength={300}
 											aria-label={t('bots.look', 'Describe a look…')}
+											className="focus-visible:outline-none!"
 											placeholder={t('bots.look', 'Describe a look…')}
 											onChange={(event) => setLook(event.target.value)}
 										/>
@@ -370,7 +371,7 @@ export function BotEdit({
 					onChange={(event) => setName(event.target.value)}
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
 					disabled={locked}
-					className="h-9 min-w-0 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:ring-0 md:text-base dark:bg-transparent"
+					className="h-9 min-w-0 border-0 bg-transparent px-0 text-base font-medium shadow-none focus-visible:outline-none! focus-visible:ring-0 md:text-base dark:bg-transparent"
 				/>
 				{locked ? (
 					description && <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</p>
@@ -381,7 +382,7 @@ export function BotEdit({
 						maxLength={20000}
 						onChange={(event) => setDescription(event.target.value)}
 						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className="max-h-64 min-h-16"
+						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
 					/>
 				)}
 			</div>
@@ -487,7 +488,7 @@ export function BotEdit({
 				)}
 				{!harness && online && entry && (
 					<BotRow title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
-						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs" />
+						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0" />
 						<Button type="button" variant="outline" className="rounded-full" onClick={() => void navigator.clipboard.writeText(entry)}>
 							{t('bots.copyEntry', 'Copy entry')}
 						</Button>

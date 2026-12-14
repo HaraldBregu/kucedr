@@ -207,7 +207,7 @@ export function BotPanel(): ReactElement | null {
 						maxLength={120}
 						defaultValue={title}
 						aria-label={t('common.rename', 'Rename')}
-						className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+						className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none focus-visible:outline-none! ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 						onKeyDown={(event) => {
 							if (event.key === 'Enter') event.currentTarget.blur();
 							if (event.key === 'Escape') {

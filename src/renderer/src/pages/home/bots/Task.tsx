@@ -91,7 +91,7 @@ export function BotTaskRow({
 				onChange={(event) => onChange({ ...task, text: event.target.value })}
 				placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
 				aria-label={t('bots.task', 'Task')}
-				className="max-h-40 min-h-16"
+				className="max-h-40 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
 			/>
 			<div className="flex w-full flex-wrap items-center gap-2">
 				<Select value={when} onValueChange={(value) => value && start(value as When)}>
@@ -121,7 +121,7 @@ export function BotTaskRow({
 					</Select>
 				)}
 				{(when === 'day' || when === 'weekdays' || when === 'week') && (
-					<Input type="time" value={time} onChange={(event) => start(when, event.target.value)} aria-label={t('bots.time', 'Time')} className="w-28" />
+					<Input type="time" value={time} onChange={(event) => start(when, event.target.value)} aria-label={t('bots.time', 'Time')} className="w-28 focus-visible:outline-none!" />
 				)}
 				{trigger?.kind === 'schedule' && when === 'custom' && (
 					<Input
@@ -129,7 +129,7 @@ export function BotTaskRow({
 						onChange={(event) => onChange({ ...rest, trigger: { kind: 'schedule', cron: event.target.value } })}
 						placeholder="0 9 * * 1-5"
 						aria-label={t('bots.cron', 'Cron expression')}
-						className="min-w-0 flex-1 font-mono"
+						className="min-w-0 flex-1 font-mono focus-visible:outline-none!"
 					/>
 				)}
 				{trigger?.kind === 'files' && (
@@ -139,7 +139,7 @@ export function BotTaskRow({
 						onChange={(event) => onChange({ ...rest, trigger: { kind: 'files', folder: event.target.value } })}
 						placeholder="inbox"
 						aria-label={t('bots.triggerFolder', 'Folder')}
-						className="min-w-0 flex-1"
+						className="min-w-0 flex-1 focus-visible:outline-none!"
 					/>
 				)}
 				{onRemove && (
