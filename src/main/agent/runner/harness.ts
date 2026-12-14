@@ -40,9 +40,13 @@ export async function* harness(
 	};
 	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
-	const remembered = stored ? promptMemory(stored, input.message) : '';
-	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message,
-	// since it changes from turn to turn and a changed system prompt is read again in full.
+	// The line this chat left in the memory about itself is left out: the agent has its own turns.
+	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
+	const remembered = stored
+		? promptMemory(stored.split('\n').filter((line) => !(line.includes(own) && line.includes('Session on '))).join('\n'), input.message)
+		: '';
+	// Who the bot is goes into the agent's system prompt on every turn; its memory goes ahead of the chat's first message and,
+	// on later turns, only what is new in it, since it changes from turn to turn and a changed system prompt is read again in full.
 	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
 	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
 	let task = input.message;
