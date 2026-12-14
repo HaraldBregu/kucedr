@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { useConfirmation } from '@/components/ui/confirmation';
+import type { BotAvatar } from '@shared/bot';
 import type { HomeChatMessage } from './context/state';
 import { AssistantMessage } from './components/AssistantMessage';
 import { markdownComponents } from './components/markdown';
@@ -18,6 +19,7 @@ export const Messages = memo(function Messages({
 	onRegenerate,
 	onContinue,
 	readOnly,
+	bot,
 }: {
 	readonly sessionId?: string;
 	readonly messages: readonly HomeChatMessage[];
@@ -34,6 +36,8 @@ export const Messages = memo(function Messages({
 	readonly onContinue: (prompt: string) => void;
 	// The chat can be read but not written in: no edit, reply, regenerate or continue.
 	readonly readOnly?: boolean;
+	// The bot the chat belongs to, shown on its replies.
+	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 }): ReactElement {
 	const { t } = useTranslation();
 	const { confirm, dialog } = useConfirmation();
@@ -110,6 +114,7 @@ export const Messages = memo(function Messages({
 						message={message}
 						isStreaming={isLoading && message.id === activeAgentId}
 						showHeader={showAssistantHeader}
+						bot={bot}
 						className={groupedAssistantClassName}
 						onReply={readOnly ? undefined : onReply}
 						canRegenerate={!isLoading && !voiceMode}

@@ -926,10 +926,12 @@ export class Agent {
 				record.request.workspaceId === id
 		);
 		const delegatedBy = sessionStarter(currentWorkspace().sessions, sessionId);
-		const harness = sessionBot(currentWorkspace().sessions, sessionId)?.harness?.id;
+		const bot = sessionBot(currentWorkspace().sessions, sessionId);
+		const harness = bot?.harness?.id;
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
+			...(bot ? { bot: { name: bot.name, avatar: bot.avatar } } : {}),
 			...(harness ? { harness: { id: harness, name: codingHarnesses().find((entry) => entry.info.id === harness)?.info.name ?? harness } } : {}),
 			...(active
 				? {

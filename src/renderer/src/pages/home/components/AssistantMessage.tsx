@@ -11,6 +11,8 @@ import { LoadingState } from '@/components/loading-state';
 import { ToolActivityGroup } from './ToolActivityGroup';
 import { ToolPermissionCard } from './ToolPermissionCard';
 import { Button } from '@/components/ui/button';
+import { BotAvatarView } from '@/components/app/bots/avatar';
+import type { BotAvatar } from '@shared/bot';
 import { isRemoteUrl } from '@/lib/remote';
 import { cn } from '@/lib/utils';
 import { type AgentMessage, type AgentToolPart } from '../context';
@@ -161,6 +163,8 @@ export const AssistantMessage = memo(function AssistantMessage({
 	sessionId,
 	message,
 	isStreaming = false,
+	showHeader = false,
+	bot,
 	className,
 	onReply,
 	canRegenerate = false,
@@ -172,6 +176,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 	readonly message: AgentMessage;
 	readonly isStreaming?: boolean;
 	readonly showHeader?: boolean;
+	readonly bot?: { readonly name: string; readonly avatar: BotAvatar };
 	readonly className?: string;
 	readonly onReply?: (message: Pick<AgentMessage, 'id' | 'content'>) => void;
 	readonly canRegenerate?: boolean;
@@ -327,6 +332,12 @@ export const AssistantMessage = memo(function AssistantMessage({
 				onNavigate={(index) => setViewer((current) => ({ ...current, index }))}
 				onClose={() => setViewer((current) => ({ ...current, index: null }))}
 			/>
+			{showHeader && bot && (
+				<div className="flex items-center gap-2 text-sm font-medium">
+					<BotAvatarView avatar={bot.avatar} className="size-6" />
+					<span className="truncate">{bot.name}</span>
+				</div>
+			)}
 			{activityTools.length > 0 && (
 				<ToolActivityGroup
 					tools={activityTools}

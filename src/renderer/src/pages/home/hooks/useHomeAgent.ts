@@ -6,7 +6,7 @@ import {
 	useChatSession,
 } from '@/contexts/chat-session';
 import type { AgentResponseEvent } from '@/lib/compat';
-import type { AgentFollowUp } from '@shared/agent_types';
+import type { AgentFollowUp, AgentSessionSnapshot } from '@shared/agent_types';
 import { playSound } from '@/lib/sounds/play';
 import { formatReplyMessage } from '@shared/reply';
 import { historyToChatMessages, useHomeAgentContext, type AgentMessage } from '../context';
@@ -495,7 +495,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
-	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: { id: string; name: string } }>();
+	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: { id: string; name: string }; bot?: AgentSessionSnapshot['bot'] }>();
 	const resetChat = useCallback((): void => {
 		requestIdRef.current += 1;
 		resolvedSessionRef.current = undefined;
@@ -533,7 +533,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		)
 			.then((snapshot) => {
 				if (!snapshot || cancelled || localInteractionRef.current) return;
-				setStarted({ sessionId, by: snapshot.delegatedBy, harness: snapshot.harness });
+				setStarted({ sessionId, by: snapshot.delegatedBy, harness: snapshot.harness, bot: snapshot.bot });
 				const users = snapshot.messages.flatMap((message, index) =>
 					message.role === 'user' ? [index] : []
 				);
@@ -658,6 +658,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		readOnly: started?.sessionId === sessionId && Boolean(started.by),
 		// The coding agent that answers in this chat in place of a model.
 		harness: started?.sessionId === sessionId ? started.harness : undefined,
+		// The bot the chat belongs to, shown on its replies.
+		bot: started?.sessionId === sessionId ? started.bot : undefined,
 		regenerate,
 		removeFollowUp,
 		replyTo,

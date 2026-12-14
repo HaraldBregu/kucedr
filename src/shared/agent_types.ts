@@ -1,3 +1,5 @@
+import type { BotAvatar } from './bot';
+
 export type ModelReasoningEffort = 'none' | 'instant' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 export interface AgentRunBudget {
@@ -343,6 +345,8 @@ export interface AgentSessionSnapshot {
 	delegatedBy?: string;
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
 	harness?: { id: string; name: string };
+	// The bot the chat belongs to.
+	bot?: { name: string; avatar: BotAvatar };
 	activeRun?: {
 		runId: string;
 		message: string;
