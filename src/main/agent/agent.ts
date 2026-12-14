@@ -303,34 +303,34 @@ export class Agent {
 		const jobs: BotJobs = {
 			send: (botId, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
-				const current = this.botJobs.get(botId);
-				const busy = listBots().find((bot) => bot.id === botId)?.status;
-				if (busy)
-					throw new Error(
-						`bot send: that bot is working since ${busy.since} ${busy.kind === 'task' ? 'on a handed task' : 'in a chat with the user'} (session ${busy.session}): "${busy.task}". Nothing was sent; try again when it is free.`
-					);
-				if (current?.status === 'running')
-					throw new Error('bot send: that bot is still working; check status or stop it first.');
 				// Two bots keep one lasting chat; the main chat starts a new one for each task.
 				const pair = self === 'main' ? undefined : pairSession(self, botId);
 				// An answer to a bot's question goes on in the chat it asked from.
-				const target = session ?? (current?.status === 'waiting' ? current.session : pair);
+				const waiting = this.botJobsOf(botId).find((job) => job.status === 'waiting' && job.callerSession === callerSession);
+				const target = session ?? waiting?.session ?? pair;
 				const owner = target ? sessionBot(currentWorkspace().sessions, target) : undefined;
 				if (target && owner?.id !== botId && (owner || target !== pair))
 					throw new Error('bot send: that session belongs to another bot.');
-				return this.runBotJob(botId, text, target, chain, callerSession);
+				// A chat takes one task at a time; a task for a lasting chat that is at work runs beside it in a new one.
+				const busy = target !== undefined && this.botJobs.get(target)?.status === 'running';
+				if (busy && session)
+					throw new Error('bot send: that conversation is still working; send without session to start the task beside it.');
+				return this.runBotJob(botId, text, busy ? undefined : target, chain, callerSession);
 			},
-			status: (botId) => {
-				const job = this.botJobs.get(botId);
-				return job && { session: job.session, status: job.status, task: job.task, startedAt: job.startedAt, ...(job.finishedAt ? { finishedAt: job.finishedAt } : {}), ...(job.reply ? { reply: job.reply } : {}), ...(job.error ? { error: job.error } : {}), ...(job.question ? { question: job.question } : {}) };
-			},
-			stop: (botId) => {
-				const job = this.botJobs.get(botId);
-				if (job?.status !== 'running' && job?.status !== 'waiting') return false;
-				this.botJobs.set(botId, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
-				// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
-				if (job.status === 'running' && job.runId) void this.cancel(job.runId);
-				return true;
+			status: (botId) =>
+				this.botJobsOf(botId)
+					.reverse()
+					.map((job) => ({ session: job.session, status: job.status, task: job.task, startedAt: job.startedAt, ...(job.finishedAt ? { finishedAt: job.finishedAt } : {}), ...(job.reply ? { reply: job.reply } : {}), ...(job.error ? { error: job.error } : {}), ...(job.question ? { question: job.question } : {}) })),
+			stop: (botId, session) => {
+				const open = this.botJobsOf(botId).filter(
+					(job) => (job.status === 'running' || job.status === 'waiting') && (!session || job.session === session)
+				);
+				for (const job of open) {
+					this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+					// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
+					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
+				}
+				return open.length > 0;
 			},
 			remote: async () => {
 				const address = getMessaging()?.status().address;
