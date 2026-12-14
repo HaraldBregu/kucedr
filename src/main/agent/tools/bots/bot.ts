@@ -63,7 +63,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				}
 				return manage(action, { bots: made, updates: edits, names });
 			}
-			return delegate(jobs, chain, { action, name, query, text, session });
+			return delegate(jobs, chain, { action, name, query, text, session, allow, answers });
 		},
 	});
 }
