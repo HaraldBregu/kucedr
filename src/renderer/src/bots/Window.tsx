@@ -41,7 +41,7 @@ export function Window(): ReactElement {
 				<ChatSessionContext.Provider
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
 				>
-					<main className={cn('my-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sidebar-border/60 bg-background text-foreground max-[999px]:mr-2', !(open && details) && 'mr-2')}>
+					<main className={cn('flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-sidebar-border/60 bg-background text-foreground max-[999px]:mr-2', !(open && details) && 'mr-2')}>
 						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', isMac && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
 								<>
