@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -83,6 +83,8 @@ export function BotEdit({
 	const [online, setOnline] = useState(false);
 	// Every task in the form has an id, so rows keep their place; a copied bot's tasks get new ones.
 	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
+	// The background task being written in the add modal.
+	const [draft, setDraft] = useState<BotTaskInput>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [enhancing, setEnhancing] = useState(false);
