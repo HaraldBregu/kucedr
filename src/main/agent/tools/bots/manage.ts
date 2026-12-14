@@ -74,7 +74,9 @@ export const botProperties = z.strictObject({
 // One change to one bot: the bot by its current name, and only the fields that change.
 export const botUpdate = z.object({
 	name: z.string().trim().min(1).describe('The current name of the bot to change.'),
-	properties: botProperties.describe('Only the fields to change.'),
+	properties: botProperties
+		.refine((fields) => Object.keys(fields).length > 0, 'properties needs at least one field to change.')
+		.describe('Only the fields to change.'),
 });
 
 // Makes, changes or deletes the listed bots in the current workspace, from the main chat only.
