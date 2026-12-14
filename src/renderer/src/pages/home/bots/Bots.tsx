@@ -234,7 +234,7 @@ export function Bots(): ReactElement {
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
-	// More than one bot: the list resizes between one row and as many as there are bots, six at most.
+	// Three bots or more: the list resizes between one row and as many as there are bots, six at most.
 	const least = ROW - 2;
 	const most = Math.min(6, shown.length) * ROW - 2;
 	const resize = (next: number): void => {
@@ -255,7 +255,7 @@ export function Bots(): ReactElement {
 		>
 			{dialog}
 			{/* At the top of the section, which sits at the bottom of the sidebar: dragging up shows more bots. */}
-			{!collapsed && shown.length > 1 && (
+			{!collapsed && shown.length > 2 && (
 				<button
 					type="button"
 					role="separator"
@@ -379,7 +379,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 1 && 'overflow-y-auto')} style={shown.length > 1 ? { maxHeight: Math.min(most, height) } : undefined}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 2 && 'overflow-y-auto')} style={shown.length > 2 ? { maxHeight: Math.min(most, height) } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
