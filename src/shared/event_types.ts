@@ -9,7 +9,8 @@ export interface TaskEnded {
 
 export interface BotEnded {
 	bot: string;
-	task: string;
+	// The background task that ended; none when the bot ended a task handed to it or a turn in a chat with the user.
+	task?: string;
 	workspaceId: string;
 	// The bots whose runs led to this one, this bot last.
 	chain: string[];
