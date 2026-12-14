@@ -11,8 +11,8 @@ const STATE = {
 };
 
 // What the other chats of the same bot on a coding agent are doing, told to the chat about to take a turn so the chats do not
-// undo each other's work. One chat writes in the folder at a time; the others wait their turn.
-// ponytail: the five chats active in the last day, as they stand when the turn is asked for, not when it starts after a wait.
+// undo each other's work. The chats write in the one folder at the same time.
+// ponytail: the five chats active in the last day, as they stand when the turn starts.
 export function botOthers(coding: Pick<CodingSessions, 'activity'>, sessionsPath: string, sessionId: string): string {
 	const bot = sessionBot(sessionsPath, sessionId)?.id;
 	const since = new Date(Date.now() - 24 * 3_600_000).toISOString();
