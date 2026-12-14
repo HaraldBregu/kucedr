@@ -196,8 +196,10 @@ export class Agent {
 		return { location: path.resolve(workspace.files), workspace };
 	}
 
+	// Bot jobs by the chat each runs in, so a bot can work on several at once.
 	// ponytail: bot jobs live in memory, so a restart forgets them; the bot's chat keeps the reply.
 	private readonly botJobs = new Map<string, BotJobRecord>();
+	private readonly botTasks = new Set<string>();
 	// Wakes a chat with a bot's result or question; set at startup like the coding sessions' report.
 	onBotSettled?: (sessionId: string, workspaceId: string, report: string) => Promise<unknown>;
 	// Tells the windows a bot's background run started and returns where its events go, so an open chat shows it live.
