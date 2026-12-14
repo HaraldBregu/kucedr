@@ -9,16 +9,7 @@ export class BotsTray {
 	constructor(private readonly onToggle: () => void) {}
 
 	create(): void {
-		const icon = nativeImage.createFromPath(
-			path.join(
-				resourceRoot(),
-				process.platform === 'darwin'
-					? 'resources/icons/mac/botsTemplate.png'
-					: process.platform === 'win32'
-						? 'resources/icons/win/bots.ico'
-						: 'resources/icons/png/bots.png'
-			)
-		);
+		const icon = nativeImage.createFromPath(path.join(resourceRoot(), 'resources/icons/png/botsTemplate.png'));
 		if (process.platform === 'darwin') icon.setTemplateImage(true);
 
 		this.tray = new ElectronTray(icon);
