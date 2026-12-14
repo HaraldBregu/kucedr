@@ -22,7 +22,6 @@ import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
 import { BotMemory } from './Memory';
-import { BotMemoryPage } from './MemoryPage';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
@@ -89,7 +88,7 @@ export function BotEdit({
 	// The background task being written in the add modal.
 	const [draft, setDraft] = useState<BotTaskInput>();
 	// Inline, the page shown in place of the settings, named in the breadcrumb.
-	const [page, setPage] = useState<'memory' | 'task'>();
+	const [page, setPage] = useState<'task'>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [drawing, setDrawing] = useState(false);
@@ -543,7 +542,7 @@ export function BotEdit({
 				</Dialog>
 			)}
 			{children}
-			{inline && bot && <BotMemory id={bot.id} onOpen={() => setPage('memory')} />}
+			{inline && bot && <BotMemory id={bot.id} />}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}
@@ -582,18 +581,14 @@ export function BotEdit({
 							<>
 								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
 								<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
-									{page === 'memory' ? t('bots.memory', 'Memory') : t('bots.addTask', 'Add a background task')}
+									{t('bots.addTask', 'Add a background task')}
 								</span>
 							</>
 						)}
 					</nav>
 					{toolbar}
 				</div>
-				{page === 'memory' && bot ? (
-					<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pt-2 pb-4">
-						<BotMemoryPage id={bot.id} />
-					</div>
-				) : page === 'task' && draft ? (
+				{page === 'task' && draft ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
 						<p className="text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
