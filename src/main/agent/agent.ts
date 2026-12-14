@@ -393,12 +393,26 @@ export class Agent {
 				return this.botJobsView(job);
 			},
 			ask: (question) => {
-				const job = this.botJobs.get(self);
+				const job = this.botJobs.get(callerSession);
 				if (job?.status !== 'running') throw new Error('caller ask: only a bot working on a handed task can ask.');
 				job.question = question;
 			},
 		};
 		return { jobs, chain };
+	}
+
+	private botJobsOf(botId: string): BotJobRecord[] {
+		return [...this.botJobs.values()].filter((job) => job.bot === botId);
+	}
+
+	// ponytail: a bot keeps its four latest ended jobs for status; older ones are in its chats.
+	private keepBotJob(job: BotJobRecord): void {
+		const ended = this.botJobsOf(job.bot).filter(
+			(item) => item.session !== job.session && item.status !== 'running' && item.status !== 'waiting'
+		);
+		for (const old of ended.slice(0, -4)) this.botJobs.delete(old.session);
+		this.botJobs.delete(job.session);
+		this.botJobs.set(job.session, job);
 	}
 
 	private runBotJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string): BotJob {
@@ -407,6 +421,7 @@ export class Agent {
 		delegatedSessions.set(sessionId, callers.at(-1)!);
 		const runId = randomUUID();
 		const job: BotJobRecord = {
+			bot: botId,
 			session: sessionId,
 			runId,
 			status: 'running',
