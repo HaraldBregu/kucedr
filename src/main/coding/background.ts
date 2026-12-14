@@ -225,10 +225,10 @@ export class CodingSessions {
 			const { note, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
-			if (current) current.system = request.system;
+			if (current) Object.assign(current, { system: request.system, bot: true });
 			const ahead = command ? '' : [current?.briefed ? '' : request.instructions, note].filter(Boolean).join('\n\n');
 			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
-			else await this.start('', { ...start, instructions: ahead });
+			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
 			if (!command) entry.briefed = true;
 			const stop = (): void => void this.halt(entry);
