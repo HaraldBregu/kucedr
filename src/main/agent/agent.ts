@@ -549,7 +549,8 @@ export class Agent {
 
 	// A bot starts on one of its background tasks in a new chat of its own. detail: what set it off, as the listener put it.
 	// ponytail: a task that comes due while its last run still works is skipped, not queued; queue them if runs go missing.
-	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string): void {
+	// chain: the bots whose runs led to this one, when another bot's run set it off; the end of this run is told on with this bot added.
+	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = []): void {
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
 		if (!bot || !task) {
