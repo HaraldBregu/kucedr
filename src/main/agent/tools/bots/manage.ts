@@ -42,13 +42,14 @@ export const botProperties = z.strictObject({
 	tasks: z
 		.array(
 			z.object({
+				id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
 				text: z.string().trim().min(1).max(4000).describe('What to do, written in full because nobody is there to explain it.'),
 				trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
 			})
 		)
 		.max(20)
 		.optional()
-		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has; an empty list removes them.'),
+		.describe('The background tasks the bot does by itself, each in a chat of its own. On update the list replaces the tasks the bot has, so give every task that stays with its id, changed or not; an empty list removes them.'),
 	model: z.object({ providerId: z.string().min(1), modelId: z.string().min(1) }).optional().describe("The bot's model; the app default when left out. On update it takes a bot off its coding agent."),
 	harness: z
 		.object({
