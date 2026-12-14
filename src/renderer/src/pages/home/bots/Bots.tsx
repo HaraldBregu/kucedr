@@ -382,7 +382,7 @@ export function Bots(): ReactElement {
 												</span>
 											) : (
 												<span className="truncate text-sm text-sidebar-foreground">
-													{list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
+													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
 												</span>
 											)}
 										</span>
