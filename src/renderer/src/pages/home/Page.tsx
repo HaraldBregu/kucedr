@@ -346,7 +346,7 @@ function PageContent(): ReactElement {
 		};
 		updateSpacing();
 		return resize(composer, updateSpacing);
-	}, [showEmptyConversation]);
+	}, [showEmptyConversation, voiceCall]);
 	const attachmentDisabled = voiceMode !== null || voiceBusy;
 
 	const submitPrompt = (): Promise<void> => files.send(agent, () => setChatSearch({ query: '' }));
