@@ -674,6 +674,13 @@ function PageContent(): ReactElement {
 						<p className="absolute inset-x-0 bottom-0 z-20 bg-background px-4 pb-4 pt-3 text-center text-sm text-muted-foreground">
 							{t('bots.readOnly', 'This chat is the bot working in the background. You can read it, not write in it.')}
 						</p>
+					) : voiceCall ? (
+						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
+							<VoicePanel
+								chatSessionId={chatSessionId}
+								onClosed={() => navigate('/home', { replace: true, state: null })}
+							/>
+						</div>
 					) : (
 						composer
 					)}
