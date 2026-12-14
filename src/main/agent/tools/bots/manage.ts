@@ -65,10 +65,6 @@ export const botProperties = z.strictObject({
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
-	allowCoding: z
-		.boolean()
-		.optional()
-		.describe('What a bot on a coding agent asks to be allowed, in a task this bot handed it, is allowed at once; false or left out, this bot puts each request to the user in its chat and passes their answer on.'),
 });
 
 // One change to one bot: the bot by its current name, and only the fields that change.
