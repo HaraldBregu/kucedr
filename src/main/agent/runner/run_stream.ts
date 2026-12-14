@@ -113,7 +113,7 @@ export async function* stream(
 	const browser = input.type === 'background' ? createBackgroundBrowser() : undefined;
 	try {
 		for await (const event of input.botHarness
-			? harness(session, input, signal, options.coding, options.memory)
+			? harness(session, input, signal, options.coding, options.memory, options.bots?.jobs.permit)
 			: loop(config, session, input, signal, options, browser?.tool)) {
 			tryAppendRun(session, event);
 			yield event;
