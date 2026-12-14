@@ -103,6 +103,7 @@ export function BotEdit({
 		setDescription(source?.description ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
+		setAllowCoding(source?.allowCoding === true);
 		setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
 			.registry()
