@@ -1,7 +1,8 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { AppWindow, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
+import { AppWindow, Bot as BotIcon, Check, Globe, Layers, ListTodo, MonitorUp, Palette, Sparkles, SquareTerminal, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import type { Bot } from '@shared/bot';
 import type { CodingCommand } from '@shared/coding_types';
 import type { App } from '@shared/installed_app_types';
 import type { PluginTheme } from '@shared/plugin_types';
@@ -54,6 +55,7 @@ function PromptSlash({
 	const [dismissed, setDismissed] = useState(false);
 	const [apps, setApps] = useState<App[]>([]);
 	const [skills, setSkills] = useState<SkillInfo[]>([]);
+	const [bots, setBots] = useState<Bot[]>([]);
 	const [commands, setCommands] = useState<CodingCommand[]>([]);
 	const [themes, setThemes] = useState<PluginTheme[]>([]);
 	const [sidebarTranslucency, setSidebarTranslucency] = useState<boolean | null>(null);
@@ -77,6 +79,10 @@ function PromptSlash({
 			.list()
 			.then((items) => setSkills(items.filter((skill) => !skill.diagnostics?.some((issue) => issue.level === 'error'))))
 			.catch(() => setSkills([]));
+		void window.bots
+			.list()
+			.then(setBots)
+			.catch(() => setBots([]));
 	}, [active]);
 	const harnessId = harness?.id;
 	useEffect(() => {
@@ -127,6 +133,13 @@ function PromptSlash({
 		query === null
 			? []
 			: [
+					...bots.map((bot) => ({
+						group: t('bots.title', 'Bots'),
+						label: bot.name,
+						description: bot.detail,
+						icon: BotIcon,
+						insert: `@${bot.name} `,
+					})),
 					...(harness
 						? [
 								// Every coding agent starts over the same way; its own command of that name would not outlast the turn.
