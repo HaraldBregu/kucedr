@@ -410,7 +410,7 @@ export class Agent {
 			},
 			// Only in a task a bot handed over: the main chat's tasks and the user's own chats keep their requests where they are.
 			...(handed?.status === 'running' && boss
-				? { permit: (request: CoderInteraction) => this.askBotCaller(handed, boss.allowCoding === true, request) }
+				? { permit: (request: CoderInteraction) => this.askBotCaller(handed, request) }
 				: {}),
 			answer: (botId, session, reply) => {
 				const job = this.botJobsOf(botId).find(
