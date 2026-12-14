@@ -373,7 +373,7 @@ export function BotEdit({
 			</div>
 			{top}
 			<fieldset disabled={locked} className="contents">
-			<BotSection title={t('bots.agent', 'Agent')}>
+			<div className="overflow-hidden rounded-xl bg-muted/50">
 				<BotRow
 					icon={Cpu}
 					title={t('bots.model', 'Model')}
@@ -485,7 +485,7 @@ export function BotEdit({
 						</Button>
 					</BotRow>
 				)}
-			</BotSection>
+			</div>
 			</fieldset>
 			{tasks.length ? (
 				<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
