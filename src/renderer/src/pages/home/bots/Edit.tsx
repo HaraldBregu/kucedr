@@ -20,7 +20,6 @@ import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding
 import type { SkillInfo } from '@shared/skills_types';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
-import { enhance } from './enhance';
 import { BOT_TOOL_GROUPS } from './tools';
 import { BotHarness } from './Harness';
 import { BotRow } from './Row';
@@ -87,7 +86,6 @@ export function BotEdit({
 	const [draft, setDraft] = useState<BotTaskInput>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
-	const [enhancing, setEnhancing] = useState(false);
 	const [drawing, setDrawing] = useState(false);
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
@@ -188,14 +186,6 @@ export function BotEdit({
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
-	const improve = (): void => {
-		setEnhancing(true);
-		setError('');
-		void enhance({ name, prompt, goal: tasks.map((task) => task.text).join('\n\n') })
-			.then((text) => text && setPrompt(text))
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
-			.finally(() => setEnhancing(false));
-	};
 	// Uses the image model picked in the editor; without one the app's default image model draws it.
 	const draw = (): void => {
 		setDrawing(true);
@@ -480,44 +470,6 @@ export function BotEdit({
 						</Button>
 					</BotRow>
 				)}
-			</BotSection>
-			<BotSection title={t('bots.instructions', 'Instructions')}>
-				<BotRow
-					title={
-						<span className="flex items-baseline justify-between gap-2">
-							<Label htmlFor="bot-prompt" className="text-sm font-normal">
-								{t('bots.systemPrompt', 'System prompt')}
-							</Label>
-							<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
-						</span>
-					}
-					hint={t('bots.promptHint', 'Its role, how it should work and what to hand back.')}
-					below
-				>
-					<div className="relative w-full">
-						<Textarea
-							id="bot-prompt"
-							value={prompt}
-							maxLength={20000}
-							disabled={enhancing}
-							onChange={(event) => setPrompt(event.target.value)}
-							placeholder={t('bots.promptPlaceholder', 'You read the news every morning and write a short brief…')}
-							className="max-h-64 min-h-32 pb-9"
-						/>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-xs"
-							onClick={improve}
-							disabled={enhancing || !prompt.trim()}
-							aria-label={t('bots.enhance', 'Enhance with AI')}
-							title={t('bots.enhance', 'Enhance with AI')}
-							className="absolute right-1.5 bottom-1.5"
-						>
-							<Sparkles className={enhancing ? 'animate-pulse' : undefined} />
-						</Button>
-					</div>
-				</BotRow>
 			</BotSection>
 			</fieldset>
 			{tasks.length ? (
