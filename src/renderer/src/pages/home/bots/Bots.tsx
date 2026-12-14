@@ -234,9 +234,10 @@ export function Bots(): ReactElement {
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
-	// Three bots or more: the list resizes between one row and as many as there are bots, six at most.
-	const least = ROW - 2;
+	// More than three bots: the list resizes between three rows and as many as there are bots, six at most.
+	const least = 3 * ROW - 2;
 	const most = Math.min(6, shown.length) * ROW - 2;
+	const visible = Math.min(most, Math.max(least, height));
 	const resize = (next: number): void => {
 		const clamped = Math.min(most, Math.max(least, next));
 		setHeight(clamped);
@@ -255,7 +256,7 @@ export function Bots(): ReactElement {
 		>
 			{dialog}
 			{/* At the top of the section, which sits at the bottom of the sidebar: dragging up shows more bots. */}
-			{!collapsed && shown.length > 2 && (
+			{!collapsed && shown.length > 3 && (
 				<button
 					type="button"
 					role="separator"
@@ -263,17 +264,17 @@ export function Bots(): ReactElement {
 					aria-orientation="horizontal"
 					aria-valuemin={least}
 					aria-valuemax={most}
-					aria-valuenow={Math.min(most, height)}
+					aria-valuenow={visible}
 					className="relative h-2 w-full cursor-row-resize touch-none outline-none after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 					onKeyDown={(event) => {
-						if (event.key === 'ArrowUp') resize(Math.min(most, height) + ROW);
-						if (event.key === 'ArrowDown') resize(Math.min(most, height) - ROW);
+						if (event.key === 'ArrowUp') resize(visible + ROW);
+						if (event.key === 'ArrowDown') resize(visible - ROW);
 					}}
 					onPointerDown={(event) => {
 						if (event.button !== 0) return;
 						event.preventDefault();
 						const startY = event.clientY;
-						const start = Math.min(most, height);
+						const start = visible;
 						const move = (moved: PointerEvent): void => resize(start - moved.clientY + startY);
 						const stop = (): void => {
 							window.removeEventListener('pointermove', move);
@@ -379,7 +380,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 2 && 'overflow-y-auto')} style={shown.length > 2 ? { maxHeight: Math.min(most, height) } : undefined}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: visible } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
