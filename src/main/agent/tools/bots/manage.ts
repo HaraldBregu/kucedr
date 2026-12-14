@@ -18,7 +18,13 @@ import { triggerSchema } from './trigger';
 
 export const botProperties = z.object({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
-	description: z.string().max(20_000).optional().describe('What the bot is and does; required to create.'),
+	description: z
+		.string()
+		.max(20_000)
+		.optional()
+		.describe(
+			"The bot's instructions, addressed to it as you: who it is, what it does, how it answers and what it hands back. It works from them on every turn; the user sees them as What it does, and other bots read the first lines to decide what to ask it. Required to create."
+		),
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	picture: z
 		.string()

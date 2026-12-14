@@ -1,7 +1,7 @@
 ---
 name: kucedr-bot-creator
 description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
-version: 1.5.0
+version: 1.6.0
 harnesses: [kucedr]
 license: MIT
 ---
@@ -16,7 +16,7 @@ Makes and edits the user's bots through the `bot` tool. The app stores the bot i
 2. Pin down each bot; when the user wants several, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
    - **Job**: what the bot is for, with one or two example requests.
    - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
-3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: who the bot is, what it does, how it answers, and what it must never do. Keep it under 300 words.
+3. Fill in the properties from the table below. Write the description yourself from the job, in the second person: open with one or two lines that say who the bot is and what it is for, then how it works, how it answers and what it must never do. Keep it under 300 words.
 4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
 5. Show the user the name, avatar, a summary of the description and the tools that will be on. Make changes until they agree.
 6. Run `bot` action `create` with `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
@@ -29,7 +29,7 @@ To change a bot, run `bot` action `update` with `name` set to its current name, 
 | Field | Value |
 |---|---|
 | `name` | Required to create. At most 60 characters, such as `Scout` or `Inbox keeper`. |
-| `description` | Required to create. What the bot is and does, at most 20,000 characters. The bot works from it on every turn. |
+| `description` | Required to create. The bot's instructions, at most 20,000 characters: it works from them on every turn, the user sees them as **What it does** in the bot's settings, and other bots read the first lines to decide what to ask it. There is no separate prompt field. |
 | `image` | Required to create. A picture name from the avatar list. |
 | `picture` | Only when the user wants a picture of their own as the avatar: the absolute path of a png, jpg, gif, webp or avif file, such as one you made with `media`. It is shown in place of `image`; on update, giving `image` puts the named picture back. |
 | `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |

@@ -27,7 +27,7 @@ const inputSchema = z.object({
 });
 
 // A bot's own tool, in a chat with the user only: reads and changes the background tasks it does by itself.
-// Its tools, model and prompt stay the user's to change, so a bot cannot give itself more than it was given.
+// Its tools, model and description stay the user's to change, so a bot cannot give itself more than it was given.
 export function setupTool(botId: string): Tool {
 	return tool({
 		id: 'setup',
