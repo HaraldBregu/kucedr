@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ArrowUp, AudioLines, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
+import { ArrowUp, AudioLines, ChevronLeft, ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -19,7 +19,9 @@ import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
+import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
+import { libraryFileUrl } from '../../settings/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
@@ -32,6 +34,8 @@ import { BotTaskRow } from './Task';
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core')
 	.flatMap((group) => group.tools.map(([, id]) => id))
 	.filter((id) => id !== 'bot');
+
+const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -73,6 +77,8 @@ export function BotEdit({
 	const [choices] = useState(avatarStyles);
 	const [describing, setDescribing] = useState(false);
 	const [look, setLook] = useState('');
+	// The pictures in the library, read when the select opens.
+	const [pictures, setPictures] = useState<LibraryFile[]>([]);
 	const [name, setName] = useState('');
 	const [detail, setDetail] = useState('');
 	const [description, setDescription] = useState('');
@@ -188,7 +194,7 @@ export function BotEdit({
 		void window.library
 			.select()
 			.then((files) => {
-				const file = files?.find((entry) => /\.(png|jpe?g|gif|webp|avif)$/i.test(entry.name))?.path;
+				const file = files?.find((entry) => PICTURE.test(entry.name))?.path;
 				if (file) pick({ ...(avatar ?? randomAvatar()), file });
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
@@ -215,7 +221,7 @@ export function BotEdit({
 			.getWorkspaceImageModel()
 			.then(({ providerId, modelId }) =>
 				window.models.image.createImage({
-					prompt: `A square avatar-style profile picture of a friendly character for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}. Centered head and shoulders, plain background, no text.${look.trim() ? ` Look: ${look.trim().slice(0, 300)}.` : ''}${description.trim() ? ` What the bot does: ${description.trim().slice(0, 300)}` : ''}`,
+					prompt: `A square profile picture for an AI bot${name.trim() ? ` named "${name.trim()}"` : ''}, drawn in cartoon style: ${look.trim() ? look.trim().slice(0, 300) : 'a friendly character'}. Centered head and shoulders, plain background, no text.${description.trim() ? ` What the bot does: ${description.trim().slice(0, 300)}` : ''}`,
 					...(providerId && modelId ? { providerId, modelId } : {}),
 				})
 			)
@@ -340,9 +346,9 @@ export function BotEdit({
 											autoFocus
 											value={look}
 											maxLength={300}
-											aria-label={t('bots.look', 'Describe a look…')}
+											aria-label={t('bots.character', 'A character, such as Gandalf from The Lord of the Rings…')}
 											className="focus-visible:outline-none!"
-											placeholder={t('bots.look', 'Describe a look…')}
+											placeholder={t('bots.character', 'A character, such as Gandalf from The Lord of the Rings…')}
 											onChange={(event) => setLook(event.target.value)}
 										/>
 										<Button type="submit" size="icon-sm" disabled={drawing} aria-label={t('bots.generateAvatar', 'Generate with AI')}>
@@ -360,6 +366,35 @@ export function BotEdit({
 									{error}
 								</p>
 							)}
+							<Select
+								value={avatar?.file ?? ''}
+								onOpenChange={(open) => {
+									if (open)
+										void window.library
+											.list()
+											.then((files) => setPictures(files.filter((file) => file.kind !== 'folder' && PICTURE.test(file.name))))
+											.catch(() => setPictures([]));
+								}}
+								onValueChange={(file) => file && pick({ ...(avatar ?? randomAvatar()), file })}
+							>
+								<SelectTrigger className="w-full" aria-label={t('bots.fromLibrary', 'Choose from the library')}>
+									<Library />
+									<SelectValue>{avatar?.file?.split(/[\\/]/).pop() ?? t('bots.fromLibrary', 'Choose from the library')}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{pictures.length === 0 && (
+										<SelectItem value="" disabled>
+											{t('bots.noPictures', 'No pictures in the library')}
+										</SelectItem>
+									)}
+									{pictures.map((file) => (
+										<SelectItem key={file.path} value={file.path}>
+											<img src={libraryFileUrl(file.path)} alt="" className="size-6 rounded object-cover" />
+											<span className="truncate">{file.relativePath}</span>
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
 							<div className="flex justify-center gap-1">
 								<Button type="button" variant="ghost" size="sm" onClick={upload}>
 									<ImageUp />
