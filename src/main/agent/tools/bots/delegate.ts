@@ -52,19 +52,19 @@ export async function delegate(
 					...(bot.harness ? { harness: bot.harness } : {}),
 					// What the bot does by itself and what starts each.
 					...(bot.tasks?.length ? { tasks: bot.tasks.map(({ text, trigger }) => ({ text: text.slice(0, 300), ...(trigger ? { trigger } : {}) })) } : {}),
-					job: jobs.status(bot.id)?.status,
+					jobs: states(bot.id),
 					...(bot.status ? { working: bot.status } : {}),
 				})),
-				...network.slice(0, MAX_NETWORK).map((bot) => ({ network: true, id: bot.id, name: bot.name, about: bot.description, job: jobs.status(bot.id)?.status })),
+				...network.slice(0, MAX_NETWORK).map((bot) => ({ network: true, id: bot.id, name: bot.name, about: bot.description, jobs: states(bot.id) })),
 			];
 		return [
 			...others.flatMap((bot) => {
-				const job = jobs.status(bot.id);
-				return job || bot.status ? [{ name: bot.name, ...job, ...(bot.status ? { working: bot.status } : {}) }] : [];
+				const mine = jobs.status(bot.id);
+				return mine.length || bot.status ? [{ name: bot.name, jobs: mine, ...(bot.status ? { working: bot.status } : {}) }] : [];
 			}),
 			...network.flatMap((bot) => {
-				const job = jobs.status(bot.id);
-				return job ? [{ network: true, id: bot.id, name: bot.name, ...job }] : [];
+				const mine = jobs.status(bot.id);
+				return mine.length ? [{ network: true, id: bot.id, name: bot.name, jobs: mine }] : [];
 			}),
 		];
 	}
