@@ -1,7 +1,7 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
-import { VoiceWindow } from '../../../src/renderer/src/components/voice-window';
+import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
 import { Provider, historyToChatMessages } from '../../../src/renderer/src/pages/home/context';
 import { useHomeAgentContext } from '../../../src/renderer/src/pages/home/context';
@@ -558,7 +558,7 @@ describe('useRealtimeVoice', () => {
 		api.startSession.mockResolvedValue(session);
 		render(
 			<StrictMode>
-				<VoiceWindow chatSessionId="chat-1" />
+				<VoicePanel chatSessionId="chat-1" onClosed={close} />
 			</StrictMode>
 		);
 		await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));

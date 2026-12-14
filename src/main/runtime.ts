@@ -63,7 +63,6 @@ import { withinWorkspace } from './workspaces/within';
 import { authLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
-import { VoiceWindow } from './voice_window';
 import { BotsWindow } from './bots_window';
 import { BotsTray } from './bots_tray';
 import { findBrowserProfiles } from './agent/permissions/browsers';
@@ -117,7 +116,6 @@ try {
 const services = bootstrapServices();
 const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
-const voiceWindow = new VoiceWindow(windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
@@ -128,7 +126,6 @@ privacyChanged.on('change', (state) => eventBus.broadcast(AppChannels.privacyCha
 lockChanged.on('change', (state: LockState) => {
 	eventBus.broadcast(AppChannels.lockChanged, state);
 	if (!state.locked) return;
-	voiceWindow.end();
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
@@ -143,8 +140,6 @@ logger.info('CrashReporter', `Crash dumps path: ${app.getPath('crashDumps')}`);
 logger.info('Main', 'Starting app');
 logger.info('Main', 'Enabling IPC modules...');
 registerIpcHandlers(services, eventBus, {
-	openVoiceConversation: (chatSessionId) =>
-		isLocked() ? mainWindow.showOrCreate() : voiceWindow.open(chatSessionId),
 	openMain: () => mainWindow.openMain(),
 	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
 	openStart: () => mainWindow.openStart(),
@@ -162,16 +157,11 @@ app.on('browser-window-created', (_event, win) => {
 
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
-	onStartPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.start()),
-	onHidePersona: () => voiceWindow.hide(),
-	onShowPersona: () => (isLocked() ? mainWindow.showOrCreate() : voiceWindow.show()),
 	onQuit: () => {
 		appState.setQuitting();
 		app.quit();
 	},
 	isAppVisible: () => mainWindow.isVisible(),
-	isPersonaActive: () => voiceWindow.isActive(),
-	isPersonaVisible: () => voiceWindow.isVisible(),
 	getMicrophoneInputs: async () => {
 		const win = mainWindow.getWindow();
 		if (!win || win.isDestroyed()) return [];
@@ -214,10 +204,6 @@ const syncBotsTray = (): void => {
 	setTrayEnabled(botsTray, getTrayEnabled() && getBotsWindow());
 	if (!getBotsWindow()) botsWindow.hide();
 };
-
-voiceWindow.setOnVisibilityChange(() => {
-	trayManager.updateContextMenu();
-});
 
 const menuManager = new Menu({
 	onLanguageChange: (lng) => {

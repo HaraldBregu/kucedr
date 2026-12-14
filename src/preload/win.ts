@@ -16,11 +16,6 @@ export const win: WindowApi = {
 	close: (): void => {
 		typedSend(WindowChannels.close);
 	},
-	openVoiceConversation: (chatSessionId): Promise<void> => {
-		const normalizedChatSessionId = chatSessionId.trim();
-		if (!normalizedChatSessionId) throw new Error('Invalid Voice session id.');
-		return typedInvokeUnwrap(WindowChannels.openVoiceConversation, normalizedChatSessionId);
-	},
 	openMain: (): void => {
 		typedSend(WindowChannels.openMain);
 	},

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import type { PersonaState } from '../../../src/renderer/src/components/persona';
-import { VoiceWindow } from '../../../src/renderer/src/components/voice-window';
+import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';
 import {
 	useRealtimeVoice,
 	type RealtimeVoiceUiStatus,
@@ -27,7 +27,7 @@ jest.mock('@/pages/home/hooks/useRealtimeVoice', () => ({
 
 const mockedUseRealtimeVoice = jest.mocked(useRealtimeVoice);
 
-describe('VoiceWindow', () => {
+describe('VoicePanel', () => {
 	beforeEach(() => {
 		Object.defineProperty(window, 'win', { configurable: true, value: { close: jest.fn() } });
 	});
@@ -50,7 +50,7 @@ describe('VoiceWindow', () => {
 			stream: {} as MediaStream,
 		} as ReturnType<typeof useRealtimeVoice>);
 
-		render(<VoiceWindow chatSessionId="chat-1" />);
+		render(<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />);
 
 		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-state', expectedState);
 		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-appearance', 'orb-07');
@@ -72,7 +72,7 @@ describe('VoiceWindow', () => {
 			stream: null,
 		} as ReturnType<typeof useRealtimeVoice>);
 
-		render(<VoiceWindow chatSessionId="chat-1" />);
+		render(<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />);
 
 		expect(screen.getByRole('alert')).toHaveTextContent('Microphone access was denied.');
 		expect(screen.getByRole('alert')).toHaveClass(
@@ -100,7 +100,7 @@ describe('VoiceWindow', () => {
 
 		render(
 			<StrictMode>
-				<VoiceWindow chatSessionId="chat-1" />
+				<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />
 			</StrictMode>
 		);
 

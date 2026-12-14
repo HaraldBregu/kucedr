@@ -36,7 +36,6 @@ const maxContextMenuTextLength = 120;
 export interface WindowIpcDeps {
 	logger: LoggerService;
 	appRegistry: AppRegistry;
-	openVoiceConversation?: (chatSessionId: string) => void;
 	openMain?: () => void;
 	showRoute?: (route: string) => void;
 	openStart?: () => void;
@@ -63,7 +62,7 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 	readonly name = 'window';
 
 	register(
-		{ logger, appRegistry, openVoiceConversation, openMain, showRoute, openStart }: WindowIpcDeps,
+		{ logger, appRegistry, openMain, showRoute, openStart }: WindowIpcDeps,
 		_eventBus: EventBus
 	): void {
 		const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
@@ -104,18 +103,6 @@ export class WindowIpc implements IpcModule<WindowIpcDeps> {
 		ipcMain.on(WindowChannels.openStart, (event) => {
 			if (trusted(event)) openStart?.();
 		});
-
-		ipcMain.handle(
-			WindowChannels.openVoiceConversation,
-			wrapIpcHandler((event, chatSessionId: string) => {
-				if (!trusted(event)) throw new Error('Privileged IPC is unavailable to this renderer.');
-				if (typeof chatSessionId !== 'string' || !chatSessionId.trim()) {
-					throw new Error('Invalid Voice session id.');
-				}
-				if (!openVoiceConversation) throw new Error('Voice is unavailable.');
-				openVoiceConversation(chatSessionId.trim());
-			}, 'window:open-voice-conversation')
-		);
 
 		ipcMain.on(WindowChannels.popupMenu, (event) => {
 			const win = BrowserWindow.fromWebContents(event.sender);

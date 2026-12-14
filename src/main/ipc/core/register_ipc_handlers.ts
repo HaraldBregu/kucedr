@@ -38,7 +38,6 @@ export function registerIpcHandlers(
 	services: MainServices,
 	eventBus: EventBus,
 	options: {
-		openVoiceConversation?: (chatSessionId: string) => void;
 		openMain?: () => void;
 		showRoute?: (route: string) => void;
 		openStart?: () => void;
@@ -220,7 +219,6 @@ export function registerIpcHandlers(
 			{
 				logger,
 				appRegistry,
-				openVoiceConversation: options.openVoiceConversation,
 				openMain: options.openMain,
 				showRoute: options.showRoute,
 				openStart: options.openStart,

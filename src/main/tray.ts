@@ -6,13 +6,8 @@ import { resourceRoot } from './shared/resource_root';
 
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
-	onStartPersona: () => void;
-	onHidePersona: () => void;
-	onShowPersona: () => void;
 	onQuit: () => void;
 	isAppVisible: () => boolean;
-	isPersonaActive: () => boolean;
-	isPersonaVisible: () => boolean;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
 	onMicrophoneInputChange?: (inputId: string) => void;
@@ -108,8 +103,6 @@ export class Tray {
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
 		const isVisible = this.callbacks.isAppVisible();
-		const personaActive = this.callbacks.isPersonaActive();
-		const personaVisible = this.callbacks.isPersonaVisible();
 		const selectedMicrophoneId = this.callbacks.getMicrophoneInputId?.() ?? 'default';
 		const computerHeld = this.callbacks.isComputerHeld();
 		const microphoneItems: Electron.MenuItemConstructorOptions[] = [
@@ -139,17 +132,6 @@ export class Tray {
 				type: 'checkbox',
 				checked: isVisible,
 				click: () => this.callbacks.onToggleChat(),
-			},
-			{
-				label: m.voice || 'Voice',
-				type: 'checkbox',
-				checked: personaActive && personaVisible,
-				click: () =>
-					!personaActive
-						? this.callbacks.onStartPersona()
-						: personaVisible
-							? this.callbacks.onHidePersona()
-							: this.callbacks.onShowPersona(),
 			},
 			{
 				label: m.microphone || 'Microphone',
