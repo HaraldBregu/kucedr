@@ -506,13 +506,14 @@ export function BotEdit({
 			</fieldset>
 			{tasks.length ? (
 				<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
-					<fieldset disabled={locked} className="border-b border-border/60">
+					<div className="border-b border-border/60">
 						{tasks.map((task) => (
 							<BotTaskRow
 								key={task.id}
 								task={task}
 								botId={bot?.id}
 								bots={others}
+								locked={locked}
 								onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
 								onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
 							/>
