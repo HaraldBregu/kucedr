@@ -7,7 +7,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useChatSession } from '@/contexts/chat-session';
 import { ensureAppMicrophoneAccess } from '@/pages/home/hooks/audio';
 
-export function SidebarVoiceButton(): React.JSX.Element {
+export function SidebarVoiceButton({
+	className = 'absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary',
+	size = 'icon',
+}: {
+	readonly className?: string;
+	readonly size?: 'icon' | 'icon-sm';
+}): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const { setSessionId } = useChatSession();
