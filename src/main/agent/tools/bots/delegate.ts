@@ -32,7 +32,7 @@ const MAX_NETWORK = 50;
 export async function delegate(
 	jobs: BotJobs,
 	chain: readonly string[],
-	input: { action: 'list' | 'send' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string }
+	input: { action: 'list' | 'show' | 'send' | 'status' | 'stop'; name?: string; query?: string; text?: string; session?: string }
 ): Promise<unknown> {
 	const others = workspaceBots(currentWorkspace().id).filter((bot) => !chain.includes(bot.id));
 	if (input.action === 'list' || (input.action === 'status' && !input.name)) {
@@ -68,6 +68,11 @@ export async function delegate(
 	if (!input.name) throw new Error(`bot ${input.action}: name is required.`);
 	const name = input.name.toLowerCase();
 	if (NETWORK_BOT_ID.test(name)) {
+		if (input.action === 'show') {
+			const found = (await jobs.remote().catch(() => [])).find((item) => item.id === name);
+			if (!found) throw new Error(`bot show: no network bot has the id "${input.name}". Use action list.`);
+			return { network: true, ...found, job: jobs.status(name)?.status };
+		}
 		if (input.action === 'status') return jobs.status(name) ?? { status: 'idle' };
 		if (input.action === 'stop') return { stopped: jobs.stop(name) };
 		if (!input.text) throw new Error('bot send: text is required.');
@@ -76,6 +81,20 @@ export async function delegate(
 	}
 	const bot = others.find((item) => item.name.toLowerCase() === name);
 	if (!bot) throw new Error(`bot ${input.action}: no other bot is named "${input.name}". Use action list.`);
+	// The whole bot, in the fields update takes, so a change can start from what it has.
+	if (input.action === 'show')
+		return {
+			name: bot.name,
+			description: bot.description,
+			image: bot.avatar.image,
+			...(bot.avatar.file ? { picture: bot.avatar.file } : {}),
+			color: bot.avatar.from,
+			shadow: bot.avatar.shadow,
+			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: bot.skills, toolsOff: bot.toolsOff, toolsAsk: bot.toolsAsk, mcp: bot.mcp, online: bot.online }),
+			tasks: (bot.tasks ?? []).map(({ text, trigger }) => ({ text, ...(trigger ? { trigger } : {}) })),
+			job: jobs.status(bot.id)?.status,
+			...(bot.status ? { working: bot.status } : {}),
+		};
 	if (input.action === 'status')
 		return { ...(jobs.status(bot.id) ?? { status: 'idle' }), ...(bot.status ? { working: bot.status } : {}) };
 	if (input.action === 'stop') return { stopped: jobs.stop(bot.id) };

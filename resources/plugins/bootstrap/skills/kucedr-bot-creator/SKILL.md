@@ -1,7 +1,7 @@
 ---
 name: kucedr-bot-creator
 description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
-version: 1.7.0
+version: 1.8.0
 harnesses: [kucedr]
 license: MIT
 ---
@@ -22,7 +22,7 @@ Makes and edits the user's bots through the `bot` tool. The app stores the bot i
 6. Run `bot` action `create` with `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
 7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat or edit it. A task the bot does by itself is not set here: the user asks the bot for it in its own chat.
 
-To change bots, run `bot` action `update` with `updates`, a list with one entry per bot, in a single call: each entry is `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. The app saves none of them when one entry is refused. To rename a bot, put the new name in its `properties.name`. To delete bots, run `bot` action `delete` with `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
+To read a bot whole, run `bot` action `show` with `name`: `list` gives only the start of each description, while `show` gives the full description and every other field, named as `update` takes them. Read each bot with `show` before changing it. To change bots, run `bot` action `update` with `updates`, a list with one entry per bot, in a single call: each entry is `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. The app saves none of them when one entry is refused. To rename a bot, put the new name in its `properties.name`. To delete bots, run `bot` action `delete` with `names`, the list of their names, in a single call, and only when the user asked for that: their memory goes with them, while their chats stay.
 
 ## Properties
 
