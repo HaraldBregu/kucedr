@@ -182,6 +182,7 @@ export class CodingSessions {
 					task: request.task,
 					...(request.review ? { review: true } : {}),
 					...(request.system ? { system: request.system } : {}),
+					...(request.bot ? { bot: true } : {}),
 					projectId: '',
 					runId: '',
 					status: 'idle',
