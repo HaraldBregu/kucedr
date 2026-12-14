@@ -482,6 +482,7 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
 				</BotRow>
+				{!voice && (
 				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
 					<ModelProviderSelect
 						idPrefix="bot-transcription"
@@ -498,6 +499,7 @@ export function BotEdit({
 						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
+				)}
 				{harness && (
 				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
 					<Select value={harness.toolMode ?? 'coding'} onValueChange={(value) => value && setHarness({ ...harness, toolMode: value as 'coding' | 'auto' })}>
