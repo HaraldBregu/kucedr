@@ -226,7 +226,7 @@ export function useRealtimeDictation({
 		});
 	}, []);
 
-	const start = useCallback(async (): Promise<boolean> => {
+	const start = useCallback(async (model?: { providerId: string; modelId: string }): Promise<boolean> => {
 		if (status === 'recording' || status === 'connecting') return true;
 		if (!canCaptureAudio()) {
 			setStatus('error');
@@ -259,6 +259,7 @@ export function useRealtimeDictation({
 			setStatus('connecting');
 			const session = await transcriptionApi.startRealtime({
 				language: preferredLanguage(),
+				...model,
 			});
 			sessionIdRef.current = session.id;
 

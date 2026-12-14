@@ -15,7 +15,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (detail === undefined || detail.length > 60) throw new Error("A bot's detail must be at most 60 characters.");
 	if (typeof input.description !== 'string' || input.description.length > 20_000)
 		throw new Error('What the bot does must be at most 20,000 characters.');
-	const { avatar, model, harness } = input;
+	const { avatar, model, harness, transcription } = input;
 	if (
 		!avatar ||
 		!COLOR.test(avatar.from) ||
@@ -28,6 +28,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
 		throw new Error('Invalid bot model.');
+	if (transcription && (typeof transcription.providerId !== 'string' || typeof transcription.modelId !== 'string'))
+		throw new Error('Invalid bot transcription model.');
 	if (
 		harness &&
 		(!codingHarnesses().some((entry) => entry.info.id === harness.id) ||
@@ -67,6 +69,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 					...(model?.providerId && model.modelId ? { model: { providerId: model.providerId, modelId: model.modelId } } : {}),
 					...(input.effort ? { effort: input.effort } : {}),
 				}),
+		...(transcription?.providerId && transcription.modelId ? { transcription: { providerId: transcription.providerId, modelId: transcription.modelId } } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),

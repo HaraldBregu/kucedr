@@ -61,6 +61,10 @@ export const botProperties = z.strictObject({
 		.nullable()
 		.optional()
 		.describe('A signed-in coding agent that answers as the bot in place of a model, with its own tools, skills and MCP servers, so model, effort, skills and the tool fields do not apply and toolsOff is not needed. On update, null puts the bot back on a model.'),
+	transcription: z
+		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
+		.optional()
+		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
 	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create.'),
@@ -148,6 +152,7 @@ export function manage(
 			detail: current.detail,
 			model: current.model,
 			effort: current.effort,
+			transcription: current.transcription,
 			skills: current.skills,
 			toolsOff: current.toolsOff,
 			toolsAsk: current.toolsAsk,

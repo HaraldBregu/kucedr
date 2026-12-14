@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -78,6 +78,8 @@ export function BotEdit({
 	const [description, setDescription] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
+	// The speech-to-text model for dictation in the bot's chats; an empty model is the one in Settings.
+	const [transcription, setTranscription] = useState({ providerId: '', modelId: '' });
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
@@ -108,6 +110,7 @@ export function BotEdit({
 		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
 		setDetail(source?.detail ?? '');
 		setDescription(source?.description ?? '');
+		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
 		setMcp([...(source?.mcp ?? [])]);
@@ -193,6 +196,8 @@ export function BotEdit({
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
+	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
+	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
 	const on = (id: string): boolean => !toolsOff.includes(id);
 	const toggle = (ids: readonly string[], enabled: boolean): void =>
 		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
@@ -226,6 +231,7 @@ export function BotEdit({
 			...(harness
 				? { harness: { ...harness, toolMode: harness.toolMode ?? 'coding', effort: thinking.find((level) => level === effort) } }
 				: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
+			...(transcription.providerId && transcription.modelId ? { transcription } : {}),
 			skills,
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
@@ -438,6 +444,22 @@ export function BotEdit({
 						showFieldLabel={false}
 						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
 						labels={{ label: t('bots.model', 'Model') }}
+					/>
+				</BotRow>
+				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
+					<ModelProviderSelect
+						idPrefix="bot-transcription"
+						providerGroups={speech}
+						providerId={transcription.providerId}
+						modelId={transcription.modelId}
+						onChange={(providerId, modelId) => setTranscription({ providerId, modelId })}
+						disabled={speech.length === 0}
+						inline
+						buttonDropdown
+						compactPopover
+						showFieldLabel={false}
+						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
+						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
 				{harness && (

@@ -41,7 +41,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const [library, setLibrary] = useState(false);
 	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId, harnessId: agent.harness?.id, model });
-	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading });
+	const speech = useVoiceInput({ voice, editor, loading: agent.isLoading, model: bot.transcription });
 	const dictating = voice.voiceMode === 'dictation';
 	const submit = (): void => void files.send(agent);
 	const history = useMemo(() => agent.chatState.messages.flatMap((message) => (message.role === 'user' && message.content !== '' ? [message.content] : [])), [agent.chatState.messages]);

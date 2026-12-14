@@ -14,6 +14,7 @@ export function useVoiceInput({
 	editor,
 	loading,
 	onSettings,
+	model,
 }: {
 	readonly voice: ReturnType<typeof useVoiceMode>;
 	readonly editor: Editor | null;
@@ -21,12 +22,14 @@ export function useVoiceInput({
 	readonly loading: boolean;
 	// Opens the microphone settings, offered when the microphone is the problem.
 	readonly onSettings?: () => void;
+	// The speech-to-text model of the chat's bot; without it the one in Settings writes.
+	readonly model?: { providerId: string; modelId: string };
 }) {
 	const { mode, setMode, voiceMode, setVoiceMode, activeDictationMode, setActiveDictationMode, updateMode } = voice;
 	const insertion = useInsertion(editor);
 	const dictation = useRealtimeDictation({ onTranscript: insertion.write });
 	const recorder = useAudioRecorder();
-	const voiceButtonMode = useVoiceButtonMode();
+	const voiceButtonMode = useVoiceButtonMode(model);
 	const [transcriptionErrorMessage, setTranscriptionErrorMessage] = useState<string | null>(null);
 	const [transcribingRecording, setTranscribingRecording] = useState(false);
 	const transcriptionRunRef = useRef(0);
@@ -94,7 +97,7 @@ export function useVoiceInput({
 		setTranscriptionErrorMessage(null);
 		const buttonMode =
 			voiceButtonMode === 'disabled'
-				? await readVoiceButtonMode().catch(() => voiceButtonMode)
+				? await readVoiceButtonMode(model).catch(() => voiceButtonMode)
 				: voiceButtonMode;
 		if (buttonMode === 'disabled') {
 			setTranscriptionErrorMessage('Choose a speech-to-text provider and model in Settings.');
@@ -104,7 +107,7 @@ export function useVoiceInput({
 		setActiveDictationMode(buttonMode);
 		setVoiceMode('dictation');
 		updateMode('voice');
-		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start();
+		const started = buttonMode === 'record' ? await recorder.start() : await dictation.start(model);
 		if (!started) updateMode('chat');
 	};
 
@@ -137,6 +140,7 @@ export function useVoiceInput({
 					const result = await window.models.transcribe.transcribe({
 						audio: await fileToSttAudioInput(recording.file),
 						language: dictationLanguage(),
+						...model,
 					});
 					if (transcriptionRunRef.current === runId) insertion.write(result.text.trim());
 				} finally {

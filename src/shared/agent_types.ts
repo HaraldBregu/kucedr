@@ -348,7 +348,7 @@ export interface AgentSessionSnapshot {
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
 	harness?: { id: string; name: string; modelId?: string };
 	// The bot the chat belongs to.
-	bot?: { name: string; avatar: BotAvatar };
+	bot?: { name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
 	activeRun?: {
 		runId: string;
 		message: string;
