@@ -233,7 +233,7 @@ export class CodingSessions {
 			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
-			if (!command) entry.briefed = true;
+			if (!command) entry.given = lines;
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
