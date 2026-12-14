@@ -392,34 +392,28 @@ export function BotEdit({
 			{top}
 			<fieldset disabled={locked} className="contents">
 			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-				<BotRow
-					icon={Cpu}
-					title={t('bots.model', 'Model')}
-				>
+				<BotRow icon={Terminal} title={<Label htmlFor="bot-harness" className="text-sm font-normal">{t('bots.useHarness', 'Coding agent')}</Label>}>
+					<Switch
+						id="bot-harness"
+						checked={Boolean(harness)}
+						disabled={locked || (!harness && ready.length === 0)}
+						onCheckedChange={(on) => setHarness(on ? { id: ready[0].id, modelId: '' } : undefined)}
+						className="shrink-0"
+					/>
+				</BotRow>
+				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
 						idPrefix="bot"
-						providerGroups={[
-							...groups,
-							// A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
-							...agents
-								.filter((group) => group.models.length > 0 || group.id === harness?.id)
-								.map((group) => ({
-									id: `${HARNESS}${group.id}`,
-									name: group.name,
-									icon: group.icon,
-									iconDark: group.iconDark,
-									models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...group.models],
-								})),
-						]}
-						providerId={harness ? `${HARNESS}${harness.id}` : model.providerId}
+						providerGroups={
+							harness
+								? // A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
+									ready.map((group) => ({ ...group, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...group.models] }))
+								: groups
+						}
+						providerId={harness ? harness.id : model.providerId}
 						modelId={harness ? harness.modelId : model.modelId}
-						onChange={(providerId, modelId) => {
-							if (!providerId.startsWith(HARNESS)) {
-								setHarness(undefined);
-								setModel({ providerId, modelId });
-							} else setHarness({ id: providerId.slice(HARNESS.length), modelId });
-						}}
-						disabled={groups.length === 0 && agents.length === 0}
+						onChange={(providerId, modelId) => (harness ? setHarness({ id: providerId, modelId }) : setModel({ providerId, modelId }))}
+						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						buttonDropdown
 						compactPopover
