@@ -50,7 +50,7 @@ for (const size of pngSizes) {
 await writeFile(path.join(root, 'resources/icons/icon.png'), rendered.get(1024));
 
 const { data: trayTemplatePixels, info: trayTemplateInfo } = await sharp(
-	Buffer.from(sourceWithoutBackground)
+	await readFile(path.join(root, 'resources/icons/tray.svg'))
 )
 	.resize({
 		width: 32,
