@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -368,18 +368,7 @@ export function Bots(): ReactElement {
 											menu(bot, working);
 										}}
 									>
-										{working ? (
-											<span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[9px]">
-												<span
-													aria-hidden="true"
-													className="absolute inset-[-50%] animate-spin [animation-duration:1.4s] motion-reduce:animate-none"
-													style={{ background: `conic-gradient(from 0deg, transparent 0 40%, ${bot.avatar.from}, ${bot.avatar.to}, transparent 95%)` }}
-												/>
-												<BotAvatarView avatar={bot.avatar} className="relative size-9 animate-pulse rounded-[7px]" />
-											</span>
-										) : (
-											<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
-										)}
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
 										<span className="grid min-w-0 flex-1 gap-0.5">
 											<span className="flex items-baseline gap-2">
 												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
@@ -408,6 +397,7 @@ export function Bots(): ReactElement {
 												</span>
 											)}
 										</span>
+										{working && <LoaderCircle className="size-4 shrink-0 animate-spin text-amber-500" />}
 										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
 									</button>
 									</div>
