@@ -343,6 +343,8 @@ export interface AgentSessionSnapshot {
 	messages: AgentHistoryMessage[];
 	// Set for a bot chat the user did not start; see AgentSessionSummary.
 	delegatedBy?: string;
+	// Such a chat can be written in while a coding agent waits on an answer from it.
+	asking?: boolean;
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
 	harness?: { id: string; name: string; modelId?: string };
 	// The bot the chat belongs to.
