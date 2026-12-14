@@ -78,7 +78,8 @@ stay.
   user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
   from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
 - A bot has a list of background tasks (`Bot.tasks`, at most 20): each is a text and an optional
-  trigger (a schedule, a file change in a workspace folder, or the app starting). A task without
+  trigger (a schedule, a file change in a workspace folder, the app starting, a web request,
+  another bot ending a task, or a signal of the computer). A task without
   a trigger runs only when the user starts it. The single `goal` with its schedule and trigger
   was removed 2026-12-13; bots saved with one lose it.
 - In a chat with the user a bot has the `setup` tool (`agent/tools/bots/setup.ts`) to show, add,
