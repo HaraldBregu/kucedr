@@ -168,6 +168,7 @@ export function BotEdit({
 		const thinking = source?.harness?.effort;
 		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
 		setHarness(source?.harness ? { id: source.harness.id, modelId: source.harness.modelId ?? '', toolMode: source.harness.toolMode } : undefined);
+		setVoice(source?.voice);
 		if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
