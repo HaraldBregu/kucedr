@@ -61,13 +61,21 @@ export const botProperties = z.object({
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
 });
 
-// Makes or deletes the listed bots, or changes one of the user's bots, in the current workspace, from the main chat only.
+// One change to one bot: the bot by its current name, and only the fields that change.
+export const botUpdate = z.object({
+	name: z.string().trim().min(1).describe('The current name of the bot to change.'),
+	properties: botProperties.describe('Only the fields to change.'),
+});
+
+// Makes, changes or deletes the listed bots in the current workspace, from the main chat only.
+// Every entry is checked before any is saved, so a bad one leaves nothing half done.
 export function manage(
 	action: 'create' | 'update' | 'delete',
-	target: string | undefined,
-	properties: z.infer<typeof botProperties> = {},
-	list: readonly z.infer<typeof botProperties>[] = [],
-	names: readonly string[] = []
+	{
+		bots: list = [],
+		updates = [],
+		names = [],
+	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] }
 ): unknown {
 	const scope = executionScope.getStore();
 	const workspace = currentWorkspace();
@@ -81,9 +89,6 @@ export function manage(
 		if (picture && (!path.isAbsolute(picture) || !/\.(png|jpe?g|gif|webp|avif)$/i.test(picture) || !existsSync(picture)))
 			throw new Error(`${action}: picture must be the absolute path of an existing png, jpg, gif, webp or avif file.`);
 	};
-	const { name, description, image, color, shadow, picture, ...rest } = properties;
-	checkImage(image);
-	checkPicture(picture);
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -92,7 +97,6 @@ export function manage(
 	if (action === 'create') {
 		if (list.length === 0) throw new Error('create: bots needs at least one bot.');
 		const taken = new Set(bots.map((item) => item.name.toLowerCase()));
-		// Every bot is checked before any is saved, so a bad entry leaves nothing half made.
 		const inputs = list.map(({ name, description, image, color, shadow, picture, ...rest }) => {
 			if (!name || !description || !image || !color || (!rest.toolsOff && !rest.harness))
 				throw new Error('create: each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff.');
@@ -119,29 +123,38 @@ export function manage(
 		changed();
 		return { deleted: doomed.map((item) => item.name) };
 	}
-	const current = find(target);
-	const saved = updateBot(current.id, {
-		name: name ?? current.name,
-		description: description ?? current.description,
-		model: current.model,
-		effort: current.effort,
-		skills: current.skills,
-		toolsOff: current.toolsOff,
-		toolsAsk: current.toolsAsk,
-		mcp: current.mcp,
-		online: current.online,
-		tasks: current.tasks,
-		...rest,
-		// A model given without a coding agent means the bot goes back to a model.
-		harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
-		avatar: {
-			...current.avatar,
-			...(color ? { from: color, to: color, angle: 0 } : {}),
-			...(shadow ? { shadow } : {}),
-			...(image ? { image, file: undefined } : {}),
-			...(picture ? { file: picture } : {}),
-		},
+	if (updates.length === 0) throw new Error('update: updates needs at least one bot.');
+	const edits = updates.map(({ name: target, properties: { name, description, image, color, shadow, picture, ...rest } }) => {
+		const current = find(target);
+		checkImage(image);
+		checkPicture(picture);
+		const input = {
+			name: name ?? current.name,
+			description: description ?? current.description,
+			model: current.model,
+			effort: current.effort,
+			skills: current.skills,
+			toolsOff: current.toolsOff,
+			toolsAsk: current.toolsAsk,
+			mcp: current.mcp,
+			online: current.online,
+			tasks: current.tasks,
+			...rest,
+			// A model given without a coding agent means the bot goes back to a model.
+			harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
+			avatar: {
+				...current.avatar,
+				...(color ? { from: color, to: color, angle: 0 } : {}),
+				...(shadow ? { shadow } : {}),
+				...(image ? { image, file: undefined } : {}),
+				...(picture ? { file: picture } : {}),
+			},
+		};
+		checkBot(input);
+		return { id: current.id, input };
 	});
+	if (new Set(edits.map((edit) => edit.id)).size !== edits.length) throw new Error('update: a bot is named more than once in updates.');
+	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
-	return { name: saved.name, id: saved.id };
+	return saved.map((item) => ({ name: item.name, id: item.id }));
 }
