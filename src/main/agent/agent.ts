@@ -771,6 +771,8 @@ export class Agent {
 			if (bot) memory = this.memories?.(botMemory(currentWorkspace(), bot.id));
 			if (bot) {
 				working = bot.id;
+				// A coding agent's turns are logged where they end, with the files they changed.
+				logs = !bot.harness;
 				markBot(bot.id, request.sessionId, {
 					session: request.sessionId,
 					kind: options.botChain ? 'task' : 'chat',
