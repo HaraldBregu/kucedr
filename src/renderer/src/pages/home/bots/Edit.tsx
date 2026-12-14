@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
+import { ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -78,7 +78,6 @@ export function BotEdit({
 	const [mcp, setMcp] = useState<string[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
 	const [skills, setSkills] = useState<string[]>([]);
-	const [online, setOnline] = useState(false);
 	// Every task in the form has an id, so rows keep their place; a copied bot's tasks get new ones.
 	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
 	// The background task being written in the add modal.
@@ -123,7 +122,6 @@ export function BotEdit({
 			)
 			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
-		setOnline(source?.online === true);
 		setTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })));
 		void window.skills
 			.list()
@@ -219,7 +217,6 @@ export function BotEdit({
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
-			...(online ? { online } : {}),
 			tasks: tasks.filter((task) => task.text.trim()),
 		};
 		setSaving(true);
@@ -462,20 +459,6 @@ export function BotEdit({
 						selected={toolsAsk.filter(on)}
 						onToggle={(ids, ask) => setToolsAsk((current) => (ask ? [...new Set([...current, ...ids])] : current.filter((id) => !ids.includes(id))))}
 					/>
-				</BotRow>
-				<BotRow
-					icon={Activity}
-					title={<Label htmlFor="bot-online" className="text-sm font-normal">{t('bots.online', 'Reachable from the network')}</Label>}
-					hint={
-						online
-							? t(
-									'bots.onlineHint',
-									"Any signed-in user's bot can hand this bot tasks while your app is open, and it can hand tasks to the bots in the online registry. Their tasks run without anything that needs your approval. Turn on the bot network in Settings first."
-								)
-							: undefined
-					}
-				>
-					<Switch id="bot-online" checked={online} disabled={locked} onCheckedChange={setOnline} className="shrink-0" />
 				</BotRow>
 				</>
 				)}
