@@ -66,65 +66,67 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 		<aside
 			id="bot-details"
 			aria-label={bot.name}
-			className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto p-3 pt-12 max-[999px]:hidden"
+			className="flex w-72 shrink-0 flex-col max-[999px]:hidden"
 		>
-			<div className="flex flex-col items-center gap-2 text-center">
+			<div className="flex shrink-0 flex-col items-center gap-2 p-3 pt-12 text-center">
 				<BotAvatarView avatar={bot.avatar} className="size-16" />
 				<h2 className="text-sm font-medium">{bot.name}</h2>
 				{bot.detail?.trim() && <p className="text-sm text-muted-foreground">{bot.detail.trim()}</p>}
 			</div>
-			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-				<BotRow title={t('bots.workspace', 'Workspace')}>
-					{value(workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace))}
-				</BotRow>
-				{bot.harness ? (
-					<BotRow title={t('bots.harness', 'Harness')}>
-						<span className="flex min-w-0 text-sm text-muted-foreground">
-							<Harness harness={{ id: bot.harness.id, name: harness ?? bot.harness.id, modelId: bot.harness.modelId }} />
-						</span>
+			<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pt-1">
+				<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
+					<BotRow title={t('bots.workspace', 'Workspace')}>
+						{value(workspace === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === workspace)?.name ?? workspace))}
 					</BotRow>
-				) : (
-					<BotRow title={t('bots.model', 'Model')}>{value(model ? [provider, model].filter(Boolean).join(' · ') : t('bots.harnessModel', 'Default'))}</BotRow>
-				)}
-			</div>
-			<BotSection
-				title={t('bots.chatList', 'Chats')}
-				action={
-					<Button
-						type="button"
-						variant="ghost"
-						size="icon-sm"
-						aria-label={t('navigationBar.newChat', 'New chat')}
-						title={t('navigationBar.newChat', 'New chat')}
-						onClick={() => void newChat(bot).then(setSessionId).catch(() => undefined)}
-					>
-						<Plus />
-					</Button>
-				}
-			>
-				{chats.length === 0 && <BotRow title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>} />}
-				{chats.map((chat) => (
-					<BotRow
-						key={chat.id}
-						onClick={() => setSessionId(chat.id)}
-						title={
-							<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>
-								{chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled')}
+					{bot.harness ? (
+						<BotRow title={t('bots.harness', 'Harness')}>
+							<span className="flex min-w-0 text-sm text-muted-foreground">
+								<Harness harness={{ id: bot.harness.id, name: harness ?? bot.harness.id, modelId: bot.harness.modelId }} />
 							</span>
-						}
-					>
-						<span className="shrink-0 text-xs text-muted-foreground">{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}</span>
-					</BotRow>
-				))}
-			</BotSection>
-			{bot.tasks && bot.tasks.length > 0 && (
-				<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
-					{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
-					{bot.tasks.map((task) => (
-						<BotRow key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />
+						</BotRow>
+					) : (
+						<BotRow title={t('bots.model', 'Model')}>{value(model ? [provider, model].filter(Boolean).join(' · ') : t('bots.harnessModel', 'Default'))}</BotRow>
+					)}
+				</div>
+				<BotSection
+					title={t('bots.chatList', 'Chats')}
+					action={
+						<Button
+							type="button"
+							variant="ghost"
+							size="icon-sm"
+							aria-label={t('navigationBar.newChat', 'New chat')}
+							title={t('navigationBar.newChat', 'New chat')}
+							onClick={() => void newChat(bot).then(setSessionId).catch(() => undefined)}
+						>
+							<Plus />
+						</Button>
+					}
+				>
+					{chats.length === 0 && <BotRow title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>} />}
+					{chats.map((chat) => (
+						<BotRow
+							key={chat.id}
+							onClick={() => setSessionId(chat.id)}
+							title={
+								<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>
+									{chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled')}
+								</span>
+							}
+						>
+							<span className="shrink-0 text-xs text-muted-foreground">{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}</span>
+						</BotRow>
 					))}
 				</BotSection>
-			)}
+				{bot.tasks && bot.tasks.length > 0 && (
+					<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
+						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
+						{bot.tasks.map((task) => (
+							<BotRow key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />
+						))}
+					</BotSection>
+				)}
+			</div>
 		</aside>
 	);
 }
