@@ -97,6 +97,21 @@ export function Bots(): ReactElement {
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	};
 
+	const openBot = (bot: Bot): void => {
+		const chat = chats[bot.id]?.[0];
+		if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
+		else startChat(bot);
+	};
+
+	useEffect(() => {
+		const open = (event: Event): void => {
+			const bot = bots.find((item) => item.id === (event as CustomEvent<string>).detail);
+			if (bot) openBot(bot);
+		};
+		window.addEventListener('kucedr:open-bot', open);
+		return () => window.removeEventListener('kucedr:open-bot', open);
+	});
+
 	const remove = (bot: Bot): void => {
 		void confirm({
 			title: t('bots.delete', 'Delete bot'),
@@ -397,9 +412,7 @@ export function Bots(): ReactElement {
 									<button
 										type="button"
 										className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-										onClick={() =>
-											list[0] ? show(list[0].id, list[0].title?.trim() || t('settings.chatHistory.untitled', 'Untitled')) : startChat(bot)
-										}
+										onClick={() => openBot(bot)}
 										onContextMenu={(event) => {
 											event.preventDefault();
 											menu(bot, working);

@@ -1,26 +1,41 @@
 import { useEffect, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { Folder } from 'lucide-react';
+import { useEditorState, type Editor } from '@tiptap/react';
+import { Bot as BotIcon, Folder } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
+import type { Bot } from '@shared/bot';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
+import { BOT_HREF } from '@/lib/mention';
 import { cn } from '@/lib/utils';
 
-// Typing "@" lists the workspace's folders; picking one puts its path in the prompt for the agent to look in.
+// Typing "@" lists the workspace's folders; picking one puts its path in the text for the agent to look in.
+// With the prompt's editor it lists the bots too, and picking one puts a link to it in the prompt.
 function PromptFolders({
 	value,
 	onValueChange,
+	editor,
 	children,
 }: {
-	readonly value: string;
-	readonly onValueChange: (value: string) => void;
+	readonly value?: string;
+	readonly onValueChange?: (value: string) => void;
+	readonly editor?: Editor | null;
 	readonly children: ReactNode;
 }): ReactElement {
 	const [folders, setFolders] = useState<string[]>([]);
+	const [bots, setBots] = useState<Bot[]>([]);
 	const [selected, setSelected] = useState(0);
 	const [dismissed, setDismissed] = useState(false);
-	// ponytail: only an "@" at the end of the prompt opens the list, not one typed mid-text
-	const match = /(^|\s)@(\S*)$/.exec(value);
-	// The editor's markdown escapes characters such as "_" in what was typed.
-	const query = match ? match[2].replaceAll('\\', '').toLowerCase() : null;
+	// The caret's paragraph up to the caret, so an "@" opens the list wherever it is typed.
+	const caret = useEditorState({
+		editor: editor ?? null,
+		selector: ({ editor: current }) => {
+			if (!current) return null;
+			const { $from, empty } = current.state.selection;
+			return empty ? $from.parent.textBetween(0, $from.parentOffset, undefined, '\n') : null;
+		},
+	});
+	// ponytail: in a plain text field only an "@" at the end opens the list, not one typed mid-text
+	const match = /(^|\s)@(\S*)$/.exec((editor === undefined ? value : caret) ?? '');
+	const query = match ? match[2].toLowerCase() : null;
 	const active = query !== null;
 
 	useEffect(() => {
@@ -31,6 +46,11 @@ function PromptFolders({
 	useEffect(() => {
 		if (!active) return;
 		let current = true;
+		if (editor !== undefined)
+			void window.bots
+				.list()
+				.then((list) => current && setBots(list))
+				.catch(() => undefined);
 		void window.agent
 			.listWorkspaceFiles()
 			.then((entries) => {
@@ -48,14 +68,36 @@ function PromptFolders({
 		return () => {
 			current = false;
 		};
-	}, [active]);
+	}, [active, editor]);
 
-	// ponytail: first 50 matches; a bigger tree narrows by typing
-	const items = query === null ? [] : folders.filter((folder) => folder.toLowerCase().includes(query)).slice(0, 50);
+	const items =
+		query === null
+			? []
+			: [
+					...bots
+						.filter((bot) => bot.name.toLowerCase().includes(query))
+						.map((bot) => ({ key: bot.id, label: bot.name, detail: bot.detail, icon: BotIcon, text: `@${bot.name}`, href: `${BOT_HREF}${bot.id}` })),
+					// ponytail: first 50 matches; a bigger tree narrows by typing
+					...folders
+						.filter((folder) => folder.toLowerCase().includes(query))
+						.slice(0, 50)
+						.map((folder) => ({ key: folder, label: folder, detail: undefined, icon: Folder, text: `@${folder}/`, href: undefined })),
+				];
 	const open = items.length > 0 && !dismissed;
 
-	const pick = (folder: string): void => {
-		if (match) onValueChange(`${value.slice(0, match.index + match[1].length)}@${folder}/ `);
+	const pick = (item: (typeof items)[number]): void => {
+		if (!match) return;
+		if (editor === undefined) return onValueChange?.(`${(value ?? '').slice(0, match.index + match[1].length)}${item.text} `);
+		if (!editor) return;
+		const { from } = editor.state.selection;
+		editor
+			.chain()
+			.focus()
+			.insertContentAt({ from: from - match[2].length - 1, to: from }, [
+				{ type: 'text', text: item.text, marks: item.href ? [{ type: 'link', attrs: { href: item.href } }] : [] },
+				{ type: 'text', text: ' ' },
+			])
+			.run();
 	};
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -82,10 +124,10 @@ function PromptFolders({
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
-				<div role="listbox" aria-label="Folders" className="max-h-72 overflow-y-auto">
-					{items.map((folder, index) => (
+				<div role="listbox" aria-label="Bots and folders" className="max-h-72 overflow-y-auto">
+					{items.map((item, index) => (
 						<button
-							key={folder}
+							key={item.key}
 							type="button"
 							role="option"
 							aria-selected={index === selected}
@@ -96,10 +138,11 @@ function PromptFolders({
 							)}
 							onMouseDown={(event) => event.preventDefault()}
 							onMouseEnter={() => setSelected(index)}
-							onClick={() => pick(folder)}
+							onClick={() => pick(item)}
 						>
-							<Folder />
-							<span className="truncate" title={folder}>{folder}</span>
+							<item.icon />
+							<span className="truncate" title={item.label}>{item.label}</span>
+							{item.detail ? <span className="ml-auto truncate text-xs text-muted-foreground">{item.detail}</span> : null}
 						</button>
 					))}
 				</div>

@@ -1,6 +1,7 @@
 import type { Components } from 'react-markdown';
 import { RemoteImage } from '@/components/remote-image';
 import { handleExternalLinkClick, isExternalHref } from '@/lib/external-links';
+import { openMention } from '@/lib/mention';
 
 function markdownLink(className: string): NonNullable<Components['a']> {
 	return function MarkdownLink({ children, href }) {
@@ -9,7 +10,10 @@ function markdownLink(className: string): NonNullable<Components['a']> {
 				href={href}
 				target={isExternalHref(href) ? '_blank' : undefined}
 				rel={isExternalHref(href) ? 'noreferrer' : undefined}
-				onClick={(event) => handleExternalLinkClick(event, href)}
+				onClick={(event) => {
+					if (openMention(href)) event.preventDefault();
+					else handleExternalLinkClick(event, href);
+				}}
 				className={className}
 			>
 				{children}

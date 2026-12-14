@@ -86,6 +86,15 @@ export function List({
 		};
 	}, [load]);
 
+	useEffect(() => {
+		const go = (event: Event): void => {
+			const item = items.find((entry) => entry.bot.id === (event as CustomEvent<string>).detail);
+			if (item) void open(item);
+		};
+		window.addEventListener('kucedr:open-bot', go);
+		return () => window.removeEventListener('kucedr:open-bot', go);
+	}, [items, open]);
+
 	const search = query.trim().toLowerCase();
 	const shown = items.filter((item) => !search || item.bot.name.toLowerCase().includes(search)).sort((a, b) => latest(b) - latest(a));
 	// One group per workspace, in the order of the workspace list.

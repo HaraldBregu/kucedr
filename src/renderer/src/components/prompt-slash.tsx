@@ -12,6 +12,7 @@ import { usePromptInput } from '@/components/ui/prompt-input';
 import { useOpenApp } from '@/hooks/app';
 import { TASK_COMMANDS } from '@/pages/home/hooks/commands';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
+import { BOT_HREF } from '@/lib/mention';
 import { skillSourceLabel } from '@/lib/skill-source';
 import { cn } from '@/lib/utils';
 
@@ -138,7 +139,7 @@ function PromptSlash({
 						label: bot.name,
 						description: bot.detail,
 						icon: BotIcon,
-						insert: `@${bot.name} `,
+						insert: `[@${bot.name.replace(/[[\]\\]/g, '\\$&')}](${BOT_HREF}${bot.id}) `,
 					})),
 					...(harness
 						? [

@@ -39,6 +39,7 @@ function PromptEditorArea({
 }): ReactElement {
 	const { value, setValue, onSubmit, disabled, textareaRef } = usePromptInput();
 	const historyIndexRef = useRef(-1);
+	const [ready, setReady] = useState<Editor | null>(null);
 
 	const handleHistoryKey = (event: KeyboardEvent<HTMLDivElement>): void => {
 		if (!history || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
@@ -67,6 +68,7 @@ function PromptEditorArea({
 				onEditorReady={(editor) => {
 					// ponytail: PromptInput uses this ref to focus the editor and locate its container
 					textareaRef.current = editor.view.dom as unknown as HTMLTextAreaElement;
+					setReady(editor);
 					onEditorReady?.(editor);
 				}}
 				className="max-h-[34vh] min-h-6 overflow-y-auto text-base leading-6 text-foreground"
@@ -76,7 +78,7 @@ function PromptEditorArea({
 
 	return skillIds ? (
 		<PromptSlash skillIds={skillIds} harness={harness}>
-			<PromptFolders value={value} onValueChange={setValue}>
+			<PromptFolders editor={ready}>
 				{editor}
 			</PromptFolders>
 		</PromptSlash>
