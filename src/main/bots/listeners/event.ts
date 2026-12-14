@@ -4,7 +4,8 @@ import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { eventListeners } from '../../events/state';
 import { listBots } from '../list';
 
-// Another bot of the same workspace ended one of its background tasks. The event's chain holds the bots whose runs led to that one,
+// Another bot of the same workspace ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
+// The event's chain holds the bots whose runs led to that work,
 // and a bot in it is not started again: A can start B and B can start C, but nothing comes back around and no bot starts itself.
 export function eventListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string, chain?: readonly string[]) => void): (() => void) | undefined {
 	if (trigger.kind !== 'event') return undefined;
