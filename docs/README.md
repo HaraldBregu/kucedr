@@ -33,6 +33,7 @@ These guides describe the checked-in implementation; provider availability and o
 - [CLI](../packages/cli/README.md): desktop launch, plugin installation, and terminal interface.
 - [Terminal](TERMINAL.md): native terminal lifecycle and IPC.
 - [Roadmap](roadmap/README.md): proposed features, one file per area, with sizes and open decisions.
+- [Bot changes, 2026-12-13 to 2026-12-14](BOTS_CHANGES.md): what changed in bots on those two days, and what is still open.
 - [Multiple workspaces](WORKSPACES.md): workspaces, each a folder the user picks and shown in its own window; how they are kept apart and what was checked.
 - [Embedded agent browser plan](AGENT_BROWSER_PLAN.md): proposed browser pane inside the main window.
 - [Contributing](../CONTRIBUTING.md): repository workflow and contribution rules.
