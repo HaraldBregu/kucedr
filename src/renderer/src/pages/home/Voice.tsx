@@ -61,7 +61,7 @@ export function VoicePanel({
 						appearance={voiceAgentAppearance}
 						state={state}
 						level={state === 'speaking' ? 0.72 : state === 'listening' ? 0.28 : 0.16}
-						size={voiceAgentAppearance === 'persona' ? 160 : 220}
+						size={voiceAgentAppearance === 'persona' ? 208 : 300}
 					/>
 				)}
 			</div>

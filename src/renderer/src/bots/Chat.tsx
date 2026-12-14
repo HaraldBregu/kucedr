@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 import type { Editor } from '@tiptap/react';
 import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } fr
 import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
+import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
 import { Harness } from '@/pages/home/Harness';
 import { Messages } from '@/pages/home/Messages';
 import { Microphone } from '@/pages/home/Microphone';
@@ -24,6 +25,7 @@ import { VoiceButton } from '@/pages/home/components/VoiceButton';
 import { welcomeMessage } from '@/pages/home/context';
 import { useHomeAgent } from '@/pages/home/hooks';
 import { useAttachments } from '@/pages/home/hooks/useAttachments';
+import { useLatest } from '@/pages/home/hooks/useLatest';
 import { useVoiceInput } from '@/pages/home/hooks/useVoiceInput';
 import { useVoiceMode } from '@/pages/home/hooks/useVoiceMode';
 
@@ -33,6 +35,8 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	const { sessionId } = useChatSession();
 	const voice = useVoiceMode();
 	const agent = useHomeAgent({ setMode: voice.updateMode });
+	const scroll = useRef<StickToBottomContext>(null);
+	useLatest(scroll, sessionId, agent.historyLoading);
 	const [editor, setEditor] = useState<Editor | null>(null);
 	const [library, setLibrary] = useState(false);
 	const [model, setModel] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
@@ -52,7 +56,7 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 	return (
 		<>
 			<div className="relative flex min-h-0 flex-1 flex-col">
-				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]">
+				<ChatContainerRoot className="min-h-0 flex-1 p-0 [scrollbar-gutter:auto]" contextRef={scroll}>
 					<ChatContainerContent className="mx-auto min-h-full w-full max-w-3xl gap-5 px-6 pt-6">
 						<Messages
 							sessionId={sessionId}

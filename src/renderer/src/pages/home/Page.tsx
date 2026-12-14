@@ -92,6 +92,7 @@ import { VoiceButton } from './components/VoiceButton';
 import { VoicePanel } from './Voice';
 import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
+import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
@@ -190,6 +191,7 @@ function PageContent(): ReactElement {
 	const composerRef = useRef<HTMLDivElement>(null);
 	const chatScrollRef = useRef<StickToBottomContext>(null);
 	const agent = useHomeAgent({ setMode: updateMode });
+	useLatest(chatScrollRef, chatSessionId, agent.historyLoading);
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {
 		const requestFocus = (): void => setFocusRequest((current) => current + 1);
