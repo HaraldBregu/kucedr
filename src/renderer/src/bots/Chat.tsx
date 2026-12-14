@@ -1,8 +1,9 @@
 import { useMemo, useState, type ReactElement } from 'react';
+import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { PromptEditor } from '@/components/prompt-editor';
-import { PromptSubmit } from '@/components/prompt-submit';
+import { Button } from '@/components/ui/button';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
 import { PromptInputActions } from '@/components/ui/prompt-input';
 import { ScrollButton } from '@/components/ui/scroll-button';
@@ -89,11 +90,27 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 						wrapperClassName="max-w-none"
 						detachedControls
 						className="w-full"
-						inputClassName="rounded-xl px-2"
+						inputClassName="min-h-14 rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
-								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
-								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim()} onAction={() => void agent.handleSubmit()} />
+								{agent.isLoading && (
+									<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label="Stop generation" onClick={agent.stopResponse}>
+										<Square className="size-4 fill-current" />
+									</Button>
+								)}
+								{(!agent.isLoading || agent.input.trim()) && (
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										className="size-8 rounded-full"
+										aria-label="Send message"
+										disabled={!agent.input.trim()}
+										onClick={() => void agent.handleSubmit()}
+									>
+										<ArrowUp className="size-5" />
+									</Button>
+								)}
 							</PromptInputActions>
 						}
 					/>
