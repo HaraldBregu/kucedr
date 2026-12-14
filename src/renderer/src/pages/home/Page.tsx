@@ -252,6 +252,7 @@ function PageContent(): ReactElement {
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
+	const voiceCall = (location.state as { voice?: string } | null)?.voice === chatSessionId;
 	useEffect(() => {
 		if ((location.state as { openExtension?: OpenExtension } | null)?.openExtension) {
 			navigate(location, { replace: true, state: null });
