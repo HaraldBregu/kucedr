@@ -1,7 +1,7 @@
-import type { ReactElement } from 'react';
-import { X } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import { Check, Copy, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BotTaskInput } from '@shared/bot';
+import type { Bot, BotTaskInput, BotTrigger } from '@shared/bot';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
