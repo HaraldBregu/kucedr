@@ -10,6 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { providerIdsFor, providerModels } from '@/lib/providers';
@@ -93,7 +94,7 @@ export function BotEdit({
 	const [error, setError] = useState('');
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	// The coding agent that answers in place of Kucedr's own agent, with its model; an empty model is the agent's own in Settings > Coding.
-	const [harness, setHarness] = useState<{ id: string; modelId: string }>();
+	const [harness, setHarness] = useState<{ id: string; modelId: string; toolMode?: 'coding' | 'auto' }>();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<{ id: string; name: string; icon?: string; iconDark?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] }[]>([]);
 
@@ -154,7 +155,7 @@ export function BotEdit({
 			.catch(() => setAgents([]));
 		const thinking = source?.harness?.effort;
 		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
-		setHarness(source?.harness ? { id: source.harness.id, modelId: source.harness.modelId ?? '' } : undefined);
+		setHarness(source?.harness ? { id: source.harness.id, modelId: source.harness.modelId ?? '', toolMode: source.harness.toolMode } : undefined);
 		if (source?.model) setModel(source.model);
 		else
 			void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
@@ -216,7 +217,7 @@ export function BotEdit({
 			description,
 			avatar,
 			...(harness
-				? { harness: { ...harness, effort: thinking.find((level) => level === effort) } }
+				? { harness: { ...harness, toolMode: harness.toolMode ?? 'coding', effort: thinking.find((level) => level === effort) } }
 				: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
 			skills,
 			toolsOff,
@@ -416,7 +417,7 @@ export function BotEdit({
 						}
 						providerId={harness ? harness.id : model.providerId}
 						modelId={harness ? harness.modelId : model.modelId}
-						onChange={(providerId, modelId) => (harness ? setHarness({ id: providerId, modelId }) : setModel({ providerId, modelId }))}
+						onChange={(providerId, modelId) => (harness ? setHarness({ ...harness, id: providerId, modelId }) : setModel({ providerId, modelId }))}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						buttonDropdown
@@ -430,6 +431,19 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
 				</BotRow>
+				{harness && (
+				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
+					<Select value={harness.toolMode ?? 'coding'} onValueChange={(value) => value && setHarness({ ...harness, toolMode: value as 'coding' | 'auto' })}>
+						<SelectTrigger className="w-auto" aria-label={t('bots.harnessPermissions', 'Permissions')}>
+							<SelectValue>{harness.toolMode === 'auto' ? t('bots.harnessAllow', 'Allow edits and commands') : t('bots.harnessAsk', 'Ask first')}</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="coding">{t('bots.harnessAsk', 'Ask first')}</SelectItem>
+							<SelectItem value="auto">{t('bots.harnessAllow', 'Allow edits and commands')}</SelectItem>
+						</SelectContent>
+					</Select>
+				</BotRow>
+				)}
 				{!harness && (
 				<>
 				<BotRow icon={Puzzle} title={t('bots.skills', 'Skills')}>

@@ -94,6 +94,8 @@ export interface CodingStart {
 	readonly review?: boolean;
 	readonly model?: string;
 	readonly effort?: CodingThinkingLevel;
+	// Whether the agent asks before it changes files and runs commands; the agent's own setting when left out.
+	readonly toolMode?: 'coding' | 'auto';
 	readonly workspaceId?: string;
 	// The session's id when the caller picks it; a bot's chat and its coding session share one.
 	readonly id?: string;
@@ -164,7 +166,7 @@ export class CodingSessions {
 		const settings: CodingSettings = {
 			...saved,
 			modelId: request.model ?? saved.modelId,
-			toolMode: request.review ? 'read-only' : saved.toolMode === 'auto' ? 'auto' : 'coding',
+			toolMode: request.review ? 'read-only' : (request.toolMode ?? saved.toolMode) === 'auto' ? 'auto' : 'coding',
 			thinkingLevel: request.effort ?? saved.thinkingLevel,
 		};
 		const id = request.id ?? randomUUID();

@@ -55,6 +55,7 @@ export const botProperties = z.strictObject({
 			id: z.string().min(1).describe('The coding agent, by its id from action harnesses.'),
 			modelId: z.string().min(1).optional().describe("One of that agent's models from action harnesses; its own default when left out."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
+			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. The agent's own setting when left out."),
 		})
 		.nullable()
 		.optional()

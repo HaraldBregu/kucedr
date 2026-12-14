@@ -66,10 +66,10 @@ export interface Bot {
 	readonly avatar: BotAvatar;
 	readonly model?: { readonly providerId: string; readonly modelId: string };
 	readonly effort?: ModelReasoningEffort;
-	// A coding agent from Settings > Coding that answers in place of a model, by its id, with the model and effort it runs at;
-	// left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
+	// A coding agent from Settings > Coding that answers in place of a model, by its id, with the model and effort it runs at and
+	// whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
 	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
-	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel };
+	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };
 	// Skills the bot may load, by name; bots made before skills could be picked have every skill.
 	readonly skills?: readonly string[];
 	// Tools switched off for this bot; every other tool is on.
