@@ -391,7 +391,7 @@ export function BotEdit({
 									models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...group.models],
 								})),
 						]}
-						providerId={harness ? `` : model.providerId}
+						providerId={harness ? `${HARNESS}${harness.id}` : model.providerId}
 						modelId={harness ? harness.modelId : model.modelId}
 						onChange={(providerId, modelId) => {
 							if (!providerId.startsWith(HARNESS)) {
