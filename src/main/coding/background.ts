@@ -100,6 +100,8 @@ export interface CodingStart {
 	readonly instructions?: string;
 	// Added to the agent's own system prompt on every turn of the session.
 	readonly system?: string;
+	// A bot's session, which shares its folder with the other bot sessions.
+	readonly bot?: boolean;
 }
 
 
