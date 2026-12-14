@@ -37,6 +37,8 @@ export interface BotTask {
 	readonly text: string;
 	// Without it the task runs only when the user starts it.
 	readonly trigger?: BotTrigger;
+	// The secret of a webhook trigger, sealed with the OS keystore; set by the app.
+	readonly hook?: string;
 }
 
 // One run a bot made of one of its background tasks.
