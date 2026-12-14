@@ -95,12 +95,12 @@ export async function delegate(
 			shadow: bot.avatar.shadow,
 			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: bot.skills, toolsOff: bot.toolsOff, toolsAsk: bot.toolsAsk, mcp: bot.mcp, online: bot.online }),
 			tasks: (bot.tasks ?? []).map(({ text, trigger }) => ({ text, ...(trigger ? { trigger } : {}) })),
-			job: jobs.status(bot.id)?.status,
+			jobs: states(bot.id),
 			...(bot.status ? { working: bot.status } : {}),
 		};
 	if (input.action === 'status')
-		return { ...(jobs.status(bot.id) ?? { status: 'idle' }), ...(bot.status ? { working: bot.status } : {}) };
-	if (input.action === 'stop') return { stopped: jobs.stop(bot.id) };
+		return { jobs: jobs.status(bot.id), ...(bot.status ? { working: bot.status } : {}) };
+	if (input.action === 'stop') return { stopped: jobs.stop(bot.id, input.session) };
 	if (!input.text) throw new Error('bot send: text is required.');
 	const { session, status } = jobs.send(bot.id, input.text, input.session);
 	return { session, status };
