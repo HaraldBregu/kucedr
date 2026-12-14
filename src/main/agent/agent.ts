@@ -222,7 +222,7 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
-		listenBots((id, task, kind, detail) => this.runBotTask(id, task, kind, detail));
+		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);
 			const sessionId = randomUUID();
