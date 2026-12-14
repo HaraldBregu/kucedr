@@ -118,6 +118,7 @@ import type { BotJob, BotJobs } from './tools/bots/delegate';
 type BotJobRecord = {
 	-readonly [key in keyof BotJob]: BotJob[key];
 } & {
+	bot: string;
 	runId: string;
 	callers: string[];
 	callerSession: string;
