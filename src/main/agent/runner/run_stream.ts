@@ -23,8 +23,6 @@ import {
 	buildBotContext,
 	buildRunContext,
 	buildSystemPrompt,
-	buildWorkspaceContext,
-	resolveContextMode,
 } from '../system';
 import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
@@ -66,10 +64,6 @@ import { ExecutionBudget } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
-import path from 'node:path';
-import { agentLocation } from '../../shared/agent_location';
-import { profileStatus } from '../system/system_profile_status';
-import { profileTool } from '../tools/assistant/profile';
 import { memoryTool } from '../tools/memory/memory';
 import type { BotJobs } from '../tools/bots/delegate';
 import { botTool } from '../tools/bots/bot';
@@ -206,19 +200,11 @@ async function* loop(
 	let mcpServerHint: string | undefined;
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bot = input.botPrompt !== undefined;
-	const bootstrap =
-		!anonymous &&
-		!bot &&
-		!options.tools &&
-		session.category === 'main' &&
-		path.resolve(config.location) === path.resolve(agentLocation()) &&
-		(await profileStatus()).missing.length > 0;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
 		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
 		);
 	const toolIdEnabled = (id: string): boolean =>
-		!bootstrap &&
 		(input.toolsAllow === undefined || input.toolsAllow.includes(id)) &&
 		!input.toolsDeny?.includes(id) &&
 		getToolConfiguration(toolProfile, { kind: 'builtin', id }).permission !== 'deny' &&
@@ -250,23 +236,14 @@ async function* loop(
 		input.promptCapabilities ?? resolvePromptInputCapabilities(provider.id, modelId);
 
 	if (!options.tools && !options.sandbox) throw new Error('Agent command sandbox is unavailable.');
-	const contextMode = anonymous
-		? 'minimal'
-		: await resolveContextMode(
-				config,
-				input.contextMode,
-				session.category,
-				options.instructions !== undefined || bot
-			);
+	const contextMode = anonymous ? 'minimal' : input.contextMode;
 
 	let tools: Tool[] = options.tools
 		? [...options.tools]
-		: bootstrap
-			? [{ ...profileTool, capability: { effects: ['write', 'persistence'] } }]
-			: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
+		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
-	if (!options.tools && !bootstrap) {
+	if (!options.tools) {
 		if (session.category === 'main' && options.memory && !anonymous)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
@@ -331,7 +308,6 @@ async function* loop(
 	try {
 		if (!options.tools) {
 			if (
-				!bootstrap &&
 				input.botMcp?.length !== 0 &&
 				(input.toolsAllow === undefined ||
 					input.toolsAllow.some((toolId) => toolId.startsWith('mcp__')))
@@ -366,7 +342,7 @@ async function* loop(
 				toolProfile,
 				trace: recordCall,
 			};
-			if (!bootstrap) tools.push(subagentTool(config, childTools, childRuntime));
+			tools.push(subagentTool(config, childTools, childRuntime));
 		}
 		if (options.tools) {
 			const mcpServers = tools.flatMap((tool) =>
@@ -378,7 +354,7 @@ async function* loop(
 			preloadedMcpServers = mcpServerHints(mcpServers);
 		}
 		tools = filterEligibleTools(tools);
-		if (!bootstrap && (!options.tools || options.progressiveDiscovery === true)) {
+		if (!options.tools || options.progressiveDiscovery === true) {
 			const requiredIds = new Set([
 				...taskToolIds,
 				'read',
@@ -618,15 +594,7 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			if (!anonymous) {
-				const workspaceContext = bot
-					? await buildBotContext()
-					: await buildWorkspaceContext(
-							config,
-							contextMode === 'workspace' || session.category === 'main' ? 'full' : 'core'
-						);
-				systemPrompt += `\n\n${workspaceContext}`;
-			}
+			if (bot) systemPrompt += `\n\n${await buildBotContext()}`;
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,

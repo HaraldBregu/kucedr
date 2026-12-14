@@ -5,13 +5,9 @@ export async function addWorkspacePrompt(config: Config, prompt: string): Promis
 	const resolvedWorkspacePath = workspacePath(config);
 
 	prompt += '\n\n## Workspace';
-	prompt += `\nYour workspace directory holds your configuration and bootstrap files: ${JSON.stringify(resolvedWorkspacePath)}`;
+	prompt += `\nYour workspace directory: ${JSON.stringify(resolvedWorkspacePath)}`;
 	prompt +=
 		'\nIt is also your working directory for task files unless the user names another directory.';
-	prompt +=
-		'\nDo not edit the configuration and bootstrap files listed below as part of ordinary task work, only when the user asks you to change them.';
-	prompt +=
-		'\nAgent context is composed in memory for every model turn after the identity, soul, and user profiles have content. Update these profiles through their update tools.';
 
 	return prompt;
 }

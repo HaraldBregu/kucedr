@@ -16,7 +16,6 @@ import type {
 	RealtimeVoiceAdapterEvent,
 	RealtimeVoiceAdapterRequest,
 	RealtimeVoiceConnection,
-	RealtimeVoiceHistoryMessage,
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from '../../models/adapters/realtime_voice';
@@ -29,7 +28,6 @@ export interface ResolvedRealtimeVoiceConfiguration extends Omit<
 > {
 	provider: RealtimeVoiceProviderSpec;
 	model: RealtimeVoiceModelSpec;
-	context: readonly RealtimeVoiceHistoryMessage[];
 }
 
 export interface RealtimeVoiceManagerDependencies {
@@ -80,7 +78,7 @@ export class RealtimeVoiceManager {
 		if (previous) await this.close(previous, true);
 
 		const configuration = await this.dependencies.resolveConfiguration();
-		const { provider, model, context, ...adapterConfiguration } = configuration;
+		const { provider, model, ...adapterConfiguration } = configuration;
 		this.requireCurrentGeneration(windowId, generation);
 		const displaced = this.byWindow.get(windowId);
 		if (displaced) await this.close(displaced, true);
@@ -157,7 +155,6 @@ export class RealtimeVoiceManager {
 					...adapterConfiguration,
 					...(recall ? { contextForTurn: (query: string) => scoped(() => recall(query)) } : {}),
 					history: [
-						...context,
 						...(memoryContext
 							? [
 									{

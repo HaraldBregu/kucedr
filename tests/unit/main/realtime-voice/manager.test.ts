@@ -51,7 +51,6 @@ const configuration: ResolvedRealtimeVoiceConfiguration = {
 	modelId: 'gpt-realtime-2.1',
 	voice: 'marin',
 	instructions: 'Help the user.',
-	context: [],
 	tools: [],
 };
 
@@ -435,11 +434,10 @@ describe('RealtimeVoiceManager', () => {
 		expect(events.filter((event) => event.type === 'closed')).toHaveLength(1);
 	});
 
-	it('prepends transient context while starting a fresh voice session', async () => {
+	it('starts each voice session without earlier history', async () => {
 		const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-voice-manager-'));
 		const requests: RealtimeVoiceAdapterRequest[] = [];
 		const adapterEmits: RealtimeVoiceAdapterEventHandler[] = [];
-		const context = [{ role: 'user' as const, text: 'Workspace profile and bootstrap.' }];
 		const manager = new RealtimeVoiceManager({
 			createAdapter: () => ({
 				connect: async (request, emit) => {
@@ -448,7 +446,7 @@ describe('RealtimeVoiceManager', () => {
 					return new FakeConnection();
 				},
 			}),
-			resolveConfiguration: async () => ({ ...configuration, context }),
+			resolveConfiguration: async () => configuration,
 			createConversation: realtimeVoiceConversationFactory({
 				location: path.join(temporaryRoot, 'agent'),
 				workspace: buildWorkspace('default', temporaryRoot, path.join(temporaryRoot, 'agent')),
@@ -460,7 +458,7 @@ describe('RealtimeVoiceManager', () => {
 		const secondChat = '22222222-2222-4222-8222-222222222222';
 		try {
 			const first = await manager.start(11, { chatSessionId: firstChat });
-			expect(requests[0].history).toEqual(context);
+			expect(requests[0].history).toEqual([]);
 			adapterEmits[0]({ type: 'input_speech_stopped', itemId: 'user-1' });
 			adapterEmits[0]({
 				type: 'user_transcript_final',
@@ -476,11 +474,11 @@ describe('RealtimeVoiceManager', () => {
 			await manager.stop(11, first.id);
 
 			const restarted = await manager.start(11, { chatSessionId: firstChat });
-			expect(requests[1].history).toEqual(context);
+			expect(requests[1].history).toEqual([]);
 			await manager.stop(11, restarted.id);
 
 			const isolated = await manager.start(11, { chatSessionId: secondChat });
-			expect(requests[2].history).toEqual(context);
+			expect(requests[2].history).toEqual([]);
 			await manager.stop(11, isolated.id);
 		} finally {
 			await manager.stopAll();

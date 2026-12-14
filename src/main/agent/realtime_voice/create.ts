@@ -4,7 +4,7 @@ import { RealtimeVoiceChannels } from '../../../shared/ipc_channels_definitions'
 import type { Agent } from '../agent';
 import { builtinTools } from '../runner/run_builtin_tools';
 import { filterProfileTools } from '../runner/run_tools';
-import { buildSystemPrompt, buildWorkspaceContext } from '../system';
+import { buildSystemPrompt } from '../system';
 import type { EventBus } from '../../event_bus';
 import { defaultProviderId, loadModels } from '../../models';
 import {
@@ -92,7 +92,6 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 						.concat(confirmTool)
 				: [];
 			const instructions = await buildSystemPrompt(agent.config, tools);
-			const workspaceContext = await buildWorkspaceContext(agent.config, 'full');
 			return {
 				provider: {
 					id: providerId,
@@ -104,7 +103,6 @@ export function createRealtimeVoiceManager(agent: Agent, eventBus: EventBus): Re
 				options,
 				voice,
 				instructions,
-				context: workspaceContext ? [{ role: 'user', text: workspaceContext }] : [],
 				tools,
 			};
 		},
