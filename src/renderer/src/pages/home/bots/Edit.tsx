@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench } from 'lucide-react';
+import { Activity, ArrowUp, ChevronLeft, ChevronRight, Cpu, ImageUp, ListTodo, Loader2, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
@@ -28,9 +28,6 @@ import { BotTaskRow } from './Task';
 
 // A new bot starts with only the core tools on.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
-
-// Marks a coding agent among the model picker's providers.
-const HARNESS = 'harness:';
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -190,6 +187,8 @@ export function BotEdit({
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	const agent = agents.find((group) => group.id === harness?.id);
+	// The coding agents a bot can run on: signed in, or the one it runs on already.
+	const ready = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
