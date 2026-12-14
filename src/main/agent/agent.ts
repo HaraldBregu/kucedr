@@ -381,13 +381,13 @@ export class Agent {
 						...(own ? { fromBot: own.name } : {}),
 					});
 				} catch (error) {
-					if (current) this.botJobs.set(id, current);
-					else this.botJobs.delete(id);
+					if (current) this.botJobs.set(job.session, current);
+					else this.botJobs.delete(job.session);
 					throw error;
 				}
 				// Nothing waits anywhere for a closed app, so silence means the task is lost.
 				job.unanswered = setTimeout(() => {
-					if (this.botJobs.get(id) === job && job.status === 'running')
+					if (this.botJobs.get(job.session) === job && job.status === 'running')
 						this.settleBotJob(job, label, 'error', "The bot is not reachable right now: its owner's app is closed or it takes no tasks.");
 				}, REMOTE_ACK_MS);
 				return this.botJobsView(job);
