@@ -7,6 +7,17 @@ export interface TaskEnded {
 	report?: string;
 }
 
+export interface BotEnded {
+	bot: string;
+	task: string;
+	workspaceId: string;
+	// The bots whose runs led to this one, this bot last.
+	chain: string[];
+	durationMs: number;
+	error?: string;
+	report?: string;
+}
+
 export interface WorkEventPayloads {
 	'task.started': { workspaceId: string; originChatId?: string };
 	'task.progress': { step: number; skipped?: number };
