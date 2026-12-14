@@ -24,7 +24,8 @@ export function VoiceAgentVisual({
 				className={className}
 				interactive={false}
 				signal={{
-					state,
+					// ponytail: orb-ui's cloud fades out on idle; its thinking look moves at idle speed
+					state: appearance === 'cloud' && state === 'idle' ? 'thinking' : state,
 					inputVolume: state === 'listening' ? level : 0,
 					outputVolume: state === 'speaking' ? level : 0,
 				}}
