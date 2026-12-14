@@ -503,6 +503,9 @@ export class Agent {
 			...(reported ? { reported } : {}),
 		};
 		this.keepBotJob(job);
+		// A chat woken with results keeps what led to it; the chat that handed the task over may have ended by then.
+		if (!reported || !this.botChains.has(sessionId))
+			this.botChains.set(sessionId, [...(this.botChains.get(callerSession) ?? []), ...callers.filter((caller) => caller !== 'main' && !caller.startsWith('remote:'))]);
 		const finish = (reply: string | undefined, error?: string): void => {
 			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 			if (this.botJobs.get(sessionId) !== job || job.status !== 'running') return;
