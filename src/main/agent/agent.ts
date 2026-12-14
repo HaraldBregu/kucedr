@@ -971,8 +971,13 @@ export class Agent {
 			if (working) markBot(working, request.sessionId);
 			// What another user's bot sent is not kept: it could plant facts for every later run.
 			const foreign = options.botChain?.some((id) => id.startsWith('remote:')) === true;
-			if (session.id && request.category === 'main' && !foreign && !isAnonymous(session.sessionsPath, session.id))
+			if (session.id && request.category === 'main' && !foreign && !isAnonymous(session.sessionsPath, session.id)) {
 				await memory?.capture(session.id, session.messages, route, working !== undefined).catch(() => undefined);
+				// One line per session in the bot's memory, so its other sessions know what this one did.
+				const asked = request.message || options.internal;
+				if (logs && asked && response && memory?.getConfig().enabled)
+					await logSession(memory, session.id, asked, response, []).catch(() => undefined);
+			}
 			releaseSession(session);
 		}
 	}
