@@ -97,10 +97,13 @@ stay.
 - The user: a Bots group in the sidebar with a card per bot that expands to its chats; right-click
   a chat to rename, clear, open, export or delete it (`pages/home/bots/Bots.tsx`).
 - The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `send`,
-  `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot runs
-  one task at a time, and a chain is at most two bots deep. Two bots keep one lasting chat: all
-  that bot A sends to bot B lands in the same chat on B's side (`bots/pair.ts`). The main chat
-  starts a new chat for each task.
+  `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot takes
+  several tasks at once, each a job in a chat of its own (`Agent.botJobs`, by session), and a chain
+  is at most two bots deep. Two bots keep one lasting chat: what bot A sends to bot B lands in the
+  same chat on B's side (`bots/pair.ts`), and while that chat is at work a send starts a new chat
+  beside it. The main chat starts a new chat for each task. Sessions of bots on a coding agent write
+  in the workspace's files at the same time, with no folder lock between them. Another user's task
+  is still taken only by a bot that is free.
 - Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
   is woken; a calling bot gets the report as its next turn (`Agent.runBotJob`,
   `Agent.notifyBotCaller`).
