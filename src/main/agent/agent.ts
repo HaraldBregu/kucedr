@@ -83,7 +83,7 @@ import { formatReplyMessage } from '../../shared/reply';
 import type { AgentToolProfileId } from '../../shared/agent_tools';
 import { registry } from './tools/core/process';
 import { forgetRuns } from '../runs';
-import { emitLimited } from '../events';
+import { emit, emitLimited } from '../events';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
