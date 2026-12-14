@@ -62,7 +62,6 @@ Add `bot` to that list only when the user wants a bot that works alone. When a b
 | `media` | Making images, video or sound. |
 | `knowledge` | Searching the user's indexed documents. |
 | `task` | Managing scheduled tasks. |
-| `bot` | Handing work to the user's other bots. |
 
 ## Avatars
 
