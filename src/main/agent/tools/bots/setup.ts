@@ -65,7 +65,7 @@ export function setupTool(botId: string): Tool {
 			}
 			const bot = find();
 			return {
-				tasks: bot.tasks ?? [],
+				tasks: (bot.tasks ?? []).map(({ hook: _hook, ...task }) => task),
 				runs: (bot.runs ?? []).slice(0, 5).map(({ at, task, trigger: by, error }) => ({ at, ...(task ? { task } : {}), trigger: by, ...(error ? { error } : {}) })),
 			};
 		},
