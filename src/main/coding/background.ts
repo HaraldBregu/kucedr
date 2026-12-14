@@ -230,7 +230,7 @@ export class CodingSessions {
 			const { note, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
-			if (current) Object.assign(current, { system: request.system, bot: true });
+			if (current) Object.assign(current, { system: request.system, bot: true, toolMode: request.toolMode });
 			const lines = (request.instructions ?? '').split('\n').filter((line) => line.trim());
 			const fresh = lines.filter((line) => !current?.given?.includes(line));
 			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
