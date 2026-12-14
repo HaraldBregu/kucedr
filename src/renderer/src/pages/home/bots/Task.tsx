@@ -31,7 +31,7 @@ export function BotTaskRow({
 }: {
 	readonly task: BotTaskInput;
 	readonly onChange: (task: BotTaskInput) => void;
-	readonly onRemove: () => void;
+	readonly onRemove?: () => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const { trigger, ...rest } = task;
@@ -142,9 +142,11 @@ export function BotTaskRow({
 						className="min-w-0 flex-1"
 					/>
 				)}
-				<Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={t('bots.removeTask', 'Remove task')} title={t('bots.removeTask', 'Remove task')} className="ml-auto">
-					<X />
-				</Button>
+				{onRemove && (
+					<Button type="button" variant="ghost" size="icon-sm" onClick={onRemove} aria-label={t('bots.removeTask', 'Remove task')} title={t('bots.removeTask', 'Remove task')} className="ml-auto">
+						<X />
+					</Button>
+				)}
 			</div>
 		</BotRow>
 	);
