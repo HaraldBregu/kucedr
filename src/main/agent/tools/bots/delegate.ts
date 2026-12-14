@@ -44,7 +44,7 @@ export async function delegate(
 			return [
 				...others.map((bot) => ({
 					name: bot.name,
-					about: bot.prompt.slice(0, 300),
+					about: bot.description || bot.prompt.slice(0, 300),
 					// The coding agent that answers as the bot in place of a model.
 					...(bot.harness ? { harness: bot.harness } : {}),
 					// What the bot does by itself and what starts each.

@@ -13,6 +13,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (!name || name.length > 60) throw new Error('A bot needs a name of at most 60 characters.');
 	if (typeof input.prompt !== 'string' || input.prompt.length > 20_000)
 		throw new Error('The system prompt must be at most 20,000 characters.');
+	const description = typeof input.description === 'string' ? input.description.replace(/\s+/g, ' ').trim() : '';
+	if (description.length > 300) throw new Error('What the bot does must be at most 300 characters.');
 	const { avatar, model, harness } = input;
 	if (
 		!avatar ||
@@ -48,6 +50,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (new Set(tasks.map((task) => task.id)).size !== tasks.length) throw new Error('Invalid background tasks.');
 	return {
 		name,
+		...(description ? { description } : {}),
 		prompt: input.prompt.trim(),
 		avatar: {
 			from: avatar.from,

@@ -71,6 +71,7 @@ export function BotEdit({
 	const [describing, setDescribing] = useState(false);
 	const [look, setLook] = useState('');
 	const [name, setName] = useState('');
+	const [description, setDescription] = useState('');
 	const [prompt, setPrompt] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
@@ -96,7 +97,7 @@ export function BotEdit({
 	// What the owner pastes into the registry file; a bot has its id only once it is saved.
 	const entry =
 		bot && address
-			? JSON.stringify({ id: bot.id, name: name.trim(), description: prompt.trim().slice(0, 300), address }, null, 2)
+			? JSON.stringify({ id: bot.id, name: name.trim(), description: description.trim() || prompt.trim().slice(0, 300), address }, null, 2)
 			: '';
 
 	useEffect(() => {
@@ -104,6 +105,7 @@ export function BotEdit({
 		const source = bot ?? from;
 		setAvatar(source?.avatar ?? randomAvatar());
 		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
+		setDescription(source?.description ?? '');
 		setPrompt(source?.prompt ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
@@ -216,6 +218,7 @@ export function BotEdit({
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
 			name: name.trim(),
+			description,
 			prompt,
 			avatar,
 			...(harness
@@ -342,6 +345,17 @@ export function BotEdit({
 					</Button>
 				)}
 			</div>
+			<BotSection title={t('bots.prompt', 'What it does')}>
+				<Textarea
+					aria-label={t('bots.prompt', 'What it does')}
+					value={description}
+					maxLength={300}
+					disabled={locked}
+					onChange={(event) => setDescription(event.target.value.replace(/\n/g, ' '))}
+					placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
+					className="min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100 dark:bg-transparent"
+				/>
+			</BotSection>
 			{top}
 			<fieldset disabled={locked} className="contents">
 			<BotSection title={t('bots.agent', 'Agent')}>
@@ -452,12 +466,12 @@ export function BotEdit({
 					title={
 						<span className="flex items-baseline justify-between gap-2">
 							<Label htmlFor="bot-prompt" className="text-sm font-normal">
-								{t('bots.prompt', 'What it does')}
+								{t('bots.systemPrompt', 'System prompt')}
 							</Label>
 							<span className="text-xs text-muted-foreground tabular-nums">{prompt.length.toLocaleString()} / 20,000</span>
 						</span>
 					}
-					hint={t('bots.promptHint', 'Its role, how it should work and what to hand back. Other bots read the first lines to decide what to ask it.')}
+					hint={t('bots.promptHint', 'Its role, how it should work and what to hand back.')}
 					below
 				>
 					<div className="relative w-full">

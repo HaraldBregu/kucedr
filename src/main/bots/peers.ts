@@ -8,6 +8,6 @@ export function botPeers(bot: Bot): string {
 	const others = workspaceBots(bot.workspace ?? DEFAULT_WORKSPACE).filter((other) => other.id !== bot.id);
 	if (!others.length) return '';
 	return `\n\n## Other bots\nWhen part of the work fits one of these bots better, hand it over with the bot tool, action send, by name:\n${others
-		.map((other) => `- ${other.name}: ${other.prompt.replace(/\s+/g, ' ').slice(0, 300) || 'no description'}`)
+		.map((other) => `- ${other.name}: ${other.description || other.prompt.replace(/\s+/g, ' ').slice(0, 300) || 'no description'}`)
 		.join('\n')}`;
 }

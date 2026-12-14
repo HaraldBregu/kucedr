@@ -54,6 +54,8 @@ export interface BotRun {
 export interface Bot {
 	readonly id: string;
 	readonly name: string;
+	// What it does, in one short paragraph; other bots read it to decide what to ask it.
+	readonly description?: string;
 	readonly prompt: string;
 	// Set by the app while the bot works, gone when it is free.
 	readonly status?: BotStatus;
