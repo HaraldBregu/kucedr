@@ -167,7 +167,7 @@ export interface AgentInvokeChannelMap {
 		result: { providerId: string; modelId: string; contextWindow?: number };
 	};
 	[AgentChannels.getPromptInputCapabilities]: {
-		args: [model?: { providerId: string; modelId: string }];
+		args: [model?: { providerId: string; modelId: string } | { harness: string }];
 		result: import('./agent_types').AgentPromptInputCapabilities | null;
 	};
 	[AgentChannels.lastMessages]: {

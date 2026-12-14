@@ -275,10 +275,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 			saved = true;
 			for (const text of queued.splice(0)) steer(text);
 		};
-		const start = (text: string): void => {
+		// Images go in as data URLs.
+		const start = (text: string, files: NonNullable<typeof run.files> = []): void => {
 			active = true;
+			const images = files.map((file) => ({ type: 'image', url: `data:${file.mimeType};base64,${file.base64}` }));
 			void connection
-				.request<{ turn: { id: string } }>('turn/start', { threadId, input: input(text), effort: level })
+				.request<{ turn: { id: string } }>('turn/start', { threadId, input: [...input(text), ...images], effort: level })
 				.then(({ turn }) => begin(turn.id), fail);
 		};
 		io.onSteer((text) => {
@@ -398,7 +400,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (method === 'mcpServer/elicitation/request') return { action: 'decline', content: null, _meta: null };
 			throw new Error(`Kucedr does not answer ${method}.`);
 		};
-		start(run.input);
+		start(run.input, run.files);
 		await Promise.race([
 			done,
 			connection.closed.then((error) => {

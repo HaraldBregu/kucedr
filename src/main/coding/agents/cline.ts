@@ -233,7 +233,19 @@ const runCline: SdkAdapter = async (run, io) => {
 				});
 		}
 	});
-	let result = await agent.run(run.input);
+	let result = await agent.run(
+		run.files?.length
+			? {
+					id: randomUUID(),
+					role: 'user',
+					content: [
+						{ type: 'text', text: run.input },
+						...run.files.map((file) => ({ type: 'image' as const, image: file.base64, mediaType: file.mimeType })),
+					],
+					createdAt: Date.now(),
+				}
+			: run.input
+	);
 	// A correction that came as the turn ended was never picked up; it starts the next turn.
 	while (steering.length && !io.signal.aborted && result.status !== 'aborted')
 		result = await agent.continue(steering.splice(0).join('\n\n'));

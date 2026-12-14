@@ -260,7 +260,7 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
-		await session.prompt(run.input);
+		await session.prompt(run.input, { images: run.files?.map((file) => ({ type: 'image', data: file.base64, mimeType: file.mimeType })) });
 		// A correction that came as the turn ended is still waiting; it starts the next turn.
 		while (!io.signal.aborted) {
 			await Promise.all(steers);

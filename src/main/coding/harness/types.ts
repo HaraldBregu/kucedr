@@ -4,6 +4,7 @@ import type {
 	CodingResponseEvent,
 	CodingCatalog,
 	CodingCommand,
+	CodingFile,
 	CodingAuthEvent,
 	CoderInteraction,
 	CoderInteractionResponse,
@@ -45,6 +46,8 @@ export interface HarnessContext {
 	readonly skills: readonly HostSkill[];
 	/** Added to the agent's own system prompt for this turn. */
 	readonly system?: string;
+	/** Images and PDFs sent with the input. */
+	readonly files?: readonly CodingFile[];
 	readonly signal: AbortSignal;
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;

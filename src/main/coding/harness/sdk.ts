@@ -36,6 +36,7 @@ export class SdkHarness implements CodingHarness {
 					entry: sdk.entry,
 					cwd: context.cwd,
 					input,
+					...(context.files?.length ? { files: context.files } : {}),
 					home: this.options.directory,
 					...(context.nativeSessionId ? { sessionId: context.nativeSessionId } : {}),
 					readOnly: context.settings.toolMode === 'read-only',

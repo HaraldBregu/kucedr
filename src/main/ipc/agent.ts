@@ -1,3 +1,4 @@
+import { harnessPromptCapabilities } from '../agent/attachments/harness';
 import { authorizeRagDisclosure } from '../agent/knowledge/rag/disclosure';
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import { readRunInsights } from '../agent/session/insights';
@@ -530,7 +531,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 			wrapAgentHandler(
 				mainAccess,
 				(model: unknown) => {
-					const route = model as { providerId?: unknown; modelId?: unknown } | undefined;
+					const route = model as { providerId?: unknown; modelId?: unknown; harness?: unknown } | undefined;
+					if (typeof route?.harness === 'string') return harnessPromptCapabilities(route.harness);
 					return agent.getPromptInputCapabilities(
 						typeof route?.providerId === 'string' && typeof route.modelId === 'string'
 							? { providerId: route.providerId, modelId: route.modelId }

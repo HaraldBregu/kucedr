@@ -5,6 +5,7 @@ import type {
 	CodingAccount,
 	CodingAuthStatus,
 	CodingCommand,
+	CodingFile,
 	CodingModel,
 	CodingThinkingLevel,
 } from '../../../shared/coding_types';
@@ -30,6 +31,7 @@ export interface HostRun {
 	readonly entry: string;
 	readonly cwd: string;
 	readonly input: string;
+	readonly files?: readonly CodingFile[];
 	readonly home: string;
 	readonly sessionId?: string;
 	readonly readOnly: boolean;

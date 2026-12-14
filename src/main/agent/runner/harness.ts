@@ -5,6 +5,7 @@ import { botOthers } from '../../bots/others';
 import type { CodingSessions } from '../../coding/background';
 import type { CoderInteraction, CoderInteractionResponse } from '../../../shared/coding_types';
 import { currentWorkspace } from '../../workspaces/current';
+import { formatUploadedTextFile } from '../attachments';
 import { addAssistantMessage, recordTurn, toResult, type SessionState } from '../session';
 import { isAnonymous } from '../session/session_is_anonymous';
 import type { RuntimeEvent, RuntimeInput } from '../types';
@@ -50,6 +51,9 @@ export async function* harness(
 	const instructions = remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
 	const asks = input.approvalWindowId !== undefined && input.runId ? { runId: input.runId, windowId: input.approvalWindowId } : undefined;
 	let task = input.message;
+	// The attachments go with the first message: text files as part of it, images and PDFs as they are.
+	let texts = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [formatUploadedTextFile(file.text)] : []));
+	let files = (input.files ?? []).flatMap((file) => (file.type === 'text_file' ? [] : [{ name: file.name, mimeType: file.mimeType, base64: file.base64 }]));
 	do {
 		// Every agent starts over the same way: its session is dropped, and the next message opens a new one with the bot's instructions.
 		if (/^\/(clear|new)\s*$/.test(task)) {
@@ -70,7 +74,8 @@ export async function* harness(
 						id: session.id,
 						name: id,
 						folder: workspace.files,
-						task,
+						task: [task, ...texts].filter(Boolean).join('\n\n'),
+						files,
 						system: input.botPrompt,
 						instructions,
 						note: botOthers(coding, session.sessionsPath, session.id),
@@ -97,6 +102,8 @@ export async function* harness(
 			yield { type: 'model_call_delta', delta: item };
 		}
 		const { status, error, changedFiles } = await turn;
+		texts = [];
+		files = [];
 		recordTurn(session, { content: text, model, toolCalls: [] });
 		if (text) {
 			yield { type: 'assistant_message', content: text, toolCalls: [] };

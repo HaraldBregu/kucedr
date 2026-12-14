@@ -519,15 +519,18 @@ function PageContent(): ReactElement {
 	}, [browserAlive, chatSessionId]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const [capabilities, setCapabilities] = useState<AgentPromptInputCapabilities | null>();
+	const harnessId = agent.harness?.id;
 	const filesAccept =
 		capabilities === undefined ? undefined : capabilities?.rules.length ? capabilities.accept : '';
 	useEffect(() => {
 		let active = true;
 		void window.agent
 			.getPromptInputCapabilities(
-				modelContext?.providerId && modelContext.modelId
-					? { providerId: modelContext.providerId, modelId: modelContext.modelId }
-					: undefined
+				harnessId
+					? { harness: harnessId }
+					: modelContext?.providerId && modelContext.modelId
+						? { providerId: modelContext.providerId, modelId: modelContext.modelId }
+						: undefined
 			)
 			.then((result) => {
 				if (active) setCapabilities(result);
@@ -536,7 +539,7 @@ function PageContent(): ReactElement {
 		return () => {
 			active = false;
 		};
-	}, [modelContext?.providerId, modelContext?.modelId]);
+	}, [harnessId, modelContext?.providerId, modelContext?.modelId]);
 	const location = useLocation();
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -678,8 +681,7 @@ function PageContent(): ReactElement {
 		recorderStatus === 'stopping' ||
 		transcribingRecording;
 	const voiceBusy = dictationBusy || recordingBusy;
-	// A coding agent gets only the message text: files and skills are Kucedr's own agent's.
-	const attachmentDisabled = voiceMode !== null || voiceBusy || Boolean(agent.harness);
+	const attachmentDisabled = voiceMode !== null || voiceBusy;
 	const activeVoiceElapsedMs =
 		activeDictationMode === 'record' ? recorder.elapsedMs : dictation.elapsedMs;
 	const activeVoiceMuted = activeDictationMode === 'record' ? recorder.isMuted : dictation.isMuted;
@@ -929,7 +931,7 @@ function PageContent(): ReactElement {
 	});
 
 	const attachmentButton =
-		voiceMode === 'dictation' || agent.harness ? undefined : (
+		voiceMode === 'dictation' ? undefined : (
 			<AttachmentButton
 				disabled={attachmentDisabled || filesAccept === ''}
 				disabledReason={filesAccept === '' ? "This model doesn't accept files." : undefined}

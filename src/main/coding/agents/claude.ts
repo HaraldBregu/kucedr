@@ -14,7 +14,7 @@ import {
 	type SDKResultMessage,
 	type SDKUserMessage,
 } from '@anthropic-ai/claude-agent-sdk';
-import type { CodingModel, CodingUsage } from '../../../shared/coding_types';
+import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 import { mountSkills } from '../skills/mount';
@@ -168,9 +168,25 @@ async function* plain<T>(messages: AsyncIterable<T>): AsyncGenerator<T> {
 	}
 }
 
-const user = (text: string): SDKUserMessage => ({
+// Images and PDFs go ahead of the text, as Anthropic advises.
+const user = (text: string, files: readonly CodingFile[] = []): SDKUserMessage => ({
 	type: 'user',
-	message: { role: 'user', content: text },
+	message: {
+		role: 'user',
+		content: files.length
+			? [
+					...files.map((file) =>
+						file.mimeType === 'application/pdf'
+							? { type: 'document' as const, source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: file.base64 } }
+							: {
+									type: 'image' as const,
+									source: { type: 'base64' as const, media_type: file.mimeType as 'image/png', data: file.base64 },
+								}
+					),
+					...(text ? [{ type: 'text' as const, text }] : []),
+				]
+			: text,
+	},
 	parent_tool_use_id: null,
 });
 
@@ -193,7 +209,7 @@ const spent = ({ modelUsage, total_cost_usd: cost }: SDKResultMessage): CodingUs
 const runClaude: SdkAdapter = async (run, io) => {
 	const abortController = new AbortController();
 	io.signal.addEventListener('abort', () => abortController.abort(), { once: true });
-	const inbox = [run.input];
+	const inbox = [user(run.input, run.files)];
 	let finished = false;
 	// A message sent since Claude last started working: it may have joined that work or still be on its way.
 	let late = false;
@@ -202,7 +218,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 	io.onSteer((text) => {
 		if (finished) return false;
 		clearTimeout(grace);
-		inbox.push(text);
+		inbox.push(user(text));
 		wake?.();
 		return true;
 	});
@@ -210,7 +226,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 		while (!finished) {
 			while (inbox.length) {
 				late = true;
-				yield user(inbox.shift()!);
+				yield inbox.shift()!;
 			}
 			await new Promise<void>((resolve) => (wake = resolve));
 		}

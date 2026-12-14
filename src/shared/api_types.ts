@@ -196,7 +196,7 @@ export interface AgentApi {
 		scope: AgentUserInputScope,
 		answers: AgentUserInputAnswer[]
 	) => Promise<boolean>;
-	getPromptInputCapabilities: (model?: { providerId: string; modelId: string }) => Promise<AgentPromptInputCapabilities | null>;
+	getPromptInputCapabilities: (model?: { providerId: string; modelId: string } | { harness: string }) => Promise<AgentPromptInputCapabilities | null>;
 	getContextWindow: () => Promise<{ providerId: string; modelId: string; contextWindow?: number }>;
 	listSessions: (includeAll?: boolean) => Promise<AgentSessionSummary[]>;
 	getRunInsights: (sessionId: string, run: string | number) => Promise<AgentRunInsights | null>;

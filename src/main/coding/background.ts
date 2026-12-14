@@ -8,6 +8,7 @@ import type {
 	CodingActivityStatus,
 	CoderInteraction,
 	CoderInteractionResponse,
+	CodingFile,
 	CodingResponseEvent,
 	CodingRunRequest,
 	CodingSettings,
@@ -103,6 +104,8 @@ export interface CodingStart {
 	readonly id?: string;
 	// Sent ahead of the task, and left out of the task Activity shows.
 	readonly instructions?: string;
+	// Images and PDFs sent with the task.
+	readonly files?: readonly CodingFile[];
 	// Added to the agent's own system prompt on every turn of the session.
 	readonly system?: string;
 	// A bot's session, which shares its folder with the other bot sessions.
@@ -206,6 +209,7 @@ export class CodingSessions {
 					sessionId: id,
 					mode: 'agent',
 					input: request.instructions ? `${request.instructions}\n\n${request.task}` : request.task,
+					...(request.files?.length ? { files: request.files } : {}),
 					workingDirectory: folder,
 					settings,
 				}
@@ -235,7 +239,7 @@ export class CodingSessions {
 			const fresh = lines.filter((line) => !current?.given?.includes(line));
 			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
 			const ahead = command ? '' : [brief, note].filter(Boolean).join('\n\n');
-			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
+			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
 			if (!command) entry.given = lines;
@@ -265,11 +269,12 @@ export class CodingSessions {
 	// Sessions belong to their workspace: any chat in it can use one, and the last chat to do so gets its report.
 	// A running session takes the text as a correction to its current turn; an idle one starts its next turn,
 	// and so does a turn that was ending and could not take it. A turn that has not run yet gets the text added.
-	async send(chatId: string, workspaceId: string, id: string, text: string): Promise<CodingSessionSummary> {
+	// Text with files waits for the running turn to end, since a correction carries only text.
+	async send(chatId: string, workspaceId: string, id: string, text: string, files: readonly CodingFile[] = []): Promise<CodingSessionSummary> {
 		const entry = this.owned(workspaceId, id);
 		entry.chatId = chatId;
 		while (this.active(entry)) {
-			if (await this.coder.steer(entry.runId, text, OWNER)) {
+			if (!files.length && (await this.coder.steer(entry.runId, text, OWNER))) {
 				entry.lastEvent = `steered: ${text}`;
 				entry.events.push(entry.lastEvent);
 				this.onChange?.();
@@ -282,8 +287,8 @@ export class CodingSessions {
 			await this.begin(
 				entry,
 				pending
-					? { ...pending, input: `${pending.input}\n\n${text}` }
-					: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text }
+					? { ...pending, input: `${pending.input}\n\n${text}`, files: [...(pending.files ?? []), ...files] }
+					: { projectId: entry.projectId, sessionId: id, mode: 'agent', input: text, files }
 			)
 		);
 	}

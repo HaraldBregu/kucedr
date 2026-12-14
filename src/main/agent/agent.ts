@@ -74,7 +74,7 @@ import { spent } from './session/spent';
 import { ExecutionBudget } from './execution/budget';
 import { setSessionModel } from './session/session_set_session_model';
 import { getAgentProfileModel } from './agent_profiles';
-import { preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
+import { harnessPromptCapabilities, preflightPromptAttachments, resolvePromptInputCapabilities } from './attachments';
 import { workspacePath } from './system';
 import { compactConversation } from './compaction/compact';
 import { sessionType } from './session/session_session_type';
@@ -793,9 +793,7 @@ export class Agent {
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
-			if (bot?.harness && options.files?.length)
-				throw new Error('This bot runs on a coding agent, which takes no attachments. Put the file in the workspace and name it.');
-			const promptCapabilities = resolvePromptInputCapabilities(providerId, modelId);
+			const promptCapabilities = bot?.harness ? harnessPromptCapabilities(bot.harness.id) : resolvePromptInputCapabilities(providerId, modelId);
 			const files = options.files?.length
 				? promptCapabilities
 					? preflightPromptAttachments(options.files, promptCapabilities)
@@ -845,7 +843,7 @@ export class Agent {
 						}
 					: {}),
 				...(promptCapabilities ? { promptCapabilities } : {}),
-				...(files.length ? { deferPersist: true } : {}),
+				...(files.length && !bot?.harness ? { deferPersist: true } : {}),
 				...(options.sessionId ? { sessionId: options.sessionId } : {}),
 				...(options.legacySessionId ? { legacySessionId: options.legacySessionId } : {}),
 				...(providerId ? { providerId } : {}),
