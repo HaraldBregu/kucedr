@@ -97,6 +97,7 @@ export async function delegate(
 	if (input.action === 'show')
 		return {
 			name: bot.name,
+			...(bot.detail ? { detail: bot.detail } : {}),
 			description: bot.description,
 			image: bot.avatar.image,
 			...(bot.avatar.file ? { picture: bot.avatar.file } : {}),
