@@ -26,8 +26,10 @@ import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 
-// A new bot starts with only the core tools on.
-const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core').flatMap((group) => group.tools.map(([, id]) => id));
+// A new bot starts with the core tools on and the bot tool, so it can ask the other bots.
+const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core')
+	.flatMap((group) => group.tools.map(([, id]) => id))
+	.filter((id) => id !== 'bot');
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
