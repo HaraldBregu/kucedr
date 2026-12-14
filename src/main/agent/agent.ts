@@ -369,7 +369,8 @@ export class Agent {
 					label,
 				};
 				// Set before the send, so word that comes back at once finds the job.
-				this.botJobs.set(id, job);
+				const current = this.botJobs.get(job.session);
+				this.keepBotJob(job);
 				try {
 					await messaging.send({
 						to: target.address,
