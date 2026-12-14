@@ -16,7 +16,7 @@ import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
 import { triggerSchema } from './trigger';
 
-export const botProperties = z.object({
+export const botProperties = z.strictObject({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
 	description: z
 		.string()
