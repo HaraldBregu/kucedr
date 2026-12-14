@@ -131,6 +131,10 @@ export function BotEdit({
 			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
 		setTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })));
+		void window.bots
+			.list()
+			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
+			.catch(() => setOthers([]));
 		void window.skills
 			.list()
 			.then((list) => {
