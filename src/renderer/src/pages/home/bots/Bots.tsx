@@ -368,7 +368,18 @@ export function Bots(): ReactElement {
 											menu(bot, working);
 										}}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
+										{working ? (
+											<span className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-[9px]">
+												<span
+													aria-hidden="true"
+													className="absolute inset-[-50%] animate-spin [animation-duration:1.4s] motion-reduce:animate-none"
+													style={{ background: `conic-gradient(from 0deg, transparent 0 40%, ${bot.avatar.from}, ${bot.avatar.to}, transparent 95%)` }}
+												/>
+												<BotAvatarView avatar={bot.avatar} className="relative size-9 animate-pulse rounded-[7px]" />
+											</span>
+										) : (
+											<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
+										)}
 										<span className="grid min-w-0 flex-1 gap-0.5">
 											<span className="flex items-baseline gap-2">
 												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
