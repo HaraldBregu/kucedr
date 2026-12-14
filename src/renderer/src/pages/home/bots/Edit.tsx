@@ -371,7 +371,7 @@ export function BotEdit({
 					onChange={(event) => setName(event.target.value)}
 					placeholder={t('bots.namePlaceholder', 'Researcher')}
 					disabled={locked}
-					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! md:text-base dark:bg-input/30"
+					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
 				/>
 				{locked ? (
 					description && <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</p>
