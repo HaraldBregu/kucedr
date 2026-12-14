@@ -20,7 +20,7 @@ import { useSpaces } from '@/spaces/context';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { ago } from './ago';
-import { startChat } from './start';
+import { newChat } from './start';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
 
 const PREVIEWS: BotAvatar[] = [
@@ -86,7 +86,7 @@ export function Bots(): ReactElement {
 
 	const startChat = (bot: Bot): void => {
 		playSound('navigate');
-		void startChat(bot)
+		void newChat(bot)
 			.then((id) => {
 				show(id, bot.name);
 				window.dispatchEvent(new Event('kucedr:focus-chat-input'));

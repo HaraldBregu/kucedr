@@ -7,7 +7,7 @@ import {
 	type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, MoreVertical, PanelRight } from 'lucide-react';
+import { ChevronRight, MoreVertical, PanelRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -24,6 +24,7 @@ import { ago } from './ago';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { transcript } from '../transcript';
+import { newChat } from './start';
 import { describeStarter } from './starter';
 
 const MIN_WIDTH = 240;
@@ -365,7 +366,29 @@ export function BotPanel(): ReactElement | null {
 				toolbar={toggle}
 				top={
 					chats.length > 0 && (
-						<BotSection title={t('bots.chatList', 'Chats')}>
+						<BotSection
+							title={t('bots.chatList', 'Chats')}
+							action={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-sm"
+									aria-label={t('navigationBar.newChat', 'New chat')}
+									title={t('navigationBar.newChat', 'New chat')}
+									onClick={() =>
+										void newChat(bot)
+											.then((id) => {
+												setSessionId(id);
+												setSessionTitle?.(bot.name, id);
+												window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+											})
+											.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')))
+									}
+								>
+									<Plus />
+								</Button>
+							}
+						>
 							{error && (
 								<p role="alert" className="px-3 pt-2 text-xs text-destructive">
 									{error}
