@@ -328,13 +328,14 @@ export class Agent {
 			status: (botId) =>
 				this.botJobsOf(botId)
 					.reverse()
-					.map((job) => ({ session: job.session, status: job.status, task: job.task, startedAt: job.startedAt, ...(job.finishedAt ? { finishedAt: job.finishedAt } : {}), ...(job.reply ? { reply: job.reply } : {}), ...(job.error ? { error: job.error } : {}), ...(job.question ? { question: job.question } : {}) })),
+					.map((job) => ({ session: job.session, status: job.status, task: job.task, startedAt: job.startedAt, ...(job.finishedAt ? { finishedAt: job.finishedAt } : {}), ...(job.reply ? { reply: job.reply } : {}), ...(job.error ? { error: job.error } : {}), ...(job.question ? { question: job.question } : {}), ...(job.open?.length ? { asks: job.open.map((ask) => ask.text) } : {}) })),
 			stop: (botId, session) => {
 				const open = this.botJobsOf(botId).filter(
 					(job) => (job.status === 'running' || job.status === 'waiting') && (!session || job.session === session)
 				);
 				for (const job of open) {
 					this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+					for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
 					// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
 					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
 				}
