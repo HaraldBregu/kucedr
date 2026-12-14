@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
-import { LoaderCircle, Plus, Search } from 'lucide-react';
+import { Folder, LoaderCircle, Plus, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotChats } from '@shared/bot';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -7,12 +7,15 @@ import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { BotEdit } from '@/pages/home/bots/Edit';
+import { BotRow } from '@/pages/home/bots/Row';
 import { ago } from '@/pages/home/bots/ago';
 import { newChat } from '@/pages/home/bots/start';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
+import { useWorkspaces } from './spaces';
 
 const latest = (item: BotChats): number => {
 	const chat = item.chats[0];
@@ -31,6 +34,10 @@ export function List({
 	const [items, setItems] = useState<BotChats[]>([]);
 	const [query, setQuery] = useState('');
 	const [editing, setEditing] = useState(false);
+	const workspaces = useWorkspaces();
+	// The workspace a new bot goes to.
+	const [space, setSpace] = useState(DEFAULT_WORKSPACE);
+	const spaceName = (id: string): string => (id === DEFAULT_WORKSPACE ? t('spaces.personal') : (workspaces.find((item) => item.id === id)?.name ?? id));
 	const [error, setError] = useState('');
 	const restored = useRef(false);
 
@@ -94,7 +101,10 @@ export function List({
 					className="size-8 rounded-full"
 					style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
 					aria-label={t('bots.new', 'New bot')}
-					onClick={() => setEditing(true)}
+					onClick={() => {
+						setSpace(active.id);
+						setEditing(true);
+					}}
 				>
 					<Plus className="size-4" strokeWidth={1.8} />
 				</Button>
@@ -161,10 +171,34 @@ export function List({
 			<BotEdit
 				open={editing}
 				onOpenChange={setEditing}
+				top={
+					<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
+						<BotRow icon={Folder} title={t('bots.workspace', 'Workspace')}>
+							<Select value={space} onValueChange={(value) => value && setSpace(value)}>
+								<SelectTrigger className="w-auto" aria-label={t('bots.workspace', 'Workspace')}>
+									<SelectValue>{spaceName(space)}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{workspaces
+										.filter((item) => !item.missing)
+										.map((item) => (
+											<SelectItem key={item.id} value={item.id}>
+												{spaceName(item.id)}
+											</SelectItem>
+										))}
+								</SelectContent>
+							</Select>
+						</BotRow>
+					</div>
+				}
 				onSaved={(bot, created) => {
 					setEditing(false);
-					load();
-					if (created) void open({ bot, chats: [] });
+					if (!created) return load();
+					// The bot is made in the workspace this window is on, then moved to the chosen one.
+					void (space === (bot.workspace ?? DEFAULT_WORKSPACE) ? Promise.resolve() : window.bots.move(bot.id, space))
+						.then(() => open({ bot: { ...bot, workspace: space }, chats: [] }))
+						.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')))
+						.finally(load);
 				}}
 			/>
 		</>
