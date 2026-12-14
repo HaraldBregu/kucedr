@@ -28,6 +28,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
 		throw new Error('Invalid bot model.');
+	if (voice && (typeof voice.providerId !== 'string' || typeof voice.modelId !== 'string'))
+		throw new Error('Invalid bot voice model.');
 	if (transcription && (typeof transcription.providerId !== 'string' || typeof transcription.modelId !== 'string'))
 		throw new Error('Invalid bot transcription model.');
 	if (
