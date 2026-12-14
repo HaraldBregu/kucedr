@@ -46,7 +46,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 				.optional()
 				.describe('delete: the names of the bots to remove.'),
 		}),
-		execute: async ({ action, name, query, text, session, bots, updates, properties, names }) => {
+		execute: async ({ action, name, query, text, session, allow, answers, bots, updates, properties, names }) => {
 			if (action === 'harnesses') return harnesses(coding);
 			if (action === 'create' || action === 'update' || action === 'delete') {
 				// A bot is saved only on a coding agent that is signed in and a model that agent has.
