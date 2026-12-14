@@ -949,12 +949,12 @@ export class Agent {
 		);
 		const delegatedBy = sessionStarter(currentWorkspace().sessions, sessionId);
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
-		const harness = bot?.harness?.id;
+		const harness = bot?.harness;
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
 			...(bot ? { bot: { name: bot.name, avatar: bot.avatar } } : {}),
-			...(harness ? { harness: { id: harness, name: codingHarnesses().find((entry) => entry.info.id === harness)?.info.name ?? harness } } : {}),
+			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}) } } : {}),
 			...(active
 				? {
 						activeRun: {

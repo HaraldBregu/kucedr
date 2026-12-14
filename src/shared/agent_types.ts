@@ -344,7 +344,7 @@ export interface AgentSessionSnapshot {
 	// Set for a bot chat the user did not start; see AgentSessionSummary.
 	delegatedBy?: string;
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
-	harness?: { id: string; name: string };
+	harness?: { id: string; name: string; modelId?: string };
 	// The bot the chat belongs to.
 	bot?: { name: string; avatar: BotAvatar };
 	activeRun?: {

@@ -93,6 +93,7 @@ import { ActiveSkills } from './components/Skills';
 import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
+import { Harness } from './Harness';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
@@ -938,7 +939,7 @@ function PageContent(): ReactElement {
 
 	const modelSelect = (
 		<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-			{agent.harness ? <span className="truncate px-2">{agent.harness.name}</span> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
+			{agent.harness ? <Harness harness={agent.harness} /> : <StableModel sessionId={chatSessionId} onContext={setModelContext} compact />}
 		</div>
 	);
 

@@ -495,7 +495,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		[input, isLoading, replyTo, sendPrompt, stopResponse, updateFollowUps]
 	);
 
-	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: { id: string; name: string }; bot?: AgentSessionSnapshot['bot'] }>();
+	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
 	const resetChat = useCallback((): void => {
 		requestIdRef.current += 1;
 		resolvedSessionRef.current = undefined;
