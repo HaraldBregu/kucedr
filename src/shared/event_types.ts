@@ -23,6 +23,8 @@ export interface WorkEventPayloads {
 	'task.progress': { step: number; skipped?: number };
 	'task.finished': TaskEnded;
 	'task.failed': TaskEnded;
+	'bot.finished': BotEnded;
+	'bot.failed': BotEnded;
 	'script.started': { workspaceId: string; chatId: string };
 	'script.output': { bytes: number; lines: number };
 	'script.exited': { durationMs: number; exitCode?: number; signal?: string };
