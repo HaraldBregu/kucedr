@@ -212,6 +212,7 @@ export function BotEdit({
 		if (!avatar || !name.trim()) return;
 		const input: BotInput = {
 			name: name.trim(),
+			detail: detail.trim(),
 			description,
 			avatar,
 			...(harness
