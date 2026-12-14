@@ -28,6 +28,8 @@ const PREVIEWS: BotAvatar[] = [
 	{ from: '#f97316', to: '#ef4444', angle: 135, shadow: 'none', image: 'researcher' },
 	{ from: '#d946ef', to: '#8b5cf6', angle: 135, shadow: 'none', image: 'artist' },
 ];
+// ponytail: a bot row is 58px with a 2px gap; the list height is counted in rows from these
+const ROW = 60;
 // The Bots section of the home sidebar: a row per bot, each opening its latest chat.
 export function Bots(): ReactElement {
 	const { t, i18n } = useTranslation();
@@ -45,6 +47,7 @@ export function Bots(): ReactElement {
 	// Undefined while the search field is closed.
 	const [query, setQuery] = useState<string>();
 	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
+	const [height, setHeight] = useState(() => Number(localStorage.getItem('bots-height')) || 3 * ROW - 2);
 	// The context hands a new setter on every render; a ref keeps it out of load's dependencies.
 	const titleRef = useRef(setSessionTitle);
 	useEffect(() => {
@@ -231,6 +234,14 @@ export function Bots(): ReactElement {
 	const shown = bots.filter((bot) => !search || bot.name.toLowerCase().includes(search));
 	if (sort === 'name') shown.sort((a, b) => a.name.localeCompare(b.name));
 	if (sort === 'recent') shown.sort((a, b) => latest(b) - latest(a));
+	// More than three bots: the list resizes between three rows and six.
+	const least = 3 * ROW - 2;
+	const most = Math.min(6, shown.length) * ROW - 2;
+	const resize = (next: number): void => {
+		const clamped = Math.min(most, Math.max(least, next));
+		setHeight(clamped);
+		localStorage.setItem('bots-height', String(clamped));
+	};
 
 	return (
 		<Collapsible
@@ -332,7 +343,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'max-h-[178px] overflow-y-auto')}>
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: Math.min(most, height) } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const working = Boolean(bot.status) || list.some((chat) => chat.runStatus === 'running' || chat.runStatus === 'queued');
@@ -394,6 +405,41 @@ export function Bots(): ReactElement {
 						);
 					})}
 				</ul>
+				{shown.length > 3 && (
+					<button
+						type="button"
+						role="separator"
+						aria-label={t('bots.resizeList', 'Resize bot list')}
+						aria-orientation="horizontal"
+						aria-valuemin={least}
+						aria-valuemax={most}
+						aria-valuenow={Math.min(most, height)}
+						className="relative h-2 w-full cursor-row-resize touch-none outline-none after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+						onKeyDown={(event) => {
+							if (event.key === 'ArrowUp') resize(Math.min(most, height) - ROW);
+							if (event.key === 'ArrowDown') resize(Math.min(most, height) + ROW);
+						}}
+						onPointerDown={(event) => {
+							if (event.button !== 0) return;
+							event.preventDefault();
+							const startY = event.clientY;
+							const start = Math.min(most, height);
+							const move = (moved: PointerEvent): void => resize(start + moved.clientY - startY);
+							const stop = (): void => {
+								window.removeEventListener('pointermove', move);
+								window.removeEventListener('pointerup', stop);
+								window.removeEventListener('pointercancel', stop);
+								document.body.style.cursor = '';
+								document.body.style.userSelect = '';
+							};
+							document.body.style.cursor = 'row-resize';
+							document.body.style.userSelect = 'none';
+							window.addEventListener('pointermove', move);
+							window.addEventListener('pointerup', stop);
+							window.addEventListener('pointercancel', stop);
+						}}
+					/>
+				)}
 			</CollapsibleContent>
 			{edit}
 		</Collapsible>
