@@ -137,6 +137,9 @@ export function manage(
 	if (updates.length === 0) throw new Error('update: updates needs at least one bot.');
 	const edits = updates.map(({ name: target, properties: { name, description, image, color, shadow, picture, ...rest } }) => {
 		const current = find(target);
+		// An id names one of this bot's own tasks; any other would take another task's place.
+		const stranger = rest.tasks?.find((task) => task.id && !current.tasks?.some((item) => item.id === task.id));
+		if (stranger) throw new Error(`update: the bot "${current.name}" has no task with the id "${stranger.id}". Use action show.`);
 		checkImage(image);
 		checkPicture(picture);
 		const input = {
