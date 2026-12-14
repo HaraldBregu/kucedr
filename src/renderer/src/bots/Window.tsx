@@ -30,7 +30,7 @@ export function Window(): ReactElement {
 	}, [sessionId]);
 
 	return (
-		<div className="app-translucent-window app-sidebar-window h-screen overflow-hidden text-foreground">
+		<div className="app-translucent-window app-sidebar-window h-screen overflow-clip text-foreground">
 			{/* The whole window is sidebar surface; the chat sits on it as a card. */}
 			<div data-slot="split-pane-sidebar" data-state="expanded" className="flex h-full bg-sidebar text-sidebar-foreground">
 				<aside
@@ -44,7 +44,7 @@ export function Window(): ReactElement {
 				>
 					<main
 						className={cn(
-							'flex min-w-0 flex-1 flex-col overflow-hidden rounded-l-xl border border-sidebar-border/60 bg-background text-foreground',
+							'flex min-w-0 flex-1 flex-col overflow-clip rounded-l-xl border border-sidebar-border/60 bg-background text-foreground',
 							open && details && 'min-[1000px]:rounded-r-xl'
 						)}
 					>
