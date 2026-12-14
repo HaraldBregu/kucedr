@@ -515,7 +515,11 @@ export class Agent {
 				return;
 			}
 			const name = listBots().find((item) => item.id === botId)?.name ?? botId;
-			this.settleBotJob(job, name, error ? 'error' : job.question ? 'question' : 'reply', error ?? job.question ?? reply ?? '');
+			const kind = error ? 'error' : job.question ? 'question' : 'reply';
+			this.settleBotJob(job, name, kind, error ?? job.question ?? reply ?? '');
+			// A question is not an end, and what another user's bot asked for starts nothing here.
+			if (kind !== 'question' && !callers[0]?.startsWith('remote:'))
+				this.botEnded(botId, job.workspaceId, this.botChains.get(sessionId) ?? [], Date.parse(job.startedAt), reply, error);
 		};
 		// A task from another machine gets the token ceiling a new task starts with.
 		const budget = callers[0]?.startsWith('remote:') ? { budget: new ExecutionBudget({ tokens: 200_000 }) } : {};
