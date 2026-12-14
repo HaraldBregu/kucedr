@@ -7,6 +7,9 @@ export function describeStarter(starter: string, bots: readonly Bot[], t: TFunct
 	if (starter === 'manual') return t('bots.manual', 'Manual');
 	if (starter === 'files') return t('bots.startedBy.files', 'Files changed');
 	if (starter === 'start') return t('bots.startedBy.start', 'App start');
+	if (starter === 'webhook') return t('bots.startedBy.webhook', 'Web request');
+	if (starter === 'event') return t('bots.startedBy.event', 'Another bot finished');
+	if (starter === 'device') return t('bots.startedBy.device', 'Computer signal');
 	if (starter === 'main') return t('bots.startedBy.main', 'From the assistant');
 	if (starter.startsWith('remote:')) return t('bots.startedBy.remote', 'From another user');
 	const name = bots.find((bot) => bot.id === starter)?.name;
