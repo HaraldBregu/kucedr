@@ -5,6 +5,7 @@ import {
 	usePromptInput,
 	type PromptInputProps,
 } from '@/components/ui/prompt-input';
+import { PromptFolders } from './prompt-folders';
 import { PromptSlash } from './prompt-slash';
 import { TextEditor } from './text-editor';
 
@@ -55,7 +56,9 @@ function PromptEditorArea({
 
 	return skillIds ? (
 		<PromptSlash skillIds={skillIds} harness={harness}>
-			{editor}
+			<PromptFolders value={value} onValueChange={setValue}>
+				{editor}
+			</PromptFolders>
 		</PromptSlash>
 	) : (
 		editor

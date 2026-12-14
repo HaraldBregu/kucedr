@@ -5,6 +5,7 @@ import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarStyles } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
+import { PromptFolders } from '@/components/prompt-folders';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -384,14 +385,16 @@ export function BotEdit({
 				{locked ? (
 					description && <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</p>
 				) : (
-					<Textarea
-						aria-label={t('bots.prompt', 'What it does')}
-						value={description}
-						maxLength={20000}
-						onChange={(event) => setDescription(event.target.value)}
-						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
-					/>
+					<PromptFolders value={description} onValueChange={setDescription}>
+						<Textarea
+							aria-label={t('bots.prompt', 'What it does')}
+							value={description}
+							maxLength={20000}
+							onChange={(event) => setDescription(event.target.value)}
+							placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
+							className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
+						/>
+					</PromptFolders>
 				)}
 			</div>
 			{top}

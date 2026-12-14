@@ -18,8 +18,9 @@ function PromptFolders({
 	const [selected, setSelected] = useState(0);
 	const [dismissed, setDismissed] = useState(false);
 	// ponytail: only an "@" at the end of the prompt opens the list, not one typed mid-text
-	const match = /(^|\s)@(\S*)$/.exec(value.replaceAll('\\', ''));
-	const query = match ? match[2].toLowerCase() : null;
+	const match = /(^|\s)@(\S*)$/.exec(value);
+	// The editor's markdown escapes characters such as "_" in what was typed.
+	const query = match ? match[2].replaceAll('\\', '').toLowerCase() : null;
 	const active = query !== null;
 
 	useEffect(() => {
@@ -54,8 +55,7 @@ function PromptFolders({
 	const open = items.length > 0 && !dismissed;
 
 	const pick = (folder: string): void => {
-		const text = value.replaceAll('\\', '');
-		onValueChange(`${text.slice(0, text.length - (query?.length ?? 0) - 1)}@${folder}/ `);
+		if (match) onValueChange(`${value.slice(0, match.index + match[1].length)}@${folder}/ `);
 	};
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
