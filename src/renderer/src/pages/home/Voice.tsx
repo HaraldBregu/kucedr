@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { Mic, MicOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import type { PersonaState } from '@/components/persona';
 import { VoiceAgentVisual } from '@/components/voice-agent-visual';
 import { TypingLoader } from '@/components/ui/loader';
