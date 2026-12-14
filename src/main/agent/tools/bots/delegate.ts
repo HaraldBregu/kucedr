@@ -74,10 +74,10 @@ export async function delegate(
 		if (input.action === 'show') {
 			const found = (await jobs.remote().catch(() => [])).find((item) => item.id === name);
 			if (!found) throw new Error(`bot show: no network bot has the id "${input.name}". Use action list.`);
-			return { network: true, ...found, job: jobs.status(name)?.status };
+			return { network: true, ...found, jobs: states(name) };
 		}
-		if (input.action === 'status') return jobs.status(name) ?? { status: 'idle' };
-		if (input.action === 'stop') return { stopped: jobs.stop(name) };
+		if (input.action === 'status') return { jobs: jobs.status(name) };
+		if (input.action === 'stop') return { stopped: jobs.stop(name, input.session) };
 		if (!input.text) throw new Error('bot send: text is required.');
 		const { session, status } = await jobs.sendRemote(name, input.text, input.session);
 		return { session, status };
