@@ -15,7 +15,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 	if (detail === undefined || detail.length > 60) throw new Error("A bot's detail must be at most 60 characters.");
 	if (typeof input.description !== 'string' || input.description.length > 20_000)
 		throw new Error('What the bot does must be at most 20,000 characters.');
-	const { avatar, model, harness, transcription } = input;
+	const { avatar, model, harness, voice, transcription } = input;
 	if (
 		!avatar ||
 		!COLOR.test(avatar.from) ||
