@@ -432,9 +432,9 @@ export class Agent {
 			workspaceId: currentWorkspace().id,
 			inbox: [],
 		};
-		this.botJobs.set(botId, job);
+		this.keepBotJob(job);
 		const finish = (reply: string | undefined, error?: string): void => {
-			if (this.botJobs.get(botId) !== job || job.status !== 'running') return;
+			if (this.botJobs.get(sessionId) !== job || job.status !== 'running') return;
 			// Results from bots this one handed work to wake it again in the same chat.
 			if (!error && job.inbox.length) {
 				this.runBotJob(botId, job.inbox.join('\n\n'), sessionId, callers, callerSession);
