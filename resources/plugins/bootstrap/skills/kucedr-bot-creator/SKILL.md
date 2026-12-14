@@ -43,17 +43,16 @@ To read a bot whole, run `bot` action `show` with `name`: `list` gives only the 
 | `harness` | `{ "id": "...", "modelId": "...", "effort": "..." }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
 | `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
 | `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
-| `allowCoding` | `true` allows at once what a bot on a coding agent asks to be allowed in a task this bot handed it. Left out, this bot asks the user in its chat first. Only when the user asks. |
 
 ### Tools
 
-A new bot starts with only the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`. The system tools (`memory`, `ask` and the bot's own `setup`) are always on. A bot never has `profile` or `application`; those are the main agent's. So by default `toolsOff` is:
+A new bot starts with the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`, and with `bot`, so it can ask the user's other bots for what they know or hand them part of its work; its prompt lists them. The system tools (`memory`, `ask` and the bot's own `setup`) are always on. A bot never has `profile` or `application`; those are the main agent's. So by default `toolsOff` is:
 
 ```json
-["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task", "agent", "bot"]
+["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task", "agent"]
 ```
 
-Take ids out of that list only for what the job needs:
+Add `bot` to that list only when the user wants a bot that works alone. When a bot hands work to a bot on a coding agent and that agent needs a permission, the bot asks the user in its chat; there is no setting to skip that. Take ids out of the list only for what the job needs:
 
 | Id | Turn it on for |
 |---|---|
