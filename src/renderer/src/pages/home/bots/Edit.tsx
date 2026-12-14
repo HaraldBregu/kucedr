@@ -251,13 +251,23 @@ export function BotEdit({
 		const next = [...tasks, task];
 		setTasks(next);
 		setDraft(undefined);
+		setPage(undefined);
 		persist({ tasks: next });
 	};
+	const ownHint = t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.');
+	const addButton = (
+		<Button type="button" disabled={!draft?.text.trim()} onClick={() => draft && addTask(draft)}>
+			{t('bots.addTaskConfirm', 'Add task')}
+		</Button>
+	);
 	const addRow = (
 		<BotRow
 			icon={tasks.length ? undefined : ListTodo}
 			title={t('bots.addTask', 'Add a background task')}
-			onClick={() => setDraft({ id: crypto.randomUUID(), text: '' })}
+			onClick={() => {
+				setDraft({ id: crypto.randomUUID(), text: '' });
+				if (inline) setPage('task');
+			}}
 		>
 			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 		</BotRow>
