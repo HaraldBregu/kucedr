@@ -348,12 +348,15 @@ export class Agent {
 				if (!target) throw new Error(`bot send: the registry lists no bot with the id "${id}". Use action list.`);
 				if (target.address === messaging.status().address)
 					throw new Error('bot send: that bot is one of your own; send to it by its name.');
-				const current = this.botJobs.get(id);
-				if (current?.status === 'running')
+				// A bot on another machine takes one task at a time.
+				const sent = this.botJobsOf(id);
+				if (sent.some((item) => item.status === 'running'))
 					throw new Error('bot send: that bot is still working; check status or stop it first.');
+				const waiting = sent.find((item) => item.status === 'waiting' && item.callerSession === callerSession);
 				const label = `${target.name} (${id})`;
 				const job: BotJobRecord = {
-					session: session ?? (current?.status === 'waiting' ? current.session : randomUUID()),
+					bot: id,
+					session: session ?? waiting?.session ?? randomUUID(),
 					runId: '',
 					status: 'running',
 					task: text.slice(0, 300),
