@@ -70,6 +70,7 @@ export function BotEdit({
 	const [describing, setDescribing] = useState(false);
 	const [look, setLook] = useState('');
 	const [name, setName] = useState('');
+	const [detail, setDetail] = useState('');
 	const [description, setDescription] = useState('');
 	const [model, setModel] = useState({ providerId: '', modelId: '' });
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
