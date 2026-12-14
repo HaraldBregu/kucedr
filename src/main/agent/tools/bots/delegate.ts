@@ -2,6 +2,7 @@ import type { CoderInteraction, CoderInteractionResponse } from '../../../../sha
 import { NETWORK_BOT_ID, type RemoteBot } from '../../../../shared/messaging';
 import { workspaceBots } from '../../../bots/workspace';
 import { currentWorkspace } from '../../../workspaces/current';
+import { shownTasks } from './shown';
 
 export interface BotJob {
 	readonly session: string;
