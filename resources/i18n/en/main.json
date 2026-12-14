@@ -3964,7 +3964,6 @@
 	},
 	"activity": {
 		"title": "Activity",
-		"needsYou": "Needs you",
 		"empty": "No activity yet",
 		"started": "Started {{time}}",
 		"changedFiles_one": "{{count}} file changed",
@@ -3983,20 +3982,13 @@
 		"openChat": "Open chat",
 		"switchTitle": "Switch to {{name}}?",
 		"switchDetail": "This chat belongs to another workspace. Kucedr will switch to it and open the chat.",
-		"tabs": {
-			"agents": "Agents",
-			"scripts": "Scripts",
-			"tasks": "Tasks"
-		},
 		"runs": {
-			"empty": "No background scripts yet",
 			"took": "Took {{duration}}",
 			"exit": "Exit code {{code}}",
 			"log": "Log",
 			"noOutput": "No output"
 		},
 		"tasks": {
-			"empty": "No scheduled tasks",
 			"lastRun": "Last run {{time}}",
 			"neverRun": "Never run",
 			"nextRun": "Next run {{time}}",

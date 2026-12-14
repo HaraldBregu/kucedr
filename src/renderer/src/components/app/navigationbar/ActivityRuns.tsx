@@ -12,7 +12,7 @@ export function ActivityRuns({
 }: {
 	readonly runs: readonly ScriptRun[];
 	readonly onOpenChat: (run: ScriptRun) => void;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [shown, setShown] = useState<string>();
 	const [log, setLog] = useState('');
@@ -27,9 +27,9 @@ export function ActivityRuns({
 		return () => window.clearInterval(timer);
 	}, [shown, running]);
 
-	if (runs.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.runs.empty')}</p>;
+	if (runs.length === 0) return null;
 	return (
-		<div className="flex flex-col gap-2">
+		<>
 			{runs.map((run) => {
 				const status = run.state === 'done' ? 'idle' : run.state === 'interrupted' ? 'cancelled' : run.state;
 				return (
@@ -95,6 +95,6 @@ export function ActivityRuns({
 					</div>
 				);
 			})}
-		</div>
+		</>
 	);
 }

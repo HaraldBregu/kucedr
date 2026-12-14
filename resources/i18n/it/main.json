@@ -3963,7 +3963,6 @@
 	},
 	"activity": {
 		"title": "Attività",
-		"needsYou": "Serve il tuo intervento",
 		"empty": "Nessuna attività",
 		"started": "Avviata {{time}}",
 		"changedFiles_one": "{{count}} file modificato",
@@ -3982,20 +3981,13 @@
 		"openChat": "Apri chat",
 		"switchTitle": "Passare a {{name}}?",
 		"switchDetail": "Questa chat appartiene a un altro workspace. Kucedr passerà a quel workspace e aprirà la chat.",
-		"tabs": {
-			"agents": "Agenti",
-			"scripts": "Script",
-			"tasks": "Attività pianificate"
-		},
 		"runs": {
-			"empty": "Nessuno script in background",
 			"took": "Durata {{duration}}",
 			"exit": "Codice di uscita {{code}}",
 			"log": "Log",
 			"noOutput": "Nessun output"
 		},
 		"tasks": {
-			"empty": "Nessuna attività pianificata",
 			"lastRun": "Ultima esecuzione {{time}}",
 			"neverRun": "Mai eseguita",
 			"nextRun": "Prossima esecuzione {{time}}",

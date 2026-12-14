@@ -13,7 +13,7 @@ export function ActivityTasks({
 }: {
 	readonly onOpen: (taskId: string) => void;
 	readonly onReports: () => void;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -24,10 +24,10 @@ export function ActivityTasks({
 		return () => window.clearInterval(timer);
 	}, []);
 
-	if (tasks.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.tasks.empty')}</p>;
+	if (tasks.length === 0) return null;
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	return (
-		<div className="flex flex-col gap-2">
+		<>
 			<Button type="button" variant="outline" size="sm" className="self-start" onClick={onReports}>
 				{t('activity.tasks.reports')}
 				{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
@@ -89,6 +89,6 @@ export function ActivityTasks({
 					</div>
 				);
 			})}
-		</div>
+		</>
 	);
 }

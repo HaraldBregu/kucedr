@@ -16,7 +16,7 @@ export function ActivityAgents({
 	readonly sessions: readonly CodingActivitySession[];
 	readonly onOpenChat: (session: CodingActivitySession) => void;
 	readonly onDetails: (session: CodingActivitySession) => void;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
 	const { t, i18n } = useTranslation();
 	const [error, setError] = useState('');
 	const run = (action: Promise<unknown>): void => {
@@ -24,9 +24,9 @@ export function ActivityAgents({
 		void action.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 
-	if (sessions.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">{t('activity.empty')}</p>;
+	if (sessions.length === 0) return null;
 	return (
-		<div className="flex flex-col gap-2">
+		<>
 			{error ? (
 				<p role="alert" className="px-2 text-xs text-destructive">
 					{error}
@@ -106,6 +106,6 @@ export function ActivityAgents({
 					</div>
 				);
 			})}
-		</div>
+		</>
 	);
 }

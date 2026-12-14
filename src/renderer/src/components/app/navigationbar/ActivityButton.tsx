@@ -103,63 +103,52 @@ export function ActivityButton(): React.JSX.Element {
 				align="end"
 				className="flex max-h-[75vh] w-[26rem] flex-col gap-2 overflow-y-auto p-3"
 			>
-				{approvals.length > 0 && (
-					<section className="flex flex-col gap-1 border-b pb-2">
-						<p className="px-2 py-1 text-xs font-medium text-muted-foreground">
-							{t('activity.needsYou')}
-						</p>
-						{approvals.map((approval) => (
-							<div
-								key={approval.requestId}
-								className="flex flex-col gap-2 rounded-md bg-muted/50 px-2 py-2"
-							>
-								<div className="min-w-0 text-sm">
-									<p className="break-words">{approval.summary}</p>
-									<p className="truncate text-xs text-muted-foreground">
-										{[approval.harness, approval.toolName, approval.folder]
-											.filter(Boolean)
-											.join(' · ')}
-									</p>
-								</div>
-								<div className="flex justify-end gap-2">
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										onClick={() => void window.coder.respondActivity(approval.requestId, false)}
-									>
-										{t('activity.deny')}
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										onClick={() => void window.coder.respondActivity(approval.requestId, true)}
-									>
-										{t('activity.allow')}
-									</Button>
-								</div>
-							</div>
-						))}
-					</section>
+				{stoppable.length > 0 && (
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						className="self-end"
+						onClick={() => {
+							for (const session of stoppable) void window.coder.stopActivity(session.id);
+						}}
+					>
+						{t('activity.stopAll')}
+					</Button>
 				)}
-				<section className="flex flex-col gap-2">
-					<h3 className="flex items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
-						{t('activity.tabs.agents')}
-						{running.agents > 0 && <Badge variant="outline">{running.agents}</Badge>}
-						{stoppable.length > 0 && (
-							<Button
-								type="button"
-								variant="ghost"
-								size="sm"
-								className="ml-auto"
-								onClick={() => {
-									for (const session of stoppable) void window.coder.stopActivity(session.id);
-								}}
-							>
-								{t('activity.stopAll')}
-							</Button>
-						)}
-					</h3>
+				<div className="peer flex flex-col gap-2">
+					{approvals.map((approval) => (
+						<div
+							key={approval.requestId}
+							className="flex flex-col gap-2 rounded-md bg-muted/50 px-2 py-2"
+						>
+							<div className="min-w-0 text-sm">
+								<p className="break-words">{approval.summary}</p>
+								<p className="truncate text-xs text-muted-foreground">
+									{[approval.harness, approval.toolName, approval.folder]
+										.filter(Boolean)
+										.join(' · ')}
+								</p>
+							</div>
+							<div className="flex justify-end gap-2">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onClick={() => void window.coder.respondActivity(approval.requestId, false)}
+								>
+									{t('activity.deny')}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									onClick={() => void window.coder.respondActivity(approval.requestId, true)}
+								>
+									{t('activity.allow')}
+								</Button>
+							</div>
+						</div>
+					))}
 					<ActivityAgents
 						sessions={sessions}
 						onOpenChat={(session) => void openChat(session)}
@@ -168,19 +157,7 @@ export function ActivityButton(): React.JSX.Element {
 							setShown(session.id);
 						}}
 					/>
-				</section>
-				<section className="flex flex-col gap-2 border-t pt-2">
-					<h3 className="flex items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
-						{t('activity.tabs.scripts')}
-						{running.scripts > 0 && <Badge variant="outline">{running.scripts}</Badge>}
-					</h3>
 					<ActivityRuns runs={runs} onOpenChat={(run) => void openChat(run)} />
-				</section>
-				<section className="flex flex-col gap-2 border-t pt-2">
-					<h3 className="flex items-center gap-2 px-2 text-xs font-medium text-muted-foreground">
-						{t('activity.tabs.tasks')}
-						{running.tasks > 0 && <Badge variant="outline">{running.tasks}</Badge>}
-					</h3>
 					<ActivityTasks
 						onOpen={(taskId) => {
 							setOpen(false);
@@ -191,7 +168,10 @@ export function ActivityButton(): React.JSX.Element {
 							navigate('/settings/tasks/inbox');
 						}}
 					/>
-				</section>
+				</div>
+				<p className="hidden px-2 py-3 text-sm text-muted-foreground peer-empty:block">
+					{t('activity.empty')}
+				</p>
 			</PopoverContent>
 			{shown && (
 				<Suspense fallback={null}>
