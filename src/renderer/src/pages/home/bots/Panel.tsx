@@ -20,7 +20,6 @@ import { useChatSession } from '@/contexts/chat-session';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
-import { BotMemory } from './Memory';
 import { ago } from './ago';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
@@ -395,7 +394,6 @@ export function BotPanel(): ReactElement | null {
 						))}
 					</BotSection>
 				)}
-				{setup && <BotMemory id={setup.id} />}
 			</BotEdit>
 		</aside>
 	);

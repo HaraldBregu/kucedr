@@ -21,6 +21,8 @@ import type { SkillInfo } from '@shared/skills_types';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';
+import { BotMemory } from './Memory';
+import { BotMemoryPage } from './MemoryPage';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
@@ -86,6 +88,8 @@ export function BotEdit({
 	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
 	// The background task being written in the add modal.
 	const [draft, setDraft] = useState<BotTaskInput>();
+	// Inline, the page shown in place of the settings, named in the breadcrumb.
+	const [page, setPage] = useState<'memory' | 'task'>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [drawing, setDrawing] = useState(false);
@@ -168,6 +172,11 @@ export function BotEdit({
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
 	}, [open, bot, from, t, editing]);
+	// Another bot opens on its settings.
+	useEffect(() => {
+		setPage(undefined);
+		setDraft(undefined);
+	}, [bot?.id]);
 
 	const at = Math.max(0, choices.findIndex((style) => style.image === avatar?.image));
 	const beside = (step: number): BotAvatar => choices[(at + step + choices.length) % choices.length];
@@ -383,7 +392,7 @@ export function BotEdit({
 			</div>
 			{top}
 			<fieldset disabled={locked} className="contents">
-			<div className="overflow-hidden rounded-xl bg-muted/50">
+			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
 				<BotRow
 					icon={Cpu}
 					title={t('bots.model', 'Model')}
