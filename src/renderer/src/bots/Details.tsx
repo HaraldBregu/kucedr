@@ -38,6 +38,7 @@ export function Details({ bot }: { readonly bot: Bot }): ReactElement {
 
 	return (
 		<aside
+			id="bot-details"
 			aria-label={bot.name}
 			className="flex w-72 shrink-0 flex-col gap-4 overflow-y-auto border-l border-sidebar-border/60 bg-sidebar p-3 pt-12 text-sidebar-foreground max-[999px]:hidden"
 		>

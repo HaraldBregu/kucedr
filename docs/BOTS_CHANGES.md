@@ -91,7 +91,8 @@ keeps tasks by id on update, and rejects task ids on create and unknown ids on u
 - **Bots window.** A second tray icon shows and hides a window with only the bots: the bots of
   every workspace on the left, latest talked to first, with a search field and a new bot button,
   the chat with the chosen bot in the middle, and a few details of it (what it does, its workspace, its model or harness, its
-  background tasks and what starts them) on the right when the window is at least 1000 px wide. A new bot is made in the workspace picked in its form. Its prompt takes text only. Choosing a bot moves
+  background tasks and what starts them) on the right when the window is at least 1000 px wide. A button in the
+  window's top bar shows and hides these details. A new bot is made in the workspace picked in its form. Its prompt takes text only. Choosing a bot moves
   the window to that bot's workspace. Closing the window hides it, so a running reply goes on.
 
 ## Other changes in the same period

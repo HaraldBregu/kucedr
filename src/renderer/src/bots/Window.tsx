@@ -1,7 +1,9 @@
 import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
+import { Button } from '@/components/ui/button';
 import { ChatSessionContext } from '@/contexts/chat-session';
 import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
@@ -13,6 +15,7 @@ export function Window(): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
+	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 
 	useEffect(() => {
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
@@ -37,6 +40,23 @@ export function Window(): ReactElement {
 							<>
 								<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
 								<h1 className="min-w-0 flex-1 truncate text-sm font-medium">{open.bot.name}</h1>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label={t('bots.togglePanel', 'Toggle bot sidebar')}
+									aria-controls="bot-details"
+									aria-expanded={details}
+									title={t('bots.togglePanel', 'Toggle bot sidebar')}
+									className="size-8 shrink-0 rounded-full max-[999px]:hidden"
+									style={{ WebkitAppRegion: 'no-drag' } as CSSProperties}
+									onClick={() => {
+										setDetails(!details);
+										localStorage.setItem('bots-window-details', details ? '0' : '1');
+									}}
+								>
+									<PanelRight className="size-4" strokeWidth={1.8} />
+								</Button>
 							</>
 						)}
 					</header>
@@ -46,7 +66,7 @@ export function Window(): ReactElement {
 						</Provider>
 					)}
 				</main>
-				{open && <Details bot={open.bot} />}
+				{open && details && <Details bot={open.bot} />}
 			</ChatSessionContext.Provider>
 		</div>
 	);
