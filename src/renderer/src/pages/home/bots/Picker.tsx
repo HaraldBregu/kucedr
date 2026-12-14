@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +82,6 @@ export function Picker({
 								total: items.length,
 								defaultValue: '{{count}} of {{total}}',
 							})}
-					<ChevronRight className="size-4" />
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent

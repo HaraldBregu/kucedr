@@ -421,7 +421,7 @@ export function BotEdit({
 						defaultEffort={efforts.fallback}
 						onEffortChange={setEffort}
 						showFieldLabel={false}
-						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:size-4 [&>svg:last-child]:-rotate-90"
+						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
 				</BotRow>
