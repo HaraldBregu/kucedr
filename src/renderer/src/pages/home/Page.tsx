@@ -631,7 +631,7 @@ function PageContent(): ReactElement {
 										</EmptyContent>
 									</Empty>
 								) : (
-									<EmptyConversation avatar={startedBot?.avatar} />
+									voiceCall ? null : <EmptyConversation avatar={startedBot?.avatar} />
 								)}
 							</div>
 						</div>
