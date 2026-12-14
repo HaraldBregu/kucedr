@@ -367,7 +367,7 @@ export function Bots(): ReactElement {
 													</span>
 												)}
 											</span>
-											{/* What the bot is doing, how its last own run ended, its latest chat, or when it runs next. */}
+											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
 											{working ? (
 												<TextShimmer
 													duration={2}
