@@ -653,7 +653,7 @@ export class Agent {
 			if (caller.status === 'running') caller.inbox.push(report);
 			else if (caller.status !== 'stopped')
 				withinWorkspace(caller.workspaceId, () =>
-					this.runBotJob(caller.bot, report, caller.session, caller.callers, caller.callerSession)
+					this.runBotJob(caller.bot, report, caller.session, caller.callers, caller.callerSession, true)
 				);
 			return;
 		}
