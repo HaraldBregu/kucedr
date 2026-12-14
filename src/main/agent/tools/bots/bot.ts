@@ -33,7 +33,9 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 			session: z
 				.string()
 				.optional()
-				.describe('send: the session id from an earlier job, to continue that conversation; stop: the one job to stop.'),
+				.describe('send: the session id from an earlier job, to continue that conversation; stop: the one job to stop; answer: the job whose request is answered.'),
+			allow: z.boolean().optional().describe('answer: whether the permission the coding agent asked for is given.'),
+			answers: z.array(z.string().trim().min(1)).min(1).max(10).optional().describe("answer: the answers to the coding agent's questions, in their order."),
 			bots: z.array(botProperties).min(1).max(20).optional().describe('create: the new bots.'),
 			updates: z.array(botUpdate).min(1).max(20).optional().describe('update: the bots to change, each by its current name with only the fields that change.'),
 			properties: botProperties.optional().describe('create: one new bot, in place of bots; update: only the fields to change of the bot called name, in place of updates.'),
