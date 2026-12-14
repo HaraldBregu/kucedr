@@ -226,7 +226,10 @@ export class CodingSessions {
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
 			if (current) Object.assign(current, { system: request.system, bot: true });
-			const ahead = command ? '' : [current?.briefed ? '' : request.instructions, note].filter(Boolean).join('\n\n');
+			const lines = (request.instructions ?? '').split('\n').filter((line) => line.trim());
+			const fresh = lines.filter((line) => !current?.given?.includes(line));
+			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
+			const ahead = command ? '' : [brief, note].filter(Boolean).join('\n\n');
 			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
