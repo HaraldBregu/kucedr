@@ -32,13 +32,15 @@ function TextEditor({
 	const onValueChangeRef = useRef(onValueChange);
 	const onSubmitRef = useRef(onSubmit);
 	const onVisualLineChangeRef = useRef(onVisualLineChange);
+	const onEditorReadyRef = useRef(onEditorReady);
 	const lastEditorValueRef = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		onValueChangeRef.current = onValueChange;
 		onSubmitRef.current = onSubmit;
 		onVisualLineChangeRef.current = onVisualLineChange;
-	}, [onSubmit, onValueChange, onVisualLineChange]);
+		onEditorReadyRef.current = onEditorReady;
+	}, [onSubmit, onValueChange, onVisualLineChange, onEditorReady]);
 
 	const reportVisualLineChange = (updatedEditor: Editor): void => {
 		if (!onVisualLineChangeRef.current) return;
@@ -63,7 +65,6 @@ function TextEditor({
 		editable: !disabled,
 		onCreate: ({ editor: createdEditor }) => {
 			createdEditor.commands.setTextSelection(createdEditor.state.doc.content.size);
-			onEditorReady?.(createdEditor);
 			reportVisualLineChange(createdEditor);
 		},
 		onUpdate: ({ editor: updatedEditor }) => {
@@ -136,6 +137,10 @@ function TextEditor({
 	useEffect(() => {
 		editor?.setEditable(!disabled);
 	}, [editor, disabled]);
+
+	useEffect(() => {
+		if (editor) onEditorReadyRef.current?.(editor);
+	}, [editor]);
 
 	return <EditorContent editor={editor} className={cn('w-full', className)} />;
 }
