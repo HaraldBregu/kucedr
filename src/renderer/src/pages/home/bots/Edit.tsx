@@ -94,12 +94,6 @@ export function BotEdit({
 	const [harness, setHarness] = useState<{ id: string; modelId: string }>();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<{ id: string; name: string; icon?: string; iconDark?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] }[]>([]);
-	const [address, setAddress] = useState<string | null>(null);
-	// What the owner pastes into the registry file; a bot has its id only once it is saved.
-	const entry =
-		bot && address
-			? JSON.stringify({ id: bot.id, name: name.trim(), description: description.replace(/\s+/g, ' ').trim().slice(0, 300), address }, null, 2)
-			: '';
 
 	useEffect(() => {
 		if (!open) return;
@@ -130,7 +124,6 @@ export function BotEdit({
 			.then((listed) => setServers(listed.filter((server) => server.items.length > 0)))
 			.catch(() => setServers([]));
 		setOnline(source?.online === true);
-		void window.app.messagingStatus().then((status) => setAddress(status.address));
 		setTasks((source?.tasks ?? []).map((task) => (bot ? task : { ...task, id: crypto.randomUUID() })));
 		void window.skills
 			.list()
@@ -485,14 +478,6 @@ export function BotEdit({
 					<Switch id="bot-online" checked={online} disabled={locked} onCheckedChange={setOnline} className="shrink-0" />
 				</BotRow>
 				</>
-				)}
-				{!harness && online && entry && (
-					<BotRow title={t('bots.registryEntry', 'Registry entry')} hint={t('bots.registryHint', 'Other bots find this one once this entry is in the bot registry.')} below>
-						<Textarea readOnly value={entry} rows={6} aria-label={t('bots.registryEntry', 'Registry entry')} className="font-mono text-xs focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0" />
-						<Button type="button" variant="outline" className="rounded-full" onClick={() => void navigator.clipboard.writeText(entry)}>
-							{t('bots.copyEntry', 'Copy entry')}
-						</Button>
-					</BotRow>
 				)}
 			</div>
 			</fieldset>
