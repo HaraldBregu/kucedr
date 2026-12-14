@@ -91,7 +91,7 @@ export class BotsIpc {
 		};
 		registerQueryWithEvent(BotChannels.memory, (event, id: string) => {
 			trusted.assert(event);
-			return memory(id).list();
+			return memory(id).read();
 		});
 		registerCommandWithEvent(BotChannels.updateMemory, (event, id: string, fact: string, text: string) => {
 			trusted.assert(event);

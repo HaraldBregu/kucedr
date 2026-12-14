@@ -1,6 +1,5 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
 import type { CodingThinkingLevel } from './coding_types';
-import type { MemoryEntry } from './memory_types';
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
@@ -103,8 +102,8 @@ export interface BotsApi {
 	sessions(id: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;
-	// The facts in the bot's own memory, retired ones included.
-	memory(id: string): Promise<MemoryEntry[]>;
+	// The bot's own memory file, as markdown.
+	memory(id: string): Promise<string>;
 	updateMemory(id: string, fact: string, text: string): Promise<void>;
 	forgetMemory(id: string, fact: string): Promise<void>;
 	// Shows the bot's memory file in its folder.
