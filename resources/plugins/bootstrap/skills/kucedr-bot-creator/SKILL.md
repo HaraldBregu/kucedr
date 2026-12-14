@@ -43,6 +43,7 @@ To read a bot whole, run `bot` action `show` with `name`: `list` gives only the 
 | `harness` | `{ "id": "...", "modelId": "...", "effort": "..." }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
 | `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
 | `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
+| `allowCoding` | `true` allows at once what a bot on a coding agent asks to be allowed in a task this bot handed it. Left out, this bot asks the user in its chat first. Only when the user asks. |
 
 ### Tools
 
