@@ -21,7 +21,8 @@ export async function* harness(
 	input: RuntimeInput,
 	signal: AbortSignal,
 	coding?: CodingSessions,
-	memory?: MemoryService
+	memory?: MemoryService,
+	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse>
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort } = input.botHarness!;
 	const agent = coding?.agents().find((item) => item.name === id);
