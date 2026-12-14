@@ -85,6 +85,7 @@ export async function delegate(
 		}
 		if (input.action === 'status') return { jobs: jobs.status(name) };
 		if (input.action === 'stop') return { stopped: jobs.stop(name, input.session) };
+		if (input.action === 'answer') throw new Error('bot answer: a network bot has no request to answer.');
 		if (!input.text) throw new Error('bot send: text is required.');
 		const { session, status } = await jobs.sendRemote(name, input.text, input.session);
 		return { session, status };
