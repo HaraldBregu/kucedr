@@ -151,10 +151,19 @@ export interface CodingRunRequest {
 	readonly sessionId?: string;
 	readonly mode: CodingRunMode;
 	readonly input: string;
+	/** Images and PDFs sent with the input. */
+	readonly files?: readonly CodingFile[];
 	/** Added to the agent's own system prompt for this turn: who it is and what the session is. */
 	readonly system?: string;
 	/** A bot's current choice of asking first or not; it replaces the existing session's own. */
 	readonly toolMode?: 'coding' | 'auto';
+}
+
+// An image or a PDF attached to a coding agent's prompt.
+export interface CodingFile {
+	readonly name: string;
+	readonly mimeType: string;
+	readonly base64: string;
 }
 
 export interface CodingRunResult {
