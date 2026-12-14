@@ -519,27 +519,45 @@ export function BotEdit({
 					</div>
 				</BotRow>
 			</BotSection>
-			<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
-				{tasks.map((task) => (
-					<BotTaskRow
-						key={task.id}
-						task={task}
-						onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
-						onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
-					/>
-				))}
-				<BotRow
-					title={
-						<span title={t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')}>
-							{t('bots.addTask', 'Add a background task')}
-						</span>
-					}
-					onClick={() => setTasks((current) => [...current, { id: crypto.randomUUID(), text: '' }])}
-				>
-					<Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-				</BotRow>
-			</BotSection>
 			</fieldset>
+			{tasks.length ? (
+				<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
+					<fieldset disabled={locked} className="border-b border-border/60">
+						{tasks.map((task) => (
+							<BotTaskRow
+								key={task.id}
+								task={task}
+								onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
+								onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
+							/>
+						))}
+					</fieldset>
+					{addRow}
+				</BotSection>
+			) : (
+				<div className="overflow-hidden rounded-xl bg-muted/50">{addRow}</div>
+			)}
+			<Dialog open={draft !== undefined} onOpenChange={(open) => !open && setDraft(undefined)}>
+				<DialogContent className="sm:max-w-lg">
+					<DialogHeader>
+						<DialogTitle>{t('bots.addTask', 'Add a background task')}</DialogTitle>
+						<DialogDescription>
+							{t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.')}
+						</DialogDescription>
+					</DialogHeader>
+					{draft && (
+						<div className="-ml-3">
+							<BotTaskRow task={draft} onChange={setDraft} />
+						</div>
+					)}
+					<DialogFooter>
+						<DialogClose render={<Button variant="outline">{t('common.cancel', 'Cancel')}</Button>} />
+						<Button type="button" disabled={!draft?.text.trim()} onClick={() => draft && addTask(draft)}>
+							{t('bots.addTaskConfirm', 'Add task')}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
