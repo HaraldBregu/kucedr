@@ -128,9 +128,17 @@ export function BotTaskRow({
 				? trigger.cron.trim()
 					? describeSchedule(trigger.cron.trim(), t)
 					: t('bots.cronHint', 'A cron expression: minute, hour, day of month, month, day of week.')
-				: trigger
-					? t('bots.scheduleHint', 'It runs only while the app is open.')
-					: undefined;
+				: trigger?.kind === 'webhook'
+					? address
+						? t('bots.triggerWebhookHint', 'A request to an address on this computer starts the task, and the bot gets what it sends. It works while the app is open, at most every 5 minutes, and the address changes when the app restarts.')
+						: t('bots.triggerWebhookSave', 'A request to an address on this computer starts the task, and the bot gets what it sends. Save the bot to get the address.')
+					: trigger?.kind === 'event'
+						? t('bots.triggerEventHint', 'The task starts when that bot ends one of its own background tasks, and gets its last reply. A bot is never started by a run it led to itself.')
+						: trigger?.kind === 'device'
+							? t('bots.triggerDeviceHint', 'It runs only while the app is open, at most every 5 minutes. Unlocking and battery are not reported on Linux.')
+							: trigger
+								? t('bots.scheduleHint', 'It runs only while the app is open.')
+								: undefined;
 	return (
 		<BotRow title={t('bots.task', 'Task')} hint={hint} below>
 			<Textarea
