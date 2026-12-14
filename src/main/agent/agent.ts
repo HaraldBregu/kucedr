@@ -592,27 +592,18 @@ export class Agent {
 		let failure: string | undefined;
 		const settle = (reply?: string): void => {
 			this.botTasks.delete(taskId);
-			const durationMs = Date.now() - startedAt;
 			recordRun(botId, {
 				at: new Date().toISOString(),
 				session: sessionId,
 				task: taskId,
 				trigger,
-				durationMs,
+				durationMs: Date.now() - startedAt,
 				...(failure ? { error: failure } : {}),
 			});
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			// What the bots that wait for this one start from.
-			emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
-				bot: botId,
-				task: taskId,
-				workspaceId,
-				chain: [...chain, botId],
-				durationMs,
-				...(failure ? { error: failure } : {}),
-				...(reply ? { report: reply.slice(0, 4000) } : {}),
-			});
+			this.botEnded(botId, workspaceId, chain, startedAt, reply, failure, taskId);
 		};
+		this.botChains.set(sessionId, chain);
 		withinWorkspace(workspaceId, () => {
 			pendingBots.set(sessionId, botId);
 			delegatedSessions.set(sessionId, trigger);
