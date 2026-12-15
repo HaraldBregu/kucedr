@@ -483,34 +483,10 @@ export function BotEdit({
 						id="bot-harness"
 						checked={Boolean(harness)}
 						disabled={locked || (!harness && ready.length === 0)}
-						onCheckedChange={(on) => {
-							setHarness(on ? { id: ready[0].id, modelId: '', toolMode: 'coding' } : undefined);
-							if (on) setVoice(undefined);
-						}}
+						onCheckedChange={(on) => setHarness(on ? { id: ready[0].id, modelId: '', toolMode: 'coding' } : undefined)}
 						className="shrink-0"
 					/>
 				</BotRow>
-				{(voices.length > 0 || voice) && (
-				<BotRow
-					icon={AudioLines}
-					title={
-						<Label htmlFor="bot-voice" className="text-sm font-normal" title={t('bots.useVoiceHint', 'The bot talks with you through a voice-to-voice model in place of a chat model.')}>
-							{t('bots.useVoice', 'Use voice agent')}
-						</Label>
-					}
-				>
-					<Switch
-						id="bot-voice"
-						checked={Boolean(voice)}
-						disabled={locked || (!voice && voices.length === 0)}
-						onCheckedChange={(on) => {
-							setVoice(on ? { providerId: voices[0].id, modelId: voices[0].models[0].id } : undefined);
-							if (on) setHarness(undefined);
-						}}
-						className="shrink-0"
-					/>
-				</BotRow>
-				)}
 				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
 						idPrefix="bot"
