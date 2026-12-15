@@ -349,7 +349,14 @@ const runClaude: SdkAdapter = async (run, io) => {
 				clearTimeout(grace);
 			}
 		}
-		if (idle && result && !inbox.length && !workflows && (message.subtype === 'session_state_changed' || message.subtype === 'background_tasks_changed')) {
+		if (
+			message.type === 'system' &&
+			(message.subtype === 'session_state_changed' || message.subtype === 'background_tasks_changed') &&
+			idle &&
+			result &&
+			!inbox.length &&
+			!workflows
+		) {
 			clearTimeout(grace);
 			// A late message still on its way sets Claude running again within moments.
 			if (late) grace = setTimeout(finish, 2000);
