@@ -5,11 +5,13 @@ import type { Bot } from '@shared/bot';
 import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { PromptInputAction } from '@/components/ui/prompt-input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Toggle } from '@/components/ui/toggle';
 
 type Harness = NonNullable<Bot['harness']>;
 
 const GOAL = '/goal ';
+const RETRIES = [1, 3, 6, 10, 20];
 
 // What a bot that runs on a coding agent offers under its prompt: the agent's model and effort, and its plan, goal, fast and
 // ultra modes where the agent and its model have them. Each change is saved on the bot and applies from its next turn; the goal
