@@ -98,6 +98,8 @@ export interface Bot {
 	readonly online?: boolean;
 	// The workspace the bot belongs to; bots made before workspaces had none and belong to the default one.
 	readonly workspace?: string;
+	// The absolute path of the folder the bot works in, in place of the workspace files; left out, it works in the workspace files.
+	readonly folder?: string;
 	readonly createdAt: string;
 }
 
