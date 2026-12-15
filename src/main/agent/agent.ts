@@ -251,12 +251,10 @@ export class Agent {
 	}
 
 	// A chat with a bot set to use a terminal, run by program: what the program starts with, the agent's own session it resumes,
-	// the bot's memory as it is now, and what each turn it ends does, as in a coding agent's chat: the turn kept in the chat with
-	// the program, a line in the memory every chat of the bot shares, and the end that other bots' triggers wait for.
-	async terminal(
-		sessionId: string,
-		program: TerminalProgram
-	): Promise<{ prompt: string; resume?: string; harness?: Bot['harness']; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
+	// the bot's memory and notes as they are now, and what each turn it ends does, as in a coding agent's chat: the turn kept in
+	// the chat with the program, a line in the notes every session of the bot shares, and the end of the work the chat was opened
+	// for, or for a later turn the end that other bots' triggers wait for.
+	async terminal(sessionId: string, program: TerminalProgram): Promise<BotTerminal | undefined> {
 		const workspace = currentWorkspace();
 		const config = { ...this.config, workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
@@ -270,18 +268,39 @@ export class Agent {
 		const remembered = await recall();
 		const kept = sessionTerminal(workspace.sessions, sessionId);
 		const resume = kept.program === program || !kept.program ? kept.resume : undefined;
+		const notes = botNotes(bot);
+		// Work handed to the bot is told as such while it is open; a chat opened again later is one with the user.
+		const work = this.terminalWork.get(sessionId);
+		const task = work?.task;
+		if (work) delete work.task;
+		const callers = work ? this.botJobs.get(sessionId)?.callers : undefined;
+		const trigger = work && this.botTaskSessions.has(sessionId) ? (delegatedSessions.get(sessionId) as BotRun['trigger'] | undefined) : undefined;
+		let last: TerminalTurn | undefined;
+		const note = (turn: TerminalTurn, closed: boolean): void => {
+			try {
+				noteSession(notes, { session: sessionId, program, asked: turn.asked, reply: turn.reply, closed, ...(turn.resume ? { resume: turn.resume } : {}), ...(turn.transcript ? { transcript: turn.transcript } : {}) });
+			} catch {
+				// The notes miss this session's line; its turn is kept in the chat.
+			}
+		};
+		this.botTerminals.set(sessionId, bot.id);
 		return {
 			prompt: [
-				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, undefined, undefined, false)}`,
+				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, callers, trigger, false)}`,
 				remembered,
+				`## Notes\nEvery session of this bot shares the notes folder ${notes}, whichever coding agent runs it. MEMORY.md there is your index: one short line per note, longer notes in other files of that folder. Read it when it is relevant and keep it up to date with what a later session needs: decisions, progress, open work and where things are. sessions.md there is the app's: one line per session, with where its agent keeps it. Do not edit it.`,
+				noted(notes, sessionId, program !== 'claude'),
 			]
 				.filter(Boolean)
 				.join('\n\n'),
+			...(task ? { task } : {}),
 			...(resume ? { resume } : {}),
 			// A chat keeps the agent it started with; the bot's settings are for its current one.
 			...(program === bot.harness.id ? { harness: bot.harness } : {}),
-			memory: recall,
-			ended: async ({ asked, reply, startedAt, resume: own }) => {
+			notes,
+			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
+			ended: async (turn) => {
+				const { asked, reply, startedAt, resume: own } = turn;
 				await this.scheduler.run(sessionId, async () => {
 					const session = createSessionState();
 					init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
@@ -289,10 +308,65 @@ export class Agent {
 					session.lease?.release();
 					setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
 				});
-				if (memory?.getConfig().enabled && reply) await logSession(memory, sessionId, asked, reply, []).catch(() => undefined);
-				this.botEnded(bot.id, workspace.id, sessionId, [], startedAt, reply);
+				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
+				note(last, false);
+				// The first turn ends the work the chat was opened for; its program is closed unless a window shows it, and
+				// opening the chat again resumes the agent's session.
+				if (this.terminalWork.has(sessionId)) {
+					this.endTerminalWork(sessionId, reply);
+					if (!this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
+					return;
+				}
+				this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, reply, undefined, this.botTaskSessions.get(sessionId));
+			},
+			closed: () => {
+				this.botTerminals.delete(sessionId);
+				if (last) note(last, true);
+				// Cline tells no turn's end, so its close is the end of the work.
+				if (program === 'cline') this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
+				else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
 			},
 		};
+	}
+
+	// A terminal bot takes each piece of work handed to it, and each of its own tasks, in a new chat of its own, run by its
+	// default agent's program in main with no window. The program starts with the work as its first message and sends it at
+	// once; end settles the work when its first turn ends, or fails it when the program closes first or cannot start.
+	private openTerminal(
+		bot: Bot,
+		sessionId: string,
+		text: string,
+		delegatedBy: string,
+		end: (reply?: string, error?: string, stopped?: boolean) => void
+	): void {
+		const workspace = resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE);
+		const program = terminalPrograms.find((name) => name === bot.harness?.id);
+		this.terminalWork.set(sessionId, { bot: bot.id, task: text, end });
+		markBot(bot.id, sessionId, { session: sessionId, kind: 'task', task: text.slice(0, 300), since: new Date().toISOString() });
+		void withinWorkspace(workspace.id, async () => {
+			if (!program) throw new Error(`${bot.harness?.id ?? 'This coding agent'} has no terminal program.`);
+			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: bot.id, delegatedBy, program, task: text });
+			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
+			if (!this.terminals) throw new Error('Terminals are not available.');
+			await this.terminals.open(sessionId, program, bot.folder ?? path.resolve(workspace.files));
+			// A program started without the bot's launch never tells its turns, so the work would never end.
+			if (!this.botTerminals.has(sessionId)) throw new Error(`The ${program} terminal could not start as this bot.`);
+		}).catch((error: unknown) => this.endTerminalWork(sessionId, undefined, toError(error, 'The terminal could not start.').message));
+	}
+
+	// Ends the work a terminal chat was opened for, once, and clears the bot's working mark.
+	private endTerminalWork(sessionId: string, reply?: string, error?: string, stopped = false): void {
+		const work = this.terminalWork.get(sessionId);
+		if (!work) return;
+		this.terminalWork.delete(sessionId);
+		markBot(work.bot, sessionId);
+		work.end(reply, error, stopped);
+	}
+
+	// Ends a bot's terminal chat: the work it was opened for as stopped, so the close does not fail it, then its program.
+	private stopTerminal(sessionId: string): void {
+		this.endTerminalWork(sessionId, undefined, undefined, true);
+		this.terminals?.close(sessionId);
 	}
 
 	start(logger: {
