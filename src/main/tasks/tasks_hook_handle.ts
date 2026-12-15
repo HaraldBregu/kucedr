@@ -30,10 +30,12 @@ export function hookHandle(run: HookRun) {
 			hooks
 		);
 		if (!id) return reply(status);
-		if (hookLimited(id, Date.now())) return reply(429);
+		// A bot's terminal chat (terminal/bot.ts) posts every turn its program starts and ends, at times with the whole thread.
+		const terminal = id.startsWith('terminal-');
+		if (!terminal && hookLimited(id, Date.now())) return reply(429);
 		const type = (request.headers['content-type'] ?? '').split(';')[0]!.trim().toLowerCase();
 		if (type !== 'application/json' && !type.startsWith('text/')) return reply(415);
-		hookBody(request).then(
+		hookBody(request, terminal ? 8 * 1024 * 1024 : undefined).then(
 			(body) => Promise.resolve(run(id, body)).then(reply, () => reply(500)),
 			(code: number) => {
 				reply(code);
