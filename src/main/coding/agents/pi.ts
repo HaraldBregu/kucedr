@@ -280,11 +280,9 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
-		// /compact summarizes the session so far to free its context, with what follows as what to keep.
-		const compact = /^\/compact(?:\s+([\s\S]*))?$/.exec(run.input);
-		if (compact) {
-			const { tokensBefore, estimatedTokensAfter } = await session.compact(compact[1]?.trim() || undefined);
-			const done = `Compacted the conversation from ${tokensBefore} tokens${estimatedTokensAfter ? ` to about ${estimatedTokensAfter}` : ''}.`;
+		const command = /^\/(compact|export|fork|tree|share)(?:\s+([\s\S]*))?$/.exec(run.input);
+		if (command) {
+			const done = await act(session, sessionManager, command[1], command[2]?.trim() ?? '', run.cwd);
 			io.emit({ type: 'text-delta', delta: done });
 			return done;
 		}
