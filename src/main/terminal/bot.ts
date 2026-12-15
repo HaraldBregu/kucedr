@@ -107,11 +107,16 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			}
 			const mark = `kucedr-chat-${session}`;
 			const resume = bot.resume && (program === 'codex' ? marked(mark) : program === 'claude' && saved(bot.resume) ? bot.resume : undefined);
-			let known = await bot.memory();
+			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
+			let known: string | undefined = program === 'claude' && resume ? undefined : await bot.memory();
 			const token = randomBytes(24).toString('hex');
-			// The task, given on the command line, is the first turn's message, which the program may not report.
+			// The task, given on the command line, is the first turn's message, which the program may not report, or reports
+			// behind its first line.
 			let asked = bot.task ?? '';
+			const said = (text: string): string => (bot.task && text === first ? bot.task : text);
 			let startedAt = Date.now();
+			// Claude Code stopped with background work in flight; the wake-up when it is done goes on with the same turn.
+			let waiting = false;
 			hooks.set(id, hookDigest(token));
 			runners.set(id, (body) => {
 				let event: Record<string, unknown>;
@@ -121,8 +126,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					return 400;
 				}
 				if (event.hook_event_name === 'UserPromptSubmit') {
-					asked = String(event.prompt ?? '');
-					startedAt = Date.now();
+					if (!waiting) {
+						asked = said(String(event.prompt ?? ''));
+						startedAt = Date.now();
+					}
 					return bot.memory().then(
 						(now): HookAnswer => {
 							if (now === known) return 202;
