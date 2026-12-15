@@ -85,6 +85,8 @@ interface Live {
 	bot?: boolean;
 	// A bot's current choice of asking first or not, applied to the session on its next turn.
 	toolMode?: 'coding' | 'auto';
+	// A bot's current modes, applied the same way.
+	modes?: CodingModes;
 }
 
 type Saved = Omit<Live, 'changedFiles' | 'turn' | 'reported' | 'release'> & { changedFiles: string[] };
