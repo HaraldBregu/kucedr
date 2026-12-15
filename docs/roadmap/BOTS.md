@@ -166,7 +166,7 @@ stay.
 | 28.25 | Detail | A bot has a `detail`: its specialization in a word or two, such as Developer or Social media, at most 60 characters | Built 2026-12-14, not run in the app; `Bot.detail`, set under the name in the bot form, by the `bot` tool on create and update, shown by `list` and `show`, and described in the bot-creator skill (1.9.0). Shown as the second line of the bot's card in the sidebar and the bots window, and to other bots in their prompt; not in the bot's own prompt | |
 | 28.17 | Who may talk to whom | Each bot lists the bots it may message; all by default | Open; today every bot in the workspace can reach every other | S |
 | 28.18 | Bot page | Settings for one bot with its runs and its memory (view and forget) | Open; the main memory page is the template | M |
-| 28.19 | Voice bots | A bot answers in the voice mode | Open, last | M |
+| 28.19 | Voice bots | A bot answers in the voice mode | Partly: a voice-to-voice model can be picked and is saved (`Bot.voice`, 2026-12-14); no chat or task runs on it yet, so such a bot runs on the app's default chat model | M |
 
 Order: 28.11 first, since nothing is checked yet; then 28.12, 28.14 and 28.15, which make
 background work visible and dependable; the rest by demand.
