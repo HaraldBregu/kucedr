@@ -25,9 +25,9 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 		const fit = new FitAddon();
 		term.loadAddon(fit);
 		term.open(element);
-		fit.fit();
 		const id = crypto.randomUUID();
 		let alive = true;
+		let started = false;
 		const offData = window.terminalAPI.onData((event) => {
 			if (event.id === id) term.write(event.data);
 		});
