@@ -29,6 +29,7 @@ export function Split({
 	sidebar,
 	sidebarLabel = 'Navigation',
 	navigationContent,
+	navigationTitle,
 	navigationActions,
 	overlayNavigation = false,
 	navigationClassName,
