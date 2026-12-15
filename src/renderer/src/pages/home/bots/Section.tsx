@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 // A titled card of bot settings rows; the title folds it away. Dense: no card and no side padding, for the bots window sidebar.
-export function BotSection({ title, action, dense, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly children: ReactNode }): ReactElement {
+export function BotSection({ title, action, dense, bare, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly children: ReactNode }): ReactElement {
 	return (
 		<Collapsible defaultOpen render={<section className="flex flex-col" />}>
 			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
