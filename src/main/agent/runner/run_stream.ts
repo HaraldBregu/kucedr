@@ -326,7 +326,10 @@ async function* loop(
 			];
 			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
 			preloadedMcpServers = mcpServerHints(mcpServers);
-			const childTools = (): Tool[] => search?.eligible() ?? tools;
+			const childTools = (): Tool[] =>
+				(search?.eligible() ?? tools).filter(
+					(tool) => !(input.botAsk?.includes(tool.id) && (input.botRemote || input.approvalWindowId !== undefined))
+				);
 			const childRuntime = {
 				type: input.type,
 				...(options.resources ? { resources: options.resources } : {}),
