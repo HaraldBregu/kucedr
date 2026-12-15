@@ -79,6 +79,13 @@ export const botProperties = z.strictObject({
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
+	folder: z
+		.string()
+		.min(1)
+		.max(1000)
+		.nullable()
+		.optional()
+		.describe('The absolute path of an existing folder the bot works in, in place of the workspace files; the workspace files when left out. On update, null puts it back on the workspace files.'),
 });
 
 // One change to one bot: the bot by its current name, and only the fields that change.
