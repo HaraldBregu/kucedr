@@ -59,6 +59,7 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 		observer.observe(element);
 		return () => {
 			alive = false;
+			clearTimeout(settle);
 			observer.disconnect();
 			input.dispose();
 			resize.dispose();
