@@ -14,11 +14,9 @@ export function Find({ live }: { readonly live: Live }): ReactElement {
 	const { find } = live;
 
 	useEffect(() => {
-		live.focusFind = () => input.current?.select();
-		live.focusFind();
-		return () => {
-			live.focusFind = undefined;
-		};
+		const focus = (): void => input.current?.select();
+		focus();
+		return live.focusing(focus);
 	}, [live]);
 
 	const toggle = 'h-6 min-w-6 px-0';
@@ -29,10 +27,7 @@ export function Find({ live }: { readonly live: Live }): ReactElement {
 				defaultValue={find.query}
 				placeholder="Find"
 				className="h-7 w-48"
-				onChange={(event) => {
-					find.query = event.target.value;
-					live.search(false, true);
-				}}
+				onChange={(event) => live.type(event.target.value)}
 				onKeyDown={(event) => {
 					if (event.key === 'Enter') {
 						live.search(!event.shiftKey);

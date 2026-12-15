@@ -1,12 +1,21 @@
 import { FitAddon } from '@xterm/addon-fit';
+import { SearchAddon } from '@xterm/addon-search';
 import { Terminal as XTerm } from '@xterm/xterm';
 import type { TerminalProgram } from '@shared/terminal';
+import { binding, type Command } from './keys';
 
 export interface Live {
 	readonly element: HTMLDivElement;
 	ended?: string;
 	readonly listeners: Set<() => void>;
 	readonly focus: () => void;
+	readonly find: Readonly<{ open: boolean; query: string; caseSensitive: boolean; wholeWord: boolean; regex: boolean }>;
+	// Runs a key command as VS Code's terminal does; false when it does not apply now, so the key goes on to the program.
+	readonly run: (command: Command) => boolean;
+	readonly search: (previous?: boolean) => void;
+	readonly type: (query: string) => void;
+	// The find bar's focus, which Find shows again while the bar is open.
+	readonly focusing: (focus: () => void) => () => void;
 	close: () => void;
 }
 
@@ -33,14 +42,94 @@ export function liveTerminal(key: string, start: { readonly program?: TerminalPr
 		theme: { background: '#00000000', foreground: color, cursor: color },
 	});
 	const fit = new FitAddon();
+	const finder = new SearchAddon();
 	term.loadAddon(fit);
+	term.loadAddon(finder);
 	term.open(element);
 	const id = crypto.randomUUID();
-	const live: Live = { element, listeners: new Set(), focus: () => term.focus(), close: () => undefined };
-	const end = (ended: string): void => {
-		live.ended = ended;
+	const notify = (): void => {
 		for (const listener of live.listeners) listener();
 	};
+	let focusFind: (() => void) | undefined;
+	const find = { open: false, query: '', caseSensitive: false, wholeWord: false, regex: false };
+	const search = (previous = false, incremental = false): void => {
+		if (!find.query) return;
+		const options = { caseSensitive: find.caseSensitive, wholeWord: find.wholeWord, regex: find.regex, incremental };
+		if (previous) finder.findPrevious(find.query, options);
+		else finder.findNext(find.query, options);
+	};
+	const toggle = (option: 'caseSensitive' | 'wholeWord' | 'regex'): boolean => {
+		if (!find.open) return false;
+		find[option] = !find[option];
+		notify();
+		search(false, true);
+		return true;
+	};
+	const normal = (): boolean => term.buffer.active.type === 'normal';
+	const commands: Record<Command, () => boolean> = {
+		copy: () => term.hasSelection() && (void navigator.clipboard.writeText(term.getSelection()), true),
+		copyAndClear: () => commands.copy() && (term.clearSelection(), true),
+		paste: () => (void navigator.clipboard.readText().then((text) => term.paste(text)), true),
+		selectAll: () => (term.selectAll(), true),
+		clear: () => (term.clear(), true),
+		find: () => {
+			find.open = true;
+			notify();
+			focusFind?.();
+			return true;
+		},
+		next: () => (search(), true),
+		previous: () => (search(true), true),
+		case: () => toggle('caseSensitive'),
+		word: () => toggle('wholeWord'),
+		regex: () => toggle('regex'),
+		lineUp: () => normal() && (term.scrollLines(-1), true),
+		lineDown: () => normal() && (term.scrollLines(1), true),
+		pageUp: () => normal() && (term.scrollPages(-1), true),
+		pageDown: () => normal() && (term.scrollPages(1), true),
+		top: () => normal() && (term.scrollToTop(), true),
+		bottom: () => normal() && (term.scrollToBottom(), true),
+		escape: () => {
+			if (find.open) {
+				find.open = false;
+				notify();
+				term.focus();
+				return true;
+			}
+			return term.hasSelection() && (term.clearSelection(), true);
+		},
+	};
+	const live: Live = {
+		element,
+		listeners: new Set(),
+		focus: () => term.focus(),
+		find,
+		run: (command) => commands[command](),
+		search: (previous) => search(previous),
+		type: (query) => {
+			find.query = query;
+			search(false, true);
+		},
+		focusing: (focus) => {
+			focusFind = focus;
+			return () => {
+				focusFind = undefined;
+			};
+		},
+		close: () => undefined,
+	};
+	const end = (ended: string): void => {
+		live.ended = ended;
+		notify();
+	};
+	term.attachCustomKeyEventHandler((event) => {
+		const bound = binding(event);
+		if (!bound || event.type !== 'keydown') return true;
+		if ('send' in bound) window.terminalAPI.write({ id, data: bound.send });
+		else if (!commands[bound.command]()) return true;
+		event.preventDefault();
+		return false;
+	});
 	const offData = window.terminalAPI.onData((event) => {
 		if (event.id === id) term.write(event.data);
 	});
