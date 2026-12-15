@@ -141,7 +141,10 @@ export async function manage(
 		if (names.length === 0) throw new Error('delete: names needs at least one bot name.');
 		// Every name is found before any bot is removed.
 		const doomed = [...new Set(names.map(find))];
-		for (const item of doomed) removeBot(item.id);
+		for (const item of doomed) {
+			await stopBot(item.id);
+			await removeBot(item.id);
+		}
 		changed();
 		return { deleted: doomed.map((item) => item.name) };
 	}
