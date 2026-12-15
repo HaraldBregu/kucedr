@@ -246,6 +246,9 @@ const runClaude: SdkAdapter = async (run, io) => {
 	const paths = new Map<string, string>();
 	let saved = false;
 	let states = false;
+	let idle = false;
+	// Ultracode's workflows run in the background and wake Claude with their result once they end.
+	let workflows = 0;
 	let spoke = false;
 	let gap = false;
 	let result: SDKResultMessage | undefined;
