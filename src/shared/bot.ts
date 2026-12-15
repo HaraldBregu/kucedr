@@ -131,10 +131,6 @@ export interface BotsApi {
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
 	// Lets the user pick a folder for a files trigger, starting in the workspace files; the answer is relative to them, and nothing when they cancel.
 	folder(): Promise<string | undefined>;
-	// The bot's own memory file, as markdown.
-	memory(id: string): Promise<string>;
-	updateMemory(id: string, fact: string, text: string): Promise<void>;
-	forgetMemory(id: string, fact: string): Promise<void>;
 	// Shows the bot's memory file in its folder.
 	openMemory(id: string): Promise<void>;
 }
