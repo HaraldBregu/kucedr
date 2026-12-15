@@ -8,7 +8,7 @@ export interface CodingAgent {
 	/** The adapter the coder worker loads, by id. */
 	readonly entry: string;
 	/** The npm package of the program this agent runs; its installed version shows in Settings > Coding. */
-	readonly program: string;
+	readonly program?: string;
 	readonly authentication?: AuthenticationType;
 	readonly setup?: 'model' | 'key';
 	readonly providers?: readonly string[];
