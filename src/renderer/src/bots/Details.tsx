@@ -155,7 +155,10 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								onLeave: () => {
 									const rest = chats.filter((item) => item.id !== chat.id);
 									setChats(rest);
-									if (chat.id === sessionId) setSessionId(rest[0]?.id ?? crypto.randomUUID());
+									if (chat.id !== sessionId) return;
+									const next = rest.find((item) => !item.delegatedBy);
+									if (next) setSessionId(next.id);
+									else void newChat(bot).then(setSessionId).catch(() => undefined);
 								},
 								onError: (key) => setError(t(`settings.chatHistory.errors.${key}`)),
 							});
