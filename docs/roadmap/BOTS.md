@@ -143,7 +143,7 @@ stay.
 | # | Feature | What the user gets | State | Size left |
 | --- | --- | --- | --- | --- |
 | 28.1 | Bots per workspace | Each workspace has its own bots; a bot never shows in another workspace | Built | |
-| 28.2 | Create a bot | A short form: avatar, name, system prompt, model, tools, skills | Built | |
+| 28.2 | Create a bot | A short form: avatar, name, what it does, model, tools, skills | Built | |
 | 28.3 | Bot profile | A run uses the bot's prompt, model, effort, tools and skills | Built | |
 | 28.4 | Chats under each bot | Start, reopen, rename, clear, export and delete a bot's chats | Built | |
 | 28.5 | Own memory | Each bot remembers on its own; knowledge is shared with the workspace | Built | |
