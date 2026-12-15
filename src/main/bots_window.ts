@@ -53,6 +53,7 @@ export class BotsWindow {
 		this.window = win;
 		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
 		this.windowContextManager.create(win);
+		transientContents.add(win.webContents.id);
 		bindWorkspace(win.webContents, DEFAULT_WORKSPACE);
 		attachWindowHandlers(win);
 		// Closing a window cancels its running chats, so this one hides until the app quits.
