@@ -13,7 +13,7 @@ import { webhookListener } from './listeners/webhook';
 type Listener = (
 	bot: Bot,
 	trigger: BotTrigger,
-	fire: (detail?: string, chain?: readonly string[]) => void,
+	fire: (detail?: string, chain?: readonly string[]) => boolean,
 	first: boolean,
 	task: BotTask
 ) => (() => void) | undefined;
