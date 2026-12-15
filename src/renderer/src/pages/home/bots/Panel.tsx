@@ -107,6 +107,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 
 	if (!found) return null;
 	const { bot, chats, bots } = found;
+	// A terminal bot's chats are terminal sessions, each on the program it started with.
+	const terminal = bot.harness?.terminal;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
