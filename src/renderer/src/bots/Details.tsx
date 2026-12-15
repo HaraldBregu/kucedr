@@ -62,7 +62,16 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 		};
 	}, [bot.id]);
 
+	useEffect(() => {
+		void window.coding
+			.listHarnesses()
+			.then(setAgents)
+			.catch(() => undefined);
+	}, []);
+
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
+	// A terminal bot's chats are terminal sessions, each on the program it started with.
+	const terminal = bot.harness?.terminal;
 
 	return (
 		<aside
