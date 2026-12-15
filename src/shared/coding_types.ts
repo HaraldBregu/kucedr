@@ -169,8 +169,11 @@ export interface CodingRunRequest {
 	readonly files?: readonly CodingFile[];
 	/** Added to the agent's own system prompt for this turn: who it is and what the session is. */
 	readonly system?: string;
-	/** A bot's current choice of asking first or not; it replaces the existing session's own. */
+	/** A bot's current choices; each replaces the existing session's own. */
 	readonly toolMode?: 'coding' | 'auto';
+	readonly modelId?: string;
+	readonly thinkingLevel?: CodingThinkingLevel;
+	readonly modes?: CodingModes;
 }
 
 // An image or a PDF attached to a coding agent's prompt.
