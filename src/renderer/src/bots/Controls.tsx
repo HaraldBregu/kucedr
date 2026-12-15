@@ -113,7 +113,7 @@ export function Controls({
 						pressed={item.on}
 						onPressedChange={item.change}
 						aria-label={item.label}
-						className="h-7 min-w-0 gap-1 rounded-md px-1.5 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[pressed]:text-foreground"
+						className="h-7 min-w-0 gap-1 px-1.5 text-xs font-normal text-muted-foreground"
 					>
 						<item.icon />
 						{item.label}
