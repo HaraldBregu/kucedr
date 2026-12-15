@@ -62,6 +62,8 @@ export interface CodingHarnessInfo {
 	readonly iconDark?: string;
 	/** The installed version of the program this agent runs, when it is known. */
 	readonly version?: string;
+	/** What it has of a plan mode and of a goal it keeps working toward, set with /goal. */
+	readonly features?: readonly ('plan' | 'goal')[];
 }
 
 export interface CodingProvider {
