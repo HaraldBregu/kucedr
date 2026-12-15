@@ -325,8 +325,14 @@ const runCodex: SdkAdapter = async (run, io) => {
 				if (started && spoken) io.emit({ type: 'text-delta', delta: '\n\n' });
 				spoken = true;
 				if (started) return;
+				output = String(value.text ?? '') || output;
+				if (!streamed.has(id) && value.text) io.emit({ type: 'text-delta', delta: output });
+			} else if (value.type === 'plan' && !started) {
+				// Plan mode's plan comes whole, in an item of its own; its deltas may not add up to it.
+				if (spoken) io.emit({ type: 'text-delta', delta: '\n\n' });
+				spoken = true;
 				output = String(value.text ?? '');
-				if (!streamed.has(id) && output) io.emit({ type: 'text-delta', delta: output });
+				io.emit({ type: 'text-delta', delta: output });
 			} else if (value.type === 'commandExecution') {
 				if (started) return io.emit({ type: 'command-start', commandId: id, command: String(value.command ?? '') });
 				// Short commands report their output only when they end.
