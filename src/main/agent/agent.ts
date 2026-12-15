@@ -1307,6 +1307,7 @@ export class Agent {
 			resolvedSessionId,
 			async () => {
 				await Promise.allSettled(completions);
+				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
 				clearSessionMessages(createSessionState(), config, resolvedSessionId, this.sessions);
 				this.histories.delete(resolvedSessionId);
 				this.compactionFailed.delete(resolvedSessionId);
