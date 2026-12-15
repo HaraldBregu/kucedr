@@ -34,6 +34,10 @@ stay.
   (`bots/copy.ts`). Added 2026-12-13. A move drops an event trigger that can no longer fire: one
   of the moved bot's tasks that waits for a bot left behind, and one of a bot left behind that
   waits for the moved bot (`bots/unwait.ts`).
+- A bot name is unique in its workspace, ignoring case and spaces around it: create and change
+  refuse a name another bot there has, and a copy or move into a workspace that has the name
+  gives the bot "Name 2", "Name 3" and so on (`bots/taken.ts`, `bots/free.ts`; 2026-12-15).
+  Duplicates saved before stay until the bot is saved again.
 - A create, change, delete, move or copy, from a form or the `bot` tool, tells the windows of the
   workspaces involved, so the sidebar, the bot panel and the bots window reload (`ipc/bots.ts`,
   `agent/tools/bots/manage.ts`).
