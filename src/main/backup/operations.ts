@@ -26,6 +26,7 @@ export class StorageOperations {
 	private status?: StorageOperationStatus;
 	private readonly tasks = new Map<string, Promise<StorageOperationStatus>>();
 	private revision = 0;
+	private stopping = false;
 
 	constructor(
 		private readonly onStatusChanged: (status: StorageOperationStatus) => void,
