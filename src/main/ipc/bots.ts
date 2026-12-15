@@ -109,7 +109,7 @@ export class BotsIpc {
 			const bot = workspaceBots(workspace.id).find((item) => item.id === id);
 			if (!bot) throw new Error('Bot not found.');
 			if (typeof sessionId !== 'string' || !isUuid(sessionId)) throw new Error('Invalid chat id.');
-			if (program !== undefined && (!terminalPrograms.some((name) => name === program) || !bot.harness?.terminal))
+			if (program && (!terminalPrograms.some((name) => name === program) || !bot.harness?.terminal))
 				throw new Error('Invalid terminal program.');
 			pendingBots.set(sessionId, id);
 			if (!program) return;

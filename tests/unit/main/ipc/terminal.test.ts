@@ -8,6 +8,13 @@ import type { PtyManager } from '../../../../src/main/terminal/manager';
 import type { WindowContextManager } from '../../../../src/main/window_context';
 import { TerminalChannels } from '../../../../src/shared/ipc_channels_definitions';
 
+jest.mock('../../../../src/main/coding/agents/installed', () => ({
+	installed: (name: string) => {
+		if (name !== 'codex') throw new Error(`The ${name} program is not installed.`);
+		return '/bin/codex';
+	},
+}));
+
 function createEvent(): IpcMainInvokeEvent {
 	const mainFrame = {};
 	return {
@@ -55,6 +62,18 @@ it('validates create requests and accepts only registered main windows', async (
 		success: false,
 		error: { message: 'Terminal session ID is invalid.' },
 	});
+	const chat = { id: 'chat-12345678', session: 'chat-12345678', program: 'claude', cols: 80, rows: 24 };
+	await expect(handler(event, chat)).resolves.toMatchObject({ success: true });
+	expect(manager.create).toHaveBeenLastCalledWith(event.sender, chat);
+	await expect(handler(event, { ...chat, session: 'chat-other123' })).resolves.toMatchObject({
+		success: false,
+		error: { message: 'Terminal chat is invalid.' },
+	});
+
+	const programs = (ipcMain.handle as jest.Mock).mock.calls
+		.filter(([channel]) => channel === TerminalChannels.programs)
+		.at(-1)?.[1];
+	await expect(programs(event)).resolves.toEqual({ success: true, data: ['codex'] });
 
 	(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 42, webContents: { id: 7 } });
 	await expect(handler(event, { id: 'terminal-child', cols: 80, rows: 24 })).resolves.toMatchObject(

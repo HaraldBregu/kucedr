@@ -10,6 +10,7 @@ import { isUuid } from './session_is_uuid';
 import { loadMessagesBySessionId } from './session_load_messages_by_session_id';
 import { messagesTitle } from './session_title';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
+import { terminalPrograms } from '../../../shared/terminal';
 
 const titles = new Map<string, { at: number; title: string }>();
 const infos = new Map<string, { stamp: string; info: Record<string, unknown> }>();
@@ -74,6 +75,8 @@ export function listSessions(
 				const messagesPath = path.join(folder, 'messages.json');
 				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
 				const runAt = statSync(path.join(folder, 'run.jsonl'), { throwIfNoEntry: false })?.mtimeMs;
+				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
+				const program = terminalPrograms.find((name) => name === terminal.program);
 				return [
 					{
 						id: entry.name,
@@ -85,6 +88,7 @@ export function listSessions(
 						archived: info.archived === true,
 						category,
 						...(typeof info.delegatedBy === 'string' ? { delegatedBy: info.delegatedBy } : {}),
+						...(program ? { program } : {}),
 					},
 				];
 			})
