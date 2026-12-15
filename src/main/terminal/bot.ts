@@ -140,20 +140,32 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						() => 202
 					);
 				}
+				// Claude Code's Notification hook runs only for its permission prompts.
+				if (event.hook_event_name === 'Notification') {
+					bot.asking(String(event.message ?? ''));
+					return 202;
+				}
 				const codex = event.type === 'agent-turn-complete';
-				if (!codex && event.hook_event_name !== 'Stop') return 202;
-				const reply = String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
+				const failed = event.hook_event_name === 'StopFailure';
+				if (!codex && !failed && event.hook_event_name !== 'Stop') return 202;
+				waiting = Array.isArray(event.background_tasks) && event.background_tasks.length > 0;
+				if (waiting) return 202;
+				const reply = failed ? '' : String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
 				// Codex sends every message of the thread; the turn's own is the last.
-				const question = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : asked;
+				const question = codex && Array.isArray(event['input-messages']) ? said(String(event['input-messages'].at(-1) ?? '')) : asked;
 				const own = codex ? event['thread-id'] : event.session_id;
 				// Codex's notify names no transcript.
 				const transcript = codex ? undefined : event.transcript_path;
+				// Claude Code's StopFailure names the kind of error, such as rate_limit, and at times what the API said; Pi's Stop
+				// says its error as it is.
+				const error = failed ? [event.error, event.error_details].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown' : event.error;
 				void bot.ended({
 					asked: question,
 					reply,
 					startedAt,
 					...(typeof own === 'string' && own ? { resume: own } : {}),
 					...(typeof transcript === 'string' && transcript ? { transcript } : {}),
+					...(typeof error === 'string' && error ? { error } : {}),
 				});
 				startedAt = Date.now();
 				return 202;
