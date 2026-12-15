@@ -83,15 +83,16 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 		};
 		try {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
-			// Last, after "--", so a task that starts with "-" is not read as an option.
-			// ponytail: Pi still reads a task that starts with "@" as a file to attach.
-			const task = bot.task ? ['--', bot.task] : [];
+			// Behind a fixed first line, so no program reads the task as an option, a subcommand, a file to attach or a command.
+			const first = bot.task ? `The task handed to you:\n${bot.task}` : undefined;
+			const task = first ? [first] : [];
 			if (program === 'cline') {
 				// Cline's models are "provider/model", as its SDK run takes them.
 				const [provider, ...model] = (modelId ?? '').split('/');
 				return {
 					args: [
-						'-i',
+						// With a task Cline runs it without its TUI and exits, which ends the work.
+						...(bot.task ? [] : ['-i']),
 						...(model.length ? ['-P', provider, '-m', model.join('/')] : modelId ? ['-m', modelId] : []),
 						// Cline's efforts are none and low to xhigh.
 						...(effort ? ['--thinking', effort === 'off' ? 'none' : effort === 'minimal' ? 'low' : effort === 'max' ? 'xhigh' : effort] : []),
