@@ -69,6 +69,8 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 			maxFileMb: settings.maxFileMb,
 			excludePatterns: settings.excludePatterns,
 		});
+	}).finally(() => {
+		active = undefined;
 	});
 	if (operation === 'restore' && isVaultEnabled()) {
 		convertVault();
