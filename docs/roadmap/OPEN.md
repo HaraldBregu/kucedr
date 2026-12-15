@@ -309,7 +309,7 @@ again at the next start; a file that can never be opened still stops it). The me
 fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDependencies, and
 `npm run notices` lists the ones the renderer bundles. The packaged macOS arm64 app went from 915 MB
 to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
-not run in it. @radix-ui/react-separator, react-slider and react-tooltip are imported nowhere.
+not run in it. @radix-ui/react-separator, react-slider and react-tooltip, imported nowhere, were removed.
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
