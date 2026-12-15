@@ -55,7 +55,7 @@ const environment = (home: string, apiKey?: string): NodeJS.ProcessEnv => {
 	return apiKey ? { ...env, ANTHROPIC_API_KEY: apiKey } : env;
 };
 
-// Runs one command of the bundled Claude program, such as `auth status`.
+// Runs one command of the installed Claude program, such as `auth status`.
 const cli = (home: string, args: string[], signal?: AbortSignal): Promise<{ stdout: string }> =>
 	promisify(execFile)(executable(), args, { env: environment(home), windowsHide: true, ...(signal ? { signal } : {}) });
 
