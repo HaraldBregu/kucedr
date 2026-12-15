@@ -96,6 +96,23 @@ const catalog: AgentModule['catalog'] = async (home) => {
 	};
 };
 
+const git = async (folder: string, args: string[]): Promise<string> =>
+	(await promisify(execFile)('git', ['-C', folder, ...args], { windowsHide: true })).stdout.trim();
+
+// Cline's --worktree: the session works in a detached git worktree of the folder's repository, under Kucedr's data,
+// made on its first turn and kept for the next. Changes not yet committed in the folder are not in it.
+const worktree = async (home: string, sessionId: string, cwd: string, io: HostIO): Promise<string> => {
+	const root = await git(cwd, ['rev-parse', '--show-toplevel']).catch(() => {
+		throw new Error('A worktree needs the folder to be in a git repository.');
+	});
+	const tree = path.join(home, 'worktrees', sessionId.replace(/[^\w-]/g, ''));
+	if (!existsSync(tree)) {
+		await git(root, ['worktree', 'add', '--detach', tree]);
+		io.emit({ type: 'text-delta', delta: `Working in a git worktree of its own: ${tree}\n\n` });
+	}
+	return path.join(tree, path.relative(root, cwd));
+};
+
 // Cline runs in this process with a provider it is signed in to. Its history is kept under
 // Kucedr's data, and every tool that changes or runs something asks Kucedr first.
 const runCline: SdkAdapter = async (run, io) => {
