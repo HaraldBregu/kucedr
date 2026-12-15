@@ -294,7 +294,7 @@ export function BotEdit({
 		setTasks(next);
 		setDraft(undefined);
 		setPage(undefined);
-		persist({ tasks: next });
+		persist({ tasks: next }, () => setTasks(tasks));
 	};
 	const ownHint = t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.');
 	const addButton = (
