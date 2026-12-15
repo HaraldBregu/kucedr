@@ -258,11 +258,11 @@ export class CodingSessions {
 			if (current) await this.send('', request.workspaceId, request.id, ahead ? `${ahead}\n\n${request.task}` : request.task, request.files);
 			else await this.start('', { ...start, instructions: ahead, bot: true });
 			const entry = this.owned(request.workspaceId, request.id);
-			if (!command) entry.given = lines;
 			const stop = (): void => void this.halt(entry);
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
+			if (!command && entry.status !== 'failed') entry.given = lines;
 			return this.summary(entry);
 		} finally {
 			this.taps.delete(request.id);
