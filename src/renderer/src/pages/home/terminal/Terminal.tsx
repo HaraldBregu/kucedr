@@ -32,7 +32,7 @@ export function Terminal({ program, cwd, session }: { readonly program?: Termina
 			current.listeners.delete(update);
 			current.element.remove();
 		};
-	}, [key, program, cwd, session, run]);
+	}, [program, cwd, session, run]);
 
 	return (
 		<div className="relative flex min-h-0 flex-1 flex-col">
