@@ -11,8 +11,10 @@ export function copyBot(id: string, target: string): Bot {
 	const bot = bots.find((item) => item.id === id);
 	if (!bot) throw new Error('Bot not found.');
 	const { status: _status, runs: _runs, tasks, ...rest } = bot;
+	const workspace = resolveWorkspace(target).id;
 	const copy: Bot = {
 		...rest,
+		name: freeName(bots, workspace, bot.name),
 		// Its tasks get ids of their own and a webhook a secret of its own, because a web request finds its task by the id.
 		...(tasks ? { tasks: tasks.map((task) => ({ ...task, id: randomUUID(), ...(task.hook ? { hook: hookSeal(hookToken()) } : {}) })) } : {}),
 		id: randomUUID(),
