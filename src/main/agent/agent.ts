@@ -107,8 +107,12 @@ import { logSession } from '../bots/log';
 import { promptMemory } from '../memory/prompt';
 import { sessionTerminal } from './session/session_terminal';
 import { setSessionTerminal } from './session/session_set_terminal';
-import type { TerminalTurn } from '../terminal/bot';
-import type { TerminalProgram } from '../../shared/terminal';
+import type { BotTerminal, BotTerminals, TerminalTurn } from '../terminal/bot';
+import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
+import { botNotes } from '../bots/notes';
+import { noted } from '../bots/noted';
+import { noteSession } from '../bots/handoff';
+import { startInfo } from './session/session_start_info';
 import { pairSession } from '../bots/pair';
 import { STARTED, botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
@@ -226,6 +230,16 @@ export class Agent {
 	onBotSettled?: (sessionId: string, workspaceId: string, report: string) => Promise<unknown>;
 	// Tells the windows a bot's background run started and returns where its events go, so an open chat shows it live.
 	onBotRun?: (sessionId: string, workspaceId: string) => (event: AgentResponseEvent) => void;
+	// Starts and ends the programs of bots' terminal chats in main; set at startup.
+	terminals?: BotTerminals;
+	// The work a terminal bot's chat was opened for, by session, until it ends: the first message its program has not taken
+	// yet and how the work ends.
+	private readonly terminalWork = new Map<
+		string,
+		{ bot: string; task?: string; end: (reply?: string, error?: string, stopped?: boolean) => void }
+	>();
+	// The bots' terminal chats whose programs run, by session: the bot's id.
+	private readonly botTerminals = new Map<string, string>();
 
 	get memory(): MemoryService | undefined {
 		return this.memories?.(currentWorkspace());
