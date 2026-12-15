@@ -1841,7 +1841,7 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.remove]: { args: [id: string]; result: void };
 	[BotChannels.move]: { args: [id: string, workspace: string]; result: void };
 	[BotChannels.copy]: { args: [id: string, workspace: string]; result: void };
-	[BotChannels.start]: { args: [id: string, sessionId: string]; result: void };
+	[BotChannels.start]: { args: [id: string, sessionId: string, program?: import('./terminal').TerminalProgram]; result: void };
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
 	[BotChannels.run]: { args: [id: string, task: string]; result: void };
 	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
