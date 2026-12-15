@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
+import { Programs } from './Programs';
 import { newChat } from './start';
 import { describeStarter } from './starter';
 
