@@ -125,8 +125,9 @@ export interface BotsApi {
 	// To another workspace: a move takes the bot's chats and memory along, a copy only its setup.
 	move(id: string, workspace: string): Promise<void>;
 	copy(id: string, workspace: string): Promise<void>;
-	// Marks a chat that has not started yet as belonging to the bot.
-	start(id: string, sessionId: string): Promise<void>;
+	// Marks a chat that has not started yet as belonging to the bot; with program, a terminal chat run by that coding agent's
+	// program in place of the bot's own one, listed at once.
+	start(id: string, sessionId: string, program?: TerminalProgram): Promise<void>;
 	sessions(id: string): Promise<AgentSessionSummary[]>;
 	// Starts one of the bot's background tasks now.
 	run(id: string, task: string): Promise<void>;
