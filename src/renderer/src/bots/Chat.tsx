@@ -143,7 +143,11 @@ export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
 								</div>
 								<div className="flex min-w-0 items-center gap-1">
 									<div className="flex min-w-0 items-center text-xs text-muted-foreground">
-										{agent.harness ? <Harness harness={agent.harness} /> : <Model sessionId={sessionId} onContext={setModel} compact />}
+										{bot.harness ? (
+											<Controls bot={bot} harness={bot.harness} onSaved={onSaved} input={agent.input} onInput={agent.setInput} />
+										) : (
+											<Model sessionId={sessionId} onContext={setModel} compact />
+										)}
 									</div>
 									{model?.modelId ? (
 										<Usage
