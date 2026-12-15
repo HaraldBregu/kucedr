@@ -31,6 +31,18 @@ export interface CodingModel {
 	readonly name: string;
 	readonly reasoning: boolean;
 	readonly contextWindow: number;
+	/** Has a faster, pricier way to answer. */
+	readonly fast?: boolean;
+	/** Can split its work over many agents of its own: Claude's ultracode, Codex's ultra effort. */
+	readonly ultra?: boolean;
+}
+
+/** A coding agent's choices beside its model and effort, each taken by the agents that have it. */
+export interface CodingModes {
+	/** Plans first and changes nothing. */
+	readonly plan?: boolean;
+	readonly fast?: boolean;
+	readonly ultra?: boolean;
 }
 
 export interface CodingHarnessInfo {
