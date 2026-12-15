@@ -59,7 +59,7 @@ export function Terminals({ harness, cwd }: { readonly harness: string; readonly
 							<Plus />
 						</Button>
 					</DropdownMenuTrigger>
-					<DropdownMenuContent align="start" className="w-44">
+					<DropdownMenuContent align="start" className="w-44" onCloseAutoFocus={(event) => event.preventDefault()}>
 						{terminalPrograms.map((program) => (
 							<DropdownMenuItem key={program} onSelect={() => open(program)}>
 								{NAMES[program]}
