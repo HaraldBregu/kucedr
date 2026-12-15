@@ -491,6 +491,23 @@ export class Agent {
 		return [...this.botJobs.values()].filter((job) => job.bot === botId);
 	}
 
+	async stopBot(botId: string): Promise<void> {
+		for (const job of this.botJobsOf(botId)) {
+			if (job.status !== 'running' && job.status !== 'waiting') continue;
+			this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+			for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
+			for (const sub of this.botJobs.values())
+				if (sub.callerSession === job.session) for (const ask of sub.open?.splice(0) ?? []) ask.resolve({ approved: false });
+		}
+		const runs = [...this.runs.values()].filter(
+			(record) =>
+				record.request.category === 'main' &&
+				sessionBot(resolveWorkspace(record.request.workspaceId).sessions, record.request.sessionId)?.id === botId
+		);
+		for (const record of runs) this.cancel(record.request.id);
+		await Promise.allSettled(runs.flatMap((record) => (record.completion ? [record.completion] : [])));
+	}
+
 	// ponytail: a bot keeps its four latest ended jobs for status; older ones are in its chats.
 	private keepBotJob(job: BotJobRecord): void {
 		const ended = this.botJobsOf(job.bot).filter(
