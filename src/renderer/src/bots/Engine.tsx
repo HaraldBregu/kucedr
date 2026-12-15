@@ -58,11 +58,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 		(agents.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
 			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
 		);
-	const efforts = harness
-		? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined }
-		: voice
-			? { levels: [], fallback: undefined }
-			: effortLevels(groups, model.providerId, model.modelId);
+	const efforts = harness ? { levels: levelsFor(harness.id, harness.modelId ?? ''), fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 
 	// Saves the bot with what answers for it replaced; the rest of its setup stays as it is.
