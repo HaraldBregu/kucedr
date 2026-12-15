@@ -96,7 +96,10 @@ export async function* harness(
 					},
 					signal
 				);
-				void turn.catch(() => undefined).then(() => controller.close());
+				void turn.catch(() => undefined).then(() => {
+					controller.close();
+					ended.abort();
+				});
 			},
 		});
 		for await (const item of items) {
