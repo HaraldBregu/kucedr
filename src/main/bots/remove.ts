@@ -3,6 +3,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { botMemory } from './memory';
 import { botStore } from './store';
+import { unwaitBot } from './unwait';
 
 // The bot's chats stay; with the bot gone they show in the main chat list again. Its memory goes with it.
 export function removeBot(id: string): void {
