@@ -24,7 +24,7 @@ export function noteSession(
 	const file = path.join(folder, 'sessions.md');
 	const ended = line(entry.reply);
 	const own = `- ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, ${entry.program}, chat ${entry.session}: ${entry.closed ? 'closed' : 'open'}. Asked "${line(entry.asked).slice(0, 200)}". The reply ended: ${ended.length > 400 ? `…${ended.slice(-400)}` : ended}${entry.resume ? ` Its ${entry.program} session is ${entry.resume}.` : ''}${entry.transcript ? ` Transcript: ${entry.transcript}.` : ''}`;
-	let kept: string[] = [];
+	let kept: string[];
 	try {
 		kept = readFileSync(file, 'utf8')
 			.split('\n')
