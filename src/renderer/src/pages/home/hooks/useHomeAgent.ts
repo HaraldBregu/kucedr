@@ -369,6 +369,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					moveDraft(sessionId, resolved.sessionId);
 					if (currentSessionIdRef.current === sessionId) {
 						adoptedSessionIdRef.current = resolved.sessionId;
+						setOpened(resolved.sessionId);
 						setSessionId(resolved.sessionId);
 					}
 				}
@@ -496,6 +497,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	);
 
 	const [started, setStarted] = useState<{ sessionId: string; by?: string; harness?: AgentSessionSnapshot['harness']; bot?: AgentSessionSnapshot['bot'] }>();
+	// The chat whose snapshot has been read; until then it is not known whether it shows a chat or a terminal.
+	const [opened, setOpened] = useState<string>();
 	const resetChat = useCallback((): void => {
 		requestIdRef.current += 1;
 		resolvedSessionRef.current = undefined;
@@ -585,7 +588,10 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			.finally(() => {
 				if (applyLive === collect) offResponse();
 				pending.length = 0;
-				if (!cancelled) setHistoryLoading(false);
+				if (!cancelled) {
+					setHistoryLoading(false);
+					setOpened(sessionId);
+				}
 			});
 
 		return () => {
@@ -629,7 +635,9 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 
 	useEffect(() => {
 		const newChat = (): void => {
-			setSessionId(crypto.randomUUID());
+			const id = crypto.randomUUID();
+			setOpened(id);
+			setSessionId(id);
 			switchToTyping();
 			window.dispatchEvent(new Event('kucedr:focus-chat-input'));
 		};
@@ -654,6 +662,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		input,
 		inputRef,
 		isLoading,
+		// Its chat is still being read, so it shows neither a chat nor a terminal yet.
+		opening: sessionId !== DEFAULT_CHAT_SESSION_ID && opened !== sessionId,
 		// A bot chat the user did not start: its background work, shown without a way to write in it.
 		readOnly: started?.sessionId === sessionId && Boolean(started.by),
 		// The coding agent that answers in this chat in place of a model.

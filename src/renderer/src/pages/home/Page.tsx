@@ -315,7 +315,7 @@ function PageContent(): ReactElement {
 	}, [agent.chatState.messages]);
 	const lastMessage = agent.chatState.messages.at(-1);
 	const showEmptyConversation =
-		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading;
+		visibleMessages.length === 0 && !agent.isLoading && !agent.historyLoading && !agent.opening;
 	const [workspaceIndex, setWorkspaceIndex] = useState<WorkspaceIndex>();
 	useEffect(() => {
 		if (agent.isLoading) return;
@@ -683,7 +683,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
-					{agent.readOnly || terminal ? null : voiceCall ? (
+					{agent.readOnly || terminal || agent.opening ? null : voiceCall ? (
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}
