@@ -45,10 +45,11 @@ export function checkTask(input: BotTaskInput): BotTask {
 	}
 	if (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > 500)
 		throw new Error('Invalid background task trigger.');
+	if (stored?.trigger?.kind === 'files' && stored.trigger.folder === trigger.folder) return { id, text, trigger: stored.trigger };
+	const root = currentWorkspace().files;
 	try {
-		triggerFolder(currentWorkspace().files, trigger.folder);
+		return { id, text, trigger: { kind: 'files', folder: path.relative(fs.realpathSync(root), triggerFolder(root, trigger.folder)) } };
 	} catch (error) {
 		throw new Error(error instanceof Error && !('code' in error) ? error.message : 'The trigger folder was not found in the workspace files.', { cause: error });
 	}
-	return { id, text, trigger: { kind: 'files', folder: trigger.folder.trim() } };
 }
