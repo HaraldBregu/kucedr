@@ -26,18 +26,18 @@ export function checkTask(input: BotTaskInput): BotTask {
 	}
 	if (trigger.kind === 'webhook') {
 		// The secret is the app's to set: the one the task was saved with stays, and one that comes in is not taken.
-		const kept = listBots()
-			.flatMap((bot) => bot.tasks ?? [])
-			.find((task) => task.id === id)?.hook;
-		return { id, text, trigger: { kind: 'webhook' }, hook: kept ?? hookSeal(hookToken()) };
+		return { id, text, trigger: { kind: 'webhook' }, hook: stored?.hook ?? hookSeal(hookToken()) };
 	}
 	if (trigger.kind === 'event') {
-		const { outcome } = trigger;
+		const { outcome, bot: wanted } = trigger;
 		if (outcome !== undefined && outcome !== 'done' && outcome !== 'failed') throw new Error('Invalid background task trigger.');
-		// The bot tools name a bot, the form sends its id.
-		const bot = trigger.bot ? workspaceBots(currentWorkspace().id).find((item) => item.id === trigger.bot || item.name === trigger.bot) : undefined;
-		if (trigger.bot && !bot) throw new Error('The bot to wait for was not found in this workspace.');
-		return { id, text, trigger: { kind: 'event', ...(bot ? { bot: bot.id } : {}), ...(outcome ? { outcome } : {}) } };
+		// The bot tools name a bot, the form sends its id. A bot the task already waits for is kept without looking it up.
+		const bot =
+			!wanted || (stored?.trigger?.kind === 'event' && stored.trigger.bot === wanted)
+				? wanted
+				: workspaceBots(currentWorkspace().id).find((item) => item.id === wanted || item.name.toLowerCase() === wanted.toLowerCase())?.id;
+		if (wanted && !bot) throw new Error('The bot to wait for was not found in this workspace.');
+		return { id, text, trigger: { kind: 'event', ...(bot ? { bot } : {}), ...(outcome ? { outcome } : {}) } };
 	}
 	if (trigger.kind === 'device') {
 		if (!['wake', 'unlock', 'online', 'battery'].includes(trigger.on)) throw new Error('Invalid background task trigger.');
