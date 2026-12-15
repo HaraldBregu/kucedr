@@ -71,6 +71,7 @@ export async function* harness(
 		}
 		let text = '';
 		let turn!: ReturnType<CodingSessions['turn']>;
+		const ended = new AbortController();
 		const items = new ReadableStream<string | { request: CoderInteraction; answer: (response: CoderInteractionResponse) => void }>({
 			start(controller) {
 				turn = coding.turn(
