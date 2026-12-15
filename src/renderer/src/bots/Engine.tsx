@@ -105,8 +105,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 								// The effort stays only if the new model has it.
 								const kept = levelsFor(providerId, modelId).find((level) => level === effort) as CodingThinkingLevel | undefined;
 								save({ harness: { ...harness, id: providerId, modelId, effort: kept } });
-							} else if (voice) save({ voice: { providerId, modelId } });
-							else {
+							} else {
 								const kept = effortLevels(groups, providerId, modelId).levels.find((level) => level === bot.effort);
 								save({ model: { providerId, modelId }, effort: kept });
 							}
