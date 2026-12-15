@@ -3,6 +3,7 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
+import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { unpacked } from '../host/unpacked';
 import { mountSkills } from '../skills/mount';
