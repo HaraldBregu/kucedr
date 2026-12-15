@@ -555,6 +555,7 @@ export function BotEdit({
 						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
+				)}
 				<BotRow icon={Folder} title={<span title={t('bots.folderHint', 'The folder the bot works in. Without one it works in the workspace files.')}>{t('bots.folder', 'Folder')}</span>}>
 					<Button
 						type="button"
