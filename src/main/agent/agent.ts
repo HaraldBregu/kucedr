@@ -980,7 +980,9 @@ export class Agent {
 								bot?.id ?? 'main',
 								options.botChain ?? [],
 								request.sessionId,
-								options.botChain?.length ? !this.botJobs.get(request.sessionId)?.reported : options.windowId !== undefined && !options.internal
+								options.botChain?.length
+									? !this.botJobs.get(request.sessionId)?.reported && this.botJobs.get(request.sessionId)?.user !== false
+									: options.windowId !== undefined && !options.internal
 							),
 						}
 					: {}),
