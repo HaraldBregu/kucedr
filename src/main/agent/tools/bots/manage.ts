@@ -8,6 +8,7 @@ import { createBot } from '../../../bots/create';
 import { listenBots } from '../../../bots/listen';
 import { removeBot } from '../../../bots/remove';
 import { sessionBot } from '../../../bots/session';
+import { nameTaken } from '../../../bots/taken';
 import { updateBot } from '../../../bots/update';
 import { workspaceBots } from '../../../bots/workspace';
 import { resourceRoot } from '../../../shared/resource_root';
