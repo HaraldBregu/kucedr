@@ -52,6 +52,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 	contextContent,
 	rightContent,
 	showWorkspace,
+	title,
 }: NavigationBarProps) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
