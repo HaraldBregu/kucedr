@@ -150,7 +150,6 @@ export function Model({
 				onChange={(nextProviderId, nextModelId) => void changeModel(nextProviderId, nextModelId)}
 				disabled={saving || groups.length === 0}
 				inline
-				buttonDropdown
 				compactPopover
 				nameOnly={compact}
 				effortLevels={effortLevels}

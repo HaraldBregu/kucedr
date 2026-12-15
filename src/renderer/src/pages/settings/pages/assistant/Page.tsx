@@ -334,7 +334,6 @@ const AssistantPage: React.FC = () => {
 					actions={
 						<ModelProviderSelect
 							inline
-							buttonDropdown
 							compactPopover
 							idPrefix="compact"
 							providerGroups={toModelProviderGroups(state.modelGroups)}

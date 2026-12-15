@@ -125,7 +125,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 						}}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
-						buttonDropdown
 						compactPopover
 						effortLevels={efforts.levels}
 						effort={effort && efforts.levels.includes(effort) ? effort : undefined}

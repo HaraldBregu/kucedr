@@ -529,7 +529,6 @@ export function BotEdit({
 						}}
 						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
-						buttonDropdown
 						compactPopover
 						effortLevels={efforts.levels}
 						effort={effort && efforts.levels.includes(effort) ? effort : undefined}
@@ -549,7 +548,6 @@ export function BotEdit({
 						onChange={(providerId, modelId) => setTranscription({ providerId, modelId })}
 						disabled={speech.length === 0}
 						inline
-						buttonDropdown
 						compactPopover
 						showFieldLabel={false}
 						buttonClassName="h-8 max-w-56 gap-1.5 px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground [&>svg:last-child]:hidden"

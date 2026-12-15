@@ -184,7 +184,6 @@ export function Controls({
 				}}
 				disabled={!info}
 				inline
-				buttonDropdown
 				compactPopover
 				effortLevels={levels}
 				effort={levels.find((level) => level === harness.effort)}

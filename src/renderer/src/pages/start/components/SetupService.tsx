@@ -68,7 +68,6 @@ export function SetupService({
 			<ItemActions className="ml-auto flex-none justify-end">
 				<ModelProviderSelect
 					inline
-					buttonDropdown
 					buttonClassName="w-40 min-w-0"
 					idPrefix={`setup-${service.id}`}
 					providerGroups={toModelProviderGroups(state.modelGroups)}

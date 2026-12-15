@@ -74,7 +74,6 @@ export function ModelProviderConfiguration({
 	const collapsibleModelSelect = (
 		<ModelProviderSelect
 			inline={showSelectedModel}
-			buttonDropdown={buttonDropdown}
 			compactPopover={buttonDropdown}
 			buttonClassName={buttonClassName}
 			idPrefix={idPrefix}
@@ -158,7 +157,6 @@ export function ModelProviderConfiguration({
 					actions={
 						<ModelProviderSelect
 							inline
-							buttonDropdown={buttonDropdown}
 							compactPopover={buttonDropdown}
 							buttonClassName={buttonClassName}
 							idPrefix={idPrefix}
