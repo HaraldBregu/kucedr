@@ -2113,6 +2113,7 @@
 				}
 			},
 			"pushing": "Backup in corso…",
+			"stop": "Interrompi",
 			"pulling": "Ripristino in corso…",
 			"cancel": "Annulla",
 			"service": {
