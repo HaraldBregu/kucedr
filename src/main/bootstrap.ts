@@ -201,6 +201,8 @@ export async function cleanup(services: MainServices): Promise<void> {
 	} = services;
 	logger.info('Bootstrap', 'Starting cleanup');
 	const recorderCleanup = Promise.all([microphone.destroy(), camera.destroy(), screen.destroy()]);
+	// The bots' terminal work ends as stopped, not failed by the close of its programs.
+	agentService.stopTerminals();
 	terminalManager.shutdown();
 	await Promise.all([...memories.values()].map((memory) => memory.stop()));
 	eventListeners.clear();
