@@ -1,5 +1,5 @@
 import type { PublicProvider } from '../../../../shared';
-import type { ProviderBaseUrlSetting } from '@shared/provider_types';
+import type { AuthenticationType, ProviderBaseUrlSetting } from '@shared/provider_types';
 import type { Model } from '@/lib/compat';
 
 export type ProviderOption = {
@@ -26,6 +26,7 @@ export type ProviderCatalogItem = {
 	iconLightUrl?: string;
 	order?: number;
 	baseUrlSetting?: ProviderBaseUrlSetting;
+	authentication?: AuthenticationType;
 };
 
 export type ProviderModelGroup = {

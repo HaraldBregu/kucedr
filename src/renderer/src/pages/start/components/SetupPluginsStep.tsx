@@ -130,82 +130,84 @@ export function SetupPluginsStep({
 					/>
 				</div>
 			) : null}
-			<div className="no-scrollbar mt-4 grid min-h-0 content-start gap-3 overflow-y-auto pb-8">
-				{downloaded.map((plugin) => (
-					<Plugin
-						key={plugin.id}
-						plugin={plugin}
-						title={plugin.name}
-						description={plugin.description}
-						author={plugin.author}
-						version={plugin.version}
-						badge={chat(plugin.categories) ? t('settings.integrations.plugin.capabilities.llm') : undefined}
-						error={plugin.error}
-						action={installedBadge}
-					/>
-				))}
-				{!browsing ? (
-					<Button type="button" variant="outline" className="justify-self-start" onClick={browse}>
-						<Download aria-hidden="true" />
-						{t('start.plugins.browse')}
-					</Button>
-				) : catalog === undefined ? (
-					<p className="text-sm text-muted-foreground">{t('settings.integrations.marketplace.loading')}</p>
-				) : catalog.length === 0 ? (
-					error ? (
-						<Button type="button" variant="outline" className="justify-self-start" onClick={browse}>
-							{t('common.tryAgain')}
-						</Button>
-					) : (
-						<p className="text-sm text-muted-foreground">{t('settings.integrations.noResults')}</p>
-					)
-				) : (
-					catalog.map((plugin) => (
+			<div className="no-scrollbar mt-4 min-h-0 overflow-y-auto pb-8">
+				<div className="grid gap-3">
+					{downloaded.map((plugin) => (
 						<Plugin
 							key={plugin.id}
 							plugin={plugin}
-							title={plugin.title}
+							title={plugin.name}
 							description={plugin.description}
 							author={plugin.author}
 							version={plugin.version}
 							badge={chat(plugin.categories) ? t('settings.integrations.plugin.capabilities.llm') : undefined}
-							error={
-								failed?.id === plugin.id
-									? t('start.plugins.failed', { message: failed.message })
-									: undefined
-							}
-							action={
-								installing === plugin.id ? (
-									<>
-										<span role="status" className="text-xs tabular-nums text-muted-foreground">
-											{progressLabel(plugin.id)}
-										</span>
-										<Button type="button" size="sm" variant="outline" onClick={() => cancel(plugin.id)}>
-											{t('settings.integrations.cancel')}
-										</Button>
-									</>
-								) : installed?.some((item) => item.id === plugin.id && item.version === plugin.version) ? (
-									installedBadge
-								) : (
-									<Button
-										type="button"
-										size="sm"
-										disabled={installing !== null}
-										onClick={() =>
-											failed?.id === plugin.id ? void install(plugin) : setPending(plugin)
-										}
-									>
-										{failed?.id === plugin.id
-											? t('common.tryAgain')
-											: plugin.update
-												? t('settings.integrations.marketplace.update')
-												: t('settings.integrations.installed.install')}
-									</Button>
-								)
-							}
+							error={plugin.error}
+							action={installedBadge}
 						/>
-					))
-				)}
+					))}
+					{!browsing ? (
+						<Button type="button" variant="outline" className="justify-self-start" onClick={browse}>
+							<Download aria-hidden="true" />
+							{t('start.plugins.browse')}
+						</Button>
+					) : catalog === undefined ? (
+						<p className="text-sm text-muted-foreground">{t('settings.integrations.marketplace.loading')}</p>
+					) : catalog.length === 0 ? (
+						error ? (
+							<Button type="button" variant="outline" className="justify-self-start" onClick={browse}>
+								{t('common.tryAgain')}
+							</Button>
+						) : (
+							<p className="text-sm text-muted-foreground">{t('settings.integrations.noResults')}</p>
+						)
+					) : (
+						catalog.map((plugin) => (
+							<Plugin
+								key={plugin.id}
+								plugin={plugin}
+								title={plugin.title}
+								description={plugin.description}
+								author={plugin.author}
+								version={plugin.version}
+								badge={chat(plugin.categories) ? t('settings.integrations.plugin.capabilities.llm') : undefined}
+								error={
+									failed?.id === plugin.id
+										? t('start.plugins.failed', { message: failed.message })
+										: undefined
+								}
+								action={
+									installing === plugin.id ? (
+										<>
+											<span role="status" className="text-xs tabular-nums text-muted-foreground">
+												{progressLabel(plugin.id)}
+											</span>
+											<Button type="button" size="sm" variant="outline" onClick={() => cancel(plugin.id)}>
+												{t('settings.integrations.cancel')}
+											</Button>
+										</>
+									) : installed?.some((item) => item.id === plugin.id && item.version === plugin.version) ? (
+										installedBadge
+									) : (
+										<Button
+											type="button"
+											size="sm"
+											disabled={installing !== null}
+											onClick={() =>
+												failed?.id === plugin.id ? void install(plugin) : setPending(plugin)
+											}
+										>
+											{failed?.id === plugin.id
+												? t('common.tryAgain')
+												: plugin.update
+													? t('settings.integrations.marketplace.update')
+													: t('settings.integrations.installed.install')}
+										</Button>
+									)
+								}
+							/>
+						))
+					)}
+				</div>
 			</div>
 			<Install
 				plugin={pending}

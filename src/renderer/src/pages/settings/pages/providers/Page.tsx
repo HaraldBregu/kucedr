@@ -5,6 +5,7 @@ import {
 	ExternalLink,
 	LoaderCircle,
 	MoreHorizontal,
+	Plug,
 	Plus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -328,11 +329,13 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 	const renderProviderCard = (
 		provider: ProviderCatalogItem,
-		kind: ProviderKind
+		kind: ProviderKind,
+		autoFocus = false
 	): React.ReactElement => {
 		const entry = providerEntries.find((item) => item.providerId === provider.id);
 		const connected = isConnected(provider, kind);
-		const editing = entry?.editing ?? false;
+		const keyless = provider.authentication === 'none';
+		const editing = (entry?.editing ?? false) || (!connected && !keyless && provider.supported);
 		const savingThisProvider = savingProviderId === provider.id;
 		const canSaveProvider =
 			!!entry && !savingThisProvider && Boolean(entry.apiKey.trim() || entry.apiKeySaved);
@@ -354,33 +357,40 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					className="size-10 rounded-2xl border-0 bg-muted/50 p-1.5"
 				/>
 				<ItemContent className="min-w-0 flex-1 flex-col items-start gap-0.5">
-					<div className="flex min-w-0 max-w-full items-center gap-1.5">
-						<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
-							<h2>{provider.name}</h2>
-						</ItemTitle>
+					<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
+						<h2>{provider.name}</h2>
+					</ItemTitle>
+					{connected || keyless || !provider.apiConfigurationUrl ? (
+						<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
+							{t(
+								connected
+									? 'settings.providers.configured'
+									: keyless
+										? 'settings.providers.keyless'
+										: 'settings.providers.notConfigured'
+							)}
+						</p>
+					) : (
 						<Button
 							type="button"
-							variant="ghost"
-							size="icon-xs"
-							className="size-5 text-muted-foreground hover:text-foreground"
-							aria-label={`Open ${provider.name} API setup`}
+							variant="link"
+							size="xs"
+							className="h-auto p-0"
 							onClick={() => handleOpenProviderLink(provider)}
 						>
-							<ExternalLink className="size-3" />
+							{t('settings.coding.getApiKey')}
+							<ExternalLink aria-hidden="true" />
 						</Button>
-					</div>
-					<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
-						{t(connected ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
-					</p>
+					)}
 				</ItemContent>
 				<ItemActions
 					className={cn(
 						'ml-auto flex-none justify-end gap-2',
-						editing && 'w-full sm:w-auto',
-						editing && provider.baseUrlSetting && 'w-full flex-wrap sm:w-full'
+						editing && 'w-full',
+						editing && provider.baseUrlSetting && 'flex-wrap'
 					)}
 				>
-					{editing && entry ? (
+					{editing ? (
 						<>
 							{provider.baseUrlSetting && (
 								<div className="grid w-full gap-1.5">
@@ -394,7 +404,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 										className="h-8 min-w-0 text-xs"
 										disabled={savingThisProvider}
 										placeholder={provider.baseUrlSetting.examples?.[0]}
-										value={entry.baseUrl ?? ''}
+										value={entry?.baseUrl ?? ''}
 										onChange={(event) => {
 											updateProviderEntry(provider.id, { baseUrl: event.target.value });
 											setError(null);
@@ -410,7 +420,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 							<Input
 								aria-label={`${provider.name} API key`}
 								autoComplete="off"
-								className="h-8 w-52 min-w-0 flex-1 rounded-md border-input bg-card px-2.5 text-xs font-semibold placeholder:text-muted-foreground sm:flex-none"
+								autoFocus={autoFocus}
+								className="h-8 min-w-0 flex-1 rounded-md border-input bg-card px-2.5 text-xs font-semibold placeholder:text-muted-foreground"
 								disabled={savingThisProvider}
 								onChange={(event) => handleProviderApiKeyChange(provider.id, event.target.value)}
 								onKeyDown={(event) => {
@@ -421,27 +432,29 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									}
 								}}
 								placeholder={
-									entry.apiKeySaved ? '************' : t('settings.providers.apiKeyPlaceholder')
+									entry?.apiKeySaved ? '************' : t('settings.providers.apiKeyPlaceholder')
 								}
 								spellCheck={false}
 								type="password"
-								value={entry.apiKey}
+								value={entry?.apiKey ?? ''}
 							/>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								disabled={savingThisProvider}
-								onClick={() =>
-									updateProviderEntry(provider.id, {
-										apiKey: '',
-										baseUrl: entry.savedBaseUrl,
-										editing: false,
-									})
-								}
-							>
-								{t('common.cancel')}
-							</Button>
+							{connected ? (
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={savingThisProvider}
+									onClick={() =>
+										updateProviderEntry(provider.id, {
+											apiKey: '',
+											baseUrl: entry?.savedBaseUrl,
+											editing: false,
+										})
+									}
+								>
+									{t('common.cancel')}
+								</Button>
+							) : null}
 							<Button
 								type="button"
 								size="sm"
@@ -460,16 +473,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						<Button type="button" variant="ghost" size="sm" disabled>
 							Soon
 						</Button>
-					) : !connected ? (
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							onClick={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
-						>
-							Connect
-						</Button>
-					) : (
+					) : !connected ? null : (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
@@ -657,6 +661,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		),
 		'models'
 	);
+	const firstToConnect = orderedModelProviders.find(
+		(provider) => provider.authentication !== 'none' && !isConnected(provider, 'models')
+	)?.id;
 	const searchCatalog = connectedFirst(actionableSearchCatalog(), 'search');
 	const databaseProviders = connectedFirst(databaseCatalog(enabledDatabaseIds), 'databases');
 	const mcpCatalog = mcps();
@@ -689,11 +696,21 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			)}
 			{(section === 'models' ||
 				(section === undefined && (!embedded || modelCatalog.length > 0))) && (
-				<SettingsSection title={t('settings.overview.groups.mlModels')}>
-					<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
-						{orderedModelProviders.map((provider) => renderProviderCard(provider, 'models'))}
-						{!embedded && renderCustomProviderCard()}
-					</div>
+				<SettingsSection title={t('settings.overview.groups.mlModels')} hideTitle>
+					{orderedModelProviders.length === 0 && embedded ? (
+						<SettingsEmptyState
+							icon={Plug}
+							title={t('settings.providers.emptyModelsTitle')}
+							description={t('settings.providers.emptyModelsDescription')}
+						/>
+					) : (
+						<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
+							{orderedModelProviders.map((provider) =>
+								renderProviderCard(provider, 'models', provider.id === firstToConnect)
+							)}
+							{!embedded && renderCustomProviderCard()}
+						</div>
+					)}
 				</SettingsSection>
 			)}
 

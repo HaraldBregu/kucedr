@@ -5,9 +5,11 @@
 		"progress": { "welcome": "Welcome", "account": "Account", "model": "Model", "chat": "Chat", "extras": "Plugins" },
 		"steps": {
 			"modelProvider": { "title": "Connect a model", "description": "Add an API key for at least one chat model provider, or run a local model. You can add more providers later in Settings." },
-			"chat": { "title": "Set up your chat", "description": "Choose your chat model and coding harness. You can change these choices anytime in Settings." },
-			"extras": { "title": "Add plugins", "description": "Install plugins to give Kucedr new tools, or skip and explore them later in Settings." }
+			"chat": { "title": "Set up your chat", "description": "Pick your chat model. Coding agents are optional." },
+			"extras": { "title": "Add a model provider", "description": "Install at least one model provider, like OpenAI, Anthropic or Ollama, to start chatting. Other plugins are optional; you can add them later in Settings." }
 		},
+		"plugins": { "browse": "Browse plugins", "installed": "Installed", "offline": "Could not load plugins. Check your connection and try again.", "failed": "Could not install: {{message}}" },
+		"coding": "Coding agents for bots",
 		"back": "Back", "continue": "Continue", "finish": "Finish", "saving": "Saving…"
 	},
 	"command": {
@@ -1963,6 +1965,9 @@
 			"apiKeyPlaceholder": "Paste API key",
 			"configured": "Configured",
 			"notConfigured": "Not configured",
+			"keyless": "No API key needed",
+			"emptyModelsTitle": "No model provider installed",
+			"emptyModelsDescription": "Go back and install a model provider plugin, like OpenAI, Anthropic or Ollama.",
 			"localModels": {
 				"title": "Local models",
 				"model": "Ollama",

@@ -1,10 +1,10 @@
-import React, { useReducer } from 'react';
+import React, { useReducer, useState } from 'react';
 import { AlertCircle, ArrowRight, LoaderCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding } from '@/contexts/useOnboarding';
-import { providerIdsFor, providers } from '@/lib/providers';
+import { loadModels, providerIdsFor, providers } from '@/lib/providers';
 import { SetupChatStep } from './components/SetupChatStep';
 import { SetupProviderStep } from './components/SetupProviderStep';
 import { SetupStepProgress } from './components/SetupStepProgress';
@@ -29,6 +29,7 @@ const StartPage: React.FC = () => {
 	const [state, dispatch] = useReducer(setupReducer, undefined, createInitialSetupState);
 	const { step, serviceStates, loadingModels, savingConfig, errorMessage } = state;
 	const { handleServiceChange, handleSaveModels } = useSetupModelServices(state, dispatch);
+	const [pluginsReady, setPluginsReady] = useState(false);
 	const stepIndex = SETUP_STEPS.indexOf(step);
 	const canContinueModels =
 		getSelectedServiceModel(serviceStates.assistant) !== undefined &&
@@ -50,8 +51,9 @@ const StartPage: React.FC = () => {
 	}
 
 	function handleContinueModelProvider(): void {
-		void window.provider
-			.list('models')
+		dispatch({ type: 'SET_LOADING_MODELS', loading: true });
+		void loadModels()
+			.then(() => window.provider.list('models'))
 			.then(async (storedProviders) => {
 				const llmProviderIds = new Set(providerIdsFor('llm'));
 				const hasSavedKey = storedProviders.some(
@@ -72,13 +74,15 @@ const StartPage: React.FC = () => {
 				) {
 					dispatch({ type: 'GO_TO_STEP', step: 'chat' });
 				} else {
+					dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 					dispatch({
 						type: 'SET_ERROR',
-						message: 'Add an API key for a chat model provider or run a local model to continue.',
+						message: 'Save an API key for a chat model provider, or start a local model, to continue.',
 					});
 				}
 			})
 			.catch((error) => {
+				dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 				dispatch({
 					type: 'SET_ERROR',
 					message: getErrorMessage(error, 'Could not check saved provider access.'),
@@ -122,7 +126,7 @@ const StartPage: React.FC = () => {
 			);
 		}
 
-		if (step === 'extras') return <SetupPluginsStep />;
+		if (step === 'extras') return <SetupPluginsStep onReady={setPluginsReady} />;
 
 		const AssistantStep = SetupChatStep;
 		return (
@@ -157,9 +161,14 @@ const StartPage: React.FC = () => {
 					className="flex h-12 shrink-0 items-center justify-center"
 					style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
 				>
-					<SetupStepProgress currentStep={currentStep} />
+					{currentStep === 'landing' ? null : <SetupStepProgress currentStep={currentStep} />}
 				</header>
-				<div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
+				<div
+					className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 sm:px-6"
+					onFocusCapture={() => {
+						if (errorMessage) dispatch({ type: 'CLEAR_ERROR' });
+					}}
+				>
 					{content}
 				</div>
 				{phase === 'setup' && errorMessage ? (
@@ -173,7 +182,14 @@ const StartPage: React.FC = () => {
 				) : null}
 				<footer className="flex min-h-16 shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-3">
 					{phase === 'landing' ? (
-						<Button className="min-w-40" size="lg" disabled={loading} aria-busy={loading} onClick={start}>
+						<Button
+							className="min-w-40"
+							size="lg"
+							autoFocus
+							disabled={loading}
+							aria-busy={loading}
+							onClick={start}
+						>
 							{loading ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : null}
 							{loading ? 'Checking your session…' : 'Get started'}
 						</Button>
@@ -191,10 +207,14 @@ const StartPage: React.FC = () => {
 							<Button
 								type="button"
 								size="sm"
-								disabled={isBusy || (step === 'chat' && !canContinueModels)}
+								disabled={
+									isBusy ||
+									(step === 'extras' && !pluginsReady) ||
+									(step === 'chat' && !canContinueModels)
+								}
 								onClick={handlePrimaryAction}
 							>
-								{isBusy
+								{savingConfig
 									? t('start.saving')
 									: step === 'chat'
 										? t('start.finish')

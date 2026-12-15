@@ -37,16 +37,20 @@ function getLlmModelGroups(): ProviderModelGroup[] {
 
 async function getAssistantLlmModelGroups(): Promise<ProviderModelGroup[]> {
 	const groups = getLlmModelGroups();
-	const keyless = await Promise.all(
-		providers()
-			.filter(
-				(provider) =>
-					provider.authentication === 'none' &&
-					provider.modelsUrl &&
-					!groups.some((group) => group.provider.id === provider.id)
-			)
-			.map(async (provider) => ({ provider, models: await liveProviderModels(provider.id, []) }))
-	);
+	const [keyless, stored] = await Promise.all([
+		Promise.all(
+			providers()
+				.filter(
+					(provider) =>
+						provider.authentication === 'none' &&
+						provider.modelsUrl &&
+						!groups.some((group) => group.provider.id === provider.id)
+				)
+				.map(async (provider) => ({ provider, models: await liveProviderModels(provider.id, []) }))
+		),
+		window.provider.list('models'),
+	]);
+	const saved = new Set(stored.filter((entry) => entry.saved).map((entry) => entry.id));
 	const localProvider =
 		providers().find((provider) => provider.id === 'custom') ??
 		({ id: 'custom', name: 'Custom model provider', baseUrl: '' } as PublicProvider);
@@ -57,7 +61,7 @@ async function getAssistantLlmModelGroups(): Promise<ProviderModelGroup[]> {
 			provider: localProvider,
 			models: [{ id: 'local', name: 'Local model' }],
 		},
-	];
+	].filter((group) => group.provider.authentication === 'none' || saved.has(group.provider.id));
 }
 
 type ModelIdApi = {
@@ -177,7 +181,7 @@ export const MODEL_SERVICE_DEFINITIONS: readonly ModelServiceDefinition[] = [
 
 export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'chat'];
 
-export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['landing', 'auth', ...SETUP_STEPS];
+export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['auth', ...SETUP_STEPS];
 
 export const ONBOARDING_STEP_TITLES: Record<OnboardingStep, string> = {
 	landing: 'start.progress.welcome',
@@ -227,6 +231,7 @@ export function actionableProviderCatalog(): readonly ProviderCatalogItem[] {
 		iconLightUrl: provider.iconLightUrl,
 		order: provider.order,
 		baseUrlSetting: provider.baseUrlSetting,
+		authentication: provider.authentication,
 	}));
 }
 

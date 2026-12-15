@@ -5,9 +5,11 @@
 		"progress": { "welcome": "Benvenuto", "account": "Account", "model": "Modello", "chat": "Chat", "extras": "Plugin" },
 		"steps": {
 			"modelProvider": { "title": "Connetti un modello", "description": "Aggiungi una chiave API per almeno un provider di modelli di chat, oppure avvia un modello locale. Potrai aggiungerne altri in Impostazioni." },
-			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat e l'harness per il coding. Potrai modificarli in qualsiasi momento nelle Impostazioni." },
-			"extras": { "title": "Aggiungi plugin", "description": "Installa plugin per dare a Kucedr nuovi strumenti, oppure esplorali più tardi nelle Impostazioni." }
+			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat. Gli agenti di coding sono facoltativi." },
+			"extras": { "title": "Aggiungi un provider di modelli", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." }
 		},
+		"plugins": { "browse": "Sfoglia i plugin", "installed": "Installato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
+		"coding": "Agenti di coding per i bot",
 		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…"
 	},
 	"command": {
@@ -1963,6 +1965,9 @@
 			"apiKeyPlaceholder": "Incolla chiave API",
 			"configured": "Configurato",
 			"notConfigured": "Non configurato",
+			"keyless": "Nessuna chiave API necessaria",
+			"emptyModelsTitle": "Nessun provider di modelli installato",
+			"emptyModelsDescription": "Torna indietro e installa un plugin di provider di modelli, come OpenAI, Anthropic o Ollama.",
 			"localModels": {
 				"title": "Modelli locali",
 				"model": "Ollama",

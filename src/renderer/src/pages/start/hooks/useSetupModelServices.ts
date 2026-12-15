@@ -30,6 +30,10 @@ export async function loadModelServiceState(
 			modelGroups,
 		};
 	}
+	const fallback = modelGroups.find((group) => group.provider.id !== 'custom' && group.models.length > 0);
+	if (service.id === 'assistant' && !selectedModel && fallback) {
+		return { providerId: fallback.provider.id, modelId: fallback.models[0].id, modelGroups };
+	}
 	return {
 		providerId: selectedModel ? (selectedGroup?.provider.id ?? '') : '',
 		modelId: selectedModel?.id ?? '',

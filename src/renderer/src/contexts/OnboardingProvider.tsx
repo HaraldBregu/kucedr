@@ -5,7 +5,7 @@ import { OnboardingContext, type OnboardingContextValue, type OnboardingPhase } 
 
 type ConfigurationState = {
 	identity?: string;
-	status: 'idle' | 'checking' | 'incomplete' | 'complete';
+	status: 'idle' | 'incomplete' | 'complete';
 };
 
 const ONBOARDING_STARTED_SESSION_KEY = 'kucedr-onboarding-started';
@@ -31,7 +31,6 @@ export function OnboardingProvider({ children }: { readonly children: ReactNode 
 		}
 
 		const currentRequest = ++requestId.current;
-		setConfiguration({ identity, status: 'checking' });
 		try {
 			const complete = await isSetupComplete();
 			if (requestId.current === currentRequest) {
@@ -72,8 +71,7 @@ export function OnboardingProvider({ children }: { readonly children: ReactNode 
 	let phase: OnboardingPhase;
 	if (state.status === 'recovery') phase = 'auth';
 	else if (state.status === 'loading' && !localOnly) phase = 'checking';
-	else if (identity && (configurationStatus === 'idle' || configurationStatus === 'checking'))
-		phase = 'checking';
+	else if (identity && configurationStatus === 'idle') phase = 'checking';
 	else if (configurationStatus === 'complete') phase = 'ready';
 	else if (!started) phase = 'landing';
 	else if (!identity) phase = 'auth';
