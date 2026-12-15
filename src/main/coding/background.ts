@@ -505,7 +505,14 @@ export class CodingSessions {
 		const sent = this.coder.send(
 			OWNER,
 			runId,
-			{ ...request, ...(entry.system ? { system: entry.system } : {}), ...(entry.toolMode ? { toolMode: entry.toolMode } : {}) },
+			{
+				...request,
+				...(entry.system ? { system: entry.system } : {}),
+				...(entry.toolMode ? { toolMode: entry.toolMode } : {}),
+				...(entry.bot && entry.model ? { modelId: entry.model } : {}),
+				...(entry.bot && entry.effort ? { thinkingLevel: entry.effort } : {}),
+				...(entry.modes ? { modes: entry.modes } : {}),
+			},
 			emit
 		);
 		// A read-only session never waits on the user, so its turn has a time limit; a coding session has none.
