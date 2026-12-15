@@ -42,6 +42,14 @@ export interface BotTerminal {
 
 type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
 
+// What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
+// workspace scope; end it; and whether a window shows it.
+export interface BotTerminals {
+	open(session: string, program: TerminalProgram, cwd: string): Promise<void>;
+	close(session: string): void;
+	watched(session: string): boolean;
+}
+
 // A bot's terminal chat: its agent's program starts with the bot's prompt and memory, resumes the chat's own session of that
 // agent, and tells the app each turn it ends through the server Tasks uses for its webhooks, with curl: Claude Code from its
 // UserPromptSubmit and Stop hooks, Codex from its notify program. Every chat of the bot shares its memory: each starts with it,
