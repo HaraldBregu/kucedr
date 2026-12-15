@@ -219,10 +219,6 @@ export function BotPanel(): ReactElement | null {
 		</Button>
 	);
 
-	const value = (text: ReactNode): ReactElement => (
-		<span className="shrink-0 px-2 text-sm text-muted-foreground tabular-nums">{text}</span>
-	);
-
 	if (hidden) {
 		// ponytail: the navigation bar renders before this panel, so the slot exists once the bot has loaded.
 		const slot = document.getElementById('bot-panel-slot');
