@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
 import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
 import { checkBot } from '../../../bots/check';
@@ -17,7 +18,7 @@ import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
 import { triggerSchema } from './trigger';
 
-const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'media', 'knowledge', 'task'];
+const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge', 'task'];
 
 export const botProperties = z.strictObject({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
@@ -39,7 +40,7 @@ export const botProperties = z.strictObject({
 		.string()
 		.max(1000)
 		.optional()
-		.describe("The avatar as a picture of the user's own, shown in place of the named one: the absolute path of a png, jpg, gif, webp or avif file, such as one made with the media tool. On update, image puts the named picture back."),
+		.describe("The avatar as a picture of the user's own, shown in place of the named one: the absolute path of a png, jpg, gif, webp or avif file, such as one made with the media or create_image tool. On update, image puts the named picture back."),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
 	shadow: z.enum(['none', 'soft', 'hard', 'glow']).optional().describe('The avatar shadow; none when left out on create.'),
 	tasks: z
@@ -81,7 +82,13 @@ export const botProperties = z.strictObject({
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
-	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create.'),
+	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create. The tools only bots have are not among them: they go in tools.'),
+	tools: z
+		.array(z.enum(BOT_TOOL_IDS))
+		.optional()
+		.describe(
+			'The single-purpose tools only bots have that this bot may use; none when left out on create. create_image, create_video and create_sound make one kind of media each; show_map opens a map; script renders a plugin script\'s visual; settings reads the app settings; record_microphone, record_camera and record_screen record one source each. A bot has no media or application tool of its own: give it only these, the ones its work needs.'
+		),
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
 	online: z.boolean().optional().describe("Other users' bots may hand it tasks."),
@@ -141,7 +148,7 @@ export async function manage(
 			checkImage(image);
 			checkPicture(picture);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
-			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, toolsOff: rest.toolsOff ?? DEFAULT_OFF, name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
+			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, toolsOff: rest.toolsOff ?? DEFAULT_OFF, tools: rest.tools ?? [], name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
 		const made = inputs.map((input) => createBot(input));
 		changed();
@@ -180,6 +187,7 @@ export async function manage(
 			transcription: current.transcription,
 			skills: current.skills,
 			toolsOff: current.toolsOff,
+			tools: botTools(current),
 			toolsAsk: current.toolsAsk,
 			mcp: current.mcp,
 			online: current.online,

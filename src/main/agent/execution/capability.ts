@@ -10,10 +10,10 @@ export interface ToolCapability {
 	readonly approval?: boolean;
 }
 
-const READ = new Set(['read', 'ask', 'caller']);
+const READ = new Set(['read', 'ask', 'caller', 'show_map', 'script', 'settings']);
 const WRITE = new Set(['write', 'edit', 'patch']);
 const EXTERNAL = new Set(['search_web', 'fetch_web_page', 'knowledge']);
-const PAID = new Set(['media']);
+const PAID = new Set(['media', 'create_image', 'create_video', 'create_sound']);
 
 // Tools with an action: the default (no action yet, as when a profile is filtered) is the heaviest one.
 export function builtinCapability(
@@ -41,6 +41,12 @@ export function builtinCapability(
 	if (id === 'application') {
 		if (action === 'record_start') return { effects: ['sensor', 'write'], approval: true };
 		if (action === 'record_stop') return { effects: ['sensor'] };
+		return { effects: ['read'] };
+	}
+	// A bot's recording tools, one per source.
+	if (id.startsWith('record_')) {
+		if (action === 'start') return { effects: ['sensor', 'write'], approval: true };
+		if (action === 'stop') return { effects: ['sensor'] };
 		return { effects: ['read'] };
 	}
 	if (id === 'setup') return { effects: action === 'show' ? ['read'] : ['write', 'persistence'] };

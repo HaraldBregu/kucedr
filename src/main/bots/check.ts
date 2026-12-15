@@ -1,6 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Bot, BotInput } from '../../shared/bot';
+import { BOT_TOOL_IDS } from '../../shared/bot_tools';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
 import { checkTask } from './task';
@@ -51,6 +52,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		throw new Error('Invalid bot tools.');
 	if (input.toolsAsk !== undefined && (!Array.isArray(input.toolsAsk) || input.toolsAsk.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot tools.');
+	if (input.tools !== undefined && (!Array.isArray(input.tools) || input.tools.some((id) => !(BOT_TOOL_IDS as readonly string[]).includes(id))))
+		throw new Error(`Invalid bot tools: each must be one of ${BOT_TOOL_IDS.join(', ')}.`);
 	if (input.mcp !== undefined && (!Array.isArray(input.mcp) || input.mcp.some((id) => typeof id !== 'string')))
 		throw new Error('Invalid bot MCP tools.');
 	if (
@@ -85,6 +88,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		...(transcription?.providerId && transcription.modelId ? { transcription: { providerId: transcription.providerId, modelId: transcription.modelId } } : {}),
 		...(input.skills ? { skills: [...new Set(input.skills)] } : {}),
 		toolsOff: [...new Set(input.toolsOff)],
+		...(input.tools ? { tools: [...new Set(input.tools)] } : {}),
 		...(input.mcp?.length ? { mcp: [...new Set(input.mcp)] } : {}),
 		...(input.toolsAsk?.length ? { toolsAsk: [...new Set(input.toolsAsk)] } : {}),
 		...(input.folder ? { folder: path.resolve(input.folder) } : {}),

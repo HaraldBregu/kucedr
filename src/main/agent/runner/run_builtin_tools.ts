@@ -19,10 +19,11 @@ import { getSearchWebTools } from '../tools/web/search_web';
 import { useWebBrowserTool } from '../tools/web/use_web_browser';
 import { useComputerTool } from '../tools/system/use_computer';
 import { getComputerUse } from '../../settings_store';
+import { botOnlyTools } from '../../bots/tools/tools';
 
 export function builtinTools(
 	sandbox: ExecSandbox,
-	limits: { ask?: boolean; history?: FileHistory; trace?: (event: RuntimeEvent) => void } = {}
+	limits: { ask?: boolean; history?: FileHistory; trace?: (event: RuntimeEvent) => void; bot?: readonly string[] } = {}
 ): Tool[] {
 	return [
 		readTool,
@@ -37,8 +38,10 @@ export function builtinTools(
 		useWebBrowserTool,
 		...(getComputerUse() ? [useComputerTool] : []),
 		...modelTools(),
-		mediaTool(limits.trace),
-		applicationTool(),
+		// A bot has the single-purpose tools picked for it in place of media and application.
+		...(limits.bot
+			? botOnlyTools(limits.trace).filter((tool) => limits.bot!.includes(tool.id))
+			: [mediaTool(limits.trace), applicationTool()]),
 		...getKnowledgeTools(),
 		profileTool,
 		taskTool,

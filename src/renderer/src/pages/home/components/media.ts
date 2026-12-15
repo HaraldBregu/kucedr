@@ -16,12 +16,20 @@ export function generatedMedia(tools: readonly AgentToolPart[]): GeneratedMedia[
 			}
 		}
 		const record = output as { images?: unknown; path?: unknown; status?: unknown } | null;
+		// A bot's tools do one thing each, so their name holds the source or the kind.
 		const recorder =
 			tool.type === 'application' && String((tool.input as { action?: unknown } | null | undefined)?.action).startsWith('record_')
 				? (tool.input as { source?: unknown } | null | undefined)?.source
-				: undefined;
+				: tool.type.startsWith('record_')
+					? tool.type.slice('record_'.length)
+					: undefined;
 		let kind: GeneratedMedia['kind'];
-		const generated = tool.type === 'media' ? (tool.input as { kind?: unknown } | null | undefined)?.kind : undefined;
+		const generated =
+			tool.type === 'media'
+				? (tool.input as { kind?: unknown } | null | undefined)?.kind
+				: tool.type.startsWith('create_')
+					? tool.type.slice('create_'.length)
+					: undefined;
 		if (generated === 'image') kind = 'image';
 		else if (generated === 'video') kind = 'video';
 		else if (generated === 'sound') kind = 'audio';

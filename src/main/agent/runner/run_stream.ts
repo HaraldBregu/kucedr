@@ -240,7 +240,7 @@ async function* loop(
 
 	let tools: Tool[] = options.tools
 		? [...options.tools]
-		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
+		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall, bot: input.botTools });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools) {
@@ -378,6 +378,12 @@ async function* loop(
 				'profile',
 				'memory',
 				'application',
+				'show_map',
+				'script',
+				'settings',
+				'record_microphone',
+				'record_camera',
+				'record_screen',
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);
