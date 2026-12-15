@@ -643,6 +643,7 @@ export class Agent {
 				settle();
 			});
 		});
+		return true;
 	}
 
 	// A bot message from the relay: what came back for a task sent out, or a task for one of the user's reachable bots.
