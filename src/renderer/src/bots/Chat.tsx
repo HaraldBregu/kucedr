@@ -27,9 +27,11 @@ import { useAttachments } from '@/pages/home/hooks/useAttachments';
 import { useLatest } from '@/pages/home/hooks/useLatest';
 import { useVoiceInput } from '@/pages/home/hooks/useVoiceInput';
 import { useVoiceMode } from '@/pages/home/hooks/useVoiceMode';
+import { Controls } from './Controls';
 
-// The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat.
-export function Chat({ bot }: { readonly bot: Bot }): ReactElement {
+// The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat; a bot on a
+// coding agent has that agent's controls in place of the model.
+export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (bot: Bot) => void }): ReactElement {
 	const { t } = useTranslation();
 	const { sessionId } = useChatSession();
 	const voice = useVoiceMode();
