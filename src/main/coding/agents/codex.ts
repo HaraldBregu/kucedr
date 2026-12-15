@@ -453,7 +453,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
 		else {
 			goal = true;
-			void connection.request('thread/goal/set', { threadId, objective: aim[0], status: 'active', origin: 'user' }).catch(fail);
+			void connection.request('thread/goal/set', { threadId, objective, status: 'active', origin: 'user' }).catch(fail);
 		}
 		await Promise.race([
 			done,
