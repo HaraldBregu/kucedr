@@ -82,6 +82,7 @@ export async function* harness(
 						model: modelId,
 						effort,
 						toolMode,
+						modes,
 						workspaceId: workspace.id,
 					},
 					{
