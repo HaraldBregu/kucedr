@@ -11,5 +11,5 @@ export function bindWorkspace(contents: WebContents, id: string): void {
 	if (!boundWorkspaces.has(key)) contents.once('destroyed', () => boundWorkspaces.delete(key));
 	boundWorkspaces.set(key, id);
 	openWorkspace(workspace);
-	setLastWorkspace(id);
+	if (!transientContents.has(key)) setLastWorkspace(id);
 }
