@@ -9,6 +9,7 @@ import type {
 	CoderInteraction,
 	CoderInteractionResponse,
 	CodingFile,
+	CodingModes,
 	CodingResponseEvent,
 	CodingRunRequest,
 	CodingSettings,
