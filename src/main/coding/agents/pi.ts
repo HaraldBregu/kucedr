@@ -10,6 +10,7 @@ import {
 	SettingsManager,
 	type ExtensionFactory,
 } from '@earendil-works/pi-coding-agent';
+import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
