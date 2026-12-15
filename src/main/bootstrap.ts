@@ -136,6 +136,7 @@ export function bootstrapServices(): BootstrapResult {
 		{
 			backup: () => forkSync<StoragePushResult>('backup'),
 			restore: () => holdRestoredCode(() => forkSync<StoragePullResult>('restore')),
+			stop: stopSync,
 			lock: withStorageLock,
 			preventSuspension: preventStorageSuspension,
 			lastFailure: { read: readBackupFailure, write: writeBackupFailure },
