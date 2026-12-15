@@ -55,7 +55,10 @@ export interface TerminalApi {
 	create(request: TerminalCreateRequest): Promise<TerminalSessionInfo>;
 	write(request: TerminalWriteRequest): void;
 	resize(request: TerminalResizeRequest): void;
+	// Ends the program, a bot chat's too.
 	kill(request: TerminalKillRequest): Promise<boolean>;
+	// The coding agents' programs installed on this computer.
+	programs(): Promise<TerminalProgram[]>;
 	onData(callback: (event: TerminalDataEvent) => void): () => void;
 	onExit(callback: (event: TerminalExitEvent) => void): () => void;
 }
