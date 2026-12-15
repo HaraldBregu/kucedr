@@ -206,7 +206,17 @@ export function Bots(): ReactElement {
 		/>
 	);
 
-	if (!loaded) return <>{edit}</>;
+	if (!loaded)
+		return (
+			<>
+				{error && (
+					<p role="alert" className="px-2.5 pb-1 text-xs text-destructive">
+						{error}
+					</p>
+				)}
+				{edit}
+			</>
+		);
 
 	if (bots.length === 0) {
 		// ponytail: the footer renders after this group, so the slot exists once the list has loaded.
