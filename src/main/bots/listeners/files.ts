@@ -36,7 +36,7 @@ export function filesListener(bot: Bot, trigger: BotTrigger, fire: (detail: stri
 				changed.clear();
 				fire(`Files changed in the watched folder (names only, as JSON data; their contents are not included):\n${JSON.stringify(names)}`);
 			},
-			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, last, Date.now())
+			triggerDelay(DEFAULT_QUIET_SECONDS * 1000, current?.runs?.find((run) => run.task === task.id)?.at, Date.now())
 		);
 		timer.unref();
 	});
