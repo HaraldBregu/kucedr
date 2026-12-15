@@ -163,7 +163,13 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		window.terminalAPI
 			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, session: start.session, ...(start.program ? { program: start.program } : {}) })
 			.then((info) => {
-				term.write((info.replay ?? '') + (held ?? ''));
+				if (info.replay) {
+					replaying = true;
+					term.write(info.replay, () => {
+						replaying = false;
+					});
+				}
+				term.write(held ?? '');
 				held = undefined;
 				term.focus();
 			})
