@@ -112,7 +112,7 @@ export function BotTaskRow({
 						{trigger?.kind === 'event' && <EventTrigger trigger={trigger} bots={bots} onChange={set} />}
 						{trigger?.kind === 'device' && <DeviceTrigger trigger={trigger} onChange={set} />}
 					</fieldset>
-					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} />}
+					{trigger?.kind === 'webhook' && <WebhookTrigger botId={botId} taskId={task.id} sealed={task.hook} />}
 					{onRemove && !locked && (
 						<BotRow title={t('bots.removeTask', 'Remove task')} onClick={onRemove}>
 							<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
