@@ -31,7 +31,7 @@ export function Terminal({ program, cwd, session }: { readonly program?: Termina
 		current.focus();
 		return () => {
 			current.listeners.delete(update);
-			current.element.remove();
+			current.close();
 		};
 	}, [program, cwd, session, run]);
 
