@@ -1268,13 +1268,13 @@ export class Agent {
 
 	editUserMessage(sessionId: string, userOffsetFromEnd: number, content?: string): Promise<boolean> {
 		const config = this.config;
-		const memory = this.memory;
 		const resolvedSessionId = resolveStoredSessionId(
 			sessionId,
 			config.workspace.sessions,
 			'main',
 			config.workspace.id
 		);
+		const memory = this.memoryOf(resolvedSessionId);
 		return this.scheduler.run(
 			resolvedSessionId,
 			async () => {
