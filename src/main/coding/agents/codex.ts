@@ -438,15 +438,16 @@ const runCodex: SdkAdapter = async (run, io) => {
 			throw new Error(`Kucedr does not answer ${method}.`);
 		};
 		// /goal gives the thread a goal and Codex starts on it; /goal clear drops it and /goal alone tells what it is.
-		const aim = run.input.match(/^\/goal(?:\s+([\s\S]*))?$/)?.slice(1).map((text = '') => text.trim());
+		const aim = /^\/goal(?:\s+([\s\S]*))?$/.exec(run.input);
+		const objective = aim?.[1]?.trim() ?? '';
 		const say = (text: string): void => {
 			output = text;
 			io.emit({ type: 'text-delta', delta: text });
 			finish();
 		};
 		if (!aim) start(run.input, run.files);
-		else if (aim[0] === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say('Goal cleared.'), fail);
-		else if (!aim[0])
+		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say('Goal cleared.'), fail);
+		else if (!objective)
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
 				.then(({ goal: current }) => say(current ? `Goal (${current.status}): ${current.objective}` : 'No goal is set.'), fail);
