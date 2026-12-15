@@ -136,17 +136,19 @@ export function Controls({
 			))}
 			{info?.features?.includes('retries') && (
 				<Select
-					value={String(harness.retries ?? '')}
-					onValueChange={(value) => save({ ...harness, retries: value ? Number(value) : undefined })}
+					value={String(harness.retries ?? 'default')}
+					onValueChange={(value) => value && save({ ...harness, retries: value === 'default' ? undefined : Number(value) })}
 				>
-					<PromptInputAction tooltip={t('bots.retriesTip', 'Mistakes in a row before it gives up')}>
-						<SelectTrigger size="sm" className="h-7 gap-1 border-0 bg-transparent px-1.5 text-xs text-muted-foreground shadow-none dark:bg-transparent" aria-label={t('bots.retries', 'Retries')}>
-							<RotateCcw className="size-4" />
-							<SelectValue>{harness.retries ? String(harness.retries) : t('bots.retriesDefault', 'Retries')}</SelectValue>
-						</SelectTrigger>
-					</PromptInputAction>
+					<SelectTrigger
+						size="sm"
+						className="h-7 gap-1 border-0 bg-transparent px-1.5 text-xs text-muted-foreground shadow-none dark:bg-transparent"
+						aria-label={t('bots.retries', 'Retries: mistakes in a row before it gives up')}
+					>
+						<RotateCcw className="size-4" />
+						<SelectValue>{harness.retries ? t('bots.retriesCount', '{{count}} retries', { count: harness.retries }) : t('bots.retriesDefault', 'Retries')}</SelectValue>
+					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="">{t('bots.retriesDefault', 'Retries')}: {t('bots.harnessModel', 'Default')}</SelectItem>
+						<SelectItem value="default">{t('bots.harnessModel', 'Default')}</SelectItem>
 						{RETRIES.map((count) => (
 							<SelectItem key={count} value={String(count)}>
 								{count}
