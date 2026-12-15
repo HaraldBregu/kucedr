@@ -66,6 +66,8 @@ cross-platform artifacts cannot be fully validated from one host OS.
 - Produce sustained output and verify chunks are delivered directly to the event subscriber.
 - Reload, crash, or close the owner and confirm no child shell remains, while a bot chat's program
   keeps running and shows its output again in the next window that opens the chat.
+- Show another chat and go back to a bot chat: its program kept running, is drawn again from the
+  replay in its modes (alternate screen, cursor, mouse), and takes this window's size.
 - Verify commands installed through Homebrew, nvm, pnpm, Bun, Cargo, pyenv, and rbenv are found on
   macOS when they are available in the normal login shell.
 - Verify an app view and a second window cannot control another owner's PTY.
@@ -77,4 +79,4 @@ The main Kucedr renderer currently has no terminal UI. App views cannot consume 
 Tabs, split panes, display serialization, and SSH backends are not part of the current scope. PTYs
 live in the Electron main process. A shell ends when its owner reloads, closes, or crashes; a bot
 chat's program ends when a viewer restarts it, main closes it, or it exits. All end when the
-application quits.
+application quits, those still starting once they have started, and no terminal starts after that.
