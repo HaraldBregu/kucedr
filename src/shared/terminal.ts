@@ -57,6 +57,8 @@ export interface TerminalApi {
 	resize(request: TerminalResizeRequest): void;
 	// Ends the program, a bot chat's too.
 	kill(request: TerminalKillRequest): Promise<boolean>;
+	// This window stops showing a bot chat's program, which keeps running; a create shows it again with its replay.
+	detach(request: TerminalKillRequest): void;
 	// The coding agents' programs installed on this computer.
 	programs(): Promise<TerminalProgram[]>;
 	onData(callback: (event: TerminalDataEvent) => void): () => void;
