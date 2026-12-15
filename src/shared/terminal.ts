@@ -2,11 +2,13 @@ export const terminalPrograms = ['claude', 'codex', 'pi', 'cline'] as const;
 export type TerminalProgram = (typeof terminalPrograms)[number];
 
 export interface TerminalCreateRequest {
+	// For a bot chat, the chat's id: its program is known by it in every window.
 	readonly id: string;
 	readonly cwd?: string;
 	// A coding agent's own program to run in place of the shell.
 	readonly program?: TerminalProgram;
 	// The bot chat the program answers in, so it starts as that bot and its turns count as the bot's work.
+	// Its program keeps running when windows close; a create while it runs only shows it in this window too.
 	readonly session?: string;
 	readonly cols: number;
 	readonly rows: number;
@@ -19,6 +21,8 @@ export interface TerminalSessionInfo {
 	readonly cols: number;
 	readonly rows: number;
 	readonly createdAt: number;
+	// What a bot chat's program, already running, has printed so far, to draw before its next output.
+	readonly replay?: string;
 }
 
 export interface TerminalWriteRequest {
