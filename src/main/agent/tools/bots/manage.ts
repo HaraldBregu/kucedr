@@ -182,6 +182,7 @@ export function manage(
 		return { id: current.id, input };
 	});
 	if (new Set(edits.map((edit) => edit.id)).size !== edits.length) throw new Error('update: a bot is named more than once in updates.');
+	if (new Set(edits.map((edit) => edit.input.name.toLowerCase())).size !== edits.length) throw new Error('update: two bots in updates get the same name.');
 	const saved = edits.map(({ id, input }) => updateBot(id, input));
 	changed();
 	return saved.map((item) => ({ name: item.name, id: item.id }));
