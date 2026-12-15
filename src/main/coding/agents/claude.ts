@@ -21,8 +21,8 @@ import { mountSkills } from '../skills/mount';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
 const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
-// The tools a coding session needs. Claude's others, such as Workflow, ScheduleWakeup or EnterWorktree,
-// start work Kucedr cannot see or end, or leave the session's folder.
+// The tools a coding session needs. Claude's others, such as ScheduleWakeup or EnterWorktree, start work
+// Kucedr cannot see or end, or leave the session's folder. Workflow comes with ultracode: the turn waits for it.
 const TOOLS = [
 	...READ_ONLY,
 	'Agent',
