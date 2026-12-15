@@ -195,6 +195,7 @@ export class CodingSessions {
 					...(request.review ? { review: true } : {}),
 					...(request.system ? { system: request.system } : {}),
 					...(request.bot ? { bot: true } : {}),
+					...(request.modes ? { modes: request.modes } : {}),
 					projectId: '',
 					runId: '',
 					status: 'idle',
