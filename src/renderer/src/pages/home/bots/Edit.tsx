@@ -183,7 +183,7 @@ export function BotEdit({
 			.catch(() => setAgents([]));
 		const thinking = source?.harness?.effort;
 		setEffort(source?.harness ? (thinking === 'off' ? undefined : thinking) : source?.effort);
-		setHarness(source?.harness ? { id: source.harness.id, modelId: source.harness.modelId ?? '', toolMode: source.harness.toolMode } : undefined);
+		setHarness(source?.harness ? { ...source.harness, modelId: source.harness.modelId ?? '' } : undefined);
 		setVoice(source?.voice);
 		if (source?.model) setModel(source.model);
 		else
