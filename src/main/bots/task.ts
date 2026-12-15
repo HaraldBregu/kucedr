@@ -15,6 +15,9 @@ export function checkTask(input: BotTaskInput): BotTask {
 	const { trigger } = input;
 	const id = typeof input.id === 'string' && input.id ? input.id : randomUUID();
 	if (trigger === undefined) return { id, text };
+	const stored = listBots()
+		.flatMap((bot) => bot.tasks ?? [])
+		.find((task) => task.id === id);
 	if (trigger.kind === 'start') return { id, text, trigger: { kind: 'start' } };
 	if (trigger.kind === 'schedule') {
 		const cron = typeof trigger.cron === 'string' ? normalizeCron(trigger.cron) : '';
