@@ -6,7 +6,8 @@ import { Find } from './Find';
 import { liveTerminal, type Live } from './live';
 
 // The terminal of a bot's chat: its coding agent's own program, or the shell when program is left out, in the given folder,
-// answering as the chat's bot. It keeps running while another chat is shown.
+// answering as the chat's bot. It keeps running while another chat is shown, and a program's when the window closes; one
+// already running, such as work handed to the bot, is shown as it is.
 export function Terminal({ program, cwd, session }: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session: string }): ReactElement {
 	const host = useRef<HTMLDivElement>(null);
 	const live = useRef<Live>(undefined);
