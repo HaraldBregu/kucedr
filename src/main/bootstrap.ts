@@ -82,6 +82,7 @@ export function bootstrapServices(): BootstrapResult {
 			const target = readWorkspaces().some((entry) => entry.id === workspaceId)
 				? workspaceId
 				: DEFAULT_WORKSPACE;
+			if (!existsSync(infoFile(resolveWorkspace(target).sessions, sessionId))) return;
 			const sent = withinWorkspace(target, () =>
 				agentService.send('', 'main', {
 					type: 'default',
