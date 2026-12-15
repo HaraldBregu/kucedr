@@ -913,7 +913,7 @@ export class Agent {
 				...(toolsDeny?.length ? { toolsDeny } : {}),
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, options.botChain, botRun, !bot.harness)}${bot.harness || options.botChain?.some((id) => id.startsWith('remote:')) ? '' : botPeers(bot)}` } : {}),
-				...(bot && !bot.harness ? { botNote: botNow(bot.id, request.sessionId) } : {}),
+				...(bot && !bot.harness && !options.botChain?.some((id) => id.startsWith('remote:')) ? { botNote: botNow(bot.id, request.sessionId) } : {}),
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
 				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
