@@ -130,7 +130,7 @@ export function Bots(): ReactElement {
 		});
 	};
 
-	const menu = (bot: Bot, working: boolean): void => {
+	const menu = (bot: Bot): void => {
 		const others = workspaces.filter((workspace) => workspace.id !== current && !workspace.missing);
 		const targets = (action: string) =>
 			others.map((workspace) => ({
