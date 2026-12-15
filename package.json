@@ -105,7 +105,7 @@
 		"electron-store": "11.0.2",
 		"electron-updater": "^6.8.11",
 		"gray-matter": "^4.0.3",
-		"music-metadata": "^12.3.2",
+		"music-metadata": "^13.3.1",
 		"node-cron": "^4.6.0",
 		"node-pty": "^1.1.0",
 		"openai": "^7.56.0",
