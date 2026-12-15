@@ -724,9 +724,6 @@ export const BotChannels = {
 	run: 'bots:run',
 	hook: 'bots:hook',
 	folder: 'bots:folder',
-	memory: 'bots:memory',
-	updateMemory: 'bots:updateMemory',
-	forgetMemory: 'bots:forgetMemory',
 	openMemory: 'bots:openMemory',
 } as const;
 
