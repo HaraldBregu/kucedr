@@ -82,6 +82,13 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	}, [load]);
 
 	useEffect(() => {
+		void window.coding
+			.listHarnesses()
+			.then(setAgents)
+			.catch(() => undefined);
+	}, []);
+
+	useEffect(() => {
 		const started = (event: Event): void =>
 			setPending((event as CustomEvent<{ botId: string; sessionId: string }>).detail);
 		window.addEventListener('kucedr:bot-chat', started);
