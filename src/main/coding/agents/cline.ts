@@ -118,6 +118,7 @@ const runCline: SdkAdapter = async (run, io) => {
 				.then((content) => JSON.parse(content) as AgentMessage[])
 				.catch(() => [])
 		: [];
+	const cwd = run.worktree && !run.readOnly ? await worktree(run.home, sessionId, run.cwd, io) : run.cwd;
 	const skills = run.skills ?? [];
 	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
 	const edits = !run.readOnly && !run.plan;
