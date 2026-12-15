@@ -458,6 +458,7 @@ export class Agent {
 		const question = request.kind === 'input';
 		// A key or password is never passed through a chat.
 		if (question && (!request.questions?.length || request.questions.some((item) => item.secret))) return Promise.resolve({ approved: false });
+		if (!question && job.callers.some((caller) => caller.startsWith('remote:'))) return Promise.resolve({ approved: false });
 		if (this.botJobs.get(job.session) !== job || this.botJobs.get(job.callerSession)?.status === 'stopped')
 			return Promise.resolve({ approved: false });
 		const name = listBots().find((item) => item.id === job.bot)?.name ?? job.bot;
