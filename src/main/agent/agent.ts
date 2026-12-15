@@ -235,10 +235,10 @@ export class Agent {
 	// Starts and ends the programs of bots' terminal chats in main; set at startup.
 	terminals?: BotTerminals;
 	// The work a terminal bot's chat was opened for, by session, until it ends: the first message its program has not taken
-	// yet and how the work ends.
+	// yet, whether its program started and how the work ends.
 	private readonly terminalWork = new Map<
 		string,
-		{ bot: string; task?: string; end: (reply?: string, error?: string, stopped?: boolean) => void }
+		{ bot: string; task?: string; started?: boolean; end: (reply?: string, error?: string, stopped?: boolean) => void }
 	>();
 	// The bots' terminal chats whose programs run, by session: the bot's id.
 	private readonly botTerminals = new Map<string, string>();
