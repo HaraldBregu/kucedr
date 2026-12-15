@@ -131,8 +131,12 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		event.preventDefault();
 		return false;
 	});
+	// Output that comes before the create answers waits, so a running program's replay is drawn before it.
+	let held: string | undefined = '';
 	const offData = window.terminalAPI.onData((event) => {
-		if (event.id === id) term.write(event.data);
+		if (event.id !== id) return;
+		if (held === undefined) term.write(event.data);
+		else held += event.data;
 	});
 	const offExit = window.terminalAPI.onExit((event) => {
 		if (event.id === id) end(`Exited with code ${event.exitCode}.`);
