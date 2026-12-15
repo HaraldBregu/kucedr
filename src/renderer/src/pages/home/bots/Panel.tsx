@@ -10,6 +10,8 @@ import { MoreVertical, PanelRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
+import type { CodingHarnessInfo } from '@shared/coding_types';
+import type { TerminalProgram } from '@shared/terminal';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
 import { Button } from '@/components/ui/button';
