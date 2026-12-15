@@ -347,8 +347,11 @@ export class Agent {
 				return open.length > 0;
 			},
 			remote: async () => {
-				const address = getMessaging()?.status().address;
-				return address ? (await botRegistry()).filter((bot) => bot.address !== address) : [];
+				const status = getMessaging()?.status();
+				const own = listBots().find((bot) => bot.id === self);
+				if (!status?.enabled || !status.address || (own && !own.online) || chain.some((caller) => caller.startsWith('remote:')))
+					return [];
+				return (await botRegistry()).filter((bot) => bot.address !== status.address);
 			},
 			sendRemote: async (id, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
