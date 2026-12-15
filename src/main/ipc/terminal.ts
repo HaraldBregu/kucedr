@@ -7,6 +7,7 @@ import {
 	type TerminalResizeRequest,
 	type TerminalWriteRequest,
 } from '../../shared/terminal';
+import { installed } from '../coding/agents/installed';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
 import type { LoggerService } from '../shared';
