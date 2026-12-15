@@ -369,9 +369,19 @@ export class Agent {
 			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 			if (!this.terminals) throw new Error('Terminals are not available.');
 			await this.terminals.open(sessionId, program, bot.folder ?? path.resolve(workspace.files));
+			// The work was stopped while its program started.
+			const work = this.terminalWork.get(sessionId);
+			if (!work) {
+				this.terminals.close(sessionId);
+				return;
+			}
 			// A program started without the bot's launch never tells its turns, so the work would never end.
 			if (!this.botTerminals.has(sessionId)) throw new Error(`The ${program} terminal could not start as this bot.`);
-		}).catch((error: unknown) => this.endTerminalWork(sessionId, undefined, toError(error, 'The terminal could not start.').message));
+			work.started = true;
+		}).catch((error: unknown) => {
+			this.terminals?.close(sessionId);
+			this.endTerminalWork(sessionId, undefined, toError(error, 'The terminal could not start.').message);
+		});
 	}
 
 	// Ends the work a terminal chat was opened for, once, and clears the bot's working mark.
