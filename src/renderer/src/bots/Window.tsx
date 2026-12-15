@@ -24,6 +24,7 @@ export function Window(): ReactElement {
 	const isMac = navigator.platform.startsWith('Mac');
 	const { isMaximized } = useWindowState();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
+	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
 
 	useEffect(() => {
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
