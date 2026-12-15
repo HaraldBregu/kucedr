@@ -1,5 +1,6 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
 import type { CodingModes, CodingThinkingLevel } from './coding_types';
+import type { TerminalProgram } from './terminal';
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
