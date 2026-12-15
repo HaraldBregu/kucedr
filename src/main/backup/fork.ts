@@ -53,6 +53,7 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 			env: commandEnvironment(),
 		}
 	);
+	active = child;
 	const reply = await new Promise<{ result?: T; error?: string }>((resolve, reject) => {
 		child.once('message', (message: { result?: T; error?: string }) => {
 			child.kill();
