@@ -163,10 +163,19 @@ export function BotEdit({
 			.listHarnesses()
 			.then((list) =>
 				Promise.all(
-					list.map(async ({ id, name, icon, iconDark }) => {
+					list.map(async ({ id, name, icon, iconDark, features }) => {
 						const providers = (await window.coding.listModels(id).catch(() => undefined))?.providers ?? [];
+						const fallback = (await window.coding.getSettings(id).catch(() => undefined))?.modelId ?? '';
 						const models = providers.some((provider) => provider.configured) ? providers.flatMap((provider) => provider.models) : [];
-						return { id, name, icon, iconDark, models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels }])).values()] };
+						return {
+							id,
+							name,
+							icon,
+							iconDark,
+							features,
+							fallback,
+							models: [...new Map(models.map((item) => [item.id, { id: item.id, name: item.name, thinkingLevels: item.thinkingLevels, fast: item.fast, ultra: item.ultra }])).values()],
+						};
 					})
 				)
 			)
