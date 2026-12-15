@@ -31,7 +31,7 @@ const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
 export function BotPanel(): ReactElement | null {
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
 	// A bot chat just started: it is not listed among the bot's chats until its first message.
