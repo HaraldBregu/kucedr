@@ -130,7 +130,7 @@ const ask = async (io: HostIO, question: string, options?: string[]): Promise<st
 };
 
 // Signs Claude in with a Claude account, such as a Pro or Max plan, or with an Anthropic API key. The
-// account's sign-in is Claude's own: the bundled program opens Anthropic's page in the browser and keeps
+// account's sign-in is Claude's own: the installed program opens Anthropic's page in the browser and keeps
 // what it gets; Kucedr never sees it. The API key goes to Kucedr's credentials.
 // ponytail: no pasted code for a browser on another machine; add it when someone signs in over SSH.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
