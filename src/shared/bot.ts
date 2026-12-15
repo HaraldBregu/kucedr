@@ -80,7 +80,8 @@ export interface Bot {
 	// A coding agent from Settings > Coding that answers in place of a model, by its id, with the model and effort it runs at and
 	// whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
 	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
-	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' };
+	// plan, fast and ultra are the agent's modes of those names, used where the agent and its model have them.
+	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto' } & CodingModes;
 	// A voice-to-voice model that talks with the user in place of a chat model, so model and effort do not apply; never together with harness.
 	readonly voice?: { readonly providerId: string; readonly modelId: string };
 	// The speech-to-text model that writes down what the user dictates in the bot's chats; left out, it is the one in Settings.
