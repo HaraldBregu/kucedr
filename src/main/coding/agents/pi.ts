@@ -11,7 +11,10 @@ import {
 	ModelRuntime,
 	SessionManager,
 	SettingsManager,
+	type AgentSession,
 	type ExtensionFactory,
+	type SessionEntry,
+	type SessionTreeNode,
 } from '@earendil-works/pi-coding-agent';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
