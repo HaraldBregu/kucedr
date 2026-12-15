@@ -85,9 +85,9 @@ const catalog: AgentModule['catalog'] = async (home) => {
 				name: `${OAUTH[id]} · ${info.name ?? model}`,
 				reasoning: info.capabilities?.includes('reasoning') === true,
 				contextWindow: info.contextWindow ?? 0,
-				// Cline's reasoning efforts, none to xhigh.
+				// The reasoning efforts Cline's SDK takes, with none as off.
 				thinkingLevels: info.capabilities?.includes('reasoning')
-					? (['off', 'low', 'medium', 'high', 'xhigh'] as const)
+					? (['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const)
 					: (['off'] as const),
 			}))
 		)
