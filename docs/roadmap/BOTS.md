@@ -31,7 +31,12 @@ stay.
   tool list only that workspace's bots (`bots/workspace.ts`).
 - A bot's menu in the sidebar moves it to another workspace, with its chats and memory
   (`bots/move.ts`; not while it works), or copies its setup there as a new bot without them
-  (`bots/copy.ts`). Added 2026-12-13.
+  (`bots/copy.ts`). Added 2026-12-13. A move drops an event trigger that can no longer fire: one
+  of the moved bot's tasks that waits for a bot left behind, and one of a bot left behind that
+  waits for the moved bot (`bots/unwait.ts`).
+- A create, change, delete, move or copy, from a form or the `bot` tool, tells the windows of the
+  workspaces involved, so the sidebar, the bot panel and the bots window reload (`ipc/bots.ts`,
+  `agent/tools/bots/manage.ts`).
 - A bot run uses the bot's prompt in place of the main persona
   (`agent/system/system_build_bot_prompt.ts`), its model and effort, and only its tools and skills
   (`agent/agent.ts`, enforced in `agent/runner/run_stream.ts`). A bot never gets the `profile`
