@@ -104,7 +104,7 @@ export async function* harness(
 		});
 		for await (const item of items) {
 			if (typeof item !== 'string') {
-				item.answer(yield* interaction(item.request, asks!.runId, asks!.windowId, signal));
+				item.answer(yield* interaction(item.request, asks!.runId, asks!.windowId, AbortSignal.any([signal, ended.signal])));
 				continue;
 			}
 			text += item;
