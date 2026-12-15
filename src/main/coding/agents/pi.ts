@@ -141,6 +141,13 @@ const catalog: AgentModule['catalog'] = async (home) => {
 				name: `${providerName(runtime, id)} · ${model.name}`,
 				reasoning: model.reasoning,
 				contextWindow: model.contextWindow,
+				// Pi's own rule: a level the model maps to null is out, xhigh and max only where it maps them.
+				thinkingLevels: model.reasoning
+					? CODING_THINKING_LEVELS.filter((level) => {
+							const mapped = (model.thinkingLevelMap as Record<string, unknown> | undefined)?.[level];
+							return mapped !== null && ((level !== 'xhigh' && level !== 'max') || mapped !== undefined);
+						})
+					: ['off' as const],
 			}))
 		),
 	};
