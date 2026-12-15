@@ -1,4 +1,5 @@
 import type { Bot } from '../../shared/bot';
+import { getToolConfiguration } from '../agent/agent_store';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { workspaceBots } from './workspace';
 
