@@ -546,6 +546,28 @@ export function BotEdit({
 						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
+				<BotRow icon={Folder} title={<span title={t('bots.folderHint', 'The folder the bot works in. Without one it works in the workspace files.')}>{t('bots.folder', 'Folder')}</span>}>
+					<Button
+						type="button"
+						variant="ghost"
+						size="sm"
+						title={folder || undefined}
+						className="max-w-56 font-normal text-muted-foreground"
+						onClick={() =>
+							void window.bots
+								.directory()
+								.then((picked) => picked && setFolder(picked))
+								.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+						}
+					>
+						<span className="truncate">{folder ? folder.split(/[\\/]/).filter(Boolean).pop() ?? folder : t('bots.folderWorkspace', 'Workspace')}</span>
+					</Button>
+					{folder && (
+						<Button type="button" variant="ghost" size="icon-sm" aria-label={t('bots.folderClear', 'Use the workspace')} title={t('bots.folderClear', 'Use the workspace')} onClick={() => setFolder('')}>
+							<X />
+						</Button>
+					)}
+				</BotRow>
 				{harness && (
 				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
 					<Select value={harness.toolMode ?? 'coding'} onValueChange={(value) => value && setHarness({ ...harness, toolMode: value as 'coding' | 'auto' })}>
