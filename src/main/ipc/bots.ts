@@ -41,7 +41,7 @@ export class BotsIpc {
 	}: {
 		windows: WindowContextManager;
 		apps: AppRegistry;
-		agent: Pick<Agent, 'listSessions' | 'moveSession' | 'runBotTask'>;
+		agent: Pick<Agent, 'listSessions' | 'moveSession' | 'runBotTask' | 'stopBot'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		const changed = (...workspaces: string[]): void => {
