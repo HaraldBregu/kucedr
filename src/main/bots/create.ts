@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Bot, BotInput } from '../../shared/bot';
 import { checkBot } from './check';
 import { botStore } from './store';
+import { nameTaken } from './taken';
 import { currentWorkspace } from '../workspaces/current';
 
 export function createBot(input: BotInput): Bot {
