@@ -49,7 +49,7 @@ export class Tray {
 		this.tray = new ElectronTray(icon);
 		this.tray.setToolTip('Kucedr');
 
-		this.tray.on('click', () => this.showContextMenu());
+		this.tray.on('click', () => this.callbacks.onToggleChat());
 		this.tray.on('right-click', () => this.showContextMenu());
 
 		this.buildContextMenu();
