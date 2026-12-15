@@ -149,12 +149,10 @@ export function BotEdit({
 			.list()
 			.then((list) => setOthers(list.filter((item) => item.id !== bot?.id)))
 			.catch(() => setOthers([]));
+		setSkills(source ? source.skills : []);
 		void window.skills
 			.list()
-			.then((list) => {
-				setInstalled(list);
-				setSkills([...(source?.skills ?? (source ? list.map((skill) => skill.name) : []))]);
-			})
+			.then(setInstalled)
 			.catch(() => setInstalled([]));
 		setError('');
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
