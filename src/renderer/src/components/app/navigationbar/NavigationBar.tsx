@@ -42,6 +42,8 @@ export interface NavigationBarProps {
 	rightContent?: ReactNode;
 	/** Shows the Workspace entry on app routes with a sidebar */
 	showWorkspace?: boolean;
+	/** Replaces "Chat" before the chat title, such as the name of the bot the chat belongs to */
+	title?: string;
 }
 
 export const NavigationBar = React.memo(function NavigationBar({
