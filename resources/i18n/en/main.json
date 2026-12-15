@@ -2113,6 +2113,7 @@
 				}
 			},
 			"pushing": "Backing up…",
+			"stop": "Stop",
 			"pulling": "Restoring…",
 			"cancel": "Cancel",
 			"service": {
