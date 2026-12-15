@@ -532,9 +532,20 @@ export function BotEdit({
 						}
 						providerId={harness ? harness.id : (voice ?? model).providerId}
 						modelId={harness ? harness.modelId : (voice ?? model).modelId}
-						onChange={(providerId, modelId) =>
-							harness ? setHarness({ ...harness, id: providerId, modelId }) : voice ? setVoice({ providerId, modelId }) : setModel({ providerId, modelId })
-						}
+						onChange={(providerId, modelId) => {
+							if (!harness) return voice ? setVoice({ providerId, modelId }) : setModel({ providerId, modelId });
+							const next = agents.find((group) => group.id === providerId);
+							const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
+							setHarness({
+								...harness,
+								id: providerId,
+								modelId,
+								effort: undefined,
+								plan: harness.plan && next?.features?.includes('plan'),
+								fast: harness.fast && picked?.fast,
+								ultra: harness.ultra && picked?.ultra,
+							});
+						}}
 						disabled={harness ? ready.length === 0 : voice ? voices.length === 0 : groups.length === 0}
 						inline
 						buttonDropdown
