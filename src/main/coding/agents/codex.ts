@@ -114,7 +114,7 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 		['app-server', '-c', 'analytics.enabled=false', '-c', 'feedback.enabled=false', '-c', 'check_for_update_on_startup=false'],
 		{ cwd, env, name: 'Codex' }
 	);
-	// The experimental API carries the granular approval policy; the codex version is pinned in package.json.
+	// The experimental API carries the granular approval policy.
 	await connection.request('initialize', {
 		clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' },
 		capabilities: { experimentalApi: true, requestAttestation: false },
