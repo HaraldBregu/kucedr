@@ -1,6 +1,8 @@
 import type { Bot, BotInput } from '../../shared/bot';
 import { checkBot } from './check';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { botStore } from './store';
+import { nameTaken } from './taken';
 
 export function updateBot(id: string, input: BotInput): Bot {
 	const bots = botStore().get('bots');
