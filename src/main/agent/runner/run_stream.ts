@@ -298,7 +298,8 @@ async function* loop(
 		const own = input.botMcp;
 		if (!own) return mcp;
 		const picked = (tool: Tool): boolean =>
-			tool.policy?.kind === 'mcp' && own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`);
+			tool.policy?.kind === 'mcp' &&
+			(own.includes(tool.id) || own.includes(`mcp__${tool.policy.serverId}__${tool.policy.toolName}`));
 		return { ...mcp, tools: mcp.tools.filter(picked), entries: mcp.entries.filter((entry) => picked(entry.tool)), uncataloged: [] };
 	};
 	let closeMcp: (() => Promise<void>) | undefined;
