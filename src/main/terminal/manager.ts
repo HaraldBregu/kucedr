@@ -200,13 +200,14 @@ export class PtyManager {
 	}
 
 	// Shows a running bot chat in one more window, or in none when main asks. Its held-back output goes out first and the window
-	// joins in the same step, so the replay has all output until now and the window gets the rest as it comes, nothing twice.
-	// The program then redraws for the window; node-pty signals it only when the size changes, so an unchanged size is changed
-	// and set back.
+	// joins in the same step, so the replay has all output until now and the window gets the rest as it comes, nothing twice;
+	// the modes the output set come first. The program then redraws for the window; node-pty signals it only when the size
+	// changes, so an unchanged size is changed and set back.
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
 		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
 		this.flush(session);
-		const replay = session.buffer;
+		const modes = [...(session.modes ?? [])].map(([mode, state]) => `\x1b[?${mode}${state}`).join('');
+		const replay = modes + (session.buffer ?? '');
 		if (!owner) return { ...this.info(session), replay };
 		session.viewers.add(owner);
 		this.trackOwner(owner);
