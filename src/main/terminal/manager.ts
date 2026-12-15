@@ -11,6 +11,7 @@ import type {
 	TerminalSessionInfo,
 } from '../../shared/terminal';
 import type { LoggerService } from '../shared';
+import { installed } from '../coding/agents/installed';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
@@ -55,8 +56,9 @@ export class PtyManager {
 		this.pendingIds.add(request.id);
 
 		try {
-			const detectedShell = this.shellDetector.detect();
-			const environment = await this.environmentManager.get(detectedShell.executable);
+			const shell = this.shellDetector.detect();
+			const environment = await this.environmentManager.get(shell.executable);
+			const detectedShell = request.program ? { executable: installed(request.program), args: [] } : shell;
 			if (owner.isDestroyed()) throw new Error('The terminal window is no longer available.');
 			const cwd = this.resolveCwd(request.cwd);
 			let process: IPty;

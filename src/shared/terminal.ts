@@ -1,6 +1,11 @@
+export const terminalPrograms = ['claude', 'codex', 'pi', 'cline'] as const;
+export type TerminalProgram = (typeof terminalPrograms)[number];
+
 export interface TerminalCreateRequest {
 	readonly id: string;
 	readonly cwd?: string;
+	// A coding agent's own program to run in place of the shell.
+	readonly program?: TerminalProgram;
 	readonly cols: number;
 	readonly rows: number;
 }

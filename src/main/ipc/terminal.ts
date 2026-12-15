@@ -1,10 +1,11 @@
 import { BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { TerminalChannels } from '../../shared/ipc_channels_definitions';
-import type {
-	TerminalCreateRequest,
-	TerminalKillRequest,
-	TerminalResizeRequest,
-	TerminalWriteRequest,
+import {
+	terminalPrograms,
+	type TerminalCreateRequest,
+	type TerminalKillRequest,
+	type TerminalResizeRequest,
+	type TerminalWriteRequest,
 } from '../../shared/terminal';
 import type { EventBus } from '../event_bus';
 import type { AppRegistry } from '../apps/app_registry';
@@ -102,7 +103,15 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 		) {
 			throw new Error('Terminal working directory is invalid.');
 		}
-		return { id, cols, rows, ...(record.cwd === undefined ? {} : { cwd: record.cwd }) };
+		const program = terminalPrograms.find((name) => name === record.program);
+		if (record.program !== undefined && !program) throw new Error('Terminal program is invalid.');
+		return {
+			id,
+			cols,
+			rows,
+			...(record.cwd === undefined ? {} : { cwd: record.cwd }),
+			...(program ? { program } : {}),
+		};
 	}
 
 	private writeRequest(value: unknown): TerminalWriteRequest {
