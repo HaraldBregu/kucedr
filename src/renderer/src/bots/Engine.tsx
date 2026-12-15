@@ -73,8 +73,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	};
 	const keepModel = (): Pick<BotInput, 'model' | 'effort'> => ({ model: bot.model, effort: bot.effort });
 
-	const voices = providerIdsFor('realtime-voice').map((id) => ({ id, models: providerModels(id, 'realtime-voice') }));
-
 	return (
 		<>
 			<div className="flex min-w-0 items-center justify-between gap-3">
@@ -98,12 +96,10 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 							harness
 								? // A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
 									ready.map((agent) => ({ ...agent, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...agent.models] }))
-								: voice
-									? voices
-									: groups
+								: groups
 						}
-						providerId={harness ? harness.id : (voice ?? model).providerId}
-						modelId={harness ? (harness.modelId ?? '') : (voice ?? model).modelId}
+						providerId={harness ? harness.id : model.providerId}
+						modelId={harness ? (harness.modelId ?? '') : model.modelId}
 						onChange={(providerId, modelId) => {
 							if (harness) {
 								// The effort stays only if the new model has it.
