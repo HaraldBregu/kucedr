@@ -141,7 +141,11 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	const offExit = window.terminalAPI.onExit((event) => {
 		if (event.id === id) end(`Exited with code ${event.exitCode}.`);
 	});
-	const input = term.onData((data) => window.terminalAPI.write({ id, data }));
+	// The terminal's answers to queries in a replay are not sent: the program had them when it asked, and again they would be typed.
+	let replaying = false;
+	const input = term.onData((data) => {
+		if (!replaying) window.terminalAPI.write({ id, data });
+	});
 	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
 	// A hidden terminal has no size, so it is fitted when it shows again; the program starts at the first real size, so it draws for it.
 	let started = false;
