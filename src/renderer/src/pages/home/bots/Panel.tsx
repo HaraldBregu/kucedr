@@ -59,7 +59,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 					entries.find((item) => item.chats.some((chat) => chat.id === sessionId)) ??
 					(pending?.sessionId === sessionId
 						? entries.find((item) => item.bot.id === pending.botId)
-						: undefined);
+						: entries.find((item) => item.bot.id === botId));
 				setFound(entry && { ...entry, bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
