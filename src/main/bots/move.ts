@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { freeName } from './free';
 import { botMemory } from './memory';
 import { botStore } from './store';
 import { unwaitBot } from './unwait';
