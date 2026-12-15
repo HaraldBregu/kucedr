@@ -261,6 +261,14 @@ const runPi: SdkAdapter = async (run, io) => {
 	});
 	io.signal.addEventListener('abort', () => void session.abort().catch(() => undefined), { once: true });
 	try {
+		// /compact summarizes the session so far to free its context, with what follows as what to keep.
+		const compact = /^\/compact(?:\s+([\s\S]*))?$/.exec(run.input);
+		if (compact) {
+			const { tokensBefore, estimatedTokensAfter } = await session.compact(compact[1]?.trim() || undefined);
+			const done = `Compacted the conversation from ${tokensBefore} tokens${estimatedTokensAfter ? ` to about ${estimatedTokensAfter}` : ''}.`;
+			io.emit({ type: 'text-delta', delta: done });
+			return done;
+		}
 		await session.prompt(run.input, { images: run.files?.map((file) => ({ type: 'image', data: file.base64, mimeType: file.mimeType })) });
 		// A correction that came as the turn ended is still waiting; it starts the next turn.
 		while (!io.signal.aborted) {
