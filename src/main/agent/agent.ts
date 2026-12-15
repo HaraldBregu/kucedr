@@ -647,7 +647,8 @@ export class Agent {
 			const job = this.botJobs.get(threadId);
 			if (job?.address !== from || job.status !== 'running') return;
 			clearTimeout(job.unanswered);
-			if (kind !== 'ack') this.settleBotJob(job, job.label ?? from, kind, message.body);
+			const body = `<${UNTRUSTED_TAG} source="bot">\n${message.body.replace(new RegExp(UNTRUSTED_TAG, 'gi'), (marker) => marker.replace('_', ' '))}\n</${UNTRUSTED_TAG}>`;
+			if (kind !== 'ack') this.settleBotJob(job, job.label ?? from, kind, body);
 			return;
 		}
 		const bot = listBots().find((item) => item.online && item.id === message.bot);
