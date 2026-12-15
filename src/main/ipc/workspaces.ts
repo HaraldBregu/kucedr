@@ -101,6 +101,7 @@ export class WorkspacesIpc implements IpcModule<WorkspacesIpcDeps> {
 			const folder = await pick(trusted.assert(event), { properties: ['openDirectory'] });
 			if (!folder) return false;
 			locateWorkspace(workspaceId, folder);
+			listenBots();
 			changed();
 			return true;
 		});
