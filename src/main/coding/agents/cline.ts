@@ -125,7 +125,7 @@ const runCline: SdkAdapter = async (run, io) => {
 	const system = [run.system, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
 	const tools = createDefaultTools({
 		executors: { ...createDefaultExecutors(), skills: skillsExecutor(skills) },
-		cwd: run.cwd,
+		cwd,
 		enableReadFiles: true,
 		enableSearch: true,
 		enableBash: edits,
