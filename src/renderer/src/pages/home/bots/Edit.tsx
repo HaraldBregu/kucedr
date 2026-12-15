@@ -249,12 +249,16 @@ export function BotEdit({
 			description,
 			avatar,
 			...(harness
-				? { harness: { ...harness, toolMode: harness.toolMode ?? 'coding', effort: thinking.find((level) => level === effort) } }
+				? { harness: { ...harness, effort: thinking.find((level) => level === effort) ?? (harness.effort === 'off' ? 'off' : undefined) } }
 				: voice
 					? { voice }
-					: { ...(model.providerId && model.modelId ? { model } : {}), ...(effort && efforts.levels.includes(effort) ? { effort } : {}) }),
+					: {
+							...(model.providerId && model.modelId ? { model } : {}),
+							...(effort && (efforts.levels.includes(effort) || !groups.find((group) => group.id === model.providerId)?.models.some((item) => item.id === model.modelId)) ? { effort } : {}),
+						}),
 			...(transcription.providerId && transcription.modelId ? { transcription } : {}),
-			skills,
+			...(skills ? { skills } : {}),
+			...((bot ?? from)?.online ? { online: true } : {}),
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
