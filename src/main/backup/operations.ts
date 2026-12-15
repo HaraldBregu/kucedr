@@ -92,6 +92,7 @@ export class StorageOperations {
 			failed: 0,
 			revision: ++this.revision,
 		};
+		this.stopping = false;
 		this.publish(status);
 		const task = this.execute(status);
 		this.tasks.set(status.operationId, task);
