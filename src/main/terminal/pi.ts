@@ -3,10 +3,12 @@ import path from 'node:path';
 import { userDataLocation } from '../shared/user_data_location';
 
 // Pi's side of a bot's terminal chat, loaded with -e: it posts the turns Pi starts and ends to the app's hook, as Claude
-// Code's UserPromptSubmit and Stop hooks do, and adds the notes the app answers with to the turn as a hidden message.
+// Code's UserPromptSubmit and Stop hooks do, with the error a turn ended on, and adds the notes the app answers with to the
+// turn as a hidden message. When the app asks for it, every tool but the read-only ones waits for the user's yes in Pi.
 // Every request gives up after a few seconds and its errors are swallowed, so the app never stops Pi.
 const SOURCE = `const url = process.env.KUCEDR_TERMINAL_HOOK;
 const token = process.env.KUCEDR_TERMINAL_TOKEN;
+const ask = process.env.KUCEDR_TERMINAL_ASK;
 
 const post = async (body) => {
 	if (!url || !token) return undefined;
