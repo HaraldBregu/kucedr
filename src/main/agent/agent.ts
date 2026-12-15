@@ -513,6 +513,7 @@ export class Agent {
 			workspaceId: currentWorkspace().id,
 			inbox: [],
 			...(reported ? { reported } : {}),
+			...(user ? {} : { user: false as const }),
 		};
 		this.keepBotJob(job);
 		// A chat woken with results keeps what led to it; the chat that handed the task over may have ended by then.
@@ -586,16 +587,16 @@ export class Agent {
 	// A bot starts on one of its background tasks in a new chat of its own. detail: what set it off, as the listener put it.
 	// ponytail: a task that comes due while its last run still works is skipped, not queued; queue them if runs go missing.
 	// chain: the bots whose runs led to this one, when another bot's run set it off; the end of this run is told on with this bot added.
-	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = []): void {
+	runBotTask(botId: string, taskId: string, trigger: BotRun['trigger'], detail?: string, chain: readonly string[] = []): boolean {
 		const bot = listBots().find((item) => item.id === botId);
 		const task = bot?.tasks?.find((item) => item.id === taskId);
 		if (!bot || !task) {
 			if (trigger === 'manual') throw new Error('That background task no longer exists.');
-			return;
+			return false;
 		}
 		if (this.botTasks.has(taskId)) {
 			if (trigger === 'manual') throw new Error('That background task is already running.');
-			return;
+			return false;
 		}
 		this.botTasks.add(taskId);
 		const workspaceId = bot.workspace ?? DEFAULT_WORKSPACE;
