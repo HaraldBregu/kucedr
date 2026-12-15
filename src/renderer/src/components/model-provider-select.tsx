@@ -208,48 +208,50 @@ export function ModelProviderSelect({
 						})}
 					</div>
 				)}
-				<div className="relative shrink-0">
-					<Search
-						className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
-						aria-hidden="true"
-					/>
-					<Input
-						aria-label={t('settings.modelServices.searchModels')}
-						className="h-10 rounded-none border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
-						placeholder={t('settings.modelServices.searchModels')}
-						value={modelSearch}
-						onChange={(event) => setModelSearch(event.target.value)}
-					/>
-				</div>
-				{onEffortChange && (
-					<div className="shrink-0 px-3 pt-1 pb-2">
-						<div className="mb-2 text-center text-xs font-medium capitalize text-foreground">
-							{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
-						</div>
-						<div className="relative flex h-8 items-center rounded-full bg-muted px-3">
-							<div
-								className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
-								aria-hidden="true"
-							>
-								{Array.from({ length: Math.max(2, effortLevels.length + 1) }, (_, index) => (
-									<span key={index} className="size-1 rounded-full bg-muted-foreground/60" />
-								))}
-							</div>
-							<input
-								type="range"
-								aria-label="Reasoning effort"
-								aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
-								min={0}
-								max={Math.max(1, effortLevels.length)}
-								disabled={effortLevels.length === 0}
-								step={1}
-								value={effort ? Math.max(0, effortLevels.indexOf(effort) + 1) : 0}
-								onChange={(event) => onEffortChange(effortLevels[Number(event.target.value) - 1])}
-								className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
-							/>
-						</div>
+				<div className="shrink-0">
+					<div className="relative">
+						<Search
+							className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+							aria-hidden="true"
+						/>
+						<Input
+							aria-label={t('settings.modelServices.searchModels')}
+							className="h-10 rounded-none border-0 bg-transparent pl-9 text-sm shadow-none focus-visible:outline-none! focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
+							placeholder={t('settings.modelServices.searchModels')}
+							value={modelSearch}
+							onChange={(event) => setModelSearch(event.target.value)}
+						/>
 					</div>
-				)}
+					{onEffortChange && (
+						<div className="shrink-0 px-3 pt-1 pb-2">
+							<div className="mb-2 text-center text-xs font-medium capitalize text-foreground">
+								{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
+							</div>
+							<div className="relative flex h-8 items-center rounded-full bg-muted px-3">
+								<div
+									className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
+									aria-hidden="true"
+								>
+									{Array.from({ length: Math.max(2, effortLevels.length + 1) }, (_, index) => (
+										<span key={index} className="size-1 rounded-full bg-muted-foreground/60" />
+									))}
+								</div>
+								<input
+									type="range"
+									aria-label="Reasoning effort"
+									aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
+									min={0}
+									max={Math.max(1, effortLevels.length)}
+									disabled={effortLevels.length === 0}
+									step={1}
+									value={effort ? Math.max(0, effortLevels.indexOf(effort) + 1) : 0}
+									onChange={(event) => onEffortChange(effortLevels[Number(event.target.value) - 1])}
+									className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
+								/>
+							</div>
+						</div>
+					)}
+				</div>
 				<div
 					role="menu"
 					aria-label={accessibleLabel}
