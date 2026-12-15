@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Notification } from 'electron';
 import type { RunSignal } from '../agent/types';
+import { transientContents } from '../workspaces/transient';
 import { notificationLine } from './line';
 
 export function createNotifier(deps: {
