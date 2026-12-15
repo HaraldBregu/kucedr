@@ -8,7 +8,7 @@ import type { Live } from './live';
 
 const inFind: readonly Command[] = ['find', 'next', 'previous', 'case', 'word', 'regex', 'escape'];
 
-// VS Code's terminal find widget: Enter goes to the match above, as the terminal is searched from the bottom up.
+// The terminal's find bar: Enter goes to the match above, as the terminal is searched from the bottom up.
 export function Find({ live }: { readonly live: Live }): ReactElement {
 	const input = useRef<HTMLInputElement>(null);
 	const { find } = live;

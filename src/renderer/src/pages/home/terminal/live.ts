@@ -10,7 +10,7 @@ export interface Live {
 	readonly listeners: Set<() => void>;
 	readonly focus: () => void;
 	readonly find: Readonly<{ open: boolean; query: string; caseSensitive: boolean; wholeWord: boolean; regex: boolean }>;
-	// Runs a key command as VS Code's terminal does; false when it does not apply now, so the key goes on to the program.
+	// Runs a key command; false when it does not apply now, so the key goes on to the program.
 	readonly run: (command: Command) => boolean;
 	readonly search: (previous?: boolean) => void;
 	readonly type: (query: string) => void;
