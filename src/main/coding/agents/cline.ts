@@ -149,6 +149,8 @@ const runCline: SdkAdapter = async (run, io) => {
 		modelId,
 		apiKey: token.apiKey,
 		...(run.thinking === 'off' ? {} : { reasoningEffort: run.thinking }),
+		// Cline's --retries: the mistakes in a row it makes before it stops.
+		...(run.retries ? { execution: { maxConsecutiveMistakes: run.retries } } : {}),
 		...(headers ? { headers } : {}),
 		tools,
 		toolPolicies: Object.fromEntries(
