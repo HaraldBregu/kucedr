@@ -16,9 +16,13 @@ exposes `ipcRenderer`, `require`, `fs`, `child_process`, or `node-pty`. Callers 
 executable. A shell belongs to the approved `webContents` that created it. A bot chat's terminal is
 known by the chat id and its program runs in main, started by a window or by main with no window; a
 window that creates it while it runs becomes one more viewer and gets the output so far (the last
-MiB) to replay. Only trusted main windows may create terminals, and only a session's viewers may
-write to it, resize it, or end it; app views, unknown renderers, subframes, and other windows cannot
-control that session.
+MiB, cut at a line or an escape sequence) to replay, after the DEC private modes that output left
+set. A window that stops showing the chat detaches and is no longer a viewer; showing it again
+creates it again. A create while main is closing the chat's program waits for it to exit and starts
+it anew, and main's close of a chat whose program is still starting ends it once it has started.
+Only trusted main windows may create terminals, and only a session's viewers may write to it, resize
+it, or end it; app views, unknown renderers, subframes, and other windows cannot control that
+session.
 
 macOS sessions merge the Finder/Dock environment with the user's login-shell environment through
 `shell-env`, then set only terminal-specific variables (`TERM`, `COLORTERM`, and `TERM_PROGRAM`).
