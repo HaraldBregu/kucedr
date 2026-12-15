@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import type { Bot, BotTrigger } from '../../../shared/bot';
+import type { Bot, BotTask, BotTrigger } from '../../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { DEFAULT_QUIET_SECONDS, MAX_TRIGGER_PATHS } from '../../tasks/tasks_limits';
 import { acceptChange } from '../../tasks/tasks_trigger_accept';
