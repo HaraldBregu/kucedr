@@ -244,7 +244,7 @@ async function* loop(
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools) {
-		if (session.category === 'main' && options.memory && !anonymous)
+		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
 			tools.push(memoryTool(options.memory, session.id));
 		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
 			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
