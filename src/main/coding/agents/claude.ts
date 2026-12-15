@@ -119,7 +119,6 @@ const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 			reasoning: model.supportsEffort === true,
 			contextWindow: 0,
 			...(model.supportedEffortLevels ? { thinkingLevels: model.supportedEffortLevels } : {}),
-			...(model.supportsFastMode ? { fast: true } : {}),
 			...(model.supportedEffortLevels?.includes('xhigh') ? { ultra: true } : {}),
 		});
 	return { account: 'oauth', models };
