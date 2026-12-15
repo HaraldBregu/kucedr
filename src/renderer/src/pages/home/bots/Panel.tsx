@@ -211,6 +211,16 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 			</li>
 		);
 	};
+	const sessionsTitle = terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats');
+	// Starts a new chat with the bot, a terminal session on program for a terminal bot, and opens it.
+	const start = (program?: TerminalProgram): void =>
+		void newChat(bot, program)
+			.then((id) => {
+				setSessionId(id);
+				setSessionTitle?.(bot.name, id);
+				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+			})
+			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	const toggle = (
 		<Button
 			type="button"
