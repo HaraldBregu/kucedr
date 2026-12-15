@@ -179,40 +179,53 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						// Pi opens the chat's own session by the chat's id, and makes it the first time.
 						'--session-id', session,
 						...(modelId ? ['--model', modelId] : []),
-						// Pi takes every effort and fits it to the model; it has no permission or plan modes.
+						// Pi takes every effort and fits it to the model.
 						...(effort ? ['--thinking', effort] : []),
+						// Pi has no permission or plan modes: in plan it gets only its read-only tools, and short of auto its
+						// extension asks before any other.
+						...(plan ? ['--tools', 'read,grep,find,ls'] : []),
 						'-e', piExtension(),
 						...task,
 					],
-					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token },
+					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token, ...(!plan && toolMode !== 'auto' ? { KUCEDR_TERMINAL_ASK: '1' } : {}) },
 					dispose,
 				};
-			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', url];
+			// curl reads the token from the program's environment, so it is not on any command line.
+			const curl = ['curl', '-s', '-m', '5', '--variable', '%KUCEDR_TERMINAL_TOKEN', '--expand-header', 'Authorization: Bearer {{KUCEDR_TERMINAL_TOKEN}}', '-H', 'Content-Type: application/json', '-X', 'POST', url];
 			if (program === 'codex')
 				return {
 					args: [
 						...(resume ? ['resume', resume] : []),
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
-						...(toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
+						...(plan ? ['-s', 'read-only'] : toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
 						'--add-dir', bot.notes,
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
 						...task,
 					],
+					env: { KUCEDR_TERMINAL_TOKEN: token },
 					dispose,
 				};
-			const hook = [{ hooks: [{ type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` }] }];
+			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` };
+			const hook = [{ hooks: [command] }];
+			const bypass = !plan && toolMode === 'auto';
 			return {
 				args: [
 					...(resume ? ['--resume', resume] : []),
 					...(modelId ? ['--model', modelId] : []),
 					// Claude Code has no effort below low, as in the SDK run.
 					...(effort ? ['--effort', effort === 'off' || effort === 'minimal' ? 'low' : effort] : []),
-					...(plan ? ['--permission-mode', 'plan'] : toolMode === 'auto' ? ['--permission-mode', 'bypassPermissions'] : []),
+					...(plan ? ['--permission-mode', 'plan'] : bypass ? ['--permission-mode', 'bypassPermissions'] : []),
 					'--append-system-prompt', bot.prompt,
-					'--settings', JSON.stringify({ autoMemoryDirectory: bot.notes, hooks: { UserPromptSubmit: hook, Stop: hook } }),
+					'--settings', JSON.stringify({
+						autoMemoryDirectory: bot.notes,
+						// The owner set this bot to auto, which is the consent Claude Code's bypass dialog asks for.
+						...(bypass ? { skipDangerousModePermissionPrompt: true } : {}),
+						hooks: { UserPromptSubmit: hook, Stop: hook, StopFailure: hook, Notification: [{ matcher: 'permission_prompt', hooks: [command] }] },
+					}),
 					...task,
 				],
+				env: { KUCEDR_TERMINAL_TOKEN: token },
 				dispose,
 			};
 		} catch (error) {
