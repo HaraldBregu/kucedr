@@ -23,7 +23,7 @@ export function WebhookTrigger({ botId, taskId, sealed }: { readonly botId?: str
 		return () => {
 			current = false;
 		};
-	}, [botId, taskId]);
+	}, [botId, taskId, sealed]);
 
 	const explain = t('bots.triggerWebhookHint', 'A request to this address starts the task, and the bot gets what it sends. It works from this computer while the app is open, at most every 5 minutes.');
 	if (!hook) return <BotRow title={t('bots.webhook.address', 'Address')} hint={`${explain} ${t('bots.triggerWebhookSave', 'Save the bot to get the address and its secret.')}`} />;
