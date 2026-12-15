@@ -31,7 +31,7 @@ export function checkTask(input: BotTaskInput): BotTask {
 	if (trigger.kind === 'event') {
 		const { outcome, bot: wanted } = trigger;
 		if (outcome !== undefined && outcome !== 'done' && outcome !== 'failed') throw new Error('Invalid background task trigger.');
-		// The bot tools name a bot, the form sends its id. A bot the task already waits for is kept without looking it up.
+		// The bot tools name a bot, the form sends its id.
 		const bot =
 			!wanted || (stored?.trigger?.kind === 'event' && stored.trigger.bot === wanted)
 				? wanted
