@@ -160,12 +160,22 @@ const catalog: AgentModule['catalog'] = async (home) => {
 			accounts: [{ id: 'codex', name: apiKey ? API_KEY : CHATGPT }],
 			models: (await models(connection).catch(() => []))
 				.filter((model) => !model.hidden)
-				.map((model) => ({
-					id: model.model,
-					name: model.displayName,
-					reasoning: model.supportedReasoningEfforts.length > 0,
-					contextWindow: 0,
-				})),
+				.map((model) => {
+					const efforts = model.supportedReasoningEfforts.map((item) => item.reasoningEffort);
+					// Ultra is not a level of its own in Kucedr but a mode: the model's most effort, spread over many agents.
+					const levels = efforts
+						.map((level) => (level === 'none' ? 'off' : level))
+						.filter((level): level is CodingThinkingLevel => (CODING_THINKING_LEVELS as readonly string[]).includes(level));
+					return {
+						id: model.model,
+						name: model.displayName,
+						reasoning: efforts.length > 0,
+						contextWindow: 0,
+						...(levels.length ? { thinkingLevels: levels } : {}),
+						...(model.serviceTiers?.some((tier) => tier.id === FAST) ? { fast: true } : {}),
+						...(efforts.includes('ultra') ? { ultra: true } : {}),
+					};
+				}),
 		};
 	} finally {
 		connection.close();
