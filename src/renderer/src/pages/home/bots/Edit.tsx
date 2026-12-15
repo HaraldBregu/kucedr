@@ -492,7 +492,7 @@ export function BotEdit({
 						checked={Boolean(harness)}
 						disabled={locked || (!harness && ready.length === 0)}
 						onCheckedChange={(on) => {
-							setHarness(on ? { id: ready[0].id, modelId: '' } : undefined);
+							setHarness(on ? { id: ready[0].id, modelId: '', toolMode: 'coding' } : undefined);
 							if (on) setVoice(undefined);
 						}}
 						className="shrink-0"
