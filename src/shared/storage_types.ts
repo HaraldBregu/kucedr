@@ -71,7 +71,7 @@ export interface StoragePullResult {
 
 export type StorageOperation = 'backup' | 'restore';
 export type StorageOperationTrigger = 'manual' | 'scheduled';
-export type StorageOperationState = 'running' | 'succeeded' | 'partial' | 'failed';
+export type StorageOperationState = 'running' | 'succeeded' | 'partial' | 'failed' | 'stopped';
 
 export interface StorageOperationStatus {
 	operationId: string;
