@@ -233,7 +233,7 @@ export class CodingSessions {
 		signal: AbortSignal
 	): Promise<CodingSessionSummary> {
 		const known = this.live.get(request.id);
-		if (known && known.harness !== request.name) await this.delete(known.workspaceId, known.id);
+		if (known && (known.harness !== request.name || known.workspaceId !== request.workspaceId)) await this.delete(known.workspaceId, known.id);
 		this.taps.set(request.id, chat);
 		try {
 			const { note, ...start } = request;
