@@ -1068,6 +1068,7 @@ export class Agent {
 				this.botEnded(
 					working,
 					currentWorkspace().id,
+					request.sessionId,
 					this.botChains.get(request.sessionId) ?? [],
 					startedAt,
 					response,
