@@ -130,9 +130,13 @@ stay.
 
 **Create and edit**
 
-- One dialog (`pages/home/bots/Edit.tsx`): avatar, name, system prompt, model, effort, tools and
-  skills from grouped pickers. A new bot starts with only the core tools on.
-- Avatars are a stored recipe (colours, angle, shadow), not an image.
+- One form (`pages/home/bots/Edit.tsx`): avatar, name, detail, what it does, model or coding
+  agent, effort, tools, MCP tools, skills and background tasks. A new bot or a copy opens it in a
+  dialog; an existing bot is edited inline in its panel. A new bot starts with the core tools and
+  `bot` on. A bot made by the `bot` tool without `toolsOff` gets the same tools off, also when it
+  runs on a coding agent, so it keeps them when it goes back to a model.
+- An avatar is a picture: one of the dragons in `resources/bots`, a picture from the Library or an
+  uploaded one, or one drawn by the image model.
 
 ## Features
 
