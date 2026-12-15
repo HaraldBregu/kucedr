@@ -338,6 +338,9 @@ const commands: AgentModule['commands'] = async () => [
 	{ name: 'share', description: 'Share the session as a secret GitHub gist', hint: '' },
 ];
 
+// What the model reads where the user left one branch of the session for another.
+const LEFT = 'The user left another branch of this conversation to continue from here; what was said there does not apply.';
+
 // The text of a message the user sent, if the entry is one.
 const said = (entry: SessionEntry): string | undefined => {
 	if (entry.type !== 'message' || entry.message.role !== 'user') return undefined;
