@@ -638,6 +638,7 @@ export const TerminalChannels = {
 	write: 'terminal:write',
 	resize: 'terminal:resize',
 	kill: 'terminal:kill',
+	programs: 'terminal:programs',
 	data: 'terminal:data',
 	exit: 'terminal:exit',
 } as const;
