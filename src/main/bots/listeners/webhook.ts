@@ -11,7 +11,7 @@ import { listBots } from '../list';
 
 // A request to the app's address on this computer, on the server Tasks uses for its webhooks: the task's id is the path, its secret the bearer token.
 // The body comes from outside the app, so the bot gets it cut short and marked as untrusted. A task runs at most every 5 minutes.
-export function webhookListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string) => void, _first: boolean, task: BotTask): (() => void) | undefined {
+export function webhookListener(bot: Bot, trigger: BotTrigger, fire: (detail?: string) => boolean, _first: boolean, task: BotTask): (() => void) | undefined {
 	const token = trigger.kind === 'webhook' && task.hook ? hookOpen(task.hook) : '';
 	if (!token) return undefined;
 	hooks.set(task.id, hookDigest(token));
