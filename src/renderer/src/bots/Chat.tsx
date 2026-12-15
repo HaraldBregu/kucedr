@@ -10,7 +10,6 @@ import { PromptInputAction, PromptInputActions } from '@/components/ui/prompt-in
 import { ScrollButton } from '@/components/ui/scroll-button';
 import { useChatSession } from '@/contexts/chat-session';
 import type { StickToBottomContext } from '@/hooks/use-stick-to-bottom';
-import { Harness } from '@/pages/home/Harness';
 import { Messages } from '@/pages/home/Messages';
 import { Microphone } from '@/pages/home/Microphone';
 import { Model } from '@/pages/home/Model';
