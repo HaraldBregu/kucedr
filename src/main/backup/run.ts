@@ -24,6 +24,10 @@ export async function runStorageSync(
 		logger.info('Storage', 'Auto sync started');
 		const result = await operations.wait(started.operationId);
 		if (!result) throw new Error('Storage operation status was lost.');
+		if (result.state === 'stopped') {
+			logger.info('Storage', 'Auto sync stopped');
+			return;
+		}
 		if (result.state === 'failed') {
 			logger.error(
 				'Storage',
