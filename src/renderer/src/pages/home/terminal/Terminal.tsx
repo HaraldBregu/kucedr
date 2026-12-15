@@ -36,18 +36,21 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 		});
 		const input = term.onData((data) => window.terminalAPI.write({ id, data }));
 		const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
-		// ponytail: a hidden tab has no size, so it is fitted when it shows again.
+		// A hidden tab has no size, so it is fitted when it shows again; the program starts at the first real size, so it draws for it.
 		const observer = new ResizeObserver(() => {
-			if (element.clientWidth > 0 && element.clientHeight > 0) fit.fit();
+			if (element.clientWidth === 0 || element.clientHeight === 0) return;
+			fit.fit();
+			if (started) return;
+			started = true;
+			window.terminalAPI
+				.create({ id, cwd, cols: term.cols, rows: term.rows, ...(program ? { program } : {}) })
+				.then(() => {
+					if (alive) term.focus();
+					else void window.terminalAPI.kill({ id });
+				})
+				.catch((reason: unknown) => setEnded(reason instanceof Error ? reason.message : String(reason)));
 		});
 		observer.observe(element);
-		window.terminalAPI
-			.create({ id, cwd, cols: term.cols, rows: term.rows, ...(program ? { program } : {}) })
-			.then(() => {
-				if (alive) term.focus();
-				else void window.terminalAPI.kill({ id });
-			})
-			.catch((reason: unknown) => setEnded(reason instanceof Error ? reason.message : String(reason)));
 		return () => {
 			alive = false;
 			observer.disconnect();
