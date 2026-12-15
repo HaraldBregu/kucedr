@@ -781,7 +781,7 @@ export class Agent {
 			({ stopReason, text }) => this.onRun?.({ ...run, phase: 'finished', stopReason, text }),
 			() => this.onRun?.({ ...run, phase: 'finished', stopReason: 'error', text: '' })
 		);
-		return completion.then((outcome) => outcome.text);
+		return completion;
 	}
 
 	private async process(
