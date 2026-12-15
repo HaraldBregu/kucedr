@@ -239,7 +239,17 @@ export class CodingSessions {
 			const { note, ...start } = request;
 			const command = /^\/[a-z][\w:-]*(\s|$)/i.test(request.task);
 			const current = this.live.get(request.id);
-			if (current) Object.assign(current, { system: request.system, bot: true, toolMode: request.toolMode });
+			// The bot's model and effort as they are now, the agent's own in Settings > Coding when it has none.
+			const saved = this.coder.getSettings(request.name);
+			if (current)
+				Object.assign(current, {
+					system: request.system,
+					bot: true,
+					toolMode: request.toolMode,
+					modes: request.modes,
+					model: request.model || saved.modelId || undefined,
+					effort: request.effort ?? saved.thinkingLevel,
+				});
 			const lines = (request.instructions ?? '').split('\n').filter((line) => line.trim());
 			const fresh = lines.filter((line) => !current?.given?.includes(line));
 			const brief = !current?.given ? request.instructions : fresh.length ? `## Memory, new since your last turn\n${fresh.join('\n')}` : '';
