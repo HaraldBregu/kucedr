@@ -3,6 +3,7 @@ import { setLastWorkspace } from '../settings_store';
 import { boundWorkspaces } from './bound';
 import { openWorkspace } from './open';
 import { resolveWorkspace } from './resolve';
+import { transientContents } from './transient';
 
 export function bindWorkspace(contents: WebContents, id: string): void {
 	const workspace = resolveWorkspace(id);
