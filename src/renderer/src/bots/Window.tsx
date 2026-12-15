@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import { PanelRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Bot } from '@shared/bot';
+import type { Bot, BotChats } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { WindowControls } from '@/components/app/navigationbar/components/WindowControls';
 import { useWindowState } from '@/components/app/navigationbar/hooks/useWindowState';
