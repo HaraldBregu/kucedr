@@ -92,11 +92,13 @@ stay.
   and it cannot change the bot's tools, model or prompt. Added 2026-12-13.
 - A bot with the `bot` tool on sees the workspace's other bots, with the first 300 characters
   of their prompts, in its system prompt (`bots/peers.ts`). Added 2026-12-11.
-- A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its facts
-  can be read, edited and forgotten in its setup (`pages/home/bots/Memory.tsx`). Added
-  2026-12-11. A task from another user is not extracted (2026-12-13).
+- A bot's memory is extracted as soon as each run ends, not after two idle minutes. Its memory
+  file can be shown in its folder from its setup (Open location, `pages/home/bots/Memory.tsx`).
+  Added 2026-12-11. A task from another user is not extracted (2026-12-13).
 - Deleting a bot removes its memory; its chats stay and show in the main chat list again
-  (`bots/remove.ts`). Deleting a workspace deletes its bots (`workspaces/remove.ts`).
+  (`bots/remove.ts`). A task of another bot whose event trigger waits for it loses the trigger
+  and is then started only by the user. Deleting a workspace deletes its bots
+  (`workspaces/remove.ts`).
 
 **Talking to bots**
 
