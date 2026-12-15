@@ -251,11 +251,22 @@ const runCodex: SdkAdapter = async (run, io) => {
 		threadId = opened.thread.id;
 		// A new thread is written to disk with its first turn; until then it cannot be resumed.
 		let saved = Boolean(run.sessionId);
-		const supported =
-			(await models(connection).catch(() => []))
-				.find((model) => model.model === opened.model)
-				?.supportedReasoningEfforts.map((item) => item.reasoningEffort) ?? [];
-		const level = effort(run.thinking === 'off' ? 'none' : run.thinking, supported);
+		const model = (await models(connection).catch(() => [])).find((item) => item.model === opened.model);
+		const supported = model?.supportedReasoningEfforts.map((item) => item.reasoningEffort) ?? [];
+		const level =
+			run.ultra && supported.includes('ultra')
+				? 'ultra'
+				: effort(
+						run.thinking === 'off' ? 'none' : run.thinking,
+						supported.filter((item) => item !== 'ultra')
+					);
+		// For every turn of the thread from here on, those Codex starts by itself for a goal included.
+		await connection.request('thread/settings/update', {
+			threadId,
+			effort: level,
+			serviceTier: run.fast && model?.serviceTiers?.some((tier) => tier.id === FAST) ? FAST : null,
+			collaborationMode: { mode: run.plan ? 'plan' : 'default', settings: { model: opened.model, reasoning_effort: level, developer_instructions: null } },
+		});
 		io.signal.throwIfAborted();
 
 		let output = '';
