@@ -413,7 +413,9 @@ export function Bots(): ReactElement {
 						const list = chats[bot.id] ?? [];
 						const count = running(bot, list);
 						const working = count > 0;
-						const failure = working ? undefined : bot.runs?.[0]?.error;
+						const run = bot.runs?.[0];
+						const chatted = list[0] ? (list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs) : 0;
+						const failure = working || !run || chatted > Date.parse(run.at) ? undefined : run.error;
 						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
 							<li key={bot.id}>
