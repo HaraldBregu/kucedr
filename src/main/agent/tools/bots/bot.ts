@@ -76,7 +76,7 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 					if (modelId && !found.models.some((model) => model.id === modelId))
 						throw new Error(`${action}: ${found.name} has no model "${modelId}". Use action harnesses.`);
 				}
-				return manage(action, { bots: made, updates: edits, names });
+				return manage(action, { bots: made, updates: edits, names }, jobs.stopBot);
 			}
 			return delegate(jobs, chain, { action, name, query, text, session, allow, answers });
 		},
