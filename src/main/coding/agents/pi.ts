@@ -326,6 +326,66 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 // Pi's commands that Kucedr carries out; the others belong to its own app.
 const commands: AgentModule['commands'] = async () => [
 	{ name: 'compact', description: 'Summarize the conversation to free its context', hint: '[what to keep]' },
+	{ name: 'export', description: 'Save the session in the workspace files, as HTML or JSONL', hint: '[html | jsonl]' },
+	{ name: 'fork', description: 'Go back to before one of your messages; the old branch stays', hint: '[message number]' },
+	{ name: 'tree', description: 'List the branches of the session or switch to one', hint: '[branch number]' },
+	{ name: 'share', description: 'Share the session as a secret GitHub gist', hint: '' },
 ];
+
+// The text of a message the user sent, if the entry is one.
+const said = (entry: SessionEntry): string | undefined => {
+	if (entry.type !== 'message' || entry.message.role !== 'user') return undefined;
+	const { content } = entry.message;
+	return typeof content === 'string' ? content : content.map((part) => (part.type === 'text' ? part.text : '')).join('');
+};
+
+// The last entry of every branch of the session tree.
+const leaves = (nodes: readonly SessionTreeNode[]): SessionEntry[] =>
+	nodes.flatMap((node) => (node.children.length ? leaves(node.children) : [node.entry]));
+
+// Pi's commands that work on the session rather than go to the model, as its own app has them; each answers in a few lines.
+const act = async (session: AgentSession, manager: SessionManager, name: string, arg: string, cwd: string): Promise<string> => {
+	if (name === 'compact') {
+		const { tokensBefore, estimatedTokensAfter } = await session.compact(arg || undefined);
+		return `Compacted the conversation from ${tokensBefore} tokens${estimatedTokensAfter ? ` to about ${estimatedTokensAfter}` : ''}.`;
+	}
+	if (name === 'export') {
+		const file = path.join(cwd, `pi-session-${session.sessionId}.${arg === 'jsonl' ? 'jsonl' : 'html'}`);
+		return `Saved the session to ${arg === 'jsonl' ? session.exportToJsonl(file) : await session.exportToHtml(file)}`;
+	}
+	if (name === 'share') {
+		// As Pi's /share does without a Radius sign-in: the HTML export as a secret gist, with Pi's viewer for it.
+		const folder = await mkdtemp(path.join(tmpdir(), 'pi-share-'));
+		try {
+			const file = await session.exportToHtml(path.join(folder, 'session.html'));
+			const { stdout } = await promisify(execFile)('gh', ['gist', 'create', '--public=false', file]).catch((error: { stderr?: string; message: string }) => {
+				throw new Error(`The GitHub CLI could not create the gist: ${error.stderr?.trim() || error.message}`);
+			});
+			const gist = stdout.trim();
+			return `Shared the session as a secret gist: ${gist}\nView it at https://pi.dev/session/#${gist.split('/').pop()}`;
+		} finally {
+			await rm(folder, { recursive: true, force: true });
+		}
+	}
+	if (name === 'fork') {
+		const messages = session.getUserMessagesForForking();
+		if (!messages.length) return 'There is no message to go back to yet.';
+		if (!arg) return `Your messages; /fork with a number goes back to before it:\n${messages.map((message, index) => `${index + 1}. ${message.text.slice(0, 100)}`).join('\n')}`;
+		const target = messages[Number(arg) - 1];
+		if (!target) throw new Error(`There is no message ${arg}; /fork alone lists them.`);
+		await session.navigateTree(target.entryId);
+		return `Pi went back to before message ${arg}: "${target.text.slice(0, 100)}". Your next message takes its place; the old branch stays, and /tree lists the branches.`;
+	}
+	const branches = leaves(manager.getTree());
+	const current = manager.getLeafId();
+	// A branch is named after the last message the user sent on it.
+	const named = branches.map((leaf) => manager.getBranch(leaf.id).map(said).filter(Boolean).at(-1) ?? '(no message)');
+	if (!arg)
+		return `The branches of the session; /tree with a number switches to one:\n${branches.map((leaf, index) => `${index + 1}. ${named[index].slice(0, 100)}${leaf.id === current ? ' (current)' : ''}`).join('\n')}`;
+	const target = branches[Number(arg) - 1];
+	if (!target) throw new Error(`There is no branch ${arg}; /tree alone lists them.`);
+	await session.navigateTree(target.id);
+	return `Pi is on branch ${arg} now: "${named[Number(arg) - 1].slice(0, 100)}".`;
+};
 
 export default { run: runPi, login, logout, catalog, commands, deleteSession } satisfies AgentModule;
