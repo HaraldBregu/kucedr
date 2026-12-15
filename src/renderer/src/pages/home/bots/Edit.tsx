@@ -20,7 +20,7 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
 import { effortLevels } from '../effort/levels';
 import type { ModelReasoningEffort } from '@shared/agent_types';
-import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '@shared/coding_types';
+import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
 import { libraryFileUrl } from '../../settings/pages/library/url';
