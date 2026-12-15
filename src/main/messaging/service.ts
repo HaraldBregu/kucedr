@@ -34,8 +34,12 @@ export function createMessaging(deps: MessagingDeps) {
 		if (!deps.enabled()) return;
 		const message = incoming.safeParse(payload);
 		if (!message.success || message.data.from === deps.address()) return;
-		if (!allow(received, 'all', now(), RECEIVE_ALL_LIMIT, WINDOW_MS)) return;
-		if (!allow(received, message.data.from, now(), RECEIVE_LIMIT, WINDOW_MS)) return;
+		if (
+			message.data.kind === 'task' &&
+			(!allow(received, 'all', now(), RECEIVE_ALL_LIMIT, WINDOW_MS) ||
+				!allow(received, message.data.from, now(), RECEIVE_LIMIT, WINDOW_MS))
+		)
+			return;
 		deps.dispatch(message.data);
 	}
 
