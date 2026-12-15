@@ -641,7 +641,10 @@ export class Agent {
 						if (event.type === 'run_finished' && event.stopReason === 'error') failure ??= 'The run failed.';
 					},
 				}
-			).then(settle, (error: unknown) => {
+			).then(({ text, stopReason }) => {
+				if (stopReason === 'cancelled') failure = 'The run was stopped.';
+				settle(text, stopReason === 'cancelled');
+			}, (error: unknown) => {
 				failure = toError(error, 'The run failed.').message;
 				settle();
 			});
