@@ -209,10 +209,7 @@ export function BotEdit({
 	const ready = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
-	// The voice-to-voice models in the catalogue, by provider; without any a bot cannot be put on one.
-	const voices = providerIdsFor('realtime-voice').map((id) => ({ id, models: providerModels(id, 'realtime-voice') }));
-	// A voice-to-voice model has no effort.
-	const efforts = harness ? { levels: thinking, fallback: undefined } : voice ? { levels: [], fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
+	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
 	const on = (id: string): boolean => !toolsOff.includes(id);
