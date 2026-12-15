@@ -379,7 +379,8 @@ const act = async (session: AgentSession, manager: SessionManager, name: string,
 		if (!arg) return `Your messages; /fork with a number goes back to before it:\n${messages.map((message, index) => `${index + 1}. ${message.text.slice(0, 100)}`).join('\n')}`;
 		const target = messages[Number(arg) - 1];
 		if (!target) throw new Error(`There is no message ${arg}; /fork alone lists them.`);
-		await session.navigateTree(target.entryId);
+		// Written to the session file as a branch point, since the next turn opens the session afresh.
+		manager.branchWithSummary(manager.getEntry(target.entryId)?.parentId ?? null, LEFT);
 		return `Pi went back to before message ${arg}: "${target.text.slice(0, 100)}". Your next message takes its place; the old branch stays, and /tree lists the branches.`;
 	}
 	const branches = leaves(manager.getTree());
