@@ -66,9 +66,9 @@ stay.
   shows them in place of Kucedr's skills and task commands; Pi, Codex and Cline list none. `/clear`
   is Kucedr's for every agent: it drops the agent's session, and the next message opens a new
   one. Checked against the real Claude CLI with a scripted model server, not with an account.
-  Several chats of one such bot share that memory and the folder: one writes at a time and the
-  others wait their turn (the coding sessions' folder queue), and each turn starts with what the
-  bot's other chats of the last day are on and which files they changed (`bots/others.ts`).
+  Several chats of one such bot share that memory and the folder and write in it at the same
+  time, with no folder lock; each turn starts with what the bot's other chats of the last day are
+  on and which files they changed (`bots/others.ts`).
 - A bot's memory is its own folder, `memory/bots/<id>` (`bots/memory.ts`). Knowledge stays shared
   with the workspace.
 - Bot chats live in the shared `sessions/` with the bot id in `info.json` (`bots/session.ts`) and
