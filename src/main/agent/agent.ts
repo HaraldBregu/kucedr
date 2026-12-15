@@ -1038,7 +1038,7 @@ export class Agent {
 				this.botEnded(
 					working,
 					currentWorkspace().id,
-					[],
+					this.botChains.get(request.sessionId) ?? [],
 					startedAt,
 					response,
 					failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined)
