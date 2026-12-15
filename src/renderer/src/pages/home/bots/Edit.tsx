@@ -3,6 +3,7 @@ import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Ne
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
+import { BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
 import { avatarStyles } from '@/components/app/bots/styles';
@@ -33,9 +34,13 @@ import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 
+// A tool only bots have, kept in tools rather than toolsOff.
+const only = (id: string): boolean => (BOT_TOOL_IDS as readonly string[]).includes(id);
+
 // A new bot starts with the core tools on and the bot tool, so it can ask the other bots.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core')
 	.flatMap((group) => group.tools.map(([, id]) => id))
+	.filter((id) => !only(id))
 	.filter((id) => id !== 'bot');
 
 const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
@@ -91,6 +96,8 @@ export function BotEdit({
 	// The folder the bot works in; empty is the workspace files.
 	const [folder, setFolder] = useState('');
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
+	// The tools only bots have are picked one by one; none is on for a new bot.
+	const [tools, setTools] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
@@ -125,6 +132,7 @@ export function BotEdit({
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
 		setFolder(source?.folder ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
+		setTools([...(source ? botTools(source) : [])]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
 		setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
@@ -216,9 +224,13 @@ export function BotEdit({
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
 	// Every speech-to-text model, each provider with the choice to go back to the one in Settings.
 	const speech = providerIdsFor('speech-to-text').map((id) => ({ id, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...providerModels(id, 'speech-to-text')] }));
-	const on = (id: string): boolean => !toolsOff.includes(id);
-	const toggle = (ids: readonly string[], enabled: boolean): void =>
-		setToolsOff((current) => (enabled ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])]));
+	const on = (id: string): boolean => (only(id) ? tools.includes(id) : !toolsOff.includes(id));
+	const toggle = (ids: readonly string[], enabled: boolean): void => {
+		const own = ids.filter(only);
+		const rest = ids.filter((id) => !only(id));
+		setTools((current) => (enabled ? [...new Set([...current, ...own])] : current.filter((id) => !own.includes(id))));
+		setToolsOff((current) => (enabled ? current.filter((id) => !rest.includes(id)) : [...new Set([...current, ...rest])]));
+	};
 	// Uses the image model picked in the editor; without one the app's default image model draws it.
 	const draw = (): void => {
 		setDrawing(true);
@@ -257,6 +269,7 @@ export function BotEdit({
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
 			toolsOff,
+			tools,
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
 			tasks,
