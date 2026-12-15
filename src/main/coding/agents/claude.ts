@@ -41,13 +41,7 @@ const TOOLS = [
 ];
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
 
-// ponytail: glibc binary only, musl Linux falls back to the SDK's own lookup and its error.
-const executable = (): string =>
-	unpacked(
-		createRequire(import.meta.url).resolve(
-			`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude${process.platform === 'win32' ? '.exe' : ''}`
-		)
-	);
+const executable = (): string => installed('claude');
 
 const ACCOUNT = 'Claude account';
 const API_KEY = 'Anthropic API key';
