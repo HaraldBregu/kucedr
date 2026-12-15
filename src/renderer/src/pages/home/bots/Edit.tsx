@@ -253,6 +253,7 @@ export function BotEdit({
 						...(effort && (efforts.levels.includes(effort) || !groups.find((group) => group.id === model.providerId)?.models.some((item) => item.id === model.modelId)) ? { effort } : {}),
 					}),
 			...(transcription.providerId && transcription.modelId ? { transcription } : {}),
+			...(folder ? { folder } : {}),
 			...(skills ? { skills } : {}),
 			...((bot ?? from)?.online ? { online: true } : {}),
 			toolsOff,
