@@ -1,7 +1,7 @@
 ---
 name: kucedr-bot-creator
 description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
-version: 1.10.0
+version: 1.11.0
 harnesses: [kucedr]
 license: MIT
 ---
@@ -40,7 +40,7 @@ To read a bot whole, run `bot` action `show` with `name`: `list` gives only the 
 | `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
 | `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
 | `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |
-| `harness` | `{ "id": "...", "modelId": "...", "effort": "..." }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
+| `harness` | `{ "id": "...", "modelId": "...", "effort": "...", "toolMode": "...", "plan": true, "fast": true, "ultra": true }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. `effort` is `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, not one of the model efforts below. `toolMode` `coding` asks before it changes files or runs commands, `auto` does both without asking; left out, the agent's own setting in Settings applies. Set `plan` (it only plans), `fast` (Claude and Codex models that have it) and `ultra` (it splits big work over many agents) only when the user asks. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
 | `transcription` | `{ "providerId": "...", "modelId": "..." }`, the speech-to-text model that writes down what the user dictates in the bot's chats. Leave it out to use the one in Settings unless the user names one. |
 | `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
 | `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
@@ -50,7 +50,7 @@ To read a bot whole, run `bot` action `show` with `name`: `list` gives only the 
 A new bot starts with the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`, and with `bot`, so it can ask the user's other bots for what they know or hand them part of its work; its prompt lists them. The system tools (`memory`, `ask` and the bot's own `setup`) are always on. A bot never has `profile` or `application`; those are the main agent's. So by default `toolsOff` is:
 
 ```json
-["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task", "agent"]
+["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task"]
 ```
 
 Add `bot` to that list only when the user wants a bot that works alone. When a bot hands work to a bot on a coding agent and that agent needs a permission, the bot asks the user in its chat; there is no setting to skip that. Take ids out of the list only for what the job needs:
