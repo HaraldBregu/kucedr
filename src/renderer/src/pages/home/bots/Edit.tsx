@@ -494,14 +494,12 @@ export function BotEdit({
 							harness
 								? // A coding agent answers in place of a model; its empty model is the one set in Settings > Coding.
 									ready.map((group) => ({ ...group, models: [{ id: '', name: t('bots.harnessModel', 'Default') }, ...group.models] }))
-								: voice
-									? voices
-									: groups
+								: groups
 						}
-						providerId={harness ? harness.id : (voice ?? model).providerId}
-						modelId={harness ? harness.modelId : (voice ?? model).modelId}
+						providerId={harness ? harness.id : model.providerId}
+						modelId={harness ? harness.modelId : model.modelId}
 						onChange={(providerId, modelId) => {
-							if (!harness) return voice ? setVoice({ providerId, modelId }) : setModel({ providerId, modelId });
+							if (!harness) return setModel({ providerId, modelId });
 							const next = agents.find((group) => group.id === providerId);
 							const picked = next?.models.find((item) => item.id === (modelId || next.fallback));
 							setHarness({
