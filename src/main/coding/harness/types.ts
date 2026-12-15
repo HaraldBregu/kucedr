@@ -5,6 +5,7 @@ import type {
 	CodingCatalog,
 	CodingCommand,
 	CodingFile,
+	CodingModes,
 	CodingAuthEvent,
 	CoderInteraction,
 	CoderInteractionResponse,
