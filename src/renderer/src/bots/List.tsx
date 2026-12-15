@@ -41,9 +41,11 @@ const latest = (item: BotChats): number => {
 export function List({
 	selected,
 	onSelect,
+	onLoaded,
 }: {
 	readonly selected?: string;
 	readonly onSelect: (bot: Bot, sessionId: string) => void;
+	readonly onLoaded: (list: BotChats[]) => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
 	const [items, setItems] = useState<BotChats[]>([]);
