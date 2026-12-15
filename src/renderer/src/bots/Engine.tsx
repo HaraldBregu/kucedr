@@ -62,7 +62,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const effort = harness ? (harness.effort === 'off' ? undefined : harness.effort) : bot.effort;
 
 	// Saves the bot with what answers for it replaced; the rest of its setup stays as it is.
-	const save = (engine: Pick<BotInput, 'harness' | 'model' | 'effort' | 'voice'>): void => {
+	const save = (engine: Pick<BotInput, 'harness' | 'model' | 'effort'>): void => {
 		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, harness: _harness, model: _model, effort: _effort, voice: _voice, ...rest } = bot;
 		const input: BotInput = { ...rest, ...Object.fromEntries(Object.entries(engine).filter(([, value]) => value !== undefined)) };
 		setError('');
