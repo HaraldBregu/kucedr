@@ -9,7 +9,8 @@
 		"!resources/bin/**",
 		"!resources/sounds/**",
 		"!resources/svgs/**",
-		"!node_modules/@sap/**"
+		"!node_modules/@sap/**",
+		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
 	],
 	"icon": "./resources/icons/win/icon.ico",
 	"fileAssociations": [
