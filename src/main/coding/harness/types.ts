@@ -48,6 +48,7 @@ export interface HarnessContext {
 	readonly system?: string;
 	/** Images and PDFs sent with the input. */
 	readonly files?: readonly CodingFile[];
+	readonly modes?: CodingModes;
 	readonly signal: AbortSignal;
 	readonly emit: (event: HarnessEvent) => void;
 	readonly approve: (request: CoderInteraction) => Promise<CoderInteractionResponse>;
