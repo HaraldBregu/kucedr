@@ -122,6 +122,7 @@ export function SetupPluginsStep({
 					/>
 					<Input
 						type="search"
+						autoFocus
 						className="pl-8"
 						placeholder={t('settings.integrations.search')}
 						aria-label={t('settings.integrations.search')}
@@ -142,7 +143,27 @@ export function SetupPluginsStep({
 							version={plugin.version}
 							badge={chat(plugin.categories) ? t('settings.integrations.plugin.capabilities.llm') : undefined}
 							error={plugin.error}
-							action={installedBadge}
+							action={
+								plugin.enabled || plugin.error ? (
+									installedBadge
+								) : (
+									<Button
+										type="button"
+										size="sm"
+										onClick={() =>
+											void window.plugins
+												.setEnabled(plugin.id, true)
+												.then(() => window.plugins.list())
+												.then(setInstalled)
+												.catch((caught) =>
+													setError(caught instanceof Error ? caught.message : String(caught))
+												)
+										}
+									>
+										{t('settings.integrations.installed.enableAction')}
+									</Button>
+								)
+							}
 						/>
 					))}
 					{!browsing ? (

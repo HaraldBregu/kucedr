@@ -5,7 +5,7 @@ import { ONBOARDING_STEPS, ONBOARDING_STEP_TITLES } from '../setupConstants';
 import type { OnboardingStep } from '../setupTypes';
 
 type SetupStepProgressProps = {
-	readonly currentStep: OnboardingStep;
+	readonly currentStep: Exclude<OnboardingStep, 'landing'>;
 };
 
 export function SetupStepProgress({ currentStep }: SetupStepProgressProps): React.JSX.Element {

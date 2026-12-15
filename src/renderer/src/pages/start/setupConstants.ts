@@ -183,8 +183,7 @@ export const SETUP_STEPS: readonly SetupStep[] = ['extras', 'modelProvider', 'ch
 
 export const ONBOARDING_STEPS: readonly OnboardingStep[] = ['auth', ...SETUP_STEPS];
 
-export const ONBOARDING_STEP_TITLES: Record<OnboardingStep, string> = {
-	landing: 'start.progress.welcome',
+export const ONBOARDING_STEP_TITLES: Record<Exclude<OnboardingStep, 'landing'>, string> = {
 	auth: 'start.progress.account',
 	modelProvider: 'start.progress.model',
 	chat: 'start.progress.chat',

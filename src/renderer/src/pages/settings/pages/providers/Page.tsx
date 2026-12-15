@@ -98,6 +98,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		editing: false,
 	});
 	const [savingProviderId, setSavingProviderId] = useState<string | null>(null);
+	const [loaded, setLoaded] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [searchSettings, setSearchSettings] = useState<SearchSettings | null>(null);
 	const [enabledDatabaseIds, setEnabledDatabaseIds] = useState<readonly string[]>([]);
@@ -158,6 +159,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			.catch((err) => {
 				if (cancelled) return;
 				setError(getErrorMessage(err, 'Could not check saved provider access.'));
+			})
+			.finally(() => {
+				if (!cancelled) setLoaded(true);
 			});
 		void window.search.getSettings().then(
 			(settings) => {
@@ -335,7 +339,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		const entry = providerEntries.find((item) => item.providerId === provider.id);
 		const connected = isConnected(provider, kind);
 		const keyless = provider.authentication === 'none';
-		const editing = (entry?.editing ?? false) || (!connected && !keyless && provider.supported);
+		const editing =
+			(entry?.editing ?? false) || (loaded && !connected && !keyless && provider.supported);
 		const savingThisProvider = savingProviderId === provider.id;
 		const canSaveProvider =
 			!!entry && !savingThisProvider && Boolean(entry.apiKey.trim() || entry.apiKeySaved);
