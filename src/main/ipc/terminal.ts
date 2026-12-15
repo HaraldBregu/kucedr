@@ -120,8 +120,8 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 		}
 		const program = terminalPrograms.find((name) => name === record.program);
 		if (record.program !== undefined && !program) throw new Error('Terminal program is invalid.');
-		if (record.session !== undefined && (typeof record.session !== 'string' || !terminalIdPattern.test(record.session)))
-			throw new Error('Terminal chat is invalid.');
+		// A bot chat's terminal is known by the chat id.
+		if (record.session !== undefined && record.session !== id) throw new Error('Terminal chat is invalid.');
 		return {
 			id,
 			cols,
