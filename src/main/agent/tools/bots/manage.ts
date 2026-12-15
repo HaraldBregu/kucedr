@@ -57,6 +57,9 @@ export const botProperties = z.strictObject({
 			modelId: z.string().min(1).optional().describe("One of that agent's models from action harnesses; its own default when left out."),
 			effort: z.enum(CODING_THINKING_LEVELS).optional().describe("How hard it thinks; the agent's own default when left out."),
 			toolMode: z.enum(['coding', 'auto']).optional().describe("coding: it asks before it changes files or runs commands; auto: it does both without asking. The agent's own setting when left out."),
+			plan: z.boolean().optional().describe('It only plans and changes nothing; Claude, Codex and Cline.'),
+			fast: z.boolean().optional().describe("Faster, pricier answers, on the models of Claude and Codex that have them."),
+			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort."),
 		})
 		.nullable()
 		.optional()
