@@ -274,13 +274,16 @@ export function BotEdit({
 
 	const locked = Boolean(onEditingChange) && !editing;
 	// Not editing, a new avatar is saved right away.
-	const persist = (patch: Partial<BotInput>): void => {
+	const persist = (patch: Partial<BotInput>, undo?: () => void): void => {
 		if (!locked || !bot) return;
 		const { id, createdAt: _createdAt, workspace: _workspace, status: _status, runs: _runs, ...input } = bot;
 		void window.bots
 			.update(id, { ...input, ...patch })
 			.then((saved) => onSaved(saved, false))
-			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+			.catch((reason: unknown) => {
+				undo?.();
+				setError(reason instanceof Error ? reason.message : String(reason));
+			});
 	};
 	const pick = (next: BotAvatar): void => {
 		setAvatar(next);
