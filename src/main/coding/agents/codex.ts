@@ -285,7 +285,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 		const next = (): void => {
 			if (active || steering) return;
 			if (queued.length) start(queued.splice(0).join('\n\n'));
-			else finish();
+			else if (!goal) finish();
 		};
 		const steer = (text: string): void => {
 			steering++;
