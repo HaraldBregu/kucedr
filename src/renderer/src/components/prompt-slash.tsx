@@ -238,9 +238,11 @@ function PromptSlash({
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
 		if (!open) return;
-		if (event.key === 'ArrowDown') setSelected((selected + 1) % items.length);
-		else if (event.key === 'ArrowUp') setSelected((selected + items.length - 1) % items.length);
-		else if (event.key === 'Enter' || event.key === 'Tab') execute(items[selected]);
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			const next = (selected + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+			setSelected(next);
+			if (items[next].group === 'Theme') items[next].run?.();
+		} else if (event.key === 'Enter' || event.key === 'Tab') execute(items[selected]);
 		else if (event.key === 'Escape') setDismissed(true);
 		else return;
 		event.preventDefault();
