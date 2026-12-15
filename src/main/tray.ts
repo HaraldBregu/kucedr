@@ -7,7 +7,6 @@ import { resourceRoot } from './shared/resource_root';
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
 	onQuit: () => void;
-	isAppVisible: () => boolean;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
 	onMicrophoneInputChange?: (inputId: string) => void;
