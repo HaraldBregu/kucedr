@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { AudioLines, ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
+import { ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { BotAvatarView } from '@/components/app/bots/avatar';
