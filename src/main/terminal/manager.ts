@@ -182,7 +182,7 @@ export class PtyManager {
 			createdAt,
 			exited: false,
 			viewers: new Set(owner ? [owner] : []),
-			...(request.session ? { session: request.session, buffer: '' } : {}),
+			...(request.session ? { session: request.session, buffer: '', modes: new Map<string, string>() } : {}),
 			...(bot ? { dispose: bot.dispose } : {}),
 			dataSubscription: process.onData((data) => this.sendData(session, data)),
 		});
