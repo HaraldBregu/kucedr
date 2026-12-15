@@ -80,6 +80,7 @@ export function codingHarnesses(): CodingHarnessEntry[] {
 			...(agent.setup ? { setup: agent.setup } : {}),
 			...(agent.apiKeyUrl ? { apiKeyUrl: agent.apiKeyUrl } : {}),
 			...(agent.providers ? { providers: agent.providers } : {}),
+			...(agent.features ? { features: agent.features } : {}),
 		},
 		protocol: 'sdk',
 		agent,
