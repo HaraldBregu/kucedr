@@ -64,10 +64,15 @@ export function BotPanel(): ReactElement | null {
 						? entries.find((item) => item.bot.id === pending.botId)
 						: undefined);
 				setFound(entry && { ...entry, bots: list });
-				setSetup((current) => (current?.id === entry?.bot.id ? current : entry?.bot));
+				setSetup((current) =>
+					current?.id === entry?.bot.id &&
+					(editing || JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
+						? current
+						: entry?.bot
+				);
 			})
 			.catch(() => setFound(undefined));
-	}, [sessionId, pending]);
+	}, [sessionId, pending, editing]);
 
 	useEffect(() => {
 		load();
