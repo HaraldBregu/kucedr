@@ -221,6 +221,11 @@ export class Agent {
 		return this.memories?.(currentWorkspace());
 	}
 
+	private memoryOf(sessionId: string): MemoryService | undefined {
+		const bot = sessionBot(currentWorkspace().sessions, sessionId);
+		return bot ? this.memories?.(botMemory(currentWorkspace(), bot.id)) : this.memory;
+	}
+
 	start(logger: {
 		info(scope: string, message: string, data?: unknown): void;
 		error(scope: string, message: string, error?: unknown): void;
