@@ -271,11 +271,20 @@ export class PtyManager {
 		const data = pending.data;
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
+			// ponytail: a mode sequence split between two flushes is missed.
+			for (const [, modes, state] of data.matchAll(/\x1b\[\?([\d;]+)([hl])/g)) {
+				for (const mode of modes.split(';')) {
+					session.modes?.delete(mode);
+					session.modes?.set(mode, state);
+				}
+			}
 			session.buffer += data;
 			const cut = session.buffer.length - maximumBuffer;
 			if (cut > 0) {
+				// At a line, or else at a sequence, so the replay does not start inside one.
 				const line = session.buffer.indexOf('\n', cut);
-				session.buffer = session.buffer.slice(line === -1 ? cut : line + 1);
+				const start = line === -1 ? session.buffer.indexOf('\x1b', cut) : line + 1;
+				session.buffer = session.buffer.slice(start === -1 ? cut : start);
 			}
 		}
 		const event: TerminalDataEvent = { id: session.id, data };
