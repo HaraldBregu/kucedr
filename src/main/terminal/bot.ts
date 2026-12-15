@@ -8,20 +8,39 @@ import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state
 import { marked } from './marked';
 import { saved } from './saved';
 
-export type BotLaunch = (program: TerminalProgram, session: string) => Promise<{ readonly args: string[]; readonly dispose: () => void } | undefined>;
+// env: added to the program's environment.
+export type BotLaunch = (
+	program: TerminalProgram,
+	session: string
+) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: () => void } | undefined>;
 
-// A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens.
+// A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens,
+// transcript the file the program keeps that session in, when it says.
 export interface TerminalTurn {
 	readonly asked: string;
 	readonly reply: string;
 	readonly startedAt: number;
 	readonly resume?: string;
+	readonly transcript?: string;
 }
 
-type BotTerminal = (
-	session: string,
-	program: TerminalProgram
-) => Promise<{ prompt: string; resume?: string; harness?: Bot['harness']; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
+// A bot's terminal chat as the agent sets it up.
+// prompt: who the bot is and what kind of session this is, for the program's system prompt.
+// task: the first message the program starts with and sends at once, when the chat was opened for work handed to the bot.
+// notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
+// ended: a turn the program ended; closed: the program is gone, whether it ended or was ended.
+export interface BotTerminal {
+	readonly prompt: string;
+	readonly task?: string;
+	readonly resume?: string;
+	readonly harness?: Bot['harness'];
+	readonly notes: string;
+	readonly memory: () => Promise<string>;
+	readonly ended: (turn: TerminalTurn) => Promise<void>;
+	readonly closed: () => void;
+}
+
+type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
 
 // A bot's terminal chat: its agent's program starts with the bot's prompt and memory, resumes the chat's own session of that
 // agent, and tells the app each turn it ends through the server Tasks uses for its webhooks, with curl: Claude Code from its
