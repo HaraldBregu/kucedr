@@ -202,7 +202,7 @@ const botsTray = new BotsTray(() => (isLocked() ? mainWindow.showOrCreate() : bo
 // The bots tray icon shows only while the bots window is switched on in the settings, and the tray with it.
 const syncBotsTray = (): void => {
 	setTrayEnabled(botsTray, getTrayEnabled() && getBotsWindow());
-	if (!getBotsWindow()) botsWindow.hide();
+	if (!(getTrayEnabled() && getBotsWindow())) botsWindow.hide();
 };
 
 const menuManager = new Menu({
