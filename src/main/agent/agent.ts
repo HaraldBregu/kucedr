@@ -103,7 +103,7 @@ import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
 import { logSession } from '../bots/log';
 import { pairSession } from '../bots/pair';
-import { botSituation } from '../bots/situation';
+import { STARTED, botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
 import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
