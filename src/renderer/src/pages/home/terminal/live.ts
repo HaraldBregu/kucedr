@@ -21,10 +21,11 @@ export interface Live {
 
 const lives = new Map<string, Live>();
 
-// The terminal of a chat, shown in host. The window keeps it running while another chat is shown, so going back finds the
-// program as it was; it ends when it is restarted or the window closes, which main handles.
-// ponytail: a deleted chat's program runs on until the window closes; end it from the chat list if that piles up.
-export function liveTerminal(key: string, start: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session: string }, host: HTMLElement): Live {
+// The terminal of a chat, shown in host and known by the chat id. The window keeps it while another chat is shown, so going
+// back finds the program as it was. A bot chat's program runs in main: it keeps running when the window closes, and a window
+// that opens it while it runs draws what it printed so far; it ends when it is restarted, which ends it in every window.
+export function liveTerminal(start: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session: string }, host: HTMLElement): Live {
+	const key = start.session;
 	const kept = lives.get(key);
 	if (kept) {
 		host.appendChild(kept.element);
