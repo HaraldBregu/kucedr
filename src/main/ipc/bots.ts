@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, shell } from 'electron';
 import type { BotInput } from '../../shared/bot';
-import { BotChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, BotChannels } from '../../shared/ipc_channels_definitions';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
 import type { MemoryService } from '../../shared/memory_types';
@@ -26,6 +26,7 @@ import { workspaceBots } from '../bots/workspace';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { workspaceScope } from '../workspaces/scope';
+import { sendToWorkspace } from '../workspaces/send';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
@@ -43,6 +44,10 @@ export class BotsIpc {
 		agent: Pick<Agent, 'listSessions' | 'moveSession' | 'runBotTask'>;
 	}): void {
 		const trusted = new TrustedRenderer(windows, apps);
+		const changed = (...workspaces: string[]): void => {
+			listenBots();
+			for (const id of new Set(workspaces)) sendToWorkspace(id, AgentChannels.sessionsChanged);
+		};
 		registerQueryWithEvent(BotChannels.list, (event) => {
 			trusted.assert(event);
 			return workspaceBots(currentWorkspace().id);
@@ -63,19 +68,20 @@ export class BotsIpc {
 		registerCommandWithEvent(BotChannels.create, (event, input: BotInput) => {
 			trusted.assert(event);
 			const bot = createBot(input);
-			listenBots();
+			changed(currentWorkspace().id);
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.update, (event, id: string, input: BotInput) => {
 			trusted.assert(event);
-			const bot = updateBot(id, input);
-			listenBots();
+			const workspace = resolveWorkspace(listBots().find((item) => item.id === id)?.workspace ?? DEFAULT_WORKSPACE);
+			const bot = workspaceScope.run(workspace, () => updateBot(id, input));
+			changed(workspace.id);
 			return bot;
 		});
 		registerCommandWithEvent(BotChannels.remove, (event, id: string) => {
 			trusted.assert(event);
 			removeBot(id);
-			listenBots();
+			changed(currentWorkspace().id);
 		});
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
 			trusted.assert(event);
@@ -84,12 +90,13 @@ export class BotsIpc {
 			moveBot(id, String(workspace));
 			listenBots();
 			await Promise.all(chats.map((chat) => agent.moveSession(chat.id, String(workspace))));
+			changed(currentWorkspace().id, String(workspace));
 		});
 		registerCommandWithEvent(BotChannels.copy, (event, id: string, workspace: string) => {
 			trusted.assert(event);
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
 			copyBot(id, String(workspace));
-			listenBots();
+			changed(currentWorkspace().id, String(workspace));
 		});
 		registerCommandWithEvent(BotChannels.start, (event, id: string, sessionId: string) => {
 			trusted.assert(event);
@@ -126,22 +133,9 @@ export class BotsIpc {
 			trusted.assert(event);
 			return agent.listSessions('main', id);
 		});
-		const memory = (id: string): MemoryService => {
+		const memory = (id: string): void => {
 			if (!workspaceBots(currentWorkspace().id).some((bot) => bot.id === id)) throw new Error('Bot not found.');
-			return memoryFor(botMemory(currentWorkspace(), id));
 		};
-		registerQueryWithEvent(BotChannels.memory, (event, id: string) => {
-			trusted.assert(event);
-			return memory(id).read();
-		});
-		registerCommandWithEvent(BotChannels.updateMemory, (event, id: string, fact: string, text: string) => {
-			trusted.assert(event);
-			return memory(id).update(fact, text);
-		});
-		registerCommandWithEvent(BotChannels.forgetMemory, async (event, id: string, fact: string) => {
-			trusted.assert(event);
-			await memory(id).forget(fact);
-		});
 		registerCommandWithEvent(BotChannels.openMemory, async (event, id: string) => {
 			trusted.assert(event);
 			memory(id);
