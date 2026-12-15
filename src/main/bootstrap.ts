@@ -146,7 +146,7 @@ export function bootstrapServices(): BootstrapResult {
 		new ShellDetector(),
 		environment,
 		undefined,
-		botLaunch((session) => agentService.terminal(session))
+		botLaunch((session, program) => agentService.terminal(session, program))
 	);
 	const cloudService = new CloudService(
 		authService,

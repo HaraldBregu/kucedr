@@ -1,11 +1,11 @@
 import { exists } from './tasks_exists';
 import { fire } from './tasks_fire';
-import { runners } from './tasks_hook_state';
+import { runners, type HookAnswer } from './tasks_hook_state';
 import { running } from './tasks_module_state';
 import { requireSchedule } from './tasks_require_schedule';
 import { triggerDelay } from './tasks_trigger_delay';
 
-export function hookRun(id: string, body: string): number {
+export function hookRun(id: string, body: string): HookAnswer | Promise<HookAnswer> {
 	const other = runners.get(id);
 	if (other) return other(body);
 	if (!exists(id)) return 404;

@@ -108,6 +108,7 @@ import { promptMemory } from '../memory/prompt';
 import { sessionTerminal } from './session/session_terminal';
 import { setSessionTerminal } from './session/session_set_terminal';
 import type { TerminalTurn } from '../terminal/bot';
+import type { TerminalProgram } from '../../shared/terminal';
 import { pairSession } from '../bots/pair';
 import { STARTED, botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
@@ -235,33 +236,42 @@ export class Agent {
 		return bot ? this.memories?.(botMemory(currentWorkspace(), bot.id)) : this.memory;
 	}
 
-	// A chat with a bot set to use a terminal: what its agent's program starts with, the agent's own session it resumes, and what
-	// each turn it ends does, as in a coding agent's chat: the turn kept in the chat, a line in the bot's memory and the end that
-	// other bots' triggers wait for.
-	async terminal(sessionId: string): Promise<{ prompt: string; resume?: string; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
+	// A chat with a bot set to use a terminal, run by program: what the program starts with, the agent's own session it resumes,
+	// the bot's memory as it is now, and what each turn it ends does, as in a coding agent's chat: the turn kept in the chat with
+	// the program, a line in the memory every chat of the bot shares, and the end that other bots' triggers wait for.
+	async terminal(
+		sessionId: string,
+		program: TerminalProgram
+	): Promise<{ prompt: string; resume?: string; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
 		const workspace = currentWorkspace();
 		const config = { ...this.config, workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
 		if (!bot?.harness?.terminal) return undefined;
 		const memory = this.memories?.(botMemory(workspace, bot.id));
-		const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
-		const remembered = stored ? promptMemory(stored, '') : '';
-		const resume = sessionTerminal(workspace.sessions, sessionId);
+		const recall = async (): Promise<string> => {
+			const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
+			const remembered = stored ? promptMemory(stored, '') : '';
+			return remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '';
+		};
+		const remembered = await recall();
+		const kept = sessionTerminal(workspace.sessions, sessionId);
+		const resume = kept.program === program || !kept.program ? kept.resume : undefined;
 		return {
 			prompt: [
 				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, undefined, undefined, false)}`,
-				remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '',
+				remembered,
 			]
 				.filter(Boolean)
 				.join('\n\n'),
 			...(resume ? { resume } : {}),
-			ended: async ({ asked, reply, startedAt, resume }) => {
+			memory: recall,
+			ended: async ({ asked, reply, startedAt, resume: own }) => {
 				await this.scheduler.run(sessionId, async () => {
 					const session = createSessionState();
 					init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
 					addAssistantMessage(session, reply, []);
 					session.lease?.release();
-					if (resume) setSessionTerminal(sessionId, workspace.sessions, resume);
+					setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
 				});
 				if (memory?.getConfig().enabled && reply) await logSession(memory, sessionId, asked, reply, []).catch(() => undefined);
 				this.botEnded(bot.id, workspace.id, sessionId, [], startedAt, reply);
@@ -1201,12 +1211,13 @@ export class Agent {
 		const delegatedBy = sessionStarter(currentWorkspace().sessions, sessionId);
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
 		const harness = bot?.harness;
+		const terminal = harness?.terminal ? sessionTerminal(currentWorkspace().sessions, sessionId) : {};
 		return {
 			messages: this.getLastMessages(sessionId),
 			...(delegatedBy ? { delegatedBy } : {}),
 			...(delegatedBy && this.botAsks(sessionId) ? { asking: true } : {}),
 			...(bot ? { bot: { name: bot.name, avatar: bot.avatar, ...(bot.transcription ? { transcription: bot.transcription } : {}) } } : {}),
-			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), folder: bot?.folder ?? path.resolve(currentWorkspace().files), ...(harness.terminal ? { terminal: true } : {}) } } : {}),
+			...(harness ? { harness: { id: harness.id, name: codingHarnesses().find((entry) => entry.info.id === harness.id)?.info.name ?? harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), folder: bot?.folder ?? path.resolve(currentWorkspace().files), ...(harness.terminal ? { terminal: true, ...(terminal.program ? { program: terminal.program } : {}) } : {}) } } : {}),
 			...(active
 				? {
 						activeRun: {

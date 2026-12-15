@@ -3,7 +3,8 @@ import type { TerminalProgram } from '../../shared/terminal';
 import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
-import { hits, hooks, runners } from '../tasks/tasks_hook_state';
+import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
+import { marked } from './marked';
 import { saved } from './saved';
 
 export type BotLaunch = (program: TerminalProgram, session: string) => Promise<{ readonly args: string[]; readonly dispose: () => void } | undefined>;
@@ -16,17 +17,25 @@ export interface TerminalTurn {
 	readonly resume?: string;
 }
 
-type BotTerminal = (session: string) => Promise<{ prompt: string; resume?: string; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
+type BotTerminal = (
+	session: string,
+	program: TerminalProgram
+) => Promise<{ prompt: string; resume?: string; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
 
-// A bot's terminal chat: its agent's program starts with the bot's prompt and memory, and tells the app each turn it ends
-// through the server Tasks uses for its webhooks, with curl: Claude Code from its UserPromptSubmit and Stop hooks, Codex from its notify program.
-// ponytail: Claude Code and Codex only; Pi needs an extension and Cline a hooks folder for the same.
+// A bot's terminal chat: its agent's program starts with the bot's prompt and memory, resumes the chat's own session of that
+// agent, and tells the app each turn it ends through the server Tasks uses for its webhooks, with curl: Claude Code from its
+// UserPromptSubmit and Stop hooks, Codex from its notify program. Every chat of the bot shares its memory: each starts with it,
+// and Claude Code also gets it again before a message when another chat has changed it.
+// ponytail: Claude Code and Codex only; Pi needs an extension and Cline a hooks folder for the same. Codex runs a project's
+// hooks only once they are trusted, so its chats get the memory when they start or resume.
 export function botLaunch(terminal: BotTerminal): BotLaunch {
 	return async (program, session) => {
 		if (program !== 'claude' && program !== 'codex') return undefined;
-		const bot = await terminal(session);
+		const bot = await terminal(session, program);
 		if (!bot) return undefined;
-		const resume = bot.resume && saved(program, bot.resume) ? bot.resume : undefined;
+		const mark = `kucedr-chat-${session}`;
+		const resume = bot.resume && (program === 'codex' ? marked(mark) : saved(bot.resume) ? bot.resume : undefined);
+		let known = await bot.memory();
 		const id = `terminal-${randomUUID()}`;
 		const token = randomBytes(24).toString('hex');
 		let asked = '';
@@ -42,12 +51,21 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 			if (event.hook_event_name === 'UserPromptSubmit') {
 				asked = String(event.prompt ?? '');
 				startedAt = Date.now();
-				return 202;
+				return bot.memory().then(
+					(now): HookAnswer => {
+						if (now === known) return 202;
+						known = now;
+						const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
+						return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
+					},
+					() => 202
+				);
 			}
 			const codex = event.type === 'agent-turn-complete';
 			if (!codex && event.hook_event_name !== 'Stop') return 202;
 			const reply = String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
-			const question = codex && Array.isArray(event['input-messages']) ? event['input-messages'].map(String).join('\n') : asked;
+			// Codex sends every message of the thread; the turn's own is the last.
+			const question = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : asked;
 			const own = codex ? event['thread-id'] : event.session_id;
 			void bot.ended({ asked: question, reply, startedAt, ...(typeof own === 'string' && own ? { resume: own } : {}) });
 			startedAt = Date.now();
@@ -63,7 +81,7 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', `http://127.0.0.1:${port}/hook/${id}`];
 			if (program === 'codex')
 				return {
-					args: [...(resume ? ['resume', resume] : []), '-c', `developer_instructions=${JSON.stringify(bot.prompt)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
+					args: [...(resume ? ['resume', resume] : []), '-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
 					dispose,
 				};
 			const hook = [{ hooks: [{ type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` }] }];

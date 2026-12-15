@@ -1,12 +1,27 @@
+import type { TerminalProgram } from '../../../shared/terminal';
 import { readSealed } from '../../vault/read';
 import { infoFile } from './session_info_file';
 
-// The id of the coding agent's own session behind a bot's terminal chat, which its program resumes when the chat opens again.
-export function sessionTerminal(sessionsPath: string, sessionId: string): string | undefined {
+export interface SessionTerminal {
+	// The coding agent's program the chat was started with; the chat keeps it when its bot moves to another agent.
+	readonly program?: TerminalProgram;
+	// The id of that agent's own session, which its program resumes when the chat opens again.
+	readonly resume?: string;
+}
+
+// What a bot's terminal chat runs, from the chat's info.json.
+export function sessionTerminal(sessionsPath: string, sessionId: string): SessionTerminal {
 	try {
-		const info = JSON.parse(readSealed(infoFile(sessionsPath, sessionId))) as { terminal?: unknown };
-		return typeof info.terminal === 'string' ? info.terminal : undefined;
+		const { terminal } = JSON.parse(readSealed(infoFile(sessionsPath, sessionId))) as { terminal?: unknown };
+		// Chats kept before the program was stored hold only the id.
+		if (typeof terminal === 'string') return { resume: terminal };
+		if (!terminal || typeof terminal !== 'object') return {};
+		const { program, resume } = terminal as Record<string, unknown>;
+		return {
+			...(program === 'claude' || program === 'codex' || program === 'pi' || program === 'cline' ? { program } : {}),
+			...(typeof resume === 'string' && resume ? { resume } : {}),
+		};
 	} catch {
-		return undefined;
+		return {};
 	}
 }
