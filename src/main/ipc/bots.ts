@@ -130,6 +130,13 @@ export class BotsIpc {
 			// A folder outside the workspace files cannot be watched, and triggerFolder says so.
 			return path.relative(root, triggerFolder(root, picked));
 		});
+		registerCommandWithEvent(BotChannels.directory, async (event) => {
+			trusted.assert(event);
+			const window = BrowserWindow.fromWebContents(event.sender);
+			const options = { defaultPath: currentWorkspace().files, properties: ['openDirectory' as const, 'createDirectory' as const] };
+			const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
+			return result.canceled ? undefined : result.filePaths[0];
+		});
 		registerQueryWithEvent(BotChannels.sessions, (event, id: string) => {
 			trusted.assert(event);
 			return agent.listSessions('main', id);
