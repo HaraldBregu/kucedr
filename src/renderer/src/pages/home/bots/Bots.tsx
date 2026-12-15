@@ -157,6 +157,7 @@ export function Bots(): ReactElement {
 				{ id: 'delete', label: t('bots.delete', 'Delete bot') },
 			])
 			.then((action) => {
+				setError('');
 				if (action === 'new') startChat(bot);
 				if (action?.startsWith('run:'))
 					void window.bots
