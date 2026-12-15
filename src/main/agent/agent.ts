@@ -342,6 +342,8 @@ export class Agent {
 				for (const job of open) {
 					this.botJobs.set(job.session, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
 					for (const ask of job.open?.splice(0) ?? []) ask.resolve({ approved: false });
+					for (const sub of this.botJobs.values())
+						if (sub.callerSession === job.session) for (const ask of sub.open?.splice(0) ?? []) ask.resolve({ approved: false });
 					// ponytail: a bot on another machine is not told to stop; its late reply is dropped.
 					if (job.status === 'running' && job.runId) void this.cancel(job.runId);
 				}
