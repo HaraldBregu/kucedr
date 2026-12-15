@@ -47,7 +47,7 @@ export function Terminal({ program, cwd, session }: { readonly program?: Termina
 						variant="outline"
 						size="sm"
 						onClick={() => {
-							live.current?.close();
+							live.current?.close(true);
 							setRun((count) => count + 1);
 						}}
 					>
