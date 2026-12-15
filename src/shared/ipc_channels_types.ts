@@ -1524,6 +1524,9 @@ export interface TerminalSendChannelMap {
 	[TerminalChannels.resize]: {
 		args: [request: import('./terminal').TerminalResizeRequest];
 	};
+	[TerminalChannels.detach]: {
+		args: [request: import('./terminal').TerminalKillRequest];
+	};
 }
 
 export interface TerminalEventChannelMap {
