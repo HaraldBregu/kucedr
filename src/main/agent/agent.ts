@@ -812,12 +812,6 @@ export class Agent {
 			workspaceId: workspace.id,
 			...(options.windowId === undefined ? {} : { windowId: options.windowId }),
 		});
-		// A bot with a folder of its own works there in place of the workspace files.
-		const folder = category === 'main' ? sessionBot(workspace.sessions, sessionId)?.folder : undefined;
-		if (folder && !existsSync(folder)) {
-			completeRun(this.runs, record);
-			throw new Error(`This bot's folder was not found: ${folder}. Pick another in its settings.`);
-		}
 		const run = { sessionId, category, windowId: options.windowId, workspaceId: workspace.id };
 		this.onRun?.({ ...run, phase: 'started' });
 		this.onActivity?.();
