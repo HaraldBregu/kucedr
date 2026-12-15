@@ -52,7 +52,7 @@ export default function (pi) {
 // Pi program loads it, when it is not there as it is now, and gives its path.
 export function piExtension(): string {
 	const file = path.join(userDataLocation(), 'terminal', 'kucedr-pi.mjs');
-	let current = '';
+	let current: string;
 	try {
 		current = readFileSync(file, 'utf8');
 	} catch {
