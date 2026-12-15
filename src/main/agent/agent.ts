@@ -466,6 +466,10 @@ export class Agent {
 		const jobs: BotJobs = {
 			send: (botId, text, session) => {
 				if (chain.length >= 3) throw new Error('bot send: bots can only be nested two deep.');
+				if (listBots().find((bot) => bot.id === botId)?.harness?.terminal) {
+					if (session) throw new Error('bot send: that bot takes each task in a new terminal session; send without session.');
+					return this.runBotJob(botId, text, undefined, chain, callerSession, false, user);
+				}
 				// Two bots keep one lasting chat; the main chat starts a new one for each task.
 				const pair = self === 'main' ? undefined : pairSession(self, botId);
 				// An answer to a bot's question goes on in the chat it asked from.
