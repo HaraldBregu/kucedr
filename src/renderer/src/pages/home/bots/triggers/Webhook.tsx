@@ -7,7 +7,7 @@ import { BotRow } from '../Row';
 
 // A background task that starts on a web request: its address on this computer and its secret, once the task is saved.
 // Nothing here changes the task, so it stays usable while the bot's settings are not being edited.
-export function WebhookTrigger({ botId, taskId }: { readonly botId?: string; readonly taskId?: string }): ReactElement {
+export function WebhookTrigger({ botId, taskId, sealed }: { readonly botId?: string; readonly taskId?: string; readonly sealed?: string }): ReactElement {
 	const { t } = useTranslation();
 	const [hook, setHook] = useState<{ port: number; token: string }>();
 	const [copied, setCopied] = useState('');
