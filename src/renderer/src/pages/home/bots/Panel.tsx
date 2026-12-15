@@ -69,7 +69,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				);
 			})
 			.catch(() => setFound(undefined));
-	}, [sessionId, pending, editing]);
+	}, [sessionId, pending, editing, botId]);
 
 	useEffect(() => {
 		load();
