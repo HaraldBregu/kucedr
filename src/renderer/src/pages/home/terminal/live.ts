@@ -16,21 +16,15 @@ export interface Live {
 	readonly type: (query: string) => void;
 	// The find bar's focus, which Find shows again while the bar is open.
 	readonly focusing: (focus: () => void) => () => void;
-	close: () => void;
+	// The window stops showing it; end ends its program too, in every window, as Restart does.
+	close: (end?: boolean) => void;
 }
 
-const lives = new Map<string, Live>();
-
-// The terminal of a chat, shown in host and known by the chat id. The window keeps it while another chat is shown, so going
-// back finds the program as it was. A bot chat's program runs in main: it keeps running when the window closes, and a window
-// that opens it while it runs draws what it printed so far; it ends when it is restarted, which ends it in every window.
+// The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
+// the window stops showing it or closes, and a window that opens it while it runs draws what it printed so far, or starts it
+// again, resuming it, when it no longer runs; it ends when it is restarted, which ends it in every window. A shell runs only
+// while its window shows it.
 export function liveTerminal(start: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session: string }, host: HTMLElement): Live {
-	const key = start.session;
-	const kept = lives.get(key);
-	if (kept) {
-		host.appendChild(kept.element);
-		return kept;
-	}
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
