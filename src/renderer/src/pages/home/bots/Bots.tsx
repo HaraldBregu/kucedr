@@ -143,7 +143,6 @@ export function Bots(): ReactElement {
 				...(bot.tasks ?? []).map((task) => ({
 					id: `run:${task.id}`,
 					label: t('bots.runTask', { task: task.text.split('\n')[0].slice(0, 40), defaultValue: 'Run now: {{task}}' }),
-					enabled: !working,
 				})),
 				{ id: 'edit', label: t('bots.edit', 'Edit bot') },
 				{ id: 'copy', label: t('bots.copy', 'Copy bot') },
