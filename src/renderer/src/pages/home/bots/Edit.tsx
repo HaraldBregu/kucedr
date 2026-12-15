@@ -541,7 +541,6 @@ export function BotEdit({
 						labels={{ label: t('bots.transcription', 'Transcription model'), placeholder: t('bots.harnessModel', 'Default') }}
 					/>
 				</BotRow>
-				)}
 				{harness && (
 				<BotRow icon={Shield} title={t('bots.harnessPermissions', 'Permissions')}>
 					<Select value={harness.toolMode ?? 'coding'} onValueChange={(value) => value && setHarness({ ...harness, toolMode: value as 'coding' | 'auto' })}>
