@@ -443,7 +443,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 			if (method === 'mcpServer/elicitation/request') return { action: 'decline', content: null, _meta: null };
 			throw new Error(`Kucedr does not answer ${method}.`);
 		};
-		// /goal gives the thread a goal and Codex starts on it; /goal clear drops it and /goal alone tells what it is.
+		// /goal gives the thread a goal and Codex starts on it; /goal pause, resume and clear act on it and /goal alone tells what it is.
 		const aim = /^\/goal(?:\s+([\s\S]*))?$/.exec(run.input);
 		const objective = aim?.[1]?.trim() ?? '';
 		const say = (text: string): void => {
@@ -453,6 +453,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 		};
 		if (!aim) start(run.input, run.files);
 		else if (objective === 'clear') void connection.request('thread/goal/clear', { threadId }).then(() => say('Goal cleared.'), fail);
+		else if (objective === 'pause')
+			void connection.request('thread/goal/set', { threadId, status: 'paused', origin: 'user' }).then(() => say('Goal paused.'), fail);
+		else if (objective === 'resume') {
+			goal = true;
+			void connection.request('thread/goal/set', { threadId, status: 'active', origin: 'user' }).catch(fail);
+		}
 		else if (!objective)
 			void connection
 				.request<{ goal: { objective: string; status: string } | null }>('thread/goal/get', { threadId })
