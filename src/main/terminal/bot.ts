@@ -151,6 +151,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const codex = event.type === 'agent-turn-complete';
 				const failed = event.hook_event_name === 'StopFailure';
 				if (!codex && !failed && event.hook_event_name !== 'Stop') return 202;
+				if (codex) {
+					thread ??= marked(mark);
+					if (thread && event['thread-id'] !== thread) return 202;
+				}
 				waiting = Array.isArray(event.background_tasks) && event.background_tasks.length > 0;
 				if (waiting) return 202;
 				const reply = failed ? '' : String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
