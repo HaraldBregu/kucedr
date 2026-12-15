@@ -178,6 +178,7 @@ export function manage(
 			},
 		};
 		checkBot(input);
+		if (nameTaken(bots, workspace.id, input.name, current.id)) throw new Error(`update: a bot named "${input.name}" already exists.`);
 		return { id: current.id, input };
 	});
 	if (new Set(edits.map((edit) => edit.id)).size !== edits.length) throw new Error('update: a bot is named more than once in updates.');
