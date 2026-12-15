@@ -622,7 +622,7 @@ function PageContent(): ReactElement {
 						</div>
 					)}
 					{terminal ? (
-						<div className="flex min-h-0 flex-1 flex-col pt-12">
+						<div className="flex min-h-0 flex-1 flex-col">
 							<Terminal key={chatSessionId} program={(terminal.program ?? terminal.id) as TerminalProgram} cwd={terminal.folder} session={chatSessionId} />
 						</div>
 					) : showEmptyConversation ? (
