@@ -14,5 +14,6 @@ export const storage: StorageApi = {
 	getOperationStatus: () => typedInvokeUnwrap(StorageChannels.getOperationStatus),
 	onOperationStatusChanged: (callback) => typedOn(StorageChannels.operationStatusChanged, callback),
 	backup: () => typedInvokeUnwrap(StorageChannels.backup),
+	stop: () => typedInvokeUnwrap(StorageChannels.stop),
 	restore: () => typedInvokeUnwrap(StorageChannels.restore),
 };
