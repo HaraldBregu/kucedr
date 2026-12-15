@@ -18,7 +18,7 @@ export function copyBot(id: string, target: string): Bot {
 		// Its tasks get ids of their own and a webhook a secret of its own, because a web request finds its task by the id.
 		...(tasks ? { tasks: tasks.map((task) => ({ ...task, id: randomUUID(), ...(task.hook ? { hook: hookSeal(hookToken()) } : {}) })) } : {}),
 		id: randomUUID(),
-		workspace: resolveWorkspace(target).id,
+		workspace,
 		createdAt: new Date().toISOString(),
 	};
 	botStore().set('bots', [...bots, copy]);
