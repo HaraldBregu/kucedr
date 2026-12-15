@@ -78,9 +78,10 @@ export class BotsIpc {
 			changed(workspace.id);
 			return bot;
 		});
-		registerCommandWithEvent(BotChannels.remove, (event, id: string) => {
+		registerCommandWithEvent(BotChannels.remove, async (event, id: string) => {
 			trusted.assert(event);
-			removeBot(id);
+			await agent.stopBot(id);
+			await removeBot(id);
 			changed(currentWorkspace().id);
 		});
 		registerCommandWithEvent(BotChannels.move, async (event, id: string, workspace: string) => {
