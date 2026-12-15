@@ -3,6 +3,7 @@ import { MoreVertical, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
+import type { CodingHarnessInfo } from '@shared/coding_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { TextShimmer } from '@/components/prompt-kit/text-shimmer';
@@ -14,6 +15,7 @@ import { BotRow } from '@/pages/home/bots/Row';
 import { BotSection } from '@/pages/home/bots/Section';
 import { ago } from '@/pages/home/bots/ago';
 import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
+import { Programs } from '@/pages/home/bots/Programs';
 import { newChat } from '@/pages/home/bots/start';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { Engine } from './Engine';
@@ -34,6 +36,8 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const [error, setError] = useState('');
 	const { confirm, dialog } = useConfirmation();
 	const workspaces = useWorkspaces();
+	// The coding agents, for the names and icons of a terminal bot's programs.
+	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [width, setWidthState] = useState(() => clampWidth(Number(localStorage.getItem(WIDTH_KEY)) || 288));
 	const setWidth = (next: number): void => {
 		const clamped = clampWidth(next);
