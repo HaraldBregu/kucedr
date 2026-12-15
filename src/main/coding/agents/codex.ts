@@ -13,11 +13,15 @@ const API_KEY = 'OpenAI API key';
 // Codex's reasoning levels from least to most; Kucedr's effort maps onto the nearest one a model has.
 const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
+// The service tier Codex calls Fast.
+const FAST = 'priority';
+
 type Model = {
 	readonly model: string;
 	readonly displayName: string;
 	readonly hidden: boolean;
 	readonly supportedReasoningEfforts: readonly { readonly reasoningEffort: string }[];
+	readonly serviceTiers?: readonly { readonly id: string }[];
 };
 
 // The bundled codex program, outside the asar archive once packaged, with its sign-in under Kucedr's
