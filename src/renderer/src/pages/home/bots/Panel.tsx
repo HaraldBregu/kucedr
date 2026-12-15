@@ -280,6 +280,7 @@ export function BotPanel(): ReactElement | null {
 				top={
 					chats.length > 0 && (
 						<BotSection
+							bare
 							title={t('bots.chatList', 'Chats')}
 							action={
 								<Button
