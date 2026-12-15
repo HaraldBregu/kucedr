@@ -118,7 +118,7 @@ export async function* harness(
 			yield { type: 'assistant_message', content: text, toolCalls: [] };
 			addAssistantMessage(session, text, [], [], undefined, input.runId);
 			// The agent keeps nothing between chats, so each one leaves a line in the bot's memory for the next.
-			if (kept?.getConfig().enabled) await logSession(kept, session.id, task, text, changedFiles).catch(() => undefined);
+			if (kept?.getConfig().enabled && !input.botRemote) await logSession(kept, session.id, task, text, changedFiles).catch(() => undefined);
 		}
 		if (status === 'failed') throw new Error(error ?? `${agent.title} failed.`);
 		if (status !== 'idle') {
