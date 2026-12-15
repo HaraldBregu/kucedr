@@ -515,7 +515,7 @@ async function* loop(
 		let notedSynthesis = false;
 		let synthesisRetries = 1;
 		const storedMemory =
-			options.memory && session.category === 'main' && !anonymous
+			options.memory && session.category === 'main' && !anonymous && !input.botRemote
 				? await options.memory.read().catch(() => null)
 				: null;
 		if (storedMemory !== null) scrubRunContext(session, storedMemory);
