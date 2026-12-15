@@ -46,11 +46,12 @@ export function listenBots(run = runner): void {
 			const { id, trigger } = task;
 			if (!trigger) continue;
 			// A listener fires from a timer or a watcher, where nothing catches what the start throws.
-			const fire = (detail?: string, chain?: readonly string[]): void => {
+			const fire = (detail?: string, chain?: readonly string[]): boolean => {
 				try {
-					run(bot.id, id, trigger.kind, detail, chain);
+					return run(bot.id, id, trigger.kind, detail, chain);
 				} catch (error) {
 					console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener could not start a run.`, error);
+					return false;
 				}
 			};
 			try {
