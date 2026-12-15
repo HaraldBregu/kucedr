@@ -43,6 +43,10 @@ export interface CodingModes {
 	readonly plan?: boolean;
 	readonly fast?: boolean;
 	readonly ultra?: boolean;
+	/** Works in a detached git worktree of the folder of its own, kept for the session. */
+	readonly worktree?: boolean;
+	/** How many mistakes in a row it makes before it gives up. */
+	readonly retries?: number;
 }
 
 export interface CodingHarnessInfo {
