@@ -5,12 +5,14 @@ import { botStore } from './store';
 import { currentWorkspace } from '../workspaces/current';
 
 export function createBot(input: BotInput): Bot {
+	const bots = botStore().get('bots');
 	const bot: Bot = {
 		...checkBot(input),
 		id: randomUUID(),
 		workspace: currentWorkspace().id,
 		createdAt: new Date().toISOString(),
 	};
-	botStore().set('bots', [...botStore().get('bots'), bot]);
+	if (nameTaken(bots, bot.workspace!, bot.name)) throw new Error(`A bot named "${bot.name}" already exists in this workspace.`);
+	botStore().set('bots', [...bots, bot]);
 	return bot;
 }
