@@ -1347,13 +1347,15 @@ export class Agent {
 
 	deleteSession(sessionId: string): Promise<void> {
 		const config = this.config;
-		const memory = this.memory;
 		const resolvedSessionId = resolveStoredSessionId(
 			sessionId,
 			config.workspace.sessions,
 			'main',
 			config.workspace.id
 		);
+		const memory = this.memoryOf(resolvedSessionId);
+		const own = this.botJobs.get(resolvedSessionId);
+		if (own) this.botJobs.set(resolvedSessionId, { ...own, status: 'stopped' });
 		const completions = this.cancelSession(resolvedSessionId);
 		registry.terminate(resolvedSessionId);
 		forgetRuns(resolvedSessionId);
