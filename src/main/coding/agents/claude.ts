@@ -247,6 +247,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 	let saved = false;
 	let states = false;
 	let idle = false;
+	let slowed = false;
 	// Ultracode's workflows run in the background and wake Claude with their result once they end.
 	let workflows = 0;
 	let spoke = false;
