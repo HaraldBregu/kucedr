@@ -123,7 +123,7 @@ stay.
   through `send`.
 - Every bot chat the user did not start carries `delegatedBy` in its `info.json`: `main`, a bot
   id, `remote:` and an account, or what started the bot's own run (`schedule`, `manual`, `files`,
-  `start`). Such chats stay out of the sidebar, show in the bot panel's History with a label, and
+  `start`, `webhook`, `event`, `device`). Such chats stay out of the sidebar, show in the bot panel's History with a label, and
   open read-only: no prompt input, and a send into one is refused (`bots/starter.ts`,
   `ipc/agent.ts`). An open one shows the run live. Changed 2026-12-13.
 - A bot's reply reaches the caller marked as the bot's own words, not instructions.
