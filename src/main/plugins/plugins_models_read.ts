@@ -21,7 +21,7 @@ export function readPluginModels(directory: string): unknown[] | undefined {
 		if (
 			typeof value !== 'object' ||
 			typeof id !== 'string' ||
-			(id !== entry.name && !id.endsWith(`/${entry.name}`))
+			id.split(/[/:]/).pop() !== entry.name
 		) {
 			throw new Error(
 				`models/${entry.name}/manifest.json must be a model with id "${entry.name}" or "<vendor>/${entry.name}".`
