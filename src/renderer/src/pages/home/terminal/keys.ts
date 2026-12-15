@@ -22,8 +22,7 @@ export type Binding = { readonly send: string } | { readonly command: Command };
 
 const platform = navigator.platform.startsWith('Mac') ? 'mac' : navigator.platform.startsWith('Win') ? 'win' : 'linux';
 
-// VS Code's default terminal keybindings (terminalActions, the clipboard, find and sendSequence contributions), keyed by
-// the keys pressed with their modifiers in the order meta, ctrl, alt, shift.
+// The terminal's keybindings, keyed by the keys pressed with their modifiers in the order meta, ctrl, alt, shift.
 const sends: Record<string, string> =
 	platform === 'mac'
 		? {
@@ -102,7 +101,7 @@ const commands: Record<string, Command> = {
 			}),
 };
 
-// The binding of a key press, if VS Code's terminal has one. Letters are read from the physical key under Option, which
+// The binding of a key press, if the terminal has one. Letters are read from the physical key under Option, which
 // types another character, and digits always, as Shift turns them into symbols.
 export function binding(event: KeyboardEvent): Binding | undefined {
 	const name = /^Digit\d$/.test(event.code)
