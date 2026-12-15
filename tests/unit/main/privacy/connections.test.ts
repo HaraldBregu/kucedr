@@ -60,6 +60,8 @@ const LISTED: Record<string, string> = {
 	'src/main/privacy/websocket.ts': 'media',
 	'src/main/search/': 'search',
 	'src/main/coding/': 'coding',
+	// The extension Pi loads in a bot's terminal; it posts only to the app's own loopback hook.
+	'src/main/terminal/pi.ts': 'coding',
 };
 
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');
