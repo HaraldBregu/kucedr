@@ -246,7 +246,7 @@ async function* loop(
 	if (!options.tools) {
 		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
 			tools.push(memoryTool(options.memory, session.id));
-		if (session.category === 'main' && options.bots && toolIdEnabled('bot'))
+		if (session.category === 'main' && options.bots && toolIdEnabled('bot') && !input.botRemote)
 			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
 			tools.push(callerTool(options.bots.jobs));
