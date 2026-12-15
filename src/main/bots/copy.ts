@@ -3,6 +3,7 @@ import type { Bot } from '../../shared/bot';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { freeName } from './free';
 import { botStore } from './store';
 
 // A new bot in the other workspace with the same setup; memory, chats and runs stay with the original.
