@@ -5,13 +5,6 @@ import { providerIdsFor, providerModels } from '@/lib/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
@@ -150,7 +143,7 @@ export function ModelProviderSelect({
 			.map((model) => ({ group, model }))
 	);
 
-	const picker = (
+	const select = (
 		<Popover
 			open={open}
 			onOpenChange={(next) => {
@@ -176,6 +169,9 @@ export function ModelProviderSelect({
 				>
 					{!nameOnly && selectedGroup && <ProviderIcon group={selectedGroup} />}
 					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
+					{onEffortChange && (effort ?? defaultEffort) && (
+						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
+					)}
 					{!compactPopover && (
 						<ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
 					)}
@@ -184,11 +180,11 @@ export function ModelProviderSelect({
 			<PopoverContent
 				align="start"
 				collisionPadding={idPrefix === 'home' ? { top: 60, right: 12, bottom: 12, left: 12 } : 12}
-				className="flex max-h-[min(26rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden rounded-xl p-2"
+				className="flex max-h-[min(26rem,var(--radix-popover-content-available-height))] w-96 max-w-[calc(100vw-2rem)] flex-col gap-1 overflow-hidden rounded-xl p-2 data-[side=top]:flex-col-reverse"
 			>
 				{tabs.length > 1 && (
 					<div
-						className="flex shrink-0 items-center gap-1 overflow-x-auto in-data-[side=top]:order-last [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						aria-label="Providers"
 					>
 						{tabs.map((group) => {
@@ -225,6 +221,35 @@ export function ModelProviderSelect({
 						onChange={(event) => setModelSearch(event.target.value)}
 					/>
 				</div>
+				{onEffortChange && (
+					<div className="shrink-0 px-3 pt-1 pb-2">
+						<div className="mb-2 text-center text-xs font-medium capitalize text-foreground">
+							{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
+						</div>
+						<div className="relative flex h-8 items-center rounded-full bg-muted px-3">
+							<div
+								className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
+								aria-hidden="true"
+							>
+								{Array.from({ length: Math.max(2, effortLevels.length + 1) }, (_, index) => (
+									<span key={index} className="size-1 rounded-full bg-muted-foreground/60" />
+								))}
+							</div>
+							<input
+								type="range"
+								aria-label="Reasoning effort"
+								aria-valuetext={effort ?? defaultEffort ?? 'Automatic'}
+								min={0}
+								max={Math.max(1, effortLevels.length)}
+								disabled={effortLevels.length === 0}
+								step={1}
+								value={effort ? Math.max(0, effortLevels.indexOf(effort) + 1) : 0}
+								onChange={(event) => onEffortChange(effortLevels[Number(event.target.value) - 1])}
+								className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
+							/>
+						</div>
+					</div>
+				)}
 				<div
 					role="menu"
 					aria-label={accessibleLabel}
@@ -245,8 +270,10 @@ export function ModelProviderSelect({
 								title={modelName(model)}
 								onClick={() => {
 									onChange(group.id, model.id);
-									setOpen(false);
-									setModelSearch('');
+									if (!onEffortChange) {
+										setOpen(false);
+										setModelSearch('');
+									}
 								}}
 								className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none hover:bg-accent/60 focus-visible:bg-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
 							>
@@ -268,36 +295,6 @@ export function ModelProviderSelect({
 			</PopoverContent>
 		</Popover>
 	);
-
-	const select =
-		onEffortChange && effortLevels.length > 0 ? (
-			<div className="flex min-w-0 max-w-full items-center gap-0.5">
-				{picker}
-				<Select
-					value={effort ?? 'auto'}
-					onValueChange={(value) => value && onEffortChange(value === 'auto' ? undefined : (value as ModelReasoningEffort))}
-					disabled={disabled}
-				>
-					<SelectTrigger
-						size="sm"
-						aria-label="Reasoning effort"
-						className="shrink-0 border-0 bg-transparent px-2 text-muted-foreground capitalize shadow-none hover:text-foreground dark:bg-transparent [&>svg]:hidden"
-					>
-						<SelectValue>{effort ?? defaultEffort ?? 'Automatic'}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="auto">Automatic</SelectItem>
-						{effortLevels.map((level) => (
-							<SelectItem key={level} value={level} className="capitalize">
-								{level}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-			</div>
-		) : (
-			picker
-		);
 
 	if (inline || !showFieldLabel) return select;
 
