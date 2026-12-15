@@ -115,7 +115,6 @@ export function List({
 			if (item) void open(item);
 		};
 		window.addEventListener('kucedr:open-bot', go);
-		// A notification clicked here opens its bot chat; any other chat is in the main window.
 		const offOpen = window.agent.onOpenSession(({ sessionId }) => {
 			const item = items.find((entry) => entry.chats.some((chat) => chat.id === sessionId));
 			if (item) void open(item, sessionId);
