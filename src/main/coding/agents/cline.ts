@@ -115,7 +115,7 @@ const runCline: SdkAdapter = async (run, io) => {
 				.catch(() => [])
 		: [];
 	const skills = run.skills ?? [];
-	// Cline's plan mode: it reads and runs what it asks for, but edits nothing.
+	// Cline's plan mode: it reads and edits nothing. Without the runtime's guard against commands that write, it runs none.
 	const edits = !run.readOnly && !run.plan;
 	const system = [run.system, run.plan ? PLAN : ''].filter(Boolean).join('\n\n');
 	const tools = createDefaultTools({
