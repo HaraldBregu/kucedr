@@ -710,6 +710,10 @@ export class Agent {
 	}
 
 	async send(message: string, agentId: string, options: AgentSendOptions & BotSendOptions): Promise<string> {
+		return (await this.dispatch(message, agentId, options)).text;
+	}
+
+	private async dispatch(message: string, agentId: string, options: AgentSendOptions & BotSendOptions): Promise<AgentRunOutcome> {
 		const normalizedAgentId = agentId.trim();
 		const category = AGENT_CATEGORIES[normalizedAgentId] ?? 'main';
 		const workspace = currentWorkspace();
