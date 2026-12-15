@@ -190,7 +190,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		const found = [value.path, value.file_path, ...(Array.isArray(value.paths) ? value.paths : [])];
 		if (typeof value.input === 'string')
 			for (const match of value.input.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) found.push(match[1]);
-		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(run.cwd, item));
+		return found.filter((item): item is string => typeof item === 'string').map((item) => path.resolve(cwd, item));
 	};
 	// Each turn of the loop starts a new paragraph of the session's text.
 	let spoke = false;
