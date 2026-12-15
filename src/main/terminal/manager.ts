@@ -37,6 +37,7 @@ export class PtyManager {
 	private readonly pending = new Map<string, Promise<TerminalSessionInfo>>();
 	private readonly ownerCleanup = new Map<number, () => void>();
 	private readonly output = new Map<string, { data: string; timer: NodeJS.Timeout }>();
+	private stopped = false;
 
 	constructor(
 		private readonly logger: Pick<LoggerService, 'info' | 'warn' | 'error'>,
