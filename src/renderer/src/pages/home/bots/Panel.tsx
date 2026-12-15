@@ -27,7 +27,7 @@ const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
-export function BotPanel(): ReactElement | null {
+export function BotPanel({ botId }: { readonly botId?: string }): ReactElement | null {
 	const { t } = useTranslation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const [found, setFound] = useState<{ bot: Bot; chats: AgentSessionSummary[]; bots: Bot[] }>();
