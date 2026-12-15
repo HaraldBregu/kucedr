@@ -29,7 +29,7 @@ const listeners: Record<BotTrigger['kind'], Listener> = {
 };
 
 const closers: (() => void)[] = [];
-let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string, chain?: readonly string[]) => void) | undefined;
+let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string, chain?: readonly string[]) => boolean) | undefined;
 let listened = false;
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
