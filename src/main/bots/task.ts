@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { BotTask, BotTaskInput } from '../../shared/bot';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
