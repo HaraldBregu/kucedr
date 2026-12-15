@@ -194,8 +194,13 @@ export class Coder {
 					)
 				)
 					throw new Error('Save session settings before starting a run.');
-				if (request.toolMode && request.toolMode !== session.settings.toolMode) {
-					session = { ...session, settings: { ...session.settings, toolMode: request.toolMode } };
+				const changes = {
+					...(request.toolMode ? { toolMode: request.toolMode } : {}),
+					...(request.modelId ? { modelId: request.modelId } : {}),
+					...(request.thinkingLevel ? { thinkingLevel: request.thinkingLevel } : {}),
+				};
+				if ((Object.keys(changes) as (keyof typeof changes)[]).some((key) => changes[key] !== session!.settings[key])) {
+					session = { ...session, settings: { ...session.settings, ...changes } };
 					this.sessions.save(session);
 				}
 			} else if (request.sessionId && request.projectId) {
