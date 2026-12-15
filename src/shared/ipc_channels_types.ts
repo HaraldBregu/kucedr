@@ -1128,6 +1128,10 @@ export interface StorageInvokeChannelMap {
 		args: [];
 		result: import('./storage_types').StorageOperationStatus;
 	};
+	[StorageChannels.stop]: {
+		args: [];
+		result: void;
+	};
 	[StorageChannels.restore]: {
 		args: [];
 		result: import('./storage_types').StorageOperationStatus;
