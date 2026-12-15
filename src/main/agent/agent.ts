@@ -576,7 +576,12 @@ export class Agent {
 
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
 	// chain: the bots whose runs led to that work; a bot in it is not started by its end.
-	private botEnded(botId: string, workspaceId: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string): void {
+	private botEnded(botId: string, workspaceId: string, session: string, chain: readonly string[], startedAt: number, reply?: string, failure?: string, task?: string): void {
+		// Its own tasks record their runs where they settle; any other work ends a run here, so a later success clears an earlier failure.
+		if (!task) {
+			recordRun(botId, { at: new Date().toISOString(), session, trigger: 'manual', durationMs: Date.now() - startedAt, ...(failure ? { error: failure } : {}) });
+			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
+		}
 		emit(failure ? 'bot.failed' : 'bot.finished', `bot/${botId}`, {
 			bot: botId,
 			...(task ? { task } : {}),
