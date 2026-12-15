@@ -16,20 +16,23 @@ export type BotLaunch = (
 ) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: () => void } | undefined>;
 
 // A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens,
-// transcript the file the program keeps that session in, when it says.
+// transcript the file the program keeps that session in, when it says; error: the turn ended on an error, such as a usage
+// limit, in place of a reply.
 export interface TerminalTurn {
 	readonly asked: string;
 	readonly reply: string;
 	readonly startedAt: number;
 	readonly resume?: string;
 	readonly transcript?: string;
+	readonly error?: string;
 }
 
 // A bot's terminal chat as the agent sets it up.
 // prompt: who the bot is and what kind of session this is, for the program's system prompt.
 // task: the first message the program starts with and sends at once, when the chat was opened for work handed to the bot.
 // notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
-// ended: a turn the program ended; closed: the program is gone, whether it ended or was ended.
+// ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
+// it says; closed: the program is gone, whether it ended or was ended.
 export interface BotTerminal {
 	readonly prompt: string;
 	readonly task?: string;
@@ -38,6 +41,7 @@ export interface BotTerminal {
 	readonly notes: string;
 	readonly memory: () => Promise<string>;
 	readonly ended: (turn: TerminalTurn) => Promise<void>;
+	readonly asking: (text: string) => void;
 	readonly closed: () => void;
 }
 
@@ -53,15 +57,19 @@ export interface BotTerminals {
 
 // A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's default program,
 // its model, effort and permissions; when the chat was opened for work handed to the bot, with that task as its first
-// message, sent at once. Every session of the bot shares its notes folder, whatever program runs it: Claude Code keeps its
-// auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex and Pi tell the app each turn
-// they end through the server Tasks uses for its webhooks: Claude Code from its UserPromptSubmit and Stop hooks and Codex
-// from its notify program, with curl, Pi from an extension (see pi.ts). Claude Code and Pi also get the notes again before a
-// message when another session has changed them. Claude Code and Codex resume the chat's own session of their agent; Pi keeps
-// one session per chat, under the chat's id.
+// message, behind a fixed first line, sent at once. Every session of the bot shares its notes folder, whatever program runs
+// it: Claude Code keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex and
+// Pi tell the app each turn they end, or end on an error, through the server Tasks uses for its webhooks, with a token they
+// get in their environment: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify
+// program, with curl, Pi from an extension (see pi.ts). A Stop of Claude Code's with background work in flight ends no turn:
+// the Stop after that work wakes it does. Claude Code also tells when it waits for a permission, from its Notification hook.
+// Claude Code and Pi also get the notes again before a message when another session has changed them, and a resumed Claude
+// Code session before its first. Claude Code and Codex resume the chat's own session of their agent; Pi keeps one session
+// per chat, under the chat's id.
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
+// ponytail: the prompt, with the bot's memory and notes in it, is still on the command line, where other processes can read it.
 // ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
-// handed to a bot on Cline ends only when its program closes, and each of its chats starts anew.
+// handed to a bot on Cline runs once, without Cline's TUI, and ends when its program exits; each of its chats starts anew.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 	return async (program, session) => {
 		const bot = await terminal(session, program);
