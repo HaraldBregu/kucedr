@@ -410,12 +410,6 @@ const runClaude: SdkAdapter = async (run, io) => {
 		} else if (message.type === 'result') {
 			result = message;
 			io.emit({ type: 'usage', ...spent(message) });
-			// Claude turns fast mode off by itself, for one when the account has no usage credits; the user is told why.
-			const reason = message.fast_mode_state === 'on' ? undefined : message.fast_mode_disabled_reason;
-			if (run.fast && reason && !slowed) {
-				slowed = true;
-				io.emit({ type: 'text-delta', delta: `\n\nFast mode was off for this reply: ${FAST_OFF[reason] ?? reason}.` });
-			}
 			// A Claude that reports no session states ends with its first result.
 			if (!states) finish();
 		}
