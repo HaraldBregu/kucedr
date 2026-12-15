@@ -156,9 +156,11 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const own = codex ? event['thread-id'] : event.session_id;
 				// Codex's notify names no transcript.
 				const transcript = codex ? undefined : event.transcript_path;
-				// Claude Code's StopFailure names the kind of error, such as rate_limit, and at times what the API said; Pi's Stop
-				// says its error as it is.
-				const error = failed ? [event.error, event.error_details].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown' : event.error;
+				// Claude Code's StopFailure names the kind of error, such as rate_limit, and at times what the API said, else the
+				// error message it shows in place of a reply; Pi's Stop says its error as it is.
+				const error = failed
+					? [event.error, event.error_details || event.last_assistant_message].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown'
+					: event.error;
 				void bot.ended({
 					asked: question,
 					reply,
