@@ -243,6 +243,9 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										)
 									}
 								>
+									{terminal && chat.program && (
+										<span className="shrink-0 text-xs text-muted-foreground">{agents.find((agent) => agent.id === chat.program)?.name ?? chat.program}</span>
+									)}
 									<span className="shrink-0 text-xs text-muted-foreground group-focus-within/chat:invisible group-hover/chat:invisible">
 										{ago(chat.lastMessageAtMs ?? chat.updatedAtMs ?? chat.createdAtMs, i18n.language)}
 									</span>
