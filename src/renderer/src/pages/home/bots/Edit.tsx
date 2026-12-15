@@ -91,7 +91,7 @@ export function BotEdit({
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
 	const [servers, setServers] = useState<PickerGroup[]>([]);
-	const [skills, setSkills] = useState<string[]>([]);
+	const [skills, setSkills] = useState<readonly string[]>();
 	// Every task in the form has an id, so rows keep their place; a copied bot's tasks get new ones.
 	const [tasks, setTasks] = useState<BotTaskInput[]>([]);
 	// The background task being written in the add modal.
