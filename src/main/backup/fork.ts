@@ -15,6 +15,13 @@ import { convertVault } from '../vault/convert';
 import { vaultKey } from '../vault/key';
 import { isVaultEnabled, sealedVaultKey } from '../vault/state';
 
+let active: UtilityProcess | undefined;
+
+/** Kills the running STORAGE script, if any. */
+export function stopSync(): void {
+	active?.kill();
+}
+
 /** Runs the selected STORAGE script in a utility process and returns its result. */
 export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 	requireUnrestrictedNetwork();
