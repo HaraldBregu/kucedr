@@ -4,6 +4,7 @@ import { terminalPrograms, type TerminalProgram } from '@shared/terminal';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Terminal } from './Terminal';
 
 const NAMES: Record<TerminalProgram, string> = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi', cline: 'Cline' };
 
