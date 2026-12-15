@@ -214,7 +214,7 @@ const runPi: SdkAdapter = async (run, io) => {
 		modelRuntime: runtime,
 		...(model ? { model } : {}),
 		thinkingLevel: run.thinking,
-		...(run.readOnly ? { tools: READ_ONLY } : {}),
+		...(run.readOnly || run.plan ? { tools: READ_ONLY } : {}),
 		resourceLoader,
 		sessionManager,
 		settingsManager,
