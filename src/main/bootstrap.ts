@@ -11,7 +11,7 @@ import { AppRegistry, AppStorage } from './apps/app_index';
 import { Agent } from './agent/agent';
 import { ExecSandbox } from './agent/sandbox';
 import { createRealtimeVoiceManager, type RealtimeVoiceManager } from './agent/realtime_voice';
-import { StorageOperations, forkSync } from './backup';
+import { StorageOperations, forkSync, stopSync } from './backup';
 import { readBackupFailure, writeBackupFailure } from './backup/failure';
 import { holdRestoredCode } from './backup/hold';
 import { withStorageLock } from './storage';
