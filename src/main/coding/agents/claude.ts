@@ -111,7 +111,7 @@ const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 		return { account: 'api_key', models };
 	}
 	if (!(await signedIn(home))) return { models };
-	// ponytail: the CLI names no model that has ultracode, so every model with effort levels offers it.
+	// Ultracode needs a model with the xhigh effort, as Claude Code's docs say.
 	for (const model of await inquire(home, undefined, (conversation) => conversation.supportedModels()))
 		models.push({
 			id: model.value,
