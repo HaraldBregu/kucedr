@@ -201,7 +201,7 @@ async function* loop(
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bot = input.botPrompt !== undefined;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
-		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined).filter((tool) =>
+		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote)).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
 		);
 	const toolIdEnabled = (id: string): boolean =>
