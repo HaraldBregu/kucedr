@@ -37,10 +37,16 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 		const input = term.onData((data) => window.terminalAPI.write({ id, data }));
 		const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
 		// A hidden tab has no size, so it is fitted when it shows again; the program starts at the first real size, so it draws for it.
+		let settle: ReturnType<typeof setTimeout> | undefined;
 		const observer = new ResizeObserver(() => {
 			if (element.clientWidth === 0 || element.clientHeight === 0) return;
+			if (started) {
+				// One resize once the size settles, so a sliding panel does not redraw the program at every width it passes.
+				clearTimeout(settle);
+				settle = setTimeout(() => fit.fit(), 100);
+				return;
+			}
 			fit.fit();
-			if (started) return;
 			started = true;
 			window.terminalAPI
 				.create({ id, cwd, cols: term.cols, rows: term.rows, ...(program ? { program } : {}) })
@@ -64,7 +70,7 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 	}, [program, cwd, run]);
 
 	return (
-		<div className="relative flex min-h-0 flex-1 flex-col">
+		<div className="relative flex min-h-0 flex-1 flex-col pt-12">
 			<div ref={host} className="min-h-0 flex-1 px-3 py-2" />
 			{ended && (
 				<div className="flex items-center gap-3 border-t px-4 py-2 text-sm text-muted-foreground">
