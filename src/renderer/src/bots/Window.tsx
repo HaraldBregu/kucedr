@@ -25,6 +25,15 @@ export function Window(): ReactElement {
 	const { isMaximized } = useWindowState();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
+	const select = useCallback((bot: Bot, id: string): void => setOpen({ bot, sessionId: id }), []);
+	const loaded = useCallback(
+		(list: BotChats[]): void =>
+			setOpen((current) => {
+				const fresh = current && list.find((item) => item.bot.id === current.bot.id)?.bot;
+				return current && fresh ? { ...current, bot: fresh } : current;
+			}),
+		[]
+	);
 
 	useEffect(() => {
 		void window.agent.viewSession(sessionId ?? null).catch(() => undefined);
