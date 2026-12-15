@@ -172,9 +172,10 @@ export function Bots(): ReactElement {
 				if (action === 'copy') setCopying(bot);
 				if (action?.startsWith('move:'))
 					void window.bots
-						.move(bot.id, action.slice(5))
-						.then(() => {
-							if (chats[bot.id]?.some((chat) => chat.id === sessionId)) setSessionId(crypto.randomUUID());
+						.sessions(bot.id)
+						.then(async (moved) => {
+							await window.bots.move(bot.id, action.slice(5));
+							if (moved.some((chat) => chat.id === sessionId)) setSessionId(crypto.randomUUID());
 							load();
 						})
 						.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
