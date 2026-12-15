@@ -418,7 +418,7 @@ export function Bots(): ReactElement {
 										onClick={() => openBot(bot)}
 										onContextMenu={(event) => {
 											event.preventDefault();
-											menu(bot, working);
+											menu(bot);
 										}}
 									>
 										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
