@@ -160,6 +160,11 @@ export class CodingSessions {
 		}));
 	}
 
+	// Checks again whether the agent is signed in, for a run that comes before the check at startup has ended.
+	async check(name: string): Promise<void> {
+		await this.coder.listModels(name).catch(() => undefined);
+	}
+
 	// The models a signed-in agent can run, for start's model field.
 	async models(name?: string) {
 		const catalog = await this.coder.listModels(this.agent(name).id);
