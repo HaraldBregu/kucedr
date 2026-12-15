@@ -272,6 +272,7 @@ export class PtyManager {
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
 			// ponytail: a mode sequence split between two flushes is missed.
+			// eslint-disable-next-line no-control-regex
 			for (const [, modes, state] of data.matchAll(/\x1b\[\?([\d;]+)([hl])/g)) {
 				for (const mode of modes.split(';')) {
 					session.modes?.delete(mode);
