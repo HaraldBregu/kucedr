@@ -622,7 +622,9 @@ function PageContent(): ReactElement {
 						</div>
 					)}
 					{terminal ? (
-						<Terminal key={chatSessionId} program={terminal.id as TerminalProgram} cwd={terminal.folder} />
+						<div className="flex min-h-0 flex-1 flex-col pt-12">
+							<Terminal key={chatSessionId} program={terminal.id as TerminalProgram} cwd={terminal.folder} />
+						</div>
 					) : showEmptyConversation ? (
 						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
 							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">

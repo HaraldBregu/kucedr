@@ -71,7 +71,7 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 	}, [program, cwd, run]);
 
 	return (
-		<div className="relative flex min-h-0 flex-1 flex-col pt-12">
+		<div className="relative flex min-h-0 flex-1 flex-col">
 			<div ref={host} className="min-h-0 flex-1 px-3 py-2" />
 			{ended && (
 				<div className="flex items-center gap-3 border-t px-4 py-2 text-sm text-muted-foreground">

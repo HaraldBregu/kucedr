@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/react';
 import { ArrowUp, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
+import type { TerminalProgram } from '@shared/terminal';
 import { PromptEditor } from '@/components/prompt-editor';
 import { Button } from '@/components/ui/button';
 import { ChatContainerContent, ChatContainerRoot, ChatContainerScrollAnchor } from '@/components/ui/chat-container';
@@ -27,6 +28,7 @@ import { useAttachments } from '@/pages/home/hooks/useAttachments';
 import { useLatest } from '@/pages/home/hooks/useLatest';
 import { useVoiceInput } from '@/pages/home/hooks/useVoiceInput';
 import { useVoiceMode } from '@/pages/home/hooks/useVoiceMode';
+import { Terminal } from '@/pages/home/terminal/Terminal';
 import { Controls } from './Controls';
 
 // The chat with one bot: its replies and a prompt with the files, dictation and model buttons of the main chat; a bot on a
@@ -53,6 +55,10 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 		return [];
 	}, [agent.chatState.messages]);
 	const messages = useMemo(() => agent.chatState.messages.filter((message) => message.id !== welcomeMessage.id), [agent.chatState.messages]);
+
+	// A bot set to use a terminal shows its agent's own program in place of the chat; its read-only chats stay chats.
+	const folder = bot.folder ?? agent.harness?.folder;
+	if (!agent.readOnly && bot.harness?.terminal && folder) return <Terminal key={sessionId} program={bot.harness.id as TerminalProgram} cwd={folder} />;
 
 	return (
 		<>
