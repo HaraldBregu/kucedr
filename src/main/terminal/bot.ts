@@ -48,7 +48,7 @@ type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotT
 // and Claude Code also gets it again before a message when another chat has changed it.
 // ponytail: Claude Code and Codex only; Pi needs an extension and Cline a hooks folder for the same. Codex runs a project's
 // hooks only once they are trusted, so its chats get the memory when they start or resume.
-export function botLaunch(terminal: BotTerminal): BotLaunch {
+export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 	return async (program, session) => {
 		if (program !== 'claude' && program !== 'codex') return undefined;
 		const bot = await terminal(session, program);
