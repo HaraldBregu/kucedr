@@ -13,6 +13,7 @@ type StorageTransferResult = StoragePushResult | StoragePullResult;
 export interface StorageOperationDependencies {
 	backup: () => Promise<StoragePushResult>;
 	restore: () => Promise<StoragePullResult>;
+	stop: () => void;
 	lock: <T>(operation: () => Promise<T>) => Promise<T>;
 	preventSuspension: () => () => void;
 	lastFailure?: {
