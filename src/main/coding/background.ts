@@ -245,7 +245,8 @@ export class CodingSessions {
 				Object.assign(current, {
 					system: request.system,
 					bot: true,
-					toolMode: request.toolMode,
+					...(command ? {} : { task: request.task }),
+					toolMode: request.toolMode ?? (saved.toolMode === 'auto' ? 'auto' : 'coding'),
 					modes: request.modes,
 					model: request.model || saved.modelId || undefined,
 					effort: request.effort ?? saved.thinkingLevel,
