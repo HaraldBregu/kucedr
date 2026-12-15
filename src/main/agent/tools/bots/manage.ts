@@ -89,14 +89,15 @@ export const botUpdate = z.object({
 
 // Makes, changes or deletes the listed bots in the current workspace, from the main chat only.
 // Every entry is checked before any is saved, so a bad one leaves nothing half done.
-export function manage(
+export async function manage(
 	action: 'create' | 'update' | 'delete',
 	{
 		bots: list = [],
 		updates = [],
 		names = [],
-	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] }
-): unknown {
+	}: { bots?: readonly z.infer<typeof botProperties>[]; updates?: readonly z.infer<typeof botUpdate>[]; names?: readonly string[] },
+	stopBot: (botId: string) => Promise<void>
+): Promise<unknown> {
 	const scope = executionScope.getStore();
 	const workspace = currentWorkspace();
 	if (scope?.source !== 'interactive' || sessionBot(workspace.sessions, scope.sessionId))
