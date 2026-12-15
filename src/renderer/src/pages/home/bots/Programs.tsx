@@ -25,7 +25,12 @@ export function Programs({ fallback, agents, onPick }: { readonly fallback: stri
 
 	const label = t('bots.startTerminal', 'Start terminal');
 	return (
-		<DropdownMenu>
+		<DropdownMenu
+			onOpenChange={(open) => {
+				// Again on each open, so a coding agent installed since shows.
+				if (open) void window.terminalAPI.programs().then(setPrograms).catch(() => undefined);
+			}}
+		>
 			<DropdownMenuTrigger asChild>
 				<Button type="button" variant="ghost" size="icon-sm" aria-label={label} title={label}>
 					<Plus />
