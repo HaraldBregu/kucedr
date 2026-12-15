@@ -12,8 +12,6 @@ export function splitTool(parent: Tool, split: BotSplit): Tool {
 	const own = (input: Record<string, unknown>): Record<string, unknown> =>
 		Object.fromEntries(Object.entries(input).filter(([key]) => !(key in split.fixed)));
 	const { capability, access } = parent;
-	// A function that only reads is read-only even when its tool is not, so it can run beside other reads.
-	const effects = (typeof capability === 'function' ? capability({ ...split.fixed }) : capability)?.effects;
 	return {
 		id: split.id,
 		category: parent.category,
@@ -21,7 +19,7 @@ export function splitTool(parent: Tool, split: BotSplit): Tool {
 		description: split.description,
 		timeoutMs: parent.timeoutMs,
 		maxOutputBytes: parent.maxOutputBytes,
-		readOnly: parent.readOnly ?? (effects?.every((effect) => effect === 'read') || undefined),
+		readOnly: parent.readOnly,
 		policy: parent.policy ?? { kind: 'builtin', id: parent.id },
 		capability: typeof capability === 'function' ? (input) => capability(whole(input)) : capability,
 		...(access ? { access: (input: Record<string, unknown>) => access(whole(input)) } : {}),

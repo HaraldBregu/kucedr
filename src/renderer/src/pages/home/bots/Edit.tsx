@@ -136,7 +136,8 @@ export function BotEdit({
 		setDescription(source?.description ?? '');
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
 		setFolder(source?.folder ?? '');
-		setToolsOff(source ? functions(source.toolsOff) : [...DEFAULT_OFF]);
+		// The picked-only tools follow tools alone, whatever toolsOff says.
+		setToolsOff(source ? functions(source.toolsOff).filter((id) => !only(id)) : [...DEFAULT_OFF]);
 		setTools(source ? botTools(source) : []);
 		setToolsAsk(functions(source?.toolsAsk));
 		setMcp([...(source?.mcp ?? [])]);
