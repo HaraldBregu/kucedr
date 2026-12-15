@@ -5,7 +5,16 @@ import path from 'node:path';
 
 const root = process.cwd();
 const plugins = path.join(root, 'resources/plugins');
-const stack = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies ?? {}).map((name) => [root, name]);
+const { dependencies: shipped = {}, devDependencies: dev = {} } = JSON.parse(readFileSync('package.json', 'utf8'));
+// Vite bundles the renderer's packages into out/renderer, so they ship though they are devDependencies.
+const renderer = readdirSync('src/renderer', { recursive: true })
+	.filter((file) => /\.(tsx?|css)$/.test(file))
+	.map((file) => readFileSync(path.join('src/renderer', file), 'utf8'))
+	.join('\n');
+const bundled = Object.keys(dev).filter((name) =>
+	new RegExp(`['"]${name.replaceAll('.', '\\.')}(/[^'"]*)?['"]`).test(renderer)
+);
+const stack = [...Object.keys(shipped), ...bundled].map((name) => [root, name]);
 for (const script of readdirSync(plugins).flatMap((plugin) => {
 	const scripts = path.join(plugins, plugin, 'scripts');
 	return existsSync(scripts) ? readdirSync(scripts).map((name) => path.join(scripts, name)) : [];
