@@ -64,7 +64,12 @@ export const botProperties = z.strictObject({
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort."),
 			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched.'),
-			terminal: z.boolean().optional().describe("The user works with the agent's own program in a terminal in place of the bot's chat."),
+			terminal: z
+				.boolean()
+				.optional()
+				.describe(
+					"The bot's chats with the user show the agent's own program (Claude Code, Codex, Pi or Cline) in a terminal in place of the chat, with all of its own commands, in the bot's folder. With claude and codex it starts as the bot with its memory, every chat of the bot shares that memory, and each turn counts as the bot's work for other bots' triggers; each chat keeps the agent it started with. Its background tasks still run as with false. The program must be installed on the computer. Off when left out; on update the harness is replaced whole, so send true again to keep it."
+				),
 			retries: z.number().int().min(1).max(50).optional().describe("Cline only: mistakes in a row before it gives up; Cline's own default when left out."),
 		})
 		.nullable()
