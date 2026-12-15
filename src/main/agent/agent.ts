@@ -657,7 +657,7 @@ export class Agent {
 				?.send({ to: from, threadId, kind: as, body, ...(bot ? { fromBot: bot.name } : {}) })
 				.catch(() => undefined);
 		const refuse = (body: string): void => answer('error', body);
-		if (!bot) return refuse('No bot with that id takes tasks here.');
+		if (!bot) return;
 		// Another user's task is taken only by a bot that is free, so strangers cannot run it many times at once.
 		if (bot.status || this.botJobsOf(bot.id).some((job) => job.status === 'running'))
 			return refuse('That bot is busy with another task; try again later.');
