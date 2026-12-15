@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { utilityProcess } from 'electron';
+import { utilityProcess, type UtilityProcess } from 'electron';
 import type { StorageOperation } from '../../shared/storage_types';
 import { commandEnvironment } from '../agent/execution/environment';
 import { pluginScripts } from '../plugins';
