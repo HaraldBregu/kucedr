@@ -14,6 +14,18 @@ import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
+// The words of Pi's own plan-mode extension. Its bash allowlist is not carried over: plan mode has the read-only tools.
+const PLAN = `[PLAN MODE ACTIVE]
+You are in plan mode - a read-only exploration mode for safe code analysis. Edit, write and bash are disabled.
+
+Create a detailed numbered plan under a "Plan:" header:
+
+Plan:
+1. First step description
+2. Second step description
+...
+
+Do NOT attempt to make changes - just describe what you would do.`;
 
 type Interaction = Parameters<ModelRuntime['login']>[2];
 type Prompt = Parameters<Interaction['prompt']>[0];
