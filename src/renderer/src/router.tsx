@@ -2,9 +2,11 @@ import React, { Suspense, lazy, useCallback, useEffect, useState, type ReactNode
 import {
 	Navigate,
 	Outlet,
+	UNSAFE_LocationContext,
 	createHashRouter,
 	useLocation,
 	useNavigate,
+	useNavigationType,
 	useParams,
 	type RouteObject,
 } from 'react-router-dom';
@@ -164,6 +166,7 @@ function SettingsRouteWrapper({ children }: { readonly children: ReactNode }): R
 
 function RootRouteComponent(): React.JSX.Element {
 	const location = useLocation();
+	const navigationType = useNavigationType();
 	const [chatMode, setChatMode] = useState<ChatMode>('chat');
 	const [chatSessionId, setChatSessionId] = useState<string>(readPersistedChatSessionId);
 	const [chatSessionTitle, setChatSessionTitle] = useState<string>();
@@ -179,6 +182,9 @@ function RootRouteComponent(): React.JSX.Element {
 		isSettings ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/');
+	const [background, setBackground] = useState(location);
+	if (!isSettings && background !== location) setBackground(location);
+	const page = isSettings ? background : location;
 	const navigate = useNavigate();
 	const selectSession = useCallback((sessionId: string): void => {
 		setChatSessionId(sessionId);
@@ -226,7 +232,20 @@ function RootRouteComponent(): React.JSX.Element {
 						)}
 						<div className="min-h-0 flex-1 overflow-hidden">
 							{hasSidebar ? (
-								<Outlet />
+								<>
+									<UNSAFE_LocationContext.Provider value={{ location: page, navigationType }}>
+										{page.pathname === '/workspace' ? (
+											<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
+												<WorkspacePage />
+											</RouteWrapper>
+										) : (
+											<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
+												<HomePage />
+											</RouteWrapper>
+										)}
+									</UNSAFE_LocationContext.Provider>
+									<Outlet context={page.pathname.startsWith('/settings') ? '/home' : page} />
+								</>
 							) : (
 								<PageTransition>
 									<Outlet />
@@ -285,19 +304,11 @@ const routes: RouteObject[] = [
 			},
 			{
 				path: 'home',
-				element: (
-					<RouteWrapper fallback={<HomePageLoadingSkeleton />}>
-						<HomePage />
-					</RouteWrapper>
-				),
+				element: null,
 			},
 			{
 				path: 'workspace',
-				element: (
-					<RouteWrapper fallback={<WorkspacePageLoadingSkeleton />}>
-						<WorkspacePage />
-					</RouteWrapper>
-				),
+				element: null,
 			},
 			{
 				path: 'code/*',
