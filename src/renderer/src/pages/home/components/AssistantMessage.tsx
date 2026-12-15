@@ -346,7 +346,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 				>
 					<BotAvatarView avatar={bot.avatar} className="size-6" />
 					<span className="truncate font-medium">{bot.name}</span>
-					{message.state !== 'idle' && (
+					{(isRunning || message.state === 'error') && (
 						<span className={cn('truncate', message.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{labelContent}</span>
 					)}
 					<ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
