@@ -1,10 +1,11 @@
 import type { Bot } from '@shared/bot';
+import type { TerminalProgram } from '@shared/terminal';
 import { savePick } from '../pick/save';
 
-// Starts a new chat with the bot and returns its session id.
-export async function newChat(bot: Bot): Promise<string> {
+// Starts a new chat with the bot and returns its session id; with program, a terminal session running that coding agent's program.
+export async function newChat(bot: Bot, program?: TerminalProgram): Promise<string> {
 	const id = crypto.randomUUID();
-	await window.bots.start(bot.id, id);
+	await window.bots.start(bot.id, id, program);
 	if (bot.model) savePick(id, bot.model);
 	window.dispatchEvent(new CustomEvent('kucedr:bot-chat', { detail: { botId: bot.id, sessionId: id } }));
 	return id;
