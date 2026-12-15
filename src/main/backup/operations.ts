@@ -172,7 +172,7 @@ export class StorageOperations {
 	private publish(status: StorageOperationStatus): StorageOperationStatus {
 		this.status = status;
 		try {
-			if (status.operation === 'backup' && status.state !== 'running')
+			if (status.operation === 'backup' && status.state !== 'running' && status.state !== 'stopped')
 				this.dependencies.lastFailure?.write(status.state === 'succeeded' ? undefined : status);
 		} catch (error) {
 			void error;
