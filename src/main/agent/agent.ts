@@ -496,7 +496,7 @@ export class Agent {
 		this.botJobs.set(job.session, job);
 	}
 
-	private runBotJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, reported = false): BotJob {
+	private runBotJob(botId: string, text: string, session: string | undefined, callers: string[], callerSession: string, reported = false, user = true): BotJob {
 		const sessionId = session ?? randomUUID();
 		if (!session || !sessionBot(currentWorkspace().sessions, session)) pendingBots.set(sessionId, botId);
 		delegatedSessions.set(sessionId, callers.at(-1)!);
