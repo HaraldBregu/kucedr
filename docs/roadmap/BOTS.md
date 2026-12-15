@@ -102,10 +102,13 @@ stay.
 
 **Talking to bots**
 
-- The user: a Bots group in the sidebar with a card per bot that expands to its chats; right-click
-  a chat to rename, clear, open, export or delete it (`pages/home/bots/Bots.tsx`).
-- The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `send`,
-  `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot takes
+- The user: a Bots group in the sidebar with a card per bot (`pages/home/bots/Bots.tsx`);
+  right-click a card for a new chat, Run now, edit, copy, move or delete. A card opens the bot's
+  panel with its setup and chats; right-click a chat to rename, clear, compact, open its location,
+  export, archive or delete it (`pages/home/bots/Panel.tsx`, `chatMenu.ts`). The bots window
+  (`src/renderer/src/bots/`) uses the same chat menu.
+- The main agent and other bots: the `bot` tool (`agent/tools/bots/bot.ts`) with `list`, `show`,
+  `harnesses`, `create`, `update`, `delete`, `send`, `answer`, `status` and `stop`. `send` returns at once and the bot works in a chat of its own. A bot takes
   several tasks at once, each a job in a chat of its own (`Agent.botJobs`, by session), and a chain
   is at most two bots deep. Two bots keep one lasting chat: what bot A sends to bot B lands in the
   same chat on B's side (`bots/pair.ts`), and while that chat is at work a send starts a new chat
