@@ -477,6 +477,7 @@ export interface StorageApi {
 	getOperationStatus: () => Promise<StorageOperationStatus | undefined>;
 	onOperationStatusChanged: (callback: (status: StorageOperationStatus) => void) => () => void;
 	backup: () => Promise<StorageOperationStatus>;
+	stop: () => Promise<void>;
 	restore: () => Promise<StorageOperationStatus>;
 }
 
