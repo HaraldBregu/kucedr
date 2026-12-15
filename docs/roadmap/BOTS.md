@@ -100,7 +100,9 @@ stay.
   file can be shown in its folder from its setup (Open location, `pages/home/bots/Memory.tsx`).
   Added 2026-12-11. A task from another user is not extracted (2026-12-13).
 - Deleting a bot removes its memory; its chats stay and show in the main chat list again
-  (`bots/remove.ts`). A task of another bot whose event trigger waits for it loses the trigger
+  (`bots/remove.ts`). A bot deleted while it works, from its form or the `bot` tool, first has
+  its jobs, background task runs and chat turns stopped, its coding agent's turn included, and is
+  removed once they have ended (`Agent.stopBot`, 2026-12-15). A task of another bot whose event trigger waits for it loses the trigger
   and is then started only by the user. Deleting a workspace deletes its bots
   (`workspaces/remove.ts`).
 
