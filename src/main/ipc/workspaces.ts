@@ -7,6 +7,7 @@ import { WorkspacesChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
 import type { AppRegistry } from '../apps/app_registry';
+import { listenBots } from '../bots/listen';
 import type { EventBus } from '../event_bus';
 import type { WindowContextManager } from '../window_context';
 import { boundWorkspaces } from '../workspaces/bound';
