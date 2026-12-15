@@ -107,8 +107,6 @@ export function BotEdit({
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	// The coding agent that answers in place of Kucedr's own agent, with its model; an empty model is the agent's own in Settings > Coding.
 	const [harness, setHarness] = useState<NonNullable<Bot['harness']> & { readonly modelId: string }>();
-	// The voice-to-voice model that talks in place of a chat model.
-	const [voice, setVoice] = useState<{ providerId: string; modelId: string }>();
 	// The coding agents with the models they can run; one that is not signed in has none.
 	const [agents, setAgents] = useState<
 		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
