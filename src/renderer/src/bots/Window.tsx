@@ -95,7 +95,7 @@ export function Window(): ReactElement {
 						)}
 					</main>
 					{open && details && (
-						<Details bot={open.bot} onSaved={(bot) => setOpen((current) => current && current.bot.id === bot.id ? { ...current, bot } : current)} />
+						<Details bot={open.bot} onSaved={saved} />
 					)}
 				</ChatSessionContext.Provider>
 			</div>
