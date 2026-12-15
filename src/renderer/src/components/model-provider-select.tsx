@@ -188,7 +188,7 @@ export function ModelProviderSelect({
 			>
 				{tabs.length > 1 && (
 					<div
-						className="flex shrink-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+						className="flex shrink-0 items-center gap-1 overflow-x-auto in-data-[side=top]:order-last [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 						aria-label="Providers"
 					>
 						{tabs.map((group) => {
