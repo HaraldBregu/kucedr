@@ -280,7 +280,7 @@ export class Agent {
 		let last: TerminalTurn | undefined;
 		const note = (turn: TerminalTurn, closed: boolean): void => {
 			try {
-				noteSession(notes, { session: sessionId, program, asked: turn.asked, reply: turn.reply, closed, ...(turn.resume ? { resume: turn.resume } : {}), ...(turn.transcript ? { transcript: turn.transcript } : {}) });
+				noteSession(notes, sessionId, { program, asked: turn.asked, reply: turn.reply, closed, ...(turn.resume ? { resume: turn.resume } : {}), ...(turn.transcript ? { transcript: turn.transcript } : {}) });
 			} catch {
 				// The notes miss this session's line; its turn is kept in the chat.
 			}
