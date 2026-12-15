@@ -150,7 +150,7 @@ export class PtyManager {
 		const environment = await this.environmentManager.get(shell.executable);
 		const cwd = this.resolveCwd(request.cwd);
 		const program = request.program ? installed(request.program) : undefined;
-		const bot = request.program && request.session ? await this.launch?.(request.program, request.session) : undefined;
+		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment) : undefined;
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
 		let process: IPty;
 		try {
@@ -201,7 +201,7 @@ export class PtyManager {
 
 	// Shows a running bot chat in one more window, or in none when main asks. Its held-back output goes out first and the window
 	// joins in the same step, so the replay has all output until now and the window gets the rest as it comes, nothing twice;
-	// the modes the output set come first. The program then redraws for the window; node-pty signals it only when the size
+	// the modes set by output the buffer has lost come first. The program then redraws for the window; node-pty signals it only when the size
 	// changes, so an unchanged size is changed and set back.
 	private attach(session: TerminalSession, owner: WebContents | undefined, request: TerminalCreateRequest): TerminalSessionInfo {
 		if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
@@ -271,22 +271,22 @@ export class PtyManager {
 		const data = pending.data;
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
-			// ponytail: a mode sequence split between two flushes is missed.
-			// eslint-disable-next-line no-control-regex
-			for (const [, modes, state] of data.matchAll(/\x1b\[\?([\d;]+)([hl])/g)) {
-				for (const mode of modes.split(';')) {
-					session.modes?.delete(mode);
-					session.modes?.set(mode, state);
-				}
-			}
 			session.buffer += data;
 			const cut = session.buffer.length - maximumBuffer;
 			if (cut > 0) {
-				// At a line, or else at a sequence, so the replay does not start inside one.
+				// At a line, or else at a sequence, so the replay does not start inside one; the modes set in what goes are kept.
 				// ponytail: with neither after the cut, it cuts where it is.
 				const line = session.buffer.indexOf('\n', cut);
 				const start = line === -1 ? session.buffer.indexOf('\x1b', cut) : line + 1;
-				session.buffer = session.buffer.slice(start === -1 ? cut : start);
+				const keep = start === -1 ? cut : start;
+				// eslint-disable-next-line no-control-regex
+				for (const [, modes, state] of session.buffer.slice(0, keep).matchAll(/\x1b\[\?([\d;]+)([hl])/g)) {
+					for (const mode of modes.split(';')) {
+						session.modes?.delete(mode);
+						session.modes?.set(mode, state);
+					}
+				}
+				session.buffer = session.buffer.slice(keep);
 			}
 		}
 		const event: TerminalDataEvent = { id: session.id, data };
@@ -318,7 +318,7 @@ export class PtyManager {
 		if (this.sessions.get(session.id) !== session) return;
 		this.flush(session);
 		this.sendExit(session.viewers, { id: session.id, ...event });
-		this.remove(session);
+		this.remove(session, event.signal ? -1 : event.exitCode);
 		this.logger.info('PtyManager', `Terminal ${session.id} exited`, event);
 	}
 
@@ -347,14 +347,15 @@ export class PtyManager {
 		}, forceKillDelay).unref();
 	}
 
-	private remove(session: TerminalSession): void {
+	// code: the program's exit code when it exited by itself, -1 for a signal.
+	private remove(session: TerminalSession, code?: number): void {
 		session.exited = true;
 		this.sessions.delete(session.id);
 		clearTimeout(this.output.get(session.id)?.timer);
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
-		session.dispose?.();
+		session.dispose?.(code);
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 

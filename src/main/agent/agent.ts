@@ -243,6 +243,8 @@ export class Agent {
 	>();
 	// The bots' terminal chats whose programs run, by session: the bot's id.
 	private readonly botTerminals = new Map<string, string>();
+	// The terminal chats a stop is closing: a turn that still ends before the program is gone counts for nothing.
+	private readonly stoppedTerminals = new Set<string>();
 
 	get memory(): MemoryService | undefined {
 		return this.memories?.(currentWorkspace());
@@ -305,7 +307,7 @@ export class Agent {
 			ended: async (turn) => {
 				// What the turn ends is settled at once, before any wait lets a stop, a close or a deletion of the chat come
 				// between; a deleted chat keeps nothing more.
-				if (!this.botTerminals.has(sessionId)) return;
+				if (!this.botTerminals.has(sessionId) || this.stoppedTerminals.has(sessionId)) return;
 				const { asked, reply, startedAt, resume: own, error } = turn;
 				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
 				note(last, false);
@@ -340,11 +342,13 @@ export class Agent {
 			asking: (text) => {
 				if (!this.terminals?.watched(sessionId)) notifyMessage('asking', { bot: bot.name, text: text.slice(0, 200) });
 			},
-			closed: () => {
+			closed: (code) => {
+				this.stoppedTerminals.delete(sessionId);
 				// A deleted chat left the bots' terminal chats already and is not noted again.
 				if (this.botTerminals.delete(sessionId) && last) note(last, true);
-				// Cline tells no turn's end, so the close of its program, once started, is the end of the work.
-				if (program === 'cline' && this.terminalWork.get(sessionId)?.started) this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
+				// Cline tells no turn's end, so the end of its program, once started and unless it exited with an error, is the end
+				// of the work.
+				if (program === 'cline' && this.terminalWork.get(sessionId)?.started && !code) this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
 				else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
 			},
 		};
@@ -396,13 +400,20 @@ export class Agent {
 
 	// Ends a bot's terminal chat: the work it was opened for as stopped, so the close does not fail it, then its program.
 	private stopTerminal(sessionId: string): void {
+		if (this.botTerminals.has(sessionId)) this.stoppedTerminals.add(sessionId);
 		this.endTerminalWork(sessionId, undefined, undefined, true);
 		this.terminals?.close(sessionId);
 	}
 
-	// Ends the work of every terminal chat as stopped, before the app quits and its programs close.
+	// Ends the work of every terminal chat as stopped, before the app quits and its programs close; a job handed over is
+	// stopped as the other stops do, so its caller is not told it failed. Another user's bot still hears it stopped.
 	stopTerminals(): void {
-		for (const sessionId of this.terminalWork.keys()) this.endTerminalWork(sessionId, undefined, undefined, true);
+		for (const sessionId of [...this.terminalWork.keys()]) {
+			const job = this.botJobs.get(sessionId);
+			if (job?.status === 'running' && !job.callers.at(-1)?.startsWith('remote:'))
+				this.botJobs.set(sessionId, { ...job, status: 'stopped', finishedAt: new Date().toISOString() });
+			this.endTerminalWork(sessionId, undefined, undefined, true);
+		}
 	}
 
 	start(logger: {

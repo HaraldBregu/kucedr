@@ -6,10 +6,10 @@ const HEAD = 256 * 1024;
 
 // The Codex session a bot's terminal chat ran in, newest first: its instructions carry the chat's mark (see bot.ts), since
 // the thread id Codex reports to notify is not always the one it saves. Codex keeps each session in a file under sessions,
-// with the instructions near the start.
+// with the instructions near the start, under the CODEX_HOME the program runs with (home), else the app's.
 // ponytail: reads the start of every session file until one matches; keep an index if there are thousands.
-export function marked(mark: string): string | undefined {
-	const root = path.join(process.env.CODEX_HOME ?? path.join(homedir(), '.codex'), 'sessions');
+export function marked(mark: string, home = process.env.CODEX_HOME): string | undefined {
+	const root = path.join(home ?? path.join(homedir(), '.codex'), 'sessions');
 	try {
 		const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
 			.filter((file) => file.endsWith('.jsonl'))

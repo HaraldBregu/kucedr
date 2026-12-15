@@ -269,7 +269,7 @@ it('lets a window stop showing a bot chat, which runs on and replays when it ope
 	expect(manager.watched(chat.id)).toBe(true);
 });
 
-it('sets the modes the output left on before a replay, and trims it at a sequence', async () => {
+it('sets the modes that trimmed output left on before a replay, and trims it at a sequence', async () => {
 	const pty = createPtyHarness();
 	const manager = createBotManager(jest.fn(() => pty.process), async () => ({ args: [], dispose: jest.fn() }));
 
@@ -279,7 +279,7 @@ it('sets the modes the output left on before a replay, and trims it at a sequenc
 	pty.emitData('y\x1b[?25h\x1b[1mbold');
 
 	await expect(manager.create(createOwner(10), chat)).resolves.toMatchObject({
-		replay: '\x1b[?1049h\x1b[?2004l\x1b[?25h\x1b[?25h\x1b[1mbold',
+		replay: '\x1b[?1049h\x1b[?25l\x1b[?2004l\x1b[?25h\x1b[1mbold',
 	});
 });
 

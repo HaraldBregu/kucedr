@@ -1,19 +1,24 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
+import { userDataLocation } from '../shared/user_data_location';
 import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
 import { marked } from './marked';
 import { piExtension } from './pi';
 import { saved } from './saved';
 
-// env: added to the program's environment.
+// environment: the one the program runs with; env: added to it. dispose takes the program's exit code when it exited by
+// itself, -1 when a signal ended it.
 export type BotLaunch = (
 	program: TerminalProgram,
-	session: string
-) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: () => void } | undefined>;
+	session: string,
+	environment: Readonly<Record<string, string | undefined>>
+) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void } | undefined>;
 
 // A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens,
 // transcript the file the program keeps that session in, when it says; error: the turn ended on an error, such as a usage
@@ -32,7 +37,7 @@ export interface TerminalTurn {
 // task: the first message the program starts with and sends at once, when the chat was opened for work handed to the bot.
 // notes: the folder of notes every session of the bot shares, whatever program runs it; memory() is their text as it is now.
 // ended: a turn the program ended; asking: the program waits for a person, such as on a permission it asks for, with what
-// it says; closed: the program is gone, whether it ended or was ended.
+// it says; closed: the program is gone, whether it ended or was ended, with its exit code when it exited by itself.
 export interface BotTerminal {
 	readonly prompt: string;
 	readonly task?: string;
@@ -42,7 +47,7 @@ export interface BotTerminal {
 	readonly memory: () => Promise<string>;
 	readonly ended: (turn: TerminalTurn) => Promise<void>;
 	readonly asking: (text: string) => void;
-	readonly closed: () => void;
+	readonly closed: (code?: number) => void;
 }
 
 type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
@@ -59,10 +64,11 @@ export interface BotTerminals {
 // its model, effort and permissions; when the chat was opened for work handed to the bot, with that task as its first
 // message, behind a fixed first line, sent at once. Every session of the bot shares its notes folder, whatever program runs
 // it: Claude Code keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex and
-// Pi tell the app each turn they end, or end on an error, through the server Tasks uses for its webhooks, with a token they
-// get in their environment: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify
-// program, with curl, Pi from an extension (see pi.ts). A Stop of Claude Code's with background work in flight ends no turn:
-// the Stop after that work wakes it does. Claude Code also tells when it waits for a permission, from its Notification hook.
+// Pi tell the app each turn they end, or end on an error, through the server Tasks uses for its webhooks, with a token of
+// the launch's own: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify program,
+// with curl reading the token from a file only the user can read, Pi from an extension (see pi.ts) with it in its
+// environment. A Stop of Claude Code's while a subagent or workflow of its works ends no turn: the Stop after that work wakes
+// it does. Claude Code and Pi also tell when they wait for a permission: Claude Code from its Notification hook.
 // Claude Code and Pi also get the notes again before a message when another session has changed them, and a resumed Claude
 // Code session before its first. Claude Code and Codex resume the chat's own session of their agent; Pi keeps one session
 // per chat, under the chat's id.
@@ -71,15 +77,18 @@ export interface BotTerminals {
 // ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
 // handed to a bot on Cline runs once, without Cline's TUI, and ends when its program exits; each of its chats starts anew.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
-	return async (program, session) => {
+	return async (program, session, environment) => {
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
 		const id = `terminal-${randomUUID()}`;
-		const dispose = (): void => {
+		// curl reads the token from a file only this user can read, so it is on no command line and in no environment.
+		const header = path.join(userDataLocation(), 'terminal', `${id}.header`);
+		const dispose = (code?: number): void => {
 			hooks.delete(id);
 			runners.delete(id);
 			hits.delete(id);
-			bot.closed();
+			rmSync(header, { force: true });
+			bot.closed(code);
 		};
 		try {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
@@ -106,7 +115,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				};
 			}
 			const mark = `kucedr-chat-${session}`;
-			const resume = bot.resume && (program === 'codex' ? marked(mark) : program === 'claude' && saved(bot.resume) ? bot.resume : undefined);
+			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
+			const home = environment.CODEX_HOME;
+			const resume = bot.resume && (program === 'codex' ? marked(mark, home) : program === 'claude' && saved(bot.resume) ? bot.resume : undefined);
 			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
 			let known: string | undefined = program === 'claude' && resume ? undefined : await bot.memory();
 			const token = randomBytes(24).toString('hex');
@@ -115,7 +126,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			let asked = bot.task ?? '';
 			const said = (text: string): string => (bot.task && text === first ? bot.task : text);
 			let startedAt = Date.now();
-			// Claude Code stopped with background work in flight; the wake-up when it is done goes on with the same turn.
+			// Claude Code stopped while a subagent or workflow of its works; the wake-up when it is done goes on with the same
+			// turn. Shells and monitors are not waited for, since a server or a watch may never end.
 			let waiting = false;
 			// Codex also tells the end of its side threads' turns, such as the one that writes the session's title; the chat's
 			// own thread is the one saved with its mark.
@@ -151,23 +163,32 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 				const codex = event.type === 'agent-turn-complete';
 				const failed = event.hook_event_name === 'StopFailure';
 				if (!codex && !failed && event.hook_event_name !== 'Stop') return 202;
+				// Codex sends every message of the thread; the turn's own is the last.
+				const input = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : undefined;
 				if (codex) {
-					thread ??= marked(mark);
+					thread ??= marked(mark, home);
+					// Without its saved session, the thread of work handed to the bot is the one that took the task.
+					if (!thread && first) {
+						if (input !== first) return 202;
+						thread = typeof event['thread-id'] === 'string' ? event['thread-id'] : undefined;
+					}
 					if (thread && event['thread-id'] !== thread) return 202;
 				}
-				waiting = Array.isArray(event.background_tasks) && event.background_tasks.length > 0;
+				waiting = Array.isArray(event.background_tasks) && event.background_tasks.some((item) => ['subagent', 'workflow'].includes((item as { type?: unknown } | null)?.type as string));
 				if (waiting) return 202;
 				const reply = failed ? '' : String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
-				// Codex sends every message of the thread; the turn's own is the last.
-				const question = codex && Array.isArray(event['input-messages']) ? said(String(event['input-messages'].at(-1) ?? '')) : asked;
+				const question = input === undefined ? asked : said(input);
 				const own = codex ? event['thread-id'] : event.session_id;
 				// Codex's notify names no transcript.
 				const transcript = codex ? undefined : event.transcript_path;
 				// Claude Code's StopFailure names the kind of error, such as rate_limit, and at times what the API said, else the
 				// error message it shows in place of a reply; Pi's Stop says its error as it is.
+				// Codex's notify says no error; a turn with no reply is taken as one.
 				const error = failed
 					? [event.error, event.error_details || event.last_assistant_message].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown'
-					: event.error;
+					: codex && !reply
+						? 'Codex ended the turn without a reply.'
+						: event.error;
 				void bot.ended({
 					asked: question,
 					reply,
@@ -199,8 +220,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token, ...(!plan && toolMode !== 'auto' ? { KUCEDR_TERMINAL_ASK: '1' } : {}) },
 					dispose,
 				};
-			// curl reads the token from the program's environment, so it is not on any command line.
-			const curl = ['curl', '-s', '-m', '5', '--variable', '%KUCEDR_TERMINAL_TOKEN', '--expand-header', 'Authorization: Bearer {{KUCEDR_TERMINAL_TOKEN}}', '-H', 'Content-Type: application/json', '-X', 'POST', url];
+			mkdirSync(path.dirname(header), { recursive: true });
+			writeFileSync(header, `Authorization: Bearer ${token}\n`, { mode: 0o600 });
+			const curl = ['curl', '-s', '-m', '5', '-H', `@${header}`, '-H', 'Content-Type: application/json', '-X', 'POST', url];
 			if (program === 'codex')
 				return {
 					args: [
@@ -212,10 +234,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
 						...task,
 					],
-					env: { KUCEDR_TERMINAL_TOKEN: token },
 					dispose,
 				};
-			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` };
+			// Claude Code blocks a prompt or a stop when a hook exits with 2, which curl does on a bad option; it never may here.
+			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
 			const hook = [{ hooks: [command] }];
 			const bypass = !plan && toolMode === 'auto';
 			return {
@@ -234,7 +256,6 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					}),
 					...task,
 				],
-				env: { KUCEDR_TERMINAL_TOKEN: token },
 				dispose,
 			};
 		} catch (error) {

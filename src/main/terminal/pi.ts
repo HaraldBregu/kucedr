@@ -4,7 +4,8 @@ import { userDataLocation } from '../shared/user_data_location';
 
 // Pi's side of a bot's terminal chat, loaded with -e: it posts the turns Pi starts and ends to the app's hook, as Claude
 // Code's UserPromptSubmit and Stop hooks do, with the error a turn ended on, and adds the notes the app answers with to the
-// turn as a hidden message. When the app asks for it, every tool but the read-only ones waits for the user's yes in Pi.
+// turn as a hidden message. When the app asks for it, every tool but the read-only ones waits for the user's yes in Pi, and
+// the app hears that Pi waits, as from Claude Code's Notification hook.
 // Every request gives up after a few seconds and its errors are swallowed, so the app never stops Pi.
 const SOURCE = `const url = process.env.KUCEDR_TERMINAL_HOOK;
 const token = process.env.KUCEDR_TERMINAL_TOKEN;
@@ -55,6 +56,8 @@ export default function (pi) {
 	if (ask)
 		pi.on('tool_call', async (event, ctx) => {
 			if (['read', 'grep', 'find', 'ls'].includes(event.toolName)) return undefined;
+			// The app tells the user, who may not be looking at this terminal.
+			void post({ hook_event_name: 'Notification', message: \`Pi asks to run \${event.toolName}\` });
 			if (ctx.hasUI && (await ctx.ui.confirm(\`Allow \${event.toolName}?\`, JSON.stringify(event.input, null, 2)))) return undefined;
 			return { block: true, reason: \`The user did not allow \${event.toolName}.\` };
 		});

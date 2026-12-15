@@ -17,13 +17,13 @@ export interface TerminalSession {
 	readonly session?: string;
 	// A bot chat's output so far, replayed to a window that opens it later.
 	buffer?: string;
-	// A bot chat's DEC private modes its output set, each at its last state (h or l) and in the order of its last change, set
-	// again before the replay since the buffer may have lost the sequences that set them.
+	// A bot chat's DEC private modes set by output trimmed from its buffer, each at its last state (h or l) and in the order of
+	// its last change, set again before the replay since the buffer has lost the sequences that set them.
 	readonly modes?: Map<string, string>;
 	// The exit of a program main is closing; a create for its chat waits for it and starts the program anew.
 	closing?: Promise<void>;
 	readonly dataSubscription: IDisposable;
 	exitSubscription?: IDisposable;
-	// Ends what a bot's terminal chat set up for its program; see bot.ts.
-	readonly dispose?: () => void;
+	// Ends what a bot's terminal chat set up for its program, with its exit code when it exited by itself; see bot.ts.
+	readonly dispose?: (code?: number) => void;
 }
