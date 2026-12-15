@@ -5,7 +5,7 @@ import { workspaceBots } from './workspace';
 // The other bots of a bot's workspace, for its prompt: who each is, what it is for and how to ask it; empty when its bot tool is off.
 // A bot on a coding agent is not given this: it has no tool to ask with.
 export function botPeers(bot: Bot): string {
-	if (bot.toolsOff.includes('bot')) return '';
+	if (bot.toolsOff.includes('bot') || getToolConfiguration('chat', { kind: 'builtin', id: 'bot' }).permission === 'deny') return '';
 	const others = workspaceBots(bot.workspace ?? DEFAULT_WORKSPACE).filter((other) => other.id !== bot.id);
 	if (!others.length) return '';
 	return `\n\n## Other bots\nThese are the user's other bots in this workspace. You may ask any of them, for something they know or to do part of the work, with the bot tool, action send, by name. The bot sees nothing of this chat, so the text must carry all it needs; you are told here when it has finished, failed or has a question. Ask each only for what it is for.\n${others
