@@ -87,6 +87,7 @@ export function List({
 			.all()
 			.then((list) => {
 				setItems(list);
+				onLoaded(list);
 				if (restored.current) return;
 				restored.current = true;
 				const last = list.find((item) => item.bot.id === localStorage.getItem('bots-window-bot'));
