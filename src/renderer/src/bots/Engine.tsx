@@ -110,7 +110,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 								save({ model: { providerId, modelId }, effort: kept });
 							}
 						}}
-						disabled={harness ? ready.length === 0 : voice ? voices.length === 0 : groups.length === 0}
+						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						buttonDropdown
 						compactPopover
