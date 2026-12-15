@@ -115,7 +115,16 @@ export function List({
 			if (item) void open(item);
 		};
 		window.addEventListener('kucedr:open-bot', go);
-		return () => window.removeEventListener('kucedr:open-bot', go);
+		// A notification clicked here opens its bot chat; any other chat is in the main window.
+		const offOpen = window.agent.onOpenSession(({ sessionId }) => {
+			const item = items.find((entry) => entry.chats.some((chat) => chat.id === sessionId));
+			if (item) void open(item, sessionId);
+			else window.win.showRoute('home');
+		});
+		return () => {
+			window.removeEventListener('kucedr:open-bot', go);
+			offOpen();
+		};
 	}, [items, open]);
 
 	const search = query.trim().toLowerCase();
