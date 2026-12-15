@@ -471,6 +471,7 @@ export class CodingSessions {
 			(entry) =>
 				entry.workspaceId === workspaceId &&
 				this.active(entry) &&
+				!entry.bot &&
 				!entry.review &&
 				targets.some((target) => samePathOrWithin(target, entry.folder))
 		);
