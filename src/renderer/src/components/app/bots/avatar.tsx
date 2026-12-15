@@ -13,7 +13,7 @@ export function BotAvatarView({ avatar, className = 'size-8' }: { readonly avata
 			aria-hidden="true"
 			onError={(event) => {
 				const fallback = IMAGES[avatar.image ?? ''] ?? IMAGES.dragon;
-				if (event.currentTarget.src !== fallback) event.currentTarget.src = fallback;
+				if (event.currentTarget.getAttribute('src') !== fallback) event.currentTarget.src = fallback;
 			}}
 			className={cn('inline-block shrink-0 rounded-md object-cover', className)}
 		/>
