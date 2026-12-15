@@ -302,30 +302,48 @@ export class Agent {
 			notes,
 			memory: async () => [await recall(), noted(notes, sessionId)].filter(Boolean).join('\n\n'),
 			ended: async (turn) => {
-				const { asked, reply, startedAt, resume: own } = turn;
-				await this.scheduler.run(sessionId, async () => {
-					const session = createSessionState();
-					init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
-					addAssistantMessage(session, reply, []);
-					session.lease?.release();
-					setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
-				});
+				// What the turn ends is settled at once, before any wait lets a stop, a close or a deletion of the chat come
+				// between; a deleted chat keeps nothing more.
+				if (!this.botTerminals.has(sessionId)) return;
+				const { asked, reply, startedAt, resume: own, error } = turn;
 				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
 				note(last, false);
 				// The first turn ends the work the chat was opened for; its program is closed unless a window shows it, and
-				// opening the chat again resumes the agent's session.
-				if (this.terminalWork.has(sessionId)) {
-					this.endTerminalWork(sessionId, reply);
-					if (!this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
-					return;
+				// opening the chat again resumes the agent's session. A turn that ended on an error fails it, or the later
+				// turn, and is not kept in the chat.
+				const handed = this.terminalWork.has(sessionId);
+				if (error) {
+					if (handed) this.endTerminalWork(sessionId, undefined, error);
+					else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, undefined, error, this.botTaskSessions.get(sessionId));
+				} else if (handed) this.endTerminalWork(sessionId, reply);
+				else this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, reply, undefined, this.botTaskSessions.get(sessionId));
+				try {
+					await this.scheduler.run(
+						sessionId,
+						async () => {
+							if (!error) {
+								const session = createSessionState();
+								init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
+								addAssistantMessage(session, reply, []);
+								session.lease?.release();
+							}
+							setSessionTerminal(sessionId, workspace.sessions, { program, ...((own ?? resume) ? { resume: own ?? resume } : {}) });
+						},
+						{ priority: 'high' }
+					);
+				} finally {
+					if (handed && !this.terminals?.watched(sessionId)) this.terminals?.close(sessionId);
 				}
-				this.botEnded(bot.id, workspace.id, sessionId, this.botChains.get(sessionId) ?? [], startedAt, reply, undefined, this.botTaskSessions.get(sessionId));
+			},
+			// The user opens the chat to answer a program that waits while no window shows it.
+			asking: (text) => {
+				if (!this.terminals?.watched(sessionId)) notifyMessage('asking', { bot: bot.name, text: text.slice(0, 200) });
 			},
 			closed: () => {
-				this.botTerminals.delete(sessionId);
-				if (last) note(last, true);
-				// Cline tells no turn's end, so its close is the end of the work.
-				if (program === 'cline') this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
+				// A deleted chat left the bots' terminal chats already and is not noted again.
+				if (this.botTerminals.delete(sessionId) && last) note(last, true);
+				// Cline tells no turn's end, so the close of its program, once started, is the end of the work.
+				if (program === 'cline' && this.terminalWork.get(sessionId)?.started) this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
 				else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
 			},
 		};
