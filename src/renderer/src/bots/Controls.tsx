@@ -85,6 +85,18 @@ export function Controls({
 		...(model?.fast
 			? [{ key: 'fast', on: Boolean(harness.fast), icon: Zap, label: t('bots.fast', 'Fast'), tip: t('bots.fastTip', 'Faster answers at a higher price'), change: (on: boolean) => save({ ...harness, fast: on }) }]
 			: []),
+		...(info?.features?.includes('worktree')
+			? [
+					{
+						key: 'worktree',
+						on: Boolean(harness.worktree),
+						icon: GitBranch,
+						label: t('bots.worktree', 'Worktree'),
+						tip: t('bots.worktreeTip', 'Work in a git worktree of its own for each chat, leaving the files as they are'),
+						change: (on: boolean) => save({ ...harness, worktree: on }),
+					},
+				]
+			: []),
 		...(model?.ultra
 			? [
 					{
