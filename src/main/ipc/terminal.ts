@@ -85,6 +85,16 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			}
 		});
 
+		ipcMain.on(TerminalChannels.detach, (event, value: unknown) => {
+			try {
+				this.assertTrustedSender(event, windows, apps);
+				const request = this.killRequest(value);
+				manager.detach(event.sender.id, request.id);
+			} catch (error) {
+				logger.warn('TerminalIpc', 'Rejected terminal detach', error);
+			}
+		});
+
 		logger.info('TerminalIpc', `Registered ${this.name} module`);
 	}
 
