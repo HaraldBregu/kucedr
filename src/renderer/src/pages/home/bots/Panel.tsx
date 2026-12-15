@@ -19,8 +19,6 @@ import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
-import { ago } from './ago';
-import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
 import { newChat } from './start';
