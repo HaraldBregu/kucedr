@@ -1,5 +1,6 @@
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { bindWorkspace } from './workspaces/bind';
+import { transientContents } from './workspaces/transient';
 import { app, type BrowserWindow } from 'electron';
 import type { AppState } from './app_state';
 import type { WindowFactory } from './window_factory';
