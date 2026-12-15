@@ -659,7 +659,6 @@ export class Agent {
 					sessionId,
 					botChain: [],
 					botRun: trigger,
-					budget: new ExecutionBudget({ tokens: 200_000 }),
 					streamEvent: (event) => {
 						show?.(event);
 						if (event.type === 'run_state' && event.state === 'error') failure = event.label;
