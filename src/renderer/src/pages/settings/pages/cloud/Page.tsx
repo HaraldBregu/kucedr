@@ -429,6 +429,12 @@ const CloudPage: React.FC = () => {
 								? t('settings.storage.pushing')
 								: t('settings.storage.backup')}
 						</Button>
+						{runningOperation?.operation === 'backup' && (
+							<Button variant="outline" onClick={() => void window.storage.stop()}>
+								<Square className="size-3.5" />
+								{t('settings.storage.stop')}
+							</Button>
+						)}
 						<Button
 							variant="outline"
 							disabled={controlsDisabled || !hasFolders}
