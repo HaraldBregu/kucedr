@@ -2102,7 +2102,7 @@
 					"succeeded": "Backed up {{count}} file(s).",
 					"partial": "Backed up {{count}} file(s); {{failed}} failed.",
 					"failed": "Backup failed. {{error}}",
-					"stopped": "Backup stopped. {{count}} file(s) were uploaded before it stopped.",
+					"stopped": "Backup stopped.",
 					"skipped": "{{count}} file(s) skipped by your size limit or exclude patterns."
 				},
 				"restore": {
