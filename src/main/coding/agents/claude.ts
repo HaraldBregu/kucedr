@@ -40,12 +40,6 @@ const TOOLS = [
 	'Write',
 ];
 const EDITS = ['Edit', 'Write', 'MultiEdit', 'NotebookEdit'];
-// Why Claude ran without fast mode, in the user's words; other reasons show as Claude names them.
-const FAST_OFF: Record<string, string> = {
-	extra_usage_disabled: 'fast mode draws on usage credits, which are off for this Claude account',
-	model_not_allowed: 'this model has no fast mode',
-	free: 'fast mode needs a paid plan',
-};
 
 // ponytail: glibc binary only, musl Linux falls back to the SDK's own lookup and its error.
 const executable = (): string =>
