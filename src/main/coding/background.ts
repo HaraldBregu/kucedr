@@ -101,6 +101,7 @@ export interface CodingStart {
 	readonly effort?: CodingThinkingLevel;
 	// Whether the agent asks before it changes files and runs commands; the agent's own setting when left out.
 	readonly toolMode?: 'coding' | 'auto';
+	readonly modes?: CodingModes;
 	readonly workspaceId?: string;
 	// The session's id when the caller picks it; a bot's chat and its coding session share one.
 	readonly id?: string;
