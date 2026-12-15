@@ -6,6 +6,7 @@ import { resourceRoot } from './shared/resource_root';
 
 interface TrayManagerCallbacks {
 	onToggleChat: () => void;
+	onOpenBots: () => void;
 	onQuit: () => void;
 	getMicrophoneInputs?: () => Promise<readonly MicrophoneInput[]>;
 	getMicrophoneInputId?: () => string;
@@ -125,6 +126,11 @@ export class Tray {
 		];
 
 		this.contextMenu = Menu.buildFromTemplate([
+			{
+				label: m.bots || 'Bots',
+				click: () => this.callbacks.onOpenBots(),
+			},
+			{ type: 'separator' },
 			{
 				label: m.microphone || 'Microphone',
 				submenu: microphoneItems,

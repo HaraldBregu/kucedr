@@ -12,7 +12,6 @@ import {
 	FolderOpen,
 	Languages,
 	Lock,
-	Bot,
 	PanelTop,
 	Scale,
 	ScrollText,
@@ -94,7 +93,6 @@ const GeneralPage: React.FC = () => {
 		null
 	);
 	const [trayEnabled, setTrayEnabled] = useState(true);
-	const [botsWindow, setBotsWindow] = useState(false);
 	const [keepAwake, setKeepAwake] = useState(false);
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>('stable');
@@ -129,7 +127,6 @@ const GeneralPage: React.FC = () => {
 			setSidebarTranslucency(data.colors['sidebar-translucency-opacity'] !== '1');
 		});
 		void window.app.getTrayEnabled().then(setTrayEnabled);
-		void window.app.getBotsWindow().then(setBotsWindow);
 		void window.app.getKeepAwake().then(setKeepAwake);
 		void window.app.getNotificationsEnabled().then(setNotificationsEnabled);
 		void window.app.getUpdateChannel().then(setUpdateChannel);
@@ -301,23 +298,6 @@ const GeneralPage: React.FC = () => {
 								checked={trayEnabled}
 								onCheckedChange={handleTrayToggle}
 								aria-label={t('settings.application.menuBar')}
-							/>
-						}
-					/>
-					<SettingsRow
-						title={t('settings.application.botsWindow')}
-						description={t('settings.application.botsWindowDescription')}
-						media={<Bot className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						actionClassName="w-auto justify-end"
-						actions={
-							<Switch
-								checked={botsWindow}
-								disabled={!trayEnabled}
-								onCheckedChange={(checked) => {
-									setBotsWindow(checked);
-									void window.app.setBotsWindow(checked);
-								}}
-								aria-label={t('settings.application.botsWindow')}
 							/>
 						}
 					/>

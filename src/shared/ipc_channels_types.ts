@@ -676,8 +676,6 @@ export interface AppInvokeChannelMap {
 		args: [];
 		result: boolean;
 	};
-	[AppChannels.setBotsWindow]: { args: [enabled: boolean]; result: void };
-	[AppChannels.getBotsWindow]: { args: []; result: boolean };
 	[AppChannels.getPrivacy]: { args: []; result: import('./privacy').PrivacyState };
 	[AppChannels.computerStatus]: { args: []; result: import('./computer').ComputerStatus };
 	[AppChannels.computerSet]: { args: [enabled: boolean]; result: import('./computer').ComputerStatus };
@@ -1481,6 +1479,7 @@ export interface WindowSendChannelMap {
 	[WindowChannels.openMain]: { args: [] };
 	[WindowChannels.showRoute]: { args: [route: string] };
 	[WindowChannels.openStart]: { args: [] };
+	[WindowChannels.openBots]: { args: [] };
 	[WindowChannels.navigationBarOptionsSet]: {
 		args: [options: import('./window_types').AppNavigationBarOptions | null];
 	};

@@ -41,6 +41,7 @@ export function registerIpcHandlers(
 		openMain?: () => void;
 		showRoute?: (route: string) => void;
 		openStart?: () => void;
+		openBots?: () => void;
 		openWorkspaceWindow?: (workspaceId: string) => void;
 		onWorkspacesChanged?: () => void;
 	} = {}
@@ -222,6 +223,7 @@ export function registerIpcHandlers(
 				openMain: options.openMain,
 				showRoute: options.showRoute,
 				openStart: options.openStart,
+				openBots: options.openBots,
 			},
 			eventBus
 		)

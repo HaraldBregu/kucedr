@@ -282,8 +282,6 @@ export const AppChannels = {
 	openSystemPreference: 'app:open-system-preference',
 	setTrayEnabled: 'app:set-tray-enabled',
 	getTrayEnabled: 'app:get-tray-enabled',
-	setBotsWindow: 'app:set-bots-window',
-	getBotsWindow: 'app:get-bots-window',
 	getLaunchState: 'app:get-launch-state',
 	trayEnabledChanged: 'app:tray-enabled-changed',
 	getAvailableUpdate: 'app:get-available-update',
@@ -631,6 +629,7 @@ export const WindowChannels = {
 	openMain: 'window:open-main',
 	showRoute: 'window:show-route',
 	openStart: 'window:open-start',
+	openBots: 'window:open-bots',
 } as const;
 
 export const TerminalChannels = {

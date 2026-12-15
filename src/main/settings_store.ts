@@ -51,7 +51,6 @@ import { pluginSettings } from './plugins/plugins_settings';
 
 export type AppSettingsState = {
 	trayEnabled: boolean;
-	botsWindow: boolean;
 	lastWorkspace: string;
 	keepAwake: boolean;
 	soundFeedbackEnabled: boolean;
@@ -86,7 +85,6 @@ const APP_SETTINGS_STORE_NAME = 'app';
 
 const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	trayEnabled: true,
-	botsWindow: false,
 	lastWorkspace: '',
 	keepAwake: false,
 	soundFeedbackEnabled: false,
@@ -192,14 +190,6 @@ export function getTrayEnabled(): boolean {
 
 export function setTrayEnabled(enabled: boolean): void {
 	store.set('trayEnabled', enabled);
-}
-
-export function getBotsWindow(): boolean {
-	return store.get('botsWindow');
-}
-
-export function setBotsWindow(enabled: boolean): void {
-	store.set('botsWindow', enabled);
 }
 
 export function getLastWorkspace(): string {

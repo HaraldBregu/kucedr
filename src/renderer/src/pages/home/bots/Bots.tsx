@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { AppWindow, Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -382,6 +382,9 @@ export function Bots(): ReactElement {
 							</DropdownMenu>
 						</>
 					)}
+					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.openWindow', 'Open in window')} onClick={() => window.win.openBots()}>
+						<AppWindow className="size-4" strokeWidth={1.8} />
+					</Button>
 					<Button type="button" variant="ghost" size="icon" className="size-8 rounded-full" aria-label={t('bots.new', 'New bot')} onClick={() => setEditing(true)}>
 						<Plus className="size-4" strokeWidth={1.8} />
 					</Button>

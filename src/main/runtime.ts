@@ -7,7 +7,6 @@ import { setTrayEnabled } from './set_tray_enabled';
 import {
 	getTrayEnabled,
 	setTrayEnabled as setStoredTrayEnabled,
-	getBotsWindow,
 	getKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled,
@@ -64,7 +63,6 @@ import { authLinks } from './cloud/links';
 import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
-import { BotsTray } from './bots_tray';
 import { findBrowserProfiles } from './agent/permissions/browsers';
 import { paneEvents } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
@@ -117,6 +115,7 @@ const services = bootstrapServices();
 const { eventBus, appState, windowFactory, logger, windowContextManager, agentService } = services;
 const mainWindow = new Main(appState, windowFactory, windowContextManager);
 const botsWindow = new BotsWindow(appState, windowFactory, windowContextManager);
+const openBots = (): void => (isLocked() ? mainWindow.showOrCreate() : botsWindow.show());
 const startedEarly = !isPrivacyEnabled() && !isVaultEnabled();
 if (startedEarly) {
 	agentService.start(logger);
@@ -143,6 +142,7 @@ registerIpcHandlers(services, eventBus, {
 	openMain: () => mainWindow.openMain(),
 	showRoute: (route) => (isLocked() ? mainWindow.showOrCreate() : mainWindow.showRoute(route)),
 	openStart: () => mainWindow.openStart(),
+	openBots,
 	openWorkspaceWindow: (workspaceId) => void mainWindow.createAdditionalWindow(workspaceId),
 	onWorkspacesChanged: () => menuManager.create(),
 });
@@ -157,6 +157,7 @@ app.on('browser-window-created', (_event, win) => {
 
 const trayManager = new Tray({
 	onToggleChat: () => mainWindow.toggleVisibility(),
+	onOpenBots: () => openBots(),
 	onQuit: () => {
 		appState.setQuitting();
 		app.quit();
@@ -197,13 +198,6 @@ const trayManager = new Tray({
 	},
 });
 
-const botsTray = new BotsTray(() => (isLocked() ? mainWindow.showOrCreate() : botsWindow.toggle()));
-// The bots tray icon shows only while the bots window is switched on in the settings, and the tray with it.
-const syncBotsTray = (): void => {
-	setTrayEnabled(botsTray, getTrayEnabled() && getBotsWindow());
-	if (!(getTrayEnabled() && getBotsWindow())) botsWindow.hide();
-};
-
 const menuManager = new Menu({
 	onLanguageChange: (lng) => {
 		setStoredLanguage(lng as AppLanguage);
@@ -240,7 +234,6 @@ const menuManager = new Menu({
 	onTrayEnabledChange: (enabled) => {
 		setStoredTrayEnabled(enabled);
 		setTrayEnabled(trayManager, enabled);
-		syncBotsTray();
 		eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 	},
 	getKeepAwake,
@@ -348,7 +341,6 @@ app.whenReady().then(async () => {
 	const storedLanguage = getLanguage();
 	menuManager.updateLanguage(storedLanguage);
 	setTrayEnabled(trayManager, getTrayEnabled());
-	syncBotsTray();
 	trayManager.updateLanguage(storedLanguage);
 	nativeTheme.themeSource = getTheme();
 
@@ -356,10 +348,7 @@ app.whenReady().then(async () => {
 	eventBus.on('tray:set-enabled', (event) => {
 		const { enabled } = event.payload as { enabled: boolean };
 		setTrayEnabled(trayManager, enabled);
-		syncBotsTray();
 	});
-
-	eventBus.on('bots-window:set-enabled', syncBotsTray);
 
 	// Sync native menu + tray when language changes from renderer settings
 	eventBus.on('language:changed', (event) => {

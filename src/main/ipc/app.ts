@@ -53,8 +53,6 @@ import { autoUpdater, availableUpdateVersion } from '../updater';
 import {
 	getTrayEnabled as getStoredTrayEnabled,
 	setTrayEnabled as setStoredTrayEnabled,
-	getBotsWindow,
-	setBotsWindow,
 	getKeepAwake as getStoredKeepAwake,
 	setKeepAwake as setStoredKeepAwake,
 	getSoundFeedbackEnabled as getStoredSoundFeedbackEnabled,
@@ -710,21 +708,6 @@ export class AppIpc implements IpcModule {
 				eventBus.emit('tray:set-enabled', { enabled });
 				eventBus.broadcast(AppChannels.trayEnabledChanged, enabled);
 			}, AppChannels.setTrayEnabled)
-		);
-
-		ipcMain.handle(
-			AppChannels.setBotsWindow,
-			wrapTrustedHandler((enabled: boolean) => {
-				setBotsWindow(enabled === true);
-				eventBus.emit('bots-window:set-enabled', { enabled: enabled === true });
-			}, AppChannels.setBotsWindow)
-		);
-
-		ipcMain.handle(
-			AppChannels.getBotsWindow,
-			wrapSimpleHandler(() => {
-				return getBotsWindow();
-			}, AppChannels.getBotsWindow)
 		);
 
 		ipcMain.handle(

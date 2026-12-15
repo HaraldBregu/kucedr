@@ -156,6 +156,8 @@ export interface WindowApi {
 	// Shows a page of the main window, such as settings/general, from another window.
 	showRoute: (route: string) => void;
 	openStart: () => void;
+	// Shows the window with only the bots.
+	openBots: () => void;
 	popupMenu: () => void;
 	showContextMenu: (items: ContextMenuDescriptor[]) => Promise<string | null>;
 	confirmSignOut: () => Promise<boolean>;
@@ -641,9 +643,6 @@ export interface AppApi extends AppStorageApi {
 	unfurlUrl: (url: string) => Promise<import('./app_types').UrlMetadata>;
 	setTrayEnabled: (enabled: boolean) => Promise<void>;
 	getTrayEnabled: () => Promise<boolean>;
-	// The bots window and its tray icon; off until the user turns it on.
-	setBotsWindow: (enabled: boolean) => Promise<void>;
-	getBotsWindow: () => Promise<boolean>;
 	getLaunchState: () => Promise<AppLaunchState>;
 	onTrayEnabledChanged: (callback: (enabled: boolean) => void) => () => void;
 	getPrivacy: () => Promise<import('./privacy').PrivacyState>;
