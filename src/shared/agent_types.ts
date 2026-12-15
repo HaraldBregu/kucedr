@@ -350,7 +350,7 @@ export interface AgentSessionSnapshot {
 	// program being the one the chat was started with when the bot has moved to another agent since.
 	harness?: { id: string; name: string; modelId?: string; folder?: string; terminal?: boolean; program?: string };
 	// The bot the chat belongs to.
-	bot?: { name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
+	bot?: { id: string; name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
 	activeRun?: {
 		runId: string;
 		message: string;
