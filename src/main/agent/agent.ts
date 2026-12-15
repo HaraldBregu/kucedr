@@ -107,6 +107,7 @@ import { botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
 import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
+import { UNTRUSTED_TAG } from './runner/untrusted';
 import { markBot } from '../bots/status';
 import { recordRun } from '../bots/ran';
 import type { BotRun } from '../../shared/bot';
