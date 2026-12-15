@@ -25,7 +25,7 @@ export async function removeWorkspace(id: string): Promise<void> {
 		for (const schedule of listSchedules()) deleteSchedule(schedule.id);
 		for (const tab of workspaceTabs()) closeTab(tab);
 	});
-	for (const bot of workspaceBots(id)) removeBot(bot.id);
+	for (const bot of workspaceBots(id)) await removeBot(bot.id);
 	listenBots();
 	openedWorkspaces.delete(id);
 	writeWorkspaces(records.filter((entry) => entry !== record));
