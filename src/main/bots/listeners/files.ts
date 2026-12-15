@@ -10,7 +10,7 @@ import { listBots } from '../list';
 
 // A change in the task's folder, once the folder has been quiet; what the bot itself writes while it works is not counted.
 // ponytail: changes that settle while the bot is busy with something else are dropped; queue them if that loses work.
-export function filesListener(bot: Bot, trigger: BotTrigger, fire: (detail: string) => void): (() => void) | undefined {
+export function filesListener(bot: Bot, trigger: BotTrigger, fire: (detail: string) => void, _first: boolean, task: BotTask): (() => void) | undefined {
 	if (trigger.kind !== 'files') return undefined;
 	const folder = triggerFolder(resolveWorkspace(bot.workspace ?? DEFAULT_WORKSPACE).files, trigger.folder);
 	const changed = new Set<string>();
