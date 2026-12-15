@@ -1836,8 +1836,8 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.copy]: { args: [id: string, workspace: string]; result: void };
 	[BotChannels.start]: { args: [id: string, sessionId: string]; result: void };
 	[BotChannels.sessions]: { args: [id: string]; result: import('./agent_types').AgentSessionSummary[] };
-	[BotChannels.memory]: { args: [id: string]; result: string };
-	[BotChannels.updateMemory]: { args: [id: string, fact: string, text: string]; result: void };
-	[BotChannels.forgetMemory]: { args: [id: string, fact: string]; result: void };
+	[BotChannels.run]: { args: [id: string, task: string]; result: void };
+	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
+	[BotChannels.folder]: { args: []; result: string | undefined };
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
 }
