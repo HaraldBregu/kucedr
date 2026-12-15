@@ -26,7 +26,11 @@ export async function* harness(
 	permit?: (request: CoderInteraction) => Promise<CoderInteractionResponse>
 ): AsyncGenerator<RuntimeEvent> {
 	const { id, modelId, effort, toolMode, ...modes } = input.botHarness!;
-	const agent = coding?.agents().find((item) => item.name === id);
+	let agent = coding?.agents().find((item) => item.name === id);
+	if (coding && !agent) {
+		await coding.check(id);
+		agent = coding.agents().find((item) => item.name === id);
+	}
 	if (!coding || !agent)
 		throw new Error(`This bot runs on the coding agent "${id}", which is not signed in. Sign in under Settings > Coding.`);
 	const workspace = currentWorkspace();
