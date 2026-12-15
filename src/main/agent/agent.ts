@@ -330,7 +330,7 @@ export class Agent {
 				const busy = target !== undefined && this.botJobs.get(target)?.status === 'running';
 				if (busy && session)
 					throw new Error('bot send: that conversation is still working; send without session to start the task beside it.');
-				return this.runBotJob(botId, text, busy ? undefined : target, chain, callerSession);
+				return this.runBotJob(botId, text, busy ? undefined : target, chain, callerSession, false, user);
 			},
 			status: (botId) =>
 				this.botJobsOf(botId)
