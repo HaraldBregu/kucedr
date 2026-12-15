@@ -128,12 +128,6 @@ export class Tray {
 
 		this.contextMenu = Menu.buildFromTemplate([
 			{
-				label: m.chat || 'Chat',
-				type: 'checkbox',
-				checked: isVisible,
-				click: () => this.callbacks.onToggleChat(),
-			},
-			{
 				label: m.microphone || 'Microphone',
 				submenu: microphoneItems,
 			},
