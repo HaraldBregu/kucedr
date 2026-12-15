@@ -5,8 +5,9 @@ import '@xterm/xterm/css/xterm.css';
 import type { TerminalProgram } from '@shared/terminal';
 import { Button } from '@/components/ui/button';
 
-// One terminal running a coding agent's own program, or the shell when program is left out, in the given folder.
-export function Terminal({ program, cwd }: { readonly program?: TerminalProgram; readonly cwd?: string }): ReactElement {
+// One terminal running a coding agent's own program, or the shell when program is left out, in the given folder;
+// with a bot's chat session the program answers as that bot.
+export function Terminal({ program, cwd, session }: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session?: string }): ReactElement {
 	const host = useRef<HTMLDivElement>(null);
 	const [run, setRun] = useState(0);
 	const [ended, setEnded] = useState<string>();
@@ -49,7 +50,7 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 			fit.fit();
 			started = true;
 			window.terminalAPI
-				.create({ id, cwd, cols: term.cols, rows: term.rows, ...(program ? { program } : {}) })
+				.create({ id, cwd, cols: term.cols, rows: term.rows, ...(program ? { program } : {}), ...(session ? { session } : {}) })
 				.then(() => {
 					if (alive) term.focus();
 					else void window.terminalAPI.kill({ id });
@@ -68,7 +69,7 @@ export function Terminal({ program, cwd }: { readonly program?: TerminalProgram;
 			void window.terminalAPI.kill({ id }).catch(() => undefined);
 			term.dispose();
 		};
-	}, [program, cwd, run]);
+	}, [program, cwd, session, run]);
 
 	return (
 		<div className="relative flex min-h-0 flex-1 flex-col">

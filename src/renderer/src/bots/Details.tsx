@@ -17,6 +17,7 @@ import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { newChat } from '@/pages/home/bots/start';
 import { describeTrigger } from '@/pages/home/bots/triggers/describe';
 import { Engine } from './Engine';
+import { Folder } from './Folder';
 import { useWorkspaces } from './spaces';
 
 const MIN_WIDTH = 240;
@@ -123,6 +124,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 						</div>
 					</div>
 					<Engine bot={bot} onSaved={onSaved} />
+					<Folder bot={bot} onSaved={onSaved} />
 				</div>
 				<BotSection
 					dense

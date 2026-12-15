@@ -6,6 +6,8 @@ export interface TerminalCreateRequest {
 	readonly cwd?: string;
 	// A coding agent's own program to run in place of the shell.
 	readonly program?: TerminalProgram;
+	// The bot chat the program answers in, so it starts as that bot and its turns count as the bot's work.
+	readonly session?: string;
 	readonly cols: number;
 	readonly rows: number;
 }

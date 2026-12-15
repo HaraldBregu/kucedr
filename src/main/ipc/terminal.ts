@@ -105,12 +105,15 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 		}
 		const program = terminalPrograms.find((name) => name === record.program);
 		if (record.program !== undefined && !program) throw new Error('Terminal program is invalid.');
+		if (record.session !== undefined && (typeof record.session !== 'string' || !terminalIdPattern.test(record.session)))
+			throw new Error('Terminal chat is invalid.');
 		return {
 			id,
 			cols,
 			rows,
 			...(record.cwd === undefined ? {} : { cwd: record.cwd }),
 			...(program ? { program } : {}),
+			...(program && typeof record.session === 'string' ? { session: record.session } : {}),
 		};
 	}
 

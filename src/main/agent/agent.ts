@@ -103,6 +103,7 @@ import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { logSession } from '../bots/log';
+import { promptMemory } from '../memory/prompt';
 import { pairSession } from '../bots/pair';
 import { STARTED, botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
@@ -228,6 +229,29 @@ export class Agent {
 	private memoryOf(sessionId: string): MemoryService | undefined {
 		const bot = sessionBot(currentWorkspace().sessions, sessionId);
 		return bot ? this.memories?.(botMemory(currentWorkspace(), bot.id)) : this.memory;
+	}
+
+	// A chat with a bot set to use a terminal: what its agent's program starts with, and what each turn it ends does, as in a
+	// coding agent's chat: a line in the bot's memory and the end that other bots' triggers wait for.
+	async terminal(sessionId: string): Promise<{ prompt: string; ended: (asked: string, reply: string, startedAt: number) => Promise<void> } | undefined> {
+		const workspace = currentWorkspace();
+		const bot = sessionBot(workspace.sessions, sessionId);
+		if (!bot?.harness?.terminal) return undefined;
+		const memory = this.memories?.(botMemory(workspace, bot.id));
+		const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
+		const remembered = stored ? promptMemory(stored, '') : '';
+		return {
+			prompt: [
+				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, undefined, undefined, false)}`,
+				remembered ? `## Memory\nWhat you kept from earlier sessions. Apply it only when relevant.\n${remembered}` : '',
+			]
+				.filter(Boolean)
+				.join('\n\n'),
+			ended: async (asked, reply, startedAt) => {
+				if (memory?.getConfig().enabled && reply) await logSession(memory, sessionId, asked, reply, []).catch(() => undefined);
+				this.botEnded(bot.id, workspace.id, sessionId, [], startedAt, reply);
+			},
+		};
 	}
 
 	start(logger: {

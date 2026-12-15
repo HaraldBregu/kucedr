@@ -14,4 +14,6 @@ export interface TerminalSession {
 	readonly owner: WebContents;
 	readonly dataSubscription: IDisposable;
 	exitSubscription?: IDisposable;
+	// Ends what a bot's terminal chat set up for its program; see bot.ts.
+	readonly dispose?: () => void;
 }

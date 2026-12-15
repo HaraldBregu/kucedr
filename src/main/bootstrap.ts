@@ -31,6 +31,7 @@ import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
+import { botLaunch } from './terminal/bot';
 import { PtyManager } from './terminal/manager';
 import { ShellDetector } from './terminal/shell';
 import { AuthService } from './cloud/service';
@@ -143,7 +144,9 @@ export function bootstrapServices(): BootstrapResult {
 	const terminalManager = new PtyManager(
 		logger,
 		new ShellDetector(),
-		environment
+		environment,
+		undefined,
+		botLaunch((session) => agentService.terminal(session))
 	);
 	const cloudService = new CloudService(
 		authService,
