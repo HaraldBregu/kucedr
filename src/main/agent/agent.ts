@@ -563,7 +563,7 @@ export class Agent {
 		if (caller.startsWith('remote:')) {
 			const answer = (body: string, as: typeof kind): Promise<unknown> | undefined =>
 				getMessaging()?.send({ to: caller.slice(7), threadId: job.callerSession, kind: as, body, fromBot: name });
-			void answer(text.slice(0, 32_000) || 'Done.', kind)?.catch(() =>
+			void answer(text.trim().slice(0, 32_000) || 'Done.', kind)?.catch(() =>
 				answer('The reply could not be sent.', 'error')?.catch(() => undefined)
 			);
 			return;
