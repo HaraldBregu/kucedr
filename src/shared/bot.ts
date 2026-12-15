@@ -50,11 +50,11 @@ export interface BotTask {
 	readonly hook?: string;
 }
 
-// One run a bot made of one of its background tasks.
+// One run a bot made: of one of its background tasks, a task handed to it or a turn in a chat.
 export interface BotRun {
 	readonly at: string;
 	readonly session: string;
-	// The task's id; runs kept from before bots had several tasks have none.
+	// The background task's id; other runs, and runs kept from before bots had several tasks, have none.
 	readonly task?: string;
 	readonly trigger: 'manual' | BotTrigger['kind'];
 	readonly durationMs: number;
