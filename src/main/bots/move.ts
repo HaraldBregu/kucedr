@@ -4,6 +4,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { botMemory } from './memory';
 import { botStore } from './store';
+import { unwaitBot } from './unwait';
 
 // The bot's memory goes with it to the other workspace; the caller moves its chats.
 export function moveBot(id: string, target: string): void {
