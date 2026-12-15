@@ -88,6 +88,8 @@ export function BotEdit({
 	const [effort, setEffort] = useState<ModelReasoningEffort>();
 	// The speech-to-text model for dictation in the bot's chats; an empty model is the one in Settings.
 	const [transcription, setTranscription] = useState({ providerId: '', modelId: '' });
+	// The folder the bot works in; empty is the workspace files.
+	const [folder, setFolder] = useState('');
 	const [toolsOff, setToolsOff] = useState<string[]>([]);
 	const [toolsAsk, setToolsAsk] = useState<string[]>([]);
 	const [mcp, setMcp] = useState<string[]>([]);
