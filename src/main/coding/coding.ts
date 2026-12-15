@@ -73,7 +73,7 @@ export class Coder {
 		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
 		return codingHarnesses().map(({ info, agent }) => ({
 			...info,
-			...(agent && packageVersion(agent.program) ? { version: packageVersion(agent.program) } : {}),
+			...(agent?.program && packageVersion(agent.program) ?{ version: packageVersion(agent.program) } : {}),
 			icon: icon(`${info.id}-light.svg`),
 			iconDark: icon(`${info.id}-dark.svg`),
 		}));
