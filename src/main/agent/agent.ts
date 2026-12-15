@@ -559,7 +559,7 @@ export class Agent {
 			this.settleBotJob(job, name, kind, error ?? job.question ?? reply ?? '');
 			// A question is not an end, and what another user's bot asked for starts nothing here.
 			if (kind !== 'question' && !stopped && !callers[0]?.startsWith('remote:'))
-				this.botEnded(botId, job.workspaceId, this.botChains.get(sessionId) ?? [], Date.parse(job.startedAt), reply, error);
+				this.botEnded(botId, job.workspaceId, sessionId, this.botChains.get(sessionId) ?? [], Date.parse(job.startedAt), reply, error);
 		};
 		// A task from another machine gets the token ceiling a new task starts with.
 		const budget = callers[0]?.startsWith('remote:') ? { budget: new ExecutionBudget({ tokens: 200_000 }) } : {};
