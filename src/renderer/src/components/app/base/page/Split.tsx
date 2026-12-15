@@ -18,6 +18,7 @@ interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 	readonly sidebar: ReactNode;
 	readonly sidebarLabel?: string;
 	readonly navigationContent?: ReactNode;
+	readonly navigationTitle?: string;
 	readonly navigationActions?: ReactNode;
 	readonly overlayNavigation?: boolean;
 	readonly navigationClassName?: string;
