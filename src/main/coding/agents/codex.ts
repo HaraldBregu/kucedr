@@ -4,8 +4,8 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
-import { unpacked } from '../host/unpacked';
 import { mountSkills } from '../skills/mount';
+import { installed } from './installed';
 import { rpc, type Params, type Rpc } from './rpc';
 
 const CHATGPT = 'ChatGPT account';
