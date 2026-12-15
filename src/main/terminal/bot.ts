@@ -117,6 +117,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			let startedAt = Date.now();
 			// Claude Code stopped with background work in flight; the wake-up when it is done goes on with the same turn.
 			let waiting = false;
+			// Codex also tells the end of its side threads' turns, such as the one that writes the session's title; the chat's
+			// own thread is the one saved with its mark.
+			let thread = program === 'codex' ? resume : undefined;
 			hooks.set(id, hookDigest(token));
 			runners.set(id, (body) => {
 				let event: Record<string, unknown>;
