@@ -710,7 +710,7 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
-			<BotPanel />
+			<BotPanel botId={(agent.bot ?? startedBot)?.id} />
 			</div>
 			</Panel>
 			{browserOpen && !browserCovers ? (
