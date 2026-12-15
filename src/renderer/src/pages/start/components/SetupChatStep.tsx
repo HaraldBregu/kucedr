@@ -50,7 +50,7 @@ export function SetupChatStep({
 	}, []);
 
 	return (
-		<div className="mx-auto flex min-h-full w-full min-w-0 max-w-2xl flex-col justify-center py-8">
+		<div className="mx-auto flex min-h-full w-full min-w-0 max-w-2xl flex-col py-8">
 			<SetupStepHeader title={t(STEP_COPY.chat.title)} description={t(STEP_COPY.chat.description)} />
 			<div className="mt-6 grid min-w-0 gap-6">
 				<section aria-label="Chat Assistant" className="min-w-0">
