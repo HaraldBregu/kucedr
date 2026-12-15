@@ -49,6 +49,21 @@ export class TerminalIpc implements IpcModule<TerminalIpcDeps> {
 			}, TerminalChannels.kill)
 		);
 
+		// The coding agents' programs installed on this computer, for a bot's "start terminal" menu.
+		ipcMain.handle(
+			TerminalChannels.programs,
+			wrapIpcHandler((event) => {
+				this.assertTrustedSender(event, windows, apps);
+				return terminalPrograms.filter((program) => {
+					try {
+						return Boolean(installed(program));
+					} catch {
+						return false;
+					}
+				});
+			}, TerminalChannels.programs)
+		);
+
 		ipcMain.on(TerminalChannels.write, (event, value: unknown) => {
 			try {
 				this.assertTrustedSender(event, windows, apps);
