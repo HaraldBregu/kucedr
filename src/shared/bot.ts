@@ -82,7 +82,8 @@ export interface Bot {
 	// whether it asks before it changes files and runs commands (coding) or not (auto); left out, they are the agent's own in Settings > Coding. It works in the workspace's files with its own tools, skills and MCP servers,
 	// so model, effort, skills and the tool lists below do not apply, and it takes no tasks from other users.
 	// plan, fast and ultra are the agent's modes of those names, used where the agent and its model have them.
-	// terminal shows the agent's own program in a terminal in place of the bot's chat; its tasks and triggers still run through the SDK.
+	// terminal shows the agent's own program in a terminal in place of the bot's chat. This agent is then only the default: the user
+	// may start a terminal chat on another one, and work handed to the bot and its own tasks each open a new terminal chat on it.
 	readonly harness?: { readonly id: string; readonly modelId?: string; readonly effort?: CodingThinkingLevel; readonly toolMode?: 'coding' | 'auto'; readonly terminal?: boolean } & CodingModes;
 	// A voice-to-voice model that talks with the user in place of a chat model, so model and effort do not apply; never together with harness.
 	readonly voice?: { readonly providerId: string; readonly modelId: string };
