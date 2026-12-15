@@ -25,15 +25,10 @@ type Model = {
 	readonly serviceTiers?: readonly { readonly id: string }[];
 };
 
-// The bundled codex program, outside the asar archive once packaged, with its sign-in under Kucedr's
-// data and the helpers it expects on PATH.
+// The installed codex program, with its sign-in under Kucedr's data. Its own folder goes first on PATH,
+// since an npm install is a Node script and nvm keeps node beside it.
 const program = async (home: string): Promise<{ executable: string; env: Record<string, string> }> => {
-	const vendor = path.join(
-		path.dirname(createRequire(import.meta.url).resolve(`@openai/codex-${process.platform}-${process.arch}/package.json`)),
-		'vendor'
-	);
-	const [triple] = await readdir(vendor);
-	const root = unpacked(path.join(vendor, triple));
+	const executable = installed('codex');
 	const codexHome = path.join(home, 'codex');
 	await mkdir(codexHome, { recursive: true });
 	const env = Object.fromEntries(
