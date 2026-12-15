@@ -307,7 +307,9 @@ export function BotPanel(): ReactElement | null {
 									{error}
 								</p>
 							)}
-							<ul className="flex min-w-0 flex-col gap-1 p-1.5">{chats.map(chat)}</ul>
+							<nav aria-label={t('bots.chatList', 'Chats')}>
+									<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
+								</nav>
 						</BotSection>
 					)
 				}
