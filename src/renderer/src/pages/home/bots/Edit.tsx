@@ -512,7 +512,7 @@ export function BotEdit({
 								ultra: harness.ultra && picked?.ultra,
 							});
 						}}
-						disabled={harness ? ready.length === 0 : voice ? voices.length === 0 : groups.length === 0}
+						disabled={harness ? ready.length === 0 : groups.length === 0}
 						inline
 						buttonDropdown
 						compactPopover
