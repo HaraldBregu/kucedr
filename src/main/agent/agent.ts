@@ -649,7 +649,7 @@ export class Agent {
 				...(failure ? { error: failure } : {}),
 			});
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			if (!stopped) this.botEnded(botId, workspaceId, chain, startedAt, reply, failure, taskId);
+			if (!stopped) this.botEnded(botId, workspaceId, sessionId, chain, startedAt, reply, failure, taskId);
 		};
 		this.botChains.set(sessionId, chain);
 		withinWorkspace(workspaceId, () => {
