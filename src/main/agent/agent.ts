@@ -370,6 +370,9 @@ export class Agent {
 				if (sent.some((item) => item.status === 'running'))
 					throw new Error('bot send: that bot is still working; check status or stop it first.');
 				const waiting = sent.find((item) => item.status === 'waiting' && item.callerSession === callerSession);
+				const held = session ? this.botJobs.get(session) : undefined;
+				if (session && (held ? held.bot !== id : sessionBot(currentWorkspace().sessions, session)))
+					throw new Error('bot send: that session belongs to another bot.');
 				const label = `${target.name} (${id})`;
 				const job: BotJobRecord = {
 					bot: id,
