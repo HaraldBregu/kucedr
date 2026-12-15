@@ -484,7 +484,7 @@ const runCodex: SdkAdapter = async (run, io) => {
 
 // Codex's commands that Kucedr carries out; the others belong to its own app.
 const commands: AgentModule['commands'] = async () => [
-	{ name: 'goal', description: 'Set a goal: Codex keeps working until it is met', hint: '<objective> | clear' },
+	{ name: 'goal', description: 'Set a goal: Codex keeps working until it is met', hint: '<objective> | pause | resume | clear' },
 ];
 
 export default { run: runCodex, login, logout, catalog, commands, deleteSession } satisfies AgentModule;
