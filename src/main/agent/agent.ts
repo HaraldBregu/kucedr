@@ -537,8 +537,11 @@ export class Agent {
 		// A task from another machine gets the token ceiling a new task starts with.
 		const budget = callers[0]?.startsWith('remote:') ? { budget: new ExecutionBudget({ tokens: 200_000 }) } : {};
 		const streamEvent = this.onBotRun?.(sessionId, job.workspaceId);
-		void this.send(text, 'main', { type: 'background', sessionId, runId, botChain: callers, ...budget, ...(streamEvent ? { streamEvent } : {}) }).then(
-			(reply) => finish(reply),
+		void this.dispatch(text, 'main', { type: 'background', sessionId, runId, botChain: callers, ...budget, ...(streamEvent ? { streamEvent } : {}) }).then(
+			({ text: reply, stopReason }) =>
+				stopReason === 'cancelled'
+					? finish(reply, 'The run was stopped.', true)
+					: finish(reply, stopReason === 'timeout' ? 'The run timed out.' : stopReason === 'error' ? 'The run failed.' : undefined),
 			(error: unknown) => finish(undefined, toError(error, 'Bot run failed.').message)
 		);
 		return this.botJobsView(job);
