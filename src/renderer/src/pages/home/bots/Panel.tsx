@@ -197,6 +197,11 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 							{describeStarter(item.delegatedBy, bots, t)}
 						</span>
 					)}
+					{terminal && item.program && (
+						<span className={cn('shrink-0 pl-2 text-xs text-muted-foreground', !item.delegatedBy && 'ml-auto')}>
+							{agents.find((agent) => agent.id === item.program)?.name ?? item.program}
+						</span>
+					)}
 				</button>
 				<div className="absolute right-1 flex bg-sidebar-accent opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:w-6 before:bg-linear-to-l before:from-sidebar-accent before:to-transparent">
 					<Button type="button" variant="ghost" size="icon-xs" aria-label={t('common.more', 'More')} onClick={menu}>
