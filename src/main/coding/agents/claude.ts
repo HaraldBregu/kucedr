@@ -15,7 +15,6 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
-import { unpacked } from '../host/unpacked';
 import { mountSkills } from '../skills/mount';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
