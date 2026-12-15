@@ -26,7 +26,7 @@ export interface HostSkill {
 	readonly folder: string;
 }
 
-export interface HostRun {
+export interface HostRun extends CodingModes {
 	readonly type: 'run';
 	readonly entry: string;
 	readonly cwd: string;
