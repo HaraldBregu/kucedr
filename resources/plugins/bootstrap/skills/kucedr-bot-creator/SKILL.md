@@ -1,7 +1,7 @@
 ---
 name: kucedr-bot-creator
 description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
-version: 1.11.1
+version: 1.11.2
 harnesses: [kucedr]
 license: MIT
 ---
