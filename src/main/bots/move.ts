@@ -17,5 +17,10 @@ export function moveBot(id: string, target: string): void {
 		mkdirSync(path.dirname(to), { recursive: true });
 		renameSync(from, to);
 	}
-	botStore().set('bots', bots.map((item) => (item.id === id ? { ...item, workspace: target } : item)));
+	const moved = bots.map((item) => (item.id === id ? { ...item, workspace: target } : item));
+	const place = new Map(moved.map((item) => [item.id, item.workspace ?? DEFAULT_WORKSPACE]));
+	botStore().set(
+		'bots',
+		moved.map((item) => unwaitBot(item, (other) => (item.id === id || other === id) && place.get(other) !== place.get(item.id)))
+	);
 }
