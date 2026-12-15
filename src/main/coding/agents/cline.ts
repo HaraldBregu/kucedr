@@ -283,6 +283,9 @@ const runCline: SdkAdapter = async (run, io) => {
 
 const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 	await rm(path.join(home, 'sessions', `${id.replace(/[^\w-]/g, '')}.json`), { force: true });
+	// The session's worktree goes with it, its changes included.
+	const tree = path.join(home, 'worktrees', id.replace(/[^\w-]/g, ''));
+	if (existsSync(tree)) await git(tree, ['worktree', 'remove', '--force', tree]);
 };
 
 export default { run: runCline, login, logout, catalog, deleteSession } satisfies AgentModule;
