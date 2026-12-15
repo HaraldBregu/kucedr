@@ -8,6 +8,7 @@ export const terminalAPI: TerminalApi = {
 	resize: (request) => typedSend(TerminalChannels.resize, request),
 	kill: (request) => typedInvokeUnwrap(TerminalChannels.kill, request),
 	programs: () => typedInvokeUnwrap(TerminalChannels.programs),
+	detach: (request) => typedSend(TerminalChannels.detach, request),
 	onData: (callback) => typedOn(TerminalChannels.data, callback),
 	onExit: (callback) => typedOn(TerminalChannels.exit, callback),
 };
