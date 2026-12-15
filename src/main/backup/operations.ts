@@ -122,6 +122,14 @@ export class StorageOperations {
 			const transferred = 'uploaded' in result ? result.uploaded.length : result.downloaded.length;
 			return this.finish(running, result, transferred);
 		} catch (error) {
+			if (this.stopping) {
+				return this.publish({
+					...running,
+					state: 'stopped',
+					finishedAt: new Date().toISOString(),
+					revision: ++this.revision,
+				});
+			}
 			return this.publish({
 				...running,
 				state: 'failed',
