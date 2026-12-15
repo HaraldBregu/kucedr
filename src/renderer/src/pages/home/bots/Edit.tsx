@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
 import { BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
+import { botAsked } from '@shared/bot_asked';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
 import { avatarStyles } from '@/components/app/bots/styles';
@@ -133,7 +134,7 @@ export function BotEdit({
 		setFolder(source?.folder ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setTools([...(source ? botTools(source) : [])]);
-		setToolsAsk([...(source?.toolsAsk ?? [])]);
+		setToolsAsk(botAsked(source?.toolsAsk));
 		setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
 			.registry()

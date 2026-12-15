@@ -104,6 +104,7 @@ import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { botTools } from '../../shared/bot_tools';
+import { botAsked } from '../../shared/bot_asked';
 import { logSession } from '../bots/log';
 import { promptMemory } from '../memory/prompt';
 import { sessionTerminal } from './session/session_terminal';
@@ -1103,7 +1104,7 @@ export class Agent {
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, chain, botRun, !bot.harness)}${bot.harness || remote ? '' : botPeers(bot)}` } : {}),
 				...(bot && !bot.harness && !remote ? { botNote: botNow(bot.id, request.sessionId) } : {}),
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
-				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
+				...(bot ? { botAsk: botAsked(bot.toolsAsk) } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot ? { botTools: botTools(bot) } : {}),
 				...(bot && remote ? { botRemote: true } : {}),

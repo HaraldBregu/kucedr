@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
+import { botAsked } from '../../../../shared/bot_asked';
 import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
 import { checkBot } from '../../../bots/check';
@@ -188,7 +189,7 @@ export async function manage(
 			skills: current.skills,
 			toolsOff: current.toolsOff,
 			tools: botTools(current),
-			toolsAsk: current.toolsAsk,
+			toolsAsk: botAsked(current.toolsAsk),
 			mcp: current.mcp,
 			online: current.online,
 			tasks: current.tasks,
