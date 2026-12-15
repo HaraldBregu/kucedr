@@ -1839,5 +1839,6 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.run]: { args: [id: string, task: string]; result: void };
 	[BotChannels.hook]: { args: [id: string, task: string]; result: { port: number; token: string } };
 	[BotChannels.folder]: { args: []; result: string | undefined };
+	[BotChannels.directory]: { args: []; result: string | undefined };
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
 }

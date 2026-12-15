@@ -133,6 +133,8 @@ export interface BotsApi {
 	hook(id: string, task: string): Promise<{ port: number; token: string }>;
 	// Lets the user pick a folder for a files trigger, starting in the workspace files; the answer is relative to them, and nothing when they cancel.
 	folder(): Promise<string | undefined>;
+	// Lets the user pick the folder a bot works in, anywhere; its absolute path, and nothing when they cancel.
+	directory(): Promise<string | undefined>;
 	// Shows the bot's memory file in its folder.
 	openMemory(id: string): Promise<void>;
 }
