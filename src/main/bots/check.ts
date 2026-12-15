@@ -37,7 +37,8 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		(!codingHarnesses().some((entry) => entry.info.id === harness.id) ||
 			(harness.modelId !== undefined && typeof harness.modelId !== 'string') ||
 			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)) ||
-			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto'))
+			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto') ||
+			[harness.plan, harness.fast, harness.ultra].some((mode) => mode !== undefined && typeof mode !== 'boolean'))
 	)
 		throw new Error('Invalid bot coding agent.');
 	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
