@@ -94,7 +94,7 @@ export function List({
 				if (last) void open(last);
 			})
 			.catch(() => setError(t('bots.errors.load', 'Bots could not be loaded.')));
-	}, [open, t]);
+	}, [open, onLoaded, t]);
 
 	// ponytail: chats of other workspaces send no change event here, so the list also reloads when a run starts and on focus
 	useEffect(() => {
