@@ -182,18 +182,18 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 			.catch((reason: unknown) => end(reason instanceof Error ? reason.message : String(reason)));
 	});
 	observer.observe(element);
-	live.close = () => {
-		lives.delete(key);
+	live.close = (end = false) => {
+		if (closed !== undefined) return;
+		closed = end;
 		clearTimeout(settle);
 		observer.disconnect();
 		input.dispose();
 		resize.dispose();
 		offData();
 		offExit();
-		void window.terminalAPI.kill({ id }).catch(() => undefined);
+		leave(end);
 		term.dispose();
 		element.remove();
 	};
-	lives.set(key, live);
 	return live;
 }
