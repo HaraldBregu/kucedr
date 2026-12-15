@@ -208,3 +208,96 @@ it('ends a bot chat for every window when one restarts it', async () => {
 		'A bot chat terminal must use the chat id.'
 	);
 });
+
+it('ends a bot chat main closes while it is still starting, once it has started', async () => {
+	const pty = createPtyHarness();
+	let launched: () => void = () => undefined;
+	const manager = createBotManager(
+		jest.fn(() => pty.process),
+		() => new Promise((resolve) => (launched = () => resolve({ args: [], dispose: jest.fn() })))
+	);
+
+	const started = manager.create(undefined, chat);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	manager.close(chat.id);
+	launched();
+	await expect(started).resolves.toMatchObject({ id: chat.id });
+	expect(pty.kill).toHaveBeenCalledTimes(1);
+});
+
+it('starts a bot chat anew for a window that opens it while main is closing it', async () => {
+	const first = createPtyHarness();
+	const second = createPtyHarness();
+	const processes = [first.process, second.process];
+	const spawn = jest.fn(() => processes.shift() as IPty);
+	const manager = createBotManager(spawn, async () => ({ args: [], dispose: jest.fn() }));
+	const owner = createOwner(6);
+
+	await manager.create(undefined, chat);
+	first.emitData('old');
+	manager.close(chat.id);
+	manager.close(chat.id);
+	expect(first.kill).toHaveBeenCalledTimes(1);
+	const opened = manager.create(owner, chat);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	expect(spawn).toHaveBeenCalledTimes(1);
+	first.emitExit(0);
+	await expect(opened).resolves.not.toHaveProperty('replay');
+	expect(spawn).toHaveBeenCalledTimes(2);
+	expect(manager.watched(chat.id)).toBe(true);
+	expect(manager.write(6, chat.id, 'hi\r')).toBe(true);
+	expect(second.write).toHaveBeenCalledWith('hi\r');
+});
+
+it('lets a window stop showing a bot chat, which runs on and replays when it opens it again', async () => {
+	const pty = createPtyHarness();
+	const spawn = jest.fn(() => pty.process);
+	const manager = createBotManager(spawn, async () => ({ args: [], dispose: jest.fn() }));
+	const owner = createOwner(8);
+
+	await manager.create(owner, chat);
+	manager.detach(8, chat.id);
+	expect(manager.watched(chat.id)).toBe(false);
+	expect(() => manager.write(8, chat.id, 'hi\r')).toThrow('Terminal session is owned by another window.');
+	pty.emitData('hello');
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	expect(owner.send).not.toHaveBeenCalled();
+	expect(pty.kill).not.toHaveBeenCalled();
+
+	await expect(manager.create(owner, chat)).resolves.toMatchObject({ replay: 'hello' });
+	expect(spawn).toHaveBeenCalledTimes(1);
+	expect(manager.watched(chat.id)).toBe(true);
+});
+
+it('sets the modes the output left on before a replay, and trims it at a sequence', async () => {
+	const pty = createPtyHarness();
+	const manager = createBotManager(jest.fn(() => pty.process), async () => ({ args: [], dispose: jest.fn() }));
+
+	await manager.create(undefined, chat);
+	const modes = '\x1b[?1049h\x1b[?25;2004l';
+	pty.emitData(modes + 'x'.repeat(1024 * 1024 - modes.length));
+	pty.emitData('y\x1b[?25h\x1b[1mbold');
+
+	await expect(manager.create(createOwner(10), chat)).resolves.toMatchObject({
+		replay: '\x1b[?1049h\x1b[?2004l\x1b[?25h\x1b[?25h\x1b[1mbold',
+	});
+});
+
+it('refuses to start terminals after shutdown and ends those still starting', async () => {
+	const pty = createPtyHarness();
+	let launched: () => void = () => undefined;
+	const manager = createBotManager(
+		jest.fn(() => pty.process),
+		() => new Promise((resolve) => (launched = () => resolve({ args: [], dispose: jest.fn() })))
+	);
+
+	const started = manager.create(undefined, chat);
+	await new Promise((resolve) => setTimeout(resolve, 0));
+	manager.shutdown();
+	launched();
+	await started;
+	expect(pty.kill).toHaveBeenCalledTimes(1);
+	await expect(manager.create(createOwner(11), { ...chat, id: 'chat-23456789', session: 'chat-23456789' })).rejects.toThrow(
+		'The terminals are shut down.'
+	);
+});

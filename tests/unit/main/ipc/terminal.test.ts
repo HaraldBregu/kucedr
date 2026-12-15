@@ -122,3 +122,23 @@ it('rejects terminal creation from app views', async () => {
 	);
 	expect(manager.create).not.toHaveBeenCalled();
 });
+
+it('detaches a main window from a terminal it names by a valid id', () => {
+	const manager = { detach: jest.fn() } as unknown as PtyManager;
+	const logger = { info: jest.fn(), warn: jest.fn() } as unknown as LoggerService;
+	const windows = { has: jest.fn(() => true) } as unknown as WindowContextManager;
+	const apps = { has: jest.fn(() => false) } as unknown as AppRegistry;
+	const event = createEvent();
+	(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 42, webContents: event.sender });
+
+	new TerminalIpc().register({ logger, manager, windows, apps }, {} as EventBus);
+	const detach = (ipcMain.on as jest.Mock).mock.calls.filter(([channel]) => channel === TerminalChannels.detach).at(-1)?.[1];
+
+	detach(event, { id: 'chat-12345678' });
+	expect(manager.detach).toHaveBeenCalledWith(7, 'chat-12345678');
+	detach(event, { id: 'bad' });
+	(apps.has as jest.Mock).mockReturnValue(true);
+	detach(event, { id: 'chat-12345678' });
+	expect(manager.detach).toHaveBeenCalledTimes(1);
+	expect(logger.warn).toHaveBeenCalledTimes(2);
+});

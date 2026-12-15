@@ -3536,7 +3536,8 @@
 			"taskFailed": "Task failed"
 		},
 		"message": {
-			"task": "{{bot}} got a task from another user's bot"
+			"task": "{{bot}} got a task from another user's bot",
+			"asking": "{{bot}} waits for you in its terminal: {{text}}"
 		}
 	},
 	"creativityPresets": {

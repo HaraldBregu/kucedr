@@ -16,8 +16,8 @@ export interface Live {
 	readonly type: (query: string) => void;
 	// The find bar's focus, which Find shows again while the bar is open.
 	readonly focusing: (focus: () => void) => () => void;
-	// The window stops showing it; end ends its program too, in every window, as Restart does.
-	close: (end?: boolean) => void;
+	// The window stops showing it; kill ends its program too, in every window, as Restart does.
+	close: (kill?: boolean) => void;
 }
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
@@ -142,8 +142,8 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	});
 	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
 	// Leaving a bot chat's program running, or ending it; a shell ends either way.
-	const leave = (end: boolean): void => {
-		if (end || !start.program) void window.terminalAPI.kill({ id }).catch(() => undefined);
+	const leave = (kill: boolean): void => {
+		if (kill || !start.program) void window.terminalAPI.kill({ id }).catch(() => undefined);
 		else window.terminalAPI.detach({ id });
 	};
 	let closed: boolean | undefined;
@@ -182,16 +182,16 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 			.catch((reason: unknown) => end(reason instanceof Error ? reason.message : String(reason)));
 	});
 	observer.observe(element);
-	live.close = (end = false) => {
+	live.close = (kill = false) => {
 		if (closed !== undefined) return;
-		closed = end;
+		closed = kill;
 		clearTimeout(settle);
 		observer.disconnect();
 		input.dispose();
 		resize.dispose();
 		offData();
 		offExit();
-		leave(end);
+		leave(kill);
 		term.dispose();
 		element.remove();
 	};
