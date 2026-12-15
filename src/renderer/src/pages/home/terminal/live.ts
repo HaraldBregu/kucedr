@@ -47,7 +47,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	term.loadAddon(fit);
 	term.loadAddon(finder);
 	term.open(element);
-	const id = crypto.randomUUID();
+	const id = start.session;
 	const notify = (): void => {
 		for (const listener of live.listeners) listener();
 	};
