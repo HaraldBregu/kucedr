@@ -4,6 +4,7 @@ import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { hits, hooks, runners } from '../tasks/tasks_hook_state';
+import { saved } from './saved';
 
 export type BotLaunch = (program: TerminalProgram, session: string) => Promise<{ readonly args: string[]; readonly dispose: () => void } | undefined>;
 
@@ -25,6 +26,7 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 		if (program !== 'claude' && program !== 'codex') return undefined;
 		const bot = await terminal(session);
 		if (!bot) return undefined;
+		const resume = bot.resume && saved(program, bot.resume) ? bot.resume : undefined;
 		const id = `terminal-${randomUUID()}`;
 		const token = randomBytes(24).toString('hex');
 		let asked = '';
@@ -61,12 +63,12 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', `http://127.0.0.1:${port}/hook/${id}`];
 			if (program === 'codex')
 				return {
-					args: [...(bot.resume ? ['resume', bot.resume] : []), '-c', `developer_instructions=${JSON.stringify(bot.prompt)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
+					args: [...(resume ? ['resume', resume] : []), '-c', `developer_instructions=${JSON.stringify(bot.prompt)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
 					dispose,
 				};
 			const hook = [{ hooks: [{ type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` }] }];
 			return {
-				args: [...(bot.resume ? ['--resume', bot.resume] : []), '--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } })],
+				args: [...(resume ? ['--resume', resume] : []), '--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } })],
 				dispose,
 			};
 		} catch (error) {
