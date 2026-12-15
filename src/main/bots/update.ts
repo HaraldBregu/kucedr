@@ -14,6 +14,8 @@ export function updateBot(id: string, input: BotInput): Bot {
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
 	};
+	if (nameTaken(bots, current.workspace ?? DEFAULT_WORKSPACE, bot.name, id))
+		throw new Error(`A bot named "${bot.name}" already exists in this workspace.`);
 	botStore().set('bots', bots.map((item) => (item.id === id ? bot : item)));
 	return bot;
 }
