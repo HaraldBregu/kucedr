@@ -55,6 +55,7 @@ const AGENTS: readonly CodingAgent[] = [
 		program: '@anthropic-ai/claude-agent-sdk',
 		authentication: 'oauth2',
 		providers: ['anthropic'],
+		features: ['plan', 'goal'],
 	},
 	{
 		id: 'codex',
