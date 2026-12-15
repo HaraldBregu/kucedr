@@ -200,7 +200,8 @@ export function List({
 							const { bot, chats } = item;
 							const count = running(bot, chats);
 							const working = count > 0;
-							const failure = working ? undefined : bot.runs?.[0]?.error;
+							const run = bot.runs?.[0];
+							const failure = working || !run || latest(item) > Date.parse(run.at) ? undefined : run.error;
 							const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 							return (
 								<li key={bot.id}>
