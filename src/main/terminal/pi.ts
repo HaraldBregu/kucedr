@@ -27,8 +27,10 @@ const post = async (body) => {
 
 export default function (pi) {
 	let reply = '';
+	let error = '';
 	pi.on('before_agent_start', async (event) => {
 		reply = '';
+		error = '';
 		if (event.messageType !== 'user') return undefined;
 		const answer = await post({ hook_event_name: 'UserPromptSubmit', prompt: event.prompt });
 		const context = answer?.hookSpecificOutput?.additionalContext;
@@ -36,17 +38,26 @@ export default function (pi) {
 	});
 	pi.on('agent_end', (event) => {
 		const last = event.messages.filter((message) => message.role === 'assistant').at(-1);
-		if (last) reply = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\\n');
+		if (!last) return;
+		reply = last.content.filter((part) => part.type === 'text').map((part) => part.text).join('\\n');
+		error = last.stopReason === 'error' ? last.errorMessage || 'The model request failed.' : '';
 	});
 	pi.on('agent_settled', async (event, ctx) => {
 		if (event.aborted) return;
 		await post({
 			hook_event_name: 'Stop',
 			last_assistant_message: reply,
+			error,
 			session_id: ctx.sessionManager.getSessionId(),
 			transcript_path: ctx.sessionManager.getSessionFile(),
 		});
 	});
+	if (ask)
+		pi.on('tool_call', async (event, ctx) => {
+			if (['read', 'grep', 'find', 'ls'].includes(event.toolName)) return undefined;
+			if (ctx.hasUI && (await ctx.ui.confirm(\`Allow \${event.toolName}?\`, JSON.stringify(event.input, null, 2)))) return undefined;
+			return { block: true, reason: \`The user did not allow \${event.toolName}.\` };
+		});
 }
 `;
 
