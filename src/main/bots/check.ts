@@ -40,7 +40,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			(harness.modelId !== undefined && typeof harness.modelId !== 'string') ||
 			(harness.effort !== undefined && !CODING_THINKING_LEVELS.includes(harness.effort)) ||
 			(harness.toolMode !== undefined && harness.toolMode !== 'coding' && harness.toolMode !== 'auto') ||
-			[harness.plan, harness.fast, harness.ultra, harness.worktree].some((mode) => mode !== undefined && typeof mode !== 'boolean') ||
+			[harness.plan, harness.fast, harness.ultra, harness.worktree, harness.terminal].some((mode) => mode !== undefined && typeof mode !== 'boolean') ||
 			(harness.retries !== undefined && (!Number.isInteger(harness.retries) || harness.retries < 1 || harness.retries > 50)))
 	)
 		throw new Error('Invalid bot coding agent.');
@@ -75,7 +75,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			...(avatar.file ? { file: avatar.file } : {}),
 		},
 		...(harness
-			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
+			? { harness: { id: harness.id, ...(harness.modelId ? { modelId: harness.modelId } : {}), ...(harness.effort ? { effort: harness.effort } : {}), ...(harness.toolMode ? { toolMode: harness.toolMode } : {}), ...(harness.plan ? { plan: true } : {}), ...(harness.fast ? { fast: true } : {}), ...(harness.ultra ? { ultra: true } : {}), ...(harness.worktree ? { worktree: true } : {}), ...(harness.terminal ? { terminal: true } : {}), ...(harness.retries ? { retries: harness.retries } : {}) } }
 			: voice?.providerId && voice.modelId
 				? { voice: { providerId: voice.providerId, modelId: voice.modelId } }
 				: {

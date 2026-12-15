@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench, X } from 'lucide-react';
+import { ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, SquareTerminal, Terminal, Wrench, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
@@ -492,6 +492,16 @@ export function BotEdit({
 						className="shrink-0"
 					/>
 				</BotRow>
+				{harness && (
+				<BotRow icon={SquareTerminal} title={<Label htmlFor="bot-terminal" className="text-sm font-normal">{t('bots.harnessTerminal', 'Use Terminal')}</Label>}>
+					<Switch
+						id="bot-terminal"
+						checked={Boolean(harness.terminal)}
+						onCheckedChange={(on) => setHarness({ ...harness, terminal: on || undefined })}
+						className="shrink-0"
+					/>
+				</BotRow>
+				)}
 				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
 					<ModelProviderSelect
 						idPrefix="bot"

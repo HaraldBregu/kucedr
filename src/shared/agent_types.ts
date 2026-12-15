@@ -346,7 +346,8 @@ export interface AgentSessionSnapshot {
 	// Such a chat can be written in while a coding agent waits on an answer from it.
 	asking?: boolean;
 	// The coding agent that answers in this chat, when its bot runs on one; the chat's model is not used then.
-	harness?: { id: string; name: string; modelId?: string };
+	// folder is where it works: the bot's own, else the workspace files; terminal shows its own program in place of the chat.
+	harness?: { id: string; name: string; modelId?: string; folder?: string; terminal?: boolean };
 	// The bot the chat belongs to.
 	bot?: { name: string; avatar: BotAvatar; transcription?: { providerId: string; modelId: string } };
 	activeRun?: {

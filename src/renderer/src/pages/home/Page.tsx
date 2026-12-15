@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { PageContainer, Split } from '@/components/app/base/page';
@@ -57,6 +58,7 @@ import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { Harness } from './Harness';
+import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
 import { BotPanel } from './bots/Panel';
@@ -538,6 +540,8 @@ function PageContent(): ReactElement {
 			</PopoverContent>
 		</Popover>
 	) : undefined;
+	// A harness bot set to use a terminal shows its agent's own program in place of the chat; its read-only chats stay chats.
+	const terminal = !agent.readOnly && agent.harness?.terminal ? agent.harness : undefined;
 	const panelButtons = (
 		<>
 			{browserCovers ? null : sourcesPopoverButton}
@@ -552,7 +556,7 @@ function PageContent(): ReactElement {
 					</PopoverContent>
 				</Popover>
 			) : null}
-			{chatSessionId !== DEFAULT_CHAT_SESSION_ID ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
+			{chatSessionId !== DEFAULT_CHAT_SESSION_ID && !(agent.bot ?? startedBot) ? <ChatAnonymous sessionId={chatSessionId} empty={showEmptyConversation} /> : null}
 		</>
 	);
 
@@ -617,7 +621,9 @@ function PageContent(): ReactElement {
 							</div>
 						</div>
 					)}
-					{showEmptyConversation ? (
+					{terminal ? (
+						<Terminal key={chatSessionId} program={terminal.id as TerminalProgram} cwd={terminal.folder} />
+					) : showEmptyConversation ? (
 						<div className="flex min-h-0 flex-1 overflow-y-auto pb-[var(--composer-height,7rem)]">
 							<div className="m-auto flex w-full max-w-3xl flex-col items-center px-4 py-10">
 								{agent.historyError ? (
@@ -675,7 +681,7 @@ function PageContent(): ReactElement {
 						</>
 					)}
 					{/* A bot-to-bot or background-task chat has no prompt and nothing below it. */}
-					{agent.readOnly ? null : voiceCall ? (
+					{agent.readOnly || terminal ? null : voiceCall ? (
 						<div ref={composerRef} className="absolute inset-x-0 bottom-0 z-20">
 							<VoicePanel
 								chatSessionId={chatSessionId}

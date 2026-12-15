@@ -64,6 +64,7 @@ export const botProperties = z.strictObject({
 			fast: z.boolean().optional().describe("Faster, pricier answers, on the Codex models that have them."),
 			ultra: z.boolean().optional().describe("It splits big work over many agents of its own: Claude's ultracode, Codex's ultra effort."),
 			worktree: z.boolean().optional().describe('Cline only: each chat works in a detached git worktree of its own, so the files stay untouched.'),
+			terminal: z.boolean().optional().describe("The user works with the agent's own program in a terminal in place of the bot's chat."),
 			retries: z.number().int().min(1).max(50).optional().describe("Cline only: mistakes in a row before it gives up; Cline's own default when left out."),
 		})
 		.nullable()
