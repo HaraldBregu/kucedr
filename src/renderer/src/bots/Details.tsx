@@ -141,21 +141,30 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				</div>
 				<BotSection
 					dense
-					title={t('bots.chatList', 'Chats')}
+					title={terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats')}
 					action={
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-sm"
-							aria-label={t('navigationBar.newChat', 'New chat')}
-							title={t('navigationBar.newChat', 'New chat')}
-							onClick={() => void newChat(bot).then(setSessionId).catch(() => undefined)}
-						>
-							<Plus />
-						</Button>
+						terminal ? (
+							<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={(program) => void newChat(bot, program).then(setSessionId).catch(() => undefined)} />
+						) : (
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-sm"
+								aria-label={t('navigationBar.newChat', 'New chat')}
+								title={t('navigationBar.newChat', 'New chat')}
+								onClick={() => void newChat(bot).then(setSessionId).catch(() => undefined)}
+							>
+								<Plus />
+							</Button>
+						)
 					}
 				>
-					{chats.length === 0 && <BotRow dense title={<span className="text-muted-foreground">{t('bots.noChats', 'No chats yet')}</span>} />}
+					{chats.length === 0 && (
+						<BotRow
+							dense
+							title={<span className="text-muted-foreground">{terminal ? t('bots.noSessions', 'No terminal sessions yet') : t('bots.noChats', 'No chats yet')}</span>}
+						/>
+					)}
 					{chats.map((chat) => {
 						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
 						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
