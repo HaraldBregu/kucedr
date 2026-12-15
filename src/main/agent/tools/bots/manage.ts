@@ -179,6 +179,7 @@ export async function manage(
 			online: current.online,
 			tasks: current.tasks,
 			...rest,
+			folder: rest.folder === null ? undefined : (rest.folder ?? current.folder),
 			// A model given without a coding agent means the bot goes back to a model.
 			harness: rest.harness === null || (rest.model && !rest.harness) ? undefined : (rest.harness ?? current.harness),
 			// A model or a coding agent given takes the place of a voice model.
