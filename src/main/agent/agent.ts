@@ -117,7 +117,7 @@ import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
 import { markBot } from '../bots/status';
 import { recordRun } from '../bots/ran';
-import type { BotRun } from '../../shared/bot';
+import type { Bot, BotRun } from '../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
 import { notifyMessage } from '../notifications/message';
 import { sendToWorkspace } from '../workspaces/send';
@@ -242,7 +242,7 @@ export class Agent {
 	async terminal(
 		sessionId: string,
 		program: TerminalProgram
-	): Promise<{ prompt: string; resume?: string; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
+	): Promise<{ prompt: string; resume?: string; harness?: Bot['harness']; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
 		const workspace = currentWorkspace();
 		const config = { ...this.config, workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
@@ -264,6 +264,8 @@ export class Agent {
 				.filter(Boolean)
 				.join('\n\n'),
 			...(resume ? { resume } : {}),
+			// A chat keeps the agent it started with; the bot's settings are for its current one.
+			...(program === bot.harness.id ? { harness: bot.harness } : {}),
 			memory: recall,
 			ended: async ({ asked, reply, startedAt, resume: own }) => {
 				await this.scheduler.run(sessionId, async () => {

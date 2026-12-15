@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hookRun } from '../tasks/tasks_hook_run';
@@ -20,7 +21,7 @@ export interface TerminalTurn {
 type BotTerminal = (
 	session: string,
 	program: TerminalProgram
-) => Promise<{ prompt: string; resume?: string; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
+) => Promise<{ prompt: string; resume?: string; harness?: Bot['harness']; memory: () => Promise<string>; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
 
 // A bot's terminal chat: its agent's program starts with the bot's prompt and memory, resumes the chat's own session of that
 // agent, and tells the app each turn it ends through the server Tasks uses for its webhooks, with curl: Claude Code from its
@@ -78,15 +79,29 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 		};
 		try {
 			const port = await serveHooks(hookRun);
+			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
 			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', `http://127.0.0.1:${port}/hook/${id}`];
 			if (program === 'codex')
 				return {
-					args: [...(resume ? ['resume', resume] : []), '-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
+					args: [
+						...(resume ? ['resume', resume] : []),
+						...(modelId ? ['-m', modelId] : []),
+						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
+						...(toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
+						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
+					],
 					dispose,
 				};
 			const hook = [{ hooks: [{ type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` }] }];
 			return {
-				args: [...(resume ? ['--resume', resume] : []), '--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } })],
+				args: [
+					...(resume ? ['--resume', resume] : []),
+					...(modelId ? ['--model', modelId] : []),
+					// Claude Code has no effort below low, as in the SDK run.
+					...(effort ? ['--effort', effort === 'off' || effort === 'minimal' ? 'low' : effort] : []),
+					...(plan ? ['--permission-mode', 'plan'] : toolMode === 'auto' ? ['--permission-mode', 'bypassPermissions'] : []),
+					'--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } }),
+				],
 				dispose,
 			};
 		} catch (error) {
