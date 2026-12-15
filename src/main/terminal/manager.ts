@@ -13,6 +13,7 @@ import type {
 import type { LoggerService } from '../shared';
 import { installed } from '../coding/agents/installed';
 import { requireUnrestrictedNetwork } from '../privacy/state';
+import type { BotLaunch } from './bot';
 import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
@@ -38,7 +39,8 @@ export class PtyManager {
 		private readonly logger: Pick<LoggerService, 'info' | 'warn' | 'error'>,
 		private readonly shellDetector: ShellDetector,
 		private readonly environmentManager: EnvironmentManager,
-		private readonly spawnPty?: PtySpawn
+		private readonly spawnPty?: PtySpawn,
+		private readonly launch?: BotLaunch
 	) {}
 
 	get count(): number {
@@ -58,11 +60,13 @@ export class PtyManager {
 		try {
 			const shell = this.shellDetector.detect();
 			const environment = await this.environmentManager.get(shell.executable);
-			const detectedShell = request.program ? { executable: installed(request.program), args: [] } : shell;
-			if (owner.isDestroyed()) throw new Error('The terminal window is no longer available.');
 			const cwd = this.resolveCwd(request.cwd);
+			const program = request.program ? installed(request.program) : undefined;
+			const bot = request.program && request.session ? await this.launch?.(request.program, request.session) : undefined;
+			const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
 			let process: IPty;
 			try {
+				if (owner.isDestroyed()) throw new Error('The terminal window is no longer available.');
 				const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
 				process = spawnPty(detectedShell.executable, detectedShell.args, {
 					name: 'xterm-256color',
@@ -72,6 +76,7 @@ export class PtyManager {
 					env: environment,
 				});
 			} catch (error) {
+				bot?.dispose();
 				const message = error instanceof Error ? error.message : String(error);
 				throw new Error(`Unable to start ${detectedShell.executable}: ${message}`, { cause: error });
 			}
@@ -89,6 +94,7 @@ export class PtyManager {
 				createdAt,
 				exited: false,
 				owner,
+				...(bot ? { dispose: bot.dispose } : {}),
 				dataSubscription: process.onData((data) => this.sendData(session, data)),
 			});
 			session.exitSubscription = process.onExit((event) => this.handleExit(session, event));
@@ -239,6 +245,7 @@ export class PtyManager {
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
+		session.dispose?.();
 		this.untrackOwner(session.owner.id);
 	}
 
