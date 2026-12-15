@@ -391,7 +391,7 @@ const act = async (session: AgentSession, manager: SessionManager, name: string,
 		return `The branches of the session; /tree with a number switches to one:\n${branches.map((leaf, index) => `${index + 1}. ${named[index].slice(0, 100)}${leaf.id === current ? ' (current)' : ''}`).join('\n')}`;
 	const target = branches[Number(arg) - 1];
 	if (!target) throw new Error(`There is no branch ${arg}; /tree alone lists them.`);
-	await session.navigateTree(target.id);
+	if (target.id !== current) manager.branchWithSummary(target.id, LEFT);
 	return `Pi is on branch ${arg} now: "${named[Number(arg) - 1].slice(0, 100)}".`;
 };
 
