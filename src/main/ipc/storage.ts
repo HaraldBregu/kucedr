@@ -92,6 +92,10 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 			trusted.assert(event);
 			return storageOperations.backup('manual');
 		});
+		registerCommandWithEvent(StorageChannels.stop, (event) => {
+			trusted.assert(event);
+			storageOperations.stop();
+		});
 		registerCommandWithEvent(StorageChannels.restore, (event) => {
 			trusted.assert(event);
 			return storageOperations.restore();
