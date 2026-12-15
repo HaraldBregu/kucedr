@@ -1603,9 +1603,18 @@ export class Agent {
 			config.workspace.id
 		);
 		const memory = this.memoryOf(resolvedSessionId);
+		const bot = sessionBot(config.workspace.sessions, resolvedSessionId);
 		const own = this.botJobs.get(resolvedSessionId);
 		if (own) this.botJobs.set(resolvedSessionId, { ...own, status: 'stopped' });
+		// A deleted terminal chat is not noted again, and its line goes from the bot's notes.
+		this.botTerminals.delete(resolvedSessionId);
 		this.stopTerminal(resolvedSessionId);
+		if (bot?.harness?.terminal)
+			try {
+				noteSession(botNotes(bot), resolvedSessionId);
+			} catch {
+				// Its line stays until newer sessions push it out.
+			}
 		const completions = this.cancelSession(resolvedSessionId);
 		registry.terminate(resolvedSessionId);
 		forgetRuns(resolvedSessionId);
