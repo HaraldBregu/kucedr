@@ -56,6 +56,12 @@ export class StorageOperations {
 		return this.start('restore', 'manual');
 	}
 
+	stop(): void {
+		if (this.status?.state !== 'running' || this.status.operation !== 'backup') return;
+		this.stopping = true;
+		this.dependencies.stop();
+	}
+
 	wait(operationId: string): Promise<StorageOperationStatus | undefined> {
 		return this.tasks.get(operationId) ?? Promise.resolve(undefined);
 	}
