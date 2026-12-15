@@ -14,6 +14,7 @@ export interface CodingAgent {
 	readonly providers?: readonly string[];
 	readonly apiKeyUrl?: string;
 	readonly default?: boolean;
+	readonly features?: CodingHarnessInfo['features'];
 }
 
 export interface CodingHarnessEntry {
