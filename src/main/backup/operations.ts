@@ -113,7 +113,11 @@ export class StorageOperations {
 			allowSuspension = this.dependencies.preventSuspension();
 			const result: StorageTransferResult =
 				running.operation === 'backup'
-					? await this.dependencies.lock(this.dependencies.backup)
+					? await this.dependencies.lock(() =>
+							this.stopping
+								? Promise.reject(new Error('Backup stopped.'))
+								: this.dependencies.backup()
+						)
 					: await this.dependencies.lock(this.dependencies.restore);
 			const transferred = 'uploaded' in result ? result.uploaded.length : result.downloaded.length;
 			return this.finish(running, result, transferred);
