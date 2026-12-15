@@ -102,7 +102,6 @@ export class Tray {
 			return;
 		}
 		const m = loadTranslations(this.currentLanguage, 'tray');
-		const isVisible = this.callbacks.isAppVisible();
 		const selectedMicrophoneId = this.callbacks.getMicrophoneInputId?.() ?? 'default';
 		const computerHeld = this.callbacks.isComputerHeld();
 		const microphoneItems: Electron.MenuItemConstructorOptions[] = [
