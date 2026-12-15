@@ -23,7 +23,7 @@ const OAUTH: Record<string, string> = {
 };
 // Cline's own words for its plan mode.
 const PLAN =
-	'You are in PLAN MODE — explore, analyze, and present a plan; do not make changes. Use read-only commands to inspect the project, and put any change in your plan so it can run after the user switches to act mode.';
+	'You are in PLAN MODE — explore, analyze, and present a plan; do not make changes. Read and search the project to inspect it, and put any change in your plan so it can run after the user switches to act mode.';
 type AgentMessage =NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
 // Every use of Cline starts here, so this is where its own folder moves from the user's ~/.cline,
@@ -82,6 +82,10 @@ const catalog: AgentModule['catalog'] = async (home) => {
 				name: `${OAUTH[id]} · ${info.name ?? model}`,
 				reasoning: info.capabilities?.includes('reasoning') === true,
 				contextWindow: info.contextWindow ?? 0,
+				// Cline's reasoning efforts, none to xhigh.
+				thinkingLevels: info.capabilities?.includes('reasoning')
+					? (['off', 'low', 'medium', 'high', 'xhigh'] as const)
+					: (['off'] as const),
 			}))
 		)
 	);
@@ -123,7 +127,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		cwd: run.cwd,
 		enableReadFiles: true,
 		enableSearch: true,
-		enableBash: !run.readOnly,
+		enableBash: edits,
 		enableEditor: edits,
 		enableApplyPatch: edits,
 		enableWebFetch: false,
