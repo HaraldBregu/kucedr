@@ -149,6 +149,12 @@ export function bootstrapServices(): BootstrapResult {
 		undefined,
 		botLaunch((session, program) => agentService.terminal(session, program))
 	);
+	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
+	agentService.terminals = {
+		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),
+		close: (session) => void terminalManager.close(session),
+		watched: (session) => terminalManager.watched(session),
+	};
 	const cloudService = new CloudService(
 		authService,
 		cloudClient ? new SupabaseCloudRepository(cloudClient) : undefined
