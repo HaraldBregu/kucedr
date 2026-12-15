@@ -217,8 +217,12 @@ const runCodex: SdkAdapter = async (run, io) => {
 	void done.catch(() => undefined);
 	let threadId = '';
 	let turnId: string | undefined;
+	// The thread has a goal it works toward: Codex starts its next turn by itself until the goal is met.
+	let goal = false;
 	const abort = (): void => {
-		if (!turnId) return fail(cancelled());
+		// A goal left behind would start turns again the next time the thread is opened.
+		const dropped = goal ? connection.request('thread/goal/clear', { threadId }).catch(() => undefined) : Promise.resolve();
+		if (!turnId) return void dropped.then(() => fail(cancelled()));
 		void connection.request('turn/interrupt', { threadId, turnId }).catch(() => undefined);
 		setTimeout(() => fail(cancelled()), 2000).unref();
 	};
