@@ -141,15 +141,25 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		if (!replaying) window.terminalAPI.write({ id, data });
 	});
 	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
+	// Leaving a bot chat's program running, or ending it; a shell ends either way.
+	const leave = (end: boolean): void => {
+		if (end || !start.program) void window.terminalAPI.kill({ id }).catch(() => undefined);
+		else window.terminalAPI.detach({ id });
+	};
+	let closed: boolean | undefined;
 	// A hidden terminal has no size, so it is fitted when it shows again; the program starts at the first real size, so it draws for it.
 	let started = false;
 	let settle: ReturnType<typeof setTimeout> | undefined;
 	const observer = new ResizeObserver(() => {
 		if (element.clientWidth === 0 || element.clientHeight === 0) return;
 		if (started) {
-			// One resize once the size settles, so a sliding panel does not redraw the program at every width it passes.
+			// One resize once the size settles, so a sliding panel does not redraw the program at every width it passes. It is
+			// sent even when the size is the same, so the program takes this window's size again after another window's.
 			clearTimeout(settle);
-			settle = setTimeout(() => fit.fit(), 100);
+			settle = setTimeout(() => {
+				fit.fit();
+				window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
+			}, 100);
 			return;
 		}
 		fit.fit();
