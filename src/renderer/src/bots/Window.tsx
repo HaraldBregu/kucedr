@@ -47,7 +47,7 @@ export function Window(): ReactElement {
 					aria-label={t('bots.title', 'Bots')}
 					className="flex w-72 shrink-0 flex-col"
 				>
-					<List selected={open?.bot.id} onSelect={(bot, id) => setOpen({ bot, sessionId: id })} />
+					<List selected={open?.bot.id} onSelect={select} onLoaded={loaded} />
 				</aside>
 				<ChatSessionContext.Provider
 					value={{ sessionId: open?.sessionId ?? '', setSessionId: (id) => setOpen((current) => current && { bot: current.bot, sessionId: id }) }}
