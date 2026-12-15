@@ -132,6 +132,27 @@ export function Controls({
 					</Toggle>
 				</PromptInputAction>
 			))}
+			{info?.features?.includes('retries') && (
+				<Select
+					value={String(harness.retries ?? '')}
+					onValueChange={(value) => save({ ...harness, retries: value ? Number(value) : undefined })}
+				>
+					<PromptInputAction tooltip={t('bots.retriesTip', 'Mistakes in a row before it gives up')}>
+						<SelectTrigger size="sm" className="h-7 gap-1 border-0 bg-transparent px-1.5 text-xs text-muted-foreground shadow-none dark:bg-transparent" aria-label={t('bots.retries', 'Retries')}>
+							<RotateCcw className="size-4" />
+							<SelectValue>{harness.retries ? String(harness.retries) : t('bots.retriesDefault', 'Retries')}</SelectValue>
+						</SelectTrigger>
+					</PromptInputAction>
+					<SelectContent>
+						<SelectItem value="">{t('bots.retriesDefault', 'Retries')}: {t('bots.harnessModel', 'Default')}</SelectItem>
+						{RETRIES.map((count) => (
+							<SelectItem key={count} value={String(count)}>
+								{count}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
 			<ModelProviderSelect
 				idPrefix="bot-chat"
 				providerGroups={[
