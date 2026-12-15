@@ -1,7 +1,7 @@
 import type { BotRun } from '../../shared/bot';
 import { listBots } from './list';
 
-const STARTED: Record<BotRun['trigger'], string> = {
+export const STARTED: Record<BotRun['trigger'], string> = {
 	schedule: 'Your schedule started this run.',
 	manual: 'The user started this run and is not waiting in this chat; they read the result later.',
 	files: 'A change in the folder you watch started this run; the message names the files.',
