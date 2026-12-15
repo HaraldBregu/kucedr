@@ -43,7 +43,7 @@ export async function* harness(
 		providerId: id,
 		tools: [],
 	};
-	const kept = memory && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
+	const kept = memory && !input.botRemote && !isAnonymous(session.sessionsPath, session.id) ? memory : undefined;
 	const stored = kept?.getConfig().includeInPrompt ? await kept.read().catch(() => null) : null;
 	// The line this chat left in the memory about itself is left out: the agent has its own turns.
 	const own = `<!-- kucedr:source:${session.id.toLowerCase()} -->`;
