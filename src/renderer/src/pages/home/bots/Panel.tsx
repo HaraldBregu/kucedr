@@ -43,6 +43,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
 	const [error, setError] = useState('');
+	// The coding agents, for the names and icons of a terminal bot's programs.
+	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
 	const resize = (next: number): void => {
