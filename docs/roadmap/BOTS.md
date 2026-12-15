@@ -54,8 +54,8 @@ stay.
   every turn (since 2026-12-14): Claude's preset gets them appended, Codex takes them as
   developer instructions, Pi as an appended system prompt and Cline as its system prompt. The
   bot's memory goes ahead of the chat's first message. Its model, effort, skills, tools, MCP tools and "ask first" do
-  not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes no
-  attachments, has no run timeout and cannot be reachable from the network. Only the agent's
+  not apply and are hidden in the form; it has no `bot`, `caller` or `setup` tool, takes text
+  files and images as attachments (Claude also PDFs), has no run timeout and cannot be reachable from the network. Only the agent's
   words are kept in the chat; its tool calls are in the session's log in Activity. Each of its
   chats leaves one line in the bot's memory (`bots/log.ts`): what it was asked last, how the reply
   ended and the files it changed. The three latest are kept, a chat that goes on replaces its
