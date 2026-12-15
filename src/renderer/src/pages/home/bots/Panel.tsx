@@ -4,10 +4,9 @@ import {
 	useState,
 	type CSSProperties,
 	type ReactElement,
-	type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, MoreVertical, PanelRight, Plus } from 'lucide-react';
+import { MoreVertical, PanelRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
