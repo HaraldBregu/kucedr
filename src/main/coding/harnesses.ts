@@ -35,7 +35,7 @@ const AGENTS: readonly CodingAgent[] = [
 		entry: 'cline',
 		program: '@cline/sdk',
 		authentication: 'oauth2',
-		features: ['plan'],
+		features: ['plan', 'worktree', 'retries'],
 	},
 	{
 		id: 'pi',
