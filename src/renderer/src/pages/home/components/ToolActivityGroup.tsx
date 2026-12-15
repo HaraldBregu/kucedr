@@ -70,12 +70,15 @@ export function ToolActivityGroup({
 	isActive = false,
 	startedAtMs,
 	completedAtMs,
+	stepsOnly = false,
 	className,
 }: {
 	readonly tools: readonly AgentToolPart[];
 	readonly isActive?: boolean;
 	readonly startedAtMs?: number;
 	readonly completedAtMs?: number;
+	// Only the steps, for a reply whose own header already shows the progress.
+	readonly stepsOnly?: boolean;
 	readonly className?: string;
 }): ReactElement {
 	const [isOpen, setIsOpen] = useState(false);
@@ -97,6 +100,7 @@ export function ToolActivityGroup({
 		</div>
 	);
 
+	if (stepsOnly) return steps;
 	if (isBusy) {
 		return (
 			<div className={cn('flex w-full max-w-2xl flex-col', className)}>

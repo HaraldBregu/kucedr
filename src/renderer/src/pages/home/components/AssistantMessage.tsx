@@ -4,7 +4,7 @@ import { defaultUrlTransform } from 'react-markdown';
 import { AudioPlayer } from '@/components/audio-player';
 import { VideoPlayer } from '@/components/video-player';
 import { ImageViewer, type ViewerImage } from '@/components/image-viewer';
-import { Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
+import { ChevronRight, Copy, RefreshCw, Reply, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { Message, MessageActions } from '@/components/prompt-kit/message';
 import { LoadingState } from '@/components/loading-state';
@@ -311,6 +311,10 @@ export const AssistantMessage = memo(function AssistantMessage({
 		setViewer({ images, index: images.findIndex((image) => image.src === target.src) });
 	};
 
+	// A bot's reply shows only its text, copy, reply and time; its header opens the steps and the other actions.
+	const [open, setOpen] = useState(false);
+	const details = !bot || open;
+
 	const [rating, setRating] = useState(message.rating);
 	const rate = (value: 'good' | 'bad'): void => {
 		if (!sessionId || !message.runId) return;
@@ -332,18 +336,29 @@ export const AssistantMessage = memo(function AssistantMessage({
 				onNavigate={(index) => setViewer((current) => ({ ...current, index }))}
 				onClose={() => setViewer((current) => ({ ...current, index: null }))}
 			/>
-			{showHeader && bot && (
-				<div className="flex items-center gap-2 text-sm font-medium">
+			{bot && (showHeader || showActivity) && (
+				<Button
+					type="button"
+					variant="ghost"
+					aria-expanded={open}
+					className="h-auto w-fit max-w-full justify-start gap-2 bg-transparent! px-0 py-0.5 text-sm font-normal hover:bg-transparent"
+					onClick={() => setOpen(!open)}
+				>
 					<BotAvatarView avatar={bot.avatar} className="size-6" />
-					<span className="truncate">{bot.name}</span>
-				</div>
+					<span className="truncate font-medium">{bot.name}</span>
+					{message.state !== 'idle' && (
+						<span className={cn('truncate', message.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{labelContent}</span>
+					)}
+					<ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+				</Button>
 			)}
-			{activityTools.length > 0 && (
+			{activityTools.length > 0 && details && (
 				<ToolActivityGroup
 					tools={activityTools}
 					isActive={isRunning}
 					startedAtMs={message.startedAtMs}
 					completedAtMs={message.completedAtMs}
+					stepsOnly={Boolean(bot)}
 				/>
 			)}
 			{cardTools.map((tool) => {
@@ -432,7 +447,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						>
 							<Copy className="size-3.5" />
 						</Button>
-						<Button
+						{details && <Button
 							type="button"
 							variant="ghost"
 							size="icon-xs"
@@ -446,7 +461,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 							onClick={speakMessage}
 						>
 							<Volume2 className="size-3.5" />
-						</Button>
+						</Button>}
 						<Button
 							type="button"
 							variant="ghost"
@@ -459,7 +474,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						>
 							<Reply className="size-3.5" />
 						</Button>
-						{onRegenerate && message.state !== 'error' && (
+						{details && onRegenerate && message.state !== 'error' && (
 							<Button
 								type="button"
 								variant="ghost"
@@ -473,7 +488,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 								<RefreshCw className="size-3.5" />
 							</Button>
 						)}
-						{sessionId && message.runId && !isStreaming && message.state !== 'error' && (
+						{details && sessionId && message.runId && !isStreaming && message.state !== 'error' && (
 							<>
 								<Button
 									type="button"
@@ -501,17 +516,21 @@ export const AssistantMessage = memo(function AssistantMessage({
 								</Button>
 							</>
 						)}
-					{insights}
-					{!isRunning && <Hidden text={messageText} />}
-					<Granted tools={message.tools} />
-					{!isRunning && <Sent tools={message.tools} />}
+					{details && (
+						<>
+							{insights}
+							{!isRunning && <Hidden text={messageText} />}
+							<Granted tools={message.tools} />
+							{!isRunning && <Sent tools={message.tools} />}
+						</>
+					)}
 					{!isRunning && message.completedAtMs !== undefined && (
 						<span className="ml-auto text-[11.5px] tabular-nums">{messageTime(message.completedAtMs)}</span>
 					)}
 					</MessageActions>
 				</>
 			)}
-			{!hasContent && insights && <MessageActions className="mt-1 gap-1">{insights}</MessageActions>}
+			{!hasContent && details && insights && <MessageActions className="mt-1 gap-1">{insights}</MessageActions>}
 			{isStreaming && message.budgetWarning && (
 				<p role="status" className="text-sm text-muted-foreground">
 					{t(message.budgetWarning.unit === 'turns' ? 'settings.runBudget.warningTurns' : 'settings.runBudget.warningTokens', {
@@ -541,7 +560,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 					{t('chat.retrying', { attempt: message.retry.attempt, attempts: message.retry.attempts })}
 				</p>
 			)}
-			{showActivity && !hasTools && (
+			{!bot && showActivity && !hasTools && (
 				<div className="flex w-full flex-col">
 					<span className={statusClassName}>
 						{labelContent}
