@@ -360,7 +360,14 @@ const runCodex: SdkAdapter = async (run, io) => {
 		};
 		connection.onNotification = (method, params) => {
 			if (params.threadId !== threadId) return;
-			if (method === 'turn/started') begin(String((params.turn as Params).id));
+			if (method === 'turn/started') {
+				// A goal's next turn starts without a request for it.
+				active = true;
+				begin(String((params.turn as Params).id));
+			} else if (method === 'thread/goal/updated' || method === 'thread/goal/cleared') {
+				goal = method === 'thread/goal/updated' && (params.goal as { status: string }).status === 'active';
+				next();
+			}
 			else if (method === 'item/agentMessage/delta') {
 				streamed.add(String(params.itemId));
 				io.emit({ type: 'text-delta', delta: String(params.delta ?? '') });
