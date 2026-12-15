@@ -130,6 +130,7 @@ type BotJobRecord = {
 	inbox: string[];
 	// This run was started with a report from a bot it handed work to, not with a message from its caller or the user.
 	reported?: boolean;
+	user?: false;
 	// What the bot's coding agent waits on from the caller, oldest first; an input is a question, the rest a permission.
 	open?: { text: string; request: CoderInteraction; resolve: (response: CoderInteractionResponse) => void }[];
 	// A task sent to a bot on another machine: where it went, how to name it, and the wait for word that it arrived.
