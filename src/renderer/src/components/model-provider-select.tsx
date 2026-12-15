@@ -223,11 +223,8 @@ export function ModelProviderSelect({
 						/>
 					</div>
 					{onEffortChange && (
-						<div className="shrink-0 px-3 pt-1 pb-2">
-							<div className="mb-2 text-center text-xs font-medium capitalize text-foreground">
-								{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
-							</div>
-							<div className="relative flex h-8 items-center rounded-full bg-muted px-3">
+						<div className="flex shrink-0 items-center gap-3 px-1 pt-1 pb-2">
+							<div className="relative flex h-8 min-w-0 flex-1 items-center rounded-full bg-muted px-3">
 								<div
 									className="pointer-events-none absolute inset-x-[26px] flex items-center justify-between"
 									aria-hidden="true"
@@ -249,6 +246,12 @@ export function ModelProviderSelect({
 									className="relative h-8 w-full cursor-pointer appearance-none bg-transparent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-foreground [&::-webkit-slider-thumb]:shadow-sm focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-ring focus-visible:[&::-webkit-slider-thumb]:ring-offset-2"
 								/>
 							</div>
+							<span
+								title={effortLevels.length ? undefined : 'Effort unavailable for this model'}
+								className="w-16 shrink-0 truncate text-xs font-medium capitalize text-foreground"
+							>
+								{effortLevels.length ? (effort ?? defaultEffort ?? 'Automatic') : 'Effort unavailable for this model'}
+							</span>
 						</div>
 					)}
 				</div>
