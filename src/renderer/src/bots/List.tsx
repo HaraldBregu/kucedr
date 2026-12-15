@@ -62,17 +62,20 @@ export function List({
 	useEffect(() => localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsed)), [collapsed]);
 
 	const open = useCallback(
-		async (item: BotChats): Promise<void> => {
+		async (item: BotChats, chat?: string): Promise<void> => {
+			const previous = active.id;
 			try {
 				// A bot is talked to in its own workspace, so the window moves there first.
 				const workspace = item.bot.workspace ?? DEFAULT_WORKSPACE;
 				await window.workspaces.select(workspace);
 				active.id = workspace;
-				const sessionId = item.chats[0]?.id ?? (await newChat(item.bot));
+				const sessionId = chat ?? item.chats[0]?.id ?? (await newChat(item.bot));
 				localStorage.setItem('bots-window-bot', item.bot.id);
 				setError('');
 				onSelect(item.bot, sessionId);
 			} catch {
+				active.id = previous;
+				void window.workspaces.select(previous).catch(() => undefined);
 				setError(t('bots.errors.start', 'The chat could not be started.'));
 			}
 		},
