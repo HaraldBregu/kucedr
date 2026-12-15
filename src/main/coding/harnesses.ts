@@ -66,6 +66,7 @@ const AGENTS: readonly CodingAgent[] = [
 		program: '@openai/codex',
 		authentication: 'oauth2',
 		providers: ['openai'],
+		features: ['plan', 'goal'],
 	},
 ];
 
