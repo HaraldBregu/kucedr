@@ -1,8 +1,8 @@
+import { mainCall } from '../../../shared/main_call';
+
 export function startsBackgroundRecorder(call: import('../types').ToolCall): boolean {
-	const start =
-		(call.name === 'application' && call.args.action === 'record_start') ||
-		(call.name.startsWith('record_') && call.args.action === 'start');
-	if (!start || call.result?.isError) return false;
+	const main = mainCall(call.name, call.args);
+	if (main.name !== 'application' || main.input.action !== 'record_start' || call.result?.isError) return false;
 	if (typeof call.result?.content !== 'string') return false;
 	try {
 		const result = JSON.parse(call.result.content) as { id?: unknown };

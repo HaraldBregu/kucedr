@@ -1,4 +1,5 @@
 import type { ToolPart } from '@/components/prompt-kit/tool';
+import { mainCall } from '@shared/main_call';
 import type {
 	AgentHistoryContentBlock,
 	AgentResponseEvent,
@@ -51,6 +52,7 @@ export function updateAgentToolPart(
 	);
 }
 
+// A bot's one-function tool is shown as the main tool call it stands for, so it gets that call's labels, cards and media.
 export function applyAgentResponseEventToTools(
 	tools: readonly AgentToolPart[],
 	event: AgentResponseEvent,
@@ -70,7 +72,7 @@ export function applyAgentResponseEventToTools(
 		case 'tool_call_start':
 			if (event.toolName === 'tool_search') return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				state: 'input-streaming',
 				iteration: event.iteration,
 				inputText: '',
@@ -79,7 +81,7 @@ export function applyAgentResponseEventToTools(
 		case 'tool_call_args_delta':
 			if (event.toolName === 'tool_search') return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
 				serviceKind: event.serviceKind,
 				serviceId: event.serviceId,
@@ -92,13 +94,13 @@ export function applyAgentResponseEventToTools(
 		case 'tool_call_input':
 			if (event.toolName === 'tool_search') return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
 				serviceKind: event.serviceKind,
 				serviceId: event.serviceId,
 				state: 'input-available',
 				iteration: event.iteration,
-				input: event.input,
+				input: mainCall(event.toolName, event.input).input,
 				inputText: event.argsText,
 				startedAtMs: receivedAtMs,
 			});
@@ -109,10 +111,10 @@ export function applyAgentResponseEventToTools(
 				event.errorText ?? (isError ? event.outputText || 'Tool call failed.' : undefined);
 
 			return updateAgentToolPart(tools, event.toolCallId, {
-				type: event.toolName,
+				type: mainCall(event.toolName, {}).name,
 				state: isError ? 'output-error' : 'output-available',
 				iteration: event.iteration,
-				input: event.input,
+				input: mainCall(event.toolName, event.input).input,
 				output: event.output,
 				outputText: event.outputText,
 				durationMs: event.durationMs,
@@ -135,9 +137,9 @@ export function agentToolPartFromHistoryBlock(
 
 	return {
 		toolCallId: block.toolUseId,
-		type: block.toolName,
+		type: mainCall(block.toolName, {}).name,
 		state: 'input-available',
-		input: block.toolArgs ?? {},
+		input: mainCall(block.toolName, block.toolArgs).input,
 		durationMs: block.durationMs,
 		outputTokens,
 		sent: block.sent,

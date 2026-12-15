@@ -12,6 +12,7 @@ import {
 	CardTitle,
 } from '@/components/ui/card';
 import type { AgentToolPermissionDecision } from '@/lib/compat';
+import { mainCall } from '@shared/main_call';
 import type { PendingToolPermission } from '../context';
 
 const TOOL_ACTIONS: Record<string, string> = {
@@ -31,9 +32,9 @@ export function ToolPermissionCard({
 	const [responding, setResponding] = useState(false);
 	const [error, setError] = useState<string>();
 	const [expanded, setExpanded] = useState(false);
-	const input = permission.input && typeof permission.input === 'object'
-		? permission.input as Record<string, unknown>
-		: {};
+	// A bot's one-function tool asks as the main tool call it stands for.
+	const main = mainCall(permission.toolName, permission.input);
+	const input = main.input;
 	const processPayload = [input.action, input.text ?? input.literal ?? input.bytes]
 		.filter((value): value is string => typeof value === 'string' && value.length > 0)
 		.join(': ');
@@ -46,8 +47,8 @@ export function ToolPermissionCard({
 				: processPayload || JSON.stringify(input, null, 2);
 	const lines = detail.split('\n').length;
 	const collapsed = !expanded && (lines > 5 || detail.length > 400);
-	const action = t(`toolPermission.actions.${permission.toolName}`, {
-		defaultValue: TOOL_ACTIONS[permission.toolName] ?? `use ${permission.toolName}`,
+	const action = t(`toolPermission.actions.${main.name}`, {
+		defaultValue: TOOL_ACTIONS[main.name] ?? `use ${main.name}`,
 	});
 	const sensitiveOperation = permission.reason === 'sensitive_operation';
 	const hostExecution = permission.reason === 'host_execution';

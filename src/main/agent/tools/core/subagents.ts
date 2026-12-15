@@ -8,6 +8,7 @@ import type { AgentRunType } from '../../../../shared/agent_types';
 import type { AgentToolProfileId } from '../../../../shared/agent_tools';
 import { tool } from '../tool';
 import { editTool } from './edit';
+import { mainCall } from '../../../../shared/main_call';
 
 export interface ChildRuntime extends Pick<
 	StreamOptions,
@@ -204,8 +205,15 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 			const parallel = tasks.length > 1;
 			const childTools = tools()
 				.filter(
-					(candidate) =>
-						!PARENT_ONLY_TOOL_IDS.has(candidate.id) && (!parallel || candidate.readOnly === true)
+					(candidate) => {
+						// A bot's one-function tools count as the tool they come from; the edit history stays the parent's.
+						const main = mainCall(candidate.id, {});
+						return (
+							!PARENT_ONLY_TOOL_IDS.has(main.name) &&
+							!(main.name === 'edit' && ['undo', 'redo'].includes(String(main.input.action))) &&
+							(!parallel || candidate.readOnly === true)
+						);
+					}
 				)
 				.map((candidate) =>
 					candidate.id === 'edit' ? editTool() : candidate

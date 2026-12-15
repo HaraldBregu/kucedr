@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
 import { BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
-import { botAsked } from '@shared/bot_asked';
+import { BOT_SPLITS } from '@shared/bot_splits';
+import { botIds } from '@shared/bot_ids';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
 import { avatarStyles } from '@/components/app/bots/styles';
@@ -36,13 +37,16 @@ import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 
 // A tool only bots have, kept in tools rather than toolsOff.
-const only = (id: string): boolean => (BOT_TOOL_IDS as readonly string[]).includes(id);
+const only = (id: string): boolean => BOT_TOOL_IDS.includes(id);
 
-// A new bot starts with the core tools on and the bot tool, so it can ask the other bots.
+// A saved list as the one-function tools the editor shows: a main tool id gives way to its functions.
+const functions = (ids?: readonly string[]): string[] => botIds(ids).filter((id) => !BOT_SPLITS.some((split) => split.of === id));
+
+// A new bot starts with the core tools on and the bot tool's functions, so it can ask the other bots.
 const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core')
 	.flatMap((group) => group.tools.map(([, id]) => id))
 	.filter((id) => !only(id))
-	.filter((id) => id !== 'bot');
+	.filter((id) => !BOT_SPLITS.some((split) => split.id === id && split.of === 'bot'));
 
 const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
 
@@ -132,9 +136,9 @@ export function BotEdit({
 		setDescription(source?.description ?? '');
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
 		setFolder(source?.folder ?? '');
-		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
-		setTools([...(source ? botTools(source) : [])]);
-		setToolsAsk(botAsked(source?.toolsAsk));
+		setToolsOff(source ? functions(source.toolsOff) : [...DEFAULT_OFF]);
+		setTools(source ? botTools(source) : []);
+		setToolsAsk(functions(source?.toolsAsk));
 		setMcp([...(source?.mcp ?? [])]);
 		void window.mcp
 			.registry()

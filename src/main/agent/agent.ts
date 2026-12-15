@@ -103,8 +103,8 @@ import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
-import { botTools } from '../../shared/bot_tools';
-import { botAsked } from '../../shared/bot_asked';
+import { BOT_TOOL_IDS, botTools } from '../../shared/bot_tools';
+import { botIds } from '../../shared/bot_ids';
 import { logSession } from '../bots/log';
 import { promptMemory } from '../memory/prompt';
 import { sessionTerminal } from './session/session_terminal';
@@ -1097,8 +1097,12 @@ export class Agent {
 			const botDeny = bot?.skills
 				? [...bot.toolsOff.filter((id) => id !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
 				: bot?.toolsOff;
+			// A bot's lists name main tools or their one-function tools; the media and application ones it has only when picked.
 			// A bot never edits the user's own profile.
-			const toolsDeny = botDeny ? [...(options.toolsDeny ?? []), ...botDeny, 'profile'] : options.toolsDeny;
+			const picked = bot ? botTools(bot) : [];
+			const toolsDeny = botDeny
+				? [...(options.toolsDeny ?? []), ...botIds(botDeny), ...BOT_TOOL_IDS.filter((id) => !picked.includes(id)), 'profile']
+				: options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };
 			// The bot's effort holds while the chat runs the bot's model; another model uses the chat's own effort.
 			const effort = bot?.effort && modelId === bot.model?.modelId ? bot.effort : options.effort;
@@ -1137,9 +1141,8 @@ export class Agent {
 				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, chain, botRun, !bot.harness)}${bot.harness || remote ? '' : botPeers(bot)}` } : {}),
 				...(bot && !bot.harness && !remote ? { botNote: botNow(bot.id, request.sessionId) } : {}),
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
-				...(bot ? { botAsk: botAsked(bot.toolsAsk) } : {}),
+				...(bot ? { botAsk: botIds(bot.toolsAsk) } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
-				...(bot ? { botTools: botTools(bot) } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal

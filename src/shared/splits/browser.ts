@@ -1,0 +1,268 @@
+import type { BotSplit } from '../bot_splits';
+
+export const BROWSER_SPLITS: readonly BotSplit[] = [
+	{
+		id: 'web_browser_status',
+		of: 'use_web_browser',
+		fixed: { action: 'status' },
+		fields: [],
+		required: [],
+		label: 'Browser status',
+		editor: 'Shows whether the browser is running and lists its open tabs.',
+		description:
+			'Report whether the browser is running and list the open tabs, each with targetId, url and title, plus whether it is on screen (shown) and whether this chat opened it (mine).',
+	},
+	{
+		id: 'web_browser_start',
+		of: 'use_web_browser',
+		fixed: { action: 'start' },
+		fields: [],
+		required: [],
+		label: 'Start browser',
+		editor: 'Starts the browser for this chat if it has no tab yet.',
+		description:
+			'Start the browser: opens a tab for this chat if it has none (in background runs, launches the independent headless Chrome). Returns running state and the open tabs. Asks approval when the workspace route is Tor.',
+	},
+	{
+		id: 'web_browser_stop',
+		of: 'use_web_browser',
+		fixed: { action: 'stop' },
+		fields: [],
+		required: [],
+		label: 'Stop browser',
+		editor: 'Closes the browser tabs this chat opened.',
+		description:
+			'Stop the browser: closes the tabs the assistant opened in this chat (in background runs, closes the headless browser). Returns running state and the remaining tabs.',
+	},
+	{
+		id: 'web_browser_tabs',
+		of: 'use_web_browser',
+		fixed: { action: 'tabs' },
+		fields: [],
+		required: [],
+		label: 'List browser tabs',
+		editor: 'Lists the open browser tabs.',
+		description:
+			'List the open tabs with targetId, url and title; marks the tab on screen ("shown") and this chat\'s tabs ("mine").',
+	},
+	{
+		id: 'web_browser_open',
+		of: 'use_web_browser',
+		fixed: { action: 'open' },
+		fields: ['url', 'route'],
+		required: ['url'],
+		label: 'Open web page',
+		editor: 'Opens a URL in a new browser tab.',
+		description:
+			'Open an http(s) URL in a new tab and return its targetId, url and title. route picks how the tab connects: direct (with logins), private, proxy, vpn or tor (asks approval); default is the workspace\'s setting, and background runs are always direct.',
+	},
+	{
+		id: 'web_browser_focus',
+		of: 'use_web_browser',
+		fixed: { action: 'focus' },
+		fields: ['targetId'],
+		required: [],
+		label: 'Focus browser tab',
+		editor: 'Brings a browser tab to the front.',
+		description:
+			'Make a tab the current one and return its targetId and url. Without a targetId, uses the tab this reply last used, else the tab on screen, else this chat\'s last tab.',
+	},
+	{
+		id: 'web_browser_close',
+		of: 'use_web_browser',
+		fixed: { action: 'close' },
+		fields: ['targetId'],
+		required: [],
+		label: 'Close browser tab',
+		editor: 'Closes a browser tab this chat opened.',
+		description:
+			'Close a tab and return the remaining tabs. Only tabs the assistant opened in this chat can be closed; without a targetId, closes this chat\'s last such tab.',
+	},
+	{
+		id: 'web_browser_navigate',
+		of: 'use_web_browser',
+		fixed: { action: 'navigate' },
+		fields: ['targetId', 'url', 'back', 'forward', 'reload'],
+		required: [],
+		label: 'Navigate browser tab',
+		editor: 'Goes to a URL, back, forward or reloads in a browser tab.',
+		description:
+			'Navigate a tab: go back, go forward, reload, or load an http(s) url (checked in that order; one is required). Returns the tab\'s targetId, url and title. Refs from earlier snapshots are invalid afterwards.',
+	},
+	{
+		id: 'web_browser_snapshot',
+		of: 'use_web_browser',
+		fixed: { action: 'snapshot' },
+		fields: ['targetId', 'maxChars', 'directory'],
+		required: [],
+		label: 'Snapshot web page',
+		editor: 'Reads a page\'s text and its interactive elements with refs.',
+		description:
+			'Read a tab\'s title, visible text (up to maxChars, default 4000) and interactive elements with refs like "e12" for the act tools. Take a new snapshot after navigation or user input, since refs change. In a sealed case workspace the text is also saved as a capture (directory applies).',
+	},
+	{
+		id: 'web_browser_screenshot',
+		of: 'use_web_browser',
+		fixed: { action: 'screenshot' },
+		fields: ['targetId', 'ref', 'fullPage', 'directory', 'timeoutMs'],
+		required: [],
+		label: 'Screenshot web page',
+		editor: 'Saves a screenshot of a page or one element.',
+		description:
+			'Capture a PNG of the viewport, the full scrollable page (fullPage) or one element (ref from snapshot). Returns the saved path, a SHA-256 and a record file saved beside it; cite captures by path. directory only when the user asks for one.',
+	},
+	{
+		id: 'web_browser_pdf',
+		of: 'use_web_browser',
+		fixed: { action: 'pdf' },
+		fields: ['targetId', 'directory'],
+		required: [],
+		label: 'Save page as PDF',
+		editor: 'Saves a web page as a PDF.',
+		description:
+			'Print a tab to PDF and save it. Returns the saved path, a SHA-256 and a record file saved beside it; cite captures by path. directory only when the user asks for one.',
+	},
+	{
+		id: 'web_browser_archive',
+		of: 'use_web_browser',
+		fixed: { action: 'archive' },
+		fields: ['targetId', 'directory'],
+		required: [],
+		label: 'Archive web page',
+		editor: 'Saves a full-page MHTML archive of a web page.',
+		description:
+			'Save a full-page archive (MHTML) of a tab. Returns the saved path, a SHA-256 and a record file saved beside it; cite captures by path. directory only when the user asks for one.',
+	},
+	{
+		id: 'web_browser_console',
+		of: 'use_web_browser',
+		fixed: { action: 'console' },
+		fields: ['targetId', 'limit'],
+		required: [],
+		label: 'Read page console',
+		editor: 'Reads a page\'s recent console messages.',
+		description:
+			'Return a tab\'s most recent console messages, up to limit (default 50).',
+	},
+	{
+		id: 'web_browser_click',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'click' },
+		fields: ['targetId', 'ref', 'doubleClick', 'button', 'timeoutMs'],
+		required: ['ref'],
+		label: 'Click page element',
+		editor: 'Clicks an element on a web page.',
+		description:
+			'Click the element with ref from snapshot output, optionally a double-click or with the right or middle button. Returns "clicked".',
+	},
+	{
+		id: 'web_browser_type',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'type' },
+		fields: ['targetId', 'ref', 'text', 'submit', 'timeoutMs'],
+		required: ['ref'],
+		label: 'Type into page field',
+		editor: 'Types text into a field on a web page.',
+		description:
+			'Replace the content of the field with ref from snapshot output with text, then press Enter if submit is true. Text containing a stored key or token is blocked. Returns "typed".',
+	},
+	{
+		id: 'web_browser_press',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'press' },
+		fields: ['targetId', 'key'],
+		required: ['key'],
+		label: 'Press key on page',
+		editor: 'Presses a key on a web page.',
+		description:
+			'Press a key in the tab, e.g. "Enter", "Tab", "ArrowDown". Key combinations are blocked on a page where a saved password was filled. Returns "pressed <key>".',
+	},
+	{
+		id: 'web_browser_hover',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'hover' },
+		fields: ['targetId', 'ref', 'timeoutMs'],
+		required: ['ref'],
+		label: 'Hover page element',
+		editor: 'Moves the pointer over an element on a web page.',
+		description:
+			'Move the pointer over the element with ref from snapshot output. Returns "hovered".',
+	},
+	{
+		id: 'web_browser_drag',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'drag' },
+		fields: ['targetId', 'startRef', 'endRef', 'timeoutMs'],
+		required: ['startRef', 'endRef'],
+		label: 'Drag page element',
+		editor: 'Drags one element on a web page onto another.',
+		description:
+			'Drag from the element startRef to the element endRef (refs from snapshot output). Returns "dragged".',
+	},
+	{
+		id: 'web_browser_select',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'select' },
+		fields: ['targetId', 'ref', 'values', 'timeoutMs'],
+		required: ['ref', 'values'],
+		label: 'Select page option',
+		editor: 'Chooses options in a select box on a web page.',
+		description:
+			'Select options by value or label in the select element with ref from snapshot output. Returns the selected values.',
+	},
+	{
+		id: 'web_browser_fill',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'fill' },
+		fields: ['targetId', 'fields', 'timeoutMs'],
+		required: ['fields'],
+		label: 'Fill page form',
+		editor: 'Fills several fields on a web page at once.',
+		description:
+			'Fill several fields at once from {ref, value} pairs (refs from snapshot output). Values containing a stored key or token are blocked. Returns how many fields were filled.',
+	},
+	{
+		id: 'web_browser_wait',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'wait' },
+		fields: ['targetId', 'selector', 'loadState', 'timeMs', 'timeoutMs'],
+		required: [],
+		label: 'Wait on web page',
+		editor: 'Waits for an element, a load state or a set time on a web page.',
+		description:
+			'Wait for a CSS selector to be visible, else for a load state (load, domcontentloaded, networkidle), else for timeMs milliseconds (default 1000). timeoutMs bounds the selector and load-state waits. Returns "waited".',
+	},
+	{
+		id: 'web_browser_evaluate',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'evaluate' },
+		fields: ['targetId', 'fn'],
+		required: ['fn'],
+		label: 'Run script on page',
+		editor: 'Runs JavaScript in a web page.',
+		description:
+			'Run JavaScript in the page: an expression, or a function that is called; promises are awaited. Returns the JSON result. Blocked on a page where a saved password was filled.',
+	},
+	{
+		id: 'web_browser_scroll',
+		of: 'use_web_browser',
+		fixed: { action: 'act', kind: 'scroll' },
+		fields: ['targetId', 'ref', 'direction', 'amount', 'timeoutMs'],
+		required: [],
+		label: 'Scroll web page',
+		editor: 'Scrolls a web page or scrolls an element into view.',
+		description:
+			'Scroll the element with ref into view, or without a ref scroll the page in direction (default down) by amount screens (0.1-20, default 1).',
+	},
+	{
+		id: 'web_browser_sign_in',
+		of: 'use_web_browser',
+		fixed: { action: 'sign_in' },
+		fields: ['targetId', 'username'],
+		required: [],
+		label: 'Sign in with saved login',
+		editor: 'Fills a saved login on a sign-in page after approval.',
+		description:
+			'On a sign-in page, fill a login the user saved, after the user approves, without showing you the password; username picks one when the site has several (default the first). Then submit with web_browser_click or web_browser_press. Normal tabs only; not available in background runs.',
+	},
+];

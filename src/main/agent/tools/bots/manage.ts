@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
-import { botAsked } from '../../../../shared/bot_asked';
+import { botIds } from '../../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
 import { checkBot } from '../../../bots/check';
@@ -83,12 +83,17 @@ export const botProperties = z.strictObject({
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
 	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
-	toolsOff: z.array(z.string()).optional().describe('Tool ids switched off; required to create. The tools only bots have are not among them: they go in tools.'),
-	tools: z
-		.array(z.enum(BOT_TOOL_IDS))
+	toolsOff: z
+		.array(z.string())
 		.optional()
 		.describe(
-			'The single-purpose tools only bots have that this bot may use; none when left out on create. create_image, create_video and create_sound make one kind of media each; show_map opens a map; script renders a plugin script\'s visual; settings reads the app settings; record_microphone, record_camera and record_screen record one source each. A bot has no media or application tool of its own: give it only these, the ones its work needs.'
+			"Tool ids switched off; required to create. A bot has one tool per function of each of your tools, such as web_browser_open or process_poll: a tool id of yours, such as use_web_browser, switches all its functions off, a function's id only that one. The media and application functions are not among them: they go in tools."
+		),
+	tools: z
+		.array(z.string())
+		.optional()
+		.describe(
+			`The functions of your media and application tools this bot may use, each by id; none when left out on create. Give it only the ones its work needs: ${BOT_TOOL_IDS.join(', ')}.`
 		),
 	mcp: z.array(z.string()).optional().describe('The MCP tools the bot may use, each as mcp__<server id>__<tool name>, the id the tool has in your own tool list; none when left out.'),
 	toolsAsk: z.array(z.string()).optional().describe('Tool ids that ask the user first in a chat with them; in background work they run without asking.'),
@@ -189,7 +194,7 @@ export async function manage(
 			skills: current.skills,
 			toolsOff: current.toolsOff,
 			tools: botTools(current),
-			toolsAsk: botAsked(current.toolsAsk),
+			toolsAsk: botIds(current.toolsAsk),
 			mcp: current.mcp,
 			online: current.online,
 			tasks: current.tasks,

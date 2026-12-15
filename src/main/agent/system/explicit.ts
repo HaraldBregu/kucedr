@@ -1,3 +1,4 @@
+import { mainCall } from '../../../shared/main_call';
 import type { Tool } from '../types';
 
 export function requiresExplicitRequest(tool: Tool): boolean {
@@ -8,5 +9,5 @@ export function requiresExplicitRequest(tool: Tool): boolean {
 		'media',
 		'memory',
 		'task',
-	].includes(tool.id);
+	].includes(mainCall(tool.id, {}).name);
 }

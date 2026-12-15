@@ -51,6 +51,7 @@ import { sent } from '../../mask/sent';
 import { outbound } from '../../shield/outbound';
 import { emit, emitLimited } from '../../events';
 import type { CodingSessions } from '../../coding/background';
+import { mainCall } from '../../../shared/main_call';
 
 export interface ToolCallSecurityContext {
 	runId: string;
@@ -78,8 +79,10 @@ export async function* runToolCall(
 	const startedAtMs = Date.now();
 	const tool = resolved === 'unloaded' ? undefined : resolved;
 	let canonicalInput = toolCall.args;
-	const screenSelection = toolCall.name === 'application' && toolCall.args.action === 'record_select_source';
-	const carried = outbound(toolCall.name, toolCall.args.action) ? sent(toolCall.masked, toolCall.args) : [];
+	// A bot's one-function tool is checked as the main tool call it stands for.
+	const main = mainCall(toolCall.name, toolCall.args);
+	const screenSelection = main.name === 'application' && main.input.action === 'record_select_source';
+	const carried = outbound(main.name, main.input.action) ? sent(toolCall.masked, toolCall.args) : [];
 	let parseError: unknown;
 	let access: ReturnType<typeof captureAccess> = [];
 	let toolAccess: ToolAccess = {};
@@ -515,8 +518,8 @@ export async function* runToolCall(
 						toolSignal.addEventListener('abort', abort, { once: true });
 					});
 					const historyTargets =
-						['write', 'edit', 'patch'].includes(toolCall.name) &&
-						!['undo', 'redo'].includes(String(canonicalInput.action))
+						['write', 'edit', 'patch'].includes(main.name) &&
+						!['undo', 'redo'].includes(String(mainCall(toolCall.name, canonicalInput).input.action))
 						? (toolAccess.write ?? []).map(realPath)
 						: [];
 					const before = historyTargets.length > 0 ? captureFiles(historyTargets) : [];
@@ -582,7 +585,7 @@ export async function* runToolCall(
 		}
 	}
 
-	const text = untrusted(tool, formatToolOutput(output), toolCall.args.action);
+	const text = untrusted(tool, formatToolOutput(output), mainCall(toolCall.name, toolCall.args).input.action);
 	toolCall.result = {
 		content: images.length
 			? [{ type: 'text', text }, ...images.map((image) => ({ type: 'image', ...image }))]

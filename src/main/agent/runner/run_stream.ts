@@ -80,6 +80,8 @@ import { buildBotPrompt } from '../system/system_build_bot_prompt';
 import { requestTools } from './run_request_tools';
 import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
+import { botToolset } from '../../bots/tools/tools';
+import { mainCall } from '../../../shared/main_call';
 
 export interface StreamOptions {
 	tools?: Tool[];
@@ -240,7 +242,7 @@ async function* loop(
 
 	let tools: Tool[] = options.tools
 		? [...options.tools]
-		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall, bot: input.botTools });
+		: builtinTools(options.sandbox!, { ask, history: session.runContext.fileHistory, trace: recordCall });
 	if (backgroundBrowser)
 		tools = tools.map((tool) => (tool.id === backgroundBrowser.id ? backgroundBrowser : tool));
 	if (!options.tools) {
@@ -357,6 +359,8 @@ async function* loop(
 			mcpServerHint = resolveMcpServerHint(input.message, mcpServers);
 			preloadedMcpServers = mcpServerHints(mcpServers);
 		}
+		// A bot has one tool per function of each main tool, split from the tools built for this run.
+		if (bot) tools = botToolset(tools);
 		tools = filterEligibleTools(tools);
 		if (!options.tools || options.progressiveDiscovery === true) {
 			const requiredIds = new Set([
@@ -378,19 +382,13 @@ async function* loop(
 				'profile',
 				'memory',
 				'application',
-				'show_map',
-				'script',
-				'settings',
-				'record_microphone',
-				'record_camera',
-				'record_screen',
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);
 			const required = tools.filter(
 				(tool) =>
 					!searchEnabled ||
-					requiredIds.has(tool.id) ||
+					requiredIds.has(mainCall(tool.id, {}).name) ||
 					(tool.policy?.kind === 'mcp' &&
 						preloadedMcpServers.has(tool.policy.serverId.toLocaleLowerCase()))
 			);

@@ -1,21 +1,11 @@
-import type { RuntimeEvent, Tool } from '../../agent/types';
-import { mapTool } from './map';
-import { mediaKindTool } from './media';
-import { recordTool } from './record';
-import { scriptTool } from './script';
-import { settingsTool } from './settings';
+import type { Tool } from '../../agent/types';
+import { BOT_SPLITS } from '../../../shared/bot_splits';
+import { splitTool } from './split';
 
-// Every tool only bots have, in place of the main agent's media and application tools; ids in shared/bot_tools.
-export function botOnlyTools(trace?: (event: RuntimeEvent) => void): Tool[] {
-	return [
-		mediaKindTool('image', trace),
-		mediaKindTool('video', trace),
-		mediaKindTool('sound', trace),
-		mapTool,
-		scriptTool,
-		settingsTool,
-		recordTool('microphone'),
-		recordTool('camera'),
-		recordTool('screen'),
-	];
+// A bot's tools: each main agent tool with several functions becomes one tool per function, from the tool built for this run.
+export function botToolset(tools: readonly Tool[]): Tool[] {
+	return tools.flatMap((tool) => {
+		const splits = BOT_SPLITS.filter((split) => split.of === tool.id);
+		return splits.length ? splits.map((split) => splitTool(tool, split)) : [tool];
+	});
 }

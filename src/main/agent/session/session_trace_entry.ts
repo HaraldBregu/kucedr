@@ -1,3 +1,5 @@
+import { mainCall } from '../../../shared/main_call';
+
 export function semanticRunEntry(entry: unknown): Record<string, unknown> | undefined {
 	if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { type: 'invalid_event' };
 	const event = entry as Record<string, unknown>;
@@ -189,7 +191,7 @@ export function semanticRunEntry(entry: unknown): Record<string, unknown> | unde
 			...(typeof event.permissionOutcome === 'string'
 				? { permissionOutcome: event.permissionOutcome }
 				: {}),
-			...(event.toolName === 'skill' && output?.activated === true
+			...(typeof event.toolName === 'string' && mainCall(event.toolName, {}).name === 'skill' && output?.activated === true
 				? {
 						skillActivation: {
 							...(typeof output.id === 'string' ? { id: output.id } : {}),

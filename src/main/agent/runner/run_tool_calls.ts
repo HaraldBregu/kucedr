@@ -5,6 +5,7 @@ import type { KeyedMutex } from '../mutex';
 import type { FileHistory } from '../history/types';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { together } from './together';
+import { mainCall } from '../../../shared/main_call';
 
 const SERIAL = new Set(['ask', 'subagent', 'skill', 'tool_search']);
 
@@ -22,7 +23,7 @@ export async function* runToolCalls(
 		tools.find((candidate) => candidate.id === toolCall.name) ??
 		(eligible.some((candidate) => candidate.id === toolCall.name) ? 'unloaded' : undefined);
 	const shared = (tool: Tool | 'unloaded' | undefined): boolean =>
-		typeof tool === 'object' && tool.readOnly === true && !SERIAL.has(tool.id);
+		typeof tool === 'object' && tool.readOnly === true && !SERIAL.has(mainCall(tool.id, {}).name);
 	let index = 0;
 	while (index < toolCalls.length) {
 		const group = [toolCalls[index]];
