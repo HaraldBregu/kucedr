@@ -50,7 +50,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 		};
 	}, []);
 
-	const { harness, voice } = bot;
+	const { harness } = bot;
 	const model = bot.model ?? fallback;
 	// The coding agents a bot can run on: signed in, or the one it runs on already.
 	const ready = agents.filter((agent) => agent.models.length > 0 || agent.id === harness?.id);
