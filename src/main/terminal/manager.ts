@@ -282,6 +282,7 @@ export class PtyManager {
 			const cut = session.buffer.length - maximumBuffer;
 			if (cut > 0) {
 				// At a line, or else at a sequence, so the replay does not start inside one.
+				// ponytail: with neither after the cut, it cuts where it is.
 				const line = session.buffer.indexOf('\n', cut);
 				const start = line === -1 ? session.buffer.indexOf('\x1b', cut) : line + 1;
 				session.buffer = session.buffer.slice(start === -1 ? cut : start);
