@@ -6,6 +6,7 @@ import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
 import { marked } from './marked';
+import { piExtension } from './pi';
 import { saved } from './saved';
 
 // env: added to the program's environment.
@@ -50,64 +51,115 @@ export interface BotTerminals {
 	watched(session: string): boolean;
 }
 
-// A bot's terminal chat: its agent's program starts with the bot's prompt and memory, resumes the chat's own session of that
-// agent, and tells the app each turn it ends through the server Tasks uses for its webhooks, with curl: Claude Code from its
-// UserPromptSubmit and Stop hooks, Codex from its notify program. Every chat of the bot shares its memory: each starts with it,
-// and Claude Code also gets it again before a message when another chat has changed it.
-// ponytail: Claude Code and Codex only; Pi needs an extension and Cline a hooks folder for the same. Codex runs a project's
-// hooks only once they are trusted, so its chats get the memory when they start or resume.
+// A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's default program,
+// its model, effort and permissions; when the chat was opened for work handed to the bot, with that task as its first
+// message, sent at once. Every session of the bot shares its notes folder, whatever program runs it: Claude Code keeps its
+// auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex and Pi tell the app each turn
+// they end through the server Tasks uses for its webhooks: Claude Code from its UserPromptSubmit and Stop hooks and Codex
+// from its notify program, with curl, Pi from an extension (see pi.ts). Claude Code and Pi also get the notes again before a
+// message when another session has changed them. Claude Code and Codex resume the chat's own session of their agent; Pi keeps
+// one session per chat, under the chat's id.
+// ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
+// ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
+// handed to a bot on Cline ends only when its program closes, and each of its chats starts anew.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 	return async (program, session) => {
-		if (program !== 'claude' && program !== 'codex') return undefined;
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
-		const mark = `kucedr-chat-${session}`;
-		const resume = bot.resume && (program === 'codex' ? marked(mark) : saved(bot.resume) ? bot.resume : undefined);
-		let known = await bot.memory();
 		const id = `terminal-${randomUUID()}`;
-		const token = randomBytes(24).toString('hex');
-		let asked = '';
-		let startedAt = Date.now();
-		hooks.set(id, hookDigest(token));
-		runners.set(id, (body) => {
-			let event: Record<string, unknown>;
-			try {
-				event = JSON.parse(body) as Record<string, unknown>;
-			} catch {
-				return 400;
-			}
-			if (event.hook_event_name === 'UserPromptSubmit') {
-				asked = String(event.prompt ?? '');
-				startedAt = Date.now();
-				return bot.memory().then(
-					(now): HookAnswer => {
-						if (now === known) return 202;
-						known = now;
-						const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
-						return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
-					},
-					() => 202
-				);
-			}
-			const codex = event.type === 'agent-turn-complete';
-			if (!codex && event.hook_event_name !== 'Stop') return 202;
-			const reply = String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
-			// Codex sends every message of the thread; the turn's own is the last.
-			const question = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : asked;
-			const own = codex ? event['thread-id'] : event.session_id;
-			void bot.ended({ asked: question, reply, startedAt, ...(typeof own === 'string' && own ? { resume: own } : {}) });
-			startedAt = Date.now();
-			return 202;
-		});
 		const dispose = (): void => {
 			hooks.delete(id);
 			runners.delete(id);
 			hits.delete(id);
+			bot.closed();
 		};
 		try {
-			const port = await serveHooks(hookRun);
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
-			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', `http://127.0.0.1:${port}/hook/${id}`];
+			// Last, after "--", so a task that starts with "-" is not read as an option.
+			// ponytail: Pi still reads a task that starts with "@" as a file to attach.
+			const task = bot.task ? ['--', bot.task] : [];
+			if (program === 'cline') {
+				// Cline's models are "provider/model", as its SDK run takes them.
+				const [provider, ...model] = (modelId ?? '').split('/');
+				return {
+					args: [
+						'-i',
+						...(model.length ? ['-P', provider, '-m', model.join('/')] : modelId ? ['-m', modelId] : []),
+						// Cline's efforts are none and low to xhigh.
+						...(effort ? ['--thinking', effort === 'off' ? 'none' : effort === 'minimal' ? 'low' : effort === 'max' ? 'xhigh' : effort] : []),
+						...(plan ? ['--plan'] : []),
+						'--auto-approve', String(toolMode === 'auto'),
+						// It replaces Cline's own system prompt, as the SDK run does.
+						'-s', bot.prompt,
+						...task,
+					],
+					dispose,
+				};
+			}
+			const mark = `kucedr-chat-${session}`;
+			const resume = bot.resume && (program === 'codex' ? marked(mark) : program === 'claude' && saved(bot.resume) ? bot.resume : undefined);
+			let known = await bot.memory();
+			const token = randomBytes(24).toString('hex');
+			// The task, given on the command line, is the first turn's message, which the program may not report.
+			let asked = bot.task ?? '';
+			let startedAt = Date.now();
+			hooks.set(id, hookDigest(token));
+			runners.set(id, (body) => {
+				let event: Record<string, unknown>;
+				try {
+					event = JSON.parse(body) as Record<string, unknown>;
+				} catch {
+					return 400;
+				}
+				if (event.hook_event_name === 'UserPromptSubmit') {
+					asked = String(event.prompt ?? '');
+					startedAt = Date.now();
+					return bot.memory().then(
+						(now): HookAnswer => {
+							if (now === known) return 202;
+							known = now;
+							const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
+							return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
+						},
+						() => 202
+					);
+				}
+				const codex = event.type === 'agent-turn-complete';
+				if (!codex && event.hook_event_name !== 'Stop') return 202;
+				const reply = String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
+				// Codex sends every message of the thread; the turn's own is the last.
+				const question = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : asked;
+				const own = codex ? event['thread-id'] : event.session_id;
+				// Codex's notify names no transcript.
+				const transcript = codex ? undefined : event.transcript_path;
+				void bot.ended({
+					asked: question,
+					reply,
+					startedAt,
+					...(typeof own === 'string' && own ? { resume: own } : {}),
+					...(typeof transcript === 'string' && transcript ? { transcript } : {}),
+				});
+				startedAt = Date.now();
+				return 202;
+			});
+			const port = await serveHooks(hookRun);
+			const url = `http://127.0.0.1:${port}/hook/${id}`;
+			if (program === 'pi')
+				return {
+					args: [
+						'--append-system-prompt', bot.prompt,
+						// Pi opens the chat's own session by the chat's id, and makes it the first time.
+						'--session-id', session,
+						...(modelId ? ['--model', modelId] : []),
+						// Pi takes every effort and fits it to the model; it has no permission or plan modes.
+						...(effort ? ['--thinking', effort] : []),
+						'-e', piExtension(),
+						...task,
+					],
+					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token },
+					dispose,
+				};
+			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', url];
 			if (program === 'codex')
 				return {
 					args: [
@@ -115,7 +167,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...(modelId ? ['-m', modelId] : []),
 						...(effort ? ['-c', `model_reasoning_effort=${JSON.stringify(effort === 'off' ? 'none' : effort)}`] : []),
 						...(toolMode === 'auto' ? ['-a', 'never', '-s', 'workspace-write'] : []),
+						'--add-dir', bot.notes,
 						'-c', `developer_instructions=${JSON.stringify(`${bot.prompt}\n\n(${mark})`)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`,
+						...task,
 					],
 					dispose,
 				};
@@ -127,7 +181,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					// Claude Code has no effort below low, as in the SDK run.
 					...(effort ? ['--effort', effort === 'off' || effort === 'minimal' ? 'low' : effort] : []),
 					...(plan ? ['--permission-mode', 'plan'] : toolMode === 'auto' ? ['--permission-mode', 'bypassPermissions'] : []),
-					'--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } }),
+					'--append-system-prompt', bot.prompt,
+					'--settings', JSON.stringify({ autoMemoryDirectory: bot.notes, hooks: { UserPromptSubmit: hook, Stop: hook } }),
+					...task,
 				],
 				dispose,
 			};
