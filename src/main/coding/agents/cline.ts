@@ -121,8 +121,8 @@ const runCline: SdkAdapter = async (run, io) => {
 		enableReadFiles: true,
 		enableSearch: true,
 		enableBash: !run.readOnly,
-		enableEditor: !run.readOnly,
-		enableApplyPatch: !run.readOnly,
+		enableEditor: edits,
+		enableApplyPatch: edits,
 		enableWebFetch: false,
 		enableSkills: skills.length > 0,
 		// Nobody can answer mid-turn: Cline asks its questions in its reply, which the chat agent reads.
