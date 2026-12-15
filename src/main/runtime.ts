@@ -161,7 +161,6 @@ const trayManager = new Tray({
 		appState.setQuitting();
 		app.quit();
 	},
-	isAppVisible: () => mainWindow.isVisible(),
 	getMicrophoneInputs: async () => {
 		const win = mainWindow.getWindow();
 		if (!win || win.isDestroyed()) return [];
