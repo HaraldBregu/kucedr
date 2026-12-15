@@ -110,10 +110,24 @@ export class PtyManager {
 		return true;
 	}
 
-	// Ends a session from main, whichever windows show it; they get its exit when it goes.
+	// Ends a session from main, whichever windows show it, and one still being started once it has started; they get its exit
+	// when it goes.
 	close(id: string): void {
+		void this.pending.get(id)?.then(
+			() => this.close(id),
+			() => undefined
+		);
 		const session = this.sessions.get(id);
-		if (session) this.end(session);
+		if (session) session.closing ??= new Promise<void>((resolve) => this.end(session, () => resolve()));
+	}
+
+	// A window stops showing a bot chat, whose program runs on; a create shows it there again.
+	detach(viewerId: number, id: string): void {
+		const session = this.sessions.get(id);
+		const viewer = session?.session ? this.viewer(session, viewerId) : undefined;
+		if (!session || !viewer) return;
+		session.viewers.delete(viewer);
+		this.untrackOwner(viewerId);
 	}
 
 	// Whether a window shows the session.
@@ -121,7 +135,10 @@ export class PtyManager {
 		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed());
 	}
 
+	// Ends every program, and those still being started once they have started; no create starts one after it.
 	shutdown(): void {
+		this.stopped = true;
+		for (const id of this.pending.keys()) this.close(id);
 		for (const session of [...this.sessions.values()]) {
 			this.remove(session);
 			this.end(session);
