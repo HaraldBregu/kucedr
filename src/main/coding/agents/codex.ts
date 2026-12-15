@@ -35,11 +35,11 @@ const program = async (home: string): Promise<{ executable: string; env: Record<
 		Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined)
 	);
 	return {
-		executable: path.join(root, 'bin', process.platform === 'win32' ? 'codex.exe' : 'codex'),
+		executable,
 		env: {
 			...env,
 			CODEX_HOME: codexHome,
-			PATH: [path.join(root, 'codex-path'), env.PATH].filter(Boolean).join(path.delimiter),
+			PATH: [path.dirname(executable), env.PATH].filter(Boolean).join(path.delimiter),
 		},
 	};
 };
