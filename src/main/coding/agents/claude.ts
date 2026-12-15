@@ -278,7 +278,7 @@ const runClaude: SdkAdapter = async (run, io) => {
 			// inline in a skill would run on load, before Kucedr could ask, so none does.
 			plugins: [{ type: 'local', path: path.dirname(skills) }],
 			skills: (run.skills ?? []).map((skill) => `${path.basename(path.dirname(skills))}:${skill.name}`),
-			settings: { disableSkillShellExecution: true, ...(run.fast ? { fastMode: true } : {}), ...(run.ultra ? { ultracode: true } : {}) },
+			settings: { disableSkillShellExecution: true, ...(run.ultra ? { ultracode: true } : {}) },
 			includePartialMessages: true,
 			permissionMode: run.plan ? 'plan' : 'default',
 			tools: run.readOnly ? READ_ONLY : run.ultra ? [...TOOLS, 'Workflow'] : TOOLS,
