@@ -597,9 +597,9 @@ export function BotEdit({
 						label={t('bots.skills', 'Skills')}
 						search={8}
 						groups={[{ title: t('bots.skills', 'Skills'), items: installed.map((skill) => ({ id: skill.name, label: skill.name, description: skill.description })) }]}
-						selected={skills}
+						selected={skills ?? installed.map((skill) => skill.name)}
 						onToggle={(names, on) =>
-							setSkills((current) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
+							setSkills((current = installed.map((skill) => skill.name)) => (on ? [...new Set([...current, ...names])] : current.filter((name) => !names.includes(name))))
 						}
 					/>
 				</BotRow>
