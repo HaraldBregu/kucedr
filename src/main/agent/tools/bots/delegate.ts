@@ -107,6 +107,7 @@ export async function delegate(
 			shadow: bot.avatar.shadow,
 			...(bot.harness ? { harness: bot.harness } : { model: bot.model, effort: bot.effort, skills: bot.skills, toolsOff: bot.toolsOff, toolsAsk: bot.toolsAsk, mcp: bot.mcp, online: bot.online }),
 			...(bot.transcription ? { transcription: bot.transcription } : {}),
+			...(bot.folder ? { folder: bot.folder } : {}),
 			tasks: shownTasks(bot.tasks),
 			jobs: states(bot.id),
 			...(bot.status ? { working: bot.status } : {}),
