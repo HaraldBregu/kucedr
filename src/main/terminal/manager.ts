@@ -52,17 +52,20 @@ export class PtyManager {
 	}
 
 	// Starts a terminal for a window, or for main with no window when owner is left out. A bot chat's terminal is known by the
-	// chat id: while its program runs, or is being started, a create shows it in this window too instead of starting another.
+	// chat id: while its program runs, or is being started, a create shows it in this window too instead of starting another;
+	// while main is closing it, a create waits for it to go and starts it anew. After shutdown no create starts anything.
 	async create(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
+		if (this.stopped) throw new Error('The terminals are shut down.');
 		if (request.session !== undefined && request.session !== request.id) {
 			throw new Error('A bot chat terminal must use the chat id.');
 		}
 		const creating = this.pending.get(request.id);
-		if (creating && request.session) {
-			await creating.catch(() => undefined);
+		const running = this.sessions.get(request.id);
+		const waiting = creating ?? running?.closing;
+		if (waiting && request.session) {
+			await waiting.catch(() => undefined);
 			return this.create(owner, request);
 		}
-		const running = this.sessions.get(request.id);
 		if (running?.session && request.session) return this.attach(running, owner, request);
 		requireUnrestrictedNetwork();
 		if (running || creating) {
