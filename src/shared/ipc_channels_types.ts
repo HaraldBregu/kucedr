@@ -1511,6 +1511,10 @@ export interface TerminalInvokeChannelMap {
 		args: [request: import('./terminal').TerminalKillRequest];
 		result: boolean;
 	};
+	[TerminalChannels.programs]: {
+		args: [];
+		result: import('./terminal').TerminalProgram[];
+	};
 }
 
 export interface TerminalSendChannelMap {
