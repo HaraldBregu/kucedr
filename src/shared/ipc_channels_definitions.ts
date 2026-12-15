@@ -495,6 +495,7 @@ export const StorageChannels = {
 	getOperationStatus: 'storage:operation-status:get',
 	operationStatusChanged: 'storage:operation-status:changed',
 	backup: 'storage:backup',
+	stop: 'storage:stop',
 	restore: 'storage:restore',
 } as const;
 
