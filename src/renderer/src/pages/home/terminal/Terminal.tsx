@@ -14,12 +14,11 @@ export function Terminal({ program, cwd, session }: { readonly program?: Termina
 	const [ended, setEnded] = useState<string>();
 	const [finding, setFinding] = useState<Live>();
 	const [, refresh] = useReducer((count: number) => count + 1, 0);
-	const key = `${session}:${program ?? 'shell'}:${cwd ?? ''}`;
 
 	useEffect(() => {
 		const element = host.current;
 		if (!element) return;
-		const current = liveTerminal(key, { program, cwd, session }, element);
+		const current = liveTerminal({ program, cwd, session }, element);
 		live.current = current;
 		const update = (): void => {
 			setEnded(current.ended);
