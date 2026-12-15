@@ -335,16 +335,25 @@ const runClaude: SdkAdapter = async (run, io) => {
 			saved = true;
 			io.saveSession(message.session_id);
 		}
+		if (message.type === 'system' && message.subtype === 'background_tasks_changed') {
+			const running = message.tasks.filter((task) => task.task_type === 'workflow').length;
+			// A workflow that ended is on its way to Claude as a message.
+			if (running < workflows) late = true;
+			workflows = running;
+		}
 		if (message.type === 'system' && message.subtype === 'session_state_changed') {
 			states = true;
+			idle = message.state === 'idle';
 			if (message.state === 'running') {
 				late = false;
 				clearTimeout(grace);
-			} else if (message.state === 'idle' && result && !inbox.length) {
-				// A late message still on its way sets Claude running again within moments.
-				if (late) grace = setTimeout(finish, 2000);
-				else finish();
 			}
+		}
+		if (idle && result && !inbox.length && !workflows && (message.subtype === 'session_state_changed' || message.subtype === 'background_tasks_changed')) {
+			clearTimeout(grace);
+			// A late message still on its way sets Claude running again within moments.
+			if (late) grace = setTimeout(finish, 2000);
+			else finish();
 		}
 		if ('parent_tool_use_id' in message && message.parent_tool_use_id) continue;
 		if (message.type === 'stream_event' && message.event.type === 'message_start') gap = spoke;
