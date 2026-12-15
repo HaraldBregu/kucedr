@@ -110,7 +110,9 @@ export function BotEdit({
 	// The voice-to-voice model that talks in place of a chat model.
 	const [voice, setVoice] = useState<{ providerId: string; modelId: string }>();
 	// The coding agents with the models they can run; one that is not signed in has none.
-	const [agents, setAgents] = useState<{ id: string; name: string; icon?: string; iconDark?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] }[]>([]);
+	const [agents, setAgents] = useState<
+		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
+	>([]);
 
 	useEffect(() => {
 		if (!open) return;
