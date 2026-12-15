@@ -306,4 +306,9 @@ const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
 		if (file.endsWith(`_${id}.jsonl`)) await rm(path.join(folder, file), { force: true });
 };
 
-export default { run: runPi, login, logout, catalog, deleteSession } satisfies AgentModule;
+// Pi's commands that Kucedr carries out; the others belong to its own app.
+const commands: AgentModule['commands'] = async () => [
+	{ name: 'compact', description: 'Summarize the conversation to free its context', hint: '[what to keep]' },
+];
+
+export default { run: runPi, login, logout, catalog, commands, deleteSession } satisfies AgentModule;
