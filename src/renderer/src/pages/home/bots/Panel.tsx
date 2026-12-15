@@ -318,33 +318,7 @@ export function BotPanel(): ReactElement | null {
 						</BotSection>
 					)
 				}
-			>
-				{bot.runs && bot.runs.length > 0 && (
-					<BotSection title={t('bots.recentRuns', 'Recent runs')}>
-						{bot.runs.map((run) => (
-							<BotRow
-								key={run.at}
-								onClick={() => {
-									setSessionId(run.session);
-									setSessionTitle?.(chats.find((item) => item.id === run.session)?.title?.trim() || untitled, run.session);
-								}}
-								title={
-									<span title={run.error} className={cn(run.error && 'text-destructive')}>
-										{run.error ? t('bots.failed', 'Failed') : describeStarter(run.trigger, bots, t)}
-									</span>
-								}
-							>
-								{value(
-									<span className="flex items-center gap-1.5">
-										{ago(Date.parse(run.at), i18n.language)}
-										<ChevronRight className="size-4" />
-									</span>
-								)}
-							</BotRow>
-						))}
-					</BotSection>
-				)}
-			</BotEdit>
+			/>
 		</aside>
 	);
 }
