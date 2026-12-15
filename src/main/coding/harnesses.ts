@@ -45,6 +45,7 @@ const AGENTS: readonly CodingAgent[] = [
 		entry: 'pi',
 		program: '@earendil-works/pi-coding-agent',
 		authentication: 'oauth2',
+		features: ['plan'],
 	},
 	{
 		id: 'claude',
