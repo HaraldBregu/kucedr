@@ -123,6 +123,7 @@ export function BotEdit({
 		setDetail(source?.detail ?? '');
 		setDescription(source?.description ?? '');
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
+		setFolder(source?.folder ?? '');
 		setToolsOff([...(source?.toolsOff ?? DEFAULT_OFF)]);
 		setToolsAsk([...(source?.toolsAsk ?? [])]);
 		setMcp([...(source?.mcp ?? [])]);
