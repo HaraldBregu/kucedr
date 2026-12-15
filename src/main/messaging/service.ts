@@ -77,7 +77,6 @@ export function createMessaging(deps: MessagingDeps) {
 			listening = address;
 			stop = address ? deps.relay.subscribe(address, receive) : undefined;
 		},
-		receive,
 	};
 }
 
