@@ -723,7 +723,7 @@ export class Agent {
 		);
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
-		const chosen = category === 'main' ? sessionModel(workspace.sessions, sessionId) : undefined;
+		const chosen = category === 'main' ? sessionModel(workspace.sessions, sessionId) ?? sessionBot(workspace.sessions, sessionId)?.model : undefined;
 		const profileModel =
 			profile === 'chat'
 				? { providerId: chosen?.providerId ?? getProviderId(), modelId: chosen?.modelId ?? getModelId() }
@@ -1334,6 +1334,7 @@ export class Agent {
 			resolvedSessionId,
 			async () => {
 				await Promise.allSettled(completions);
+				await this.coding?.remove(resolvedSessionId).catch(() => undefined);
 				deleteStoredSession(createSessionState(), config, resolvedSessionId, this.sessions);
 				this.histories.delete(resolvedSessionId);
 				this.compactionFailed.delete(resolvedSessionId);
