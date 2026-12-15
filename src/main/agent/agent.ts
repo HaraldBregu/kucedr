@@ -355,6 +355,7 @@ export class Agent {
 				}
 				return open.length > 0;
 			},
+			stopBot: (botId) => this.stopBot(botId),
 			remote: async () => {
 				const status = getMessaging()?.status();
 				const own = listBots().find((bot) => bot.id === self);
