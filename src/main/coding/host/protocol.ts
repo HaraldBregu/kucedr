@@ -7,6 +7,7 @@ import type {
 	CodingCommand,
 	CodingFile,
 	CodingModel,
+	CodingModes,
 	CodingThinkingLevel,
 } from '../../../shared/coding_types';
 import type { HarnessEvent } from '../harness/types';
