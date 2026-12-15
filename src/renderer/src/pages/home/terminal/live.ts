@@ -167,6 +167,8 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		window.terminalAPI
 			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, session: start.session, ...(start.program ? { program: start.program } : {}) })
 			.then((info) => {
+				// Closed while it was being created, which showed it in this window.
+				if (closed !== undefined) return leave(closed);
 				if (info.replay) {
 					replaying = true;
 					term.write(info.replay, () => {
