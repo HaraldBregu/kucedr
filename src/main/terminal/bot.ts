@@ -7,7 +7,15 @@ import { hits, hooks, runners } from '../tasks/tasks_hook_state';
 
 export type BotLaunch = (program: TerminalProgram, session: string) => Promise<{ readonly args: string[]; readonly dispose: () => void } | undefined>;
 
-type BotTerminal = (session: string) => Promise<{ prompt: string; ended: (asked: string, reply: string, startedAt: number) => Promise<void> } | undefined>;
+// A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens.
+export interface TerminalTurn {
+	readonly asked: string;
+	readonly reply: string;
+	readonly startedAt: number;
+	readonly resume?: string;
+}
+
+type BotTerminal = (session: string) => Promise<{ prompt: string; resume?: string; ended: (turn: TerminalTurn) => Promise<void> } | undefined>;
 
 // A bot's terminal chat: its agent's program starts with the bot's prompt and memory, and tells the app each turn it ends
 // through the server Tasks uses for its webhooks, with curl: Claude Code from its UserPromptSubmit and Stop hooks, Codex from its notify program.
@@ -38,7 +46,8 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 			if (!codex && event.hook_event_name !== 'Stop') return 202;
 			const reply = String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
 			const question = codex && Array.isArray(event['input-messages']) ? event['input-messages'].map(String).join('\n') : asked;
-			void bot.ended(question, reply, startedAt);
+			const own = codex ? event['thread-id'] : event.session_id;
+			void bot.ended({ asked: question, reply, startedAt, ...(typeof own === 'string' && own ? { resume: own } : {}) });
 			startedAt = Date.now();
 			return 202;
 		});
@@ -51,9 +60,15 @@ export function botLaunch(terminal: BotTerminal): BotLaunch {
 			const port = await serveHooks(hookRun);
 			const curl = ['curl', '-s', '-m', '5', '-H', `Authorization: Bearer ${token}`, '-H', 'Content-Type: application/json', '-X', 'POST', `http://127.0.0.1:${port}/hook/${id}`];
 			if (program === 'codex')
-				return { args: ['-c', `developer_instructions=${JSON.stringify(bot.prompt)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`], dispose };
+				return {
+					args: [...(bot.resume ? ['resume', bot.resume] : []), '-c', `developer_instructions=${JSON.stringify(bot.prompt)}`, '-c', `notify=${JSON.stringify([...curl, '-d'])}`],
+					dispose,
+				};
 			const hook = [{ hooks: [{ type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @-` }] }];
-			return { args: ['--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } })], dispose };
+			return {
+				args: [...(bot.resume ? ['--resume', bot.resume] : []), '--append-system-prompt', bot.prompt, '--settings', JSON.stringify({ hooks: { UserPromptSubmit: hook, Stop: hook } })],
+				dispose,
+			};
 		} catch (error) {
 			dispose();
 			throw error;

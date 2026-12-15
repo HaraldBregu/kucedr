@@ -8,6 +8,7 @@ import {
 	deleteSession as deleteStoredSession,
 	createSessionState,
 	init,
+	addAssistantMessage,
 	listSessions,
 	loadMessages,
 	renameSession as renameStoredSession,
@@ -104,6 +105,9 @@ import { listenBots } from '../bots/listen';
 import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { logSession } from '../bots/log';
 import { promptMemory } from '../memory/prompt';
+import { sessionTerminal } from './session/session_terminal';
+import { setSessionTerminal } from './session/session_set_terminal';
+import type { TerminalTurn } from '../terminal/bot';
 import { pairSession } from '../bots/pair';
 import { STARTED, botSituation } from '../bots/situation';
 import { pendingBots } from '../bots/pending';
@@ -231,15 +235,18 @@ export class Agent {
 		return bot ? this.memories?.(botMemory(currentWorkspace(), bot.id)) : this.memory;
 	}
 
-	// A chat with a bot set to use a terminal: what its agent's program starts with, and what each turn it ends does, as in a
-	// coding agent's chat: a line in the bot's memory and the end that other bots' triggers wait for.
-	async terminal(sessionId: string): Promise<{ prompt: string; ended: (asked: string, reply: string, startedAt: number) => Promise<void> } | undefined> {
+	// A chat with a bot set to use a terminal: what its agent's program starts with, the agent's own session it resumes, and what
+	// each turn it ends does, as in a coding agent's chat: the turn kept in the chat, a line in the bot's memory and the end that
+	// other bots' triggers wait for.
+	async terminal(sessionId: string): Promise<{ prompt: string; resume?: string; ended: (turn: TerminalTurn) => Promise<void> } | undefined> {
 		const workspace = currentWorkspace();
+		const config = { ...this.config, workspace };
 		const bot = sessionBot(workspace.sessions, sessionId);
 		if (!bot?.harness?.terminal) return undefined;
 		const memory = this.memories?.(botMemory(workspace, bot.id));
 		const stored = memory?.getConfig().includeInPrompt ? await memory.read().catch(() => null) : null;
 		const remembered = stored ? promptMemory(stored, '') : '';
+		const resume = sessionTerminal(workspace.sessions, sessionId);
 		return {
 			prompt: [
 				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, undefined, undefined, false)}`,
@@ -247,7 +254,15 @@ export class Agent {
 			]
 				.filter(Boolean)
 				.join('\n\n'),
-			ended: async (asked, reply, startedAt) => {
+			...(resume ? { resume } : {}),
+			ended: async ({ asked, reply, startedAt, resume }) => {
+				await this.scheduler.run(sessionId, async () => {
+					const session = createSessionState();
+					init(session, config, { task: asked, message: asked, sessionId }, 'main', this.sessions);
+					addAssistantMessage(session, reply, []);
+					session.lease?.release();
+					if (resume) setSessionTerminal(sessionId, workspace.sessions, resume);
+				});
 				if (memory?.getConfig().enabled && reply) await logSession(memory, sessionId, asked, reply, []).catch(() => undefined);
 				this.botEnded(bot.id, workspace.id, sessionId, [], startedAt, reply);
 			},
