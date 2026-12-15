@@ -606,7 +606,7 @@ export class Agent {
 		const sessionId = randomUUID();
 		const startedAt = Date.now();
 		let failure: string | undefined;
-		const settle = (reply?: string): void => {
+		const settle = (reply?: string, stopped = false): void => {
 			this.botTasks.delete(taskId);
 			recordRun(botId, {
 				at: new Date().toISOString(),
@@ -617,7 +617,7 @@ export class Agent {
 				...(failure ? { error: failure } : {}),
 			});
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			this.botEnded(botId, workspaceId, chain, startedAt, reply, failure, taskId);
+			if (!stopped) this.botEnded(botId, workspaceId, chain, startedAt, reply, failure, taskId);
 		};
 		this.botChains.set(sessionId, chain);
 		withinWorkspace(workspaceId, () => {
