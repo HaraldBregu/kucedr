@@ -83,7 +83,7 @@ export async function* harness(
 						files,
 						system: input.botPrompt,
 						instructions,
-						note: botOthers(coding, session.sessionsPath, session.id),
+						note: input.botRemote ? undefined : botOthers(coding, session.sessionsPath, session.id),
 						model: modelId,
 						effort,
 						toolMode,
