@@ -1,4 +1,6 @@
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
+import { resolveWorkspace } from '../workspaces/resolve';
 import { listBots } from './list';
 import { deviceListener } from './listeners/device';
 import { eventListener } from './listeners/event';
@@ -9,13 +11,14 @@ import { webhookListener } from './listeners/webhook';
 
 // Starts listening for one trigger of a bot's task and returns how to stop; fire starts the task, with what set it off as detail
 // and, when another bot's run did, the bots whose runs led to it as chain.
-// first is true only the first time the listeners are set up after the app starts.
+// first is true only the first time the listeners are set up after the app starts; lost is called when the listener stopped by itself.
 type Listener = (
 	bot: Bot,
 	trigger: BotTrigger,
 	fire: (detail?: string, chain?: readonly string[]) => boolean,
 	first: boolean,
-	task: BotTask
+	task: BotTask,
+	lost: () => void
 ) => (() => void) | undefined;
 
 // Everything that can start a background task. A new kind is a member of BotTrigger, a file in listeners and a line here.
@@ -28,37 +31,74 @@ const listeners: Record<BotTrigger['kind'], Listener> = {
 	device: deviceListener,
 };
 
-const closers: (() => void)[] = [];
+// A listener that could not start, or stopped by itself, is tried again this long after.
+const RETRY_MS = 60_000;
+
+// The running listeners by what they listen for, so a change to one bot leaves the others' timers and watchers as they are.
+const open = new Map<string, () => void>();
 let runner: ((botId: string, taskId: string, kind: BotTrigger['kind'], detail?: string, chain?: readonly string[]) => boolean) | undefined;
 let listened = false;
+let retry: NodeJS.Timeout | undefined;
+
+// What a listener depends on: when any of it changes, the listener starts over.
+function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
+	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
+	let files = '';
+	if (trigger.kind === 'files')
+		try {
+			files = resolveWorkspace(workspace).files;
+		} catch {
+			// The listener says why when it starts.
+		}
+	return JSON.stringify([bot.id, task.id, workspace, trigger, task.hook ?? '', files]);
+}
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
 // Without run it keeps the one from the last call, for callers that cannot reach the agent.
 // ponytail: a time that passes while the app is closed is skipped; add catch-up as Tasks has when it is missed.
 export function listenBots(run = runner): void {
 	runner = run;
-	for (const close of closers.splice(0)) close();
-	if (!run) return;
+	clearTimeout(retry);
+	retry = undefined;
+	if (!run) {
+		for (const close of open.values()) close();
+		open.clear();
+		return;
+	}
 	const first = !listened;
 	listened = true;
+	const wanted = new Map<string, { bot: Bot; task: BotTask; trigger: BotTrigger }>();
 	for (const bot of listBots())
-		for (const task of bot.tasks ?? []) {
-			const { id, trigger } = task;
-			if (!trigger) continue;
-			// A listener fires from a timer or a watcher, where nothing catches what the start throws.
-			const fire = (detail?: string, chain?: readonly string[]): boolean => {
-				try {
-					return run(bot.id, id, trigger.kind, detail, chain);
-				} catch (error) {
-					console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener could not start a run.`, error);
-					return false;
-				}
-			};
-			try {
-				const close = listeners[trigger.kind](bot, trigger, fire, first, task);
-				if (close) closers.push(close);
-			} catch (error) {
-				console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener was not started.`, error);
-			}
+		for (const task of bot.tasks ?? []) if (task.trigger) wanted.set(listenerKey(bot, task, task.trigger), { bot, task, trigger: task.trigger });
+	for (const [key, close] of open)
+		if (!wanted.has(key)) {
+			close();
+			open.delete(key);
 		}
+	const again = (): void => {
+		retry ??= setTimeout(() => listenBots(), RETRY_MS);
+		retry.unref();
+	};
+	for (const [key, { bot, task, trigger }] of wanted) {
+		if (open.has(key)) continue;
+		// A listener fires from a timer or a watcher, where nothing catches what the start throws.
+		const fire = (detail?: string, chain?: readonly string[]): boolean => {
+			try {
+				return runner?.(bot.id, task.id, trigger.kind, detail, chain) ?? false;
+			} catch (error) {
+				console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener could not start a run.`, error);
+				return false;
+			}
+		};
+		const lost = (): void => {
+			if (!open.delete(key)) return;
+			again();
+		};
+		try {
+			open.set(key, listeners[trigger.kind](bot, trigger, fire, first, task, lost) ?? (() => undefined));
+		} catch (error) {
+			console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener was not started.`, error);
+			again();
+		}
+	}
 }
