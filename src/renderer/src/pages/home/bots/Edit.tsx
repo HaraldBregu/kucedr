@@ -525,7 +525,6 @@ export function BotEdit({
 						labels={{ label: t('bots.model', 'Model') }}
 					/>
 				</BotRow>
-				{!voice && (
 				<BotRow icon={Mic} title={<span title={t('bots.transcriptionHint', "Writes down what you dictate in the bot's chats.")}>{t('bots.transcription', 'Transcription model')}</span>}>
 					<ModelProviderSelect
 						idPrefix="bot-transcription"
