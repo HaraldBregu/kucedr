@@ -297,29 +297,25 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				}}
 				toolbar={toggle}
 				top={
-					chats.length > 0 && (
+					(chats.length > 0 || terminal) && (
 						<BotSection
 							bare
-							title={t('bots.chatList', 'Chats')}
+							title={sessionsTitle}
 							action={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={t('navigationBar.newChat', 'New chat')}
-									title={t('navigationBar.newChat', 'New chat')}
-									onClick={() =>
-										void newChat(bot)
-											.then((id) => {
-												setSessionId(id);
-												setSessionTitle?.(bot.name, id);
-												window.dispatchEvent(new Event('kucedr:focus-chat-input'));
-											})
-											.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')))
-									}
-								>
-									<Plus />
-								</Button>
+								terminal ? (
+									<Programs fallback={bot.harness?.id ?? ''} agents={agents} onPick={start} />
+								) : (
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-sm"
+										aria-label={t('navigationBar.newChat', 'New chat')}
+										title={t('navigationBar.newChat', 'New chat')}
+										onClick={() => start()}
+									>
+										<Plus />
+									</Button>
+								)
 							}
 						>
 							{error && (
@@ -327,7 +323,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 									{error}
 								</p>
 							)}
-							<nav aria-label={t('bots.chatList', 'Chats')}>
+							{chats.length === 0 && <p className="px-3 py-1 text-xs text-muted-foreground">{t('bots.noSessions', 'No terminal sessions yet')}</p>}
+							<nav aria-label={sessionsTitle}>
 									<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
 								</nav>
 						</BotSection>
