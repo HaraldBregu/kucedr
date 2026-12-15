@@ -399,6 +399,11 @@ export class Agent {
 		this.terminals?.close(sessionId);
 	}
 
+	// Ends the work of every terminal chat as stopped, before the app quits and its programs close.
+	stopTerminals(): void {
+		for (const sessionId of this.terminalWork.keys()) this.endTerminalWork(sessionId, undefined, undefined, true);
+	}
+
 	start(logger: {
 		info(scope: string, message: string, data?: unknown): void;
 		error(scope: string, message: string, error?: unknown): void;
