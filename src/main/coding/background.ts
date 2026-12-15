@@ -262,7 +262,10 @@ export class CodingSessions {
 			signal.addEventListener('abort', stop, { once: true });
 			if (signal.aborted) stop();
 			await entry.turn.finally(() => signal.removeEventListener('abort', stop));
-			if (!command && entry.status !== 'failed') entry.given = lines;
+			if (!command && entry.status !== 'failed') {
+				entry.given = lines;
+				this.save();
+			}
 			return this.summary(entry);
 		} finally {
 			this.taps.delete(request.id);
