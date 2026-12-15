@@ -16,6 +16,8 @@ export function updateBot(id: string, input: BotInput): Bot {
 		...(current.workspace ? { workspace: current.workspace } : {}),
 		createdAt: current.createdAt,
 	};
+	if (bot.tasks?.some((task) => task.trigger?.kind === 'event' && task.trigger.bot === id))
+		throw new Error('A bot cannot wait for itself: its own work never starts its tasks.');
 	if (nameTaken(bots, current.workspace ?? DEFAULT_WORKSPACE, bot.name, id))
 		throw new Error(`A bot named "${bot.name}" already exists in this workspace.`);
 	botStore().set('bots', bots.map((item) => (item.id === id ? bot : item)));

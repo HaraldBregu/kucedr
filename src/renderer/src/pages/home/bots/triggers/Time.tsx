@@ -1,24 +1,11 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BotTrigger } from '@shared/bot';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { describeSchedule } from '../../../settings/pages/tasks/schedule';
 import { BotRow } from '../Row';
-
-type Repeat = 'hour' | 'day' | 'weekdays' | 'week' | 'custom' | 'start';
-
-// Reads a saved cron back into the simple choices; anything else is a custom cron.
-const readSchedule = (cron: string): { repeat: Repeat; time: string; weekday: string } => {
-	const base = { repeat: 'custom' as Repeat, time: '09:00', weekday: '1' };
-	if (cron === '0 * * * *') return { ...base, repeat: 'hour' };
-	const match = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])$/.exec(cron);
-	if (!match) return base;
-	const time = `${match[2].padStart(2, '0')}:${match[1].padStart(2, '0')}`;
-	if (match[3] === '*') return { ...base, repeat: 'day', time };
-	if (match[3] === '1-5') return { ...base, repeat: 'weekdays', time };
-	return { repeat: 'week', time, weekday: match[3] };
-};
+import { readSchedule, type Repeat } from './describe';
 
 // A background task that starts at a time: how often, on which day and at what time, or once when the app starts.
 export function TimeTrigger({
@@ -29,7 +16,11 @@ export function TimeTrigger({
 	readonly onChange: (trigger: BotTrigger) => void;
 }): ReactElement {
 	const { t, i18n } = useTranslation();
-	const { repeat, time, weekday } = trigger.kind === 'start' ? { repeat: 'start' as Repeat, time: '09:00', weekday: '1' } : readSchedule(trigger.cron);
+	// Custom stays picked while typing, even when the text so far matches a simple choice.
+	const [custom, setCustom] = useState(() => trigger.kind === 'schedule' && readSchedule(trigger.cron).repeat === 'custom');
+	const schedule = trigger.kind === 'start' ? { repeat: 'start' as Repeat, time: '09:00', weekday: '1' } : readSchedule(trigger.cron);
+	const { time, weekday } = schedule;
+	const repeat = custom ? 'custom' : schedule.repeat;
 	const set = (next: Repeat, at = time, day = weekday): void => {
 		const [hour, minute] = (at || '09:00').split(':').map(Number);
 		onChange(
@@ -54,7 +45,14 @@ export function TimeTrigger({
 	return (
 		<>
 			<BotRow title={t('bots.repeats', 'Repeats')} hint={t('bots.scheduleHint', 'It runs only while the app is open.')}>
-				<Select value={repeat} onValueChange={(value) => value && set(value as Repeat)}>
+				<Select
+					value={repeat}
+					onValueChange={(value) => {
+						if (!value) return;
+						setCustom(value === 'custom');
+						set(value as Repeat);
+					}}
+				>
 					<SelectTrigger className="w-auto" aria-label={t('bots.repeats', 'Repeats')}>
 						<SelectValue>{labels[repeat]}</SelectValue>
 					</SelectTrigger>

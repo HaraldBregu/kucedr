@@ -101,6 +101,7 @@ import { botNow } from '../bots/now';
 import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
 import { listenBots } from '../bots/listen';
+import { BOT_PAUSE_AFTER, taskPaused } from '../../shared/bot_paused';
 import { logSession } from '../bots/log';
 import { pairSession } from '../bots/pair';
 import { STARTED, botSituation } from '../bots/situation';
@@ -209,6 +210,9 @@ export class Agent {
 	// ponytail: bot jobs live in memory, so a restart forgets them; the bot's chat keeps the reply.
 	private readonly botJobs = new Map<string, BotJobRecord>();
 	private readonly botTasks = new Set<string>();
+	// The task each bot task chat runs, so a later turn in that chat, woken by a result it waited for, ends as that task.
+	// ponytail: kept for as long as the app runs, like botChains.
+	private readonly botTaskSessions = new Map<string, string>();
 	// The bots whose runs led to the work in a bot chat, by session, so the end of that work does not start one of them again.
 	// ponytail: kept for as long as the app runs, one short list per bot chat; drop them with the chat if they ever add up.
 	private readonly botChains = new Map<string, readonly string[]>();
@@ -561,10 +565,8 @@ export class Agent {
 			if (kind !== 'question' && !stopped && !callers[0]?.startsWith('remote:'))
 				this.botEnded(botId, job.workspaceId, sessionId, this.botChains.get(sessionId) ?? [], Date.parse(job.startedAt), reply, error);
 		};
-		// A task from another machine gets the token ceiling a new task starts with.
-		const budget = callers[0]?.startsWith('remote:') ? { budget: new ExecutionBudget({ tokens: 200_000 }) } : {};
 		const streamEvent = this.onBotRun?.(sessionId, job.workspaceId);
-		void this.dispatch(text, 'main', { type: 'background', sessionId, runId, botChain: callers, ...budget, ...(streamEvent ? { streamEvent } : {}) }).then(
+		void this.dispatch(text, 'main', { type: 'background', sessionId, runId, botChain: callers, ...(streamEvent ? { streamEvent } : {}) }).then(
 			({ text: reply, stopReason }) =>
 				stopReason === 'cancelled'
 					? finish(reply, 'The run was stopped.', true)
@@ -572,6 +574,11 @@ export class Agent {
 			(error: unknown) => finish(undefined, toError(error, 'Bot run failed.').message)
 		);
 		return this.botJobsView(job);
+	}
+
+	// Whether work this chat handed to other bots is still going; its end is told when the last result has woken the chat.
+	private handing(sessionId: string): boolean {
+		return [...this.botJobs.values()].some((job) => job.callerSession === sessionId && job.status === 'running');
 	}
 
 	// Tells the bots that wait for this one that it ended a piece of work: one of its own tasks, a task handed to it or a turn in a chat with the user.
@@ -633,6 +640,10 @@ export class Agent {
 			if (trigger === 'manual') throw new Error('That background task is already running.');
 			return false;
 		}
+		if (trigger !== 'manual' && taskPaused(bot.runs, taskId)) {
+			console.warn('[Bot]', `${bot.name}: a background task failed ${BOT_PAUSE_AFTER} times in a row and waits to be run by hand.`);
+			return false;
+		}
 		this.botTasks.add(taskId);
 		const workspaceId = bot.workspace ?? DEFAULT_WORKSPACE;
 		const sessionId = randomUUID();
@@ -649,9 +660,10 @@ export class Agent {
 				...(failure ? { error: failure } : {}),
 			});
 			sendToWorkspace(workspaceId, AgentChannels.sessionsChanged);
-			if (!stopped) this.botEnded(botId, workspaceId, sessionId, chain, startedAt, reply, failure, taskId);
+			if (!stopped && !this.handing(sessionId)) this.botEnded(botId, workspaceId, sessionId, chain, startedAt, reply, failure, taskId);
 		};
 		this.botChains.set(sessionId, chain);
+		this.botTaskSessions.set(sessionId, taskId);
 		withinWorkspace(workspaceId, () => {
 			pendingBots.set(sessionId, botId);
 			delegatedSessions.set(sessionId, trigger);
@@ -672,7 +684,8 @@ export class Agent {
 					},
 				}
 			).then(({ text, stopReason }) => {
-				if (stopReason === 'cancelled') failure = 'The run was stopped.';
+				// A stop is the user's choice, not a failure; the run is kept without an error.
+				if (stopReason === 'cancelled') failure = undefined;
 				settle(text, stopReason === 'cancelled');
 			}, (error: unknown) => {
 				failure = toError(error, 'The run failed.').message;
@@ -848,6 +861,8 @@ export class Agent {
 		let working: string | undefined;
 		let logs = false;
 		let failed: string | undefined;
+		// The bots whose runs led to this turn; a chat another user's bot started keeps that user as its chain when it is woken.
+		let chain = options.botChain;
 		const startedAt = Date.now();
 		try {
 			if (controller.signal.aborted) return { text: '', stopReason: 'cancelled' };
@@ -859,6 +874,8 @@ export class Agent {
 					? sessionStarter(currentWorkspace().sessions, request.sessionId)
 					: undefined;
 			const botRun = options.botRun ?? (starter && starter in STARTED ? (starter as BotRun['trigger']) : undefined);
+			if (starter?.startsWith('remote:')) chain = [starter];
+			const remote = chain?.some((id) => id.startsWith('remote:')) === true;
 			if (bot) {
 				working = bot.id;
 				// A coding agent's turns are logged where they end, with the files they changed.
@@ -915,12 +932,12 @@ export class Agent {
 				...(effort ? { effort } : {}),
 				...(toolsDeny?.length ? { toolsDeny } : {}),
 				...(bot?.skills ? { botSkills: bot.skills } : {}),
-				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, options.botChain, botRun, !bot.harness)}${bot.harness || options.botChain?.some((id) => id.startsWith('remote:')) ? '' : botPeers(bot)}` } : {}),
-				...(bot && !bot.harness && !options.botChain?.some((id) => id.startsWith('remote:')) ? { botNote: botNow(bot.id, request.sessionId) } : {}),
+				...(bot ? { botPrompt: `Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(request.sessionId, chain, botRun, !bot.harness)}${bot.harness || remote ? '' : botPeers(bot)}` } : {}),
+				...(bot && !bot.harness && !remote ? { botNote: botNow(bot.id, request.sessionId) } : {}),
 				...(bot?.harness ? { botHarness: bot.harness } : {}),
 				...(bot ? { botAsk: bot.toolsAsk ?? [] } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
-				...(bot && options.botChain?.some((id) => id.startsWith('remote:')) ? { botRemote: true } : {}),
+				...(bot && remote ? { botRemote: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
 					? {
@@ -1008,9 +1025,9 @@ export class Agent {
 					? {
 							bots: this.botCalls(
 								bot?.id ?? 'main',
-								options.botChain ?? [],
+								chain ?? [],
 								request.sessionId,
-								options.botChain?.length
+								chain?.length
 									? !this.botJobs.get(request.sessionId)?.reported && this.botJobs.get(request.sessionId)?.user !== false
 									: options.windowId !== undefined && !options.internal
 							),
@@ -1019,7 +1036,8 @@ export class Agent {
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
 				compactionFailed: this.compactionFailed,
-				...(options.budget ? { budget: options.budget } : {}),
+				// A task from another machine gets the token ceiling a new task starts with.
+				...(options.budget || remote ? { budget: options.budget ?? new ExecutionBudget({ tokens: 200_000 }) } : {}),
 			});
 
 			const streamingToolArgs = new Map<string, string>();
@@ -1064,7 +1082,7 @@ export class Agent {
 			// A turn in a chat with the user ends like a task for the bots that wait for this one; a turn that was stopped starts nothing.
 			// Tasks handed over and the bot's own tasks tell of their end where they settle.
 			const stop = result ? normalizeStopReason(result.stopReason) : undefined;
-			if (working && !options.botChain && !controller.signal.aborted && stop !== 'cancelled')
+			if (working && !chain && !controller.signal.aborted && stop !== 'cancelled' && !this.handing(request.sessionId))
 				this.botEnded(
 					working,
 					currentWorkspace().id,
@@ -1072,10 +1090,11 @@ export class Agent {
 					this.botChains.get(request.sessionId) ?? [],
 					startedAt,
 					response,
-					failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined)
+					failed ?? (stop === 'error' ? 'The run failed.' : stop === 'timeout' ? 'The run timed out.' : undefined),
+					this.botTaskSessions.get(request.sessionId)
 				);
 			// What another user's bot sent is not kept: it could plant facts for every later run.
-			const foreign = options.botChain?.some((id) => id.startsWith('remote:')) === true;
+			const foreign = chain?.some((id) => id.startsWith('remote:')) === true;
 			if (session.id && request.category === 'main' && !foreign && !isAnonymous(session.sessionsPath, session.id)) {
 				await memory?.capture(session.id, session.messages, route, working !== undefined).catch(() => undefined);
 				// One line per session in the bot's memory, so its other sessions know what this one did.

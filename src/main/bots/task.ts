@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { BotTask, BotTaskInput } from '../../shared/bot';
+import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
 import { normalizeCron } from '../tasks/tasks_normalize_cron';
@@ -27,8 +28,8 @@ export function checkTask(input: BotTaskInput): BotTask {
 		return { id, text, trigger: { kind: 'schedule', cron } };
 	}
 	if (trigger.kind === 'webhook') {
-		// The secret is the app's to set: the one the task was saved with stays, and one that comes in is not taken.
-		return { id, text, trigger: { kind: 'webhook' }, hook: stored?.hook ?? hookSeal(hookToken()) };
+		// The secret is the app's to set: the one the task was saved with stays while it can still be read, and one that comes in is not taken.
+		return { id, text, trigger: { kind: 'webhook' }, hook: stored?.hook && hookOpen(stored.hook) ? stored.hook : hookSeal(hookToken()) };
 	}
 	if (trigger.kind === 'event') {
 		const { outcome, bot: wanted } = trigger;

@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { Bot as BotIcon, ChevronDown, Clock, Folder, Hand, Laptop, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput, BotTrigger } from '@shared/bot';
+import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
@@ -27,12 +28,14 @@ const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
 
 // One background task in the bot form: what the bot does by itself, what kind of thing starts it and that kind's own settings.
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
-// botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for; locked: shown but not editable.
+// botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for; locked: shown but not editable;
+// paused: its last runs failed, so it no longer starts by itself.
 export function BotTaskRow({
 	task,
 	botId,
 	bots = [],
 	locked,
+	paused,
 	onChange,
 	onRemove,
 }: {
@@ -40,6 +43,7 @@ export function BotTaskRow({
 	readonly botId?: string;
 	readonly bots?: readonly Bot[];
 	readonly locked?: boolean;
+	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
 }): ReactElement {
@@ -61,7 +65,11 @@ export function BotTaskRow({
 			{onRemove && (
 				<BotRow
 					title={<span className="line-clamp-1">{task.text.trim() || t('bots.task', 'Task')}</span>}
-					hint={describeTrigger(trigger, bots, t)}
+					hint={
+						paused
+							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })
+							: describeTrigger(trigger, bots, t)
+					}
 					onClick={() => setOpen(!open)}
 					expanded={open}
 				>

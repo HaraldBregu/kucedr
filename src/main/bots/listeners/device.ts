@@ -30,13 +30,21 @@ export function deviceListener(bot: Bot, trigger: BotTrigger, fire: (detail?: st
 	let timer: NodeJS.Timeout | undefined;
 	if (on === 'online') {
 		let online = net.isOnline();
+		// The network drops while the computer sleeps and is often back before the first look after it wakes.
+		const asleep = (): void => {
+			online = false;
+		};
 		timer = setInterval(() => {
 			const now = net.isOnline();
 			if (now && !online) start();
 			online = now;
 		}, ONLINE_CHECK_MS);
 		timer.unref();
-		return () => clearInterval(timer);
+		powerMonitor.on('suspend', asleep);
+		return () => {
+			clearInterval(timer);
+			powerMonitor.off('suspend', asleep);
+		};
 	}
 	const heard = (): void => {
 		clearInterval(timer);

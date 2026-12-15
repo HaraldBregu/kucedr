@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { Bot } from '../../shared/bot';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
+import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { freeName } from './free';
 import { botStore } from './store';
+import { unwaitBot } from './unwait';
 
 // A new bot in the other workspace with the same setup; memory, chats and runs stay with the original.
 export function copyBot(id: string, target: string): Bot {
@@ -13,15 +15,19 @@ export function copyBot(id: string, target: string): Bot {
 	if (!bot) throw new Error('Bot not found.');
 	const { status: _status, runs: _runs, tasks, ...rest } = bot;
 	const workspace = resolveWorkspace(target).id;
-	const copy: Bot = {
-		...rest,
-		name: freeName(bots, workspace, bot.name),
-		// Its tasks get ids of their own and a webhook a secret of its own, because a web request finds its task by the id.
-		...(tasks ? { tasks: tasks.map((task) => ({ ...task, id: randomUUID(), ...(task.hook ? { hook: hookSeal(hookToken()) } : {}) })) } : {}),
-		id: randomUUID(),
-		workspace,
-		createdAt: new Date().toISOString(),
-	};
+	const copy: Bot = unwaitBot(
+		{
+			...rest,
+			name: freeName(bots, workspace, bot.name),
+			// Its tasks get ids of their own and a webhook a secret of its own, because a web request finds its task by the id.
+			...(tasks ? { tasks: tasks.map((task) => ({ ...task, id: randomUUID(), ...(task.hook ? { hook: hookSeal(hookToken()) } : {}) })) } : {}),
+			id: randomUUID(),
+			workspace,
+			createdAt: new Date().toISOString(),
+		},
+		// A task that waits for a bot of another workspace would never start.
+		(other) => (bots.find((item) => item.id === other)?.workspace ?? DEFAULT_WORKSPACE) !== workspace
+	);
 	botStore().set('bots', [...bots, copy]);
 	return copy;
 }

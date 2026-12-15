@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactElement, type ReactN
 import { ChevronRight, Cpu, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Terminal, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
+import { taskPaused } from '@shared/bot_paused';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import { avatarPrompt } from '@/components/app/bots/prompt';
 import { avatarStyles } from '@/components/app/bots/styles';
@@ -254,7 +255,7 @@ export function BotEdit({
 			toolsOff,
 			toolsAsk: toolsAsk.filter(on),
 			mcp,
-			tasks: tasks.filter((task) => task.text.trim()),
+			tasks,
 		};
 		setSaving(true);
 		setError('');
@@ -615,6 +616,7 @@ export function BotEdit({
 								botId={bot?.id}
 								bots={others}
 								locked={locked}
+								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
 								onChange={(next) => setTasks((current) => current.map((item) => (item.id === task.id ? next : item)))}
 								onRemove={() => setTasks((current) => current.filter((item) => item.id !== task.id))}
 							/>
