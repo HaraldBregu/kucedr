@@ -824,13 +824,18 @@ export class Agent {
 			const bot =
 				request.category === 'main' ? sessionBot(currentWorkspace().sessions, request.sessionId) : undefined;
 			if (bot) memory = this.memories?.(botMemory(currentWorkspace(), bot.id));
+			const starter =
+				bot && !options.botChain && !options.botRun && options.windowId === undefined
+					? sessionStarter(currentWorkspace().sessions, request.sessionId)
+					: undefined;
+			const botRun = options.botRun ?? (starter && starter in STARTED ? (starter as BotRun['trigger']) : undefined);
 			if (bot) {
 				working = bot.id;
 				// A coding agent's turns are logged where they end, with the files they changed.
 				logs = !bot.harness;
 				markBot(bot.id, request.sessionId, {
 					session: request.sessionId,
-					kind: options.botChain ? 'task' : 'chat',
+					kind: options.botChain || starter ? 'task' : 'chat',
 					task: request.message.slice(0, 300),
 					since: new Date().toISOString(),
 				});
