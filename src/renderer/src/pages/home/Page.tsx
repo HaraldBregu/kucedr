@@ -540,8 +540,9 @@ function PageContent(): ReactElement {
 			</PopoverContent>
 		</Popover>
 	) : undefined;
-	// A harness bot set to use a terminal shows its agent's own program in place of the chat; its read-only chats stay chats.
-	const terminal = !agent.readOnly && agent.harness?.terminal ? agent.harness : undefined;
+	// A harness bot set to use a terminal shows its agent's own program in place of the chat; so does a read-only chat opened for
+	// work handed to it, which has a program. Older read-only chats, with none, stay chats.
+	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const panelButtons = (
 		<>
 			{browserCovers ? null : sourcesPopoverButton}
