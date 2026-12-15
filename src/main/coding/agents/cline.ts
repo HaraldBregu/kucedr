@@ -21,7 +21,10 @@ const OAUTH: Record<string, string> = {
 	'openai-codex': 'ChatGPT subscription',
 	oca: 'Oracle Code Assist',
 };
-type AgentMessage = NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
+// Cline's own words for its plan mode.
+const PLAN =
+	'You are in PLAN MODE — explore, analyze, and present a plan; do not make changes. Use read-only commands to inspect the project, and put any change in your plan so it can run after the user switches to act mode.';
+type AgentMessage =NonNullable<ConstructorParameters<typeof Agent>[0]['initialMessages']>[number];
 
 // Every use of Cline starts here, so this is where its own folder moves from the user's ~/.cline,
 // with their settings, hooks and data, to Kucedr's data.
