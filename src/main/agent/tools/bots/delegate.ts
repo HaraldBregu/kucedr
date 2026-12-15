@@ -24,6 +24,7 @@ export interface BotJobs {
 	status(botId: string): BotJob[];
 	// Stops the bot's open jobs, or only the one in the session.
 	stop(botId: string, session: string | undefined): boolean;
+	stopBot(botId: string): Promise<void>;
 	// Other users' bots from the online registry, each addressed by its id.
 	remote(): Promise<RemoteBot[]>;
 	sendRemote(id: string, text: string, session: string | undefined): Promise<BotJob>;
