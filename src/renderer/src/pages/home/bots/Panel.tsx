@@ -123,7 +123,9 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	const remove = (targets: AgentSessionSummary[]): void => {
 		setError('');
 		void discardBotChats({ chats: targets, t, confirm })
-			.then((ids) => ids.length && leave(ids))
+			.then((ids) => {
+				if (ids.length) leave(ids);
+			})
 			.catch(() => setError(t('settings.chatHistory.errors.delete')));
 	};
 	const chat = (item: AgentSessionSummary): ReactElement => {
