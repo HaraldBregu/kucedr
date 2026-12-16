@@ -239,15 +239,8 @@ ls -la ~/.kucedr/skills/<name>
 If there is no such folder, say so and stop. `<name>` is one folder name as in step 3, never a path.
 
 2. Ask the user to confirm (use `ask` when it is available), naming the folder and saying that its files cannot be brought back unless a workspace copy exists. The request to remove the skill is not the confirmation.
-3. Delete that one folder with `bash` and `elevated: true`:
-
-```bash
-rm -r ~/.kucedr/skills/<name>
-```
-
-If the command is refused, tell the user to delete the skill in Settings → Skills instead.
-
-4. Run `ls ~/.kucedr/skills` and confirm the folder is gone. Tell the user to send `/skill off <name>` in any chat that still has it loaded, and to unpick it from any bot that had it.
+3. Delete that one folder with `bash` and `elevated: true`: `rm -r ~/.kucedr/skills/<name>`. If it is refused, tell the user to delete the skill in Settings → Skills instead.
+4. Confirm with `ls ~/.kucedr/skills` that it is gone. Tell the user to send `/skill off <name>` in any chat that still has it loaded, and to unpick it from any bot that had it.
 
 ## Reference files
 
