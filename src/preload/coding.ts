@@ -6,7 +6,7 @@ import { typedInvokeUnwrap, typedOn } from '../shared/ipc_types';
 export const coding: CodingApi = {
 	setApiKey: (key, runtime, provider) => typedInvokeUnwrap(CodingChannels.setApiKey, key, runtime, provider),
 	savedKeys: () => typedInvokeUnwrap(CodingChannels.savedKeys),
-	listHarnesses: () => typedInvokeUnwrap(CodingChannels.listHarnesses),
+	listHarnesses: (versions) => typedInvokeUnwrap(CodingChannels.listHarnesses, versions),
 	getSettings: (runtime) => typedInvokeUnwrap(CodingChannels.getSettings, runtime),
 	saveSettings: (settings) => {
 		if (!isCodingSettings(settings)) throw new Error('Invalid coding settings.');
