@@ -20,6 +20,7 @@ import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
 import { CoderCredentials } from './credentials';
+import { commandVersion } from './command';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
 import { sdkSetup } from './sdk_setup';
 import { packageVersion } from './version';
