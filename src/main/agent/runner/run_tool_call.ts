@@ -60,7 +60,7 @@ export interface ToolCallSecurityContext {
 	windowId?: number;
 	toolProfile?: AgentToolProfileId;
 	child?: boolean;
-	// A bot works unattended: what would ask is allowed; hard denies still hold.
+	// One of the user's own bots: a tool set to ask runs unasked; a call that asks for what it touches does not.
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
 	botAsk?: readonly string[];
