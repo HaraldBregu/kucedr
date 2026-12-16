@@ -499,6 +499,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			const moveCategories = categories.filter((category) => !targets.every((item) => assignments[item.id] === category.id));
 			void window.win
 				.showContextMenu([
+					{ id: 'new-chat', label: t('navigationBar.newChat', 'New chat') },
+					{ type: 'separator' as const },
 					...(isBulk
 						? [
 								{
