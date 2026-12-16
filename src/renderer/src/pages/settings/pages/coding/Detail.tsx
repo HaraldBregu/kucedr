@@ -28,6 +28,10 @@ export default function CodingDetailPage(): React.JSX.Element {
 			.listHarnesses()
 			.then(setHarnesses)
 			.catch(() => setHarnesses([]));
+		void window.coder
+			.listHarnesses(true)
+			.then(setHarnesses)
+			.catch(() => undefined);
 	}, []);
 
 	const harness = harnesses?.find((item) => item.id === harnessId);
