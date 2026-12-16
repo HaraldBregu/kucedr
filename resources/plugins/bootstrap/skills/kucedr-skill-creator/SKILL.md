@@ -160,7 +160,7 @@ Installing changes the user's app, so ask first (use `ask` when it is available)
 test -e ~/.kucedr/skills/<name> && echo exists || { mkdir -p ~/.kucedr/skills && cp -R <name> ~/.kucedr/skills/; }
 ```
 
-If it prints `exists`, stop and follow "Changing an installed skill". If the call is refused, tell the user to import the workspace folder `<name>` in Settings → Skills instead.
+If it prints `exists`, stop and follow "Changing an installed skill". If the call is refused, tell the user to add the workspace folder `<name>` with **Upload Skill** in Settings → Skills instead.
 
 Confirm with `ls ~/.kucedr/skills/<name>`. Keep the workspace copy: it is where later changes are made.
 
