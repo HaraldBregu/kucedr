@@ -120,7 +120,13 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			const mark = `kucedr-chat-${session}`;
 			// Codex keeps its sessions under the CODEX_HOME it runs with, which can come from the user's shell.
 			const home = environment.CODEX_HOME;
-			const resume = bot.resume && (program === 'codex' ? marked(mark, home) : program === 'claude' && saved(bot.resume) ? bot.resume : undefined);
+			const resume =
+				bot.resume &&
+				(program === 'codex'
+					? marked(mark, home)
+					: (program === 'claude' && saved(bot.resume)) || (program === 'opencode' && kept(bot.resume, environment))
+						? bot.resume
+						: undefined);
 			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
 			let known: string | undefined = program === 'claude' && resume ? undefined : await bot.memory();
 			const token = randomBytes(24).toString('hex');
