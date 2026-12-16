@@ -30,6 +30,8 @@ const UNANSWERED = 'Nobody can answer while you work. Do what you can without th
 // knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
 // opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
 // their permissions would let tools past it.
+// ponytail: the server outlives a worker that crashes, since nothing ties it to this process; the host's kill of the worker's
+// process tree ends it otherwise. Watch the parent from a plugin if strays show up.
 const serve = async (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
 	const executable = installed('opencode');
 	const password = randomBytes(24).toString('hex');
