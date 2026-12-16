@@ -141,6 +141,10 @@ history, bookmarks and tab readers (`VaultError` in `src/main/vault/error.ts`).
 
 First release built 2026-11-24 (`src/main/privacy`, Settings → Privacy).
 
+Switched off on 2026-12-04: `privacy/state.ts` fixes the mode off, `setPrivacy` throws and Settings
+has no switch for it, while some of the app's texts still mention it. What follows describes the
+first release; whether the mode comes back is undecided.
+
 Configure a local, unauthenticated SOCKS5 endpoint as `socks5://127.0.0.1:PORT` in Browser
 Connections, then enable Privacy Mode and restart. Changing the proxy or turning the mode off also
 requires a restart. The provider still receives data sent to it by the app. Browser profile storage
