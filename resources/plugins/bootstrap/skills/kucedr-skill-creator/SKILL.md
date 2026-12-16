@@ -217,7 +217,7 @@ Changes take effect the next time the skill loads. A chat that already has it lo
 ## Changing an installed skill
 
 1. Bring the installed folder into the workspace. If the workspace has no `<name>/`, run `cp -R ~/.kucedr/skills/<name> .`. If it has one, run `diff -r <name> ~/.kucedr/skills/<name>` first; when it prints anything, ask the user which copy to keep.
-2. Before changing a skill that works, copy it aside as the baseline for testing: `cp -R <name> <name>-evals/before`.
+2. Before changing a skill that works, copy it aside as the baseline for testing: `mkdir -p <name>-evals && cp -R <name> <name>-evals/before`.
 3. Make the change with `edit` or `write`, raise `version` (patch for a fix, minor for a new step, major when old requests stop working), then redo steps 8 and 9.
 4. Ask the user, then replace the installed folder with `bash` and `elevated: true`:
 
