@@ -25,7 +25,7 @@ Settings → Skills lists a folder whose `SKILL.md` is invalid, with the error c
 |---|---|---|
 | "could not be loaded" after `/skill <name>` | Wrong name, the skill is invalid, or it is not offered here | Check the name with `skill` action `list`, then the table above. |
 | Refused when loading | Body larger than a quarter of the model's context window | Move detail into `references/`. |
-| `large-instructions` warning | Over 500 lines or about 5,000 tokens | Cut what the reader already knows; move the rest to `references/`. |
+| `large-instructions` warning | Body over 500 lines or 15,000 bytes | Cut what the reader already knows; move the rest to `references/`. |
 | `skipped-resources` warning | A link in the folder leaves it or points at a directory | Replace the link with the file. |
 | Offered inside a coding agent and failing there | `harnesses` missing or set to `all` | Set `harnesses: [kucedr]`. |
 | A bot cannot load it | Not picked in the bot's settings, or the bot runs on a coding agent | Pick it for the bot; a coding-agent bot uses that agent's skills. |
