@@ -33,5 +33,3 @@ For each check, decide pass or fail, with the line, value or file that proves it
 | A task stalled or guessed | Say in the task text what to do when something is missing. |
 
 Change the bot with `update`, check it with `show`, and send the same request again. Stop when every check passes, or after two rounds without progress, and tell the user what still fails.
-
-The try-out stays in the bot's list of chats, where the user can read it.
