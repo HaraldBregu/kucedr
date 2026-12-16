@@ -27,60 +27,59 @@ const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 // What OpenCode's question gets when nobody can answer it.
 const UNANSWERED = 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.';
 
-// A plugin of the server's that ends it once this process is gone: nothing else ties the server to it, so a crash or a kill
-// of this process would leave the server running.
-const WATCH = `const parent = Number(process.env.KUCEDR_OPENCODE_PARENT);
-
-export const KucedrParent = async () => {
-	if (parent)
-		setInterval(() => {
-			try {
-				process.kill(parent, 0);
-			} catch {
-				process.exit(0);
-			}
-		}, 2000);
-	return {};
-};
-`;
-
 // The installed opencode, served headless on a free local port for one call or turn, behind a password only this process
 // knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
 // opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
-// their permissions would let tools past it.
-const serve = async (
-	home: string,
-	cwd: string,
-	config: Config = {},
-	signal?: AbortSignal
-): Promise<{ client: OpencodeClient; close: () => void }> => {
+// their permissions would let tools past it. The SDK's own server start is not used, since nothing there ties the server to
+// this process: here a shell holds it and ends it once this process closes the shell's input, as it does when it ends,
+// however it went. The shell gives its own output away, so the server's output ends with the server.
+// ponytail: on Windows a worker that crashes leaves its server running; a job object would tie them.
+const serve = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
 	const executable = installed('opencode');
 	const password = randomBytes(24).toString('hex');
-	const watch = path.join(home, 'kucedr-parent.mjs');
-	if ((await readFile(watch, 'utf8').catch(() => '')) !== WATCH) {
-		await mkdir(home, { recursive: true });
-		await writeFile(watch, WATCH);
-	}
-	// The SDK starts the opencode on PATH with this process's environment, so the installed one's folder goes first.
-	Object.assign(process.env, {
-		PATH: [path.dirname(executable), process.env.PATH].filter(Boolean).join(path.delimiter),
-		OPENCODE_SERVER_PASSWORD: password,
-		OPENCODE_DISABLE_PROJECT_CONFIG: '1',
-		KUCEDR_OPENCODE_PARENT: String(process.pid),
+	const args = ['serve', '--hostname=127.0.0.1', '--port=0'];
+	const options = {
+		env: { ...process.env, OPENCODE_SERVER_PASSWORD: password, OPENCODE_DISABLE_PROJECT_CONFIG: '1', OPENCODE_CONFIG_CONTENT: JSON.stringify(config) },
+		windowsHide: true,
+	};
+	const server =
+		process.platform === 'win32'
+			? spawn(executable, args, options)
+			: spawn('/bin/sh', ['-c', '"$0" "$@" & exec >/dev/null 2>&1; read _; kill $!', executable, ...args], options);
+	server.stdin.on('error', () => undefined);
+	const close = (): void => {
+		server.stdin.end();
+		if (process.platform === 'win32') server.kill();
+	};
+	signal?.addEventListener('abort', close, { once: true });
+	return new Promise((resolve, reject) => {
+		let output = '';
+		const timer = setTimeout(() => {
+			close();
+			reject(new Error('OpenCode did not start within 30 seconds.'));
+		}, 30_000);
+		const read = (data: Buffer): void => {
+			output = (output + data.toString()).slice(-4000);
+			const url = /listening on (https?:\/\/\S+)/.exec(output)?.[1];
+			if (!url) return;
+			clearTimeout(timer);
+			const authorization = `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}`;
+			resolve({
+				client: createOpencodeClient({ baseUrl: url, directory: cwd, headers: { Authorization: authorization }, throwOnError: true }),
+				close,
+			});
+		};
+		server.stdout.on('data', read);
+		server.stderr.on('data', read);
+		server.stdout.on('close', () => {
+			clearTimeout(timer);
+			reject(new Error(`OpenCode stopped. ${output.trim()}`.trim()));
+		});
+		server.on('error', (error) => {
+			clearTimeout(timer);
+			reject(error);
+		});
 	});
-	const server = await createOpencodeServer({
-		port: 0,
-		timeout: 30_000,
-		config: { ...config, plugin: [pathToFileURL(watch).href] },
-		...(signal ? { signal } : {}),
-	});
-	const client = createOpencodeClient({
-		baseUrl: server.url,
-		directory: cwd,
-		headers: { Authorization: `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}` },
-		throwOnError: true,
-	});
-	return { client, close: () => server.close() };
 };
 
 // The providers OpenCode keeps a sign-in for, in the auth.json the opencode command shares.
