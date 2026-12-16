@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import { hookDigest } from '../tasks/tasks_hook_digest';
