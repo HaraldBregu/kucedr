@@ -65,6 +65,7 @@ import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
 import { memoryTool } from '../tools/memory/memory';
+import { pluginTool } from '../tools/plugins/plugin';
 import type { BotJobs } from '../tools/bots/delegate';
 import { botTool } from '../tools/bots/bot';
 import { callerTool } from '../tools/bots/caller';
@@ -248,6 +249,7 @@ async function* loop(
 	if (!options.tools) {
 		if (session.category === 'main' && options.memory && !anonymous && !input.botRemote)
 			tools.push(memoryTool(options.memory, session.id));
+		if (session.category === 'main' && !bot) tools.push(pluginTool);
 		if (session.category === 'main' && options.bots && toolIdEnabled('bot') && !input.botRemote)
 			tools.push(botTool(options.bots.jobs, options.bots.chain, options.coding));
 		if (session.category === 'main' && options.bots && options.bots.chain.length > 1)
@@ -384,6 +386,7 @@ async function* loop(
 				'profile',
 				'memory',
 				'application',
+				'plugin_tool',
 				...(ask ? ['ask'] : []),
 				...(skillLoadingEnabled ? ['skill'] : []),
 			]);

@@ -93,6 +93,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 			['Memory', 'memory', 'Saves or deletes facts in memory when the user asks.'],
 			['Request user input', 'ask', 'Asks the user for information needed to continue.'],
 			['Application', 'application', 'Reads the application settings, runs plugin scripts and records the microphone, camera or screen.'],
+			['Plugin', 'plugin_tool', 'Lists installed and registry plugins, reads one plugin, and downloads and installs plugins from the registry.'],
 		],
 	},
 ] as const;

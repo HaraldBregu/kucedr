@@ -73,6 +73,7 @@ const RUNTIME_TOOL_KEYS = {
 	memory: 'memory',
 	task: 'task',
 	skill: 'skill',
+	plugin_tool: 'plugin_tool',
 	ask: 'request_user_input',
 } as const;
 export const AGENT_RUNTIME_TOOL_IDS = Object.keys(RUNTIME_TOOL_KEYS);

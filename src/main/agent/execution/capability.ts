@@ -35,6 +35,12 @@ export function builtinCapability(
 		return { effects: ['write', 'persistence'], approval: action === 'delete' };
 	}
 	if (id === 'skill') return { effects: ['read'] };
+	// An installed plugin brings its own code and providers, so each install asks first.
+	if (id === 'plugin_tool') {
+		if (action === 'list') return { effects: ['read'] };
+		if (action === 'catalog' || action === 'info') return { effects: ['read', 'external'] };
+		return { effects: ['external', 'write', 'persistence'], approval: true };
+	}
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
 	// Each sends case data to an outside service the case chose, so each call asks first.
 	if (id === 'subagent') return { effects: ['execute'] };
