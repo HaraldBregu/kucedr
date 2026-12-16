@@ -121,7 +121,9 @@ stay.
   beside it. The main chat starts a new chat for each task. Sessions of bots on a coding agent write
   in the workspace's files at the same time, with no folder lock between them. Another user's task
   is still taken only by a bot that is free. It runs without the bot's memory, the session lines
-  in it, the `bot` tool and the list of other bots, also in its subagents (2026-12-15).
+  in it, the `bot` tool and the list of other bots, also in its subagents (2026-12-15), and runs
+  no commands (`bash`, `process`), because the command sandbox reads files outside the workspace
+  where its file tools are refused (2026-12-16).
 - Reporting back: when a bot finishes, fails or has a question, the caller is told. A calling chat
   is woken; a calling bot gets the report as its next turn (`Agent.runBotJob`,
   `Agent.notifyBotCaller`).
