@@ -1,4 +1,4 @@
-import type { TerminalProgram } from '../../../shared/terminal';
+import { terminalPrograms, type TerminalProgram } from '../../../shared/terminal';
 import { readSealed } from '../../vault/read';
 import { infoFile } from './session_info_file';
 
@@ -18,7 +18,7 @@ export function sessionTerminal(sessionsPath: string, sessionId: string): Sessio
 		if (!terminal || typeof terminal !== 'object') return {};
 		const { program, resume } = terminal as Record<string, unknown>;
 		return {
-			...(program === 'claude' || program === 'codex' || program === 'pi' || program === 'cline' ? { program } : {}),
+			...(terminalPrograms.some((name) => name === program) ? { program: program as TerminalProgram } : {}),
 			...(typeof resume === 'string' && resume ? { resume } : {}),
 		};
 	} catch {
