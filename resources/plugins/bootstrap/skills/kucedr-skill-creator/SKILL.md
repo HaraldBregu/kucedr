@@ -58,9 +58,8 @@ Do not write a skill for something the reader already does correctly without one
 
 ### Step 2: Scope it and decide who runs it
 
-- Make it one coherent job that loads as one: "check supplier invoices against orders", not "invoices" (too broad: it is pinned and paid for on every request) and not "parse invoice dates" (too narrow: every real task would need several skills).
-- Several unrelated jobs are several skills.
-- For bots, note which bots, and that each must have the skill picked. A bot that runs on a coding agent cannot use it.
+- One coherent job: "check supplier invoices against orders", not "invoices" (too broad, and paid for on every request) nor "parse invoice dates" (too narrow: real tasks would need several skills). Unrelated jobs are separate skills.
+- For bots, note which ones: each must have the skill picked, and a bot on a coding agent cannot use it.
 
 ### Step 3: Name it
 
