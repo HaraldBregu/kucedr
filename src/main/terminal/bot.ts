@@ -66,15 +66,15 @@ export interface BotTerminals {
 // A bot's terminal chat: its agent's own program starts as the bot, with the bot's prompt and, on the bot's default program,
 // its model, effort and permissions; when the chat was opened for work handed to the bot, with that task as its first
 // message, behind a fixed first line, sent at once. Every session of the bot shares its notes folder, whatever program runs
-// it: Claude Code keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex and
-// Pi tell the app each turn they end, or end on an error, through the server Tasks uses for its webhooks, with a token of
-// the launch's own: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify program,
-// with curl reading the token from a file only the user can read, Pi from an extension (see pi.ts) with it in its
-// environment. A Stop of Claude Code's while a subagent or workflow of its works ends no turn: the Stop after that work wakes
-// it does. Claude Code and Pi also tell when they wait for a permission: Claude Code from its Notification hook.
-// Claude Code and Pi also get the notes again before a message when another session has changed them, and a resumed Claude
-// Code session before its first. Claude Code and Codex resume the chat's own session of their agent; Pi keeps one session
-// per chat, under the chat's id.
+// it: Claude Code keeps its auto memory there, the others are told in their prompt to keep MEMORY.md. Claude Code, Codex, Pi
+// and OpenCode tell the app each turn they end, or end on an error, through the server Tasks uses for its webhooks, with a
+// token of the launch's own: Claude Code from its UserPromptSubmit, Stop and StopFailure hooks and Codex from its notify
+// program, with curl reading the token from a file only the user can read, Pi from an extension (see pi.ts) and OpenCode
+// from a plugin (see opencode.ts) with it in their environment. A Stop of Claude Code's while a subagent or workflow of its
+// works ends no turn: the Stop after that work wakes it does. Claude Code, Pi and OpenCode also tell when they wait for a
+// permission: Claude Code from its Notification hook. Claude Code, Pi and OpenCode also get the notes again before a message
+// when another session has changed them, and a resumed Claude Code session before its first. Claude Code, Codex and
+// OpenCode resume the chat's own session of their agent; Pi keeps one session per chat, under the chat's id.
 // ponytail: Codex runs a project's hooks only once they are trusted, so its chats get the notes when they start or resume.
 // ponytail: the prompt, with the bot's memory and notes in it, is still on the command line, where other processes can read it.
 // ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
