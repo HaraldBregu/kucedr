@@ -68,6 +68,16 @@ const AGENTS: readonly CodingAgent[] = [
 		providers: ['openai'],
 		features: ['plan', 'goal'],
 	},
+	{
+		id: 'opencode',
+		title: 'OpenCode',
+		description:
+			'OpenCode, run through its SDK with the opencode program installed here. It shares the sign-ins of the opencode command; sign in to a provider with its account or an API key in Settings > Coding.',
+		entry: 'opencode',
+		program: '@opencode-ai/sdk',
+		authentication: 'oauth2',
+		features: ['plan'],
+	},
 ];
 
 export function codingHarnesses(): CodingHarnessEntry[] {
