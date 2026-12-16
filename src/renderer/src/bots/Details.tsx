@@ -74,6 +74,26 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 	const workspace = bot.workspace ?? DEFAULT_WORKSPACE;
 	// A terminal bot's chats are terminal sessions, each on the program it started with.
 	const terminal = bot.harness?.terminal;
+	const selection = useChatSelection(chats, sessionId);
+	const start = (): void => void newChat(bot).then(setSessionId).catch(() => undefined);
+	// The chats with ids were archived or deleted.
+	const leave = (ids: string[]): void => {
+		selection.clear();
+		const rest = chats.filter((item) => !ids.includes(item.id));
+		setChats(rest);
+		if (!ids.includes(sessionId)) return;
+		const next = rest.find((item) => !item.delegatedBy);
+		if (next) setSessionId(next.id);
+		else start();
+	};
+	const remove = (targets: AgentSessionSummary[]): void => {
+		setError('');
+		void discardBotChats({ chats: targets, t, confirm })
+			.then((ids) => {
+				if (ids.length) leave(ids);
+			})
+			.catch(() => setError(t('settings.chatHistory.errors.delete')));
+	};
 
 	return (
 		<aside
