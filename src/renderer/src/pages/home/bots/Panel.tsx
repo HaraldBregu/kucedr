@@ -113,24 +113,39 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	// A terminal bot's chats are terminal sessions, each on the program it started with.
 	const terminal = bot.harness?.terminal;
 	const untitled = t('settings.chatHistory.untitled', 'Untitled');
+	// The chats with ids were archived or deleted.
+	const leave = (ids: string[]): void => {
+		selection.clear();
+		if (ids.includes(sessionId))
+			setSessionId(chats.find((other) => !ids.includes(other.id))?.id ?? crypto.randomUUID());
+		load();
+	};
+	const remove = (targets: AgentSessionSummary[]): void => {
+		setError('');
+		void discardBotChats({ chats: targets, t, confirm })
+			.then((ids) => ids.length && leave(ids))
+			.catch(() => setError(t('settings.chatHistory.errors.delete')));
+	};
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
+		const isSelected = selection.selected.has(item.id);
 		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
-		const leave = (): void => {
-			if (current)
-				setSessionId(chats.find((other) => other.id !== item.id)?.id ?? crypto.randomUUID());
-			load();
-		};
 		const menu = (): void => {
+			const targets = selection.targets(item);
+			if (!isSelected) selection.clear();
 			setError('');
 			openBotChatMenu({
 				chat: item,
 				title,
+				count: targets.length,
 				t,
 				confirm,
+				onNew: () => start(),
 				onRename: () => setRenaming(item.id),
-				onLeave: leave,
+				onLeave: () => leave([item.id]),
+				onDelete: () => remove(targets),
+				onDeleteAll: () => remove(chats),
 				onError: (key) => fail(key)(),
 			});
 		};
