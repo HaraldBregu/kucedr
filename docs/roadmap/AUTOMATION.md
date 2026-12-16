@@ -4,14 +4,14 @@ Part of the [Roadmap](README.md). Status: 16.1–16.5 built; 16.7 in part; 16.6 
 
 ## What exists today
 
-- Scheduled tasks run on a timer while the app is open, and Settings has Tasks and Health pages.
+- Scheduled tasks run on a timer while the app is open, and Settings has a Tasks page.
 - Tasks are created and edited in a form, or by the agent (16.1).
 - A task record keeps its last 20 runs with their result and chat (16.2, since 2026-11-28).
 - A failed run is shown on the task and raises a notification (16.3).
 - A task can catch up a run missed while the app was closed (16.4, since 2026-11-28).
 - A task runs at most once every 5 minutes, and at most 3 run at once (16.5).
-- A health check that needs attention is only logged (`src/main/health/run.ts`), and several of its
-  settings are not applied yet ([FEATURES.md](../FEATURES.md), marked partial).
+- The health check, its page and its settings were removed on 2026-12-02 (16.8); scheduled tasks
+  cover periodic checks.
 
 ## Features
 

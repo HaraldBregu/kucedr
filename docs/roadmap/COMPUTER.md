@@ -30,7 +30,8 @@ The agent works in apps on the user's computer, outside the browser pane. It rea
 Built 2026-12-02, with the open decisions taken as recommended below.
 
 - **24.1 Desktop driver.** `@trycua/cua-driver` pinned to 0.62.1 (the version read for this plan,
-  not the newest: releases come several times a day), run in process inside a utility process of
+  not the newest: releases come several times a day; a dependency update moved the pin to 0.73.1 on
+  2026-12-09, and the calls below have not been run against it), run in process inside a utility process of
   its own (`src/main/computer/worker.ts`, built as `out/main/computer.js`; `driver.ts` starts it on
   first use and stops it on Stop or when computer use is turned off), so a native crash cannot take
   down the app. Its telemetry and update checks are switched off through their environment

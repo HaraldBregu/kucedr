@@ -6,8 +6,10 @@ Using Kucedr with models that run on the user's own machine, with nothing sent t
 
 ## What exists today
 
-- A keyless Ollama plugin is bundled (`resources/plugins/ollama`).
-- Setup can finish with a local model and no key (15.1).
+- The keyless Ollama plugin installs from the plugin catalogue; it has not been bundled since
+  2026-12-05.
+- Setup can finish with a local model and no key once that plugin is installed, which needs the
+  catalogue's network access (15.1).
 - Found the afternoon of 2026-12-02: the uncommitted working tree stops bundling every provider
   plugin, Ollama included, and setup's model step no longer shows or accepts a custom endpoint. A
   build from it cannot finish setup with a local model without first downloading the Ollama plugin

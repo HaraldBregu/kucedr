@@ -8,7 +8,8 @@ Folder backup to S3-compatible storage. A backup **service** is a plugin script 
   `window.storage.saveProvider` (`storage/providers/*`; the secret is encrypted with
   `safeStorage`) and stores its ID as `providerId` in the backup settings.
 - **Settings → Cloud**: select the STORAGE script (`serviceId`), choose folders, and set the cron
-  schedule. **Configure** opens the selected script's detail page.
+  schedule. **Configure** opens the selected script's detail page. A running backup has a Stop
+  button (since 2026-12-15); a stopped backup continues from where it was at the next run.
 
 ## Main process: `src/main/backup/`
 

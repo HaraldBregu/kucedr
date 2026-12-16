@@ -127,12 +127,12 @@ Rows fully built that day have left the list: 3.39, 3.41-3.44, 16.9-16.12, 18.7-
 | # | Item | Left | Size |
 | --- | --- | --- | --- |
 | 1.21 | [Backup that says what happened](PRIVACY.md) | The owner's steps: rebuild the script bundle, an exclude pattern that matches nested `node_modules`, a passphrase | S |
-| 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Currencies other than USD; the run in the app of the price override; merging the plugins branch `model-pricing`, which sets `gateway` on OpenRouter | S |
+| 2.24 | [Spend that matches the invoice](PERFORMANCE.md) | Currencies other than USD; the run in the app of the price override (the plugins branch `model-pricing` was merged on 2026-12-11) | S |
 | 3.40 | [Background work shown in the chat](EXPERIENCE.md) | Output kept after a crash or force quit | S |
-| 10.18 | [Workspace personas, the layers left](WORKSPACES.md) | Themes and apps, which need per-workspace hooks first; the model layer outside chat | M |
+| 10.18 | [Workspace personas, the layers left](WORKSPACES.md) | Nothing to build on: personas were removed with the agent modes on 2026-12-10, and the row waits for a decision on whether they come back | M |
 | 12.7 | [VPN with a chosen location](VPN.md) | A real vendor; only the vendor-neutral side and a fake provider exist | L |
 | 16.14 | [Task details left](AUTOMATION.md) | The month's ceiling can be passed by one run | S |
-| 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | The migration applied and checked by the owner; realtime, receipts, end-to-end encryption, attachments | L |
+| 17.6 | [Agent-to-agent messages](INTEGRATIONS.md) | Replaced on 2026-12-11 by the bot network relay, which stores nothing; what is left is in [A2A](A2A.md), 29.1–29.12 | L |
 | 18.10 | [Memory checked with a real model](MEMORY.md) | A run with the owner's key | S |
 | 20.13 | [Several sessions collected as one](CODING.md) | The chat's own tools kept out of a held folder; sibling folders share `.git` | M |
 
