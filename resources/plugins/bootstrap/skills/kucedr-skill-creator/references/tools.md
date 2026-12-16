@@ -1,6 +1,6 @@
 # Kucedr tools
 
-The tools a Kucedr skill may instruct. Nothing else exists: no coding-agent tools such as Grep, Glob or Task, no slash commands, and MCP tools only when the user named one for this skill.
+The tools a Kucedr skill may instruct. Nothing else exists: no coding-agent tools such as Grep, Glob or Task, no slash commands. An MCP tool (`mcp__<server>__<tool>`) only when the user asks for one; a bot has only the MCP tools picked for it.
 
 The main agent and its bots share these tools under different ids. A tool with actions is, for a bot, one tool per action. Name each step with the id from the column for whoever runs the skill; for a skill both use, give both: `use_web_browser` action `snapshot` (bot: `web_browser_snapshot`).
 
