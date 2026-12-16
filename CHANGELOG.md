@@ -8,6 +8,12 @@ All notable changes to this project are documented in this file.
 
 - Model costs are estimated from list prices when a provider does not report one, and shown as estimates with the price date in Usage and Run insights. Chat model settings pages list the prices.
 - OpenCode as a coding agent, through its SDK and the installed `opencode` program, and as a terminal bot's program.
+- The coding agent's icon on each session in a bot's session list.
+
+### Fixed
+
+- A backup is no longer emptied when a backed-up folder turns up empty: nothing is deleted and the run fails, naming the folder.
+- A failed backup reports the storage provider's own error.
 
 ## [1.2.3] - 2026-12-07
 
