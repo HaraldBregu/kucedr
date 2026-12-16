@@ -108,7 +108,10 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 		if (!started) throw new Error(`OpenCode cannot sign in to ${provider.name} with ${method.label}.`);
 		io.auth({ type: 'auth-url', url: started.url, ...(started.instructions ? { instructions: started.instructions } : {}) });
 		const code = started.method === 'code' ? await ask(io, started.instructions || 'Paste the code from the browser.') : '';
-		await client.provider.oauth.callback({ providerID: provider.id, method: index, ...(code ? { code } : {}) });
+		// Without a code to paste, OpenCode answers once the browser has signed in, or the sign-in was cancelled.
+		await client.provider.oauth.callback({ providerID: provider.id, method: index, ...(code ? { code } : {}) }).catch((error: unknown) => {
+			throw io.signal.aborted ? new Error('Sign-in cancelled.') : error;
+		});
 		return { configured: true, type: 'oauth', source: provider.id };
 	} finally {
 		close();
