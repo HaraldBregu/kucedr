@@ -531,9 +531,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 							{!isRunning && <Sent tools={message.tools} />}
 						</>
 					)}
-					{!isRunning && message.completedAtMs !== undefined && (
-						<span className="ml-auto text-[11.5px] tabular-nums">{messageTime(message.completedAtMs)}</span>
-					)}
+					{!bot && time}
 					</MessageActions>
 				</>
 			)}
