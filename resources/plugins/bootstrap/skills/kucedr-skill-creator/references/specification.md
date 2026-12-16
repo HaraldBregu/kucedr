@@ -82,7 +82,7 @@ description: >
 
 - Markdown, with no required sections. Recommended: the workflow as numbered steps, examples of inputs and outputs, rules, and gotchas.
 - The whole body is sent when the skill loads, and again with every request until the user sends `/skill off <name>`.
-- Aim for under 200 lines. Over 500 lines or about 5,000 tokens gives the warning `large-instructions`. A body above a quarter of the model's context window is refused at load time.
+- Aim for under 200 lines. Over 500 lines or 5,000 tokens gives the warning `large-instructions`; the app counts a token per 3 bytes of body, so keep the body under 15,000 bytes (`wc -c`). A body above a quarter of the model's context window is refused at load time.
 
 ## File references
 
