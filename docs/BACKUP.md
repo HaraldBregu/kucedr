@@ -69,7 +69,10 @@ work. After a restore, `fork.ts` runs `convertVault()` when the encrypted data f
 restored plaintext is sealed again.
 
 Not hidden: object keys still show folder and file names, and object sizes show file sizes
-(plus 52 bytes). Backups stay a mirror without history.
+(plus 52 bytes). Backups stay a mirror without history: a file removed from a folder is removed from
+its backup at the next complete run. A folder that turns up empty while its backup still holds files
+is the exception: nothing is deleted and the run fails, naming the folder, since an unmounted or
+emptied folder would otherwise wipe the only copy (since 2026-12-16).
 
 ## Unchanged files
 
