@@ -244,7 +244,11 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 							<div key={chat.id} className="group/chat relative">
 								<BotRow
 									dense
-									onClick={() => setSessionId(chat.id)}
+									selected={selection.selected.has(chat.id)}
+									onClick={(event) => {
+										if (!selection.click(event, chat)) setSessionId(chat.id);
+									}}
+									onKeyDown={(event) => selection.keyDown(event, chat, remove)}
 									onContextMenu={(event) => {
 										event.preventDefault();
 										openMenu();
