@@ -84,13 +84,19 @@ export function listenBots(run = runner): void {
 	for (const [key, { bot, task, trigger }] of wanted) {
 		if (open.has(key)) continue;
 		// A listener fires from a timer or a watcher, where nothing catches what the start throws.
-		const fire = (detail?: string, chain?: readonly string[]): boolean => {
+		const start = (detail?: string, chain?: readonly string[]): boolean => {
 			try {
 				return runner?.(bot.id, task.id, trigger.kind, detail, chain) ?? false;
 			} catch (error) {
 				console.warn('[Bot]', `${bot.name}: the ${trigger.kind} listener could not start a run.`, error);
 				return false;
 			}
+		};
+		const fire = (detail?: string, chain?: readonly string[]): boolean => {
+			if (net.isOnline() || offline(listBots().find((item) => item.id === bot.id) ?? bot)) return start(detail, chain);
+			console.info('[Bot]', `${bot.name}: the network is down, so the task waits until it is back.`);
+			hold(key, () => start(detail, chain));
+			return true;
 		};
 		const lost = (): void => {
 			if (!open.delete(key)) return;
