@@ -73,12 +73,24 @@ export class Coder {
 	}
 	listHarnesses() {
 		const icon = (file: string): string => pluginIcon(path.join(resourceRoot(), 'resources/icons/coding', file));
-		return codingHarnesses().map(({ info, agent }) => ({
-			...info,
-			...(agent?.program && packageVersion(agent.program) ?{ version: packageVersion(agent.program) } : {}),
-			icon: icon(`${info.id}-light.svg`),
-			iconDark: icon(`${info.id}-dark.svg`),
-		}));
+		return codingHarnesses().map(({ info, agent }) => {
+			const version = this.versions.get(info.id) ?? (agent?.program ? packageVersion(agent.program) : undefined);
+			return {
+				...info,
+				...(version ? { version } : {}),
+				icon: icon(`${info.id}-light.svg`),
+				iconDark: icon(`${info.id}-dark.svg`),
+			};
+		});
+	}
+	async readVersions(): Promise<void> {
+		await Promise.all(
+			codingHarnesses().map(async ({ info, agent }) => {
+				const version = agent?.command && (await commandVersion(agent.command));
+				if (version) this.versions.set(info.id, version);
+				else this.versions.delete(info.id);
+			})
+		);
 	}
 	getSettings(runtime?: CoderHarness): CodingSettings {
 		this.validateHarness(runtime);
