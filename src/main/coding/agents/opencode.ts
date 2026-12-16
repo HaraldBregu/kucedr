@@ -233,7 +233,7 @@ const nearest = (wanted: string, supported: readonly string[]): string | undefin
 const runOpencode: SdkAdapter = async (run, io) => {
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
-	const { client, close } = await serve(run.home, run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
+	const { client, close } = await serve(run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
 	const cancelled = (): Error => new Error('OpenCode run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
