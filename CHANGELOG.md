@@ -17,7 +17,7 @@ All notable changes to this project are documented in this file.
 - A backup is no longer emptied when a backed-up folder turns up empty: nothing is deleted and the run fails, naming the folder.
 - A failed backup reports the storage provider's own error.
 - A bot's webhook address stays the same when the app restarts.
-- The skill creator, renamed `kucedr-skill-creator`, builds a skill in the workspace and installs it with one approval, where it used to write in `~/.kucedr/skills` and be refused. It also gives the tool names bots use.
+- The skill creator, renamed `kucedr-skill-creator`, builds a skill in the workspace and installs it with one approval, where it used to write in `~/.kucedr/skills` and be refused. It also gives the tool names bots use, and follows the Agent Skills guidance: it gathers the user's own material first, tests a new skill with and without it before installing, and comes with the format rules, writing patterns, examples, script rules and fixes for common errors.
 
 ## [1.2.3] - 2026-12-07
 
