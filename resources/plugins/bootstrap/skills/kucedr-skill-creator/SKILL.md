@@ -183,9 +183,7 @@ cd <name> && wc -l -c SKILL.md && find . -type l && find . -mindepth 1 -maxdepth
 
 ### Step 9: Test with real requests
 
-For a skill of more than a few steps, test it before installing: read `references/testing.md` and follow it. In short, run two or three of the user's example requests through subagents, once following the skill and once without it, grade both against checks written in advance, revise the skill, and repeat until the results hold. Tell the user first that each test case runs twice.
-
-For a short skill, say that you skipped this step, and ask the user to send one real request after installing (step 11).
+For a skill of more than a few steps, follow `references/testing.md`: run two or three real requests through subagents with and without the skill, grade both against checks written in advance, revise, repeat. Tell the user first that each case runs twice. For a short skill, say you skipped this, and ask for one real request after installing.
 
 ### Step 10: Install
 
