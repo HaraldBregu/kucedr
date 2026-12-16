@@ -22,7 +22,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | Agent | Bot | Does |
 |---|---|---|
 | `ask` | `ask` | Pause so the user picks from options; only in a chat with the user. One to three questions, two or three options each. |
-| `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. |
+| `subagent` | `subagent` | Delegate independent, long work to one to three subagents. They never see the chat or the skill: put every needed detail in the prompt. They have no `ask`, `skill`, `subagent`, `bot`, `caller` or `setup_*` tools. |
 | `bot` action `list`, `show`, `send`, `answer`, `status`, `stop` | `bot_list`, `bot_show`, `bot_send`, `bot_answer`, `bot_status`, `bot_stop` | Find bots, hand one work, answer it, follow or stop it. Only the agent has `create`, `update` and `delete`. |
 | none | `caller` | Ask whoever handed the bot its task a question or for permission. |
 
