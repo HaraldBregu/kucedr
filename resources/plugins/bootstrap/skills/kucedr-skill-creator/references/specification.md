@@ -12,7 +12,7 @@ Kucedr follows the open Agent Skills specification (agentskills.io/specification
   assets/
 ```
 
-- `SKILL.md` is required, spelled exactly so, directly in the folder. It must be a real file inside the folder, not a link to one elsewhere.
+- `SKILL.md` is required, spelled exactly so, directly in the folder. It must not be a link to a file outside the folder (`skill-path-escape`).
 - Use only the three subfolders above. The app reads others, but Kucedr's own skills are held to these three, and the reader expects them.
 - No symbolic links: a link that leaves the folder or points at a directory is skipped.
 - The app looks one level down: `~/.kucedr/skills/<name>/SKILL.md`. A folder nested deeper, or one whose name starts with `.`, is not a skill.
