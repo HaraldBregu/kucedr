@@ -190,6 +190,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					)}
 					{chats.map((chat) => {
 						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
+						const program = bot.harness && (chat.program ?? bot.harness.id);
 						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
 						const openMenu = (): void => {
 							const targets = selection.targets(chat);
