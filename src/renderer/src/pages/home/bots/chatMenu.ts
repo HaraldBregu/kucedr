@@ -8,37 +8,54 @@ import { transcript } from '../transcript';
 export function openBotChatMenu({
 	chat,
 	title,
+	count,
 	t,
 	confirm,
+	onNew,
 	onRename,
 	onLeave,
+	onDelete,
+	onDeleteAll,
 	onError,
 }: {
 	readonly chat: AgentSessionSummary;
 	readonly title: string;
+	// More than one: the chat is one of that many selected, and the menu only deletes them.
+	readonly count: number;
 	readonly t: TFunction;
 	readonly confirm: ReturnType<typeof useConfirmation>['confirm'];
+	readonly onNew: () => void;
 	readonly onRename: () => void;
-	// The chat was archived or deleted.
+	// The chat was archived.
 	readonly onLeave: () => void;
+	readonly onDelete: () => void;
+	readonly onDeleteAll: () => void;
 	// Receives a key under settings.chatHistory.errors.
 	readonly onError: (key: string) => void;
 }): void {
 	const fail = (key: string) => (): void => onError(key);
 	void window.win
 		.showContextMenu([
-			{ id: 'rename', label: t('common.rename', 'Rename') },
-			{ id: 'clear', label: t('settings.chatHistory.clear') },
-			{ id: 'compact', label: t('settings.chatHistory.compact') },
-			{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
-			{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },
-			{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !chat.runStatus },
-			{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !chat.runStatus },
+			{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
 			{ type: 'separator' as const },
-			{ id: 'archive', label: t('settings.chatHistory.archive') },
+			...(count > 1
+				? [{ id: 'selection', label: t('settings.chatHistory.selectedCount', { total: count }), enabled: false }]
+				: [
+						{ id: 'rename', label: t('common.rename', 'Rename') },
+						{ id: 'clear', label: t('settings.chatHistory.clear') },
+						{ id: 'compact', label: t('settings.chatHistory.compact') },
+						{ id: 'open-location', label: t('navigationBar.openLocation', 'Open location') },
+						{ id: 'export:md', label: t('settings.chatHistory.exportMarkdown'), enabled: !chat.runStatus },
+						{ id: 'export:html', label: t('settings.chatHistory.exportHtml'), enabled: !chat.runStatus },
+						{ id: 'export:pdf', label: t('settings.chatHistory.exportPdf'), enabled: !chat.runStatus },
+					]),
+			{ type: 'separator' as const },
+			...(count > 1 ? [] : [{ id: 'archive', label: t('settings.chatHistory.archive') }]),
 			{ id: 'delete', label: t('common.delete', 'Delete') },
+			{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats') },
 		])
 		.then((action) => {
+			if (action === 'new') onNew();
 			if (action === 'rename') onRename();
 			if (action === 'open-location') void window.agent.openSessionFolder(chat.id);
 			if (action?.startsWith('export:')) {
@@ -86,13 +103,7 @@ export function openBotChatMenu({
 						.catch(fail('compact'));
 				});
 			if (action === 'archive') void window.agent.archiveSession(chat.id, true).then(onLeave).catch(fail('archive'));
-			if (action === 'delete')
-				void confirm({
-					title: t('common.delete', 'Delete'),
-					description: t('bots.confirmDeleteChat', { title, defaultValue: 'Delete {{title}}?' }),
-					confirmLabel: t('common.delete', 'Delete'),
-				}).then((confirmed) => {
-					if (confirmed) void window.agent.deleteSession(chat.id).then(onLeave).catch(fail('delete'));
-				});
+			if (action === 'delete') onDelete();
+			if (action === 'delete-all') onDeleteAll();
 		});
 }
