@@ -83,6 +83,11 @@ stay.
   or another of the user's bots) nobody can answer and they run without asking; in a task from
   another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
   denied. Added 2026-12-11, background rule changed 2026-12-13.
+- A bot with a folder of its own works there in place of the workspace's files, and its tools
+  trust it as they trust those files. So the folder keeps to the rules of a workspace folder: not
+  the home folder or one above it, not Kucedr's own data and not another workspace's folder
+  (`bots/folder.ts`). It is checked when the bot is saved and before each run, since a workspace
+  made later can overlap it. Added 2026-12-16.
 - The system prompt has a "This session" part that differs by what the chat is: a chat with the
   user, a run started by the schedule, a listener or "Run now", a task from the main chat, a task
   from another bot, or a task from another user (`bots/situation.ts`). Added 2026-12-13.
