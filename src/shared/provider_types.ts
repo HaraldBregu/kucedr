@@ -1,7 +1,7 @@
 import type { ModelCapability, ModelMetadata, ProviderModel } from './model_types';
 import type { PluginScriptSchema, PluginSource } from './plugin_types';
 
-export type AuthenticationType = 'api-key' | 'oauth2' | 'none';
+export type AuthenticationType = 'api-key' | 'oauth2' | 'eulogin' | 'none';
 export type StorageAuthenticationType = 's3-access-key';
 export type ModelLocation = 'remote' | 'local';
 
@@ -35,6 +35,9 @@ export interface Provider {
 	/** Model page template; `{id}` is replaced with the model id. */
 	readonly modelUrl?: string;
 	readonly authentication?: AuthenticationType;
+	/** Browser sign-in endpoints for `eulogin` providers. */
+	readonly authorizeUrl?: string;
+	readonly tokenUrl?: string;
 	readonly iconDarkUrl?: string;
 	readonly iconLightUrl?: string;
 	/** Icon artwork fills the avatar with no inner padding. */
@@ -215,6 +218,9 @@ export interface ProviderManifest {
 	readonly modelsUrl?: string;
 	/** Model page template; `{id}` is replaced with the model id. */
 	readonly modelUrl?: string;
+	/** Browser sign-in endpoints for `eulogin` providers. */
+	readonly authorizeUrl?: string;
+	readonly tokenUrl?: string;
 	/** Human-readable steps for obtaining credentials. */
 	readonly instructions?: string;
 	readonly retention?: string;

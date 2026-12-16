@@ -16,7 +16,7 @@ const MODEL_SERVICE_TYPES = [
 	'coding-agent-model',
 ] as const;
 
-const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'none'] as const;
+const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'eulogin', 'none'] as const;
 const MODEL_LOCATIONS = ['remote', 'local'] as const;
 
 const PROMPT_MODEL_SERVICE_TYPES = ['large-language-model', 'research-chat-model'] as const;
@@ -96,7 +96,7 @@ export function validateProviderManifest(value: unknown): string[] {
 	if (manifest.apiKeyUrl !== undefined && !isNonEmptyString(manifest.apiKeyUrl)) {
 		errors.push('manifest.json: "apiKeyUrl" must be a non-empty string when present.');
 	}
-	for (const field of ['baseUrl', 'modelsUrl', 'modelUrl'] as const) {
+	for (const field of ['baseUrl', 'modelsUrl', 'modelUrl', 'authorizeUrl', 'tokenUrl'] as const) {
 		if (
 			manifest[field] !== undefined &&
 			(!isNonEmptyString(manifest[field]) || !/^https?:\/\//.test(manifest[field]))

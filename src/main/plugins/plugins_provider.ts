@@ -40,7 +40,7 @@ export function pluginProvider(manifest: PluginManifest): ProviderManifest | und
 			icon_dark_url: `/assets/${iconDark ?? icon}`,
 		}),
 		...Object.fromEntries(
-			(['apiKeyUrl', 'baseUrl', 'modelsUrl', 'modelUrl'] as const)
+			(['apiKeyUrl', 'baseUrl', 'modelsUrl', 'modelUrl', 'authorizeUrl', 'tokenUrl'] as const)
 				.filter((key) => modelUrls[key] !== undefined)
 				.map((key) => [key, modelUrls[key]])
 		),

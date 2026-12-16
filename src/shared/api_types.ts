@@ -463,6 +463,8 @@ export interface ProviderApi {
 	) => Promise<EnabledPluginProviders>;
 	getModelProviders: () => Promise<PublicProvider[]>;
 	getDatabaseProviders: () => Promise<PublicProvider[]>;
+	/** Signs in through the provider's browser login and saves the token as its key. */
+	login: (id: string) => Promise<SavedProvider>;
 }
 
 export interface StorageApi {

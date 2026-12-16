@@ -17,6 +17,7 @@ import { getEnabledPluginProviders, setPluginProviderEnabled } from '../provider
 import { deleteProvider, getProvider, listProviders, setProvider } from '../settings_store';
 import { savedProvider } from '../providers/saved';
 import { endpoint } from '../providers/endpoint';
+import { login } from '../providers/login';
 import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
@@ -94,6 +95,16 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 						'This endpoint uses http://, so your API key, your messages and the replies travel unencrypted and anyone on the same network can read them. Use it only on a network you trust.',
 				})
 				.then((answer) => (answer.response === 1 ? save() : undefined));
+		});
+		registerCommandWithEvent(ProviderStoreChannels.login, async (event, id) => {
+			trusted.assert(event);
+			const provider = loadProviders().find((entry) => entry.id === this.id(id));
+			if (provider?.authentication !== 'eulogin' || !provider.authorizeUrl || !provider.tokenUrl)
+				throw new Error('This provider has no sign-in.');
+			const apiKey = await login(provider.authorizeUrl, provider.tokenUrl);
+			return savedProvider(
+				setProvider({ id: provider.id, name: provider.name, apiKey, baseUrl: provider.baseUrl }, 'models')
+			);
 		});
 		registerCommandWithEvent(ProviderStoreChannels.remove, (event, id, kind) => {
 			trusted.assert(event);
@@ -275,7 +286,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 					})
 				)
 		);
-		const chat = (await this.fetchModelList(modelsUrl))
+		const chat = (await this.fetchModelList(modelsUrl, getProvider(id, 'models')?.apiKey))
 			.flatMap((entry): ProviderModel[] => {
 				const model = (entry ?? {}) as {
 					id?: unknown;
@@ -313,8 +324,11 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		return [...chat, ...typed.flat()];
 	}
 
-	private async fetchModelList(url: string): Promise<unknown[]> {
-		const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+	private async fetchModelList(url: string, apiKey?: string): Promise<unknown[]> {
+		const response = await fetch(url, {
+			signal: AbortSignal.timeout(10_000),
+			headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+		});
 		if (!response.ok) throw new Error('Could not load models from the provider.');
 		const body = (await response.json()) as unknown;
 		const list = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data;

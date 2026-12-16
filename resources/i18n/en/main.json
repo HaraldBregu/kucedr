@@ -1966,6 +1966,7 @@
 			"configured": "Configured",
 			"notConfigured": "Not configured",
 			"keyless": "No API key needed",
+			"euLogin": "Sign in with EU Login",
 			"emptyModelsTitle": "No model provider installed",
 			"emptyModelsDescription": "Go back and install a model provider plugin, like OpenAI, Anthropic or Ollama.",
 			"localModels": {

@@ -1026,6 +1026,10 @@ export interface ProviderInvokeChannelMap {
 		args: [kind: import('./provider_types').PluginProviderKind, id: string, enabled: boolean];
 		result: import('./provider_types').EnabledPluginProviders;
 	};
+	[ProviderChannels.login]: {
+		args: [id: string];
+		result: import('./provider_types').SavedProvider;
+	};
 }
 
 export type ProviderStoreInvokeChannelMap = ProviderInvokeChannelMap;

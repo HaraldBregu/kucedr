@@ -263,6 +263,8 @@ function toPublicProvider(
 		...(entry.apiKeyUrl ? { apiKeyUrl: entry.apiKeyUrl } : {}),
 		...(entry.modelsUrl ? { modelsUrl: entry.modelsUrl } : {}),
 		...(entry.modelUrl ? { modelUrl: entry.modelUrl } : {}),
+		...(entry.authorizeUrl ? { authorizeUrl: entry.authorizeUrl } : {}),
+		...(entry.tokenUrl ? { tokenUrl: entry.tokenUrl } : {}),
 		...(discoveryInputs ? { discoveryInputs, discoveryLabel: discoveryModel?.name } : {}),
 		...(discoveryMetadata ? { discoveryMetadata } : {}),
 		...(iconDarkUrl ? { iconDarkUrl } : {}),

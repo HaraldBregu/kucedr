@@ -479,6 +479,7 @@ export const ProviderChannels = {
 	listModelProviders: 'provider-store:model-providers:list',
 	listEnabledPlugins: 'provider-store:plugins:list',
 	setPluginEnabled: 'provider-store:plugins:set',
+	login: 'provider-store:login',
 } as const;
 
 export const ProviderStoreChannels = ProviderChannels;

@@ -239,6 +239,19 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		}
 	};
 
+	const signIn = async (providerId: string): Promise<void> => {
+		setSavingProviderId(providerId);
+		setError(null);
+		try {
+			await window.provider.login(providerId);
+			updateProviderEntry(providerId, { apiKeySaved: true });
+		} catch (err) {
+			setError(getErrorMessage(err, 'Could not sign in.'));
+		} finally {
+			setSavingProviderId(null);
+		}
+	};
+
 	const saveSearchEntry = async (providerId: string): Promise<void> => {
 		const entry = providerEntries.find((item) => item.providerId === providerId);
 		const apiKey = entry?.apiKey.trim() ?? '';
@@ -339,8 +352,10 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		const entry = providerEntries.find((item) => item.providerId === provider.id);
 		const connected = isConnected(provider, kind);
 		const keyless = provider.authentication === 'none';
+		const signsIn = provider.authentication === 'eulogin';
 		const editing =
-			(entry?.editing ?? false) || (loaded && !connected && !keyless && provider.supported);
+			!signsIn &&
+			((entry?.editing ?? false) || (loaded && !connected && !keyless && provider.supported));
 		const savingThisProvider = savingProviderId === provider.id;
 		const canSaveProvider =
 			!!entry && !savingThisProvider && Boolean(entry.apiKey.trim() || entry.apiKeySaved);
@@ -365,7 +380,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
 						<h2>{provider.name}</h2>
 					</ItemTitle>
-					{connected || keyless || !provider.apiConfigurationUrl ? (
+					{connected || keyless || signsIn || !provider.apiConfigurationUrl ? (
 						<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
 							{t(
 								connected
@@ -478,7 +493,19 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						<Button type="button" variant="ghost" size="sm" disabled>
 							Soon
 						</Button>
-					) : !connected ? null : (
+					) : !connected ? (
+						signsIn ? (
+							<Button
+								type="button"
+								size="sm"
+								disabled={savingThisProvider}
+								onClick={() => void signIn(provider.id)}
+							>
+								{savingThisProvider && <LoaderCircle className="size-3.5 animate-spin" />}
+								{t('settings.providers.euLogin')}
+							</Button>
+						) : null
+					) : (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
@@ -491,11 +518,17 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
-								<DropdownMenuItem
-									onSelect={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
-								>
-									Edit API key
-								</DropdownMenuItem>
+								{signsIn ? (
+									<DropdownMenuItem onSelect={() => void signIn(provider.id)}>
+										Sign in again
+									</DropdownMenuItem>
+								) : (
+									<DropdownMenuItem
+										onSelect={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
+									>
+										Edit API key
+									</DropdownMenuItem>
+								)}
 								<DropdownMenuItem onSelect={() => void resetProviderEntry(provider.id, kind)}>
 									Reset
 								</DropdownMenuItem>

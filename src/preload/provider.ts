@@ -51,6 +51,7 @@ export const provider: ProviderApi = {
 	listEnabledPlugins: () => typedInvokeUnwrap(ProviderStoreChannels.listEnabledPlugins),
 	setPluginEnabled: (kind: PluginProviderKind, id: string, enabled: boolean) =>
 		typedInvokeUnwrap(ProviderStoreChannels.setPluginEnabled, kind, id, enabled),
+	login: (id: string) => typedInvokeUnwrap(ProviderStoreChannels.login, id),
 	getModelProviders: async (): Promise<PublicProvider[]> => {
 		const providers = await typedInvokeUnwrap(ProviderStoreChannels.listModelProviders);
 		return uniqueProvidersWithStored(
