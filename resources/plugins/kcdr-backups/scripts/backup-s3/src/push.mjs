@@ -64,6 +64,10 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey, m
 				}
 			}
 			if (!stat.isDirectory() || !complete) continue;
+			if (!sources.length && stored.size) {
+				failed.push({ path: root, error: 'The folder is empty; nothing was deleted from the backup.' });
+				continue;
+			}
 			const stale = [...stored.keys()].filter((key) => !keys.has(key));
 			await remove(client, provider.bucket, stale);
 			deleted.push(...stale);
