@@ -49,7 +49,7 @@ Rules:
 
 - **Name:** the folder name is the script name, as with apps. It must be kebab-case and unique across all enabled plugins. A duplicate is skipped and logged.
 - **Fields:** `title`, `description`, `metadata.version`, `metadata.category`, `metadata.entry` and `metadata.instructions` are required. `author` is optional, as for apps.
-- **Build:** every script is an npm workspace (here `resources/plugins/bootstrap/scripts/chart`; in the `kucedr-plugins` repo `plugins/*/scripts/*`), so dependencies install in the root `node_modules`. Kucedr never runs `npm install` or a build at runtime: it only runs `metadata.entry`.
+- **Build:** every script is an npm workspace (here `resources/plugins/bootstrap/scripts/chart`; in the `plugins-registry` repo `plugins/*/scripts/*`), so dependencies install in the root `node_modules`. Kucedr never runs `npm install` or a build at runtime: it only runs `metadata.entry`.
 - **Running the script:** the host runs `metadata.entry` on Electron's Node, using `process.execPath` with `ELECTRON_RUN_AS_NODE=1`, so users don't need Node installed.
   - The working directory is the script folder, there's a 10 s timeout and stdout is capped at 2 MB.
   - On invalid input the script exits non-zero with a clear message on stderr. That message is what the agent sees, so it can correct the input.

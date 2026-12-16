@@ -488,52 +488,58 @@ Apps in extension mode share one host, `ExtensionPage`, on the home page.
 
 ## 10. Distribution
 
-All plugins live in one public GitHub repo, `Kucedr/kucedr-plugins`. Its source, its
-packages, and the catalog all come from that repo, so there's no npm account or second service.
+Kucedr's plugins and the registry live in one public GitHub repo, `Kucedr/plugins-registry`.
+Its source, its packages, and the catalog all come from that repo, so there's no npm account or
+second service. Plugins from other developers can stay in their own repositories and only add a
+registry entry.
 
 ```text
-kucedr-plugins/
-  plugins/<plugin-id>/          the layout in section 3, one folder per plugin
+plugins-registry/
+  plugins/<plugin-id>/          Kucedr's plugins, the layout in section 3, one folder per plugin
+  registry/<plugin-id>.json     one entry per plugin: repository, path, release ref
+  index.json                    every entry with its release asset's checksum; the catalog
   .github/workflows/validate.yml
   .github/workflows/release.yml
   CONTRIBUTING.md               how to add or update a plugin
 ```
 
 - **Contributing:** anyone adds a plugin by opening a pull request that adds
-  `plugins/<plugin-id>/`, or updates one by changing its folder and raising `version`. The
-  pull request is the review step. `CODEOWNERS` makes the plugin's author a required reviewer of
-  their own folder, and a maintainer approves everything else.
+  `plugins/<plugin-id>/`, or updates one by changing its folder and raising `version`. A plugin in
+  its own repository adds `registry/<plugin-id>.json` instead. The pull request is the review step.
+  `CODEOWNERS` makes the plugin's author a required reviewer of their own folder, and a maintainer
+  approves everything else.
 - **Validation (`validate.yml`, on every pull request):** runs the same checks as
   `readPlugin()` and `validatePluginContents()`: the folder name matches `id`, the manifest is
   schema v5, there's at least one contribution, there are no symlinks, the icon is 256 KB or less,
   and stdio MCP servers are bundled. A changed plugin must have a higher `version` than the one
-  on `main`. The checks are a small Node script in the repo, so it doesn't depend on the app.
-- **Packages (`release.yml`, on push to `main`):** for each plugin whose `version` changed, it
-  packs `plugins/<id>/` into `<id>-<version>.tgz` and uploads it to a GitHub Release tagged
+  on `main`. It also checks the registry entries. The checks are small Node scripts in the repo,
+  so they don't depend on the app.
+- **Packages (`release.yml`, on push to `main`):** for each plugin whose `version` has no release
+  yet, it packs `plugins/<id>/` into `<id>-<version>.tgz` and uploads it to a GitHub Release tagged
   `<id>-v<version>`. Releases are never overwritten, so every version keeps a fixed URL.
-- **Catalog:** the same workflow regenerates `index.json` from every plugin's manifest, with each
-  tarball's URL and `sha512` integrity, and publishes it to GitHub Pages. The catalog URL is a
-  single constant in `plugins_catalog.ts`.
-- **Download:** the Browse tab reads `index.json`, and installing downloads the tarball through
-  `downloadPlugin()`, checks `integrity`, and installs it into `~/.kucedr/plugins/<id>/` with
-  `installPluginArchive()`. The install path doesn't change.
+- **Catalog:** after a release, a maintainer runs `node scripts/register.mjs registry` and
+  `node scripts/registry.mjs --check-remote --build`, which point the entries at the new tags and
+  rebuild `index.json` with each release asset's `sha512` integrity, then pushes. The catalog URL
+  is a single constant in `plugins_catalog.ts`.
+- **Download:** the Browse tab reads `index.json` and each plugin's manifest at its `ref`, and
+  installing downloads the release asset through `downloadPlugin()`, checks `integrity`, and
+  installs it into `~/.kucedr/plugins/<id>/` with `installPluginArchive()`.
 - **Built-in plugins:** `resources/plugins/` stays in this repo and ships with the app.
-  `kucedr/` never moves. A provider plugin can move to `kucedr-plugins` later; until then, an
+  `kucedr/` never moves. A provider plugin can move to `plugins-registry` later; until then, an
   installed copy from the catalog overrides the built-in one with the same id.
 
 ```json
 {
-	"schemaVersion": 1,
+	"version": 1,
 	"plugins": [
 		{
 			"id": "acme-tools",
-			"title": "Acme Tools",
+			"name": "Acme Tools",
 			"description": "Acme models, dashboard, and CRM tools.",
-			"author": "Acme",
-			"icon": "https://…/icon.png",
-			"version": "1.0.0",
-			"minAppVersion": "1.3.0",
-			"url": "https://github.com/Kucedr/kucedr-plugins/releases/download/acme-tools-v1.0.0/acme-tools-1.0.0.tgz",
+			"repository": "https://github.com/Kucedr/plugins-registry.git",
+			"path": "plugins/acme-tools",
+			"ref": "acme-tools-v1.0.0",
+			"author": { "name": "Acme" },
 			"integrity": "sha512-…",
 			"contains": ["apps", "mcp", "providers", "skills"]
 		}

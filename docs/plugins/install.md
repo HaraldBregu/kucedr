@@ -11,24 +11,20 @@
 
 ## Catalog
 
-`listCatalog()` (`plugins_catalog.ts`) fetches `https://kucedr.github.io/kucedr-plugins/index.json` and validates it:
+`listCatalog()` (`plugins_catalog.ts`) fetches `https://raw.githubusercontent.com/Kucedr/plugins-registry/main/index.json` and validates it:
 
 ```json
 {
-	"schemaVersion": 1,
+	"version": 1,
 	"plugins": [
 		{
 			"id": "brave",
-			"title": "Brave",
+			"name": "Brave",
 			"description": "…",
-			"author": "…",
-			"website": "https://…",
-			"categories": ["SEARCH"],
-			"icon": "https://…/brave.svg",
-			"iconDark": "https://…",
-			"version": "1.0.1",
-			"minAppVersion": "0.0.0",
-			"url": "https://…/brave-1.0.1.tgz",
+			"repository": "https://github.com/Kucedr/plugins-registry.git",
+			"path": "plugins/brave",
+			"ref": "brave-v1.0.2",
+			"tags": ["search"],
 			"integrity": "sha512-<base64>",
 			"contains": ["providers"]
 		}
@@ -36,10 +32,12 @@
 }
 ```
 
-- `icon`, `iconDark`, and `url` must be `https://`.
-- `integrity` must start with `sha512-`.
+For each entry it reads `manifest.json` from `raw.githubusercontent.com` at `ref` (inside `path`) for the title, version, author, icons and `minAppVersion`, and sets `url` to the GitHub release asset `<id>-<version>.tgz` of that tag.
+
+- Only GitHub repositories are listed; other hosts are skipped.
+- `integrity` must be `sha512-` plus 88 base64 characters; installs refuse an entry without it.
+- Icons are the manifest's `assets/` files at `ref`.
 - Unknown values in `contains` are dropped.
-- A missing `website` falls back to `pluginWebsites[id]`.
 
 `availablePlugins()` returns catalog entries that are not installed (`update: false`), plus installed ones whose catalog version is newer (`update: true`). The comparison includes bundled plugins, so a newer catalog release of a bundled plugin shows as an update. Installing it puts a user copy in `~/.kucedr/plugins`, which then replaces the bundled one (see [loading.md](loading.md)).
 

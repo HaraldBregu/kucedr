@@ -94,7 +94,7 @@ export interface PluginTraffic {
 	readonly hosts: readonly string[];
 }
 
-/** A plugin listed in the remote catalog (`index.json` of the kucedr-plugins repo). */
+/** A plugin listed in the remote catalog (`index.json` of the plugins-registry repo). */
 export interface CatalogPlugin {
 	readonly id: string;
 	readonly title: string;
