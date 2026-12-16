@@ -68,6 +68,10 @@ Exit codes: 0 ok, 1 bad input, 2 file not found.
 import argparse, csv, json, sys
 from collections import Counter
 
+def fail(message, code):
+    print(f"Error: {message}", file=sys.stderr)
+    sys.exit(code)
+
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 parser.add_argument("--input", required=True, help="CSV with region, product, total columns")
 parser.add_argument("--output", help="write the JSON here instead of stdout")
