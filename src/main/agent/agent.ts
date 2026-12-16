@@ -994,6 +994,8 @@ export class Agent {
 		// A bot with a folder of its own works there in place of the workspace files.
 		const folder = category === 'main' ? sessionBot(workspace.sessions, sessionId)?.folder : undefined;
 		if (folder && !existsSync(folder)) throw new Error(`This bot's folder was not found: ${folder}. Pick another in its settings.`);
+		// A workspace made or moved after the bot was saved can overlap its folder.
+		if (folder) checkFolder(folder);
 		const runId = options.runId ?? randomUUID();
 		const profile = AGENT_TOOL_PROFILES[normalizedAgentId] ?? 'chat';
 		const chosen = category === 'main' ? sessionModel(workspace.sessions, sessionId) ?? sessionBot(workspace.sessions, sessionId)?.model : undefined;
