@@ -1661,7 +1661,7 @@
 			},
 			"personal": {
 				"title": "Nascosto al modello",
-				"description": "Chiavi e password vengono sempre sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
+				"description": "Le chiavi e le password che Kucedr riconosce vengono sostituite con segnaposto come [SECRET_1] prima che la chat venga inviata, e rimesse al loro posto su questo dispositivo nella risposta e nelle azioni degli strumenti. Il testo in immagini, PDF e audio viene comunque inviato, e gli agenti di coding ricevono i tuoi prompt e file così come sono.",
 				"details": "Nascondi i dati personali",
 				"detailsDescription": "Nascondi anche email, numeri di telefono, IBAN, numeri di carta, codici fiscali e partite IVA.",
 				"add": "Nascondi un termine",
