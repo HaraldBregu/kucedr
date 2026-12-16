@@ -30,6 +30,10 @@ export default function CodingSettingsPage(): React.JSX.Element {
 				setHarnesses([]);
 				setError(reason instanceof Error ? reason.message : String(reason));
 			});
+		void window.coder
+			.listHarnesses(true)
+			.then(setHarnesses)
+			.catch(() => undefined);
 	}, []);
 
 	return (
