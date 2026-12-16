@@ -22,6 +22,7 @@ const AGENTS: Record<string, () => Promise<{ default: AgentModule }>> = {
 	pi: () => import('../agents/pi'),
 	claude: () => import('../agents/claude'),
 	codex: () => import('../agents/codex'),
+	opencode: () => import('../agents/opencode'),
 };
 const load = async (entry: string): Promise<AgentModule> => (await AGENTS[entry]()).default;
 const finish = (work: Promise<unknown>): void =>
