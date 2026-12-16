@@ -107,7 +107,7 @@ Since every file is listed, keep test cases, drafts and notes out of the folder.
 | Item | Limit |
 |---|---|
 | `SKILL.md` size | 256 KB, refused above it (`skill-too-large`) |
-| `SKILL.md` length | warning above 500 lines or about 5,000 tokens |
+| `SKILL.md` body | warning above 500 lines or 15,000 bytes |
 | Body share of the context window | refused above a quarter |
 | Resource files listed to the reader | the first 100 |
 | One resource file | 10 MB |
