@@ -2060,7 +2060,7 @@
 				"maxFileMb": "Dimensione massima dei file (MB)",
 				"maxFileMbDescription": "I file più grandi vengono saltati e rimossi dal backup. Lascia vuoto o imposta 0 per nessun limite.",
 				"excludePatterns": "Pattern di esclusione",
-				"excludePatternsDescription": "Un'espressione regolare per riga, confrontata con il percorso di ogni file all'interno della sua cartella, ad esempio ^node_modules/ o \\.mp4$. I file corrispondenti vengono saltati e rimossi dal backup.",
+				"excludePatternsDescription": "Un'espressione regolare per riga, confrontata con il percorso di ogni file all'interno della sua cartella, ad esempio (^|/)node_modules/ o \\.mp4$. I file corrispondenti vengono saltati e rimossi dal backup.",
 				"invalidPattern": "Espressione regolare non valida: {{pattern}}. I pattern precedenti restano attivi."
 			},
 			"syncSaved": "Impostazioni storage salvate.",
