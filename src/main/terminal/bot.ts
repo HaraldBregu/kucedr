@@ -9,7 +9,9 @@ import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { userDataLocation } from '../shared/user_data_location';
 import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
+import { kept } from './kept';
 import { marked } from './marked';
+import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
 
