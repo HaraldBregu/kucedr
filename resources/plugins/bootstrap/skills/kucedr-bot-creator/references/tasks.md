@@ -49,4 +49,4 @@ anywhere.
 
 1. Read the current list with `bot` action `show`.
 2. Send the whole list in `update`: every task that stays with its `id` (changed or not), each new task without one. A task left out is removed; `[]` removes all.
-3. A webhook task that keeps its `id` keeps its address and secret; one sent without an `id` gets new ones, and the user must copy the new command.
+3. A webhook task that keeps its `id` keeps its secret; one sent without an `id` is a new task with a new secret, and the user must copy its command again.
