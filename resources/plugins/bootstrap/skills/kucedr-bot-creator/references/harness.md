@@ -44,4 +44,4 @@ When the main agent hands such a bot work with `bot` action `send`, the agent ma
 
 ## Changing it
 
-On update, `harness` replaces the whole setting: send every field that stays, `terminal: true` included. `harness: null`, or giving `model` without `harness`, puts the bot back on a model; then set `toolsOff` too, since a model needs it.
+On update, `harness` replaces the whole setting: send every field that stays, `terminal: true` included. `harness: null`, or giving `model` without `harness`, puts the bot back on a model. It then uses the `toolsOff`, `tools` and `skills` it had before; read them with `show` and set them for the job.
