@@ -230,9 +230,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					dispose,
 				};
 			if (program === 'opencode') {
+				const plugin = pathToFileURL(opencodePlugin()).href;
 				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
 				const instructions = path.join(userDataLocation(), 'terminal', `${id}.md`);
-				mkdirSync(path.dirname(instructions), { recursive: true });
 				writeFileSync(instructions, bot.prompt, { mode: 0o600 });
 				const agent = plan ? 'plan' : 'build';
 				return {
