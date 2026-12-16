@@ -1654,7 +1654,7 @@
 			},
 			"encryption": {
 				"title": "Encrypt data on this device",
-				"description": "Chats, coding sessions, memory, attachments, your profile and browser history, bookmarks and tabs are encrypted with a key kept in the system keychain. Exports still give readable files. If the keychain entry is lost, this data cannot be recovered.",
+				"description": "Chats, memory, attachments, your profile and browser history, bookmarks and tabs are encrypted with a key protected by the system keychain. Coding sessions are encrypted as Kucedr records them; the files a coding agent keeps for itself are not. Exports still give readable files. If the keychain entry is lost, this data cannot be recovered.",
 				"unavailable": "The system keychain is unavailable on this device, so encryption cannot be changed.",
 				"loadFailed": "Could not load encryption.",
 				"saveFailed": "Could not change encryption."
