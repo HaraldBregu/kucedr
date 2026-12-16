@@ -44,8 +44,8 @@ Media and application functions are off unless listed here. Give only what the j
 | Id | Does |
 |---|---|
 | `create_image`, `create_video`, `create_sound` | Generate media with the configured provider. |
-| `settings` | Open the app's settings. |
-| `show_map` | Show a map. |
+| `settings` | Read the app's settings, without changing them. |
+| `show_map` | Open a place on OpenStreetMap in the browser pane. |
 | `script_list`, `script_load`, `script_run` | List, load and run plugin scripts, such as charts. |
 | `record_microphone_start`, `record_microphone_status`, `record_microphone_stop` | Record sound. |
 | `record_camera_start`, `record_camera_status`, `record_camera_stop` | Record the camera. |
