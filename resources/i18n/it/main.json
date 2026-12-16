@@ -1654,7 +1654,7 @@
 			},
 			"encryption": {
 				"title": "Crittografa i dati su questo dispositivo",
-				"description": "Chat, sessioni di coding, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave conservata nel portachiavi di sistema. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
+				"description": "Chat, memoria, allegati, il tuo profilo e cronologia, segnalibri e schede del browser vengono crittografati con una chiave protetta dal portachiavi di sistema. Le sessioni di coding sono crittografate così come le registra Kucedr; i file che un agente di coding conserva per sé non lo sono. Le esportazioni restano file leggibili. Se la voce nel portachiavi va persa, questi dati non si possono recuperare.",
 				"unavailable": "Il portachiavi di sistema non è disponibile su questo dispositivo, quindi non è possibile modificare la crittografia.",
 				"loadFailed": "Impossibile caricare la crittografia.",
 				"saveFailed": "Impossibile modificare la crittografia."
