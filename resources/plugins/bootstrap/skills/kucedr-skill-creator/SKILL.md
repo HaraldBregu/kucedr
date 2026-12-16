@@ -150,15 +150,14 @@ license: MIT
 
 The rules that matter most:
 
-- **Add what the reader lacks, cut what it knows.** For each line ask: would the reader get this wrong without it? If not, delete it.
-- **Name the tool of every step** from `references/tools.md`, never one that is not there: the agent id and action for the main agent (`edit` action `replace`), the bot id for bots (`edit_replace`), both for both (`use_web_browser` action `snapshot` (bot: `web_browser_snapshot`)).
-- **Give a default, not a menu.** One way to do each step; mention an alternative only for the case that needs it.
-- **Match strictness to fragility.** Exact commands where a wrong flag breaks something; the goal and the reason where several ways work.
-- **Explain why.** "Quote the value, because a colon breaks the YAML" works better than "ALWAYS quote".
-- **Gotchas go in `SKILL.md`**, where the reader sees them before it meets the problem.
-- **For an optional tool**, or one a bot has only when picked, put the requirement in `compatibility` and say what to do when the tool is missing.
-- **State what must never happen** (deleting source files, sending data to a service) as explicit rules.
-- Aim for under 200 lines; the app warns above 500 lines or about 5,000 tokens.
+- **Add what the reader lacks.** Delete every line it would get right without.
+- **Name the tool of every step** from `references/tools.md`: `edit` action `replace` for the main agent, `edit_replace` for bots, `use_web_browser` action `snapshot` (bot: `web_browser_snapshot`) for both.
+- **A default, not a menu**: one way per step, an alternative only for the case that needs it.
+- **Strictness matches fragility**: exact commands where a wrong flag breaks something, the goal and the reason where several ways work.
+- **Gotchas stay in `SKILL.md`**, where the reader meets them before the problem.
+- **An optional tool** goes in `compatibility`, with what to do when it is missing.
+- **What must never happen** is a rule of its own, with its reason.
+- Aim for under 200 lines; the app warns above 500 lines or 15,000 bytes.
 
 ### Step 7: Add scripts, references and assets
 
