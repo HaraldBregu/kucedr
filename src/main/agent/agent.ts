@@ -98,6 +98,7 @@ import { codingHarnesses } from '../coding/harnesses';
 import { sessionBot } from '../bots/session';
 import { sessionStarter } from '../bots/starter';
 import { botMemory } from '../bots/memory';
+import { checkFolder } from '../bots/folder';
 import { botNow } from '../bots/now';
 import { botPeers } from '../bots/peers';
 import { delegatedSessions } from '../bots/delegated';
