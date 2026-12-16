@@ -132,6 +132,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	const chat = (item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
+		const program = bot.harness && (item.program ?? bot.harness.id);
 		const isSelected = selection.selected.has(item.id);
 		const fail = (key: string) => (): void => setError(t(`settings.chatHistory.errors.${key}`));
 		const menu = (): void => {
