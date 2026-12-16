@@ -400,7 +400,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 			setTimeout(() => fail(cancelled()), 2000).unref();
 		};
 		io.signal.addEventListener('abort', abort, { once: true });
-		io.signal.throwIfAborted();
+		if (io.signal.aborted) throw cancelled();
 		io.onSteer((text) => {
 			if (closed) return false;
 			clearTimeout(grace);
