@@ -105,7 +105,7 @@ const ask = async (io: HostIO, question: string, options?: readonly string[], pr
 // Signs in to one of OpenCode's providers with its OAuth or an API key, next to the ones already signed in. OpenCode keeps
 // each in its own auth.json, which the opencode command uses too.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	const { client, close } = await serve(home, {}, io.signal);
+	const { client, close } = await serve(home, home, {}, io.signal);
 	try {
 		const [{ data: listed }, { data: methods }] = await Promise.all([
 			client.provider.list(undefined, { throwOnError: true }),
@@ -151,7 +151,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 
 // Signs out of one provider, or of every provider OpenCode keeps a sign-in for.
 const logout: AgentModule['logout'] = async (home, account) => {
-	const { client, close } = await serve(home);
+	const { client, close } = await serve(home, home);
 	try {
 		for (const id of account ? [account] : await stored()) await client.auth.remove({ providerID: id });
 	} finally {
@@ -161,7 +161,7 @@ const logout: AgentModule['logout'] = async (home, account) => {
 
 // Models of every provider OpenCode can use, its free ones among them, as "provider/model"; its sign-ins are the accounts.
 const catalog: AgentModule['catalog'] = async (home) => {
-	const { client, close } = await serve(home);
+	const { client, close } = await serve(home, home);
 	try {
 		const { data } = await client.provider.list(undefined, { throwOnError: true });
 		const usable = data.all.filter((provider) => data.connected.includes(provider.id));
@@ -192,7 +192,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 };
 
 const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
-	const { client, close } = await serve(home);
+	const { client, close } = await serve(home, home);
 	try {
 		await client.session.delete({ sessionID: id });
 	} finally {
@@ -235,7 +235,7 @@ const nearest = (wanted: string, supported: readonly string[]): string | undefin
 const runOpencode: SdkAdapter = async (run, io) => {
 	// OpenCode finds Kucedr's skills in their folder under its home.
 	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
-	const { client, close } = await serve(run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
+	const { client, close } = await serve(run.home, run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
 	const cancelled = (): Error => new Error('OpenCode run cancelled.');
 	let finish!: () => void;
 	let fail!: (error: Error) => void;
