@@ -35,10 +35,11 @@ export function builtinCapability(
 		return { effects: ['write', 'persistence'], approval: action === 'delete' };
 	}
 	if (id === 'skill') return { effects: ['read'] };
-	// An installed plugin brings its own code and providers, so each install asks first.
+	// An installed plugin brings its own code and providers, and removing one drops its settings, so each asks first.
 	if (id === 'plugin_tool') {
 		if (action === 'list') return { effects: ['read'] };
 		if (action === 'catalog' || action === 'info') return { effects: ['read', 'external'] };
+		if (action === 'uninstall') return { effects: ['write', 'persistence'], approval: true };
 		return { effects: ['external', 'write', 'persistence'], approval: true };
 	}
 	if (EXTERNAL.has(id)) return { effects: ['read', 'external'] };
