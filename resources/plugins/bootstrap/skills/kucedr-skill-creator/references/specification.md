@@ -88,7 +88,7 @@ description: >
 
 - Refer to files by path relative to the skill folder: `references/vat.md`, `scripts/summarize.py`, `assets/report.md`.
 - Link every reference file from `SKILL.md` itself, one level deep, with the condition for reading it. A reference file that sends the reader to another one is read late or not at all.
-- A Markdown link such as `[VAT rules](references/vat.md)` must point at a file in the folder; plain code paths in backticks work as well.
+- A Markdown link must point at a file in the folder. Plain paths in backticks work as well and cannot break.
 - A reference file over about 100 lines starts with a short list of its sections, so the reader can read only the part it needs with `read` `offset` and `limit`.
 
 ## What the reader receives on load
