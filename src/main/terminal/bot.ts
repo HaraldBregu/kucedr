@@ -229,6 +229,42 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token, ...(!plan && toolMode !== 'auto' ? { KUCEDR_TERMINAL_ASK: '1' } : {}) },
 					dispose,
 				};
+			if (program === 'opencode') {
+				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
+				const instructions = path.join(userDataLocation(), 'terminal', `${id}.md`);
+				mkdirSync(path.dirname(instructions), { recursive: true });
+				writeFileSync(instructions, bot.prompt, { mode: 0o600 });
+				const agent = plan ? 'plan' : 'build';
+				return {
+					args: [
+						...(resume ? ['--session', resume] : []),
+						...(modelId ? ['--model', modelId] : []),
+						...(plan ? ['--agent', agent] : []),
+						// OpenCode sends its --prompt at once, in a new session.
+						...(first ? ['--prompt', first] : []),
+					],
+					env: {
+						KUCEDR_TERMINAL_HOOK: url,
+						KUCEDR_TERMINAL_TOKEN: token,
+						OPENCODE_CONFIG_CONTENT: JSON.stringify({
+							instructions: [instructions],
+							plugin: [pathToFileURL(opencodePlugin()).href],
+							// OpenCode takes an effort as the variant of its agent's model, and only of that model.
+							...(modelId && effort ? { agent: { [agent]: { model: modelId, variant: effort === 'off' ? 'none' : effort } } } : {}),
+							// OpenCode asks only before folders outside the project unless told: short of auto it asks before what
+							// changes or runs something, and the notes folder is the bot's own.
+							permission:
+								toolMode === 'auto' && !plan
+									? { '*': 'allow' }
+									: { ...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }), external_directory: { [`${bot.notes}/*`]: 'allow' } },
+						}),
+					},
+					dispose: (code) => {
+						rmSync(instructions, { force: true });
+						dispose(code);
+					},
+				};
+			}
 			mkdirSync(path.dirname(header), { recursive: true });
 			writeFileSync(header, `Authorization: Bearer ${token}\n`, { mode: 0o600 });
 			const curl = ['curl', '-s', '-m', '5', '-H', `@${header}`, '-H', 'Content-Type: application/json', '-X', 'POST', url];
