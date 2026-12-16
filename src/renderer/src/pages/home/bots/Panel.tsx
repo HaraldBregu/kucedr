@@ -185,15 +185,19 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				<button
 					type="button"
 					aria-current={current ? 'page' : undefined}
+					aria-pressed={isSelected ? true : undefined}
 					className={cn(
 						SPLIT_ITEM_CLASS,
 						'h-7 min-w-0 flex-1 text-sidebar-foreground/70 group-hover/item:bg-sidebar-accent',
-						current && 'font-medium text-sidebar-foreground'
+						current && 'font-medium text-sidebar-foreground',
+						isSelected && 'bg-sidebar-accent text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-ring'
 					)}
-					onClick={() => {
+					onClick={(event) => {
+						if (selection.click(event, item)) return;
 						setSessionId(item.id);
 						setSessionTitle?.(title, item.id);
 					}}
+					onKeyDown={(event) => selection.keyDown(event, item, remove)}
 					onContextMenu={(event) => {
 						event.preventDefault();
 						menu();
