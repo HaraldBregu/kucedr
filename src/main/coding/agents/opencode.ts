@@ -26,23 +26,53 @@ const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 // What OpenCode's question gets when nobody can answer it.
 const UNANSWERED = 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.';
 
+// A plugin of the server's that ends it once this process is gone: nothing else ties the server to it, so a crash or a kill
+// of this process would leave the server running.
+const WATCH = `const parent = Number(process.env.KUCEDR_OPENCODE_PARENT);
+
+export const KucedrParent = async () => {
+	if (parent)
+		setInterval(() => {
+			try {
+				process.kill(parent, 0);
+			} catch {
+				process.exit(0);
+			}
+		}, 2000);
+	return {};
+};
+`;
+
 // The installed opencode, served headless on a free local port for one call or turn, behind a password only this process
 // knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
 // opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
 // their permissions would let tools past it.
-// ponytail: the server outlives a worker that crashes, since nothing ties it to this process; the host's kill of the worker's
-// process tree ends it otherwise. Watch the parent from a plugin if strays show up.
-const serve = async (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
+const serve = async (
+	home: string,
+	cwd: string,
+	config: Config = {},
+	signal?: AbortSignal
+): Promise<{ client: OpencodeClient; close: () => void }> => {
 	const executable = installed('opencode');
 	const password = randomBytes(24).toString('hex');
-	// The SDK starts the opencode on PATH with this process's environment. Its own folder goes first, since an npm install is
-	// a Node script and nvm keeps node beside it.
+	const watch = path.join(home, 'kucedr-parent.mjs');
+	if ((await readFile(watch, 'utf8').catch(() => '')) !== WATCH) {
+		await mkdir(home, { recursive: true });
+		await writeFile(watch, WATCH);
+	}
+	// The SDK starts the opencode on PATH with this process's environment, so the installed one's folder goes first.
 	Object.assign(process.env, {
 		PATH: [path.dirname(executable), process.env.PATH].filter(Boolean).join(path.delimiter),
 		OPENCODE_SERVER_PASSWORD: password,
 		OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+		KUCEDR_OPENCODE_PARENT: String(process.pid),
 	});
-	const server = await createOpencodeServer({ port: 0, timeout: 30_000, config, ...(signal ? { signal } : {}) });
+	const server = await createOpencodeServer({
+		port: 0,
+		timeout: 30_000,
+		config: { ...config, plugin: [pathToFileURL(watch).href] },
+		...(signal ? { signal } : {}),
+	});
 	const client = createOpencodeClient({
 		baseUrl: server.url,
 		directory: cwd,
