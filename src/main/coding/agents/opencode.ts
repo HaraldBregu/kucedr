@@ -149,7 +149,7 @@ const login: AgentModule['login'] = async (home, _apiKey, io) => {
 
 // Signs out of one provider, or of every provider OpenCode keeps a sign-in for.
 const logout: AgentModule['logout'] = async (home, account) => {
-	const { client, close } = await serve(home, home);
+	const { client, close } = await serve(home);
 	try {
 		for (const id of account ? [account] : await stored()) await client.auth.remove({ providerID: id });
 	} finally {
