@@ -362,9 +362,19 @@ export async function* runToolCall(
 			usedScope === 'write' &&
 			!hardApproval &&
 			(resolution.reason ?? 'outside_trusted_location') === 'outside_trusted_location';
-		let permission = resolution.mode;
-		// One of the user's own bots working in the background has nobody to ask, so what would ask runs.
-		if (security.fullAccess && (!botAsks || security.windowId === undefined) && permission === 'ask') permission = 'allow';
+		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
+		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
+		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
+		// asks in a chat and is refused in the background.
+		const unasked = (mode: PermissionMode): PermissionMode =>
+			mode === 'ask' &&
+			security.fullAccess &&
+			(!botAsks || security.windowId === undefined) &&
+			!plugged?.changed &&
+			checkPermission('allow').mode === 'allow'
+				? 'allow'
+				: mode;
+		let permission = unasked(resolution.mode);
 		const nobodyToAsk = security.botAsk !== undefined && security.windowId === undefined && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
