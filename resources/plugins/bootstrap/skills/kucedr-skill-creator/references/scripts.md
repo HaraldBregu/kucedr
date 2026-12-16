@@ -84,11 +84,11 @@ try:
         handle.seek(0)
         rows = list(csv.DictReader(handle, dialect=csv.Sniffer().sniff(sample, ";,")))
 except FileNotFoundError:
-    sys.exit(print(f"Error: {args.input} not found.", file=sys.stderr) or 2)
+    fail(f"{args.input} not found.", 2)
 
 missing = {"region", "product", "total"} - set(rows[0] if rows else {})
 if missing:
-    sys.exit(print(f"Error: missing columns {sorted(missing)} in {args.input}.", file=sys.stderr) or 1)
+    fail(f"missing columns {sorted(missing)} in {args.input}.", 1)
 
 regions, products = Counter(), Counter()
 for row in rows:
