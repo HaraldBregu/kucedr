@@ -207,6 +207,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 						menu();
 					}}
 				>
+					{program && <ProgramIcon program={program} agents={agents} />}
 					{item.runStatus ? (
 						<TextShimmer
 							duration={2}
