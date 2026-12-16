@@ -11,10 +11,11 @@ const functions = (id: string, item: Item): readonly Item[] => {
 };
 
 // System tools are not offered: memory (except in another user's task) and asking the user stay on for every bot, the profile is the main agent's.
+// Neither is the task tool: the app's scheduled tasks are the main agent's, and a bot keeps its own background tasks with setup.
 // The skill tool follows the skills picked below, so it is not offered either. The application tool, which the main agent has under system, is.
 // Search web is listed on its own in Settings, so it joins the web group here.
 export const BOT_TOOL_GROUPS = [
-	...ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system' && group.titleKey !== 'skills').map((group) => ({
+	...ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'system' && group.titleKey !== 'skills' && group.titleKey !== 'tasks').map((group) => ({
 		...group,
 		tools: [
 			...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web for current information.'] as const] : []),

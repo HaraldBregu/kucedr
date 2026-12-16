@@ -1110,7 +1110,7 @@ export class Agent {
 				? [...bot.toolsOff.filter((id) => mainCall(id, {}).name !== 'skill'), ...(bot.skills.length ? [] : ['skill'])]
 				: bot?.toolsOff;
 			// A bot's lists name main tools or their one-function tools; the media and application ones it has only when picked.
-			// A bot never edits the user's own profile.
+			// A bot never edits the user's own profile, and the app's scheduled tasks are the main agent's: a bot keeps its own with setup.
 			const picked = bot ? botTools(bot) : [];
 			const toolsDeny = botDeny
 				? [
@@ -1118,6 +1118,7 @@ export class Agent {
 						...botIds(botDeny).filter((id) => !BOT_TOOL_IDS.includes(id)),
 						...BOT_TOOL_IDS.filter((id) => !picked.includes(id)),
 						'profile',
+						'task',
 					]
 				: options.toolsDeny;
 			if (providerId && modelId) route = { providerId, modelId };

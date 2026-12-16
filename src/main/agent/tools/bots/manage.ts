@@ -19,7 +19,7 @@ import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
 import { triggerSchema } from './trigger';
 
-const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge', 'task'];
+const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
 
 export const botProperties = z.strictObject({
 	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
