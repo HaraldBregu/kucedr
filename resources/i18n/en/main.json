@@ -3080,7 +3080,7 @@
 		},
 		"encrypted": {
 			"title": "Your data is now encrypted on this device",
-			"description": "This update turned on encryption for chats, memory, attachments, your profile and browser data, with a key kept in the system keychain. Other programs can no longer read these files in the data folder; exports still give readable files. You can change this in Settings → Privacy.",
+			"description": "This update turned on encryption for chats, memory, attachments, your profile and browser data, with a key protected by the system keychain. Other programs can no longer read these files in the data folder; exports still give readable files. You can change this in Settings → Privacy.",
 			"keep": "Keep encryption on",
 			"off": "Turn off"
 		}
