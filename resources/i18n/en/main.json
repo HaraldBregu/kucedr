@@ -2060,7 +2060,7 @@
 				"maxFileMb": "Maximum file size (MB)",
 				"maxFileMbDescription": "Larger files are skipped and removed from the backup. Leave empty or set 0 for no limit.",
 				"excludePatterns": "Exclude patterns",
-				"excludePatternsDescription": "One regular expression per line, matched against each file path inside its folder, such as ^node_modules/ or \\.mp4$. Matching files are skipped and removed from the backup.",
+				"excludePatternsDescription": "One regular expression per line, matched against each file path inside its folder, such as (^|/)node_modules/ or \\.mp4$. Matching files are skipped and removed from the backup.",
 				"invalidPattern": "Invalid regular expression: {{pattern}}. The previous patterns are still active."
 			},
 			"syncSaved": "Storage settings saved.",
