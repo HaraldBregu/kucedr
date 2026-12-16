@@ -44,7 +44,7 @@ export function WebhookTrigger({ botId, taskId, sealed }: { readonly botId?: str
 	);
 	return (
 		<>
-			<BotRow title={t('bots.webhook.address', 'Address')} hint={`${explain} ${t('bots.webhook.addressHint', 'The address changes when the app restarts.')}`} below>
+			<BotRow title={t('bots.webhook.address', 'Address')} hint={`${explain} ${t('bots.webhook.addressHint', 'The address stays the same when the app restarts, unless another program has taken its port.')}`} below>
 				<div className="flex w-full gap-2">
 					<Input readOnly value={address} aria-label={t('bots.webhook.address', 'Address')} className="min-w-0 flex-1 font-mono focus-visible:outline-none!" />
 					{button('address', t('bots.webhook.copyAddress', 'Copy address'), address)}
