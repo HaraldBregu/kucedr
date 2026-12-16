@@ -1,4 +1,4 @@
-export const terminalPrograms = ['claude', 'codex', 'pi', 'cline'] as const;
+export const terminalPrograms = ['claude', 'codex', 'pi', 'cline', 'opencode'] as const;
 export type TerminalProgram = (typeof terminalPrograms)[number];
 
 export interface TerminalCreateRequest {
