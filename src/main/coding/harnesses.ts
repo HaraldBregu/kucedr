@@ -9,6 +9,8 @@ export interface CodingAgent {
 	readonly entry: string;
 	/** The npm package of the program this agent runs; its installed version shows in Settings > Coding. */
 	readonly program?: string;
+	/** The command installed on this computer that the agent runs in place of a package; its version shows instead. */
+	readonly command?: string;
 	readonly authentication?: AuthenticationType;
 	readonly setup?: 'model' | 'key';
 	readonly providers?: readonly string[];
