@@ -248,7 +248,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						KUCEDR_TERMINAL_TOKEN: token,
 						OPENCODE_CONFIG_CONTENT: JSON.stringify({
 							instructions: [instructions],
-							plugin: [pathToFileURL(opencodePlugin()).href],
+							plugin: [plugin],
 							// OpenCode takes an effort as the variant of its agent's model, and only of that model.
 							...(modelId && effort ? { agent: { [agent]: { model: modelId, variant: effort === 'off' ? 'none' : effort } } } : {}),
 							// OpenCode asks only before folders outside the project unless told: short of auto it asks before what
