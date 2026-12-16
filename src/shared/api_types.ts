@@ -310,7 +310,7 @@ export type CoderApi = CodingApi;
 export interface CodingApi {
 	setApiKey: (key: string, runtime?: CoderHarness, provider?: string) => Promise<void>;
 	savedKeys: () => Promise<import('./coding_types').CodingAccount[]>;
-	listHarnesses: () => Promise<CodingHarnessInfo[]>;
+	listHarnesses: (versions?: boolean) => Promise<CodingHarnessInfo[]>;
 	getSettings: (runtime?: CoderHarness) => Promise<CodingSettings>;
 	saveSettings: (settings: CodingSettings) => Promise<CodingSettings>;
 	listModels: (runtime?: CoderHarness) => Promise<CodingCatalog>;
