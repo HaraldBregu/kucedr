@@ -83,6 +83,11 @@ stay.
   or another of the user's bots) nobody can answer and they run without asking; in a task from
   another user they are refused (`runner/run_tool_call.ts`). Tools the app-wide rules deny stay
   denied. Added 2026-12-11, background rule changed 2026-12-13.
+  A call that asks for what it touches, not for its tool's setting (a key file such as `.env`, a
+  place outside the trusted folders, a command outside the sandbox, a site not yet allowed, an
+  action that always asks), still shows the approval in a chat with the user and is refused in
+  background work. Before 2026-12-16 the check run just before a tool refused every call the bot's
+  rules let through, ask-first tools included, with "Permission changed before execution".
 - A bot with a folder of its own works there in place of the workspace's files, and its tools
   trust it as they trust those files. So the folder keeps to the rules of a workspace folder: not
   the home folder or one above it, not Kucedr's own data and not another workspace's folder
