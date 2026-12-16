@@ -247,6 +247,7 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		let spoke = false;
 		let gap = false;
 		let sending = 0;
+		let spent = '';
 		let grace: NodeJS.Timeout | undefined;
 		const say = (delta: string): void => {
 			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
