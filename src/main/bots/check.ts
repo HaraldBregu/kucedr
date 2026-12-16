@@ -5,6 +5,7 @@ import { BOT_TOOL_IDS } from '../../shared/bot_tools';
 import { botIds } from '../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { codingHarnesses } from '../coding/harnesses';
+import { checkFolder } from './folder';
 import { checkTask } from './task';
 
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
