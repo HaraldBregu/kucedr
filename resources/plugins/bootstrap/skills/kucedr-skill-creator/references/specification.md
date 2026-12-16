@@ -115,7 +115,7 @@ Since every file is listed, keep test cases, drafts and notes out of the folder.
 | `description` | 1024 characters |
 | `compatibility` | 500 characters |
 
-The last three table rows before the field limits are checked when a folder is uploaded through Settings → Skills; keep to them anyway.
+The one-file and whole-folder limits are checked when a folder is uploaded through Settings → Skills; keep to them anyway.
 
 ## Differences from the open specification
 
