@@ -159,7 +159,7 @@ const logout: AgentModule['logout'] = async (home, account) => {
 
 // Models of every provider OpenCode can use, its free ones among them, as "provider/model"; its sign-ins are the accounts.
 const catalog: AgentModule['catalog'] = async (home) => {
-	const { client, close } = await serve(home, home);
+	const { client, close } = await serve(home);
 	try {
 		const { data } = await client.provider.list(undefined, { throwOnError: true });
 		const usable = data.all.filter((provider) => data.connected.includes(provider.id));
