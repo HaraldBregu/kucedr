@@ -96,7 +96,7 @@ Decide what goes where by when it is needed:
 | Logic the reader would otherwise rewrite on every run, or that must run exactly the same way each time | `scripts/` |
 | Output templates longer than a few lines, sample files, lookup data | `assets/` |
 
-Every file in the folder is listed to the reader when the skill loads and is installed with it: keep test cases, drafts and notes out of it. Read `references/specification.md` for the exact format rules and limits.
+Every file in the folder is listed to the reader on load and installed: keep test cases, drafts and notes out. Read `references/specification.md` for the format rules and limits.
 
 ### Step 5: Write the description
 
