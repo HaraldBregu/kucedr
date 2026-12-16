@@ -58,7 +58,6 @@ function listenerKey(bot: Bot, task: BotTask, trigger: BotTrigger): string {
 
 // Listens for every background task of every bot, in every workspace; called again whenever the bots change.
 // Without run it keeps the one from the last call, for callers that cannot reach the agent.
-// ponytail: a time that passes while the app is closed is skipped; add catch-up as Tasks has when it is missed.
 export function listenBots(run = runner): void {
 	runner = run;
 	clearTimeout(retry);
