@@ -328,6 +328,9 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const insights = sessionId && reply !== undefined && !isStreaming && message.state !== 'idle'
 		? <Insights key={sessionId + ':' + reply} sessionId={sessionId} reply={reply} message={message} />
 		: null;
+	const time = !isRunning && message.completedAtMs !== undefined
+		? <span className={cn('text-[11.5px] tabular-nums', !bot && 'ml-auto')}>{messageTime(message.completedAtMs)}</span>
+		: null;
 	return (
 		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
 			<ImageViewer
