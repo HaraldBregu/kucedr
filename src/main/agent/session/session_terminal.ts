@@ -16,9 +16,10 @@ export function sessionTerminal(sessionsPath: string, sessionId: string): Sessio
 		// Chats kept before the program was stored hold only the id.
 		if (typeof terminal === 'string') return { resume: terminal };
 		if (!terminal || typeof terminal !== 'object') return {};
-		const { program, resume } = terminal as Record<string, unknown>;
+		const { program: stored, resume } = terminal as Record<string, unknown>;
+		const program = terminalPrograms.find((name) => name === stored);
 		return {
-			...(terminalPrograms.some((name) => name === program) ? { program: program as TerminalProgram } : {}),
+			...(program ? { program } : {}),
 			...(typeof resume === 'string' && resume ? { resume } : {}),
 		};
 	} catch {
