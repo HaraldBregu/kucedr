@@ -255,6 +255,8 @@ async function* loop(
 		// Only with the user in the chat: what a bot reads while it works alone must not be able to reschedule it.
 		if (session.category === 'main' && bot && options.bots && input.approvalWindowId !== undefined)
 			tools.push(setupTool(options.bots.chain.at(-1)!));
+		// Another user's task runs no commands: the sandbox reads files outside the workspace, where its file tools are refused.
+		if (input.botRemote) tools = tools.filter((tool) => tool.id !== 'bash' && tool.id !== 'process');
 	}
 	if (anonymous) tools = tools.filter((tool) => !PERSONAL_TOOL_IDS.has(tool.id));
 	const filterEligibleTools = (candidates: Tool[]): Tool[] => {
