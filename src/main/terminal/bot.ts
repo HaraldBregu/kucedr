@@ -80,7 +80,7 @@ export interface BotTerminals {
 // ponytail: Cline reports no turns, since its hooks cannot be set per launch in 3.0.76 (it reads its --hooks-dir nowhere): work
 // handed to a bot on Cline runs once, without Cline's TUI, and ends when its program exits; each of its chats starts anew.
 export function botLaunch(terminal: BotTerminalOf): BotLaunch {
-	return async (program, session, environment) => {
+	return async (program, session, environment): ReturnType<BotLaunch> => {
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
 		const id = `terminal-${randomUUID()}`;
