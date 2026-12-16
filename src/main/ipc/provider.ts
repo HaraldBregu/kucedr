@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { dialog } from 'electron';
 import type {
+	AuthenticationType,
 	ProviderCredentialKind,
 	ProviderCredentialSaveInput,
 	PluginProviderKind,
@@ -288,7 +289,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 					})
 				)
 		);
-		const chat = (await this.fetchModelList(modelsUrl, getProvider(id, 'models')?.apiKey))
+		const chat = (await this.fetchModelList(modelsUrl, getProvider(id, 'models')?.apiKey, provider.authentication))
 			.flatMap((entry): ProviderModel[] => {
 				const model = (entry ?? {}) as {
 					id?: unknown;
@@ -326,10 +327,18 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		return [...chat, ...typed.flat()];
 	}
 
-	private async fetchModelList(url: string, apiKey?: string): Promise<unknown[]> {
+	private async fetchModelList(
+		url: string,
+		apiKey?: string,
+		authentication?: AuthenticationType
+	): Promise<unknown[]> {
 		const response = await fetch(url, {
 			signal: AbortSignal.timeout(10_000),
-			headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+			headers: !apiKey
+				? {}
+				: authentication === 'eulogin'
+					? { Cookie: `session_id=${apiKey}` }
+					: { Authorization: `Bearer ${apiKey}` },
 		});
 		if (!response.ok)
 			throw new Error(

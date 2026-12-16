@@ -63,6 +63,8 @@ type LlmModelFactory = (provider: LlmProviderSpec) => LlmAdapter;
 interface LlmClientFactoryInput {
 	apiKey: string;
 	baseURL?: string;
+	/** EU Login sessions replace the Bearer header with Genesis's session cookie. */
+	defaultHeaders?: Record<string, string | null>;
 }
 
 export interface LlmModelOptions {
@@ -832,8 +834,20 @@ export class LlmModel implements LlmAdapter {
 			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
 		const factory =
 			this.chatClientFactory ??
-			((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
-		return factory({ apiKey: provider.apiKey || 'unused', baseURL: url(provider, modelId) });
+			((c) =>
+				new OpenAI({
+					apiKey: c.apiKey,
+					baseURL: c.baseURL,
+					defaultHeaders: c.defaultHeaders,
+					maxRetries: 0,
+				}));
+		return factory({
+			apiKey: provider.apiKey || 'unused',
+			baseURL: url(provider, modelId),
+			...(provider.authentication === 'eulogin' && {
+				defaultHeaders: { Authorization: null, Cookie: `session_id=${provider.apiKey}` },
+			}),
+		});
 	}
 
 	private createMessagesClient(provider: LlmProviderSpec, modelId: string): Anthropic {
