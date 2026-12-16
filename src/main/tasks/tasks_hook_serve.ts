@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { HOOK_TIMEOUT_MS } from './tasks_limits';
+import { fixedPort } from './tasks_hook_fixed';
 import { hookHandle, type HookRun } from './tasks_hook_handle';
 import { listener } from './tasks_hook_state';
 
