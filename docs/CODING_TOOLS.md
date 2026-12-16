@@ -517,6 +517,36 @@ controls each one from Activity.
   bridge. Not run in the app, and not with a real agent. Whether a harness's processes end when the
   app quits mid-turn is not checked: the stop is not awaited at quit.
 
+## OpenCode built 2026-12-16
+
+OpenCode is a fifth harness, run through `@opencode-ai/sdk` ([agents/opencode.ts](../src/main/coding/agents/opencode.ts))
+and as a terminal bot's program ([terminal/opencode.ts](../src/main/terminal/opencode.ts)).
+
+- **The user's own OpenCode.** Unlike the other harnesses, it shares the sign-ins, settings and sessions of the
+  installed `opencode` command, as the OpenCode plugin did on 2026-12-04: sign-in in Settings > Coding writes
+  OpenCode's own `auth.json` through its server, and its free OpenCode Zen models count as signed in. Moving its
+  data under Kucedr's would take the XDG folders, which every command the agent runs inherits.
+- **Server.** Each turn or call starts `opencode serve` on a free local port with a password of its own; the SDK
+  client talks to it. The SDK's own server start is not used: a shell holds the server and ends it when the
+  worker closes the shell's input, so a worker killed at any moment leaves no server behind (not on Windows).
+  A folder's `opencode.json` and `.opencode` stay off (`OPENCODE_DISABLE_PROJECT_CONFIG`); its AGENTS.md, or
+  else CLAUDE.md, of every folder up to the home folder go in as instructions.
+- **Permissions** are the session's own rules, which come after OpenCode's and the user's: read only and plan
+  keep only the reading tools, full access allows everything, Ask asks Kucedr for every other tool. A refusal
+  carries a reason, so OpenCode goes on without the tool. OpenCode's questions go to the chat or are answered
+  that nobody can answer. Effort is the model's nearest variant. A correction is one more message, which
+  OpenCode takes at its next step; the turn ends at the session's idle, two seconds later when a correction
+  was still on its way.
+- **Terminal bots** get the bot's prompt as an instructions file only the user can read, a plugin that reports
+  turns, permission waits and questions to the hook server and adds changed notes to a message, effort as the
+  agent's variant, Ask as `ask` for edits, commands and the web, and the notes folder outside the project
+  allowed. A chat resumes its session only when OpenCode's database has it, since OpenCode refuses to start on
+  one it lacks.
+- Checked outside the app against the installed opencode 1.15.12 and a scripted model: every mode, approvals,
+  corrections, stop, questions, provider errors, API-key sign-in and sign-out, an OAuth start cancelled, the
+  real terminal launch with the hook server in a PTY, and workers killed during the server's start. Not run in
+  the app.
+
 ## Known limitations
 
 - Until step 1, harnesses run with their own sandbox only (Codex: `workspace-write`).
