@@ -169,18 +169,17 @@ The rules that matter most:
 
 Run the checks, fix what fails, and run them again until every one passes.
 
-1. Read `<name>/SKILL.md` back with `read`. The file starts with `---` on the first line, the frontmatter closes with `---`, `name` equals the folder name character for character, and `harnesses: [kucedr]` is there.
+1. Read `<name>/SKILL.md` back with `read`. `---` is the first line and closes the frontmatter, `name` equals the folder name exactly, `harnesses: [kucedr]` is there, and every field passes `references/specification.md`.
 2. Run the measurable checks with `bash`; each `find` must print nothing:
 
 ```bash
 cd <name> && wc -l -c SKILL.md && find . -type l && find . -mindepth 1 -maxdepth 1 -type d ! -name scripts ! -name references ! -name assets
 ```
 
-3. List the files with `find <name> -type f`. Every file the body names exists, every file in the folder is named by the body, and every Markdown link points at a file in the folder.
-4. Check the frontmatter against `references/specification.md`: description length, quoting, `version` as `major.minor.patch`.
-5. Check every tool id in the body against `references/tools.md`, in the column for whoever runs it.
-6. Run each script once on a small real input, as `references/scripts.md` says. If its interpreter is missing, report that rather than claiming the script works.
-7. Read the body as a reader that knows nothing else. Every step names its tool or command, and nothing is left to "as appropriate".
+3. List the files with `find <name> -type f`. Every file the body names exists, and every file in the folder is named by the body.
+4. Check every tool id against `references/tools.md`, in the column for whoever runs it.
+5. Run each script once on a small real input, as `references/scripts.md` says; if its interpreter is missing, say so.
+6. Read the body as a reader that knows nothing else: every step names its tool or command.
 
 ### Step 9: Test with real requests
 
