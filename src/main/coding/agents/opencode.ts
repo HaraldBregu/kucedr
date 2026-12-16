@@ -366,15 +366,18 @@ const runOpencode: SdkAdapter = async (run, io) => {
 					say(delta);
 				}
 			} else if (event.type === 'session.updated' && event.properties.sessionID === session.id && event.properties.info.tokens) {
-				// The session's running totals; the cost is OpenCode's own figure from its price list.
+				// The session's running totals, told once they change; the cost is OpenCode's own figure from its price list.
 				const { tokens, cost } = event.properties.info;
-				io.emit({
-					type: 'usage',
+				const usage = {
+					type: 'usage' as const,
 					inputTokens: tokens.input + tokens.cache.read + tokens.cache.write,
 					outputTokens: tokens.output + tokens.reasoning,
 					cachedTokens: tokens.cache.read,
 					...(cost ? { cost } : {}),
-				});
+				};
+				if (usage.inputTokens + usage.outputTokens === 0 || JSON.stringify(usage) === spent) return;
+				spent = JSON.stringify(usage);
+				io.emit(usage);
 			} else if (event.type === 'session.status' && event.properties.sessionID === session.id && event.properties.status.type === 'busy')
 				clearTimeout(grace);
 			else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
