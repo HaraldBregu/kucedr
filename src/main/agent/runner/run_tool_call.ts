@@ -520,7 +520,7 @@ export async function* runToolCall(
 					const current = checkPermission();
 					if (
 						current.mode === 'deny' ||
-						(permissionOutcome === 'allow' && current.mode !== 'allow')
+						(permissionOutcome === 'allow' && unasked(current.mode) !== 'allow')
 					)
 						throw new Error('Permission changed before execution.');
 					const aborted = new Promise<never>((_, reject) => {
