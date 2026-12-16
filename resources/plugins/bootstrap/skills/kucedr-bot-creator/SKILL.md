@@ -1,80 +1,138 @@
 ---
 name: kucedr-bot-creator
-description: Create, change or delete a Kucedr bot - a named helper with its own description, avatar, tools and skills, shown in the Bots sidebar of the current workspace. Use when the user asks to make a new bot, set one up for a job, change a bot's description, avatar or tools, or remove a bot.
-version: 1.11.2
+description: Create, change, try out or delete a Kucedr bot - a named helper in the current workspace's Bots sidebar with its own instructions, avatar, model or coding agent, tools, skills, folder and background tasks. Use when the user asks to make a bot, set one up for a job or a schedule, give a bot tools, skills, a folder or a coding agent such as Claude Code or Codex, change what a bot does or when it runs by itself, rename or remove a bot, even if they call it an assistant, agent or helper. Not for handing an existing bot a piece of work.
+version: 2.0.0
 harnesses: [kucedr]
 license: MIT
 ---
 
 # Kucedr bot creator
 
-Makes and edits the user's bots through the `bot` tool. The app stores the bot in the current workspace, validates it and shows it in the sidebar. Never write bot files yourself: the settings folder is closed to the agent, and this tool is the only correct way in.
+Makes, changes and deletes the user's bots through the `bot` tool. The app stores each bot in the current workspace, validates it and shows it in the Bots sidebar. Never write bot files yourself: the settings folder is closed to the agent, and the tool is the only way in.
+
+## How bots work
+
+- **A bot is an agent with its own instructions.** Its `description` is its prompt, sent on every turn; the user sees it as **What it does**; other bots read its first lines to decide what to ask it. There is no other prompt field.
+- **It answers through a model or a coding agent.** On a model it has Kucedr's tools, under its own ids: one tool per action, such as `web_browser_open` for `use_web_browser` action `open`. On a coding agent (`harness`, such as Claude or Codex) it has that agent's tools, skills and MCP servers instead; with `harness.terminal` the user talks to the agent's own program in a terminal.
+- **It works when asked, or by itself.** In its own chat, when the main agent or another bot hands it work, and in its background `tasks`, each started by a trigger: a schedule, a file change, the app start, a web request, another bot finishing, or a signal of the computer.
+- **It has its own memory and folder.** Memory is per bot; it works in the workspace files, or in its own `folder`.
+- **Only the main chat manages bots.** `create`, `update` and `delete` are refused in a bot's own chat and in background runs. Each call asks the user once to approve, and saves nothing when one entry is invalid.
 
 ## Workflow
 
-1. Run `bot` action `list` to see the bots that exist. A new name must not clash with one of them, ignoring case. If `list` is refused here, skip this step: `create` refuses a name that is taken.
-2. Pin down each bot; when the user wants several, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the conversation does not already say:
-   - **Job**: what the bot is for, with one or two example requests.
-   - **Tools**: what it must be able to do, such as browse the web, make images or search the user's documents.
-3. Fill in the properties from the table below. Give every bot a `detail`: its specialization in a word or two, taken from the job. Write the description yourself from the job, in the second person: open with one or two lines that say who the bot is and what it is for, then how it works, how it answers and what it must never do. Keep it under 300 words.
-4. Choose the avatar: the picture whose role fits the job best, from the list below, plus a colour and a shadow.
-5. Show the user the name, detail, avatar, a summary of the description and the tools that will be on. Make changes until they agree.
-6. Run `bot` action `create` with `bots`, a list with one entry of properties per bot, in a single call. The app asks the user once to approve before saving, and saves none of them when one entry is refused.
-7. Tell the user the bots are in the Bots section of the sidebar, where they can open its chat or edit it. A task the bot does by itself is not set here: the user asks the bot for it in its own chat.
+Copy this checklist into your reply and tick it off as you go:
 
-To read a bot whole, run `bot` action `show` with `name`: `list` gives only the start of each description, while `show` gives the full description and every other field, named as `update` takes them. Read each bot with `show` before changing it. To change bots, run `bot` action `update` with `updates`, a list with one entry per bot, in a single call: each entry is `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. The app saves none of them when one entry is refused. To rename a bot, put the new name in its `properties.name`; a name another bot of the workspace has, ignoring case, is refused. To delete bots, run `bot` action `delete` with `names`, the list of their names, in a single call, and only when the user asked for that: a bot that is working is stopped first, their memory goes with them, while their chats stay.
-
-## Properties
-
-| Field | Value |
-|---|---|
-| `name` | Required to create. At most 60 characters, such as `Scout` or `Inbox keeper`. |
-| `detail` | The bot's specialization in a word or two, at most 60 characters, such as `Developer`, `Researcher` or `Social media`. The user sees it under the name in the bot's settings, and `list` shows it. Not the instructions: those go in `description`. On update, an empty text removes it. |
-| `description` | Required to create. The bot's instructions, at most 20,000 characters: it works from them on every turn, the user sees them as **What it does** in the bot's settings, and other bots read the first lines to decide what to ask it. There is no separate prompt field. |
-| `image` | Required to create. A picture name from the avatar list. |
-| `picture` | Only when the user wants a picture of their own as the avatar: the absolute path of a png, jpg, gif, webp or avif file, such as one you made with `media`. It is shown in place of `image`; on update, giving `image` puts the named picture back. |
-| `color` | Required to create. The tile colour as `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. |
-| `shadow` | `none`, `soft`, `hard` or `glow`. `none` when left out. |
-| `toolsOff` | Required to create. The ids of the tools switched off. |
-| `mcp` | The MCP tools the bot may use, each as `mcp__<server id>__<tool name>`, such as `["mcp__macchinazero__news"]`; these are the ids the tools have in your own tool list. None when left out, so a bot has no MCP tool unless it is named here. Only what the job needs. |
-| `toolsAsk` | Ids of tools that ask the user before each use in a chat with them. When the bot works in the background nobody can answer, so it uses them without asking. |
-| `skills` | Skill names the bot may load. None when left out. List the installed ones with `skill` action `list`. |
-| `model` | `{ "providerId": "...", "modelId": "..." }`. Leave it out to use the app's default model unless the user names one. |
-| `harness` | `{ "id": "...", "modelId": "...", "effort": "...", "toolMode": "...", "plan": true, "fast": true, "ultra": true }`, only when the user wants the bot to run on a coding agent such as Claude or Codex. Take the id and model from `bot` with action `harnesses`. `effort` is `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, not one of the model efforts below. `toolMode` `coding` asks before it changes files or runs commands, `auto` does both without asking; left out, the agent's own setting in Settings applies. Set `plan` (it only plans), `fast` (Claude and Codex models that have it) and `ultra` (it splits big work over many agents) only when the user asks. The agent brings its own tools, skills and MCP servers, so leave out `model`, `skills`, `toolsOff`, `mcp` and `toolsAsk`. |
-| `transcription` | `{ "providerId": "...", "modelId": "..." }`, the speech-to-text model that writes down what the user dictates in the bot's chats. Leave it out to use the one in Settings unless the user names one. |
-| `effort` | `none`, `instant`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Leave it out unless the user asks. |
-| `online` | `true` lets other users' bots hand it tasks. Only when the user asks. |
-
-### Tools
-
-A new bot starts with the core tools on: `read`, `write`, `edit`, `patch`, `bash`, `process` and `subagent`, and with `bot`, so it can ask the user's other bots for what they know or hand them part of its work; its prompt lists them. The system tools (`memory`, `ask` and the bot's own `setup`) are always on. A bot never has `profile` or `application`; those are the main agent's. So by default `toolsOff` is:
-
-```json
-["search_web", "fetch_web_page", "use_web_browser", "use_computer", "media", "knowledge", "task"]
+```
+- [ ] 1. See what exists
+- [ ] 2. Pin down each bot
+- [ ] 3. Choose how it answers and what it may use
+- [ ] 4. Write its description
+- [ ] 5. Add background tasks, if any
+- [ ] 6. Pick the avatar
+- [ ] 7. Confirm with the user
+- [ ] 8. Create in one call
+- [ ] 9. Check what was saved
+- [ ] 10. Try it out
+- [ ] 11. Hand over
 ```
 
-Add `bot` to that list only when the user wants a bot that works alone. When a bot hands work to a bot on a coding agent and that agent needs a permission, the bot asks the user in its chat; there is no setting to skip that. Take ids out of the list only for what the job needs:
+### Step 1: See what exists
 
-| Id | Turn it on for |
-|---|---|
-| `search_web`, `fetch_web_page` | Looking things up on the web. |
-| `use_web_browser` | Clicking through sites, forms and sign-ins. |
-| `use_computer` | Driving apps on the user's screen. |
-| `media` | Making images, video or sound. |
-| `knowledge` | Searching the user's indexed documents. |
-| `task` | Managing scheduled tasks. |
+Run `bot` action `list`. It shows each bot with its detail, the start of its description and its background tasks. A new name must not match an existing one, ignoring case. If a bot already does most of the job, offer to change it instead of making another.
 
-## Avatars
+### Step 2: Pin down each bot
 
-The pictures are dragon mascots dressed for a role. Choose by role:
+When the user wants several bots, settle all of them before creating any. Ask the user, with `ask` when it is available, only for what the chat does not already say:
+
+1. **Job**: what the bot is for, with one or two real example requests, and what a good answer looks like.
+2. **Abilities**: what it must reach: the web, the browser, the user's documents, images, the user's screen, other bots, a folder.
+3. **When it works**: only when asked, or also by itself, and on what (a time, a file change, another bot finishing).
+4. **How it answers**: the default model, a model the user names, or a coding agent such as Claude or Codex.
+
+### Step 3: Choose how it answers and what it may use
+
+- **Model.** Leave `model` and `effort` out unless the user names them: the app's default applies.
+- **Coding agent.** When the user wants the bot to run on Claude, Codex, Cline, Pi or OpenCode, read `references/harness.md` and set `harness`; leave out `model`, `effort`, `skills`, `toolsOff`, `tools`, `mcp` and `toolsAsk`, which do not apply.
+- **Tools.** Read `references/tools.md`. Start `toolsOff` from the default list and take out only what the job needs. Add media or application functions to `tools` only when the job needs them.
+- **Skills.** Give `skills` the names of installed skills the job needs, from `skill` action `list`. A long or exact procedure belongs in a skill picked for the bot, not in its description; the kucedr-skill-creator skill makes one.
+- **MCP tools.** List in `mcp` only those the job needs, as `mcp__<server id>__<tool name>`.
+- **Folder.** Set `folder` only when the user wants the bot to work outside the workspace files.
+
+### Step 4: Write its description
+
+Read `references/description.md` and write it yourself from the job, in the second person, under 300 words. Open with who the bot is and what it is for in one or two lines, then how it works, step by step with its tool ids, what it hands back, and what it must never do. Give every bot a `detail`: its specialization in a word or two, such as `Researcher`.
+
+### Step 5: Add background tasks, if any
+
+When the bot should work by itself, read `references/tasks.md` and write each task in `tasks`, with its trigger. Without tasks the bot works only when asked.
+
+### Step 6: Pick the avatar
+
+Choose the picture whose role fits the job best, plus a colour and a shadow:
 
 `architect`, `artist`, `astronomer`, `baker`, `closeup`, `developer`, `dragon`, `gardener`, `horned`, `lamplighter`, `mentor`, `musician`, `navigator`, `promoter`, `researcher`, `secretary`, `storyteller`, `student`, `thinker`.
 
-For example: a coding helper is `developer`, a news digest is `researcher`, an inbox or calendar helper is `secretary`, a marketing writer is `promoter`, a tutor is `mentor`, and a travel planner is `navigator`. `dragon`, `closeup` and `horned` are plain mascots for a bot with no clear role. A name not in this list is refused.
+They are dragon mascots dressed for a role: a coding helper is `developer`, a news digest `researcher`, an inbox or calendar helper `secretary`, a marketing writer `promoter`, a tutor `mentor`, a travel planner `navigator`. `dragon`, `closeup` and `horned` are plain mascots for a bot with no clear role. Any other name is refused.
+
+`color` is `#rrggbb`; a strong mid-tone such as `#2f8fd8`, `#d8572f` or `#7a3fd1` keeps the picture readable. `shadow` is `none`, `soft`, `hard` or `glow`. When the user wants their own picture, set `picture` to the absolute path of a png, jpg, gif, webp or avif file, such as one made with `media`, and still give an `image`.
+
+### Step 7: Confirm with the user
+
+Show, per bot: the name, detail, avatar, how it answers (model or coding agent), the tools it will have and those switched off, skills, MCP tools, folder, each background task with its trigger, and a summary of the description. Change what the user asks until they agree.
+
+### Step 8: Create in one call
+
+Run `bot` action `create` with `bots`, one entry of properties per bot, all in a single call: one approval for all of them. `references/properties.md` lists every field and its rules; `references/examples.md` has complete calls. Each entry needs `name`, `description`, `image`, `color`, and `toolsOff` or `harness`.
+
+When the call is refused, the error names the problem: fix that property and call again, as `references/troubleshooting.md` says. Never work around the tool.
+
+### Step 9: Check what was saved
+
+Run `bot` action `show` for each new bot and compare it with what the user agreed: description, tools, skills, harness, folder, tasks and triggers. Fix a difference with `update`.
+
+### Step 10: Try it out
+
+Offer to try each bot on one of the user's example requests, and run it only when they agree. Read `references/testing.md` first: the bot sees nothing of this chat, so the request must carry everything it needs, and its reply arrives in this chat by itself. When the reply falls short of what the user called a good answer, fix the description, tools or skills with `update`, and try again.
+
+### Step 11: Hand over
+
+Tell the user the bots are in the Bots section of the sidebar, where they can open each one's chat, edit it, and start its background tasks. For a task started by a web request, tell them to copy its command from the task in the bot's settings: you cannot read its address or secret.
+
+## Changing a bot
+
+1. Read the bot whole with `bot` action `show` and `name`: `list` gives only the start of its description.
+2. Run `bot` action `update` with `updates`, one entry per bot, all in a single call: `{ "name": "<its current name>", "properties": { <only the fields that change> } }`. Fields left out keep their value.
+3. Mind the fields that replace instead of merging; `references/properties.md` lists them. `tasks` replaces the whole list: send every task that stays, with its `id`. `harness` replaces the whole coding-agent setting. `toolsOff`, `tools`, `skills`, `mcp` and `toolsAsk` replace their lists.
+4. Check the result with `show`, as in step 9.
+
+To rename a bot, put the new name in `properties.name`; a name another bot of the workspace has, ignoring case, is refused.
+
+## Deleting a bot
+
+Delete only when the user asked for it. Name the bots and say that their memory goes with them, while their chats stay and move to the main chat list. Then run `bot` action `delete` with `names`, all in a single call. A bot that is working is stopped first.
 
 ## Rules
 
-- Only the main chat can create, change or delete bots. If the tool refuses because this is a bot's own chat, tell the user to ask from the main chat.
-- Never delete a bot, or turn on `use_computer` or `online`, unless the user asked for it.
-- Never put passwords, keys or other secrets in the description. A bot reads its own description on every turn.
-- When `bot` refuses something, such as a duplicate name or an unknown picture, fix that property and try again. Do not work around the tool.
+- Never delete a bot, turn on `use_computer`, set `online`, or switch `harness.toolMode` to `auto` unless the user asked for it: each lets a bot act with less oversight.
+- Never put passwords, keys or other secrets in a description or a task: the bot reads them on every turn and they show in its settings.
+- Give each bot only the tools, skills and MCP tools its job needs; every extra one is something it can misuse.
+- Put every bot of one request into one call. Each call asks the user to approve.
+
+## Gotchas
+
+- A field beside `action` is refused: a bot's own fields go inside `properties`, or inside each entry of `bots` or `updates`.
+- `toolsOff` takes the main tool id (`use_web_browser`) to switch all its functions off, or a function id (`web_browser_click`) for that one. Media and application functions are never in `toolsOff`: they are on only when listed in `tools`.
+- A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
+- Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
+- There is no action that lists the coding agents. A wrong `harness.id` or `modelId` is refused with the signed-in ones: offer those to the user.
+
+## Reference files
+
+- `references/properties.md`: read in step 8 and before any update, for every field, its rules and how update treats it.
+- `references/tools.md`: read in step 3, for the tool ids, the default list and what to turn on for which job.
+- `references/description.md`: read in step 4, before writing or rewriting a description.
+- `references/tasks.md`: read in step 5, for background tasks and their triggers.
+- `references/harness.md`: read when the bot runs on a coding agent or in a terminal.
+- `references/examples.md`: read when you want complete create and update calls to model one on.
+- `references/testing.md`: read in step 10, before trying a bot out.
+- `references/troubleshooting.md`: read when `bot` refuses a call or a bot does not behave as set up.
