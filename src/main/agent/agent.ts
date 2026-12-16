@@ -373,6 +373,7 @@ export class Agent {
 			startInfo(workspace.sessions, sessionId, { workspace: workspace.id, bot: bot.id, delegatedBy, program, task: text });
 			sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 			if (!this.terminals) throw new Error('Terminals are not available.');
+			if (bot.folder) checkFolder(bot.folder);
 			await this.terminals.open(sessionId, program, bot.folder ?? path.resolve(workspace.files));
 			// The work was stopped while its program started.
 			const work = this.terminalWork.get(sessionId);
