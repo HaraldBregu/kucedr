@@ -348,7 +348,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 				onNavigate={(index) => setViewer((current) => ({ ...current, index }))}
 				onClose={() => setViewer((current) => ({ ...current, index: null }))}
 			/>
-			{bot && (showHeader || showActivity) && (
+			{bot && (showHeader || showActivity) && (hasTools ? (
 				<Button
 					type="button"
 					variant="ghost"
@@ -356,14 +356,12 @@ export const AssistantMessage = memo(function AssistantMessage({
 					className="h-auto w-fit max-w-full justify-start gap-2 bg-transparent! px-0 py-0.5 text-sm font-normal hover:bg-transparent"
 					onClick={() => setOpen(!open)}
 				>
-					<BotAvatarView avatar={bot.avatar} className="size-6" />
-					<span className="truncate font-medium">{bot.name}</span>
-					{(isRunning || message.state === 'error') && (
-						<span className={cn('truncate', message.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{labelContent}</span>
-					)}
+					{header}
 					<ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
 				</Button>
-			)}
+			) : (
+				<div className="flex w-fit max-w-full items-center gap-2 py-0.5 text-sm">{header}</div>
+			))}
 			{activityTools.length > 0 && details && (
 				<ToolActivityGroup
 					tools={activityTools}
