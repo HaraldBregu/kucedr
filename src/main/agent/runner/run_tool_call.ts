@@ -6,6 +6,7 @@ import {
 	getPermissions,
 	resolvePermission,
 	waitForToolPermission,
+	type PermissionMode,
 	type ToolAccess,
 } from '../permissions';
 import { approvedExecRoots } from '../permissions/approved_exec_roots';
