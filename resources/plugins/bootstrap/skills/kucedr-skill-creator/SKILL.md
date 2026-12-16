@@ -42,11 +42,11 @@ Copy this checklist into your reply and tick it off as you go:
 
 ### Step 1: Gather the expertise
 
-A skill is worth only what it knows that the reader does not. One written from general knowledge comes out as "handle errors appropriately" and "follow best practices", which changes nothing. Collect the specifics first:
+A skill is worth only what it knows that the reader does not; one written from general knowledge ("handle errors appropriately") changes nothing. Collect the specifics first:
 
-- **From this chat.** If the user just did the task with you, extract it: the steps that worked, every correction the user made ("use X, not Y", "check Z first"), the input and output formats, and the facts about their files, accounts and conventions you had to learn.
-- **From the user's material.** Ask for and read their runbooks, style guides, templates, schemas, config files, past reports and examples of good output, with `read`, or `knowledge` for indexed documents.
-- **From the user.** Ask, with `ask` when it is available, only for what the first two did not answer:
+- **From this chat.** If the task was just done here: the steps that worked, every correction the user made, the input and output formats, the facts about their files and conventions.
+- **From the user's material**: runbooks, style guides, templates, schemas, configs, past reports, examples of good output, with `read`, or `knowledge` for indexed documents.
+- **From the user**, with `ask` when it is available, only what the first two did not answer:
   1. The task, with two or three real example requests.
   2. What a good result looks like, and the mistakes it must prevent.
   3. What it needs on the machine: programs, files, accounts, sites.
