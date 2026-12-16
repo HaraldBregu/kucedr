@@ -64,6 +64,7 @@ export class Coder {
 	private readonly auth = new Map<number, AbortController>();
 	private readonly answers = new Map<number, (answer: string) => void>();
 	private readonly signedIn = new Set<string>();
+	private readonly versions = new Map<string, string>();
 	constructor(private readonly dependencies: CodingDependencies) {
 		this.sessions = dependencies.sessions ?? new CoderSessions();
 		this.credentials = dependencies.credentials ?? new CoderCredentials();
