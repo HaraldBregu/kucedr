@@ -103,7 +103,7 @@ const ask = async (io: HostIO, question: string, options?: readonly string[], pr
 // Signs in to one of OpenCode's providers with its OAuth or an API key, next to the ones already signed in. OpenCode keeps
 // each in its own auth.json, which the opencode command uses too.
 const login: AgentModule['login'] = async (home, _apiKey, io) => {
-	const { client, close } = await serve(home, home, {}, io.signal);
+	const { client, close } = await serve(home, {}, io.signal);
 	try {
 		const [{ data: listed }, { data: methods }] = await Promise.all([
 			client.provider.list(undefined, { throwOnError: true }),
