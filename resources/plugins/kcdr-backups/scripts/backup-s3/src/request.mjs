@@ -9,5 +9,5 @@ const messages = {
 
 export function requestError(error) {
 	const name = error instanceof Error ? error.name : '';
-	throw new Error(messages[name] ?? 'The S3 request failed. Check the storage provider connection.');
+	throw new Error(messages[name] ?? 'The S3 request failed. Check the storage provider connection.', { cause: error });
 }
