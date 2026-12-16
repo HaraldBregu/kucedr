@@ -502,23 +502,30 @@ export function BotEdit({
 			{top}
 			<fieldset disabled={locked} className="contents">
 			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
-				<BotRow icon={Terminal} title={<Label htmlFor="bot-harness" className="text-sm font-normal">{t('bots.useHarness', 'Use Harness')}</Label>}>
-					<Switch
-						id="bot-harness"
-						checked={Boolean(harness)}
-						disabled={locked || (!harness && ready.length === 0)}
-						onCheckedChange={(on) => setHarness(on ? { id: ready[0].id, modelId: '', toolMode: 'coding' } : undefined)}
-						className="shrink-0"
-					/>
-				</BotRow>
-				{harness && (
-				<BotRow icon={SquareTerminal} title={<Label htmlFor="bot-terminal" className="text-sm font-normal">{t('bots.harnessTerminal', 'Use Terminal')}</Label>}>
-					<Switch
-						id="bot-terminal"
-						checked={Boolean(harness.terminal)}
-						onCheckedChange={(on) => setHarness({ ...harness, terminal: on || undefined })}
-						className="shrink-0"
-					/>
+				{!locked && (
+				<BotRow icon={BotIcon} title={t('bots.type', 'Type')}>
+					<Select
+						value={harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent'}
+						onValueChange={(value) => {
+							if (!value) return;
+							if (value === 'agent') return setHarness(undefined);
+							const terminal = value === 'terminal' || undefined;
+							setHarness(harness ? { ...harness, terminal } : { id: ready[0].id, modelId: '', toolMode: 'coding', terminal });
+						}}
+					>
+						<SelectTrigger className="w-auto" aria-label={t('bots.type', 'Type')}>
+							<SelectValue>{harness?.terminal ? t('bots.typeTerminal', 'Terminal') : harness ? t('bots.typeHarness', 'Harness') : t('bots.typeAgent', 'Agent')}</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="agent">{t('bots.typeAgent', 'Agent')}</SelectItem>
+							<SelectItem value="harness" disabled={ready.length === 0}>
+								{t('bots.typeHarness', 'Harness')}
+							</SelectItem>
+							<SelectItem value="terminal" disabled={ready.length === 0}>
+								{t('bots.typeTerminal', 'Terminal')}
+							</SelectItem>
+						</SelectContent>
+					</Select>
 				</BotRow>
 				)}
 				<BotRow icon={Cpu} title={t('bots.model', 'Model')}>
