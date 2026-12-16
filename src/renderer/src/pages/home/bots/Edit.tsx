@@ -517,10 +517,10 @@ export function BotEdit({
 						</SelectTrigger>
 						<SelectContent>
 							<SelectItem value="agent">{t('bots.typeAgent', 'Agent')}</SelectItem>
-							<SelectItem value="harness" disabled={ready.length === 0}>
+							<SelectItem value="harness" disabled={!harness && ready.length === 0}>
 								{t('bots.typeHarness', 'Harness')}
 							</SelectItem>
-							<SelectItem value="terminal" disabled={ready.length === 0}>
+							<SelectItem value="terminal" disabled={!harness && ready.length === 0}>
 								{t('bots.typeTerminal', 'Terminal')}
 							</SelectItem>
 						</SelectContent>
