@@ -171,3 +171,26 @@ Changes to a skill take effect the next time it is loaded. If the user edits the
 | A step names a tool the reader does not have | The skill was written for another agent, or for a feature the user has not enabled | Rewrite the step with a tool from `references/tools.md`; for an optional tool, add the requirement to `compatibility`. |
 | Offered inside a coding agent and failing there | `harnesses` missing or set to `all` | Set `harnesses: [kucedr]`. |
 | "This skill comes from the ... plugin" on delete | Plugin skills are read-only | Copy the folder to `~/.kucedr/skills` and edit the copy. |
+
+## Removing a skill
+
+Only a skill in `~/.kucedr/skills` can be removed. A plugin's skills are read-only; removing a user copy that shadows one brings the plugin's version back.
+
+1. Check that the folder exists and show the user what is in it:
+
+```bash
+ls -la ~/.kucedr/skills/<name>
+```
+
+If there is no such folder, say so and stop. `<name>` is one folder name as in step 2, never a path.
+
+2. Ask the user to confirm (use `ask` when it is available), naming the folder and saying that its files cannot be brought back. The request to remove the skill is not the confirmation.
+3. Delete that one folder with `bash`, and name the skills folder in `additionalRoots`, since it is outside the workspace:
+
+```bash
+rm -r ~/.kucedr/skills/<name>
+```
+
+with `additionalRoots: ["~/.kucedr/skills"]`. The app may ask the user to approve the folder. If the command is refused, tell the user to delete the skill in Settings → Skills instead.
+
+4. Run `ls ~/.kucedr/skills` and confirm the folder is gone. Tell the user that the skill no longer appears in Settings → Skills, and to send `/skill off <name>` in any chat that still has it loaded.
