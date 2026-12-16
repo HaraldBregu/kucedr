@@ -49,6 +49,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
 	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
+	const selection = useChatSelection(found?.chats ?? [], sessionId);
 	const resize = (next: number): void => {
 		const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next));
 		setWidth(clamped);
