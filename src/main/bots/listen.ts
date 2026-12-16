@@ -1,6 +1,8 @@
+import { net } from 'electron';
 import type { Bot, BotTask, BotTrigger } from '../../shared/bot';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { resolveWorkspace } from '../workspaces/resolve';
+import { hold } from './hold';
 import { listBots } from './list';
 import { deviceListener } from './listeners/device';
 import { eventListener } from './listeners/event';
