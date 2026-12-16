@@ -183,6 +183,7 @@ export function registerIpcHandlers(
 			{
 				windows: windowContextManager,
 				apps: appRegistry,
+				logger,
 			},
 			eventBus
 		)

@@ -78,7 +78,7 @@ function handler(registration: jest.Mock, channel: string): (...args: unknown[])
 }
 
 function register() {
-	new ProviderStoreIpc().register({ windows: {} as never, apps: {} as never }, {} as EventBus);
+	new ProviderStoreIpc().register({ windows: {} as never, apps: {} as never, logger: {} as never }, {} as EventBus);
 }
 
 beforeEach(() => {

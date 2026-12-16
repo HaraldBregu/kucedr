@@ -22,6 +22,7 @@ import type { WindowContextManager } from '../window_context';
 import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway';
 import type { IpcModule } from './core/module';
 import { TrustedRenderer } from './core/trusted';
+import type { LoggerService } from '../shared';
 import { inputs } from './inputs';
 import { atomicWrite } from '../shared/atomic_write';
 import { userDataLocation } from '../shared/user_data_location';
@@ -29,6 +30,7 @@ import { userDataLocation } from '../shared/user_data_location';
 export interface ProviderStoreIpcDeps {
 	windows: WindowContextManager;
 	apps: AppRegistry;
+	logger: Pick<LoggerService, 'info'>;
 }
 
 type SavedCredentialKind = Exclude<ProviderCredentialKind, 'search_engines'>;
@@ -39,7 +41,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 	readonly name = 'provider-store';
 	private readonly failed = new Map<string, number>();
 
-	register({ windows, apps }: ProviderStoreIpcDeps, eventBus: EventBus): void {
+	register({ windows, apps, logger }: ProviderStoreIpcDeps, eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		registerQueryWithEvent(ProviderStoreChannels.get, (event, id, kind) => {
 			trusted.assert(event);
@@ -101,7 +103,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 			const provider = loadProviders().find((entry) => entry.id === this.id(id));
 			if (provider?.authentication !== 'eulogin' || !provider.authorizeUrl || !provider.tokenUrl)
 				throw new Error('This provider has no sign-in.');
-			const apiKey = await login(provider.authorizeUrl, provider.tokenUrl);
+			const apiKey = await login(provider.authorizeUrl, provider.tokenUrl, logger);
 			return savedProvider(
 				setProvider({ id: provider.id, name: provider.name, apiKey, baseUrl: provider.baseUrl }, 'models')
 			);
@@ -329,7 +331,10 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 			signal: AbortSignal.timeout(10_000),
 			headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
 		});
-		if (!response.ok) throw new Error('Could not load models from the provider.');
+		if (!response.ok)
+			throw new Error(
+				`Could not load models from the provider (HTTP ${response.status}: ${(await response.text()).slice(0, 200)}).`
+			);
 		const body = (await response.json()) as unknown;
 		const list = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data;
 		if (!Array.isArray(list)) throw new Error('The provider returned an invalid model list.');

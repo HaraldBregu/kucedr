@@ -86,6 +86,7 @@ export default function PluginPage(): React.JSX.Element {
 	const [settingDraft, setSettingDraft] = useState('');
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
 	const [savedSettings, setSavedSettings] = useState<string[]>([]);
+	const [signIn, setSignIn] = useState<{ id: string; saved: boolean } | null>(null);
 	const modelFilter = useSettingsFilter(contents?.models ?? [], {
 		text: (model) => `${model.name} ${model.id}`,
 		category: (model) => model.type,
@@ -106,6 +107,7 @@ export default function PluginPage(): React.JSX.Element {
 			scripts,
 			themes,
 			values,
+			credentials,
 		] = await Promise.all([
 			window.plugins.list(),
 			window.app.models(),
@@ -120,12 +122,21 @@ export default function PluginPage(): React.JSX.Element {
 			window.scripts.list(),
 			window.app.themes(),
 			window.plugins.getSettings(pluginId ?? ''),
+			window.provider.list('models'),
 		]);
 		const owned = <T extends { readonly provider: { readonly plugin?: { readonly id: string } } }>(
 			entries: readonly T[]
 		): T[] => entries.filter((entry) => entry.provider.plugin?.id === pluginId);
 		setPlugin(plugins.find((item) => item.id === pluginId) ?? null);
 		setSavedSettings(values);
+		const login = modelProviders.find(
+			(provider) => provider.plugin?.id === pluginId && provider.authentication === 'eulogin'
+		);
+		setSignIn(
+			login
+				? { id: login.id, saved: credentials.some((entry) => entry.id === login.id && entry.saved) }
+				: null
+		);
 		setContents({
 			models: owned(models),
 			mcps: owned(mcps),
@@ -481,7 +492,73 @@ export default function PluginPage(): React.JSX.Element {
 			</header>
 			<div className="flex flex-col gap-8 pb-8">
 				<SettingsSection title={t('settings.modelServices.configuration')}>
-					{Object.keys(plugin.settings?.inputSchema?.properties ?? {}).length > 0 ? (
+					{signIn ? (
+						<SettingsPanel>
+							<Item
+								variant="ghost"
+								size="md"
+								className="min-w-0 gap-3 rounded-2xl px-3 py-2 hover:bg-muted/50 focus-within:bg-muted/50"
+							>
+								<SettingsItemMedia>
+									<KeyRound className="size-5" aria-hidden="true" />
+								</SettingsItemMedia>
+								<ItemContent className="min-w-0 flex-1 flex-col items-start gap-0.5">
+									<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
+										EU Login
+									</ItemTitle>
+									<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
+										{t(signIn.saved ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
+									</p>
+								</ItemContent>
+								<ItemActions className="ml-auto flex-none justify-end gap-2">
+									{signIn.saved ? (
+										<DropdownMenu>
+											<DropdownMenuTrigger asChild>
+												<Button
+													variant="ghost"
+													size="icon-sm"
+													disabled={busy}
+													aria-label="Options for EU Login"
+												>
+													<MoreHorizontal className="size-4" />
+												</Button>
+											</DropdownMenuTrigger>
+											<DropdownMenuContent align="end">
+												<DropdownMenuItem
+													onSelect={() =>
+														void run(async () => {
+															await window.provider.login(signIn.id);
+														})
+													}
+												>
+													Sign in again
+												</DropdownMenuItem>
+												<DropdownMenuItem
+													onSelect={() => void run(() => window.provider.remove(signIn.id, 'models'))}
+												>
+													Reset
+												</DropdownMenuItem>
+											</DropdownMenuContent>
+										</DropdownMenu>
+									) : (
+										<Button
+											type="button"
+											variant="ghost"
+											size="sm"
+											disabled={busy}
+											onClick={() =>
+												void run(async () => {
+													await window.provider.login(signIn.id);
+												})
+											}
+										>
+											{t('settings.providers.euLogin')}
+										</Button>
+									)}
+								</ItemActions>
+							</Item>
+						</SettingsPanel>
+					) : Object.keys(plugin.settings?.inputSchema?.properties ?? {}).length > 0 ? (
 						<>
 							<SettingsPanel>
 								{Object.entries(plugin.settings?.inputSchema?.properties ?? {}).map(
