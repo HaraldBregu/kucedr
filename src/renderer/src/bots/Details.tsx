@@ -191,21 +191,20 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 						const title = chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled');
 						// The same menu as the bot chats in the main window, from a right-click or the ⋮ button.
 						const openMenu = (): void => {
+							const targets = selection.targets(chat);
+							if (!selection.selected.has(chat.id)) selection.clear();
 							setError('');
 							openBotChatMenu({
 								chat,
 								title,
+								count: targets.length,
 								t,
 								confirm,
+								onNew: start,
 								onRename: () => setEditingId(chat.id),
-								onLeave: () => {
-									const rest = chats.filter((item) => item.id !== chat.id);
-									setChats(rest);
-									if (chat.id !== sessionId) return;
-									const next = rest.find((item) => !item.delegatedBy);
-									if (next) setSessionId(next.id);
-									else void newChat(bot).then(setSessionId).catch(() => undefined);
-								},
+								onLeave: () => leave([chat.id]),
+								onDelete: () => remove(targets),
+								onDeleteAll: () => remove(chats),
 								onError: (key) => setError(t(`settings.chatHistory.errors.${key}`)),
 							});
 						};
