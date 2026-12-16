@@ -37,7 +37,7 @@ The error names the problem. Fix that property and call again; never work around
 | Cannot load a skill | The skill is not in `skills`, or the bot runs on a coding agent | Add it to `skills`; a coding-agent bot uses that agent's skills. |
 | Ignores part of its description | Too long, or prose where steps are needed | Cut to under 300 words; number the steps; move procedures into a skill. |
 | Other bots never ask it | Its first lines do not say what it is for | Rewrite the opening sentence as who it is and what it does. |
-| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`; triggers fire only while the app runs. |
+| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`. Triggers fire only while the app runs; a schedule missed while it was closed runs once at the next start, but only for a task that has run before. |
 | A background task stalls or guesses | The text assumes someone can answer | Say in the text what to do when something is missing. |
 | A coding-agent bot waits | Its agent asked for a permission | Put it to the user, then `bot` action `answer` with `allow`. |
 | A terminal bot does not open | The agent's program is not installed | Tell the user to install it, or turn `terminal` off. |
