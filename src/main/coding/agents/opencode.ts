@@ -1,0 +1,430 @@
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import path from 'node:path';
+import {
+	createOpencodeClient,
+	createOpencodeServer,
+	type Config,
+	type Event,
+	type OpencodeClient,
+	type Part,
+	type PermissionRuleset,
+	type QuestionInfo,
+	type ToolPart,
+} from '@opencode-ai/sdk/v2';
+import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../shared/coding_types';
+import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
+import { mountSkills } from '../skills/mount';
+import { installed } from './installed';
+
+// The tools a read-only or planning session keeps; any other asks Kucedr first, or is gone when nothing may change.
+const READ_ONLY = ['read', 'glob', 'grep', 'list', 'lsp', 'skill', 'todowrite', 'question'];
+// OpenCode's reasoning variants from least to most; Kucedr's effort maps onto the nearest one a model has.
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+// What OpenCode's question gets when nobody can answer it.
+const UNANSWERED = 'Nobody can answer while you work. Do what you can without the answer, then end your reply with these questions.';
+
+// The installed opencode, served headless on a free local port for one call or turn, behind a password only this process
+// knows. It runs with the user's own sign-ins, settings and sessions, which the opencode command shares. A folder's
+// opencode.json and .opencode are not read: their plugins and tools are code that would run before Kucedr could ask, and
+// their permissions would let tools past it.
+const serve = async (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<{ client: OpencodeClient; close: () => void }> => {
+	const executable = installed('opencode');
+	const password = randomBytes(24).toString('hex');
+	// The SDK starts the opencode on PATH with this process's environment. Its own folder goes first, since an npm install is
+	// a Node script and nvm keeps node beside it.
+	Object.assign(process.env, {
+		PATH: [path.dirname(executable), process.env.PATH].filter(Boolean).join(path.delimiter),
+		OPENCODE_SERVER_PASSWORD: password,
+		OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+	});
+	const server = await createOpencodeServer({ port: 0, timeout: 30_000, config, ...(signal ? { signal } : {}) });
+	const client = createOpencodeClient({
+		baseUrl: server.url,
+		directory: cwd,
+		headers: { Authorization: `Basic ${Buffer.from(`opencode:${password}`).toString('base64')}` },
+		throwOnError: true,
+	});
+	return { client, close: () => server.close() };
+};
+
+// The providers OpenCode keeps a sign-in for, in the auth.json the opencode command shares.
+const stored = async (): Promise<string[]> => {
+	const data = process.env.XDG_DATA_HOME || path.join(homedir(), '.local', 'share');
+	const text = await readFile(path.join(data, 'opencode', 'auth.json'), 'utf8').catch(() => '{}');
+	return Object.keys(JSON.parse(text) as Record<string, unknown>);
+};
+
+const ask = async (io: HostIO, question: string, options?: readonly string[], provider?: string): Promise<string> => {
+	const response = await io.ask({
+		toolName: 'login',
+		input: question,
+		kind: 'input',
+		questions: [{ id: 'answer', question, ...(options ? { options } : provider ? { secret: true, provider } : {}) }],
+	});
+	const answer = response.answers?.answer;
+	if (!response.approved || !answer) throw new Error('Sign-in cancelled.');
+	return answer;
+};
+
+// Signs in to one of OpenCode's providers with its OAuth or an API key, next to the ones already signed in. OpenCode keeps
+// each in its own auth.json, which the opencode command uses too.
+const login: AgentModule['login'] = async (home, _apiKey, io) => {
+	const { client, close } = await serve(home, {}, io.signal);
+	try {
+		const [{ data: listed }, { data: methods }] = await Promise.all([
+			client.provider.list(undefined, { throwOnError: true }),
+			client.provider.auth(undefined, { throwOnError: true }),
+		]);
+		const providers = [...listed.all].sort((left, right) => left.name.localeCompare(right.name));
+		const name = await ask(io, 'Choose the provider OpenCode signs in to.', providers.map((provider) => provider.name));
+		const provider = providers.find((item) => item.name === name);
+		if (!provider) throw new Error(`OpenCode has no provider ${name}.`);
+		const choices = methods[provider.id] ?? [{ type: 'api' as const, label: 'API key' }];
+		const label = choices.length > 1 ? await ask(io, `Sign in to ${provider.name} with`, choices.map((method) => method.label)) : '';
+		const index = Math.max(0, choices.findIndex((method) => method.label === label));
+		const method = choices[index];
+		const inputs: Record<string, string> = {};
+		for (const prompt of method.prompts ?? []) {
+			if (prompt.when && (inputs[prompt.when.key] === prompt.when.value) !== (prompt.when.op === 'eq')) continue;
+			const options = prompt.type === 'select' ? prompt.options : undefined;
+			const answer = await ask(io, prompt.message, options?.map((option) => option.label));
+			inputs[prompt.key] = options?.find((option) => option.label === answer)?.value ?? answer;
+		}
+		const extra = Object.keys(inputs).length ? inputs : undefined;
+		if (method.type === 'api') {
+			const key = await ask(io, `Paste your ${provider.name} API key.`, undefined, provider.id);
+			await client.auth.set({ providerID: provider.id, auth: { type: 'api', key, ...(extra ? { metadata: extra } : {}) } });
+			return { configured: true, type: 'api_key', source: provider.id };
+		}
+		const { data: started } = await client.provider.oauth.authorize(
+			{ providerID: provider.id, method: index, ...(extra ? { inputs: extra } : {}) },
+			{ throwOnError: true }
+		);
+		if (!started) throw new Error(`OpenCode cannot sign in to ${provider.name} with ${method.label}.`);
+		io.auth({ type: 'auth-url', url: started.url, ...(started.instructions ? { instructions: started.instructions } : {}) });
+		const code = started.method === 'code' ? await ask(io, started.instructions || 'Paste the code from the browser.') : '';
+		await client.provider.oauth.callback({ providerID: provider.id, method: index, ...(code ? { code } : {}) });
+		return { configured: true, type: 'oauth', source: provider.id };
+	} finally {
+		close();
+	}
+};
+
+// Signs out of one provider, or of every provider OpenCode keeps a sign-in for.
+const logout: AgentModule['logout'] = async (home, account) => {
+	const { client, close } = await serve(home);
+	try {
+		for (const id of account ? [account] : await stored()) await client.auth.remove({ providerID: id });
+	} finally {
+		close();
+	}
+};
+
+// Models of every provider OpenCode can use, its free ones among them, as "provider/model"; its sign-ins are the accounts.
+const catalog: AgentModule['catalog'] = async (home) => {
+	const { client, close } = await serve(home);
+	try {
+		const { data } = await client.provider.list(undefined, { throwOnError: true });
+		const usable = data.all.filter((provider) => data.connected.includes(provider.id));
+		return {
+			...(usable.length ? { account: 'oauth' as const } : {}),
+			accounts: (await stored()).map((id) => ({ id, name: data.all.find((provider) => provider.id === id)?.name ?? id })),
+			models: usable.flatMap((provider) =>
+				Object.values(provider.models)
+					.filter((model) => model.status !== 'deprecated')
+					.map((model) => {
+						// A model's variants are its efforts; none is off.
+						const levels = Object.keys(model.variants ?? {})
+							.map((variant) => (variant === 'none' ? 'off' : variant))
+							.filter((level): level is CodingThinkingLevel => (CODING_THINKING_LEVELS as readonly string[]).includes(level));
+						return {
+							id: `${provider.id}/${model.id}`,
+							name: `${provider.name} · ${model.name}`,
+							reasoning: model.capabilities.reasoning,
+							contextWindow: model.limit.context,
+							...(levels.length ? { thinkingLevels: levels } : {}),
+						};
+					})
+			),
+		};
+	} finally {
+		close();
+	}
+};
+
+const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
+	const { client, close } = await serve(home);
+	try {
+		await client.session.delete({ sessionID: id });
+	} finally {
+		close();
+	}
+};
+
+// The project's AGENTS.md, or else CLAUDE.md, of every folder from the session's up to the home folder, as OpenCode reads
+// them; it reads no project settings here, so it is told where they are.
+const instructions = (cwd: string): string[] => {
+	const files: string[] = [];
+	for (let folder = cwd; folder !== homedir() && folder !== path.dirname(folder); folder = path.dirname(folder)) {
+		const file = ['AGENTS.md', 'CLAUDE.md'].map((name) => path.join(folder, name)).find((candidate) => existsSync(candidate));
+		if (file) files.push(file);
+	}
+	return files;
+};
+
+// The session's rules, after OpenCode's own and the user's, so they decide: read-only and plan sessions keep only the tools
+// that read, full access asks for nothing, and otherwise every other tool asks Kucedr.
+const rules = (run: HostRun): PermissionRuleset => {
+	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }];
+	return [
+		{ permission: '*', pattern: '*', action: run.readOnly || run.plan ? 'deny' : 'ask' },
+		...READ_ONLY.map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
+	];
+};
+
+// The requested effort when the model has it, otherwise the nearest variant it has.
+const nearest = (wanted: string, supported: readonly string[]): string | undefined =>
+	supported.includes(wanted)
+		? wanted
+		: [...supported].sort(
+				(a, b) => Math.abs(EFFORTS.indexOf(a) - EFFORTS.indexOf(wanted)) - Math.abs(EFFORTS.indexOf(b) - EFFORTS.indexOf(wanted))
+			)[0];
+
+// OpenCode works in the session's folder with the session's model and effort, keeps the session among the user's own and
+// asks Kucedr before any tool that changes or runs something. A correction goes in as one more message, which OpenCode takes
+// at its next step.
+const runOpencode: SdkAdapter = async (run, io) => {
+	// OpenCode finds Kucedr's skills in their folder under its home.
+	const skills = await mountSkills('opencode', run.home, run.skills ?? []);
+	const { client, close } = await serve(run.cwd, { instructions: instructions(run.cwd), skills: { paths: [skills] } });
+	const cancelled = (): Error => new Error('OpenCode run cancelled.');
+	let finish!: () => void;
+	let fail!: (error: Error) => void;
+	// Once the run ends it takes no more corrections; the chat agent's next one starts a new turn.
+	let closed = false;
+	const done = new Promise<void>((resolve, reject) => {
+		finish = () => {
+			closed = true;
+			resolve();
+		};
+		fail = (error) => {
+			closed = true;
+			reject(error);
+		};
+	});
+	void done.catch(() => undefined);
+	const events = new AbortController();
+	let abort = (): void => undefined;
+	try {
+		const permission = rules(run);
+		const { data: session } = run.sessionId
+			? await client.session.update({ sessionID: run.sessionId, permission }, { throwOnError: true })
+			: await client.session.create({ permission }, { throwOnError: true });
+		io.saveSession(session.id);
+		const [providerID, ...rest] = (run.modelId ?? '').split('/');
+		const model = rest.length ? { providerID, modelID: rest.join('/') } : undefined;
+		const { data: listed } = model ? await client.provider.list(undefined, { throwOnError: true }) : { data: undefined };
+		const variants = Object.keys(listed?.all.find((provider) => provider.id === providerID)?.models[rest.join('/')]?.variants ?? {});
+		const supported = variants.filter((variant) => EFFORTS.includes(variant));
+		const variant = supported.length ? nearest(run.thinking === 'off' ? 'none' : run.thinking, supported) : undefined;
+
+		// The session's sessions: subagents work in sessions of their own, whose permissions and questions come here too.
+		const family = new Set([session.id]);
+		// The session's assistant messages, the user's messages of this run and the ones an assistant message answers: a
+		// correction OpenCode took as it stopped sets it working again.
+		const replies = new Set<string>();
+		const asked = new Set<string>();
+		const answered = new Set<string>();
+		const since = Date.now();
+		const kinds = new Map<string, Part['type']>();
+		const streamed = new Set<string>();
+		// The tool calls started, with how much of a command's output has gone out.
+		const tools = new Map<string, number>();
+		let output = '';
+		let spoke = false;
+		let gap = false;
+		let sending = 0;
+		let grace: NodeJS.Timeout | undefined;
+		const say = (delta: string): void => {
+			if (gap) io.emit({ type: 'text-delta', delta: '\n\n' });
+			gap = false;
+			spoke = true;
+			output += delta;
+			io.emit({ type: 'text-delta', delta });
+		};
+		const send = async (parts: Parameters<OpencodeClient['session']['promptAsync']>[0]['parts']): Promise<void> => {
+			sending++;
+			try {
+				await client.session.promptAsync({
+					sessionID: session.id,
+					parts,
+					...(model ? { model } : {}),
+					...(variant ? { variant } : {}),
+					...(run.plan ? { agent: 'plan' } : {}),
+					...(run.system ? { system: run.system } : {}),
+				});
+			} finally {
+				sending--;
+			}
+		};
+		const tool = (part: ToolPart): void => {
+			const { callID, tool: name, state } = part;
+			if (state.status === 'pending') return;
+			const metadata = (state.metadata ?? {}) as Record<string, unknown>;
+			if (!tools.has(callID)) {
+				tools.set(callID, 0);
+				if (name === 'bash') io.emit({ type: 'command-start', commandId: callID, command: String(state.input.command ?? '') });
+				else io.emit({ type: 'tool-start', toolCallId: callID, toolName: name });
+			}
+			if (name === 'bash') {
+				// The command's output so far, as OpenCode shows it while the command runs.
+				const shown = String(metadata.output ?? (state.status === 'completed' ? state.output : ''));
+				const sent = tools.get(callID) ?? 0;
+				if (shown.length > sent) io.emit({ type: 'command-output', commandId: callID, delta: shown.slice(sent) });
+				tools.set(callID, Math.max(sent, shown.length));
+			}
+			if (state.status === 'running') return;
+			const failed = state.status === 'error';
+			if (name === 'bash')
+				return io.emit({
+					type: 'command-end',
+					commandId: callID,
+					...(typeof metadata.exit === 'number' ? { exitCode: metadata.exit } : failed ? { exitCode: 1 } : {}),
+					cancelled: io.signal.aborted,
+					truncated: metadata.truncated === true,
+				});
+			const files =
+				name === 'apply_patch'
+					? ((metadata.files ?? []) as { filePath: string; movePath?: string }[]).map((file) => file.movePath ?? file.filePath)
+					: (name === 'edit' || name === 'write') && typeof state.input.filePath === 'string'
+						? [path.resolve(run.cwd, state.input.filePath)]
+						: [];
+			io.emit({ type: 'tool-end', toolCallId: callID, toolName: name, isError: failed, ...(!failed && files.length ? { paths: files } : {}) });
+		};
+		const permit = async (request: { id: string; permission: string; patterns: string[] }): Promise<void> => {
+			const what = request.patterns.join(', ') || request.permission;
+			const approved = !run.readOnly && (await io.approve(request.permission, request.permission === 'bash' ? { command: what } : { path: what }));
+			await client.permission.reply({ requestID: request.id, reply: approved ? 'once' : 'reject' });
+		};
+		// A question is answered only when the session's chat has the user in it; otherwise OpenCode is told to go on without.
+		const question = async (request: { id: string; questions: QuestionInfo[] }): Promise<void> => {
+			const { approved, answers } = await io.ask({
+				toolName: 'question',
+				input: request.questions,
+				kind: 'input',
+				questions: request.questions.map((item, index) => ({
+					id: String(index),
+					question: item.question,
+					...(item.options.length ? { options: item.options.map((option) => option.label) } : {}),
+				})),
+			});
+			await client.question.reply({
+				requestID: request.id,
+				answers: request.questions.map((_, index) => [approved ? (answers?.[String(index)] ?? '') : UNANSWERED]),
+			});
+		};
+		let connected!: () => void;
+		const ready = new Promise<void>((resolve) => (connected = resolve));
+		const handle = (event: Event): void => {
+			if (event.type === 'server.connected') return connected();
+			if (event.type === 'session.created' && event.properties.info.parentID && family.has(event.properties.info.parentID))
+				family.add(event.properties.info.id);
+			else if (event.type === 'permission.asked' && family.has(event.properties.sessionID))
+				void permit(event.properties).catch(() => undefined);
+			else if (event.type === 'question.asked' && family.has(event.properties.sessionID))
+				void question(event.properties).catch(() => undefined);
+			else if (event.type === 'message.updated' && event.properties.sessionID === session.id) {
+				const { info } = event.properties;
+				if (info.role === 'user') {
+					if (info.time.created >= since) asked.add(info.id);
+					return;
+				}
+				answered.add(info.parentID);
+				if (replies.has(info.id)) return;
+				// Each assistant message starts a new paragraph of the session's text; the reply is the last one's.
+				replies.add(info.id);
+				gap = spoke;
+				output = '';
+			} else if (event.type === 'message.part.updated' && replies.has(event.properties.part.messageID)) {
+				const { part } = event.properties;
+				kinds.set(part.id, part.type);
+				if (part.type === 'tool') tool(part);
+				// Text that came whole, with no deltas.
+				else if (part.type === 'text' && part.time?.end && !part.synthetic && !streamed.has(part.id) && part.text) {
+					streamed.add(part.id);
+					say(part.text);
+				}
+			} else if (event.type === 'message.part.delta' && event.properties.sessionID === session.id && event.properties.field === 'text') {
+				const { partID, delta } = event.properties;
+				if (kinds.get(partID) === 'reasoning') io.emit({ type: 'thinking-delta', delta });
+				else if (kinds.get(partID) === 'text') {
+					streamed.add(partID);
+					say(delta);
+				}
+			} else if (event.type === 'session.updated' && event.properties.sessionID === session.id && event.properties.info.tokens) {
+				// The session's running totals; the cost is OpenCode's own figure from its price list.
+				const { tokens, cost } = event.properties.info;
+				io.emit({
+					type: 'usage',
+					inputTokens: tokens.input + tokens.cache.read + tokens.cache.write,
+					outputTokens: tokens.output + tokens.reasoning,
+					cachedTokens: tokens.cache.read,
+					...(cost ? { cost } : {}),
+				});
+			} else if (event.type === 'session.status' && event.properties.sessionID === session.id && event.properties.status.type === 'busy')
+				clearTimeout(grace);
+			else if (event.type === 'session.idle' && event.properties.sessionID === session.id) {
+				clearTimeout(grace);
+				if (io.signal.aborted) return fail(cancelled());
+				// A correction still on its way, or one OpenCode took just as it stopped, sets it working again within moments.
+				if (sending || [...asked].some((id) => !answered.has(id))) grace = setTimeout(finish, 2000);
+				else finish();
+			} else if (event.type === 'session.error' && event.properties.sessionID === session.id && event.properties.error) {
+				const { error } = event.properties;
+				const message = (error.data as { message?: unknown }).message;
+				fail(io.signal.aborted || error.name === 'MessageAbortedError' ? cancelled() : new Error(typeof message === 'string' && message ? message : error.name));
+			}
+		};
+		const { stream } = await client.event.subscribe(undefined, { signal: events.signal, sseMaxRetryAttempts: 1 });
+		void (async () => {
+			for await (const event of stream) handle(event as Event);
+			fail(io.signal.aborted ? cancelled() : new Error('OpenCode stopped.'));
+		})().catch((error: unknown) => fail(error instanceof Error ? error : new Error(String(error))));
+		await Promise.race([ready, done]);
+		abort = () => {
+			void client.session.abort({ sessionID: session.id }).catch(() => undefined);
+			setTimeout(() => fail(cancelled()), 2000).unref();
+		};
+		io.signal.addEventListener('abort', abort, { once: true });
+		io.signal.throwIfAborted();
+		io.onSteer((text) => {
+			if (closed) return false;
+			clearTimeout(grace);
+			void send([{ type: 'text', text }]).catch(() => undefined);
+			return true;
+		});
+		// Images and PDFs go in as data URLs.
+		await send([
+			{ type: 'text', text: run.input },
+			...(run.files ?? []).map((file) => ({
+				type: 'file' as const,
+				mime: file.mimeType,
+				filename: file.name,
+				url: `data:${file.mimeType};base64,${file.base64}`,
+			})),
+		]);
+		await done;
+		return output;
+	} finally {
+		io.signal.removeEventListener('abort', abort);
+		events.abort();
+		// Commands the server started end with the turn; once the server exits they could not be found.
+		await io.reap();
+		close();
+	}
+};
+
+export default { run: runOpencode, login, logout, catalog, deleteSession } satisfies AgentModule;
