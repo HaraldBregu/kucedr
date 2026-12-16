@@ -480,6 +480,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						>
 							<Reply className="size-3.5" />
 						</Button>
+						{bot && time}
 						{details && onRegenerate && message.state !== 'error' && (
 							<Button
 								type="button"
