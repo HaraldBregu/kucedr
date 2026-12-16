@@ -307,7 +307,8 @@ const runOpencode: SdkAdapter = async (run, io) => {
 		const permit = async (request: { id: string; permission: string; patterns: string[] }): Promise<void> => {
 			const what = request.patterns.join(', ') || request.permission;
 			const approved = !run.readOnly && (await io.approve(request.permission, request.permission === 'bash' ? { command: what } : { path: what }));
-			await client.permission.reply({ requestID: request.id, reply: approved ? 'once' : 'reject' });
+			// A refusal with a reason lets OpenCode go on without the tool; without one it would stop the turn.
+			await client.permission.reply({ requestID: request.id, ...(approved ? { reply: 'once' } : { reply: 'reject', message: 'The user declined this.' }) });
 		};
 		// A question is answered only when the session's chat has the user in it; otherwise OpenCode is told to go on without.
 		const question = async (request: { id: string; questions: QuestionInfo[] }): Promise<void> => {
