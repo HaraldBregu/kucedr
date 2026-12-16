@@ -331,6 +331,15 @@ export const AssistantMessage = memo(function AssistantMessage({
 	const time = !isRunning && message.completedAtMs !== undefined
 		? <span className={cn('text-[11.5px] tabular-nums', !bot && 'ml-auto')}>{messageTime(message.completedAtMs)}</span>
 		: null;
+	const header = bot && (
+		<>
+			<BotAvatarView avatar={bot.avatar} className="size-6" />
+			<span className="truncate font-medium">{bot.name}</span>
+			{(isRunning || message.state === 'error') && (
+				<span className={cn('truncate', message.state === 'error' ? 'text-destructive' : 'text-muted-foreground')}>{labelContent}</span>
+			)}
+		</>
+	);
 	return (
 		<Message data-chat-response={message.id} className={cn('flex w-full flex-col [&_:not(button)>img]:cursor-zoom-in', className)} onClick={openImage}>
 			<ImageViewer
