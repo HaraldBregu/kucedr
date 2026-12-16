@@ -1,0 +1,43 @@
+# Fixing bot problems
+
+## When `bot` refuses a call
+
+The error names the problem. Fix that property and call again; never work around the tool. A refused call saves nothing and asks the user nothing.
+
+| Error says | Fix |
+|---|---|
+| "... cannot stand beside action" | Move the bot's fields into `properties`, or into each entry of `bots` or `updates`. |
+| "only the main chat can make, change or delete bots" | Tell the user to ask from the main chat, not a bot's chat or a background run. |
+| "each bot needs name, description, image, color and toolsOff, or harness in place of toolsOff" | Add the missing field. |
+| "a bot named ... already exists" | Pick another name; names are compared ignoring case. |
+| "no bot is named ..." | Run `bot` action `list` and use the name it shows. |
+| "update: nothing to change" | Pass `updates`, or `name` with the changed fields in `properties`. |
+| "a bot is named more than once in updates", "two bots in updates get the same name" | One entry per bot, with distinct new names. |
+| "there is no avatar picture named ..." | Use a name from the avatar list in `SKILL.md`. |
+| "picture must be the absolute path of an existing png, jpg, gif, webp or avif file" | Give the full path of a file that exists, with one of those extensions. |
+| "no signed-in coding agent has the id ..." | Use one of the signed-in ids the error lists, or tell the user to sign in to that agent in Settings → Coding. |
+| "... has no model ..." | Use a model the error lists, or leave `modelId` out. |
+| "Invalid bot coding agent" | Check `harness` against `harness.md`: effort levels, `toolMode`, booleans, `retries` 1-50. |
+| "Invalid bot tools: each must be one of ..." | `tools` takes only media and application functions; other ids go in `toolsOff`. |
+| "A bot's folder must be the absolute path of an existing folder" | Give an absolute path that exists, or leave `folder` out. |
+| "A bot cannot work in ..." | Pick a folder that is not the home folder or above it, not Kucedr's data, and not inside or around another workspace's folder. |
+| "a new bot has no tasks yet, so leave id out of its tasks" | Remove `id` from the tasks on create. |
+| "... has no task with the id ..." | Read the bot with `show` and use the ids it gives. |
+| "A scheduled background task needs a cron expression" | Give five-field cron, at most once every 5 minutes. |
+| "The trigger folder was not found in the workspace files" | Use an existing folder, relative to the workspace files. |
+| "The bot to wait for was not found in this workspace" | Use the exact name of a bot of this workspace, from `list`. |
+| "A bot can have at most 20 background tasks" | Merge tasks or drop some. |
+| "... at most 4,000 characters", "... at most 20,000 characters", "... at most 60 characters" | Shorten the task text, description, name or detail; move long procedures into a skill. |
+
+## When a bot does not behave as set up
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Says it cannot browse, search or make images | The tool is in `toolsOff`, or the media function is not in `tools` | `show`, then fix `toolsOff` or `tools` with `update`. |
+| Cannot load a skill | The skill is not in `skills`, or the bot runs on a coding agent | Add it to `skills`; a coding-agent bot uses that agent's skills. |
+| Ignores part of its description | Too long, or prose where steps are needed | Cut to under 300 words; number the steps; move procedures into a skill. |
+| Other bots never ask it | Its first lines do not say what it is for | Rewrite the opening sentence as who it is and what it does. |
+| A background task never runs | No trigger, a `files` folder outside the workspace files, or the app was closed at the time | Check the task with `show`; triggers fire only while the app runs. |
+| A background task stalls or guesses | The text assumes someone can answer | Say in the text what to do when something is missing. |
+| A coding-agent bot waits | Its agent asked for a permission | Put it to the user, then `bot` action `answer` with `allow`. |
+| A terminal bot does not open | The agent's program is not installed | Tell the user to install it, or turn `terminal` off. |
