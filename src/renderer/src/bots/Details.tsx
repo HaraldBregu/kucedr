@@ -174,7 +174,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								size="icon-sm"
 								aria-label={t('navigationBar.newChat', 'New chat')}
 								title={t('navigationBar.newChat', 'New chat')}
-								onClick={() => void newChat(bot).then(setSessionId).catch(() => undefined)}
+								onClick={start}
 							>
 								<Plus />
 							</Button>
