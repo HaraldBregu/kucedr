@@ -76,7 +76,7 @@ export interface CodingInvokeChannelMap {
 	};
 	[CodingChannels.savedKeys]: { args: []; result: import('./coding_types').CodingAccount[] };
 	[CodingChannels.listHarnesses]: {
-		args: [];
+		args: [versions?: boolean];
 		result: import('./coding_types').CodingHarnessInfo[];
 	};
 	[CodingChannels.getSettings]: {
