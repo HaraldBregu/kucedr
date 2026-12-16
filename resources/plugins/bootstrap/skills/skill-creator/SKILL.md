@@ -1,7 +1,7 @@
 ---
 name: skill-creator
-description: Create, fix or improve a skill for the Kucedr agent - a folder with a SKILL.md and optional reference files, scripts and assets under ~/.kucedr/skills, whose steps use only Kucedr's own tools. Use when the user asks to make a new skill, turn a repeated workflow or set of instructions into a skill, edit or debug an existing skill, or find out why a skill is missing from Settings or fails to load. Not for skills meant for Claude Code, Codex or another coding agent.
-version: 2.0.0
+description: Create, fix, improve or remove a skill for the Kucedr agent - a folder with a SKILL.md and optional reference files, scripts and assets under ~/.kucedr/skills, whose steps use only Kucedr's own tools. Use when the user asks to make a new skill, turn a repeated workflow or set of instructions into a skill, edit or debug an existing skill, delete a skill, or find out why a skill is missing from Settings or fails to load. Not for skills meant for Claude Code, Codex or another coding agent.
+version: 2.1.0
 license: MIT
 ---
 
