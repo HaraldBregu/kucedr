@@ -190,7 +190,7 @@ const catalog: AgentModule['catalog'] = async (home) => {
 };
 
 const deleteSession: AgentModule['deleteSession'] = async (home, id) => {
-	const { client, close } = await serve(home, home);
+	const { client, close } = await serve(home);
 	try {
 		await client.session.delete({ sessionID: id });
 	} finally {
