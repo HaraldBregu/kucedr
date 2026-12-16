@@ -7,6 +7,7 @@ All notable changes to this project are documented in this file.
 ### Added
 
 - Model costs are estimated from list prices when a provider does not report one, and shown as estimates with the price date in Usage and Run insights. Chat model settings pages list the prices.
+- OpenCode as a coding agent, through its SDK and the installed `opencode` program, and as a terminal bot's program.
 
 ## [1.2.3] - 2026-12-07
 
