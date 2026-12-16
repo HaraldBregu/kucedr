@@ -256,18 +256,21 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 										openMenu();
 									}}
 									title={
-										// A chat at work shimmers, as in the main window's sidebar.
-										chat.runStatus ? (
-											<TextShimmer
-												duration={2}
-												className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}
-												style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}
-											>
-												{title}
-											</TextShimmer>
-										) : (
-											<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>{title}</span>
-										)
+										<span className="flex min-w-0 items-center gap-2">
+											{program && <ProgramIcon program={program} agents={agents} />}
+											{/* A chat at work shimmers, as in the main window's sidebar. */}
+											{chat.runStatus ? (
+												<TextShimmer
+													duration={2}
+													className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}
+													style={{ '--foreground': 'var(--sidebar-foreground)' } as CSSProperties}
+												>
+													{title}
+												</TextShimmer>
+											) : (
+												<span className={chat.id === sessionId ? 'block truncate font-medium' : 'block truncate'}>{title}</span>
+											)}
+										</span>
 									}
 								>
 									{terminal && chat.program && (
