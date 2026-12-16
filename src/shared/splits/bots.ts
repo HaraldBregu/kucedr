@@ -24,17 +24,6 @@ export const BOTS_SPLITS: readonly BotSplit[] = [
 			'Show one bot whole: its detail, full description, avatar, model or coding agent, skills, tools, MCP tools, folder and background tasks, plus its jobs. name is the bot name from bot_list, or the id of a network bot.',
 	},
 	{
-		id: 'bot_harnesses',
-		of: 'bot',
-		fixed: { action: 'harnesses' },
-		fields: [],
-		required: [],
-		label: 'List coding agents',
-		editor: 'Lists the signed-in coding agents a bot can run on, with their models.',
-		description:
-			'List the signed-in coding agents (such as Claude or Codex) a bot can run on in place of a model, each with its id and models. Use these ids and model ids in a bot\'s harness.',
-	},
-	{
 		id: 'bot_send',
 		of: 'bot',
 		fixed: { action: 'send' },
