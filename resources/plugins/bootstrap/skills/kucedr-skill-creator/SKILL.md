@@ -14,13 +14,13 @@ Every skill you make here is for Kucedr only: the main agent, its bots, or both.
 
 ## How skills work in Kucedr
 
-- **Where skills live.** The app reads skills from the user's folder `~/.kucedr/skills/<name>/`, from plugins (read-only), and from other agents' skill folders the user switched on under Other sources in Settings → Skills. Every skill you make goes in `~/.kucedr/skills`. A skill there shadows a plugin skill with the same name.
-- **Why you build in the workspace.** The agent's file tools and its sandboxed `bash` are refused inside `~/.kucedr`. Build the folder in the workspace, then install it with one `bash` call with `elevated: true`, which the user approves. Reading `~/.kucedr/skills` needs no approval.
-- **What the agent sees, and when.** In every chat the agent sees only skill names, as the choices of its `skill` tool. It sees descriptions only when it runs `skill` action `list`; the user sees them in Settings → Skills. The body arrives when the skill loads: the user sends `/skill <name> <request>` or asks for it in words, or the agent runs `skill` action `load`. Reference files arrive only when the reader opens them.
-- **A loaded skill is pinned.** It stays in the chat until the user sends `/skill off <name>`, and its whole body is sent with every later request. Every line of `SKILL.md` costs tokens for the rest of the chat; detail that only some runs need belongs in reference files.
-- **Bots.** A bot loads only the skills picked for it in its settings, with its `skill_load` tool. Bots have the agent's tools under other ids, one tool per action (`web_browser_snapshot` for `use_web_browser` action `snapshot`), and some tools they never have. A bot that runs on a coding agent uses that agent's skills, not Kucedr's.
-- **Subagents** never see skill text. A workflow that delegates with `subagent` must tell the reader to put the needed instructions in the subagent prompt.
-- `allowed-tools` is display-only in Kucedr: it grants, restricts and pre-approves nothing. Leave it out.
+- **Where skills live.** The user's folder `~/.kucedr/skills/<name>/`, plugins (read-only), and other agents' skill folders switched on under Other sources in Settings → Skills. Every skill you make goes in `~/.kucedr/skills`, where it shadows a plugin skill with the same name.
+- **Build in the workspace.** File tools and sandboxed `bash` are refused inside `~/.kucedr`. Build the folder in the workspace, then install it with one `bash` call with `elevated: true`, which the user approves. Reading `~/.kucedr/skills` needs no approval.
+- **What the agent sees.** In every chat, only skill names, as the choices of its `skill` tool; descriptions only after `skill` action `list`. The body arrives when the skill loads: the user sends `/skill <name> <request>` or asks for it, or the agent runs `skill` action `load`. Reference files arrive only when opened.
+- **A loaded skill is pinned** until the user sends `/skill off <name>`: its whole body goes with every later request, so every line costs tokens for the rest of the chat.
+- **Bots** load only the skills picked for them, with `skill_load`. They have the agent's tools under other ids, one tool per action (`web_browser_snapshot` for `use_web_browser` action `snapshot`), and lack some. A bot on a coding agent uses that agent's skills.
+- **Subagents** never see skill text: the skill must say what to put in the subagent prompt.
+- `allowed-tools` is display-only in Kucedr. Leave it out.
 
 ## Workflow
 
