@@ -75,31 +75,6 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 
 	return (
 		<>
-			<div className="flex min-w-0 items-center justify-between gap-3">
-				<Label htmlFor="bot-details-harness" className="text-xs font-normal text-muted-foreground">
-					{t('bots.useHarness', 'Use Harness')}
-				</Label>
-				<Switch
-					id="bot-details-harness"
-					checked={Boolean(harness)}
-					disabled={!harness && ready.length === 0}
-					onCheckedChange={(on) => save(on ? { harness: { id: ready[0].id, modelId: '', toolMode: 'coding' } } : keepModel())}
-					className="shrink-0"
-				/>
-			</div>
-			{harness && (
-				<div className="flex min-w-0 items-center justify-between gap-3">
-					<Label htmlFor="bot-details-terminal" className="text-xs font-normal text-muted-foreground">
-						{t('bots.harnessTerminal', 'Use Terminal')}
-					</Label>
-					<Switch
-						id="bot-details-terminal"
-						checked={Boolean(harness.terminal)}
-						onCheckedChange={(on) => save({ harness: { ...harness, terminal: on || undefined } })}
-						className="shrink-0"
-					/>
-				</div>
-			)}
 			<div className="min-w-0">
 				<div className="text-xs text-muted-foreground">{harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model')}</div>
 				<div className="-ml-2 flex min-w-0 pt-0.5">
