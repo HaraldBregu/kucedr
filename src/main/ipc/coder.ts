@@ -43,8 +43,9 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 			assertCodingCaller(event);
 			return coding.savedKeys();
 		});
-		registerQueryWithEvent(CodingChannels.listHarnesses, (event) => {
+		registerQueryWithEvent(CodingChannels.listHarnesses, async (event, versions?: boolean) => {
 			assertCodingCaller(event);
+			if (versions === true) await coding.readVersions();
 			return coding.listHarnesses();
 		});
 		registerQueryWithEvent(CodingChannels.getSettings, (event, runtime) => {
