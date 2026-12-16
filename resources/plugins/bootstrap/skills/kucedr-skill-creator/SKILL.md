@@ -202,7 +202,7 @@ To customise a plugin skill, copy its folder into the workspace under the same n
 | The reader ignores part of the skill | Body too long or instructions vague | Shorten it; turn prose into numbered steps. |
 | A subagent does the task wrong | Subagents do not receive skill text | Add a rule to pass the instructions in the subagent prompt. |
 | Offered inside a coding agent and failing there | `harnesses` missing or set to `all` | Set `harnesses: [kucedr]`. |
-| "This skill comes from the ... plugin" on delete | Plugin skills are read-only | Uninstall or disable the plugin in Settings → Plugins, or shadow it with a user copy. |
+| "This skill comes from the ... plugin" on delete | Plugin skills are read-only | Copy its folder into the workspace, change it and install it (step 7); the user copy wins. |
 
 ## Removing a skill
 
