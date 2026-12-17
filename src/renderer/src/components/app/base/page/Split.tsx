@@ -104,7 +104,7 @@ export function Split({
 						data-side="left"
 						aria-label={sidebarLabel}
 						className={cn(
-							'group peer relative z-30 flex w-(--split-pane-sidebar-width) shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-width-icon)',
+							'group peer relative z-30 flex w-(--split-pane-sidebar-width) shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar text-sidebar-foreground data-[collapsible=icon]:w-(--sidebar-width-icon) data-[collapsible=icon]:border-transparent data-[collapsible=icon]:bg-transparent',
 							!resizing && 'transition-[width] duration-200 ease-linear motion-reduce:transition-none'
 						)}
 					>

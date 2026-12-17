@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AppWindow, Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
@@ -12,8 +12,9 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Input } from '@/components/ui/input';
-import { SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
+import { SidebarContext, SidebarGroup, SidebarGroupLabel, SidebarMenuButton } from '@/components/ui/sidebar';
 import { useChatSession } from '@/contexts/chat-session';
 import { playSound } from '@/lib/sounds/play';
 import { useSpaces } from '@/spaces/context';
@@ -38,6 +39,7 @@ export function Bots(): ReactElement {
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const { current, workspaces } = useSpaces();
+	const sidebar = useContext(SidebarContext);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
 	const [editing, setEditing] = useState(false);
@@ -272,6 +274,100 @@ export function Bots(): ReactElement {
 		localStorage.setItem('bots-height', String(clamped));
 	};
 
+	const rows = (
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: visible } : undefined}>
+					{shown.map((bot) => {
+						const list = chats[bot.id] ?? [];
+						const count = running(bot, list);
+						const working = count > 0;
+						const failure = working ? undefined : bot.runs?.[0]?.error;
+						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
+						return (
+							<li key={bot.id}>
+								<div
+									className={cn(
+										'group/item relative flex min-w-0 items-center rounded-lg transition-colors hover:bg-sidebar-accent',
+										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
+									)}
+								>
+									<SidebarMenuButton
+										type="button"
+										size="lg"
+										tooltip={bot.name}
+										className="relative h-auto min-w-0 flex-1 gap-2.5 rounded-lg p-2 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
+										onClick={() => openBot(bot)}
+										onContextMenu={(event) => {
+											event.preventDefault();
+											menu(bot);
+										}}
+									>
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0 group-data-[collapsible=icon]:size-8" />
+										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
+											<span className="flex items-baseline gap-2">
+												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
+												{list[0] && (
+													<span className="ml-auto shrink-0 text-xs text-sidebar-foreground">
+														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
+													</span>
+												)}
+											</span>
+											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
+											{working ? (
+												<TextShimmer
+													duration={2}
+													className="truncate text-sm"
+													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
+												>
+													{bot.status?.task ?? t('bots.working', 'Working')}
+												</TextShimmer>
+											) : failure ? (
+												<span className="truncate text-sm text-destructive" title={failure}>
+													{t('bots.failedShort', 'Last run failed')}
+												</span>
+											) : (
+												<span className="truncate text-sm text-sidebar-foreground">
+													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
+												</span>
+											)}
+										</span>
+										{working && (
+											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-background" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
+												<span className="group-data-[collapsible=icon]:hidden">{count}</span>
+												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
+											</span>
+										)}
+										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+									</SidebarMenuButton>
+									</div>
+							</li>
+						);
+					})}
+				</ul>
+	);
+
+	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && bots.length > 3)
+		return (
+			<SidebarGroup>
+				{dialog}
+				<HoverCard>
+					<HoverCardTrigger
+						render={<SidebarMenuButton type="button" size="lg" aria-label={t('bots.title', 'Bots')} className="relative group-data-[collapsible=icon]:justify-center" />}
+					>
+						<BotAvatarView avatar={bots[0].avatar} className="size-8 shrink-0" />
+						{bots.some((bot) => running(bot, chats[bot.id] ?? []) > 0) && (
+							<span className="absolute top-0 right-0 rounded-full bg-background text-amber-500">
+								<LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+							</span>
+						)}
+					</HoverCardTrigger>
+					<HoverCardContent side="right" align="end" className="w-72 p-1">
+						{rows}
+					</HoverCardContent>
+				</HoverCard>
+				{edit}
+			</SidebarGroup>
+		);
+
 	return (
 		<Collapsible
 			open={!collapsed}
@@ -411,74 +507,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: visible } : undefined}>
-					{shown.map((bot) => {
-						const list = chats[bot.id] ?? [];
-						const count = running(bot, list);
-						const working = count > 0;
-						const failure = working ? undefined : bot.runs?.[0]?.error;
-						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
-						return (
-							<li key={bot.id}>
-								<div
-									className={cn(
-										'group/item relative flex min-w-0 items-center rounded-lg transition-colors hover:bg-sidebar-accent',
-										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
-									)}
-								>
-									<SidebarMenuButton
-										type="button"
-										size="lg"
-										tooltip={bot.name}
-										className="relative h-auto min-w-0 flex-1 gap-2.5 rounded-lg p-2 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
-										onClick={() => openBot(bot)}
-										onContextMenu={(event) => {
-											event.preventDefault();
-											menu(bot);
-										}}
-									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0 group-data-[collapsible=icon]:size-8" />
-										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
-											<span className="flex items-baseline gap-2">
-												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
-												{list[0] && (
-													<span className="ml-auto shrink-0 text-xs text-sidebar-foreground">
-														{ago(list[0].lastMessageAtMs ?? list[0].updatedAtMs ?? list[0].createdAtMs, i18n.language)}
-													</span>
-												)}
-											</span>
-											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
-											{working ? (
-												<TextShimmer
-													duration={2}
-													className="truncate text-sm"
-													style={{ '--foreground': 'var(--sidebar-foreground)' } as React.CSSProperties}
-												>
-													{bot.status?.task ?? t('bots.working', 'Working')}
-												</TextShimmer>
-											) : failure ? (
-												<span className="truncate text-sm text-destructive" title={failure}>
-													{t('bots.failedShort', 'Last run failed')}
-												</span>
-											) : (
-												<span className="truncate text-sm text-sidebar-foreground">
-													{bot.detail?.trim() || list[0]?.title?.trim() || (scheduled ? describeSchedule(scheduled, t) : t('bots.noChats', 'No chats yet'))}
-												</span>
-											)}
-										</span>
-										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-sidebar" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												<span className="group-data-[collapsible=icon]:hidden">{count}</span>
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
-											</span>
-										)}
-										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
-									</SidebarMenuButton>
-									</div>
-							</li>
-						);
-					})}
-				</ul>
+				{rows}
 			</CollapsibleContent>
 			{edit}
 		</Collapsible>
