@@ -32,6 +32,9 @@ export default function WorkspacePage(): React.JSX.Element {
 		const search = new URLSearchParams({ file: file.path }).toString();
 		navigate({ pathname: '/workspace', search: `?${search}` }, { replace });
 	}, [navigate, path]);
+	const openFile = useCallback((file: WorkspaceTreeEntry) => {
+		void (flushRef.current?.() ?? Promise.resolve()).then(() => selectFile(file), () => undefined);
+	}, [selectFile]);
 	useEffect(() => {
 		if (initialized.current) return;
 		initialized.current = true;
@@ -56,7 +59,7 @@ export default function WorkspacePage(): React.JSX.Element {
 		void window.app.setWorkspaceReader(next);
 	}, []);
 	const handleFilesLoaded = useCallback((next: WorkspaceTreeEntry[]) => setFiles(next), []);
-	const sidebar = <WorkspaceSidebar onFileSelect={selectFile} onFilesLoaded={handleFilesLoaded} onEntryRenamed={(sourcePath, nextPath) => {
+	const sidebar = <WorkspaceSidebar onFileSelect={openFile} onFilesLoaded={handleFilesLoaded} onEntryRenamed={(sourcePath, nextPath) => {
 		if (!path) return;
 		if (path === sourcePath) selectFile({ type: 'file', path: nextPath, name: nextPath.split(/[\\/]/).pop() ?? nextPath }, true);
 		else if (path.startsWith(`${sourcePath}/`) || path.startsWith(`${sourcePath}\\`)) selectFile({ type: 'file', path: `${nextPath}/${path.slice(sourcePath.length + 1)}`, name: selectedFile?.name ?? '' }, true);
@@ -66,10 +69,10 @@ export default function WorkspacePage(): React.JSX.Element {
 			navigate('/workspace', { replace: true });
 		}
 	}} selectedPath={path} beforeEntryChange={() => flushRef.current?.() ?? Promise.resolve()} />;
-	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={selectFile} wide={wide} onWideChange={handleWideChange} reader={reader} onReaderChange={handleReaderChange} />;
+	const viewer = <WorkspaceViewer ref={flushRef} key={path} file={selectedFile} onFileSelect={openFile} wide={wide} onWideChange={handleWideChange} reader={reader} onReaderChange={handleReaderChange} />;
 	return (
 		<PageContainer className="overflow-hidden text-foreground">
-			<Split overlayNavigation navigationClassName="bg-(--app-sidebar-background)" sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={selectFile} />}>
+			<Split overlayNavigation navigationClassName="bg-(--app-sidebar-background)" sidebar={sidebar} sidebarLabel="Workspace files" navigationContent={<WorkspaceBreadcrumb entries={files} path={selectedFile?.path ?? ''} onFileSelect={openFile} />}>
 				{viewer}
 
 			</Split>
