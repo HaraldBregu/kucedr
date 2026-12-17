@@ -2,7 +2,9 @@
 
 This directory contains migrations and Edge Functions for authenticated version history sync
 between Kucedr devices. It is separate from the desktop's local profile and the older folder-backup
-mode. See the [Supabase adapter guide](../docs/SUPABASE.md) for account infrastructure and
+mode. The desktop app does not call this backend yet: the sync code is not wired in, and folder
+backup is what Settings → Cloud runs (checked 2026-12-17). See the
+[Supabase adapter guide](../docs/SUPABASE.md) for account infrastructure and
 [Cloud file synchronization](../docs/STORAGE_SYNC.md) for the full data flow.
 
 ## Deployment Prerequisites
