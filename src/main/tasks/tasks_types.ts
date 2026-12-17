@@ -76,15 +76,21 @@ export interface TaskRun {
 export interface TaskProposalFile {
 	path: string;
 	status: 'added' | 'modified';
+	/** Not copied back on accept; its proposed change is kept. */
+	skipped?: boolean;
 }
 
 export interface TaskProposal {
 	id: string;
 	state: 'pending' | 'accepted' | 'discarded';
-	/** At most 200 files. */
+	/** Every changed file. */
 	files: TaskProposalFile[];
 	/** Unified diff, capped in size. */
 	diff: string;
+	/** The diff does not show every change. */
+	truncated?: boolean;
+	/** Hash of the file list and the proposed contents. An approval names the one it reviewed. */
+	digest?: string;
 	applied?: number;
 	skipped?: number;
 }

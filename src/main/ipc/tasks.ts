@@ -14,6 +14,7 @@ import {
 	getRuntime,
 	hookPort,
 	inbox,
+	inspectProposal,
 	isRunning,
 	listSchedules,
 	listStatus,
@@ -147,11 +148,15 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 		});
 		registerCommandWithEvent(
 			TaskChannels.acceptProposal,
-			(event, scheduleId: string, proposalId: string) => {
+			(event, scheduleId: string, proposalId: string, reviewed: string) => {
 				trusted.assert(event);
-				if (typeof scheduleId !== 'string' || typeof proposalId !== 'string')
+				if (
+					typeof scheduleId !== 'string' ||
+					typeof proposalId !== 'string' ||
+					typeof reviewed !== 'string'
+				)
 					throw new Error('Invalid task proposal.');
-				return acceptProposal(scheduleId, proposalId);
+				return acceptProposal(scheduleId, proposalId, reviewed);
 			}
 		);
 		registerCommandWithEvent(
@@ -161,6 +166,19 @@ export class TaskIpc implements IpcModule<TaskIpcDependencies> {
 				if (typeof scheduleId !== 'string' || typeof proposalId !== 'string')
 					throw new Error('Invalid task proposal.');
 				return discardProposal(scheduleId, proposalId);
+			}
+		);
+		registerQueryWithEvent(
+			TaskChannels.inspectProposal,
+			(event, scheduleId: string, proposalId: string, file: string) => {
+				trusted.assert(event);
+				if (
+					typeof scheduleId !== 'string' ||
+					typeof proposalId !== 'string' ||
+					typeof file !== 'string'
+				)
+					throw new Error('Invalid task proposal.');
+				return inspectProposal(scheduleId, proposalId, file);
 			}
 		);
 		registerCommandWithEvent(TaskChannels.runNow, (event, scheduleId: string) => {

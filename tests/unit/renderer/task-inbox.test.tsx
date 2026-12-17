@@ -25,6 +25,13 @@ const inspectProposal = jest.fn();
 
 const shown = (): string[] =>
 	screen.getAllByRole('listitem').map((item) => item.textContent!.match(/new-\d+\.txt/)![0]);
+const open = (): void => {
+	render(
+		<MemoryRouter>
+			<TaskInboxPage />
+		</MemoryRouter>
+	);
+};
 
 beforeEach(() => {
 	inbox.mockReset().mockResolvedValue([report]);
@@ -34,15 +41,11 @@ beforeEach(() => {
 		configurable: true,
 		value: { inbox, acceptProposal, inspectProposal, discardProposal: jest.fn(), markRead: jest.fn() },
 	});
-	render(
-		<MemoryRouter>
-			<TaskInboxPage />
-		</MemoryRouter>
-	);
 });
 
 it('pages through all 201 files and says the preview is cut', async () => {
 	const user = userEvent.setup();
+	open();
 	expect(await screen.findByText('settings.cron.proposal.truncated')).toBeInTheDocument();
 	expect(shown()).toEqual(files.slice(0, 50).map((file) => file.path));
 	expect(screen.getByText('settings.cron.proposal.shown {"shown":50,"total":201}')).toBeInTheDocument();
@@ -56,6 +59,7 @@ it('pages through all 201 files and says the preview is cut', async () => {
 
 it('shows the whole change of one file on request', async () => {
 	const user = userEvent.setup();
+	open();
 	const row = (await screen.findAllByRole('listitem'))[3]!;
 	await user.click(within(row).getByRole('button', { name: 'settings.cron.proposal.inspect' }));
 	expect(inspectProposal).toHaveBeenCalledWith('task-1', 'proposal-1', name(3));
@@ -67,6 +71,7 @@ it('approves the reviewed digest once and asks for a new review when the proposa
 	const user = userEvent.setup();
 	let settle!: (value: unknown) => void;
 	acceptProposal.mockReturnValue(new Promise((resolve) => (settle = resolve)));
+	open();
 	const accept = await screen.findByRole('button', { name: 'settings.cron.proposal.accept' });
 	await user.click(accept);
 	expect(accept).toBeDisabled();
@@ -92,8 +97,7 @@ it('keeps a skipped change open for inspection after the approval', async () => 
 			},
 		},
 	]);
-	const user = userEvent.setup();
-	await user.click(await screen.findByRole('button', { name: 'settings.cron.history.openChat' }).catch(() => document.body));
+	open();
 	await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
 	const [skipped, copied] = screen.getAllByRole('listitem');
 	expect(within(skipped!).getByText('settings.cron.proposal.skipped')).toBeInTheDocument();

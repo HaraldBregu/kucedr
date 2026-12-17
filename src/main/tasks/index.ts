@@ -28,6 +28,7 @@ export { markRead } from './tasks_mark_read';
 export { inbox } from './tasks_inbox';
 export { acceptProposal } from './tasks_accept';
 export { discardProposal } from './tasks_discard';
+export { inspectProposal } from './tasks_inspect';
 export { createSchedule as createTask } from './tasks_create_schedule';
 export { updateSchedule as updateTask } from './tasks_update_schedule';
 export { pauseSchedule as pauseTask } from './tasks_pause_schedule';

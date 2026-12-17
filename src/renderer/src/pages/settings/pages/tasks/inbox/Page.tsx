@@ -15,6 +15,7 @@ import {
 	SettingsPanel,
 } from '../../../components';
 import { describeSpend } from '../spend';
+import { TaskInboxProposal } from './Proposal';
 
 type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
 
@@ -25,6 +26,7 @@ const TaskInboxPage: React.FC = () => {
 	const [reports, setReports] = useState<Report[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [resolving, setResolving] = useState(false);
 	const unread = reports.filter((report) => report.read === false);
 
 	const load = useCallback(
@@ -52,16 +54,22 @@ const TaskInboxPage: React.FC = () => {
 	};
 	const resolve = async (
 		report: Report,
-		proposalId: string,
+		proposal: NonNullable<Report['proposal']>,
 		action: 'acceptProposal' | 'discardProposal'
 	): Promise<void> => {
 		setError(null);
+		setResolving(true);
 		try {
-			await window.tasks[action](report.taskId, proposalId);
+			if (action === 'discardProposal') await window.tasks.discardProposal(report.taskId, proposal.id);
+			else {
+				const result = await window.tasks.acceptProposal(report.taskId, proposal.id, proposal.digest ?? '');
+				if (result.state === 'pending') setError(t('settings.cron.proposal.changed'));
+			}
 		} catch (caught) {
 			setError(caught instanceof Error ? caught.message : String(caught));
 		}
 		await load();
+		setResolving(false);
 	};
 	const openChat = (sessionId: string): void => {
 		chat.setSessionId(sessionId);
@@ -137,49 +145,14 @@ const TaskInboxPage: React.FC = () => {
 								{report.report || t('settings.cron.inbox.noReport')}
 							</p>
 							{report.proposal && (
-								<div className="flex min-w-0 flex-col gap-2">
-									<p className="text-xs font-medium">{t('settings.cron.proposal.title')}</p>
-									<ul className="text-xs">
-										{report.proposal.files.map((file) => (
-											<li key={file.path} className="break-all">
-												{t(`settings.cron.proposal.${file.status}`)}: {file.path}
-											</li>
-										))}
-									</ul>
-									<pre className="max-h-64 overflow-auto rounded-md bg-muted p-2 text-xs">
-										{report.proposal.diff}
-									</pre>
-									<p className="text-xs text-muted-foreground">{t('settings.cron.proposal.deletions')}</p>
-									{report.proposal.state === 'pending' ? (
-										<div className="flex gap-2">
-											<Button
-												type="button"
-												size="sm"
-												onClick={() => void resolve(report, report.proposal!.id, 'acceptProposal')}
-											>
-												{t('settings.cron.proposal.accept')}
-											</Button>
-											<Button
-												type="button"
-												variant="outline"
-												size="sm"
-												onClick={() => void resolve(report, report.proposal!.id, 'discardProposal')}
-											>
-												{t('settings.cron.proposal.discard')}
-											</Button>
-										</div>
-									) : (
-										<p className="text-xs">
-											{report.proposal.state === 'accepted'
-												? t('settings.cron.proposal.accepted', {
-														count: report.proposal.applied ?? 0,
-														applied: report.proposal.applied ?? 0,
-														skipped: report.proposal.skipped ?? 0,
-													})
-												: t('settings.cron.proposal.discarded')}
-										</p>
-									)}
-								</div>
+								<TaskInboxProposal
+									key={report.proposal.digest}
+									taskId={report.taskId}
+									proposal={report.proposal}
+									resolving={resolving}
+									onResolve={(action) => void resolve(report, report.proposal!, action)}
+									onError={setError}
+								/>
 							)}
 							<div className="flex flex-wrap gap-2">
 								{report.sessionId && (

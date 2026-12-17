@@ -26,6 +26,6 @@ export async function diff(
 		parts.push(text);
 		size += text.length;
 	}
-	const text = parts.join('\n');
-	return { diff: text.slice(0, limit), truncated: parts.length < files.length || text.length > limit };
+	const joined = parts.join('\n');
+	return { diff: joined.slice(0, limit), truncated: parts.length < files.length || joined.length > limit };
 }

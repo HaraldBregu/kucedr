@@ -423,12 +423,16 @@ export interface TaskInvokeChannelMap {
 		result: import('../main/tasks').TaskSchedule;
 	};
 	[TaskChannels.acceptProposal]: {
-		args: [scheduleId: string, proposalId: string];
+		args: [scheduleId: string, proposalId: string, reviewed: string];
 		result: import('../main/tasks').TaskProposal;
 	};
 	[TaskChannels.discardProposal]: {
 		args: [scheduleId: string, proposalId: string];
 		result: import('../main/tasks').TaskProposal;
+	};
+	[TaskChannels.inspectProposal]: {
+		args: [scheduleId: string, proposalId: string, file: string];
+		result: string;
 	};
 	[TaskChannels.runNow]: {
 		args: [scheduleId: string];
@@ -1123,6 +1127,14 @@ export interface StorageInvokeChannelMap {
 	[StorageChannels.pickFolders]: {
 		args: [];
 		result: string[];
+	};
+	[StorageChannels.sharedRoots]: {
+		args: [];
+		result: { path: string; prefix: string }[];
+	};
+	[StorageChannels.adoptRoot]: {
+		args: [folder: string];
+		result: void;
 	};
 	[StorageChannels.getOperationStatus]: {
 		args: [];

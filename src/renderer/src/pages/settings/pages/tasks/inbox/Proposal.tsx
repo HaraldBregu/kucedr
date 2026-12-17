@@ -112,7 +112,7 @@ export function TaskInboxProposal({
 						: t('settings.cron.proposal.discarded')}
 				</p>
 			)}
-			{proposal.state === 'accepted' && Boolean(proposal.skipped) && (
+			{proposal.state === 'accepted' && proposal.files.some((file) => file.skipped) && (
 				<p className="text-xs text-muted-foreground">{t('settings.cron.proposal.kept')}</p>
 			)}
 		</div>

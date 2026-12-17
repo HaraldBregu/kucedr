@@ -1,9 +1,8 @@
 import fs from 'node:fs/promises';
 import { changes } from './tasks_changes';
 import { diff } from './tasks_diff';
+import { digest } from './tasks_digest';
 import type { TaskProposal } from './tasks_types';
-
-const MAX_LISTED = 200;
 
 export async function collect(id: string, dir: string, source: string): Promise<TaskProposal | undefined> {
 	try {
@@ -12,8 +11,9 @@ export async function collect(id: string, dir: string, source: string): Promise<
 			return {
 				id,
 				state: 'pending',
-				files: found.slice(0, MAX_LISTED),
-				diff: await diff(dir, source, found),
+				files: found,
+				...(await diff(dir, source, found)),
+				digest: (await digest(dir, found)).digest,
 			};
 		}
 	} catch (error) {

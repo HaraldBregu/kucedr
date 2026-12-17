@@ -340,8 +340,9 @@ export interface TaskApi {
 	history: (scheduleId: string) => Promise<AgentSessionSummary[]>;
 	inbox: () => Promise<TaskReport[]>;
 	markRead: (scheduleId: string, at?: string) => Promise<TaskSchedule>;
-	acceptProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
+	acceptProposal: (scheduleId: string, proposalId: string, reviewed: string) => Promise<TaskProposal>;
 	discardProposal: (scheduleId: string, proposalId: string) => Promise<TaskProposal>;
+	inspectProposal: (scheduleId: string, proposalId: string, file: string) => Promise<string>;
 	runNow: (scheduleId: string) => Promise<TaskScheduledTask>;
 	isRunning: (scheduleId: string) => Promise<boolean>;
 	stop: (scheduleId: string) => Promise<void>;
@@ -476,6 +477,10 @@ export interface StorageApi {
 	saveSettings: (settings: StorageSyncSettings) => Promise<StorageSyncSettings>;
 	syncFolders: () => Promise<StorageSyncFolder[]>;
 	pickFolders: () => Promise<string[]>;
+	/** The backed-up folders stored under a bare name another folder may share; nothing is deleted from those. */
+	sharedRoots: () => Promise<{ path: string; prefix: string }[]>;
+	/** Lets files deleted in the folder be deleted from its place in the bucket. */
+	adoptRoot: (folder: string) => Promise<void>;
 	getOperationStatus: () => Promise<StorageOperationStatus | undefined>;
 	onOperationStatusChanged: (callback: (status: StorageOperationStatus) => void) => () => void;
 	backup: () => Promise<StorageOperationStatus>;

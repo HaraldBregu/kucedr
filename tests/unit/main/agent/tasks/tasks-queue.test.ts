@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { apply } from '../../../../../src/main/tasks/tasks_apply';
 import { changes } from '../../../../../src/main/tasks/tasks_changes';
+import { digest } from '../../../../../src/main/tasks/tasks_digest';
 import { readManifest } from '../../../../../src/main/tasks/tasks_manifest';
 import { normalizeQueue } from '../../../../../src/main/tasks/tasks_normalize_queue';
 import { prepare } from '../../../../../src/main/tasks/tasks_prepare';
@@ -71,7 +72,10 @@ describe('proposed changes', () => {
 			{ path: path.join('sub', 'new.txt'), status: 'added' },
 		]);
 		const manifest = await readManifest(dir);
-		for (const file of found) expect(await apply(dir, root, manifest, file)).toBe(true);
+		const { hashes } = await digest(dir, found);
+		for (const [index, file] of found.entries()) {
+			expect(await apply(dir, root, manifest, file, hashes[index]!)).toBe(true);
+		}
 		expect(await fs.readFile(path.join(root, 'a.txt'), 'utf8')).toBe('one\n2\nthree\n');
 		expect(await fs.readFile(path.join(root, 'sub', 'new.txt'), 'utf8')).toBe('hi');
 	});
@@ -86,10 +90,11 @@ describe('proposed changes', () => {
 		await fs.symlink(path.join(base, 'outside'), path.join(root, 'link'));
 		await fs.writeFile(path.join(root, 'a.txt'), 'user edit that is longer');
 		const manifest = await readManifest(dir);
-		expect(await apply(dir, root, manifest, { path: 'a.txt', status: 'modified' })).toBe(false);
-		await expect(
-			apply(dir, root, manifest, { path: path.join('link', 'x.txt'), status: 'added' })
-		).rejects.toThrow('outside workspace');
+		const edited = { path: 'a.txt', status: 'modified' } as const;
+		const linked = { path: path.join('link', 'x.txt'), status: 'added' } as const;
+		const { hashes } = await digest(dir, [edited, linked]);
+		expect(await apply(dir, root, manifest, edited, hashes[0]!)).toBe(false);
+		await expect(apply(dir, root, manifest, linked, hashes[1]!)).rejects.toThrow('outside workspace');
 		expect(await fs.readdir(path.join(base, 'outside'))).toEqual([]);
 	});
 

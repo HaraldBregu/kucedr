@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { resolveWorkspaceFile } from '../ipc/workspace';
@@ -18,17 +19,22 @@ export async function apply(
 	dir: string,
 	root: string,
 	manifest: TaskManifest,
-	file: TaskProposalFile
+	file: TaskProposalFile,
+	hash: string
 ): Promise<boolean> {
 	const realRoot = await fs.realpath(root);
 	const source = path.join(dir, 'work', file.path);
-	if (!(await fs.lstat(source)).isFile()) return false;
+	const stats = await fs.lstat(source);
+	if (!stats.isFile()) return false;
+	const content = await fs.readFile(source);
+	if (createHash('sha256').update(content).digest('hex') !== hash) return false;
 	const target = path.resolve(realRoot, file.path);
 	if (file.status === 'modified') {
 		const base = manifest[file.path];
 		if (!base || (await resolveWorkspaceFile(root, file.path)) !== target) return false;
 		if (!unchanged(await fs.stat(target), base)) return false;
-		await fs.copyFile(source, target);
+		await fs.writeFile(target, content);
+		await fs.chmod(target, stats.mode & 0o7777);
 		return true;
 	}
 	if (await exists(target)) return false;
@@ -39,6 +45,7 @@ export async function apply(
 		if (!(await fs.stat(path.resolve(realRoot, parent))).isDirectory()) return false;
 	}
 	await fs.mkdir(path.dirname(target), { recursive: true });
-	await fs.copyFile(source, target, fs.constants.COPYFILE_EXCL);
+	await fs.writeFile(target, content, { flag: 'wx' });
+	await fs.chmod(target, stats.mode & 0o7777);
 	return true;
 }
