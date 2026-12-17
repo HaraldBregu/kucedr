@@ -30,6 +30,10 @@ jest.mock('../../../src/renderer/src/pages/workspace/Breadcrumb', () => ({
 	WorkspaceBreadcrumb: () => null,
 }));
 
+jest.mock('../../../src/renderer/src/pages/workspace/Actions', () => ({
+	WorkspaceViewActions: () => null,
+}));
+
 jest.mock('../../../src/renderer/src/pages/workspace/Editor', () => ({
 	CodeMirrorEditor: ({ value, onChange, onSave }: { value: string; onChange: (value: string) => void; onSave: () => void }) => (
 		<>
