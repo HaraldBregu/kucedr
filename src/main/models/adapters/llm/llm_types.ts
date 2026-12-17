@@ -198,7 +198,10 @@ export class LlmContextOverflowError extends Error {
 }
 
 export class LlmProviderAuthError extends Error {
-	constructor(message: string) {
+	constructor(
+		message: string,
+		readonly provider?: string
+	) {
 		super(message);
 		this.name = 'LlmProviderAuthError';
 	}

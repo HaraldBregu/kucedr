@@ -181,6 +181,7 @@ function applyResponseEvent(
 			runId: messageRunId,
 			state: event.state,
 			errorText: event.state === 'error' ? (event.label ?? message.errorText) : message.errorText,
+			keyProvider: event.state === 'error' ? event.keyProvider : undefined,
 			startedAtMs: message.startedAtMs ?? receivedAtMs,
 			completedAtMs: isTerminalRunState(event.state) ? receivedAtMs : message.completedAtMs,
 		}));

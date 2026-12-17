@@ -836,7 +836,7 @@ export class LlmModel implements LlmAdapter {
 
 	private createChatClient(provider: LlmProviderSpec, modelId: string): OpenAI {
 		if (!provider.apiKey && provider.authentication !== 'none')
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
+			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
 		const factory =
 			this.chatClientFactory ??
 			((c) =>
@@ -858,7 +858,7 @@ export class LlmModel implements LlmAdapter {
 
 	private createMessagesClient(provider: LlmProviderSpec, modelId: string): Anthropic {
 		if (!provider.apiKey)
-			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
+			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`, provider.id);
 		const factory =
 			this.messagesClientFactory ??
 			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0, fetch: sdkFetch }));
@@ -884,7 +884,7 @@ export class LlmModel implements LlmAdapter {
 	private throwProviderError(err: unknown): never {
 		const status = (err as { status?: number }).status ?? 0;
 		const msg = (err as Error).message ?? String(err);
-		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg);
+		if (status === 401 || status === 403) throw new LlmProviderAuthError(msg, this.provider?.id);
 		if (
 			status !== 429 &&
 			status < 500 &&

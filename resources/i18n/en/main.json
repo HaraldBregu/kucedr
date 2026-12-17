@@ -3124,6 +3124,16 @@
 			"description": "These values are hidden from the model and were put back into tool calls that send data out:"
 		},
 		"retrying": "Retrying ({{attempt}} of {{attempts}})…",
+		"key": {
+			"title": "{{name}} needs an API key",
+			"description": "{{name}} has no API key saved, or refused the saved one. Enter a key to send the message again.",
+			"placeholder": "API key",
+			"save": "Save and retry",
+			"where": "The key is saved with your other provider keys, under Settings › Providers. It is not added to the chat.",
+			"signInTitle": "Sign in to {{name}}",
+			"signInDescription": "The sign-in for {{name}} is missing or has expired. Sign in to send the message again.",
+			"signIn": "Sign in and retry"
+		},
 		"cut": {
 			"notice": "This reply was cut off at the output limit.",
 			"continue": "Continue",

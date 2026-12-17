@@ -82,6 +82,7 @@ import { buildBotPrompt } from '../system/system_build_bot_prompt';
 import { requestTools } from './run_request_tools';
 import { harness } from './harness';
 import { metadata } from '../../models/adapters/llm/metadata';
+import { LlmProviderAuthError } from '../../models/adapters/llm/llm_types';
 import { botToolset } from '../../bots/tools/tools';
 import { mainCall } from '../../../shared/main_call';
 
@@ -135,6 +136,7 @@ export async function* stream(
 		const errorEvent = {
 			type: 'run_error',
 			message: error instanceof Error ? error.message : String(error),
+			...(error instanceof LlmProviderAuthError && error.provider ? { keyProvider: error.provider } : {}),
 		} as const;
 		tryAppendRun(session, errorEvent);
 		yield errorEvent;

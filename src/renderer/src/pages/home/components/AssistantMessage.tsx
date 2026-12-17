@@ -23,6 +23,7 @@ import { Insights } from '../Insights';
 import { UserInputCard } from './UserInputCard';
 import { ScreenSourceCard } from './ScreenSourceCard';
 import { McpAuthorizationCard } from './McpAuthorizationCard';
+import { KeyCard } from './KeyCard';
 import { PluginScriptCard } from './PluginScriptCard';
 
 import { Hidden } from './Hidden';
@@ -578,6 +579,9 @@ export const AssistantMessage = memo(function AssistantMessage({
 						{labelContent}
 					</span>
 				</div>
+			)}
+			{onRegenerate && canRegenerate && message.state === 'error' && message.keyProvider && (
+				<KeyCard providerId={message.keyProvider} onSaved={() => onRegenerate(message.id)} />
 			)}
 			{onRegenerate && message.state === 'error' && (
 				<Button

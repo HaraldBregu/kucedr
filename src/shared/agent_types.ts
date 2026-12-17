@@ -451,7 +451,7 @@ export type AgentRunStreamEvent =
 			sessionId: string;
 			skillIds?: readonly string[];
 	  }
-	| { type: 'run_state'; state: AgentRunState; label?: string }
+	| { type: 'run_state'; state: AgentRunState; label?: string; keyProvider?: string }
 	| {
 			type: 'model_selected';
 			model: string;

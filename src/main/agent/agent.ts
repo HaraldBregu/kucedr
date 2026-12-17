@@ -1762,7 +1762,7 @@ function runtimeEventToAgentEvents(
 		];
 	}
 	if (event.type === 'run_error') {
-		return [{ type: 'run_state', state: 'error', label: event.message, agentId, runId }];
+		return [{ type: 'run_state', state: 'error', label: event.message, ...(event.keyProvider ? { keyProvider: event.keyProvider } : {}), agentId, runId }];
 	}
 	if (event.type === 'follow_up') {
 		return [

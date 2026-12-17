@@ -3124,6 +3124,16 @@
 			"description": "Questi valori sono nascosti al modello e sono stati rimessi nelle chiamate a strumenti che inviano dati all'esterno:"
 		},
 		"retrying": "Nuovo tentativo ({{attempt}} di {{attempts}})…",
+		"key": {
+			"title": "{{name}} richiede una chiave API",
+			"description": "{{name}} non ha una chiave API salvata, oppure ha rifiutato quella salvata. Inserisci una chiave per inviare di nuovo il messaggio.",
+			"placeholder": "Chiave API",
+			"save": "Salva e riprova",
+			"where": "La chiave viene salvata con le altre chiavi dei provider, in Impostazioni › Provider. Non viene aggiunta alla chat.",
+			"signInTitle": "Accedi a {{name}}",
+			"signInDescription": "L'accesso a {{name}} manca o è scaduto. Accedi per inviare di nuovo il messaggio.",
+			"signIn": "Accedi e riprova"
+		},
 		"cut": {
 			"notice": "Questa risposta è stata interrotta al limite di output.",
 			"continue": "Continua",
