@@ -19,6 +19,12 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- Deleting a workspace also deletes its browser's cache: the folder is cleared at once and removed at the next start.
+- A password copied from Settings › Browser is marked so that clipboard history and cloud clipboards do not keep it.
+- A download approved before it has finished gets its SHA-256, and its entry in a case's log.
+- Importing sign-ins from Firefox or a Chromium browser no longer mixes container and partitioned cookies into the workspace's jar.
+- A capture's record names the proxy its tab was opened with, not the one set in Settings when the capture was taken.
+- The browser pane does less work in the background: tab updates are sent together, the autofill script is sent once per page, a changing page title is written to the history once a minute, and saved form values are capped.
 - When the first message of a new chat fails, the error and its Retry button stay on screen; they used to vanish as soon as the chat got its id.
 - A bot that was working when the app closed no longer shows as working for good after the restart: its run is kept as failed and the mark is cleared at start.
 - Files attached to the prompt of a new chat while its first reply runs are kept when the chat gets its id, and attachment drafts of sent chats no longer pile up.
