@@ -22,7 +22,6 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 		if (chunk.oldLines.length === 0) {
 			const insertionIndex = chunk.changeContext && !chunk.isEndOfFile ? lineIndex : lines.length;
 			replacements.push([insertionIndex, 0, chunk.newLines]);
-			lineIndex = insertionIndex;
 			continue;
 		}
 
