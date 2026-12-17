@@ -71,7 +71,9 @@ export const applyPatchTool = tool({
 		signal?.throwIfAborted();
 		for (const [target, contents] of files) {
 			if (contents !== null) await writeAuthorizedFile(target, contents, signal);
-			else if (existsSync(target)) await removeAuthorizedFile(target, signal);
+		}
+		for (const [target, contents] of files) {
+			if (contents === null && existsSync(target)) await removeAuthorizedFile(target, signal);
 		}
 
 		return {
