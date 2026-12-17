@@ -113,7 +113,7 @@ export const fetchWebPageTool = tool({
 			);
 
 		let text = body;
-		if (contentType.includes('text/html')) {
+		if (/html/i.test(contentType)) {
 			text = htmlToText(body);
 		} else if (contentType.includes('application/json')) {
 			try {
