@@ -1,7 +1,7 @@
-import { act, render } from '@testing-library/react';
-import { useState } from 'react';
+import { act, renderHook } from '@testing-library/react';
+import { useState, type ReactNode } from 'react';
 import type { AgentSessionSnapshot } from '../../../src/shared/agent_types';
-import { ChatSessionContext } from '../../../src/renderer/src/contexts/chat-session';
+import { ChatSessionContext, useChatSession } from '../../../src/renderer/src/contexts/chat-session';
 import { Provider } from '../../../src/renderer/src/pages/home/context';
 import { useHomeAgent } from '../../../src/renderer/src/pages/home/hooks/useHomeAgent';
 
@@ -16,22 +16,13 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 const setMode = jest.fn();
 const send = jest.fn();
 let snapshots: { sessionId: string; resolve: (snapshot: AgentSessionSnapshot) => void }[] = [];
-let agent: ReturnType<typeof useHomeAgent>;
-let openChat: (sessionId: string) => void;
+let chat: { current: { agent: ReturnType<typeof useHomeAgent>; open: (sessionId: string) => void } };
 
-function Chat(): null {
-	agent = useHomeAgent({ setMode });
-	return null;
-}
-
-function App() {
+function App({ children }: { children: ReactNode }) {
 	const [sessionId, setSessionId] = useState('chat-a');
-	openChat = setSessionId;
 	return (
 		<ChatSessionContext.Provider value={{ sessionId, setSessionId }}>
-			<Provider>
-				<Chat />
-			</Provider>
+			<Provider>{children}</Provider>
 		</ChatSessionContext.Provider>
 	);
 }
@@ -57,7 +48,7 @@ async function answer(index: number, sessionId: string, snapshot: AgentSessionSn
 }
 
 async function open(sessionId: string): Promise<void> {
-	act(() => openChat(sessionId));
+	act(() => chat.current.open(sessionId));
 	await settle();
 }
 
@@ -67,7 +58,7 @@ async function changed(type: string, sessionId: string): Promise<void> {
 }
 
 function shown(): string[] {
-	return agent.chatState.messages.flatMap((message) =>
+	return chat.current.agent.chatState.messages.flatMap((message) =>
 		message.role === 'user' ? [message.content] : []
 	);
 }
@@ -95,7 +86,10 @@ beforeEach(async () => {
 			onRunStarted: jest.fn(() => () => undefined),
 		},
 	});
-	render(<App />);
+	chat = renderHook(
+		() => ({ agent: useHomeAgent({ setMode }), open: useChatSession().setSessionId }),
+		{ wrapper: App }
+	).result;
 	await settle();
 	await answer(0, 'chat-a', history('A one'));
 });
@@ -118,8 +112,8 @@ it.each(['kucedr:session-history-cleared', 'kucedr:session-compacted'])(
 		await answer(1, 'chat-a', history('A late'));
 
 		expect(shown()).toEqual(['B one', 'B waiting']);
-		expect(agent.chatState.activeAgentId).toBeDefined();
-		expect(agent.isLoading).toBe(true);
+		expect(chat.current.agent.chatState.activeAgentId).toBeDefined();
+		expect(chat.current.agent.isLoading).toBe(true);
 	}
 );
 
@@ -134,8 +128,8 @@ it('keeps the newer history of a chat opened again when the older one arrives la
 	await answer(1, 'chat-a', history('A late'));
 
 	expect(shown()).toEqual(['A one', 'A two', 'A waiting']);
-	expect(agent.chatState.activeAgentId).toBeDefined();
-	expect(agent.isLoading).toBe(true);
+	expect(chat.current.agent.chatState.activeAgentId).toBeDefined();
+	expect(chat.current.agent.isLoading).toBe(true);
 });
 
 it('keeps the history asked for last when two arrive out of order', async () => {
@@ -151,16 +145,16 @@ it('keeps a message sent after the history was asked for', async () => {
 	const reply = deferred<string>();
 	send.mockReturnValue(reply.promise);
 	await changed('kucedr:session-history-cleared', 'chat-a');
-	act(() => agent.setInput('A next'));
-	act(() => void agent.handleSubmit());
+	act(() => chat.current.agent.setInput('A next'));
+	act(() => void chat.current.agent.handleSubmit());
 	await settle();
 	expect(send).toHaveBeenCalled();
 
 	await answer(1, 'chat-a', history());
 
 	expect(shown()).toEqual(['A one', 'A next']);
-	expect(agent.chatState.activeAgentId).toBeDefined();
-	expect(agent.isLoading).toBe(true);
+	expect(chat.current.agent.chatState.activeAgentId).toBeDefined();
+	expect(chat.current.agent.isLoading).toBe(true);
 	reply.resolve('done');
 	await settle();
 });
