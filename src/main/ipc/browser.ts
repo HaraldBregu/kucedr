@@ -14,6 +14,7 @@ import { importFiles } from '../browser/import';
 import { history } from '../browser/history';
 import { library } from '../browser/library';
 import { confirmDeletion } from '../browser/confirm';
+import { concealed } from '../browser/concealed';
 import { bookmarksHtml } from '../browser/html';
 import {
 	addFolder,
