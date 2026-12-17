@@ -42,12 +42,13 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 		else tab.download = { ...current, received: true };
 		// The held file is hashed as it arrives, so it can be looked up before anyone opens it.
 		const hash = createHash('sha256');
-		createReadStream(current.path)
+		createReadStream((tab.download ?? current).path)
 			.on('data', (chunk) => hash.update(chunk))
 			.on('end', () => {
 				if (tab.download?.item !== item) return;
 				tab.download = { ...tab.download, sha256: hash.digest('hex') };
-				logCase('download', { file: current.file, site: current.site, sha256: tab.download.sha256 }, tab.workspace);
+				if (tab.download.state === 'done')
+					logCase('download', { file: tab.download.file, site: tab.download.site, sha256: tab.download.sha256 }, tab.workspace);
 				paneEvents.emit('change');
 			})
 			.on('error', () => undefined);
