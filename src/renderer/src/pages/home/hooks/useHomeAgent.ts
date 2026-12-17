@@ -616,15 +616,22 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	);
 
 	useEffect(() => {
+		let latest = 0;
 		const refresh = (event: Event): void => {
 			if (!(event instanceof CustomEvent) || event.detail !== sessionId) return;
+			const refreshId = (latest += 1);
+			const requestId = requestIdRef.current;
 			void getAgentApi()
 				?.getSessionSnapshot(sessionId)
-				.then((snapshot) => dispatchChat({ type: 'restore_history', history: snapshot.messages }));
+				.then((snapshot) => {
+					if (refreshId !== latest || requestIdRef.current !== requestId) return;
+					dispatchChat({ type: 'restore_history', history: snapshot.messages });
+				});
 		};
 		window.addEventListener('kucedr:session-compacted', refresh);
 		window.addEventListener('kucedr:session-history-cleared', refresh);
 		return () => {
+			latest += 1;
 			window.removeEventListener('kucedr:session-compacted', refresh);
 			window.removeEventListener('kucedr:session-history-cleared', refresh);
 		};
