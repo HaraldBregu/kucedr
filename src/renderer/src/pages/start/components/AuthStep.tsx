@@ -36,7 +36,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 	const description = recovery
 		? 'Your recovery link is valid. Set a new password to continue.'
 		: mode === 'signUp'
-			? 'Create an account to sync Kucedr securely across your devices.'
+			? 'Optional. You can skip this and create an account later from Settings › Account.'
 			: mode === 'forgot'
 				? 'We will email you a secure recovery link.'
 				: 'Optional. You can skip this and sign in later from Settings › Account.';
