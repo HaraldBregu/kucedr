@@ -7,6 +7,8 @@ import { binding, type Command } from './keys';
 export interface Live {
 	readonly element: HTMLDivElement;
 	ended?: string;
+	// The program exited and the user's shell runs in its place.
+	shell?: boolean;
 	readonly listeners: Set<() => void>;
 	readonly focus: () => void;
 	readonly find: Readonly<{ open: boolean; query: string; caseSensitive: boolean; wholeWord: boolean; regex: boolean }>;
@@ -26,8 +28,19 @@ const shown = new Map<string, Live>();
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
 // the window stops showing it or closes, and a window that opens it while it runs draws what it printed so far, or starts it
 // again, resuming it, when it no longer runs; it ends when it is restarted, which ends it in every window. A shell runs only
-// while its window shows it.
-export function liveTerminal(start: { readonly program?: TerminalProgram; readonly cwd?: string; readonly session: string }, host: HTMLElement): Live {
+// while its window shows it. A program that exits by itself leaves its terminal to the user's shell, in the same folder,
+// until the terminal is restarted or the window stops showing it. split asks for a pane beside it, or below it when down;
+// exited takes the place of the ended line when a shell exits.
+export function liveTerminal(
+	start: {
+		readonly program?: TerminalProgram;
+		readonly cwd?: string;
+		readonly session: string;
+		readonly split?: (down: boolean) => void;
+		readonly exited?: () => void;
+	},
+	host: HTMLElement
+): Live {
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
@@ -44,7 +57,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	term.loadAddon(fit);
 	term.loadAddon(finder);
 	term.open(element);
-	const id = start.session;
+	let id = start.session;
 	const notify = (): void => {
 		for (const listener of live.listeners) listener();
 	};
@@ -70,6 +83,8 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		paste: () => (void navigator.clipboard.readText().then((text) => term.paste(text)), true),
 		selectAll: () => (term.selectAll(), true),
 		clear: () => (term.clear(), true),
+		splitRight: () => Boolean(start.split) && (start.split?.(false), true),
+		splitDown: () => Boolean(start.split) && (start.split?.(true), true),
 		find: () => {
 			find.open = true;
 			notify();
@@ -116,7 +131,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		},
 		close: () => undefined,
 	};
-	shown.set(id, live);
+	shown.set(start.session, live);
 	const end = (ended: string): void => {
 		live.ended = ended;
 		notify();
@@ -137,7 +152,24 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 		else held += event.data;
 	});
 	const offExit = window.terminalAPI.onExit((event) => {
-		if (event.id === id) end(`Exited with code ${event.exitCode}.`);
+		if (event.id !== id) return;
+		if (start.program && id === start.session && !event.signal) {
+			id = crypto.randomUUID();
+			const shell = id;
+			live.shell = true;
+			notify();
+			term.write(`\r\n\x1b[2m[${start.program} exited with code ${event.exitCode}]\x1b[0m\r\n`);
+			window.terminalAPI
+				.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows })
+				.then(() => {
+					// Closed while its shell was being created.
+					if (closed !== undefined) void window.terminalAPI.kill({ id: shell }).catch(() => undefined);
+				})
+				.catch((reason: unknown) => end(reason instanceof Error ? reason.message : String(reason)));
+			return;
+		}
+		if (start.exited) start.exited();
+		else end(`Exited with code ${event.exitCode}.`);
 	});
 	// The terminal's answers to queries in a replay are not sent: the program had them when it asked, and again they would be typed.
 	let replaying = false;
@@ -147,7 +179,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
 	// Leaving a bot chat's program running, or ending it; a shell ends either way.
 	const leave = (kill: boolean): void => {
-		if (kill || !start.program) void window.terminalAPI.kill({ id }).catch(() => undefined);
+		if (kill || !start.program || id !== start.session) void window.terminalAPI.kill({ id }).catch(() => undefined);
 		else window.terminalAPI.detach({ id });
 	};
 	let closed: boolean | undefined;
@@ -172,7 +204,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 			.create({ id, cwd: start.cwd, cols: term.cols, rows: term.rows, session: start.session, ...(start.program ? { program: start.program } : {}) })
 			.then((info) => {
 				// Closed while it was being created, which showed it in this window, unless a newer terminal shows the chat now.
-				if (closed !== undefined) return shown.has(id) ? undefined : leave(closed);
+				if (closed !== undefined) return shown.has(start.session) ? undefined : leave(closed);
 				// The size changed while it was being created, when main could not take it.
 				if (term.cols !== info.cols || term.rows !== info.rows) window.terminalAPI.resize({ id, cols: term.cols, rows: term.rows });
 				if (info.replay) {
@@ -191,7 +223,7 @@ export function liveTerminal(start: { readonly program?: TerminalProgram; readon
 	live.close = (kill = false) => {
 		if (closed !== undefined) return;
 		closed = kill;
-		if (shown.get(id) === live) shown.delete(id);
+		if (shown.get(start.session) === live) shown.delete(start.session);
 		clearTimeout(settle);
 		observer.disconnect();
 		input.dispose();

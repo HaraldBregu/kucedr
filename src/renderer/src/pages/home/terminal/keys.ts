@@ -4,6 +4,8 @@ export type Command =
 	| 'paste'
 	| 'selectAll'
 	| 'clear'
+	| 'splitRight'
+	| 'splitDown'
 	| 'find'
 	| 'next'
 	| 'previous'
@@ -61,6 +63,8 @@ const commands: Record<string, Command> = {
 				'meta+v': 'paste',
 				'meta+a': 'selectAll',
 				'meta+k': 'clear',
+				'meta+d': 'splitRight',
+				'meta+shift+d': 'splitDown',
 				'meta+f': 'find',
 				'meta+g': 'next',
 				'meta+shift+g': 'previous',
@@ -78,6 +82,8 @@ const commands: Record<string, Command> = {
 				'ctrl+shift+c': 'copy',
 				'ctrl+shift+v': 'paste',
 				'ctrl+f': 'find',
+				'ctrl+shift+e': 'splitRight',
+				'ctrl+shift+o': 'splitDown',
 				'alt+c': 'case',
 				'alt+w': 'word',
 				'alt+r': 'regex',
