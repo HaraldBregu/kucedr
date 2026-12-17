@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MemoryPage from '../../../src/renderer/src/pages/settings/pages/memory/Page';
@@ -53,8 +54,11 @@ const api = {
 	clear: jest.fn(),
 	refresh: jest.fn(),
 };
+const bots = { list: jest.fn(), memories: jest.fn(), forget: jest.fn() };
 beforeEach(() => {
 	jest.clearAllMocks();
+	Object.defineProperty(window, 'bots', { configurable: true, value: bots });
+	bots.list.mockResolvedValue([]);
 	Object.defineProperty(window, 'PointerEvent', { configurable: true, value: MouseEvent });
 	Object.defineProperty(window, 'memory', { configurable: true, value: api });
 	Object.defineProperty(window, 'dataControls', {
@@ -112,4 +116,21 @@ it('lists remembered facts without showing the raw memory file', async () => {
 	expect(await screen.findByText('Prefers tea')).toBeInTheDocument();
 	expect(api.read).not.toHaveBeenCalled();
 	expect(screen.queryByText('# Notes')).not.toBeInTheDocument();
+});
+
+it("lists each bot's memory and deletes one item of it", async () => {
+	const user = userEvent.setup();
+	bots.list.mockResolvedValue([{ id: 'bot-1', name: 'Alan' }]);
+	bots.memories
+		.mockResolvedValueOnce([{ id: 'memory-1', fact: 'Deploys on Fridays' }])
+		.mockResolvedValue([]);
+	bots.forget.mockResolvedValue(undefined);
+	renderPage();
+	const fact = await screen.findByText('Deploys on Fridays');
+	expect(screen.getByText('settings.memory.botRemembered')).toBeInTheDocument();
+	let row = fact.parentElement!;
+	while (!within(row).queryByRole('button', { name: 'common.delete' })) row = row.parentElement!;
+	await user.click(within(row).getByRole('button', { name: 'common.delete' }));
+	expect(bots.forget).toHaveBeenCalledWith('bot-1', 'memory-1');
+	await waitFor(() => expect(screen.queryByText('Deploys on Fridays')).not.toBeInTheDocument());
 });

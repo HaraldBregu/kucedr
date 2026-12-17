@@ -71,7 +71,7 @@ it('renders the page header inside the content pane beside a full-height sidebar
 	expect(within(sidebar).getByRole('button', { name: 'Toggle Sidebar' })).toHaveAttribute('aria-expanded', 'true');
 });
 
-it('moves the toggle into the page header and excludes the collapsed sidebar from focus', () => {
+it('moves the toggle into the page header and keeps the collapsed sidebar as an icon rail', () => {
 	const { container } = render(
 		<MemoryRouter initialEntries={['/home']}>
 			<PageContainer>
@@ -83,12 +83,16 @@ it('moves the toggle into the page header and excludes the collapsed sidebar fro
 	fireEvent.click(within(sidebar).getByRole('button', { name: 'Toggle Sidebar' }));
 	const content = container.querySelector('[data-slot="split-pane-content"]') as HTMLElement;
 
-	expect(sidebar).toHaveAttribute('inert');
+	expect(sidebar).not.toHaveAttribute('inert');
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
+	expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
+	expect(within(sidebar).getByRole('button', { name: 'Stored chat' })).toBeInTheDocument();
+	expect(sidebar.querySelector('[data-slot="split-pane-resizer"]')).toBeNull();
 	expect(within(content).getByRole('button', { name: 'Toggle Sidebar' })).toHaveAttribute('aria-expanded', 'false');
 	fireEvent.click(within(content).getByRole('button', { name: 'Toggle Sidebar' }));
-	expect(sidebar).not.toHaveAttribute('inert');
 	expect(sidebar).toHaveAttribute('data-state', 'expanded');
+	expect(sidebar).toHaveAttribute('data-collapsible', '');
+	expect(sidebar.querySelector('[data-slot="split-pane-resizer"]')).not.toBeNull();
 });
 
 it('renders an initially collapsed sidebar without an expanded header phase', () => {
@@ -102,7 +106,7 @@ it('renders an initially collapsed sidebar without an expanded header phase', ()
 	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
 	const content = container.querySelector('[data-slot="split-pane-content"]') as HTMLElement;
 
-	expect(sidebar).toHaveAttribute('inert');
+	expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
 	expect(within(content).getByRole('button', { name: 'Toggle Sidebar' })).toHaveAttribute('aria-expanded', 'false');
 	expect(content.querySelector('[data-slot="navigationbar"]')).toBeInTheDocument();
@@ -121,7 +125,7 @@ it('restores a saved collapsed sidebar on the first render', () => {
 	const content = container.querySelector('[data-slot="split-pane-content"]') as HTMLElement;
 
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
-	expect(sidebar).toHaveAttribute('inert');
+	expect(sidebar).toHaveAttribute('data-collapsible', 'icon');
 	expect(within(content).getByRole('button', { name: 'Toggle Sidebar' })).toHaveAttribute('aria-expanded', 'false');
 	expect(content.querySelector('[data-slot="navigationbar"]')).toBeInTheDocument();
 });
