@@ -303,9 +303,12 @@ it, also when its key is still saved, so nothing is sent to the stored address. 
 longer installed do not work until the user installs that plugin from the catalogue by hand; the
 saved keys and selections are kept and apply again then. No critical or high row is open. The low
 row 26.63 was fixed on 2026-12-03 with 3.30 (not run in the app). Two medium rows were fixed in
-part on 2026-12-03 with 1.3 (not run in the app) and stay open: 26.68 (saved addresses are
-converted; a sealed case's memory and log are not) and 26.74 (a conversion stopped partway is run
-again at the next start; a file that can never be opened still stops it). The medium row 26.3 was
+part on 2026-12-03 with 1.3 (not run in the app): 26.68 (saved addresses are converted; a sealed
+case's memory and log, and each bot's memory, since 2026-12-17, checked by a unit test and not run
+in the app; an install that already had encryption on is not converted by itself, see
+[Privacy](PRIVACY.md#installs-that-had-encryption-on-before-2026-12-17)) and 26.74, which stays
+open (a conversion stopped partway is run again at the next start; a file that can never be
+opened still stops it). The medium row 26.3 was
 fixed on 2026-12-15: 64 renderer-only packages and @types/three moved to devDependencies, and
 `npm run notices` lists the ones the renderer bundles. The packaged macOS arm64 app went from 915 MB
 to 762 MB and started with no missing module; chat, Coder, the browser pane and computer use were
