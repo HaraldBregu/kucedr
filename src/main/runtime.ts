@@ -305,6 +305,9 @@ app.whenReady().then(async () => {
 	recordAppLaunch();
 	if (app.isPackaged) startUpdater(eventBus, logger);
 	void sweepUploads().catch((error) => logger.error('Storage', 'Upload leftovers could not be removed', error));
+	void sweepPartitions().catch((error) =>
+		logger.error('Workspaces', 'Browser data of removed workspaces could not be deleted', error)
+	);
 	startStorageSync(logger, services.storageOperations);
 	services.cloudService.initialize();
 	const authInitialization = services.authService.initialize();
