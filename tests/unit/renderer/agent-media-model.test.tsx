@@ -118,9 +118,9 @@ it('loads media defaults, hides request content, and replaces options when the m
 	await user.click(screen.getByRole('button', { name: 'Advanced' }));
 	expect(screen.getByText('aspectRatio')).toBeInTheDocument();
 
-	const modelSelect = screen.getAllByRole('combobox')[0];
-	await user.click(modelSelect);
-	await user.click(await screen.findByRole('option', { name: 'xAI / Grok Image' }));
+	await user.click(screen.getByRole('button', { name: 'Image' }));
+	await user.click(await screen.findByRole('button', { name: 'xAI' }));
+	await user.click(await screen.findByRole('menuitemradio', { name: 'Grok Image' }));
 
 	await waitFor(() => {
 		expect(api.setProviderId).toHaveBeenCalledWith('xai');

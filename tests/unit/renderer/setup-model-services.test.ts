@@ -25,9 +25,17 @@ const service: ModelServiceDefinition = {
 
 describe('onboarding model service state', () => {
 	it('leaves a service empty when no model was previously selected', async () => {
-		await expect(loadModelServiceState(service)).resolves.toEqual({
+		await expect(loadModelServiceState({ ...service, id: 'voice' })).resolves.toEqual({
 			providerId: '',
 			modelId: '',
+			modelGroups,
+		});
+	});
+
+	it('preselects the first model for the Assistant when none was previously selected', async () => {
+		await expect(loadModelServiceState(service)).resolves.toEqual({
+			providerId: provider.id,
+			modelId: model.id,
 			modelGroups,
 		});
 	});
@@ -45,11 +53,15 @@ describe('onboarding model service state', () => {
 		});
 	});
 
-	it('includes the custom provider option for the Assistant setup', async () => {
+	it('includes the custom provider option for the Assistant setup once it is connected', async () => {
 		const assistant = (
 			await import('../../../src/renderer/src/pages/start/setupConstants')
 		).MODEL_SERVICE_DEFINITIONS.find((item) => item.id === 'assistant');
 		expect(assistant).toBeDefined();
+		const list = jest.fn().mockResolvedValue([{ id: 'custom', saved: false }]);
+		Object.defineProperty(window, 'provider', { configurable: true, value: { list } });
+		await expect(assistant!.loadModelGroups()).resolves.toEqual([]);
+		list.mockResolvedValue([{ id: 'custom', saved: true }]);
 		await expect(assistant!.loadModelGroups()).resolves.toEqual(
 			expect.arrayContaining([
 				expect.objectContaining({

@@ -131,9 +131,7 @@ describe('Providers settings', () => {
 				<ProvidersPage section="models" />
 			</MemoryRouter>
 		);
-		const card = screen.getByRole('heading', { name: 'Qwen' }).closest('[data-slot="item"]')!;
-		await user.click(within(card as HTMLElement).getByRole('button', { name: 'Connect' }));
-		await user.type(screen.getByLabelText('Workspace URL'), 'https://wrong.example.com');
+		await user.type(await screen.findByLabelText('Workspace URL'), 'https://wrong.example.com');
 		await user.type(screen.getByLabelText('Qwen API key'), 'key');
 		await user.click(screen.getByRole('button', { name: 'Save' }));
 		expect(
@@ -153,9 +151,7 @@ describe('Providers settings', () => {
 				<ProvidersPage section="models" />
 			</MemoryRouter>
 		);
-		const card = screen.getByRole('heading', { name: 'Qwen' }).closest('[data-slot="item"]')!;
-		await user.click(within(card as HTMLElement).getByRole('button', { name: 'Connect' }));
-		const workspace = screen.getByLabelText('Workspace URL');
+		const workspace = await screen.findByLabelText('Workspace URL');
 		await user.type(
 			workspace,
 			' https://my-workspace.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1 '
@@ -218,13 +214,14 @@ describe('Providers settings', () => {
 			</MemoryRouter>
 		);
 
-		const modelsSection = screen.getByRole('heading', { name: 'Models' }).closest('section');
+		expect(screen.queryByRole('heading', { name: 'Models' })).not.toBeInTheDocument();
+		const modelsSection = screen.getByRole('heading', { name: 'OpenAI' }).closest('section');
 		expect(modelsSection).not.toBeNull();
 		expect(
 			within(modelsSection!)
 				.getAllByRole('heading')
 				.map((heading) => heading.textContent)
-		).toEqual(['Models', 'OpenAI', 'Custom provider']);
+		).toEqual(['OpenAI', 'Custom provider']);
 		expect(screen.queryByRole('heading', { name: 'Local models' })).not.toBeInTheDocument();
 		expect(screen.getByRole('heading', { name: 'Custom provider' })).toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'Databases' })).not.toBeInTheDocument();
@@ -242,8 +239,7 @@ it('saves Database credentials in the databases collection', async () => {
 			<ProvidersPage section="databases" />
 		</MemoryRouter>
 	);
-	expect(screen.queryByLabelText('Pinecone API key')).not.toBeInTheDocument();
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
+	expect(screen.queryByRole('button', { name: 'Connect', exact: true })).not.toBeInTheDocument();
 	const input = await screen.findByLabelText('Pinecone API key');
 	await user.type(input, '  database-secret  ');
 	await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
@@ -314,9 +310,10 @@ it.each([
 	await user.click(screen.getByRole('button', { name: `Options for ${name}` }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.provider.remove).toHaveBeenCalledWith(id, section));
-	const item = screen.getByRole('heading', { name }).closest('[data-slot="item"]');
-	expect(item).toHaveTextContent('Not configured');
-	expect(within(item!).getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+	const item = screen.getByRole('heading', { name }).closest('[data-slot="item"]') as HTMLElement;
+	expect(await within(item).findByLabelText(`${name} API key`)).toHaveValue('');
+	expect(within(item).queryByText('Configured')).not.toBeInTheDocument();
+	expect(within(item).getByRole('button', { name: 'settings.coding.getApiKey' })).toBeInTheDocument();
 });
 
 it('resets a saved custom provider connection', async () => {
@@ -372,7 +369,7 @@ it('masks saved model keys until editing', async () => {
 	).not.toBeNull();
 });
 
-it('keeps Connect and the API setup website available on model provider items', async () => {
+it('keeps the key field and the API setup website available on model provider items', async () => {
 	const user = userEvent.setup();
 	render(
 		<MemoryRouter>
@@ -382,12 +379,10 @@ it('keeps Connect and the API setup website available on model provider items', 
 
 	const openaiItem = screen.getByRole('heading', { name: 'OpenAI' }).closest('[data-slot="item"]');
 	expect(openaiItem).not.toBeNull();
-	await user.click(within(openaiItem!).getByRole('button', { name: 'Open OpenAI API setup' }));
+	await user.click(within(openaiItem!).getByRole('button', { name: 'settings.coding.getApiKey' }));
 	expect(window.app.openExternalUrl).toHaveBeenCalledWith('https://platform.openai.com/api-keys');
-	const connect = within(openaiItem!).getByRole('button', { name: 'Connect' });
-	expect(connect).toHaveClass('hover:bg-muted', 'dark:hover:bg-muted/50');
-	await user.click(connect);
-	expect(within(openaiItem!).getByLabelText('OpenAI API key')).toBeInTheDocument();
+	expect(await within(openaiItem!).findByLabelText('OpenAI API key')).toBeInTheDocument();
+	expect(within(openaiItem!).queryByRole('button', { name: 'Connect' })).not.toBeInTheDocument();
 });
 
 it('saves a custom OpenAI-compatible model provider', async () => {
@@ -464,8 +459,8 @@ it('resets a saved Search API key', async () => {
 	await user.click(screen.getByRole('button', { name: 'Options for Brave' }));
 	await user.click(screen.getByRole('menuitem', { name: 'Reset' }));
 	await waitFor(() => expect(window.search.removeEngine).toHaveBeenCalledWith('brave'));
-	expect(screen.getByText('Not configured')).toBeInTheDocument();
-	expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+	expect(await screen.findByText('Not configured')).toBeInTheDocument();
+	expect(screen.getByLabelText('Brave API key')).toHaveValue('');
 });
 
 it('edits Search provider credentials in the item row', async () => {
@@ -476,8 +471,7 @@ it('edits Search provider credentials in the item row', async () => {
 		</MemoryRouter>
 	);
 
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
-	const input = screen.getByLabelText('Brave API key');
+	const input = await screen.findByLabelText('Brave API key');
 	const item = input.closest('[data-slot="item"]');
 	expect(item).not.toBeNull();
 	expect(input.closest('[data-slot="item-actions"]')).not.toBeNull();
@@ -496,7 +490,6 @@ it('keeps the Database key editable when saving fails', async () => {
 			<ProvidersPage section="databases" />
 		</MemoryRouter>
 	);
-	await user.click(screen.getByRole('button', { name: 'Connect', exact: true }));
 	await user.type(await screen.findByLabelText('Pinecone API key'), 'database-secret');
 	await user.click(screen.getByRole('button', { name: 'Save', exact: true }));
 	expect(await screen.findByRole('alert')).toHaveTextContent('Could not store database key');
@@ -544,7 +537,6 @@ it.each([false])(
 		await screen.findByText('Configured');
 		expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
 			...(embedded ? [] : ['Models']),
-			'Models',
 			'OpenAI',
 			'Custom provider',
 		]);

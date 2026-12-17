@@ -33,8 +33,9 @@ jest.mock('@/components/text-editor', () => {
 			onEditorReady?: (editor: { view: { dom: HTMLDivElement } }) => void;
 			onVisualLineChange?: (hasMultipleLines: boolean) => void;
 			className?: string;
-		}) =>
-			React.createElement(
+		}) => {
+			const editor = React.useRef<{ view: { dom: HTMLDivElement } } | null>(null);
+			return React.createElement(
 				'div',
 				{ className },
 				React.createElement(
@@ -42,14 +43,16 @@ jest.mock('@/components/text-editor', () => {
 					{
 						ref: (element: HTMLDivElement | null) => {
 							if (!element) return;
-							onEditorReady?.({ view: { dom: element } });
+							editor.current ??= { view: { dom: element } };
+							onEditorReady?.(editor.current);
 							onVisualLineChange?.(Boolean(value && value.length > 40));
 						},
 						role: 'textbox',
 					},
 					value
 				)
-			),
+			);
+		},
 	};
 });
 

@@ -12,6 +12,9 @@ jest.mock('../../../src/renderer/src/pages/home/Outline', () => ({ ChatOutline: 
 jest.mock('@/contexts', () => ({ useApp: () => ({ chatOutline: false }) }));
 jest.mock('../../../src/renderer/src/pages/home/Details', () => ({ ChatDetails: ({ open }: { open: boolean }) => <aside id="chat-information" aria-label="Chat information" hidden={!open}><input aria-label="Details search" /></aside> }));
 jest.mock('../../../src/renderer/src/pages/home/Microphone', () => ({ Microphone: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Model', () => ({ Model: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/Voice', () => ({ VoicePanel: () => null }));
+jest.mock('../../../src/renderer/src/pages/home/bots/Panel', () => ({ BotPanel: () => null }));
 let replyTo: { id: string; content: string } | null = null;
 let input = '';
 let messages: { id: string; role: string; content: string; tools?: [] }[] = [
@@ -155,7 +158,7 @@ jest.mock('@/components/prompt-editor', () => ({
 		value,
 		onValueChange,
 		header,
-		leadingAction,
+		belowContent,
 		trailingAction,
 		onFilesChange,
 		filesAccept,
@@ -163,7 +166,7 @@ jest.mock('@/components/prompt-editor', () => ({
 		value: string;
 		onValueChange: (value: string) => void;
 		header?: React.ReactNode;
-		leadingAction?: React.ReactNode;
+		belowContent?: React.ReactNode;
 		trailingAction?: React.ReactNode;
 		onFilesChange?: (files: File[]) => void;
 		filesAccept?: string;
@@ -178,7 +181,7 @@ jest.mock('@/components/prompt-editor', () => ({
 				onChange={(event) => onFilesChange?.(Array.from(event.target.files ?? []))}
 			/>
 			<textarea value={value} onChange={(event) => onValueChange(event.target.value)} />
-			{leadingAction}
+			{belowContent}
 			{trailingAction}
 		</div>
 	),

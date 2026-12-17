@@ -165,6 +165,7 @@ describe('exec path approval', () => {
 	});
 
 	it('passes a one-time outside grant to the real exec sandbox', async () => {
+		const outside = realPath(fs.mkdtempSync(path.join(os.tmpdir(), 'kucedr-outside-')));
 		const wrapped = jest.fn(async (_command: string) => ({
 			command: '/bin/true',
 			args: [],
@@ -180,7 +181,7 @@ describe('exec path approval', () => {
 		} as unknown as ExecSandbox;
 		const events = runToolCall(
 			execTool(sandbox),
-			{ id: 'exec', name: 'bash', args: { command: 'pwd', workdir: '/outside', additionalRoots: ['.'] } },
+			{ id: 'exec', name: 'bash', args: { command: 'pwd', workdir: outside, additionalRoots: ['.'] } },
 			undefined,
 			undefined,
 			{ runId: 'run', windowId: 1 }
@@ -202,11 +203,12 @@ describe('exec path approval', () => {
 		await end;
 		expect(wrapped).toHaveBeenCalledWith(
 			'pwd',
-			path.resolve('/outside'),
+			outside,
 			expect.any(String),
 			expect.any(AbortSignal),
-			[path.resolve('/outside')]
+			[outside]
 		);
+		fs.rmSync(outside, { recursive: true, force: true });
 	});
 
 	it.each(['reject', 'approve_always'] as const)('rejects %s without persisting a host execution grant', async (decision) => {

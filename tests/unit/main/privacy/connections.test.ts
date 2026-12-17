@@ -34,6 +34,8 @@ const INBOUND = 'src/main/tasks/tasks_hook_serve.ts';
 const LISTED: Record<string, string> = {
 	'src/main/models/adapters/': 'chat',
 	'src/main/agent/runner/run_is_transient_model_error.ts': 'chat',
+	// The fetch the model SDK clients are built with; it has no destination of its own.
+	'src/main/shared/sdk_fetch.ts': 'chat',
 	'src/main/models/live.ts': 'modelLists',
 	'src/main/models/loaded.ts': 'modelLists',
 	'src/main/ipc/provider.ts': 'modelLists',
@@ -62,6 +64,8 @@ const LISTED: Record<string, string> = {
 	'src/main/coding/': 'coding',
 	// The extension Pi loads in a bot's terminal; it posts only to the app's own loopback hook.
 	'src/main/terminal/pi.ts': 'coding',
+	// The plugin OpenCode loads in a bot's terminal; it posts only to the app's own loopback hook too.
+	'src/main/terminal/opencode.ts': 'coding',
 };
 
 const read = (file: string): string => readFileSync(path.join(ROOT, file), 'utf8');

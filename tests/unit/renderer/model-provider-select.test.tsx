@@ -41,7 +41,7 @@ it('keeps an accessible selector name without rendering its field copy', () => {
 		/>
 	);
 
-	expect(screen.getByRole('combobox', { name: 'Model' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Model' })).toBeInTheDocument();
 	expect(screen.queryByText('Model')).not.toBeInTheDocument();
 	expect(screen.queryByText('Chat, reasoning, and planning.')).not.toBeInTheDocument();
 });
@@ -75,7 +75,7 @@ it('filters models from the compact selection menu', async () => {
 	expect(screen.queryByText('GPT-5')).not.toBeInTheDocument();
 });
 
-it('shows the compact model name without a High suffix and keeps the dropdown chevron', async () => {
+it('shows the compact model name without a High suffix or a dropdown chevron', async () => {
 	const user = userEvent.setup();
 	render(
 		<ModelProviderSelect
@@ -93,24 +93,23 @@ it('shows the compact model name without a High suffix and keeps the dropdown ch
 	const trigger = screen.getByRole('button', { name: 'Change model' });
 	expect(trigger).toHaveTextContent('Opus 5');
 	expect(trigger).not.toHaveTextContent('High');
-	expect(trigger.querySelector('svg')).toBeInTheDocument();
+	expect(trigger.querySelector('svg')).not.toBeInTheDocument();
 	await user.click(trigger);
 	expect(screen.getByRole('menuitemradio', { name: /Opus 5 High/ })).toBeInTheDocument();
 });
 
 
-it('keeps the prompt picker open after selecting a model until clicking outside', async () => {
+it('closes the prompt picker after selecting a model', async () => {
 	const user = userEvent.setup();
 	function Picker(): React.JSX.Element {
 		const [modelId, setModelId] = useState('a');
-		return <><button type="button">Outside</button><ModelProviderSelect idPrefix="prompt" providerGroups={[{ id: 'openai', models: [{ id: 'a', name: 'Model A' }, { id: 'b', name: 'Model B' }] }]} providerId="openai" modelId={modelId} onChange={(_, id) => setModelId(id)} buttonDropdown compactPopover labels={{ label: 'Change model' }} /></>;
+		return <ModelProviderSelect idPrefix="prompt" providerGroups={[{ id: 'openai', models: [{ id: 'a', name: 'Model A' }, { id: 'b', name: 'Model B' }] }]} providerId="openai" modelId={modelId} onChange={(_, id) => setModelId(id)} buttonDropdown compactPopover labels={{ label: 'Change model' }} />;
 	}
 	render(<Picker />);
 	await user.click(screen.getByRole('button', { name: 'Change model' }));
 	await user.click(screen.getByRole('menuitemradio', { name: 'Model B' }));
-	expect(screen.getByRole('menuitemradio', { name: 'Model B' })).toHaveAttribute('aria-checked', 'true');
-	await user.click(screen.getByRole('button', { name: 'Outside' }));
 	await waitFor(() => expect(screen.queryByRole('menuitemradio', { name: 'Model B' })).not.toBeInTheDocument());
+	expect(screen.getByRole('button', { name: 'Change model' })).toHaveTextContent('Model B');
 });
 
 

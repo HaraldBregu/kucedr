@@ -37,53 +37,18 @@ type MenuEntry = {
 	click?: () => void;
 };
 
-function trayClickHandler(): () => void {
-	const handler = [...trayOn.mock.calls].reverse().find(([event]) => event === 'click')?.[1];
-	if (typeof handler !== 'function') throw new Error('Tray click handler was not registered.');
+function trayHandler(name: string): () => void {
+	const handler = [...trayOn.mock.calls].reverse().find(([event]) => event === name)?.[1];
+	if (typeof handler !== 'function') throw new Error(`Tray ${name} handler was not registered.`);
 	return handler;
 }
-
-it('checks the Chat item while the main window is visible', () => {
-	let appVisible = false;
-	const tray = new Tray({
-		onToggleChat: () => {
-			appVisible = !appVisible;
-		},
-		onStartPersona: jest.fn(),
-		onHidePersona: jest.fn(),
-		onShowPersona: jest.fn(),
-		onQuit: jest.fn(),
-		isAppVisible: () => appVisible,
-		isPersonaActive: () => false,
-		isPersonaVisible: () => false,
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
-	});
-
-	tray.create();
-	let template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	const showChat = template.find((entry) => entry.label === 'Chat');
-	expect(showChat).toMatchObject({ checked: false });
-	showChat?.click?.();
-
-	tray.updateContextMenu();
-	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	expect(template.find((entry) => entry.label === 'Chat')).toMatchObject({ checked: true });
-});
 
 it('lists microphone inputs and checks the persisted selection', async () => {
 	let selected = 'usb';
 	const tray = new Tray({
 		onToggleChat: jest.fn(),
-		onStartPersona: jest.fn(),
-		onHidePersona: jest.fn(),
-		onShowPersona: jest.fn(),
+		onOpenBots: jest.fn(),
 		onQuit: jest.fn(),
-		isAppVisible: () => false,
-		isPersonaActive: () => false,
-		isPersonaVisible: () => false,
 		isComputerUseEnabled: () => false,
 		onComputerUseChange: jest.fn(),
 		isComputerHeld: () => false,
@@ -117,67 +82,12 @@ it('lists microphone inputs and checks the persisted selection', async () => {
 	expect(selected).toBe('default');
 });
 
-it('starts, hides, and shows the Voice Agent without ending its conversation', () => {
-	let active = false;
-	let visible = false;
-	const startPersona = jest.fn(() => {
-		active = true;
-		visible = true;
-	});
-	const hidePersona = jest.fn(() => {
-		visible = false;
-	});
-	const showPersona = jest.fn(() => {
-		visible = true;
-	});
+it('toggles the chat on a left click and opens the tray menu on a right click', async () => {
+	const onToggleChat = jest.fn();
 	const tray = new Tray({
-		onToggleChat: jest.fn(),
-		onStartPersona: startPersona,
-		onHidePersona: hidePersona,
-		onShowPersona: showPersona,
+		onToggleChat,
+		onOpenBots: jest.fn(),
 		onQuit: jest.fn(),
-		isAppVisible: () => false,
-		isPersonaActive: () => active,
-		isPersonaVisible: () => visible,
-		isComputerUseEnabled: () => false,
-		onComputerUseChange: jest.fn(),
-		isComputerHeld: () => false,
-		onStopComputerUse: jest.fn(),
-	});
-
-	tray.create();
-	let template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	let personaItem = template.find((entry) => entry.label === 'Voice');
-	expect(personaItem).toMatchObject({ checked: false });
-	personaItem?.click?.();
-
-	tray.updateContextMenu();
-	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	personaItem = template.find((entry) => entry.label === 'Voice');
-	expect(personaItem).toMatchObject({ checked: true });
-	personaItem?.click?.();
-
-	tray.updateContextMenu();
-	template = buildFromTemplate.mock.calls.at(-1)?.[0] as MenuEntry[];
-	personaItem = template.find((entry) => entry.label === 'Voice');
-	expect(personaItem).toMatchObject({ checked: false });
-	personaItem?.click?.();
-	expect(startPersona).toHaveBeenCalledTimes(1);
-	expect(hidePersona).toHaveBeenCalledTimes(1);
-	expect(showPersona).toHaveBeenCalledTimes(1);
-	expect(active).toBe(true);
-});
-
-it('opens the tray menu on a left click', async () => {
-	const tray = new Tray({
-		onToggleChat: jest.fn(),
-		onStartPersona: jest.fn(),
-		onHidePersona: jest.fn(),
-		onShowPersona: jest.fn(),
-		onQuit: jest.fn(),
-		isAppVisible: () => false,
-		isPersonaActive: () => false,
-		isPersonaVisible: () => false,
 		isComputerUseEnabled: () => false,
 		onComputerUseChange: jest.fn(),
 		isComputerHeld: () => false,
@@ -186,7 +96,13 @@ it('opens the tray menu on a left click', async () => {
 
 	tray.create();
 	const builds = buildFromTemplate.mock.calls.length;
-	trayClickHandler()();
+	trayHandler('click')();
+	await Promise.resolve();
+	await Promise.resolve();
+	expect(onToggleChat).toHaveBeenCalledTimes(1);
+	expect(buildFromTemplate.mock.calls.length).toBe(builds);
+
+	trayHandler('right-click')();
 	await Promise.resolve();
 	await Promise.resolve();
 	expect(buildFromTemplate.mock.calls.length).toBeGreaterThan(builds);

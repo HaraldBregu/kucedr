@@ -1,3 +1,17 @@
+// Pure ESM packages the main tests load for real, compiled to CJS instead of mocked:
+// socks-proxy-agent v10 (with its own agent-base) and what jsdom v31 requires.
+const esmPackages = [
+	'socks-proxy-agent',
+	'jsdom[\\\\/]node_modules[\\\\/][^\\\\/]+',
+	'parse5-parser-stream',
+	'@exodus[\\\\/]bytes',
+	'bcp-47',
+	'bcp-47-match',
+	'is-alphabetical',
+	'is-alphanumerical',
+	'is-decimal',
+].join('|');
+
 /**
  * Jest configuration for Kucedr.
  *
@@ -33,13 +47,10 @@ module.exports = {
 						useESM: false,
 					},
 				],
-				// socks-proxy-agent v10 (with its own agent-base) and @exodus/bytes (under
-				// jsdom) are pure ESM; the tests need the real packages, so they are
-				// compiled to CJS instead of mocked.
-				'[\\\\/]node_modules[\\\\/](socks-proxy-agent|@exodus[\\\\/]bytes)[\\\\/].+\\.js$':
+				[`[\\\\/]node_modules[\\\\/](${esmPackages})[\\\\/].+\\.js$`]:
 					'<rootDir>/tests/transforms/esm-transform.cjs',
 			},
-			transformIgnorePatterns: ['[\\\\/]node_modules[\\\\/](?!(socks-proxy-agent|@exodus[\\\\/]bytes)[\\\\/])'],
+			transformIgnorePatterns: [`^(?!.*[\\\\/]node_modules[\\\\/](${esmPackages})[\\\\/]).*[\\\\/]node_modules[\\\\/]`],
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
 			moduleNameMapper: {
 				'^node-pty$': '<rootDir>/tests/mocks/node-pty.ts',

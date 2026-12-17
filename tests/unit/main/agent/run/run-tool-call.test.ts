@@ -185,7 +185,7 @@ describe('runToolCall', () => {
 			},
 		};
 		const events = runToolCall(
-			applicationTool,
+			applicationTool(),
 			call,
 			new AbortController().signal,
 			undefined,

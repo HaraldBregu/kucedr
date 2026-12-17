@@ -10,7 +10,7 @@ const scope = {
 	runId: 'run',
 };
 const ownedRun = (input: Record<string, unknown>, signal?: AbortSignal) =>
-	executionScope.run(scope, () => applicationTool.run(input, signal));
+	executionScope.run(scope, () => applicationTool().run(input, signal));
 
 const microphone = { start: jest.fn(), stop: jest.fn(), cancel: jest.fn(), get: jest.fn() };
 const camera = { start: jest.fn(), stop: jest.fn(), cancel: jest.fn(), get: jest.fn() };
@@ -36,7 +36,9 @@ const sources = [
 beforeEach(() => {
 	jest.clearAllMocks();
 	jest.mocked(desktopCapturer.getSources).mockResolvedValue([{ id: 'screen:1', name: 'Screen 1' }] as never);
-	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([{ webContents: { id: 1 } }] as never);
+	jest.mocked(BrowserWindow.getAllWindows).mockReturnValue([
+		{ webContents: { id: 1 }, getMediaSourceId: () => 'window:3' },
+	] as never);
 	for (const recorder of [microphone, camera, screen]) {
 		recordingOwners.delete(recorder as never);
 		recorder.start.mockImplementation(({ url }: { url: string }) => ({
@@ -55,9 +57,9 @@ beforeEach(() => {
 });
 
 it('is the single record tool', () => {
-	expect(applicationTool.id).toBe('application');
-	expect(() => applicationTool.parseInput({ source: 'microphone' })).toThrow();
-	expect(() => applicationTool.parseInput({ source: 'tape', action: 'record_start' })).toThrow();
+	expect(applicationTool().id).toBe('application');
+	expect(() => applicationTool().parseInput({ source: 'microphone' })).toThrow();
+	expect(() => applicationTool().parseInput({ source: 'tape', action: 'record_start' })).toThrow();
 });
 
 it.each(sources)('allows and cancels an owned %s recording with the run', async (source, recorder, extra) => {
@@ -99,7 +101,7 @@ it('leaves source selection to the agent runtime', async () => {
 it.each([
 	['full_screen', 'screen:1'],
 	['workspace', 'window:3'],
-	['application', 'window:2'],
+	['application', 'window:3'],
 ] as const)('starts the requested %s target without selecting a source', async (target, sourceId) => {
 	jest.mocked(desktopCapturer.getSources).mockResolvedValue([
 		{ id: 'screen:1', name: 'Display 1' },
@@ -146,10 +148,10 @@ it.each(sources)(
 		await ownedRun({ source, action: 'record_start', duration: 1, ...extra });
 		const foreign = { ...scope, sessionId: 'other' };
 		await expect(
-			executionScope.run(foreign, () => applicationTool.run({ source, action: 'record_status', id }))
+			executionScope.run(foreign, () => applicationTool().run({ source, action: 'record_status', id }))
 		).rejects.toThrow('not owned');
 		await expect(
-			executionScope.run(foreign, () => applicationTool.run({ source, action: 'record_stop', id }))
+			executionScope.run(foreign, () => applicationTool().run({ source, action: 'record_stop', id }))
 		).rejects.toThrow('not owned');
 		expect(recorder.stop).not.toHaveBeenCalled();
 		await expect(ownedRun({ source, action: 'record_status', id })).resolves.toMatchObject({ id });
@@ -157,7 +159,7 @@ it.each(sources)(
 );
 
 it('does not start recording without an execution owner', async () => {
-	await expect(applicationTool.run({ source: 'camera', action: 'record_start', duration: 1 })).rejects.toThrow(
+	await expect(applicationTool().run({ source: 'camera', action: 'record_start', duration: 1 })).rejects.toThrow(
 		'owning session'
 	);
 	expect(camera.start).not.toHaveBeenCalled();

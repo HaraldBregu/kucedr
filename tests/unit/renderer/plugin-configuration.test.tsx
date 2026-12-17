@@ -49,7 +49,7 @@ it('saves, edits, cancels and resets the API key using model controls', async ()
 	});
 	Object.defineProperty(window, 'provider', {
 		configurable: true,
-		value: { getModelProviders: async () => [] },
+		value: { getModelProviders: async () => [], list: async () => [] },
 	});
 	Object.defineProperty(window, 'services', {
 		configurable: true,

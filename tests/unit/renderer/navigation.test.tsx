@@ -163,7 +163,7 @@ it.each([
 });
 
 it('renders settings navigation beside the workspace and marks the current section', () => {
-	const { container } = render(
+	render(
 		<MemoryRouter initialEntries={['/settings/agent/chathistory']}>
 			<Routes>
 				<Route path="/settings" element={<Layout />}>
@@ -173,12 +173,9 @@ it('renders settings navigation beside the workspace and marks the current secti
 		</MemoryRouter>
 	);
 
-	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
-	const workspace = container.querySelector('[data-slot="settings-workspace"]');
+	const sidebar = document.querySelector('[data-slot="settings-sidebar"]');
+	const workspace = document.querySelector('[data-slot="settings-workspace"]');
 	const pageContainer = workspace?.firstElementChild;
-	const returnToChat = within(sidebar as HTMLElement).getByRole('link', {
-		name: 'settings.returnToChat',
-	});
 	const navigation = screen.getByRole('navigation', { name: 'settings.title' });
 	const currentSection = within(navigation).getByRole('link', {
 		name: 'settings.modelServices.chatName',
@@ -192,17 +189,16 @@ it('renders settings navigation beside the workspace and marks the current secti
 
 	expect(sidebar).toBeInTheDocument();
 	expect(workspace).toBeInTheDocument();
-	expect(pageContainer).toHaveClass('pb-6');
-	expect(pageContainer).not.toHaveClass('pt-6', 'py-6');
+	expect(pageContainer).toHaveClass('pb-6', 'pt-6');
 	expect(screen.getByRole('heading', { name: 'Settings page' })).toHaveClass('text-3xl');
-	expect(returnToChat).toHaveAttribute('href', '/home');
-	expect(within(sidebar as HTMLElement).getAllByRole('link')[0]).toBe(returnToChat);
+	expect(screen.getByRole('dialog', { name: 'settings.title' })).toContainElement(sidebar as HTMLElement);
+	expect(screen.queryByRole('link', { name: 'settings.returnToChat' })).not.toBeInTheDocument();
 	expect(
 		screen.getByRole('navigation', {
 			name: 'settings.breadcrumb.label',
 		})
 	).toBeInTheDocument();
-	expect(screen.getByRole('separator', { name: 'Resize sidebar' })).toBeInTheDocument();
+	expect(screen.queryByRole('separator', { name: 'Resize sidebar' })).not.toBeInTheDocument();
 	expect(
 		within(navigation).queryByRole('link', { name: 'settings.title' })
 	).not.toBeInTheDocument();
@@ -293,7 +289,7 @@ it('keeps Apps and Plugins in the main sidebar list', () => {
 });
 
 it('uses the Chat icon for the Agent Chat sidebar item', () => {
-	const { container } = render(
+	render(
 		<MemoryRouter initialEntries={['/settings/agent']}>
 			<Routes>
 				<Route path="/settings" element={<Layout />}>
@@ -303,7 +299,7 @@ it('uses the Chat icon for the Agent Chat sidebar item', () => {
 		</MemoryRouter>
 	);
 
-	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
+	const sidebar = document.querySelector('[data-slot="settings-sidebar"]');
 	const navigation = within(sidebar as HTMLElement).getByRole('navigation', {
 		name: 'settings.title',
 	});
@@ -315,7 +311,7 @@ it('uses the Chat icon for the Agent Chat sidebar item', () => {
 });
 
 it('uses the audio waveform icon for Voice', () => {
-	const { container } = render(
+	render(
 		<MemoryRouter initialEntries={['/settings/voice']}>
 			<Routes>
 				<Route path="/settings" element={<Layout />}>
@@ -325,7 +321,7 @@ it('uses the audio waveform icon for Voice', () => {
 		</MemoryRouter>
 	);
 
-	const sidebar = container.querySelector('[data-slot="split-pane-sidebar"]');
+	const sidebar = document.querySelector('[data-slot="settings-sidebar"]');
 	const voice = within(sidebar as HTMLElement).getByRole('link', {
 		name: 'settings.tabs.voice',
 	});

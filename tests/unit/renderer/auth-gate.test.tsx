@@ -21,7 +21,14 @@ jest.mock('../../../src/renderer/src/pages/start/components/SetupProviderStep', 
 }));
 
 jest.mock('../../../src/renderer/src/pages/start/components/SetupPluginsStep', () => ({
-	SetupPluginsStep: () => <h1>Plugins</h1>,
+	SetupPluginsStep: ({ onReady }: { onReady: (ready: boolean) => void }) => (
+		<>
+			<h1>Plugins</h1>
+			<button type="button" onClick={() => onReady(true)}>
+				Install chat provider
+			</button>
+		</>
+	),
 }));
 
 jest.mock('../../../src/renderer/src/pages/start/components/SetupChatStep', () => ({
@@ -265,7 +272,7 @@ it('shows Welcome before setup for a restored unconfigured signed-in user', asyn
 	expect(screen.queryByRole('heading', { name: 'Plugins' })).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: 'Get started' }));
 	expect(await screen.findByRole('heading', { name: 'Plugins' })).toBeInTheDocument();
-	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.extras · 3 of 5');
+	expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.extras · 2 of 4');
 	expect(screen.getByLabelText('Current route')).toHaveTextContent('/start');
 });
 
@@ -383,8 +390,14 @@ it('continues to chat, goes back, and saves only on Finish', async () => {
 	});
 	const servicesSpy = jest
 		.spyOn(setupServices, 'useSetupModelServices')
-		.mockReturnValue({ handleServiceChange: jest.fn(), handleSaveModels: save });
+		.mockImplementation((state, dispatch) => {
+			React.useEffect(() => {
+				if (state.step === 'chat') dispatch({ type: 'SET_LOADING_MODELS', loading: false });
+			}, [state.step, dispatch]);
+			return { handleServiceChange: jest.fn(), handleSaveModels: save };
+		});
 	const providersSpy = jest.spyOn(providers, 'providerIdsFor').mockReturnValue(['custom']);
+	const loadSpy = jest.spyOn(providers, 'loadModels').mockResolvedValue(undefined);
 	window.auth = authApi({
 		status: 'signedIn',
 		persistence: 'memory',
@@ -398,10 +411,12 @@ it('continues to chat, goes back, and saves only on Finish', async () => {
 	try {
 		renderFlow('/start');
 		await user.click(await screen.findByRole('button', { name: 'Get started' }));
+		expect(screen.getByRole('button', { name: 'start.continue' })).toBeDisabled();
+		await user.click(screen.getByRole('button', { name: 'Install chat provider' }));
 		await user.click(screen.getByRole('button', { name: 'start.continue' }));
 		await user.click(await screen.findByRole('button', { name: 'start.continue' }));
 		expect(await screen.findByRole('heading', { name: 'Chat assistant' })).toBeInTheDocument();
-		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.chat · 5 of 5');
+		expect(within(document.querySelector('header')!).getByRole('status')).toHaveTextContent('start.progress.chat · 4 of 4');
 		expect(save).not.toHaveBeenCalled();
 		await user.click(screen.getByRole('button', { name: 'start.back' }));
 		expect(screen.getByRole('heading', { name: 'start.steps.modelProvider.title' })).toBeInTheDocument();
@@ -414,5 +429,6 @@ it('continues to chat, goes back, and saves only on Finish', async () => {
 		initialSpy.mockRestore();
 		servicesSpy.mockRestore();
 		providersSpy.mockRestore();
+		loadSpy.mockRestore();
 	}
 });

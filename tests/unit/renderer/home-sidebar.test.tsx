@@ -178,7 +178,7 @@ it('loads chat history, marks the latest default session, and switches sessions'
 	const accountMenu = screen.getByRole('button', { name: 'settings.sidebar.accountMenu' });
 	const footer = accountMenu.closest('[data-slot="sidebar-footer"]') as HTMLElement;
 	expect(footer).toHaveClass('px-2', 'pt-1', 'pb-3');
-	expect(accountMenu).toHaveClass('h-10', 'p-2');
+	expect(accountMenu).toHaveClass('h-10', 'pr-20');
 	expect(within(accountMenu).getByText('settings.tabs.account')).toBeInTheDocument();
 });
 
@@ -272,6 +272,8 @@ it('renames a chat from its context menu without item action buttons', async () 
 	expect(screen.queryByRole('button', { name: 'Rename Latest chat' })).not.toBeInTheDocument();
 	fireEvent.contextMenu(chat);
 	expect(showContextMenu).toHaveBeenCalledWith([
+		{ id: 'new-chat', label: 'navigationBar.newChat' },
+		{ type: 'separator' },
 		{ id: 'rename', label: 'common.rename' },
 		{ id: 'clear', label: 'settings.chatHistory.clear' },
 		{ id: 'compact', label: 'settings.chatHistory.compact' },
@@ -285,6 +287,7 @@ it('renames a chat from its context menu without item action buttons', async () 
 		{ type: 'separator' },
 		{ id: 'archive', label: 'settings.chatHistory.archive' },
 		{ id: 'delete', label: 'common.delete' },
+		{ id: 'delete-all', label: 'settings.chatHistory.deleteAll' },
 	]);
 	const input = await screen.findByRole('textbox', { name: 'Rename Latest chat' });
 	await user.clear(input);
@@ -512,22 +515,24 @@ it('resizes the sidebar with keyboard and pointer input and persists the width',
 	expect(toggle).toHaveClass('size-8', 'rounded-full', 'aria-expanded:bg-transparent');
 	expect(toggle).not.toHaveClass('size-7', 'text-muted-foreground');
 	expect(sidebar).toHaveClass('border-r', 'bg-sidebar');
-	expect(resizer).toHaveAttribute('aria-valuenow', '288');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '288px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '360');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '360px' });
 
 	fireEvent.keyDown(resizer, { key: 'ArrowRight' });
-	expect(resizer).toHaveAttribute('aria-valuenow', '296');
-	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '296px' });
+	expect(resizer).toHaveAttribute('aria-valuenow', '368');
+	expect(wrapper).toHaveStyle({ '--split-pane-sidebar-width': '368px' });
 
-	fireEvent.pointerDown(resizer, { button: 0, clientX: 296 });
-	fireEvent.pointerMove(window, { clientX: 352 });
+	fireEvent.pointerDown(resizer, { button: 0, clientX: 368 });
+	fireEvent.pointerMove(window, { clientX: 424 });
 	fireEvent.pointerUp(window);
 
-	expect(resizer).toHaveAttribute('aria-valuenow', '352');
-	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('352px');
-	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('352');
+	expect(resizer).toHaveAttribute('aria-valuenow', '424');
+	expect(document.documentElement.style.getPropertyValue('--app-sidebar-width')).toBe('424px');
+	expect(window.localStorage.getItem('kucedr_sidebar_width')).toBe('424');
 
 	fireEvent.click(toggle);
-	expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	const collapsedToggle = container.querySelector('[data-slot="split-pane-toggle"]') as HTMLElement;
+	expect(sidebar).not.toContainElement(collapsedToggle);
+	expect(collapsedToggle).toHaveAttribute('aria-expanded', 'false');
 	expect(sidebar).toHaveAttribute('data-state', 'collapsed');
 });

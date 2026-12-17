@@ -14,7 +14,7 @@ import { useWebBrowserTool } from '../../../../../src/main/agent/tools/web/use_w
 it.each([
 	profileTool,
 	mediaTool(),
-	applicationTool,
+	applicationTool(),
 	useWebBrowserTool,
 ])('%s uses policy permission without forced approval', (tool) => {
 	expect(tool.alwaysAsk).toBeUndefined();

@@ -46,7 +46,14 @@ beforeEach(() => {
 	} as never;
 });
 
-it('shows only chat and coding configuration on Chat assistant', () => {
+it('shows only chat and coding configuration on Chat assistant', async () => {
+	window.coder = {
+		listHarnesses: jest.fn().mockResolvedValue([
+			{ id: 'claude', name: 'Claude Code', provider: { id: 'anthropic', name: 'Anthropic' } },
+			{ id: 'codex', name: 'Codex', provider: { id: 'openai', name: 'OpenAI' } },
+		]),
+		listModels: jest.fn().mockResolvedValue({ providers: [] }),
+	} as never;
 	render(
 		<SetupChatStep
 			serviceStates={SERVICE_STATES}
@@ -59,8 +66,10 @@ it('shows only chat and coding configuration on Chat assistant', () => {
 	const chat = screen.getByRole('region', { name: 'Chat Assistant' });
 	expect(within(chat).getByTestId('setup-assistant')).toHaveTextContent('Chat model');
 	expect(within(chat).queryByTestId('setup-compaction')).not.toBeInTheDocument();
-	const coding = screen.getByRole('region', { name: 'Coding' });
-	expect(within(coding).getByRole('combobox', { name: 'Coding harness' })).toBeInTheDocument();
+	const coding = await screen.findByRole('region', { name: 'start.coding' });
+	expect(within(coding).getByText('Claude Code')).toBeInTheDocument();
+	expect(within(coding).getByText('Codex')).toBeInTheDocument();
+	expect(within(coding).queryByRole('combobox', { name: 'Coding harness' })).not.toBeInTheDocument();
 	expect(within(coding).queryByRole('combobox', { name: 'Search Engine' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('region', { name: 'Search providers' })).not.toBeInTheDocument();
 	for (const id of ['voice', 'transcription', 'realtime', 'tasks']) {

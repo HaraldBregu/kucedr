@@ -561,7 +561,9 @@ it('leaves Voice unselected when catalog defaults are disabled', async () => {
 	const trigger = await screen.findByRole('button', { name: /Voice/ });
 	expect(trigger).toHaveTextContent('Select model');
 	await user.click(trigger);
-	const selector = await screen.findByRole('combobox', { name: 'Voice' });
+	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
+		(element) => element.getAttribute('aria-haspopup') === 'dialog'
+	)!;
 	expect(selector).not.toHaveTextContent('GPT Realtime');
 	expect(realtimeSetSetup).not.toHaveBeenCalled();
 });

@@ -617,7 +617,9 @@ it('shows media previews in both library views', async () => {
 	expect(
 		await within(await screen.findByRole('dialog')).findByRole('img', { name: 'photo.png' })
 	).toBeInTheDocument();
+	await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement));
 	await user.keyboard('{Escape}');
+	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
 	expect(screen.getByRole('img', { name: 'photo.png' })).toHaveClass('size-8', 'object-cover');
 	expect(

@@ -140,7 +140,7 @@ it('captures completed main chat runs', async () => {
 	await control.started;
 	control.release();
 	await response;
-	expect(capture).toHaveBeenCalledWith(SESSION_ID, expect.any(Array), undefined);
+	expect(capture).toHaveBeenCalledWith(SESSION_ID, expect.any(Array), undefined, false);
 });
 
 it.each(['tasks'])('does not expose %s runs to personal memory', async (agentId) => {

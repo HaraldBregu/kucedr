@@ -11,7 +11,7 @@ jest.mock('../../../../src/main/coding/location', () => ({
 
 import { CodingSessions } from '../../../../src/main/coding/background';
 import type { Coder } from '../../../../src/main/coding/coding';
-import type { CodingResponseEvent } from '../../../../src/shared/coding_types';
+import type { CodingResponseEvent, CodingRunResult } from '../../../../src/shared/coding_types';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -42,7 +42,9 @@ function fixture() {
 				sessionId: `s${++count}`,
 				projectId: 'p',
 			} as CodingResponseEvent);
-			return new Promise<void>((resolve) => ends.push(resolve));
+			return new Promise<CodingRunResult>((resolve) =>
+				ends.push(() => resolve({ projectId: 'p', sessionId: `s${count}`, output: '' }))
+			);
 		},
 	};
 	const sessions = new CodingSessions(coder as unknown as Coder);

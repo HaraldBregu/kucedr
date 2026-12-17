@@ -35,6 +35,17 @@ function chartDom(html: string): JSDOM {
 					toJSON: () => ({}),
 				};
 			};
+			for (const [property, side] of [
+				['clientWidth', 'width'],
+				['clientHeight', 'height'],
+				['offsetWidth', 'width'],
+				['offsetHeight', 'height'],
+			] as const)
+				Object.defineProperty(window.HTMLElement.prototype, property, {
+					get(this: HTMLElement) {
+						return this.getBoundingClientRect()[side];
+					},
+				});
 			window.ResizeObserver = class {
 				constructor(private readonly callback: (entries: unknown[]) => void) {}
 				observe(target: HTMLElement) {
@@ -83,23 +94,23 @@ it('discovers the bundled chart with its input schema', () => {
 });
 
 it('loads script instructions on demand and runs the chart examples', async () => {
-	const reference = await applicationTool.run({ action: 'script_load', name: 'chart' });
+	const reference = await applicationTool().run({ action: 'script_load', name: 'chart' });
 	const examples = [...reference.matchAll(/```json\n([\s\S]*?)\n```/g)];
 	expect(examples.length).toBeGreaterThan(0);
 	for (const example of examples) {
 		await expect(
-			applicationTool.run({ action: 'script_run', name: 'chart', input: JSON.parse(example[1]) })
+			applicationTool().run({ action: 'script_run', name: 'chart', input: JSON.parse(example[1]) })
 		).resolves.toMatchObject({ ok: true });
 	}
 });
 
 it('executes the agent tool and returns success only after generating the HTML', async () => {
-	await expect(applicationTool.run({ action: 'script_run', name: 'chart', input })).resolves.toMatchObject({
+	await expect(applicationTool().run({ action: 'script_run', name: 'chart', input })).resolves.toMatchObject({
 		ok: true,
 		shown: 'Chart displayed to the user.',
 		script: { name: 'chart', plugin: 'bootstrap' },
 	});
-	await expect(applicationTool.run({ action: 'script_run', name: 'chart', input: { ...input, data: [] } })).rejects.toThrow(
+	await expect(applicationTool().run({ action: 'script_run', name: 'chart', input: { ...input, data: [] } })).rejects.toThrow(
 		'data must contain between 1 and 200 rows'
 	);
 });
@@ -242,7 +253,7 @@ it('escapes markup in text and prevents labels from breaking out of the inline s
 
 it.each([undefined, '', '   '])('renders an untitled chart when title is %j', async (title) => {
 	const untitled = { ...input, title };
-	await expect(applicationTool.run({ action: 'script_run', name: 'chart', input: untitled })).resolves.toMatchObject({
+	await expect(applicationTool().run({ action: 'script_run', name: 'chart', input: untitled })).resolves.toMatchObject({
 		ok: true,
 	});
 	const html = await renderPluginScript('chart', untitled, 'light');

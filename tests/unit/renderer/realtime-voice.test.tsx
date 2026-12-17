@@ -1,5 +1,6 @@
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { VoicePanel } from '../../../src/renderer/src/pages/home/Voice';
 import { AssistantMessage } from '../../../src/renderer/src/pages/home/components/AssistantMessage';
@@ -546,7 +547,7 @@ describe('useRealtimeVoice', () => {
 		});
 	});
 
-	it('lets the standalone voice window approve a response-scoped tool request and clears completed approvals', async () => {
+	it('lets the voice panel approve a response-scoped tool request and clears completed approvals', async () => {
 		const user = userEvent.setup();
 		const close = jest.fn();
 		const respondToolPermission = jest.fn().mockResolvedValue(true);
@@ -558,7 +559,9 @@ describe('useRealtimeVoice', () => {
 		api.startSession.mockResolvedValue(session);
 		render(
 			<StrictMode>
-				<VoicePanel chatSessionId="chat-1" onClosed={close} />
+				<MemoryRouter>
+					<VoicePanel chatSessionId="chat-1" onClosed={close} />
+				</MemoryRouter>
 			</StrictMode>
 		);
 		await waitFor(() => expect(api.startSession).toHaveBeenCalledTimes(1));

@@ -16,12 +16,17 @@ function rewriteViteEnv(sourceText) {
 		.replace(/\bimport\.meta\.glob\b/g, 'globalThis.__VITE_GLOB__');
 }
 
+function transformerFor(sourcePath) {
+	return sourcePath.includes('/src/renderer/') ? rendererTransformer : mainTransformer;
+}
+
 module.exports = {
+	// Keyed on the rewritten text, so a change to the rewrites above is not served from Jest's cache.
+	getCacheKey(sourceText, sourcePath, transformOptions) {
+		return transformerFor(sourcePath).getCacheKey(rewriteViteEnv(sourceText), sourcePath, transformOptions);
+	},
 	process(sourceText, sourcePath, jestConfig, transformOptions) {
-		const transformer = sourcePath.includes('/src/renderer/')
-			? rendererTransformer
-			: mainTransformer;
-		return transformer.process(
+		return transformerFor(sourcePath).process(
 			rewriteViteEnv(sourceText),
 			sourcePath,
 			jestConfig,
