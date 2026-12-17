@@ -6,7 +6,8 @@ import { running } from './tasks_module_state';
 import type { TaskScheduledTask } from './tasks_types';
 
 export function runScheduleNow(scheduleId: string): TaskScheduledTask {
-	const hold = held(getSchedule(scheduleId));
+	const schedule = getSchedule(scheduleId);
+	const hold = held(schedule);
 	if (running.has(scheduleId)) throw new Error(`Task schedule is already running: ${scheduleId}`);
 	if (running.size >= MAX_RUNNING_TASKS)
 		throw new Error(`${MAX_RUNNING_TASKS} tasks are already running. Try again when one finishes.`);
@@ -18,6 +19,8 @@ export function runScheduleNow(scheduleId: string): TaskScheduledTask {
 		throw new Error(
 			'A model call of this task reported no cost this month, so its monthly cost ceiling cannot be checked. It runs again next month, or after the ceiling is removed.'
 		);
+	if (schedule?.queue && schedule.queue.items.length === 0)
+		throw new Error('The queue of this task is empty, so there is nothing to run.');
 	const task = fire(scheduleId, 'manual');
 	if (!task) throw new Error(`Task schedule not found: ${scheduleId}`);
 	return task;

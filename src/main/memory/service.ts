@@ -255,7 +255,7 @@ export class Memory implements MemoryService {
 		return this.lock(async () => {
 			const markdown = await this.read();
 			const entries = parseMemories(markdown).filter((entry) =>
-				query.startsWith('memory-') ? entry.id === query : words.test(entry.fact)
+				/^memory-[a-f0-9]{16}$/.test(query) ? entry.id === query : words.test(entry.fact)
 			);
 			if (!entries.length) return { removed: 0, facts: [] };
 			const lines = new Set(entries.map((entry) => entry.lineIndex));

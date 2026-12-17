@@ -164,7 +164,7 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'Forget facts',
 		editor: 'Deletes saved facts that contain the given text.',
 		description:
-			'Delete every saved fact containing match, only when the user explicitly asks. Pass a distinctive part of the fact, not a single common word, then tell the user exactly which facts were deleted or that nothing matched.',
+			'Delete every saved fact containing match as whole words, only when the user explicitly asks. Pass a distinctive part of the fact, not a single common word or a part of a word, then tell the user exactly which facts were deleted or that nothing matched.',
 	},
 	{
 		id: 'skill_load',

@@ -147,7 +147,7 @@ type BotJobRecord = {
 	reported?: boolean;
 	user?: false;
 	// What the bot's coding agent waits on from the caller, oldest first; an input is a question, the rest a permission.
-	open?: { text: string; request: CoderInteraction; resolve: (response: CoderInteractionResponse) => void }[];
+	open?: { text: string; request: CoderInteraction; at: number; resolve: (response: CoderInteractionResponse) => void }[];
 	// A task sent to a bot on another machine: where it went, how to name it, and the wait for word that it arrived.
 	address?: string;
 	label?: string;
@@ -510,6 +510,7 @@ export class Agent {
 	// user: the run was started by the user's or its caller's own message, not by a report from a bot it handed work to.
 	private botCalls(self: string, callers: string[], callerSession: string, user: boolean): { jobs: BotJobs; chain: string[] } {
 		const chain = [...callers, self];
+		const started = Date.now();
 		const handed = this.botJobs.get(callerSession);
 		const boss = listBots().find((bot) => bot.id === callers.at(-1));
 		const jobs: BotJobs = {
@@ -636,7 +637,7 @@ export class Agent {
 				const ask = job?.open?.[0];
 				if (!job?.open || !ask) throw new Error('bot answer: that bot waits on nothing from this chat.');
 				const question = ask.request.kind === 'input';
-				if (!question && !user)
+				if (!question && (!user || ask.at > started))
 					throw new Error(
 						"bot answer: this permission is the user's to give. Put the request to them in your reply, or to whoever handed you your task with the caller tool, and answer once they have replied."
 					);
@@ -670,7 +671,7 @@ export class Agent {
 			: `${request.toolName}: ${(typeof request.input === 'string' ? request.input : JSON.stringify(request.input ?? {})).slice(0, 1000)}`;
 		const how = `with bot_answer (in the main chat the bot tool, action answer), name ${name}, session ${job.session}`;
 		return new Promise((resolve) => {
-			(job.open ??= []).push({ text, request, resolve });
+			(job.open ??= []).push({ text, request, at: Date.now(), resolve });
 			this.notifyBotCaller(
 				job,
 				question

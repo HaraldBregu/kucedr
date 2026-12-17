@@ -382,6 +382,7 @@ export async function* runToolCall(
 		const timed =
 			permission === 'ask' &&
 			!hardApproval &&
+			!botAsks &&
 			!plugged?.changed &&
 			isAgentToolConfigurable(toolReference) &&
 			checkPermission('allow').mode === 'allow';
