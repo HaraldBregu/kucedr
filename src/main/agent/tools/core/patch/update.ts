@@ -4,7 +4,8 @@ import type { UpdateChunk } from './types';
 
 export function applyUpdateChunks(filePath: string, contents: string, chunks: UpdateChunk[]): string {
 	const eol = lineEnding(contents);
-	const lines = contents.split(eol);
+	const bom = contents.startsWith('﻿') ? '﻿' : '';
+	const lines = contents.slice(bom.length).split(eol);
 	const finalNewline = lines[lines.length - 1] === '';
 	if (finalNewline) lines.pop();
 
