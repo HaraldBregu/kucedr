@@ -3,6 +3,7 @@ import { executionScope } from '../../execution/scope';
 import { commandEnvironment } from '../../execution/environment';
 import { terminateProcessTree } from '../../execution/terminate';
 import { spawn } from 'node:child_process';
+import { statSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { currentWorkspace } from '../../../workspaces/current';
@@ -78,6 +79,7 @@ const execInputSchema = z.object({
 	timeout: z
 		.number()
 		.positive()
+		.max(86_400)
 		.optional()
 		.describe('Timeout in seconds (optional, kills process on expiry)'),
 	pty: z
@@ -116,6 +118,8 @@ async function runExec(
 
 	const roots = resolveExecRoots(input, currentWorkspace().files);
 	const cwd = roots[0] ?? resolveUserPath(workdir ?? '.', currentWorkspace().files);
+	if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory())
+		throw new Error(`Working directory does not exist: ${cwd}`);
 	const yieldMs =
 		backgroundInput === true ? 0 : (yieldMsInput ?? (timeoutInput === undefined ? 10000 : MAX_WAIT_MS));
 	const timeoutMs = timeoutInput === undefined ? undefined : timeoutInput * 1000;
@@ -123,7 +127,6 @@ async function runExec(
 	const workspaceId = currentWorkspace().id;
 	const pty = ptyInput === true && process.platform !== 'win32';
 	const executionMode: ExecutionMode = elevatedInput === true ? 'host' : 'sandbox';
-	const hostCommand = pty ? 'script' : command;
 	const ptyArgs =
 		process.platform === 'darwin' ||
 		process.platform === 'freebsd' ||
@@ -131,8 +134,10 @@ async function runExec(
 		process.platform === 'netbsd'
 			? ['-q', '/dev/null', process.env.SHELL ?? '/bin/sh', '-lc', command]
 			: ['-q', '-e', '-c', command, '/dev/null'];
-	const hostArgs = pty ? ptyArgs : [];
-	const ptyCommand = ['script', ...ptyArgs].map(shellQuote).join(' ');
+	const script = ['script', ...ptyArgs].map(shellQuote).join(' ');
+	const realPipe = '< <(exec cat 2>/dev/null)';
+	const ptyCommand =
+		process.platform === 'darwin' ? `/bin/bash -c ${shellQuote(`${script} ${realPipe}`)}` : script;
 	const commandId = randomUUID();
 	const approvedRoots = approvedExecRoots.getStore() ?? [];
 	const wrapped =
@@ -145,9 +150,9 @@ async function runExec(
 					approvedRoots
 				)
 			: undefined;
-	const spawnCommand = wrapped?.command ?? hostCommand;
-	const spawnArgs = wrapped?.args ?? hostArgs;
-	const shell = wrapped ? false : !pty;
+	const spawnCommand = wrapped?.command ?? (pty ? ptyCommand : command);
+	const spawnArgs = wrapped?.args ?? [];
+	const shell = !wrapped;
 	Object.assign(env, wrapped?.env);
 	// Runs only after the permission check, so these hosts are listed or were approved for this call.
 	if (wrapped && input.allowHosts?.length) opened.set(commandId, input.allowHosts);
@@ -210,6 +215,7 @@ async function runExec(
 				roots: roots.slice(1),
 				startedAt,
 				executionMode,
+				pty,
 				stdout,
 				stderr,
 				exitCode: undefined,

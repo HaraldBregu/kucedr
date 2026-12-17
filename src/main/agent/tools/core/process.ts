@@ -24,6 +24,8 @@ export interface ProcessSession {
 	readonly roots: readonly string[];
 	readonly startedAt: number;
 	readonly executionMode: ExecutionMode;
+	readonly pty?: boolean;
+	received?: number;
 	stdout: string;
 	stderr: string;
 	exitCode: number | null | undefined;
@@ -88,6 +90,7 @@ class SessionRegistry {
 	}
 
 	append(session: ProcessSession, stream: 'stdout' | 'stderr', chunk: string): void {
+		session.received = (session.received ?? 0) + chunk.length;
 		if (stream === 'stdout') {
 			session.stdout = (session.stdout + chunk).slice(-MAX_BUFFER);
 		} else {
@@ -173,12 +176,12 @@ async function pollUntil(
 	timeoutMs: number,
 	signal?: AbortSignal
 ): Promise<void> {
-	const before = session.stdout.length + session.stderr.length;
+	const before = session.received;
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
 		signal?.throwIfAborted();
 		if (session.exited) return;
-		if (session.stdout.length + session.stderr.length !== before) return;
+		if (session.received !== before) return;
 		await sleep(50, signal);
 	}
 }
@@ -280,19 +283,23 @@ async function runProcess(
 		case 'write': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process write: text is required.');
-			if (!session.child.stdin) throw new Error('process write: session stdin is not available.');
+			if (!session.child.stdin?.writable) throw new Error('process write: session stdin is not available.');
 			session.child.stdin.write(text);
 			return { sessionId, written: text.length };
 		}
 
 		case 'send-keys': {
-			if (!session.child.stdin)
-				throw new Error('process send-keys: session stdin is not available.');
 			const bytes = input.bytes;
 			const literal = input.literal;
+			if (bytes === 'Ctrl+C' && !session.pty) {
+				terminateProcessTree(session.child, 'SIGINT');
+				return { sessionId, sent: bytes };
+			}
+			if (!session.child.stdin?.writable)
+				throw new Error('process send-keys: session stdin is not available.');
 			if (bytes !== undefined) {
 				const resolved =
-					SPECIAL_KEYS[bytes] ??
+					(!session.pty && (bytes === 'Enter' || bytes === 'Return') ? '\n' : SPECIAL_KEYS[bytes]) ??
 					bytes.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 				session.child.stdin.write(resolved);
 				return { sessionId, sent: bytes };
@@ -305,7 +312,7 @@ async function runProcess(
 		}
 
 		case 'submit': {
-			if (!session.child.stdin) throw new Error('process submit: session stdin is not available.');
+			if (!session.child.stdin?.writable) throw new Error('process submit: session stdin is not available.');
 			session.child.stdin.write('\n');
 			return { sessionId, submitted: true };
 		}
@@ -313,12 +320,13 @@ async function runProcess(
 		case 'paste': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process paste: text is required.');
-			if (!session.child.stdin) throw new Error('process paste: session stdin is not available.');
+			if (!session.child.stdin?.writable) throw new Error('process paste: session stdin is not available.');
 			session.child.stdin.write(text);
 			return { sessionId, pasted: text.length };
 		}
 
 		case 'kill': {
+			if (session.exited) return { sessionId, killed: false, exited: true };
 			const sig = (input.signal ?? 'SIGTERM') as NodeJS.Signals;
 			terminateProcessTree(session.child, sig);
 			return { sessionId, killed: true, signal: sig };
