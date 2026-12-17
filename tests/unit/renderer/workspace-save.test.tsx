@@ -13,6 +13,10 @@ jest.mock('react-i18next', () => ({
 	}),
 }));
 
+jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
+jest.mock('@/components/prompt-kit/markdown', () => ({ Markdown: () => null }));
+jest.mock('@/pages/home/components/markdown', () => ({ markdownComponents: {} }));
+
 jest.mock('../../../src/renderer/src/components/app/SidebarFooter', () => ({
 	AppSidebarFooter: () => <div data-slot="sidebar-footer" />,
 }));
