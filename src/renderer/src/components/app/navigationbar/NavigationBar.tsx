@@ -161,7 +161,10 @@ export const NavigationBar = React.memo(function NavigationBar({
 				<NavigationBarLeftContainer
 					isMac={isMac && !sidebarExpanded}
 					isFullScreen={isFullScreen}
-					className="min-w-0 shrink transition-[width] duration-200 motion-reduce:transition-none"
+					className={cn(
+						'min-w-0 shrink transition-[width] duration-200 motion-reduce:transition-none',
+						isMac && !isFullScreen && showWorkspace && !isMobile && !state.sidebarOpen && 'ml-8'
+					)}
 				>
 					<div
 						data-slot="navigationbar-sidebar-actions"
