@@ -1,0 +1,237 @@
+import fs, { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { Workspace } from '../../../../src/main/workspaces/types';
+
+const MARKER = 'PLAINTEXT-MARKER';
+const CASE = '11111111-1111-4111-8111-111111111111';
+const BOT = '22222222-2222-4222-8222-222222222222';
+const SESSION = '33333333-3333-4333-8333-333333333333';
+
+interface App {
+	MAGIC: Buffer;
+	setVault(next: boolean): unknown;
+	resumeVault(): void;
+	convertVault(): void;
+	createMemory(workspace: Workspace): { read(): Promise<string> };
+	writeMemoryFile(file: string, markdown: string): Promise<void>;
+	memoryPath(workspace: Workspace): string;
+	sessionMemoryPath(workspace: Workspace, sessionId: string): string;
+	scanSources(root: string): Promise<unknown[]>;
+	botMemory(workspace: Workspace, botId: string): Workspace;
+	botNotes(bot: { id: string; workspace?: string }): string;
+	resolveWorkspace(id: string): Workspace;
+	logCase(kind: string, fields: Record<string, unknown>, workspace: Workspace): void;
+	readCaseLog(workspace: Workspace): Record<string, unknown>[];
+	checkChain(entries: readonly Record<string, unknown>[]): { ok: boolean };
+	caseLogFile(workspace: Workspace): string | undefined;
+}
+
+let temporary: string;
+let data: string;
+let previousDataRoot: string | undefined;
+
+// One start of the app: the vault's state is read from settings/vault.json when its module loads.
+function start(): App {
+	let app: App | undefined;
+	jest.isolateModules(() => {
+		app = {
+			...require('../../../../src/main/vault/magic'),
+			...require('../../../../src/main/vault/state'),
+			...require('../../../../src/main/vault/convert'),
+			...require('../../../../src/main/memory/index'),
+			...require('../../../../src/main/memory/file'),
+			...require('../../../../src/main/memory/session_path'),
+			...require('../../../../src/main/memory/sources'),
+			...require('../../../../src/main/bots/memory'),
+			...require('../../../../src/main/bots/notes'),
+			...require('../../../../src/main/workspaces/resolve'),
+			...require('../../../../src/main/case/log'),
+		};
+	});
+	if (!app) throw new Error('Failed to load the app modules.');
+	return app;
+}
+
+// Shared memory, a bot's memory, a sealed case's memory and the memory of a bot in that case.
+function places(app: App): Workspace[] {
+	const shared = app.resolveWorkspace('default');
+	const sealed = app.resolveWorkspace(CASE);
+	return [shared, app.botMemory(shared, BOT), sealed, app.botMemory(sealed, BOT)];
+}
+
+const managed = (app: App): string[] =>
+	places(app).flatMap((place) => [app.memoryPath(place), app.sessionMemoryPath(place, SESSION)]);
+
+const logFile = (app: App): string => app.caseLogFile(app.resolveWorkspace(CASE)) as string;
+
+// Files in the same folders that the vault does not manage: a bot's notes folder, which the coding
+// agents' own programs read, the case's Library and knowledge index, and the workspace's documents.
+function unmanaged(app: App): string[] {
+	const sealed = app.resolveWorkspace(CASE);
+	return [
+		path.join(app.botNotes({ id: BOT }), 'MEMORY.md'),
+		path.join(app.botNotes({ id: BOT }), 'sessions.md'),
+		path.join(app.botNotes({ id: BOT, workspace: CASE }), 'MEMORY.md'),
+		path.join(sealed.library, 'report.md'),
+		path.join(sealed.rag, 'index.json'),
+		path.join(sealed.files, 'document.md'),
+	];
+}
+
+// Writes every note through the calls the app writes them with, under the vault's current state.
+async function seed(app: App): Promise<void> {
+	for (const [index, place] of places(app).entries()) {
+		await app.writeMemoryFile(app.memoryPath(place), `# Memory\n\n- ${MARKER} fact ${index}\n`);
+		await app.writeMemoryFile(
+			app.sessionMemoryPath(place, SESSION),
+			`# Session ${SESSION}\n\n## User\n\n${MARKER} chat ${index}\n`
+		);
+	}
+	const sealed = app.resolveWorkspace(CASE);
+	app.logCase('note', { text: `${MARKER} first` }, sealed);
+	app.logCase('note', { text: `${MARKER} second` }, sealed);
+	for (const file of unmanaged(app)) {
+		mkdirSync(path.dirname(file), { recursive: true });
+		writeFileSync(file, `${MARKER} ${path.basename(file)}\n`);
+	}
+}
+
+// What the app itself reads back from every place.
+async function read(app: App): Promise<unknown> {
+	return {
+		memory: await Promise.all(places(app).map((place) => app.createMemory(place).read())),
+		sessions: await Promise.all(places(app).map((place) => app.scanSources(place.memory))),
+		log: app.readCaseLog(app.resolveWorkspace(CASE)),
+	};
+}
+
+const snapshot = (files: string[]): Array<{ content: string; mtimeMs: number }> =>
+	files.map((file) => ({ content: readFileSync(file, 'latin1'), mtimeMs: statSync(file).mtimeMs }));
+
+const isSealed = (app: App, file: string): boolean =>
+	readFileSync(file).subarray(0, app.MAGIC.length).equals(app.MAGIC);
+
+const logLines = (app: App): string[] => readFileSync(logFile(app), 'utf8').split('\n').filter(Boolean);
+
+const vaultFile = (): Record<string, unknown> =>
+	JSON.parse(readFileSync(path.join(data, 'settings', 'vault.json'), 'utf8'));
+
+beforeEach(() => {
+	temporary = mkdtempSync(path.join(os.tmpdir(), 'kucedr-vault-convert-'));
+	data = path.join(temporary, 'data');
+	previousDataRoot = process.env.KUCEDR_E2E_DATA_ROOT;
+	process.env.KUCEDR_E2E_DATA_ROOT = data;
+	mkdirSync(path.join(data, 'settings'), { recursive: true });
+	writeFileSync(
+		path.join(data, 'settings', 'workspaces.json'),
+		JSON.stringify({
+			workspaces: [{ id: CASE, name: 'Case', folder: path.join(temporary, 'case'), sealed: true }],
+		})
+	);
+});
+
+afterEach(() => {
+	jest.restoreAllMocks();
+	rmSync(temporary, { recursive: true, force: true });
+	if (previousDataRoot === undefined) delete process.env.KUCEDR_E2E_DATA_ROOT;
+	else process.env.KUCEDR_E2E_DATA_ROOT = previousDataRoot;
+});
+
+test('turning encryption on seals shared, bot and sealed-case memory and the case log', async () => {
+	const app = start();
+	await seed(app);
+	const before = await read(app);
+	const others = snapshot(unmanaged(app));
+
+	app.setVault(true);
+
+	for (const file of managed(app)) {
+		expect([file, isSealed(app, file)]).toEqual([file, true]);
+		expect(readFileSync(file, 'latin1')).not.toContain(MARKER);
+	}
+	expect(logLines(app)).toHaveLength(2);
+	for (const line of logLines(app)) expect(line).toMatch(/^v1:[A-Za-z0-9+/=]+$/);
+	expect(await read(app)).toEqual(before);
+	expect(app.checkChain(app.readCaseLog(app.resolveWorkspace(CASE)))).toEqual({ ok: true });
+	expect(snapshot(unmanaged(app))).toEqual(others);
+});
+
+test('turning encryption off again restores identical files', async () => {
+	const app = start();
+	await seed(app);
+	const before = await read(app);
+	const files = snapshot([...managed(app), logFile(app)]);
+	const others = snapshot(unmanaged(app));
+
+	app.setVault(true);
+	app.setVault(false);
+
+	expect(snapshot([...managed(app), logFile(app)])).toEqual(files);
+	expect(await read(app)).toEqual(before);
+	expect(snapshot(unmanaged(app))).toEqual(others);
+});
+
+test('with encryption already on, files left plain are still read and the next conversion seals them', async () => {
+	const off = start();
+	await seed(off);
+	const before = await read(off);
+	const others = snapshot(unmanaged(off));
+	// The state of an install that turned encryption on before the conversion covered these places.
+	off.setVault(true);
+	const plain = start();
+	for (const [index, place] of places(plain).entries()) {
+		writeFileSync(plain.memoryPath(place), `# Memory\n\n- ${MARKER} fact ${index}\n`);
+		writeFileSync(
+			plain.sessionMemoryPath(place, SESSION),
+			`# Session ${SESSION}\n\n## User\n\n${MARKER} chat ${index}\n`
+		);
+	}
+	writeFileSync(logFile(plain), `${plain.readCaseLog(plain.resolveWorkspace(CASE)).map((entry) => JSON.stringify(entry)).join('\n')}\n`);
+
+	const app = start();
+	expect(await read(app)).toEqual(before);
+	// A start with no conversion pending leaves them as they are.
+	app.resumeVault();
+	expect(managed(app).some((file) => isSealed(app, file))).toBe(false);
+	// What a restore runs while encryption is on.
+	app.convertVault();
+
+	for (const file of managed(app)) expect([file, isSealed(app, file)]).toEqual([file, true]);
+	for (const line of logLines(app)) expect(line).toMatch(/^v1:/);
+	expect(await read(app)).toEqual(before);
+	expect(snapshot(unmanaged(app))).toEqual(others);
+});
+
+test('a conversion stopped partway leaves every file whole and finishes at the next start', async () => {
+	const first = start();
+	await seed(first);
+	const before = await read(first);
+	const files = snapshot(managed(first));
+	const others = snapshot(unmanaged(first));
+	const rename = fs.renameSync;
+	let renamed = 0;
+	jest.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+		if (path.basename(String(to)) !== 'vault.json' && ++renamed === 4) throw new Error('Interrupted.');
+		rename(from, to);
+	});
+
+	expect(() => first.setVault(true)).toThrow('Interrupted.');
+	jest.restoreAllMocks();
+
+	expect(vaultFile()).toMatchObject({ enabled: true, pending: true });
+	const next = start();
+	const sealed = managed(next).filter((file) => isSealed(next, file));
+	expect(sealed).toHaveLength(3);
+	for (const [index, file] of managed(next).entries())
+		if (!sealed.includes(file)) expect(snapshot([file])).toEqual([files[index]]);
+	expect(await read(next)).toEqual(before);
+
+	next.resumeVault();
+
+	expect(vaultFile().pending).toBeUndefined();
+	for (const file of managed(next)) expect([file, isSealed(next, file)]).toEqual([file, true]);
+	for (const line of logLines(next)) expect(line).toMatch(/^v1:/);
+	expect(await read(next)).toEqual(before);
+	expect(snapshot(unmanaged(next))).toEqual(others);
+});
