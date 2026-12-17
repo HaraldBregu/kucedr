@@ -20,7 +20,7 @@ posix('workspace save permissions', () => {
 		await fs.rm(root, { recursive: true, force: true });
 	});
 
-	it.each([0o600, 0o755])('keeps mode %o when saving', async (mode) => {
+	it.each([['0600', 0o600], ['0755', 0o755]])('keeps mode %s when saving', async (_name, mode) => {
 		const target = path.join(root, 'notes.md');
 		await fs.writeFile(target, 'before', 'utf8');
 		await fs.chmod(target, mode);
