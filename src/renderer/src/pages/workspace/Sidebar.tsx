@@ -390,7 +390,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				<SidebarMenu>
 					<Spaces className="hover:bg-transparent hover:text-inherit" />
 					<SidebarMenuItem>
-						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 text-sm" onClick={() => navigate('/home')}>
+						<SidebarMenuButton type="button" className="h-9 py-1.5 pl-2.5 text-sm hover:bg-transparent hover:text-inherit" onClick={() => navigate('/home')}>
 							<ArrowLeft className="size-4 shrink-0" />
 							<span className="truncate">{t('settings.returnToChat', 'Back to home')}</span>
 						</SidebarMenuButton>
