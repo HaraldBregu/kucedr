@@ -20,6 +20,7 @@ import type {
 	StorageProvider,
 	StorageSyncSettings,
 } from '@shared/storage_types';
+import { STORAGE_MAX_FOLDERS } from '@shared/storage_types';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -180,7 +181,12 @@ const CloudPage: React.FC = () => {
 		try {
 			const paths = await window.storage.pickFolders();
 			if (paths.length > 0) {
-				void updateDraft({ ...storage, paths: [...new Set([...storage.paths, ...paths])] });
+				const selected = [...new Set([...storage.paths, ...paths])];
+				if (selected.length > STORAGE_MAX_FOLDERS) {
+					setError(t('settings.storage.errors.tooManyFolders', { count: STORAGE_MAX_FOLDERS }));
+					return;
+				}
+				void updateDraft({ ...storage, paths: selected });
 			}
 		} catch {
 			setError(t('settings.storage.errors.pickFolders'));

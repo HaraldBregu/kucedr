@@ -2103,6 +2103,7 @@
 			"errors": {
 				"load": "Impossibile caricare le impostazioni di archiviazione.",
 				"pickFolders": "Impossibile selezionare le cartelle.",
+				"tooManyFolders": "Seleziona al massimo {{count}} cartelle. Le cartelle degli spazi di lavoro aggiunte dall'interruttore qui sotto non contano.",
 				"saveSync": "Impossibile salvare le impostazioni storage.",
 				"push": "Impossibile eseguire il backup dei file.",
 				"pull": "Impossibile ripristinare i file."

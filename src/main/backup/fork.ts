@@ -29,7 +29,7 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 	const script = pluginScripts('STORAGE').find((entry) => entry.name === settings.serviceId);
 	if (!script) throw new Error('Select a storage service for backup.');
 	const provider = storageProviders.resolve(settings.providerId);
-	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings)));
+	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings), Infinity));
 	if (!roots.length) {
 		throw new Error(
 			operation === 'backup'

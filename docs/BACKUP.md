@@ -75,6 +75,16 @@ its backup at the next complete run. A folder that turns up empty while its back
 is the exception: nothing is deleted and the run fails, naming the folder, since an unmounted or
 emptied folder would otherwise wipe the only copy (since 2026-12-16).
 
+## How many folders
+
+A user may select up to 32 folders (`STORAGE_MAX_FOLDERS`); the Cloud page says so when a selection
+would pass it and saves nothing. A folder counts once however it is spelled: paths are made real
+first, then duplicates are dropped, then the limit is checked (`storage/storage_paths.ts`). The
+workspace folders added by **Include workspaces** do not count towards the limit, and every one of
+them is backed up; before 2026-12-17 a 33rd folder of either kind made the whole run fail with
+"Invalid storage folders." Every folder is still checked before anything is transferred: a
+filesystem root or Kucedr's own protected data stops the run.
+
 ## Where each folder is stored
 
 Each backed-up folder has a place of its own in the bucket: its name, `~` and eight random hex

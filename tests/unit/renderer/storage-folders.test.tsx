@@ -221,3 +221,23 @@ it('lists a folder stored under a shared name and adopts it only after the warni
 	await waitFor(() => expect(storageApi.adoptRoot).toHaveBeenCalledWith('/data/Documents'));
 	await waitFor(() => expect(screen.queryByText('Documents/')).not.toBeInTheDocument());
 });
+
+it('explains the folder limit and saves nothing when a selection would pass it', async () => {
+	const user = userEvent.setup();
+	storageApi.getSettings.mockResolvedValue({
+		...settings,
+		paths: Array.from({ length: 31 }, (_unused, index) => `/data/folder-${index}`),
+	});
+	storageApi.pickFolders.mockResolvedValue(['/data/one-more', '/data/two-more']);
+	render(
+		<MemoryRouter>
+			<StoragePage />
+		</MemoryRouter>
+	);
+
+	await user.click(await screen.findByRole('button', { name: 'Add folders' }));
+
+	expect(await screen.findByRole('alert')).toHaveTextContent('Select at most');
+	expect(storageApi.saveSettings).not.toHaveBeenCalled();
+	expect(screen.queryByText('/data/one-more')).not.toBeInTheDocument();
+});

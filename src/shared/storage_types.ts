@@ -19,6 +19,9 @@ export type StorageProviderInput = Omit<
 	passphrase?: string;
 };
 
+/** The most folders a user may select for backup; workspace folders included by the switch do not count. */
+export const STORAGE_MAX_FOLDERS = 32;
+
 export interface StorageSyncSettings {
 	/** Name of the STORAGE script that runs backups, e.g. `backup-s3`. */
 	serviceId?: string;

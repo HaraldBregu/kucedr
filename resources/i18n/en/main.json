@@ -2103,6 +2103,7 @@
 			"errors": {
 				"load": "Could not load storage settings.",
 				"pickFolders": "Could not select folders.",
+				"tooManyFolders": "Select at most {{count}} folders. Workspace folders added by the switch below do not count.",
 				"saveSync": "Could not save storage settings.",
 				"push": "Could not back up files.",
 				"pull": "Could not restore files."
