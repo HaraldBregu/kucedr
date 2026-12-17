@@ -12,6 +12,8 @@ All notable changes to this project are documented in this file.
 - A bot's scheduled task whose time passed while the app was closed runs once at the next start, and a task that comes due while the network is down waits until it is back.
 - Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs.
 - The agent and bots unload a skill by themselves when the task it was loaded for is finished, so its instructions no longer go with every later message. `/skill off <name>` and the badge above the composer still unload one by hand.
+- Closing the left sidebar leaves a narrow rail of icons, in place of hiding it: the workspace, new chat, voice, workspace files, the bots and the account, settings and plugins buttons, each with a tooltip. More than three bots are shown as one button that lists them on hover. Cmd/Ctrl+B, the toggle or the rail's edge opens it again.
+- Icon buttons across the app show their name in a tooltip on hover and focus.
 - When a provider has no API key saved or refuses the saved one, the chat asks for the key in a masked field, saves it with the other provider keys and sends the message again. A provider signed in through EU Login gets a sign-in button in its place.
 - Settings › Memory lists what each bot of the workspace remembers, with a delete button per item.
 - A workspace's avatar can be a circle, a rounded square, a square or a hexagon, or be hidden, in the workspace's settings.
