@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { realPath } from '../shared/real_path';
 import { owners } from './owners';
 import { backupPaths } from './paths';
 import { getStorageSettings } from './store';
@@ -7,7 +7,7 @@ import { getStorageSettings } from './store';
 export function sharedRoots(): { path: string; prefix: string }[] {
 	const roots = owners.get('roots') ?? {};
 	return backupPaths(getStorageSettings()).flatMap((folder) => {
-		const root = roots[path.resolve(folder)];
+		const root = roots[realPath(folder)];
 		return root?.shared ? [{ path: folder, prefix: root.prefix }] : [];
 	});
 }

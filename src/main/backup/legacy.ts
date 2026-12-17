@@ -1,4 +1,4 @@
-import path from 'node:path';
+import { realPath } from '../shared/real_path';
 import { storagePrefix } from '../storage/storage_prefix';
 import { owners } from './owners';
 import { backupPaths } from './paths';
@@ -11,10 +11,9 @@ export function keepLegacyRoots(): void {
 	owners.set(
 		'roots',
 		Object.fromEntries(
-			backupPaths(getStorageSettings()).map((folder) => [
-				path.resolve(folder),
-				{ prefix: storagePrefix(folder), shared: true },
-			])
+			backupPaths(getStorageSettings())
+				.map(realPath)
+				.map((folder) => [folder, { prefix: storagePrefix(folder), shared: true }])
 		)
 	);
 }
