@@ -97,6 +97,19 @@ function trackPage(page: Page, session: BrowserSession = browserSession()): stri
 		page.on('request', (request) => {
 			if (request.redirectedFrom() && dangerous(new URL(request.url()).hostname)) void page.close().catch(() => undefined);
 		});
+	page.on('request', (request) => {
+		if (!request.redirectedFrom() || !request.isNavigationRequest()) return;
+		void shielded(
+			{
+				url: request.url(),
+				method: request.method(),
+				resourceType: request.frame().parentFrame() ? request.resourceType() : 'mainFrame',
+			},
+			page.url()
+		)
+			.then((allowed) => (allowed ? undefined : page.close()))
+			.catch(() => undefined);
+	});
 	return id;
 }
 
@@ -343,7 +356,13 @@ async function runAct(params: {
 		}
 		case 'evaluate': {
 			if (!params.fn) throw new Error('act "evaluate" requires fn (a JS expression or function).');
-				const result = await page.evaluate(params.fn);
+				const fn = params.fn;
+			const result = await page
+				.evaluate(`(() => { const value = (${fn}\n); return typeof value === 'function' ? value() : value; })()`)
+				.catch((error: unknown) => {
+					if (!(error instanceof Error) || !error.message.includes('SyntaxError')) throw error;
+					return page.evaluate(fn);
+				});
 				return JSON.stringify(result) ?? 'undefined';
 			}
 		}

@@ -1,5 +1,6 @@
 import { saveCapture } from './browser/record';
 import { workspaceScope } from '../../../workspaces/scope';
+import { app } from 'electron';
 import { z } from 'zod';
 import { responseBytes } from '../../../bytes';
 import { publicRequest } from '../../../request';
@@ -76,6 +77,7 @@ export const fetchWebPageTool = tool({
 				headers: {
 					Accept: 'text/html, application/json;q=0.9, */*;q=0.1',
 					'Accept-Language': 'en-US,en;q=0.9',
+					...(app.userAgentFallback ? { 'User-Agent': app.userAgentFallback } : {}),
 				},
 			});
 			res = result.response;

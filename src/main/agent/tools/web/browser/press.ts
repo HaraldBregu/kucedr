@@ -42,7 +42,7 @@ export async function press(tab: BrowserTab, combination: string): Promise<void>
 		: {
 				key: name,
 				code: /^[a-z]$/i.test(name) ? `Key${name.toUpperCase()}` : /^\d$/.test(name) ? `Digit${name}` : '',
-				windowsVirtualKeyCode: name.toUpperCase().charCodeAt(0),
+				windowsVirtualKeyCode: /^[a-z0-9]$/i.test(name) ? name.toUpperCase().charCodeAt(0) : 0,
 				...(shortcut ? {} : { text: name }),
 				...(process.platform === 'darwin' && modifiers === 4 && name.toLowerCase() === 'a'
 					? { commands: ['selectAll'] }

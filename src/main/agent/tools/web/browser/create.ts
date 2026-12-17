@@ -123,6 +123,7 @@ export function createTab(
 	contents.on('will-navigate', (event, url) => {
 		if (!/^https?:/i.test(url)) event.preventDefault();
 	});
+	contents.on('will-prevent-unload', (event) => event.preventDefault());
 	contents.on('console-message', (event) => {
 		if (workspaceScope.run(workspace, () => readCapture(tab, event.message)) || tab.filled) return;
 		tab.logs.push(`[${event.level}] ${event.message}`);

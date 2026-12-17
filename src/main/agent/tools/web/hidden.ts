@@ -1,6 +1,7 @@
 const TAG = /<(\/?)([a-z][^\s/>]*)((?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*)(?:>|$)/gi;
 const ATTRIBUTE = /([^\s"'=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const LEAF = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'use', 'stop', 'image']);
 const END = String.raw`\s*(?:!important\s*)?(?:;|$)`;
 const NONE = new RegExp(
 	String.raw`(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|opacity\s*:\s*(?:0*\.)?0+%?${END}|font-size\s*:\s*(?:0*\.)?0+[a-z%]*${END}|(?:left|top|right|text-indent|margin-left|margin-top)\s*:\s*-(?:\d{4,}|\d{3,}(?:\.\d+)?(?:r?em|v[wh]|%)))`,
@@ -16,7 +17,7 @@ export function stripHidden(html: string): string {
 	for (const match of html.matchAll(TAG)) {
 		const [tag, closing, rawName, attributes] = match;
 		const name = rawName.toLowerCase();
-		if (VOID.has(name)) continue;
+		if (VOID.has(name) || (LEAF.has(name) && attributes.trimEnd().endsWith('/'))) continue;
 		if (skip) {
 			if (name === skip.name) skip.depth += closing ? -1 : 1;
 			if (skip.depth === 0) {

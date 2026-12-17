@@ -30,6 +30,8 @@ export interface BrowserAct {
 	timeoutMs?: number;
 }
 
+const SET_TYPES = ['date', 'time', 'month', 'week', 'datetime-local', 'range', 'color'];
+
 interface Evaluation {
 	result: { value?: unknown };
 	exceptionDetails?: { exception?: { className?: string; description?: string } };
@@ -66,14 +68,25 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 	const fill = async (ref: string, text: string): Promise<void> => {
 		await travel(await find(ref));
 		await cursor(tab, 'field', undefined, ref);
-		await js(`(() => {
+		const set = await js<boolean | string>(`(() => {
 			const el = document.querySelector('[data-agent-ref="${ref}"]');
 			el.focus();
+			if (el instanceof HTMLInputElement && ${JSON.stringify(SET_TYPES)}.includes(el.type)) {
+				const text = ${JSON.stringify(text)};
+				Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text);
+				if (text && !el.value) return el.type;
+				el.dispatchEvent(new Event('input', { bubbles: true }));
+				el.dispatchEvent(new Event('change', { bubbles: true }));
+				return true;
+			}
 			if (typeof el.select === 'function') el.select();
 			else document.execCommand('selectAll');
 			if (${text === ''}) document.execCommand('delete');
+			return false;
 		})()`);
-		if (text) await contents.debugger.sendCommand('Input.insertText', { text });
+		if (typeof set === 'string')
+			throw new Error(`This ${set} field does not take ${JSON.stringify(text)}. A date is YYYY-MM-DD, a time HH:MM.`);
+		if (text && !set) await contents.debugger.sendCommand('Input.insertText', { text });
 	};
 	const until = async (check: () => Promise<boolean>, what: string): Promise<void> => {
 		const deadline = Date.now() + timeout;

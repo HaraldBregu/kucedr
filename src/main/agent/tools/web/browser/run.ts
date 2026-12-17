@@ -9,6 +9,7 @@ import { closeTab } from './close';
 import { createTab } from './create';
 import { cursor } from './cursor';
 import { dismissAutofill } from './dismiss';
+import { loaded } from './loaded';
 import { locate } from './locate';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
@@ -104,6 +105,11 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		await wake(tab);
 		return tab;
 	};
+	const page = async (): Promise<BrowserTab> => {
+		const tab = await current();
+		await loaded(tab, signal);
+		return tab;
+	};
 	const describe = (tab: BrowserTab): string =>
 		JSON.stringify({
 			targetId: tab.id,
@@ -194,7 +200,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			return describe(tab);
 		}
 		case 'snapshot': {
-			const tab = await current();
+			const tab = await page();
 			const snapshot = (await tab.view.webContents.executeJavaScript(SNAPSHOT_SCRIPT, true)) as {
 				title: string;
 				text: string;
@@ -219,7 +225,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			});
 		}
 		case 'screenshot': {
-			const tab = await current();
+			const tab = await page();
 			if (tab.filled) throw new Error(FILLED);
 			await cursor(tab, 'clear');
 			let shot: Capture;
@@ -268,7 +274,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		case 'act': {
 			if (!params.kind) throw new Error('act requires a kind (click, type, press, ...).');
-			const tab = await current();
+			const tab = await page();
 			await dismissAutofill(tab);
 			const result = await act(tab, { ...params, kind: params.kind }, signal).finally(() => dismissAutofill(tab));
 			return JSON.stringify({ result, ...(tab.route === 'direct' ? {} : { route: tab.route }) });
