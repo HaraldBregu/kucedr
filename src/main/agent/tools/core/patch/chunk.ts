@@ -20,7 +20,7 @@ export function parseUpdateChunk(
 		);
 	}
 
-	const chunk: UpdateChunk = { changeContext, oldLines: [], newLines: [], isEndOfFile: false };
+	const chunk: UpdateChunk = { changeContext, oldLines: [], newLines: [], kept: [], isEndOfFile: false };
 	let parsedLines = 0;
 	for (const line of lines.slice(startIndex)) {
 		if (line === EOF_MARKER) {
@@ -29,6 +29,7 @@ export function parseUpdateChunk(
 			break;
 		}
 		const marker = line[0];
+		if (!marker || marker === ' ') chunk.kept.push([chunk.oldLines.length, chunk.newLines.length]);
 		if (!marker) {
 			chunk.oldLines.push('');
 			chunk.newLines.push('');
