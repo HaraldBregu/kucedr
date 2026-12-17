@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog, shell, systemPreferences } from 'electron';
+import { BrowserWindow, clipboard, dialog, shell, systemPreferences, type WebContents } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
