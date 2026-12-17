@@ -49,7 +49,8 @@
 					"required": ["path", "prefix"],
 					"properties": {
 						"path": { "type": "string", "title": "Folder path" },
-						"prefix": { "type": "string", "title": "Object prefix", "description": "The folder name followed by /." }
+						"prefix": { "type": "string", "title": "Object prefix", "description": "Where the folder is stored in the bucket: its name, an id of its own for folders added since ids were introduced, and /." },
+						"prune": { "type": "boolean", "title": "Delete removed files", "default": false, "description": "True only when no other folder stores under the same prefix. Without it nothing is deleted from the bucket." }
 					}
 				}
 			},

@@ -56,6 +56,8 @@ const storageApi = {
 	saveSettings: jest.fn(),
 	syncFolders: jest.fn(),
 	pickFolders: jest.fn(),
+	sharedRoots: jest.fn(),
+	adoptRoot: jest.fn(),
 	getOperationStatus: jest.fn(),
 	onOperationStatusChanged: jest.fn(),
 	backup: jest.fn(),
@@ -110,6 +112,7 @@ beforeEach(() => {
 	]);
 	storageApi.getSettings.mockResolvedValue(settings);
 	storageApi.saveSettings.mockImplementation(async (value) => value);
+	storageApi.sharedRoots.mockResolvedValue([]);
 	storageApi.syncFolders.mockResolvedValue([]);
 	storageApi.pickFolders.mockResolvedValue([]);
 	storageApi.getOperationStatus.mockResolvedValue(undefined);

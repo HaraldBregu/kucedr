@@ -6,9 +6,9 @@ import { pluginScripts } from '../plugins';
 import { rewriteTaskPrompts } from '../tasks/tasks_rewrite';
 import { userDataLocation } from '../shared/user_data_location';
 import { storageProviders } from '../storage/providers';
-import { transferRoots } from '../storage/roots';
-import { storagePrefix } from '../storage/storage_prefix';
+import { normalizeStoragePaths } from '../storage/storage_paths';
 import { getStorageSettings } from './store';
+import { assignRoots } from './assign';
 import { backupPaths } from './paths';
 import { requireUnrestrictedNetwork } from '../privacy/state';
 import { convertVault } from '../vault/convert';
@@ -29,10 +29,7 @@ export async function forkSync<T>(operation: StorageOperation): Promise<T> {
 	const script = pluginScripts('STORAGE').find((entry) => entry.name === settings.serviceId);
 	if (!script) throw new Error('Select a storage service for backup.');
 	const provider = storageProviders.resolve(settings.providerId);
-	const roots = transferRoots(backupPaths(settings)).map((root) => ({
-		path: root,
-		prefix: storagePrefix(root),
-	}));
+	const roots = assignRoots(normalizeStoragePaths(backupPaths(settings)));
 	if (!roots.length) {
 		throw new Error(
 			operation === 'backup'

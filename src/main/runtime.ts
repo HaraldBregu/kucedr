@@ -46,7 +46,7 @@ import { registerIpcHandlers } from './ipc/core/register_ipc_handlers';
 import { setupEventLogging, setupProcessSafetyNet } from './shared/error_reporter';
 import { setupMemoryMonitor } from './shared/metrics';
 import { bootstrapServices, cleanup } from './bootstrap';
-import { startStorageSync, stopStorageSync, sweepUploads } from './backup';
+import { keepLegacyRoots, startStorageSync, stopStorageSync, sweepUploads } from './backup';
 import { startRagSchedule, stopRagSchedule } from './agent/knowledge/rag';
 import { AppChannels } from '../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
@@ -308,6 +308,7 @@ app.whenReady().then(async () => {
 	void sweepPartitions().catch((error) =>
 		logger.error('Workspaces', 'Browser data of removed workspaces could not be deleted', error)
 	);
+	keepLegacyRoots();
 	startStorageSync(logger, services.storageOperations);
 	services.cloudService.initialize();
 	const authInitialization = services.authService.initialize();

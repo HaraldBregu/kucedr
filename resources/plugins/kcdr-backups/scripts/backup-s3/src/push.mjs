@@ -24,7 +24,7 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey, m
 	const skipped = [];
 	const failed = [];
 	let unchanged = 0;
-	for (const { path: root, prefix } of roots) {
+	for (const { path: root, prefix, prune } of roots) {
 		try {
 			const stat = await fs.lstat(root);
 			if (stat.isSymbolicLink()) throw new Error(`Selected path is a symbolic link: ${root}`);
@@ -68,6 +68,8 @@ export async function push(client, { provider, roots, protectedRoot, vaultKey, m
 				failed.push({ path: root, error: 'The folder is empty; nothing was deleted from the backup.' });
 				continue;
 			}
+			// Only a folder that alone owns its place in the bucket may delete from it.
+			if (prune !== true) continue;
 			const stale = [...stored.keys()].filter((key) => !keys.has(key));
 			await remove(client, provider.bucket, stale);
 			deleted.push(...stale);

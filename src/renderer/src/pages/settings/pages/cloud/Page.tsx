@@ -35,6 +35,7 @@ import Portability from '../../components/Portability';
 import type { PluginScriptInfo } from '@shared/plugin_types';
 import Service from './Service';
 import Restore from './Restore';
+import { Shared } from './Shared';
 
 const CloudPage: React.FC = () => {
 	const { t } = useTranslation();
@@ -316,6 +317,7 @@ const CloudPage: React.FC = () => {
 								))}
 							</CardContent>
 						</Card>
+						<Shared key={`${storage.paths.join('|')}|${storage.includeWorkspaces}`} disabled={busy} />
 						<Card size="sm" className="gap-0! py-0!">
 							<CardContent className="p-0!">
 								<SettingsRow

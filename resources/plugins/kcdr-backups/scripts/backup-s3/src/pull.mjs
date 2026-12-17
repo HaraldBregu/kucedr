@@ -8,6 +8,7 @@ import { head } from './head.mjs';
 import { list } from './list.mjs';
 import { BACKUP } from './magic.mjs';
 import { isProtected } from './protected.mjs';
+import { siblings } from './siblings.mjs';
 import { target } from './target.mjs';
 
 export async function pull(client, { provider, roots, protectedRoot }) {
@@ -17,13 +18,26 @@ export async function pull(client, { provider, roots, protectedRoot }) {
 		try {
 			await fs.mkdir(root, { recursive: true });
 			if ((await fs.lstat(root)).isSymbolicLink()) throw new Error('Selected folder is a symbolic link.');
-			const objects = (await list(client, provider.bucket, prefix)).filter((item) => !item.key.endsWith('/'));
+			let source = prefix;
+			let objects = (await list(client, provider.bucket, source)).filter((item) => !item.key.endsWith('/'));
+			if (!objects.length) {
+				// Nothing was stored from this folder itself: a backup made by another installation, or before folders had their own place.
+				const others = await siblings(client, provider.bucket, prefix);
+				if (others.length > 1)
+					throw new Error(
+						`Several backups are stored under this folder's name (${others.join(', ')}), so none was chosen. Nothing was restored.`
+					);
+				if (others.length === 1) {
+					source = others[0];
+					objects = (await list(client, provider.bucket, source)).filter((item) => !item.key.endsWith('/'));
+				}
+			}
 			if (!objects.length) throw new Error(`No stored files were found in ${prefix}`);
 			for (const item of objects) {
 				let temporary;
 				let plain;
 				try {
-					const file = await target(root, item.key, prefix);
+					const file = await target(root, item.key, source);
 					if (isProtected(file, protectedRoot)) throw new Error('Download targets a protected application folder.');
 					await fs.mkdir(path.dirname(file), { recursive: true });
 					temporary = `${file}.kucedr-${randomUUID()}.tmp`;

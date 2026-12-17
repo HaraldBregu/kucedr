@@ -51,7 +51,7 @@ describe('backup-s3 round trip', () => {
 					secretAccessKey: 'secret',
 					passphrase,
 				},
-				roots: [{ path: notes, prefix: 'notes/' }],
+				roots: [{ path: notes, prefix: 'notes/', prune: true }],
 				protectedRoot: path.join(home, 'data'),
 			}),
 		]);

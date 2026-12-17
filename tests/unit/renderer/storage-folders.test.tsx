@@ -52,6 +52,8 @@ const storageApi = {
 	saveSettings: jest.fn(),
 	syncFolders: jest.fn(),
 	pickFolders: jest.fn(),
+	sharedRoots: jest.fn(),
+	adoptRoot: jest.fn(),
 	getOperationStatus: jest.fn(),
 	onOperationStatusChanged: jest.fn(),
 	backup: jest.fn(),
@@ -74,6 +76,7 @@ beforeEach(() => {
 	storageApi.listProviders.mockResolvedValue(providers);
 	storageApi.getSettings.mockResolvedValue(settings);
 	storageApi.saveSettings.mockImplementation(async (value) => value);
+	storageApi.sharedRoots.mockResolvedValue([]);
 	storageApi.syncFolders.mockResolvedValue([
 		{ key: 'agent', path: '/data/agent' },
 		{ key: 'library', path: '/Users/haraldbregu/.kucedr/library' },
@@ -194,4 +197,27 @@ it('keeps a failed settings save editable and does not start a backup', async ()
 	expect(await screen.findByRole('alert')).toHaveTextContent('Could not save storage settings.');
 	expect(storageApi.backup).not.toHaveBeenCalled();
 	expect(screen.queryByRole('link', { name: 'Manage storage' })).not.toBeInTheDocument();
+});
+
+it('lists a folder stored under a shared name and adopts it only after the warning is confirmed', async () => {
+	const user = userEvent.setup();
+	const confirmSwitch = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+	Object.defineProperty(window, 'win', { configurable: true, value: { confirmSwitch } });
+	storageApi.sharedRoots
+		.mockResolvedValueOnce([{ path: '/data/Documents', prefix: 'Documents/' }])
+		.mockResolvedValueOnce([]);
+	storageApi.adoptRoot.mockResolvedValue(undefined);
+	render(
+		<MemoryRouter>
+			<StoragePage />
+		</MemoryRouter>
+	);
+
+	expect(await screen.findByText('Documents/')).toBeInTheDocument();
+	await user.click(screen.getByRole('button', { name: 'Allow deleting' }));
+	expect(storageApi.adoptRoot).not.toHaveBeenCalled();
+
+	await user.click(screen.getByRole('button', { name: 'Allow deleting' }));
+	await waitFor(() => expect(storageApi.adoptRoot).toHaveBeenCalledWith('/data/Documents'));
+	await waitFor(() => expect(screen.queryByText('Documents/')).not.toBeInTheDocument());
 });

@@ -75,6 +75,26 @@ its backup at the next complete run. A folder that turns up empty while its back
 is the exception: nothing is deleted and the run fails, naming the folder, since an unmounted or
 emptied folder would otherwise wipe the only copy (since 2026-12-16).
 
+## Where each folder is stored
+
+Each backed-up folder has a place of its own in the bucket: its name, `~` and eight random hex
+digits, such as `Documents~1a2b3c4d/` (`backup/assign.ts`, kept by absolute path in
+`storage/roots.json`; since 2026-12-17). Two folders with the same name, on this computer or on
+another one that uses the same bucket, therefore never upload over each other, and a run deletes
+only inside the folder's own place. Before that the place was the bare folder name, so a second
+folder called `Documents` deleted the first one's files from the backup.
+
+Folders that were already backed up keep their bare name, so nothing is uploaded again
+(`backup/legacy.ts`, once at the first start). Another folder or computer may store under that name
+too, so nothing is deleted there: files removed from such a folder stay in the backup until the
+user chooses **Allow deleting** for it in Settings › Cloud, after a warning (`backup/adopt.ts`).
+The script deletes only for a folder sent with `prune: true`.
+
+A restore reads the folder's own place. When that holds nothing, as on a new computer or after a
+reinstall, it restores from the one other place stored under the folder's name (`Documents/` or
+`Documents~<id>/`). With several such places nothing is restored and the error names them; there
+is no way yet to choose one in the app.
+
 ## Unchanged files
 
 A backup lists each folder's prefix first and uploads only the files that are new or changed: a

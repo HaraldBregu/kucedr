@@ -4,10 +4,12 @@ import { registerCommandWithEvent, registerQueryWithEvent } from './core/gateway
 import { StorageChannels } from '../../shared/ipc_channels_definitions';
 import { pickFolders, syncFolders } from '../storage';
 import {
+	adoptRoot,
 	getStorageSettings,
 	nextStorageSync,
 	rescheduleStorageSync,
 	saveStorageSettings,
+	sharedRoots,
 } from '../backup';
 import type { StorageOperations } from '../backup';
 import type { AppRegistry } from '../apps/app_registry';
@@ -83,6 +85,17 @@ export class StorageIpc implements IpcModule<StorageIpcDeps> {
 		registerCommandWithEvent(StorageChannels.pickFolders, (event) => {
 			trusted.assert(event);
 			return pickFolders();
+		});
+		registerQueryWithEvent(StorageChannels.sharedRoots, (event) => {
+			trusted.assert(event);
+			return sharedRoots();
+		});
+		registerCommandWithEvent(StorageChannels.adoptRoot, (event, folder) => {
+			trusted.assert(event);
+			if (storageOperations.isRunning()) {
+				throw new Error('Storage settings cannot change while a cloud operation is running.');
+			}
+			adoptRoot(String(folder));
 		});
 		registerQueryWithEvent(StorageChannels.getOperationStatus, (event) => {
 			trusted.assert(event);
