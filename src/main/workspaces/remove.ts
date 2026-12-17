@@ -37,5 +37,7 @@ export async function removeWorkspace(id: string): Promise<void> {
 	if (record.sealed) rmSync(path.dirname(workspace.memory), { recursive: true, force: true });
 	rmSync(path.join(workspace.settings, `chat-${id}.json`), { force: true });
 	rmSync(path.join(workspace.settings, `permissions-${id}.json`), { force: true });
-	await session.fromPartition(workspace.partition).clearStorageData();
+	const browsing = session.fromPartition(workspace.partition);
+	await browsing.clearData();
+	if (browsing.storagePath) writeFileSync(path.join(browsing.storagePath, REMOVED), '');
 }
