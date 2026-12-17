@@ -118,6 +118,8 @@ const TaskInboxPage: React.FC = () => {
 								{report.read === false && <Badge>{t('settings.cron.inbox.unread')}</Badge>}
 								{report.stopped ? (
 									<Badge variant="destructive">{t('settings.cron.inbox.stopped')}</Badge>
+								) : report.cancelled ? (
+									<Badge variant="outline">{t('settings.cron.history.stopped')}</Badge>
 								) : report.error ? (
 									<Badge variant="destructive">{t('settings.cron.history.failed')}</Badge>
 								) : (

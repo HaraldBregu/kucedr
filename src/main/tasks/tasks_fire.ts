@@ -62,7 +62,7 @@ export function fire(
 		const proposalId = schedule.propose ? randomUUID() : undefined;
 		const settle = (result: TaskRunResult): void => {
 			ended = result;
-			const { error, stopped, usage, proposal } = result;
+			const { cancelled, error, stopped, usage, proposal } = result;
 			if (!exists(scheduleId)) return;
 			const current = requireSchedule(scheduleId);
 			// A schedule never runs twice at once, so a new last chat belongs to this run.
@@ -85,14 +85,15 @@ export function fire(
 						durationMs: Date.now() - startedAt,
 						...(usage ? { usage } : {}),
 						...(stopped ? { stopped } : {}),
+						...(cancelled ? { cancelled } : {}),
 						...(proposal ? { proposal } : {}),
 						read: false,
 					},
 					...(current.runs ?? []),
 				].slice(0, 20),
 				spend: charge(current, usage),
-				failures,
-				...(item && current.queue ? { queue: settleQueue(current.queue, item.id, error) } : {}),
+				...(cancelled ? {} : { failures }),
+				...(item && current.queue && !cancelled ? { queue: settleQueue(current.queue, item.id, error) } : {}),
 				...(disarm ? { enabled: false } : {}),
 			});
 		};
@@ -118,7 +119,7 @@ export function fire(
 			.finally(() => {
 				running.delete(scheduleId);
 				endedAt.set(scheduleId, Date.now());
-				emit(failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
+				emit(ended.cancelled ? 'task.stopped' : failed ? 'task.failed' : 'task.finished', `task/${scheduleId}`, {
 					durationMs: Date.now() - startedAt,
 					...(schedule.originChatId
 						? {

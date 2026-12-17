@@ -1304,7 +1304,8 @@
 				"openChat": "Open chat",
 				"succeeded": "Worked",
 				"failed": "Failed",
-				"failedTitle": "Failed: {{error}}"
+				"failedTitle": "Failed: {{error}}",
+				"stopped": "Stopped"
 			},
 			"notFoundTitle": "Scheduled task not found",
 			"notFoundDescription": "The scheduled task may have been removed.",

@@ -69,6 +69,7 @@ export interface TaskRun {
 	durationMs?: number;
 	usage?: TaskUsage;
 	stopped?: 'tokens' | 'month';
+	cancelled?: true;
 	read?: boolean;
 	proposal?: TaskProposal;
 }
@@ -133,6 +134,7 @@ export type TaskSpend = TaskUsage & { month: string };
 export type TaskHold = 'month' | 'unknown';
 
 export interface TaskRunResult {
+	cancelled?: true;
 	error?: string;
 	proposal?: TaskProposal;
 	report?: string;

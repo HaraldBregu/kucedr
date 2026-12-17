@@ -38,4 +38,5 @@ export function applyEvent(board: Map<string, BoardEntry>, event: WorkEvent): vo
 			state: event.type === 'task.finished' ? 'done' : 'failed',
 			endedAt: event.ts,
 		});
+	if (event.type === 'task.stopped') board.delete(event.source);
 }

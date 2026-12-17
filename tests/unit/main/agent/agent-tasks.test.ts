@@ -23,12 +23,20 @@ jest.mock('../../../../src/main/agent/permissions', () => ({
 
 import { Agent } from '../../../../src/main/agent/agent';
 import type { ExecSandbox } from '../../../../src/main/agent/sandbox';
+import type { AgentRunOutcome } from '../../../../src/main/agent/state/state_types';
 import type { TaskRunner, TaskSchedule } from '../../../../src/main/tasks';
+
+const dispatched = (agent: Agent) =>
+	jest.spyOn(
+		agent as unknown as { dispatch(...args: Parameters<Agent['send']>): Promise<AgentRunOutcome> },
+		'dispatch'
+	);
+const ended = (text: string): AgentRunOutcome => ({ text, stopReason: 'end_turn' });
 
 it('runs scheduled agents while honoring saved tool restrictions', async () => {
 	const sandbox = { reset: jest.fn() } as unknown as ExecSandbox;
 	const agent = new Agent(sandbox);
-	const send = jest.spyOn(agent, 'send').mockResolvedValue('done');
+	const send = dispatched(agent).mockResolvedValue(ended('done'));
 	agent.start({ info: jest.fn(), error: jest.fn() });
 	const runner = mockSetTaskRunner.mock.calls[0][0] as TaskRunner;
 	const schedule = (toolsAllow?: string[]): TaskSchedule => ({
@@ -90,7 +98,7 @@ it('runs scheduled agents while honoring saved tool restrictions', async () => {
 
 it('gives a task with a token ceiling a token budget and reports where the run stopped', async () => {
 	const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
-	const send = jest.spyOn(agent, 'send');
+	const send = dispatched(agent);
 	agent.start({ info: jest.fn(), error: jest.fn() });
 	const runner = mockSetTaskRunner.mock.calls.at(-1)[0] as TaskRunner;
 	const schedule: TaskSchedule = {
@@ -106,13 +114,13 @@ it('gives a task with a token ceiling a token budget and reports where the run s
 	const signal = new AbortController().signal;
 	const free = { tokens: 0, costMicros: 0, unknownCalls: 0 };
 
-	send.mockResolvedValueOnce('done');
+	send.mockResolvedValueOnce(ended('done'));
 	expect(await runner(schedule, signal)).toEqual({ usage: free });
 	expect(send.mock.calls[0][2].budget?.limits).toEqual({ tokens: 1000 });
 
 	send.mockImplementationOnce(async (_message, _agentId, options) => {
 		options.budget?.reserveModel(600, 0)({ inputTokens: 600, outputTokens: 400 });
-		return 'partial';
+		return ended('partial');
 	});
 	expect(await runner(schedule, signal)).toEqual({
 		error: 'The run stopped at its ceiling of 1000 tokens.',
@@ -131,7 +139,7 @@ it('gives a task with a token ceiling a token budget and reports where the run s
 
 it('stops a task run before the call that could cross its monthly ceiling', async () => {
 	const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
-	const send = jest.spyOn(agent, 'send');
+	const send = dispatched(agent);
 	agent.start({ info: jest.fn(), error: jest.fn() });
 	const runner = mockSetTaskRunner.mock.calls.at(-1)[0] as TaskRunner;
 	const schedule: TaskSchedule = {
@@ -150,7 +158,7 @@ it('stops a task run before the call that could cross its monthly ceiling', asyn
 	send.mockImplementationOnce(async (_message, _agentId, options) => {
 		options.budget?.reserveModel(10, 10, 300)({ inputTokens: 10, outputTokens: 5 }, 300);
 		options.budget?.reserveModel(10, 10, 300);
-		return 'partial';
+		return ended('partial');
 	});
 	expect(await runner(schedule, signal)).toMatchObject({
 		error: 'The run stopped at its monthly cost ceiling.',

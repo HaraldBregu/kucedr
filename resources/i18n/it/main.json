@@ -1304,7 +1304,8 @@
 				"openChat": "Apri chat",
 				"succeeded": "Riuscita",
 				"failed": "Non riuscita",
-				"failedTitle": "Non riuscita: {{error}}"
+				"failedTitle": "Non riuscita: {{error}}",
+				"stopped": "Fermata"
 			},
 			"notFoundTitle": "Attivita programmata non trovata",
 			"notFoundDescription": "L'attivita programmata potrebbe essere stata rimossa.",

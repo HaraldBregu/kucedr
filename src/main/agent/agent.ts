@@ -442,12 +442,13 @@ export class Agent {
 							...(monthly ? { micros: () => allowance(schedule) } : {}),
 						});
 			let failure: string | undefined;
+			let cancelled = false;
 			let calls = 0;
 			let steps = 0;
 			associateSession(schedule.id, sessionId);
 			signal.addEventListener('abort', () => this.cancel(runId), { once: true });
 			await withinWorkspace(workspaceId, () =>
-				relocate(options?.files, () => this.send(schedule.prompt, 'tasks', {
+				relocate(options?.files, () => this.dispatch(schedule.prompt, 'tasks', {
 					type: 'background',
 					sessionId,
 					runId,
@@ -472,9 +473,14 @@ export class Agent {
 							}
 						: {}),
 				}))
-			).catch((error: unknown) => {
-				failure = error instanceof Error ? error.message : String(error);
-			});
+			).then(
+				({ stopReason }) => {
+					cancelled = stopReason === 'cancelled';
+				},
+				(error: unknown) => {
+					failure = error instanceof Error ? error.message : String(error);
+				}
+			);
 			const stopped = budget?.monthStopped
 				? ('month' as const)
 				: budget !== undefined &&
@@ -491,7 +497,7 @@ export class Agent {
 				? lastReply(resolveWorkspace(workspaceId).sessions, sessionId)
 				: '';
 			return {
-				...(failure ? { error: failure } : {}),
+				...(cancelled ? { cancelled } : failure ? { error: failure } : {}),
 				...(report ? { report } : {}),
 				...(stopped ? { stopped } : {}),
 				...(usage ? { usage } : {}),

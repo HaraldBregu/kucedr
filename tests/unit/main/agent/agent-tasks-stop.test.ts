@@ -64,16 +64,30 @@ async function until(done: () => boolean): Promise<void> {
 	while (!done()) await new Promise((resolve) => setImmediate(resolve));
 }
 
+let agent: Agent;
+let release = (): void => undefined;
+
+afterEach(() => {
+	release();
+	agent.destroy();
+	jest.restoreAllMocks();
+});
+
 const emitted = (): string[] => mockEmit.mock.calls.map((call) => call[0] as string);
-const modelCalls = (): number => mockStream.mock.calls.filter((call) => call[2].agentId === 'tasks').length;
+const modelCalls = (): number =>
+	mockStream.mock.calls.filter((call) => call[2].agentId === 'tasks').length;
 
 it('keeps the queue item of a task stopped while it waits for an agent slot', async () => {
-	let release = (): void => undefined;
 	const held = new Promise<void>((resolve) => {
 		release = resolve;
 	});
 	mockStream.mockImplementation(
-		(_config: unknown, _session: unknown, input: { agentId: string; sessionId: string }, signal: AbortSignal) =>
+		(
+			_config: unknown,
+			_session: unknown,
+			input: { agentId: string; sessionId: string },
+			signal: AbortSignal
+		) =>
 			(async function* () {
 				if (input.agentId !== 'tasks') await held;
 				if (signal.aborted) return;
@@ -93,7 +107,7 @@ it('keeps the queue item of a task stopped while it waits for an agent slot', as
 	);
 	jest.spyOn(console, 'info').mockImplementation(() => undefined);
 	mockStore.state = { schedules: [schedule()] };
-	const agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
+	agent = new Agent({ reset: jest.fn() } as unknown as ExecSandbox);
 	agent.start({ info: jest.fn(), error: jest.fn() });
 	const active = ['active-1', 'active-2', 'active-3'].map((id) =>
 		agent.send('active', 'main', { type: 'default', runId: id, sessionId: id })
@@ -130,6 +144,4 @@ it('keeps the queue item of a task stopped while it waits for an agent slot', as
 	expect(done.runs![0]).not.toHaveProperty('error');
 	expect(emitted().filter((type) => type === 'task.finished')).toHaveLength(1);
 	expect(emitted()).not.toContain('task.failed');
-
-	agent.destroy();
 });

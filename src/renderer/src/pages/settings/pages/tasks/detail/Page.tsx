@@ -410,6 +410,8 @@ const TaskDetailsPage: React.FC = () => {
 											>
 												{t('settings.cron.history.failed')}
 											</Badge>
+										) : runs.get(session.id)?.cancelled ? (
+											<Badge variant="outline">{t('settings.cron.history.stopped')}</Badge>
 										) : (
 											<Badge variant="secondary">{t('settings.cron.history.succeeded')}</Badge>
 										))}
