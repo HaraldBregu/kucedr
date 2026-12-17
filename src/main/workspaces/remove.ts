@@ -13,6 +13,7 @@ import { openedWorkspaces } from './opened';
 import { readWorkspaces } from './read';
 import { resolveWorkspace } from './resolve';
 import { setWorkspaceRoute } from './route';
+import { REMOVED } from './sweep';
 import { withinWorkspace } from './within';
 import { writeWorkspaces } from './write';
 
