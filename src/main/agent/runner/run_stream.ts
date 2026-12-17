@@ -126,7 +126,19 @@ export async function* stream(
 			if (event.type === 'run_finished') terminal = true;
 		}
 	} catch (error) {
-		if (error instanceof RunBudgetStopped) {
+		if (error instanceof ModelCallRefused) {
+			const content = 'Execution budget exhausted; the model was not called again.';
+			session.finalText = content;
+			for (const event of [
+				{ type: 'model_call_delta', delta: content },
+				{ type: 'assistant_message', content, toolCalls: [] },
+			] as const) {
+				tryAppendRun(session, event);
+				yield event;
+			}
+			addAssistantMessage(session, content, [], [], undefined, input.runId);
+		}
+		if (error instanceof RunBudgetStopped || error instanceof ModelCallRefused) {
 			session.stopReason = 'budget_exhausted';
 			const event = { type: 'run_finished', result: toResult(session, 'success') } as const;
 			tryAppendRun(session, event);
