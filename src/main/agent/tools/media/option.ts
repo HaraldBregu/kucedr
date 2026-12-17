@@ -18,6 +18,8 @@ export function modelOption(input: ModelInputSchema): z.ZodType | undefined {
 	let schema: z.ZodType;
 	if (input.type === 'string') {
 		schema = choices?.length ? z.enum(choices as [string, ...string[]]) : z.string();
+	} else if ((input.type === 'number' || input.type === 'integer') && choices?.length) {
+		schema = z.literal(choices.map(Number));
 	} else if (input.type === 'number' || input.type === 'integer') {
 		let number = input.type === 'integer' ? z.number().int() : z.number();
 		if (input.minimum !== undefined) number = number.min(input.minimum);

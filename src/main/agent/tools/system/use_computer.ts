@@ -129,7 +129,7 @@ export const useComputerTool = tool({
 		if (holder && holder.chat !== chat)
 			throw new Error('Another chat is using the computer right now. Try again when it has finished.');
 		holdComputer(chat, scope?.runId ?? '');
-		allowChat(chat);
+		if (input.action !== 'list_apps') allowChat(chat);
 		try {
 			const at = input.x !== undefined && input.y !== undefined ? { x: input.x * scale, y: input.y * scale } : undefined;
 			if (at) await pointer(at.x, at.y);

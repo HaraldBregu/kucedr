@@ -131,7 +131,7 @@ export const APP_SPLITS: readonly BotSplit[] = [
 		label: 'Start screen recording',
 		editor: 'Starts recording the screen in the background.',
 		description:
-			'Only on an explicit user request: starts recording the screen (video only) in the background; it needs an open app window and macOS Screen Recording permission. When the user directly requests the full screen, workspace or application, set target to start at once; otherwise start without target or sourceId, and if the result says selection_required, call record_screen_select_source with the returned sources unchanged, then start again with the returned sourceId. Returns a recording id and the destination path; give duration to stop automatically, or stop later with record_screen_stop.',
+			'Only on an explicit user request: starts recording the screen (video, plus microphone sound when the app may use the microphone) in the background; it needs an open app window and macOS Screen Recording permission. When the user directly requests the full screen, workspace or application, set target to start at once; otherwise start without target or sourceId, and if the result says selection_required, call record_screen_select_source with the returned sources unchanged, then start again with the returned sourceId. Returns a recording id and the destination path; give duration to stop automatically, or stop later with record_screen_stop.',
 	},
 	{
 		id: 'record_screen_status',
