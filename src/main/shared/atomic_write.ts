@@ -5,7 +5,8 @@ import path from 'node:path';
 export async function atomicWrite(
 	filePath: string,
 	content: string | Uint8Array,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	mode?: number
 ): Promise<void> {
 	const temporaryPath = path.join(
 		path.dirname(filePath),
