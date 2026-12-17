@@ -129,10 +129,46 @@ before that date, or in a chat that had no id yet, sit in `attachments/<uuid>/`,
 conversion and are removed when the chat that sent them is deleted; a deleted chat's attached paths
 leave the list too.
 
-Files the vault seals when they are written but that turning encryption on later does not convert:
-a sealed case's memory and case log under `sealed/<id>/` (`src/main/vault/convert.ts`). The case
-log is append-only, so its earlier entries stay plain for good. `browser/addresses.json` is
-converted since 2026-12-03.
+Converted since 2026-12-17 (`src/main/vault/convert.ts`; checked by
+`tests/unit/main/vault/convert.test.ts`, not run in the app): each bot's memory
+(`memory/bots/<id>/*.md`) and, under each `sealed/<id>/`, the case's memory, the memory of its
+bots and the case log (`log.jsonl`, line by line, so its chain still checks). Before that date the
+conversion walked only the `.md` files directly in `memory/`. A bot's `notes/` folder stays plain,
+because the coding agents' own programs read and write it, and a case's Library and knowledge
+index are left as they are. `browser/addresses.json` is converted since 2026-12-03.
+
+### Installs that had encryption on before 2026-12-17
+
+The conversion runs when encryption is turned on or off, after a restore made while it is on, and
+at a start that finds an unfinished conversion (`pending` in `settings/vault.json`). An ordinary
+start converts nothing. So an install that turned encryption on before 2026-12-17, by the switch or
+at the first start after an upgrade, may still hold in plain text the bot memory, sealed-case
+memory and case-log lines written before that moment. The app reads them either way. A memory file
+is sealed the next time the app writes it; a chat's memory snapshot that is not written again and
+the earlier lines of a case log stay plain until a conversion runs.
+
+To see whether an install is affected, without changing anything (macOS and Linux; with
+encryption off every file is listed, as expected):
+
+```sh
+D=~/.kucedr
+find "$D/memory/bots" "$D/sealed" -type f -name '*.md' -not -path '*/notes/*' -not -path '*/library/*' |
+  while IFS= read -r f; do [ "$(head -c 8 "$f" | xxd -p)" = 006b7661756c7431 ] || echo "plain: $f"; done
+find "$D/sealed" -maxdepth 2 -name log.jsonl -exec grep -H -c -v '^v1:' {} +
+```
+
+The first command lists the memory files that are not sealed, the second counts the plain lines
+of each case log. The repair has not been run on any install, and whether the app should do it by
+itself at a start is not decided. By hand, with the app closed and a copy of `~/.kucedr` kept
+aside, either of these runs the conversion once:
+
+- Add `"pending": true` to `settings/vault.json` and start the app. The start then runs the same
+  walk as a resumed conversion: it seals what is plain and leaves sealed files alone (the line
+  files, such as `run.jsonl`, are written again, 26.35). The file also holds the sealed key: if it
+  is no longer valid JSON the app refuses to change the setting and cannot open sealed data until
+  the copy is put back.
+- Or turn "Encrypt data on this device" off and on again in Settings. Everything is plain on disk
+  between the two switches.
 
 A sealed file that the keystore cannot open is no longer set aside as damaged by the browser
 history, bookmarks and tab readers (`VaultError` in `src/main/vault/error.ts`).
