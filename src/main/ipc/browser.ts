@@ -446,6 +446,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			return confirmed;
 		});
 		trusted.command(BrowserChannels.reopenTabsSet, (enabled) => setReopenTabs(z.boolean().parse(enabled)));
+		const watched = new WeakSet<WebContents>();
 		trusted.commandWithEvent(BrowserChannels.view, ({ sender }, request) => {
 			const next = viewSchema.parse(request);
 			const tab = next ? findTab(next.targetId) : undefined;
