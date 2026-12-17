@@ -56,7 +56,7 @@ export function editTool(history?: FileHistory) {
 			if (firstIndex === -1) {
 				throw new Error('edit oldText was not found.');
 			}
-			if (content.indexOf(search, firstIndex + search.length) !== -1) {
+			if (content.indexOf(search, firstIndex + 1) !== -1) {
 				throw new Error('edit oldText matched multiple locations.');
 			}
 
