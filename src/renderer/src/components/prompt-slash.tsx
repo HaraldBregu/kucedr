@@ -12,6 +12,7 @@ import { usePromptInput } from '@/components/ui/prompt-input';
 import { useOpenApp } from '@/hooks/app';
 import { TASK_COMMANDS } from '@/pages/home/hooks/commands';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
+import { loadable } from '@/lib/loadable';
 import { BOT_HREF } from '@/lib/mention';
 import { skillSourceLabel } from '@/lib/skill-source';
 import { cn } from '@/lib/utils';
@@ -40,10 +41,12 @@ type SlashItem = {
 
 function PromptSlash({
 	skillIds,
+	allowed,
 	harness,
 	children,
 }: {
 	readonly skillIds: readonly string[];
+	readonly allowed?: readonly string[];
 	// The coding agent that answers in this chat: its own commands are listed in place of Kucedr's skills and task commands.
 	readonly harness?: { readonly id: string; readonly name: string };
 	readonly children: ReactNode;
@@ -78,7 +81,7 @@ function PromptSlash({
 			.catch(() => setApps([]));
 		void window.skills
 			.list()
-			.then((items) => setSkills(items.filter((skill) => !skill.diagnostics?.some((issue) => issue.level === 'error'))))
+			.then((items) => setSkills(loadable(items)))
 			.catch(() => setSkills([]));
 		void window.bots
 			.list()
@@ -154,7 +157,7 @@ function PromptSlash({
 								insert: `/${command.name} `,
 							}))
 						: []),
-					...(harness ? [] : skills).map((skill) => {
+					...(harness ? [] : skills.filter((skill) => !allowed || allowed.includes(skill.name))).map((skill) => {
 						const on = skillIds.some((id) => id.toLowerCase() === skill.id.toLowerCase());
 						return {
 							group: t('slash.skills'),

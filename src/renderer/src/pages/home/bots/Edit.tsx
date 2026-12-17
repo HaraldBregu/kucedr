@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { loadable } from '@/lib/loadable';
 import { cn } from '@/lib/utils';
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { modelGroups, type ModelGroup } from '../groups';
@@ -167,7 +168,7 @@ export function BotEdit({
 		setSkills(source ? source.skills : []);
 		void window.skills
 			.list()
-			.then(setInstalled)
+			.then((items) => setInstalled(loadable(items).filter((skill, index, all) => all.findIndex((other) => other.name === skill.name) === index)))
 			.catch(() => setInstalled([]));
 		setError('');
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))

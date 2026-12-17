@@ -15,7 +15,7 @@ export function skillTool(
 		category: 'skill',
 		name: 'Skill',
 		description:
-			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it only when the user explicitly asks to list or inspect skills.',
+			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it when the name of a skill suggests it may cover the task and its description is needed to decide, or when the user asks to list or inspect skills.',
 		readOnly: true,
 		inputSchema: z.object({
 			action: z.enum(['load', 'list']),
@@ -26,7 +26,11 @@ export function skillTool(
 		}),
 		execute: async ({ action, name }) => {
 			if (action === 'list')
-				return { skills: snapshot.skills.map(({ name, description }) => ({ name, description })) };
+				return {
+					skills: snapshot.skills
+						.filter((skill, index) => names.indexOf(skill.name) === index)
+						.map(({ name, description }) => ({ name, description })),
+				};
 			if (!name) throw new Error('load needs name.');
 			const skill = await inspectSkill(snapshot, name);
 			onActivate(skill);

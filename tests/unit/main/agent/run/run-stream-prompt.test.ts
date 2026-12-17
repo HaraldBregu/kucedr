@@ -224,7 +224,7 @@ describe('run stream system prompt', () => {
 			(tool) => tool.id === 'skill'
 		)?.description;
 		expect(loadSkillDescription).toBe(
-			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it only when the user explicitly asks to list or inspect skills.'
+			'Load an agent skill for a task it covers. action load activates one skill by exact name when the request matches its description or the user asks for it; its instructions and resource root arrive on the next model turn. action list returns the available skills with their descriptions: use it when the name of a skill suggests it may cover the task and its description is needed to decide, or when the user asks to list or inspect skills.'
 		);
 		expect(loadSkillDescription).not.toContain('Available skill routing metadata');
 		expect(runModelTurnMock.mock.calls[0][3]).not.toContain('Available skill routing metadata');

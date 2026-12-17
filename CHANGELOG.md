@@ -19,6 +19,11 @@ All notable changes to this project are documented in this file.
 - A bot's webhook address stays the same when the app restarts.
 - The skill creator, renamed `kucedr-skill-creator`, builds a skill in the workspace and installs it with one approval, where it used to write in `~/.kucedr/skills` and be refused. It also gives the tool names bots use, and follows the Agent Skills guidance: it gathers the user's own material first, tests a new skill with and without it before installing, and comes with the format rules, writing patterns, examples, script rules and fixes for common errors.
 - The bot creator skill matches what bots can do now: it sets up background tasks with their triggers, media and app tools, a bot's own folder and bots on a coding agent or in a terminal, no longer points at a `harnesses` action that does not exist, and offers to try a new bot out before the user relies on it.
+- A skill loaded with `/skill` stays loaded when the first reply fails or is regenerated, and a skill the agent loads by itself shows as active in the chat at once. `/skill off <name>` also unloads a skill read from the Claude Code or Codex folder.
+- The agent may list the skills to read their descriptions before it loads one; it used to see only their names.
+- Skills from the Claude Code and Codex folders switched on in Settings › Skills are offered to those two coding agents as well, which run under Kucedr's own home and did not have them. A skill with the same name in two sources is offered once, the user's own first.
+- A skill that another agent links into its folder can have its reference files read in background runs, and is copied, not linked, when it is downloaded or imported.
+- The bot editor lists only the skills a bot can load, a bot's chat offers only the bot's own skills after `/`, and making or changing a bot with a skill name that does not exist is refused with the name.
 
 ## [1.2.3] - 2026-12-07
 

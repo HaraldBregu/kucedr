@@ -110,6 +110,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						value={agent.input}
 						onValueChange={agent.setInput}
 						skillIds={skillIds}
+						skills={bot.skills}
 						harness={agent.harness}
 						history={history}
 						isLoading={agent.isLoading}

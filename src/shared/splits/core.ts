@@ -186,6 +186,6 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		label: 'List skills',
 		editor: 'Lists the available skills and their descriptions.',
 		description:
-			'Return the available skills with their names and descriptions. Use it only when the user explicitly asks to list or inspect skills.',
+			'Return the available skills with their names and descriptions. Use it when the name of a skill suggests it may cover the task and its description is needed to decide, or when asked to list or inspect skills.',
 	},
 ];

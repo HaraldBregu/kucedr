@@ -13,6 +13,7 @@ export type PromptEditorProps = Omit<PromptInputProps, 'children'> & {
 	readonly placeholder?: string;
 	readonly ariaLabel?: string;
 	readonly skillIds?: readonly string[];
+	readonly skills?: readonly string[];
 	// The coding agent that answers in this chat; the slash menu then lists its commands.
 	readonly harness?: { readonly id: string; readonly name: string };
 	readonly hideEditor?: boolean;
@@ -25,6 +26,7 @@ function PromptEditorArea({
 	ariaLabel,
 	onVisualLineChange,
 	skillIds,
+	skills,
 	harness,
 	history,
 	onEditorReady,
@@ -33,6 +35,7 @@ function PromptEditorArea({
 	readonly ariaLabel?: string;
 	readonly onVisualLineChange?: (hasMultipleLines: boolean) => void;
 	readonly skillIds?: readonly string[];
+	readonly skills?: readonly string[];
 	readonly harness?: { readonly id: string; readonly name: string };
 	readonly history?: readonly string[];
 	readonly onEditorReady?: (editor: Editor) => void;
@@ -77,7 +80,7 @@ function PromptEditorArea({
 	);
 
 	return skillIds ? (
-		<PromptSlash skillIds={skillIds} harness={harness}>
+		<PromptSlash skillIds={skillIds} allowed={skills} harness={harness}>
 			<PromptFolders editor={ready}>
 				{editor}
 			</PromptFolders>
@@ -91,6 +94,7 @@ function PromptEditor({
 	placeholder,
 	ariaLabel,
 	skillIds,
+	skills,
 	harness,
 	expanded,
 	value,
@@ -113,6 +117,7 @@ function PromptEditor({
 				ariaLabel={ariaLabel}
 				onVisualLineChange={autoExpand ? setHasMultipleVisualLines : undefined}
 				skillIds={skillIds}
+				skills={skills}
 				harness={harness}
 				history={history}
 				onEditorReady={onEditorReady}

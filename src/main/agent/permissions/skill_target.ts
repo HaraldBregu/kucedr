@@ -14,7 +14,6 @@ export function isSkillTarget(target: string): boolean {
 		skillsRoot,
 		...pluginDirs('skills').map((entry) => entry.directory),
 		...external,
-		// Another harness links its skills in from elsewhere, so each linked skill is a root of its own.
 		...external.flatMap((directory) =>
 			fs
 				.readdirSync(directory, { withFileTypes: true })

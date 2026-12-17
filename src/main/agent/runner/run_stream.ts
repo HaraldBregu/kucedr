@@ -75,6 +75,7 @@ import { digest } from '../../events/digest';
 import { resolveMcpServerHint } from './run_mcp_hint';
 import { resolveContextWindow } from '../../models/context';
 import { requestedTaskTools } from './run_task_request';
+import { isInternalMessage } from './run_internal';
 import { isSkillMessage } from './run_skill_message';
 import { withSkillContext } from './run_skill_context';
 import { buildBotPrompt } from '../system/system_build_bot_prompt';
@@ -411,7 +412,7 @@ async function* loop(
 			session.runContext.skillsTracked = pinnedSkills.length > 0;
 			const unload = input.unloadSkill?.toLowerCase();
 			for (const id of pinnedSkills) {
-				if (id.toLowerCase() === unload) continue;
+				if (unload && (id.toLowerCase() === unload || skillSnapshot.skills.some((skill) => skill.id === id && skill.name === unload))) continue;
 				try {
 					applyActivatedSkill(await inspectSkill(skillSnapshot, id));
 				} catch {
@@ -437,6 +438,10 @@ async function* loop(
 					`The user asked for the "${input.explicitSkill}" skill, but it could not be loaded: ${reason}${available ? ` Available skills: ${available}.` : ''} Tell the user, then answer the request without the skill.`
 				);
 			}
+		}
+		if (session.runContext.skillsTracked) {
+			const asked = session.messages.findLast((message) => message.role === 'user' && !isInternalMessage(message));
+			if (asked) asked.skillIds = session.runContext.loadedSkills.map((skill) => skill.id);
 		}
 
 		yield {

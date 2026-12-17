@@ -17,6 +17,7 @@ import { resourceRoot } from '../../../shared/resource_root';
 import { currentWorkspace } from '../../../workspaces/current';
 import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
+import { createSkillRegistrySnapshot } from '../../skills';
 import { triggerSchema } from './trigger';
 
 const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
@@ -138,6 +139,12 @@ export async function manage(
 		if (picture && (!path.isAbsolute(picture) || !/\.(png|jpe?g|gif|webp|avif)$/i.test(picture) || !existsSync(picture)))
 			throw new Error(`${action}: picture must be the absolute path of an existing png, jpg, gif, webp or avif file.`);
 	};
+	const checkSkills = (skills: readonly string[] | undefined): void => {
+		if (!skills?.length) return;
+		const known = createSkillRegistrySnapshot('kucedr').skills.map((skill) => skill.name);
+		const unknown = skills.filter((name) => !known.includes(name));
+		if (unknown.length) throw new Error(`${action}: no skill is named ${unknown.map((name) => `"${name}"`).join(', ')}. Use skill action list.`);
+	};
 	const bots = workspaceBots(workspace.id);
 	const changed = (): void => {
 		listenBots();
@@ -153,6 +160,7 @@ export async function manage(
 			taken.add(name.toLowerCase());
 			checkImage(image);
 			checkPicture(picture);
+			checkSkills(rest.skills);
 			if (rest.tasks?.some((task) => task.id)) throw new Error('create: a new bot has no tasks yet, so leave id out of its tasks.');
 			return checkBot({ skills: [], ...rest, harness: rest.harness ?? undefined, folder: rest.folder ?? undefined, toolsOff: rest.toolsOff ?? DEFAULT_OFF, tools: rest.tools ?? [], name, description, avatar: { from: color, to: color, angle: 0, shadow: shadow ?? 'none', image, ...(picture ? { file: picture } : {}) } });
 		});
@@ -184,6 +192,7 @@ export async function manage(
 		if (stranger) throw new Error(`update: the bot "${current.name}" has no task with the id "${stranger.id}". Use action show.`);
 		checkImage(image);
 		checkPicture(picture);
+		checkSkills(rest.skills);
 		const input = {
 			name: name ?? current.name,
 			description: description ?? current.description,

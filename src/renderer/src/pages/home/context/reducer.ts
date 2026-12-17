@@ -1,4 +1,5 @@
 import type { AgentHistoryMessage, AgentResponseEvent, AgentToolCallStatus } from '@/lib/compat';
+import { mainCall } from '@shared/main_call';
 import type { AgentChatAction } from './actions';
 import {
 	applyAgentResponseEventToTools,
@@ -365,6 +366,11 @@ function applyResponseEvent(
 		receivedAtMs
 	);
 	if (!tools) return ensured.state;
+	const loaded =
+		event.type === 'tool_call_result' && mainCall(event.toolName, {}).name === 'skill'
+			? (event.output as { activated?: unknown; id?: unknown } | null)
+			: null;
+	const activated = loaded?.activated === true && typeof loaded.id === 'string' ? loaded.id : undefined;
 
 	return updateAgentMessage(
 		{ ...ensured.state, activeAgentId: ensured.message.id, activeRunId: messageRunId },
@@ -375,6 +381,7 @@ function applyResponseEvent(
 			state: 'using_tools',
 			tools,
 			retry: undefined,
+			...(activated ? { skillIds: [...new Set([...(message.skillIds ?? []), activated])] } : {}),
 			contextUsage: event.type === 'tool_call_result' && message.contextUsage ? {
 				...message.contextUsage,
 				inputTokens: message.contextUsage.inputTokens + Math.min(2_048, Math.ceil(new TextEncoder().encode(event.outputText).length / 3)),

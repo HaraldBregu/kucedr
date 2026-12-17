@@ -83,7 +83,7 @@ const AGENT_TOOL_GROUPS: readonly AgentToolGroup[] = [
 	{
 		titleKey: 'skills',
 		icon: Sparkles,
-		tools: [['Skill', 'skill', 'Lists skills and loads one with its allowed tools for the current run.']],
+		tools: [['Skill', 'skill', 'Lists skills and loads one into the chat.']],
 	},
 	{
 		titleKey: 'system',
