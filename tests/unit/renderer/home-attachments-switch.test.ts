@@ -50,7 +50,9 @@ async function settle(): Promise<void> {
 
 async function paste(hook: ReturnType<typeof open>, sessionId: string): Promise<void> {
 	await settle();
-	act(() => hook.result.current.add([new File(['png'], 'pasted.png', { type: 'image/png' })]));
+	const file = new File(['png'], 'pasted.png', { type: 'image/png' });
+	Object.defineProperty(file, 'arrayBuffer', { value: async () => new ArrayBuffer(3) });
+	act(() => hook.result.current.add([file]));
 	await waitFor(() =>
 		expect(savePromptFile).toHaveBeenCalledWith('pasted.png', expect.any(Uint8Array), sessionId)
 	);
