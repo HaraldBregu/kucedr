@@ -5,8 +5,10 @@ export function visit(url: string, title?: string): void {
 	const list = history();
 	const earlier = list.find((item) => item.url === url);
 	if (title !== undefined) {
-		if (earlier && title && earlier.title !== title)
-			history(list.map((item) => (item === earlier ? { ...item, title } : item)));
+		if (earlier && title && earlier.title !== title) {
+			earlier.title = title;
+			history(list);
+		}
 		return;
 	}
 	history([

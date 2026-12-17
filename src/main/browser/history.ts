@@ -9,6 +9,7 @@ import { writeFileAtomic } from './write';
 
 export const HISTORY_LIMIT = 5_000;
 const DELAY_MS = 2_000;
+const TITLE_DELAY_MS = 60_000;
 
 export interface Visit {
 	url: string;
@@ -19,20 +20,29 @@ export interface Visit {
 
 const cached = new Map<string, Visit[]>();
 const timers = new Map<string, NodeJS.Timeout>();
+const slow = new Set<string>();
 
 export function history(next?: Visit[], now = false): Visit[] {
 	const file = path.join(currentWorkspace().browser, 'history.json');
 	const write = (): void => {
 		clearTimeout(timers.get(file));
 		timers.delete(file);
+		slow.delete(file);
 		writeFileAtomic(file, seal(JSON.stringify(cached.get(file))));
 	};
 	if (next) {
-		cached.set(
-			file,
-			[...next].sort((a, b) => b.last - a.last).slice(0, HISTORY_LIMIT)
-		);
-		if (!timers.has(file)) timers.set(file, setTimeout(write, DELAY_MS));
+		const retitled = next === cached.get(file);
+		if (!retitled)
+			cached.set(
+				file,
+				[...next].sort((a, b) => b.last - a.last).slice(0, HISTORY_LIMIT)
+			);
+		if (!timers.has(file) || (slow.has(file) && !retitled)) {
+			clearTimeout(timers.get(file));
+			timers.set(file, setTimeout(write, retitled ? TITLE_DELAY_MS : DELAY_MS));
+			if (retitled) slow.add(file);
+			else slow.delete(file);
+		}
 	}
 	if (now && timers.has(file)) write();
 	let list = cached.get(file);
