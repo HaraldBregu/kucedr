@@ -10,6 +10,9 @@ import { writeFileAtomic } from './write';
 type Forms = Record<string, Record<string, string[]>>;
 
 const PER_FIELD = 20;
+const PER_CAPTURE = 40;
+const PER_SITE = 50;
+const SITES = 500;
 const cache = new Map<string, Forms>();
 
 function load(): { file: string; forms: Forms } {
@@ -36,16 +39,23 @@ export function formValues(origin: string, field: string): string[] {
 }
 
 export function rememberForm(origin: string, captured: readonly (readonly [string, string])[]): void {
+	if (captured.length > PER_CAPTURE) return;
 	const entries = captured.filter(
 		([, value]) =>
 			!find(value, { personal: true, terms: [] }).some(([kind]) => kind !== 'EMAIL' && kind !== 'PHONE')
 	);
 	if (!entries.length) return;
 	const { file, forms } = load();
-	const site = (forms[origin] ??= {});
+	const site = forms[origin] ?? {};
+	delete forms[origin];
+	forms[origin] = site;
 	for (const [field, value] of entries) {
-		site[field] = [value, ...(site[field] ?? []).filter((item) => item !== value)].slice(0, PER_FIELD);
+		const values = [value, ...(site[field] ?? []).filter((item) => item !== value)].slice(0, PER_FIELD);
+		delete site[field];
+		site[field] = values;
 	}
+	for (const field of Object.keys(site).slice(0, -PER_SITE)) delete site[field];
+	for (const stale of Object.keys(forms).slice(0, -SITES)) delete forms[stale];
 	save(file, forms);
 }
 
