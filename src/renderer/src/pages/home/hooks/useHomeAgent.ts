@@ -12,6 +12,7 @@ import { formatReplyMessage } from '@shared/reply';
 import { historyToChatMessages, useHomeAgentContext, type AgentMessage } from '../context';
 import { expandTaskCommand } from './commands';
 import { filesToAgentInput } from './files';
+import { moveDraftAttachments } from '../attachments/move';
 import { attachmentPath } from '../attachments/path';
 import { DEFAULT_EFFORT } from '../effort/default';
 import { readEffort } from '../effort/read';
@@ -367,6 +368,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					resolvedSessionRef.current = undefined;
 					flushDraft();
 					moveDraft(sessionId, resolved.sessionId);
+					moveDraftAttachments(sessionId, resolved.sessionId);
 					if (currentSessionIdRef.current === sessionId) {
 						adoptedSessionIdRef.current = resolved.sessionId;
 						setOpened(resolved.sessionId);
