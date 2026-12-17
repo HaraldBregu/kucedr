@@ -63,7 +63,26 @@ export function convertVault(): void {
 	convert(path.join(data, 'sessions'), true, (file) =>
 		path.basename(file) === 'run.jsonl' ? 'lines' : 'file'
 	);
-	convert(path.join(data, 'memory'), false, (file) => (file.endsWith('.md') ? 'file' : undefined));
+	const folders = (directory: string): string[] => {
+		try {
+			return readdirSync(directory, { withFileTypes: true })
+				.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+				.map((entry) => path.join(directory, entry.name));
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+			throw error;
+		}
+	};
+	// A bot's memory sits under bots/<id>; its notes folder below that stays plain for the coding agents.
+	const memory = (directory: string): void => {
+		for (const folder of [directory, ...folders(path.join(directory, 'bots'))])
+			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
+	};
+	memory(path.join(data, 'memory'));
+	for (const sealed of folders(path.join(data, 'sealed'))) {
+		memory(path.join(sealed, 'memory'));
+		convert(sealed, false, (file) => (path.basename(file) === 'log.jsonl' ? 'lines' : undefined));
+	}
 	convert(path.join(data, 'system'), false, named('IDENTITY.md', 'SOUL.md', 'USER.md'));
 	convert(path.join(data, 'settings'), false, named('mask.json', 'picked-files.json'));
 	convert(path.join(data, 'settings'), false, (file) =>
