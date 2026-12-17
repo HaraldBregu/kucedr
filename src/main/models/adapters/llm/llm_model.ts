@@ -731,10 +731,14 @@ export class LlmModel implements LlmAdapter {
 						}
 					: { max_tokens: req.maxTokens }),
 				stream: true,
-				stream_options: {
-					include_usage: true,
-					...(llmIsRecord(req.options?.stream_options) ? req.options.stream_options : {}),
-				},
+				...(model?.unsupportedOptions?.includes('stream_options')
+					? {}
+					: {
+							stream_options: {
+								include_usage: true,
+								...(llmIsRecord(req.options?.stream_options) ? req.options.stream_options : {}),
+							},
+						}),
 			};
 			if (this.thinkingModeEnabled) {
 				params.thinking = { type: req.effort === 'none' ? 'disabled' : 'enabled' };
