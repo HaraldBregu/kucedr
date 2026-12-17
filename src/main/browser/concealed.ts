@@ -2,7 +2,11 @@ import { ClipboardItem } from 'electron';
 
 const MARKERS: Record<string, string[]> = {
 	darwin: ['org.nspasteboard.ConcealedType'],
-	win32: ['ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard'],
+	win32: [
+		'ExcludeClipboardContentFromMonitorProcessing',
+		'CanIncludeInClipboardHistory',
+		'CanUploadToCloudClipboard',
+	],
 };
 
 export function concealed(text: string): ClipboardItem {
@@ -10,7 +14,10 @@ export function concealed(text: string): ClipboardItem {
 	return new ClipboardItem({
 		'text/plain': text,
 		...Object.fromEntries(
-			(MARKERS[process.platform] ?? []).map((format) => [`electron application/osclipboard;format="${format}"`, zero])
+			(MARKERS[process.platform] ?? []).map((format) => [
+				`electron application/osclipboard;format="${format}"`,
+				zero,
+			])
 		),
 	});
 }
