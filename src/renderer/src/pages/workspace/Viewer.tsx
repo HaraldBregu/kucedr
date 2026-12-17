@@ -69,7 +69,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const findInputRef = useRef<HTMLInputElement>(null);
 	const textRef = useRef<Pick<CodeMirrorEditorHandle, 'find' | 'replace' | 'clearSearch'>>(null);
 	const [textMatchCount, setTextMatchCount] = useState(0);
-	const pendingContent = useRef<string | null>(null);
+	const pendingContent = useRef<{ readonly value: string } | null>(null);
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
 	const scale = reader.size / 18;
@@ -112,23 +112,27 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 		if (saveTimer.current) clearTimeout(saveTimer.current);
 		saveTimer.current = null;
 		const nextContent = pendingContent.current;
-		pendingContent.current = null;
 		if (!filePath || nextContent === null) return;
-		saveQueue.current = saveQueue.current.then(() => window.agent.writeWorkspaceFile(filePath, nextContent))
-			.then(() => setSaveError(''))
+		saveQueue.current = saveQueue.current.then(() => window.agent.writeWorkspaceFile(filePath, nextContent.value))
+			.then(() => {
+				if (pendingContent.current === nextContent) pendingContent.current = null;
+				setSaveError('');
+			})
 			.catch((cause: unknown) => setSaveError(cause instanceof Error ? cause.message : t('workspaceSidebar.saveError', 'Unable to save file.')));
 	}, [filePath, t]);
 
 	useEffect(() => () => { save(); }, [save]);
 	useImperativeHandle(ref, () => () => {
 		save();
-		return saveQueue.current;
-	}, [save]);
+		return saveQueue.current.then(() => {
+			if (pendingContent.current) throw new Error(t('workspaceSidebar.saveError', 'Unable to save file.'));
+		});
+	}, [save, t]);
 
 	const handleMarkdownChange = (value: string): void => {
 		setContent(value);
 		setSaveError('');
-		pendingContent.current = value;
+		pendingContent.current = { value };
 		if (saveTimer.current) clearTimeout(saveTimer.current);
 		saveTimer.current = setTimeout(save, 500);
 	};
