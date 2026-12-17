@@ -36,7 +36,7 @@ and reusable skills.
 
 Conversations, settings, memory, and workspace files live in your local Kucedr profile. A Kucedr
 account is optional for local use. Tasks that use external models or connected services send the
-required inputs to those services; selected folders can also be backed up or synchronized remotely.
+required inputs to those services; selected folders can also be backed up remotely.
 See [Control and Privacy](#control-and-privacy) for credential handling and data boundaries.
 
 Start with the [application guide](docs/APPLICATION.md), or explore the full
