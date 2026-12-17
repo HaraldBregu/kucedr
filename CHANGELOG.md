@@ -12,9 +12,18 @@ All notable changes to this project are documented in this file.
 - A bot's scheduled task whose time passed while the app was closed runs once at the next start, and a task that comes due while the network is down waits until it is back.
 - Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs.
 - The agent and bots unload a skill by themselves when the task it was loaded for is finished, so its instructions no longer go with every later message. `/skill off <name>` and the badge above the composer still unload one by hand.
+- When a provider has no API key saved or refuses the saved one, the chat asks for the key in a masked field, saves it with the other provider keys and sends the message again. A provider signed in through EU Login gets a sign-in button in its place.
+- Settings › Memory lists what each bot of the workspace remembers, with a delete button per item.
+- A workspace's avatar can be a circle, a rounded square, a square or a hexagon, or be hidden, in the workspace's settings.
+- Settings › Skills offers the Pi and Cline skill folders (`~/.pi/agent/skills`, `~/.cline/skills`) as sources, beside Claude Code and Codex.
 
 ### Fixed
 
+- A bot that was working when the app closed no longer shows as working for good after the restart: its run is kept as failed and the mark is cleared at start.
+- Files attached to the prompt of a new chat while its first reply runs are kept when the chat gets its id, and attachment drafts of sent chats no longer pile up.
+- Requests to model providers no longer carry the SDKs' `X-Stainless-*` headers, which named the operating system, processor and Node version.
+- A chat model can list `stream_options` as unsupported, for providers that refuse the field (Mistral).
+- The "Back to home" row in the workspace sidebar header no longer highlights on hover.
 - A backup is no longer emptied when a backed-up folder turns up empty: nothing is deleted and the run fails, naming the folder.
 - A failed backup reports the storage provider's own error.
 - A bot's webhook address stays the same when the app restarts.
