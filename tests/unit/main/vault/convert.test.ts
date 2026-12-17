@@ -12,7 +12,6 @@ interface App {
 	MAGIC: Buffer;
 	setVault(next: boolean): unknown;
 	resumeVault(): void;
-	convertVault(): void;
 	createMemory(workspace: Workspace): { read(): Promise<string> };
 	writeMemoryFile(file: string, markdown: string): Promise<void>;
 	memoryPath(workspace: Workspace): string;
@@ -39,7 +38,6 @@ function start(): App {
 		app = {
 			...require('../../../../src/main/vault/magic'),
 			...require('../../../../src/main/vault/state'),
-			...require('../../../../src/main/vault/convert'),
 			...require('../../../../src/main/memory/index'),
 			...require('../../../../src/main/memory/file'),
 			...require('../../../../src/main/memory/session_path'),
