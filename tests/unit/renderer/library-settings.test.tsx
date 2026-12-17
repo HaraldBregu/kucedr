@@ -618,6 +618,9 @@ it('shows media previews in both library views', async () => {
 		await within(await screen.findByRole('dialog')).findByRole('img', { name: 'photo.png' })
 	).toBeInTheDocument();
 	await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement));
+	// The focused icon button shows its tooltip, which the first Escape closes; the second closes the preview.
+	await user.keyboard('{Escape}');
+	expect(screen.getByRole('dialog')).toBeInTheDocument();
 	await user.keyboard('{Escape}');
 	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 	await user.click(screen.getByRole('button', { name: 'settings.library.list' }));
