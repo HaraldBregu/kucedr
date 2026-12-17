@@ -3,6 +3,7 @@ import { getSchedule } from './tasks_get_schedule';
 import { held } from './tasks_held';
 import { MAX_RUNNING_TASKS } from './tasks_limits';
 import { running } from './tasks_module_state';
+import { trigger } from './tasks_trigger';
 import type { TaskScheduledTask } from './tasks_types';
 
 export function runScheduleNow(scheduleId: string): TaskScheduledTask {
@@ -21,7 +22,6 @@ export function runScheduleNow(scheduleId: string): TaskScheduledTask {
 		);
 	if (schedule?.queue && schedule.queue.items.length === 0)
 		throw new Error('The queue of this task is empty, so there is nothing to run.');
-	const task = fire(scheduleId, 'manual');
-	if (!task) throw new Error(`Task schedule not found: ${scheduleId}`);
-	return task;
+	if (fire(scheduleId, 'manual') === 'missing') throw new Error(`Task schedule not found: ${scheduleId}`);
+	return trigger(scheduleId);
 }

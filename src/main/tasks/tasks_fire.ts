@@ -11,36 +11,42 @@ import { ended as endedAt, runner, running } from './tasks_module_state';
 import { settleQueue } from './tasks_settle_queue';
 import { strike } from './tasks_strike';
 import { unscheduleJob } from './tasks_unschedule_job';
-import { trigger } from './tasks_trigger';
 import { update } from './tasks_update';
 import { withBody } from './tasks_with_body';
 import { withItem } from './tasks_with_item';
 import { withPaths } from './tasks_with_paths';
-import type { TaskRunResult, TaskScheduledTask, TaskTrigger } from './tasks_types';
+import type { TaskRunResult, TaskTrigger } from './tasks_types';
+
+export type TaskFired = 'started' | 'missing' | 'unavailable' | 'running' | 'capacity' | 'held' | 'empty';
 
 export function fire(
 	scheduleId: string,
 	by: TaskTrigger = 'schedule',
 	changed?: string[],
 	body?: string
-): TaskScheduledTask | undefined {
+): TaskFired {
 	if (!exists(scheduleId)) {
 		console.warn('[Task]', `Orphaned tasks job removed: schedule ${scheduleId} no longer exists.`);
 		unscheduleJob(scheduleId);
-		return undefined;
+		return 'missing';
 	}
 	const schedule = requireSchedule(scheduleId);
 	const run = runner;
 	if (!run) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: no agent runner registered.`);
+		return 'unavailable';
 	} else if (running.has(scheduleId)) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: previous run still in progress.`);
+		return 'running';
 	} else if (running.size >= MAX_RUNNING_TASKS) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: ${running.size} tasks already running.`);
+		return 'capacity';
 	} else if (held(schedule)) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: held by its monthly cost ceiling.`);
+		return 'held';
 	} else if (schedule.queue && schedule.queue.items.length === 0) {
 		console.warn('[Task]', `Schedule ${scheduleId} skipped: its queue is empty.`);
+		return 'empty';
 	} else {
 		const controller = new AbortController();
 		running.set(scheduleId, controller);
@@ -126,5 +132,5 @@ export function fire(
 				});
 			});
 	}
-	return trigger(scheduleId);
+	return 'started';
 }

@@ -1,5 +1,6 @@
 import { exists } from './tasks_exists';
 import { fire } from './tasks_fire';
+import { hookAnswer } from './tasks_hook_answer';
 import { runners, type HookAnswer } from './tasks_hook_state';
 import { running } from './tasks_module_state';
 import { requireSchedule } from './tasks_require_schedule';
@@ -11,8 +12,7 @@ export function hookRun(id: string, body: string): HookAnswer | Promise<HookAnsw
 	if (!exists(id)) return 404;
 	if (running.has(id) || triggerDelay(0, requireSchedule(id).lastRun?.at, Date.now()) > 0) return 429;
 	try {
-		fire(id, 'webhook', undefined, body);
-		return 202;
+		return hookAnswer(fire(id, 'webhook', undefined, body));
 	} catch {
 		console.warn('[Task]', `Schedule ${id} webhook run failed to start.`);
 		return 500;

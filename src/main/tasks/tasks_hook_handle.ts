@@ -16,7 +16,12 @@ export function hookHandle(run: HookRun) {
 				return;
 			}
 			const json = JSON.stringify(answer.json);
-			response.writeHead(answer.status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(json), Connection: 'close' });
+			response.writeHead(answer.status, {
+				'Content-Type': 'application/json',
+				'Content-Length': Buffer.byteLength(json),
+				Connection: 'close',
+				...(answer.retryAfter === undefined ? {} : { 'Retry-After': answer.retryAfter }),
+			});
 			response.end(json);
 		};
 		const { status, id } = hookAccept(
