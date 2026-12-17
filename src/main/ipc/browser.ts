@@ -463,6 +463,10 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			tab.view.setBounds({ x: next.x, y: next.y, width: next.width, height: next.height });
 			tab.view.setVisible(true);
 			paneShown.set(sender, tab);
+			if (!watched.has(sender)) {
+				watched.add(sender);
+				sender.once('destroyed', () => paneShown.delete(sender));
+			}
 			void wake(tab).catch(() => undefined);
 		});
 	}
