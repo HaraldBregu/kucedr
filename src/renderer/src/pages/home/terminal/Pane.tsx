@@ -1,8 +1,9 @@
 import { useEffect, useReducer, useRef, useState, type ReactElement } from 'react';
-import { Columns2, RotateCw, Rows2, X } from 'lucide-react';
+import { Columns2, GripVertical, RotateCw, Rows2, X } from 'lucide-react';
 import '@xterm/xterm/css/xterm.css';
 import type { TerminalProgram } from '@shared/terminal';
 import { Button } from '@/components/ui/button';
+import { paneDrag } from './drag';
 import { Find } from './Find';
 import { liveTerminal, type Live } from './live';
 
@@ -10,19 +11,22 @@ import { liveTerminal, type Live } from './live';
 // is left out, in the given folder. A program keeps running while another chat is shown and when the window closes, and
 // showing the chat again draws it from its replay; one already running, such as work handed to the bot, is shown as it is.
 // Once the program exits, the pane is the user's shell until the program is started again. change splits the pane, or
-// closes it when down is left out; a closable pane closes when its shell exits.
+// closes it when down is left out; a closable pane closes when its shell exits, and its Close ends its program, whose
+// session stays with the bot's. A movable pane has a grip to drag it onto another by.
 export function Pane({
 	program,
 	cwd,
 	session,
 	change,
 	closable,
+	movable,
 }: {
 	readonly program?: TerminalProgram;
 	readonly cwd?: string;
 	readonly session: string;
 	readonly change: (id: string, down?: boolean) => void;
 	readonly closable: boolean;
+	readonly movable: boolean;
 }): ReactElement {
 	const host = useRef<HTMLDivElement>(null);
 	const live = useRef<Live>(undefined);
@@ -67,6 +71,19 @@ export function Pane({
 				<Find live={finding} />
 			) : (
 				<div className="absolute top-2 right-4 z-10 flex items-center gap-1 rounded-md border bg-popover p-1 opacity-0 shadow-sm group-hover/pane:opacity-100 focus-within:opacity-100">
+					{movable && (
+						<span
+							draggable
+							title="Drag to Move"
+							className="flex size-6 cursor-grab items-center justify-center text-muted-foreground [&_svg]:size-3"
+							onDragStart={(event) => {
+								event.dataTransfer.setData(paneDrag, session);
+								event.dataTransfer.effectAllowed = 'move';
+							}}
+						>
+							<GripVertical />
+						</span>
+					)}
 					{shell && !ended && (
 						<Button type="button" variant="ghost" size="icon-xs" title={`Start ${program} again`} aria-label={`Start ${program} again`} onClick={restart}>
 							<RotateCw />
@@ -79,7 +96,7 @@ export function Pane({
 						<Rows2 />
 					</Button>
 					{closable && (
-						<Button type="button" variant="ghost" size="icon-xs" title="Close Pane" aria-label="Close Pane" onClick={() => change(session)}>
+						<Button type="button" variant="ghost" size="icon-xs" title="Close Pane" aria-label="Close Pane" onClick={() => (live.current?.close(true), change(session))}>
 							<X />
 						</Button>
 					)}

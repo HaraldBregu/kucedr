@@ -61,7 +61,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 	// A bot set to use a terminal shows its agent's own program in place of the chat, the one the chat started with; so does a
 	// read-only chat opened for work handed to it, which has a program. Older read-only chats, with none, stay chats.
 	if ((!agent.readOnly || agent.harness?.program) && bot.harness?.terminal && agent.harness?.folder)
-		return <Terminal key={sessionId} program={(agent.harness.program ?? bot.harness.id) as TerminalProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} />;
+		return <Terminal key={sessionId} program={(agent.harness.program ?? bot.harness.id) as TerminalProgram} cwd={bot.folder ?? agent.harness.folder} session={sessionId} bot={bot.id} />;
 
 	return (
 		<>
