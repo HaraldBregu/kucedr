@@ -73,7 +73,6 @@ export function convertVault(): void {
 			throw error;
 		}
 	};
-	// A bot's memory sits under bots/<id>; its notes folder below that stays plain for the coding agents.
 	const memory = (directory: string): void => {
 		for (const folder of [directory, ...folders(path.join(directory, 'bots'))])
 			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
