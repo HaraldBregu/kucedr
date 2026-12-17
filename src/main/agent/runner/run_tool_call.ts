@@ -545,24 +545,31 @@ export async function* runToolCall(
 							? resolution.grants.filter((grant) => grant.kind === 'exec').map((grant) => grant.root)
 							: [];
 					if (carried.length) toolCall.sent = carried;
+					const record = (failed: boolean): void => {
+						if (!history || historyTargets.length === 0) return;
+						const after = captureFiles(historyTargets);
+						if (failed && JSON.stringify(after) === JSON.stringify(before)) return;
+						recordFileOperation(history, security.runId, toolCall.id, toolCall.name, before, after);
+					};
 					execution = Promise.resolve()
 						.then(() => {
 							toolSignal.throwIfAborted();
 							return approvedExecRoots.run(approvedRoots, run);
 						})
-						.then((value) => {
-							if (history && historyTargets.length > 0) {
-								recordFileOperation(
-									history,
-									security.runId,
-									toolCall.id,
-									toolCall.name,
-									before,
-									captureFiles(historyTargets)
-								);
+						.then(
+							(value) => {
+								record(false);
+								return value;
+							},
+							(error) => {
+								try {
+									record(true);
+								} catch {
+									throw error;
+								}
+								throw error;
 							}
-							return value;
-						})
+						)
 						.finally(release);
 					output = await Promise.race([execution, aborted]);
 					if (toolCall.name === 'subagent') {
