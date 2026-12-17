@@ -6,6 +6,8 @@ export type SkillSource = 'user' | 'plugin' | SkillExternalSourceId;
 export const SKILL_EXTERNAL_SOURCES = [
 	{ id: 'claude', name: 'Claude Code', folder: '.claude/skills' },
 	{ id: 'codex', name: 'Codex', folder: '.codex/skills' },
+	{ id: 'pi', name: 'Pi', folder: '.pi/agent/skills' },
+	{ id: 'cline', name: 'Cline', folder: '.cline/skills' },
 ] as const;
 
 export type SkillExternalSourceId = (typeof SKILL_EXTERNAL_SOURCES)[number]['id'];
