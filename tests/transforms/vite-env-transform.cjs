@@ -11,7 +11,9 @@ const rendererTransformer = tsJest.createTransformer({
 });
 
 function rewriteViteEnv(sourceText) {
-	return sourceText.replace(/\bimport\.meta\.env\b/g, 'globalThis.__VITE_ENV__');
+	return sourceText
+		.replace(/\bimport\.meta\.env\b/g, 'globalThis.__VITE_ENV__')
+		.replace(/\bimport\.meta\.glob\b/g, 'globalThis.__VITE_GLOB__');
 }
 
 module.exports = {
