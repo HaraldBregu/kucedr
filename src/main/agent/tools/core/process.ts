@@ -256,6 +256,10 @@ async function runProcess(
 	}
 	if (session.exited && ['write', 'send-keys', 'submit', 'paste'].includes(action))
 		throw new Error(`process ${action}: session '${sessionId}' has exited.`);
+	const stdin =
+		session.child.stdin && !session.child.stdin.writableEnded && !session.child.stdin.destroyed
+			? session.child.stdin
+			: null;
 
 	switch (action) {
 		case 'poll': {
@@ -283,8 +287,8 @@ async function runProcess(
 		case 'write': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process write: text is required.');
-			if (!session.child.stdin?.writable) throw new Error('process write: session stdin is not available.');
-			session.child.stdin.write(text);
+			if (!stdin) throw new Error('process write: session stdin is not available.');
+			stdin.write(text);
 			return { sessionId, written: text.length };
 		}
 
@@ -295,33 +299,32 @@ async function runProcess(
 				terminateProcessTree(session.child, 'SIGINT');
 				return { sessionId, sent: bytes };
 			}
-			if (!session.child.stdin?.writable)
-				throw new Error('process send-keys: session stdin is not available.');
+			if (!stdin) throw new Error('process send-keys: session stdin is not available.');
 			if (bytes !== undefined) {
 				const resolved =
 					(!session.pty && (bytes === 'Enter' || bytes === 'Return') ? '\n' : SPECIAL_KEYS[bytes]) ??
 					bytes.replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-				session.child.stdin.write(resolved);
+				stdin.write(resolved);
 				return { sessionId, sent: bytes };
 			}
 			if (literal !== undefined) {
-				session.child.stdin.write(literal);
+				stdin.write(literal);
 				return { sessionId, sent: literal };
 			}
 			throw new Error('process send-keys: bytes or literal is required.');
 		}
 
 		case 'submit': {
-			if (!session.child.stdin?.writable) throw new Error('process submit: session stdin is not available.');
-			session.child.stdin.write('\n');
+			if (!stdin) throw new Error('process submit: session stdin is not available.');
+			stdin.write('\n');
 			return { sessionId, submitted: true };
 		}
 
 		case 'paste': {
 			const text = input.text;
 			if (text === undefined) throw new Error('process paste: text is required.');
-			if (!session.child.stdin?.writable) throw new Error('process paste: session stdin is not available.');
-			session.child.stdin.write(text);
+			if (!stdin) throw new Error('process paste: session stdin is not available.');
+			stdin.write(text);
 			return { sessionId, pasted: text.length };
 		}
 
