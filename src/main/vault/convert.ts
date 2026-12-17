@@ -60,9 +60,6 @@ export function convertVault(): void {
 			names.includes(path.basename(file)) ? ('file' as const) : undefined;
 	const coder = (file: string) =>
 		file.endsWith('.jsonl') ? ('lines' as const) : file.endsWith('.json') ? ('file' as const) : undefined;
-	convert(path.join(data, 'sessions'), true, (file) =>
-		path.basename(file) === 'run.jsonl' ? 'lines' : 'file'
-	);
 	const folders = (directory: string): string[] => {
 		try {
 			return readdirSync(directory, { withFileTypes: true })
@@ -77,11 +74,10 @@ export function convertVault(): void {
 		for (const folder of [directory, ...folders(path.join(directory, 'bots'))])
 			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
 	};
+	convert(path.join(data, 'sessions'), true, (file) =>
+		path.basename(file) === 'run.jsonl' ? 'lines' : 'file'
+	);
 	memory(path.join(data, 'memory'));
-	for (const sealed of folders(path.join(data, 'sealed'))) {
-		memory(path.join(sealed, 'memory'));
-		convert(sealed, false, (file) => (path.basename(file) === 'log.jsonl' ? 'lines' : undefined));
-	}
 	convert(path.join(data, 'system'), false, named('IDENTITY.md', 'SOUL.md', 'USER.md'));
 	convert(path.join(data, 'settings'), false, named('mask.json', 'picked-files.json'));
 	convert(path.join(data, 'settings'), false, (file) =>
