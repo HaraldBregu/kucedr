@@ -94,8 +94,9 @@ npm run dev
 ```
 
 The root install includes the Electron app, `@kucedr/sdk`, and `@kucedr/cli` through npm
-workspaces and one lockfile. The manifest also declares a `website` workspace, but that
-directory is absent in this checkout; website scripts require it to be supplied separately.
+workspaces and one lockfile. The website is not part of this repository: it lives in
+[kucedr-web](https://github.com/HaraldBregu/kucedr-web), where `npm run dev` and `npm run build`
+run it.
 
 On first launch, follow the [Start Page Flow](docs/ui/START.md) to sign in or continue local-only,
 save a model-provider API key, and select the provider and model for the assistant. Search,

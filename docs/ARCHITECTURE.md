@@ -104,8 +104,8 @@ use a test server and do not prove a desktop HTTP endpoint exists. Embedded app 
 documented in the [SDK README](../packages/sdk/README.md).
 
 The [CLI](../packages/cli/README.md) launches the desktop app, installs plugins, and provides a
-terminal UI. It is independently packaged from Electron and the SDK. The root manifest declares
-a `website` workspace and scripts, but no website directory is present in this checkout.
+terminal UI. It is independently packaged from Electron and the SDK. The website is developed
+and released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web).
 
 ## Security boundaries
 

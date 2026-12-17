@@ -11,7 +11,6 @@
 	"version": "1.2.3",
 	"private": true,
 	"workspaces": [
-		"website",
 		"resources/plugins/bootstrap/apps/notes",
 		"resources/plugins/bootstrap/scripts/chart",
 		"resources/plugins/kcdr-backups/scripts/backup-s3",
@@ -37,7 +36,6 @@
 		"postinstall": "install-electron --no && node -e \"const fs=require('fs');for(const arch of ['darwin-arm64','darwin-x64'])try{fs.chmodSync('node_modules/node-pty/prebuilds/'+arch+'/spawn-helper',0o755)}catch{}\"",
 		"predev": "node scripts/owner.mjs",
 		"dev": "cross-env NODE_ENV=development electron-vite dev --inspect --sourcemap",
-		"dev:website": "npm run dev --workspace website",
 		"dev:staging": "cross-env NODE_ENV=staging electron-vite dev --inspect --sourcemap --mode staging",
 		"dev:prod": "cross-env NODE_ENV=production electron-vite dev --inspect --sourcemap --mode production",
 		"dev-linux": "cross-env NODE_ENV=development ELECTRON_DISABLE_SANDBOX=1 electron-vite dev",
@@ -54,7 +52,6 @@
 		"typecheck:packages": "npm run typecheck --workspaces --if-present",
 		"typecheck": "npm run typecheck:app && npm run typecheck:packages",
 		"build": "cross-env NODE_ENV=production npm run typecheck && electron-vite build",
-		"build:website": "npm run build --workspace website",
 		"build:icons": "node scripts/icons.mjs",
 		"build:icons:win": "node scripts/icons-win.mjs",
 		"build:packages": "npm run build --workspaces --if-present",

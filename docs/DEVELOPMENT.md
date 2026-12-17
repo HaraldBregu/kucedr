@@ -3,9 +3,10 @@
 This is the canonical workflow for developing, testing, pushing, and deploying Kucedr from
 the monorepo.
 
-Kucedr contains three independently versioned products. The root manifest also declares a
-`website` workspace and website scripts, but this checkout has no `website` directory; those
-commands cannot be used until that workspace is supplied. `pipeline.yml` is active;
+Kucedr contains three independently versioned products. The website is a fourth, developed and
+released from its own repository, [kucedr-web](https://github.com/HaraldBregu/kucedr-web)
+(`npm run dev`, `npm run build` there); this repository has no website workspace or scripts.
+`pipeline.yml` is active;
 `npm-publish.yml.disabled` is still inactive, so npm deployments described below cannot run yet:
 
 | Product      | Manifest                    | Workspace name | Deployment destination |
