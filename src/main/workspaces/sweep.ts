@@ -5,8 +5,6 @@ import { app } from 'electron';
 
 export const REMOVED = 'kucedr-removed';
 
-// A removed workspace's browser folder is in use until the app closes, so removeWorkspace marks it
-// and it is deleted here, at the next start.
 export async function sweepPartitions(): Promise<void> {
 	const root = path.join(app.getPath('sessionData'), 'Partitions');
 	for (const name of await readdir(root).catch(() => []))
