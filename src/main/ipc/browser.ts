@@ -349,7 +349,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 		// something else was copied since.
 		trusted.command(BrowserChannels.passwordsCopy, async (loginId, passphrase) => {
 			const text = await secret(loginId, passphrase);
-			await clipboard.writeText(text);
+			await clipboard.write([concealed(text)]);
 			setTimeout(() => {
 				void clipboard.readText().then((current) => current === text && clipboard.clear());
 			}, 30_000).unref();
