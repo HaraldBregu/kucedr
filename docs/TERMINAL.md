@@ -77,12 +77,12 @@ cross-platform artifacts cannot be fully validated from one host OS.
 
 A bot chat's terminal is shown in the main renderer, in panes: each pane splits in two, side by side
 or one above the other (the buttons that show over a pane; Cmd+D and Cmd+Shift+D on macOS,
-Ctrl+Shift+E and Ctrl+Shift+O elsewhere), in halves. The first pane runs the chat's program; when
+Ctrl+Shift+E and Ctrl+Shift+O elsewhere), in halves; the line between two panes drags to resize them. The first pane runs the chat's program; when
 that program exits by itself, the pane goes on as the user's shell in the same folder, and a button
 over the pane starts the program again. An added pane is a new terminal session of the bot on the
 same program, listed with the bot's sessions; its Close ends its program. A pane dragged by its grip
 onto another changes places with it. The panes are laid out only while the chat is shown. App views cannot consume this layer.
-Tabs, panes of other sizes, display serialization, and SSH backends are not part of the current scope. PTYs
+Tabs, display serialization, and SSH backends are not part of the current scope. PTYs
 live in the Electron main process. A shell ends when its owner reloads, closes, or crashes; a bot
 chat's program ends when a viewer restarts it, main closes it, or it exits. All end when the
 application quits, those still starting once they have started, and no terminal starts after that.
