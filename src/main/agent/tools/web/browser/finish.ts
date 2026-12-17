@@ -28,5 +28,7 @@ export function finishDownload(tab: BrowserTab): void {
 	} catch {
 		tab.download = { ...download, state: 'failed' };
 	}
+	if (tab.download.state === 'done' && tab.download.sha256)
+		logCase('download', { file: tab.download.file, site: tab.download.site, sha256: tab.download.sha256 }, tab.workspace);
 	paneEvents.emit('change');
 }
