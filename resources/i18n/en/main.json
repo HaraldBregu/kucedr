@@ -2355,6 +2355,15 @@
 			"preset": "Color",
 			"presetDescription": "Shown behind the initial when there is no picture. Choosing one removes the picture.",
 			"presetNumber": "Color {{number}}",
+			"shape": "Shape",
+			"shapeDescription": "The outline of the avatar in the sidebar, the workspace menu and here. No avatar hides it.",
+			"shapes": {
+				"circle": "Circle",
+				"rounded": "Rounded square",
+				"square": "Square",
+				"hexagon": "Hexagon",
+				"none": "No avatar"
+			},
 			"folder": "Folder",
 			"reveal": "Open folder",
 			"data": "Data",

@@ -411,6 +411,7 @@ export const WorkspacesChannels = {
 	pickImage: 'workspaces:image:pick',
 	removeImage: 'workspaces:image:remove',
 	setPreset: 'workspaces:preset:set',
+	setShape: 'workspaces:shape:set',
 	setRoute: 'workspaces:route:set',
 	setSealed: 'workspaces:sealed:set',
 	caseInfo: 'workspaces:case:info',

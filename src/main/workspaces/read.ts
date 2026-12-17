@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { WORKSPACE_PRESETS, type WorkspaceRecord } from '../../shared/workspaces_types';
+import { WORKSPACE_PRESETS, WORKSPACE_SHAPES, type WorkspaceRecord } from '../../shared/workspaces_types';
 import { aside } from '../browser/aside';
 import { workspacesFile } from './file';
 
@@ -11,6 +11,7 @@ const record = z.object({
 	folder: z.string().refine((folder) => path.isAbsolute(folder)),
 	image: z.string().optional(),
 	preset: z.number().int().min(0).max(WORKSPACE_PRESETS - 1).optional().catch(undefined),
+	shape: z.enum(WORKSPACE_SHAPES).optional().catch(undefined),
 	sealed: z.boolean().optional(),
 });
 

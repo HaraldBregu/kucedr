@@ -24,6 +24,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			missing: false,
 			route: workspaceRoute(DEFAULT_WORKSPACE),
 			...(personal.preset ? { preset: personal.preset } : {}),
+			...(personal.shape ? { shape: personal.shape } : {}),
 			...imageUrl(personal.image),
 		},
 		...readWorkspaces().map((record) => ({
@@ -34,6 +35,7 @@ export function listWorkspaces(): WorkspaceInfo[] {
 			route: workspaceRoute(record.id),
 			...(record.sealed ? { sealed: true } : {}),
 			...(record.preset ? { preset: record.preset } : {}),
+			...(record.shape ? { shape: record.shape } : {}),
 			...imageUrl(record.image),
 		})),
 	];

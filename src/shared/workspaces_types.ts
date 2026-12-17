@@ -1,6 +1,8 @@
 export const DEFAULT_WORKSPACE = 'default';
 export const DEFAULT_WORKSPACE_NAME = 'Personal';
 export const WORKSPACE_PRESETS = 10;
+export const WORKSPACE_SHAPES = ['circle', 'rounded', 'square', 'hexagon', 'none'] as const;
+export type WorkspaceShape = (typeof WORKSPACE_SHAPES)[number];
 
 export interface WorkspaceRecord {
 	id: string;
@@ -8,6 +10,8 @@ export interface WorkspaceRecord {
 	folder: string;
 	image?: string;
 	preset?: number;
+	// The avatar's outline; none hides the avatar. A circle when left out.
+	shape?: WorkspaceShape;
 	// A sealed case keeps its own memory, knowledge and Library, apart from every other workspace.
 	sealed?: boolean;
 }
@@ -18,6 +22,8 @@ export interface WorkspaceInfo {
 	folder: string;
 	image?: string;
 	preset?: number;
+	// The avatar's outline; none hides the avatar. A circle when left out.
+	shape?: WorkspaceShape;
 	missing: boolean;
 	/** The connection new browser tabs in this workspace take unless one is chosen. */
 	route: import('./browser').BrowserRoute;
@@ -47,6 +53,7 @@ export interface WorkspacesApi {
 	pickImage(id: string): Promise<boolean>;
 	removeImage(id: string): Promise<void>;
 	setPreset(id: string, preset: number): Promise<void>;
+	setShape(id: string, shape: WorkspaceShape): Promise<void>;
 	setRoute(id: string, route: import('./browser').BrowserRoute): Promise<void>;
 	setSealed(id: string, sealed: boolean): Promise<void>;
 	// A sealed case's captures and log; open a capture, export the evidence bundle, check a bundle.

@@ -8,11 +8,12 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { initials } from '@/spaces/initials';
 import { presets } from '@/spaces/presets';
+import { shapes } from '@/spaces/shapes';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
-import { DEFAULT_WORKSPACE, type WorkspaceContents } from '@shared/workspaces_types';
+import { DEFAULT_WORKSPACE, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
 import type { BundleCheck, CaseInfo } from '@shared/case';
 import {
 	SettingsEmptyState,
@@ -67,6 +68,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 		);
 	const title = personal ? t('spaces.personal') : workspace.name;
 	const ground = presets[workspace.preset ?? 0];
+	const shape = workspace.shape ?? 'circle';
 	const routeLabel = (route: BrowserRoute): string =>
 		route === 'direct' ? t('settings.workspaces.routeDirect') : t(`browserPane.routes.${route}.label`);
 	const attempt = (action: Promise<unknown>): Promise<boolean> => {
@@ -93,10 +95,12 @@ const WorkspaceDetailsPage: React.FC = () => {
 				description={personal ? t('settings.workspaces.personalDescription') : undefined}
 				iconPosition="top"
 				iconNode={
-					<Avatar className={`size-14 rounded-full ${ground}`}>
-						{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
-						<AvatarFallback className={`rounded-full text-xl font-medium text-white ${ground}`}>{initials(title)}</AvatarFallback>
-					</Avatar>
+					shape === 'none' ? undefined : (
+						<Avatar className={`size-14 ${shapes[shape]} ${ground}`}>
+							{workspace.image && <AvatarImage src={workspace.image} alt="" className="object-cover" />}
+							<AvatarFallback className={`${shapes[shape]} text-xl font-medium text-white ${ground}`}>{initials(title)}</AvatarFallback>
+						</Avatar>
+					)
 				}
 			/>
 			{error && (
@@ -166,6 +170,30 @@ const WorkspaceDetailsPage: React.FC = () => {
 							))}
 						</ToggleGroup>
 					</SettingsRow>
+					<SettingsRow
+						title={t('settings.workspaces.shape')}
+						description={t('settings.workspaces.shapeDescription')}
+						actionClassName="w-auto justify-end"
+						actions={
+							<Select
+								value={shape}
+								onValueChange={(value) => {
+									if (value) void attempt(window.workspaces.setShape(workspace.id, value as WorkspaceShape));
+								}}
+							>
+								<SelectTrigger size="sm" className="w-36 text-xs [&_svg]:size-3" aria-label={t('settings.workspaces.shape')}>
+									<SelectValue>{t(`settings.workspaces.shapes.${shape}`)}</SelectValue>
+								</SelectTrigger>
+								<SelectContent>
+									{WORKSPACE_SHAPES.map((item) => (
+										<SelectItem key={item} value={item}>
+											{t(`settings.workspaces.shapes.${item}`)}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						}
+					/>
 					</SettingsPanel>
 				</SettingsSection>
 

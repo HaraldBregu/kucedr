@@ -2355,6 +2355,15 @@
 			"preset": "Colore",
 			"presetDescription": "Mostrato dietro l'iniziale quando non c'è un'immagine. Sceglierne uno rimuove l'immagine.",
 			"presetNumber": "Colore {{number}}",
+			"shape": "Forma",
+			"shapeDescription": "Il contorno dell'avatar nella barra laterale, nel menu degli spazi di lavoro e qui. Nessun avatar lo nasconde.",
+			"shapes": {
+				"circle": "Cerchio",
+				"rounded": "Quadrato arrotondato",
+				"square": "Quadrato",
+				"hexagon": "Esagono",
+				"none": "Nessun avatar"
+			},
 			"folder": "Cartella",
 			"reveal": "Apri cartella",
 			"data": "Dati",

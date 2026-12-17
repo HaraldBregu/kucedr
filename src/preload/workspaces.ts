@@ -12,6 +12,7 @@ export const workspaces: WorkspacesApi = {
 	pickImage: (id) => typedInvokeUnwrap(WorkspacesChannels.pickImage, id),
 	removeImage: (id) => typedInvokeUnwrap(WorkspacesChannels.removeImage, id),
 	setPreset: (id, preset) => typedInvokeUnwrap(WorkspacesChannels.setPreset, id, preset),
+	setShape: (id, shape) => typedInvokeUnwrap(WorkspacesChannels.setShape, id, shape),
 	setRoute: (id, route) => typedInvokeUnwrap(WorkspacesChannels.setRoute, id, route),
 	setSealed: (id, sealed) => typedInvokeUnwrap(WorkspacesChannels.setSealed, id, sealed),
 	caseInfo: (id) => typedInvokeUnwrap(WorkspacesChannels.caseInfo, id),

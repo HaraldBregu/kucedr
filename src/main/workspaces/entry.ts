@@ -1,16 +1,17 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS } from '../../shared/workspaces_types';
+import { DEFAULT_WORKSPACE, WORKSPACE_PRESETS, WORKSPACE_SHAPES, type WorkspaceShape } from '../../shared/workspaces_types';
 import { workspacesFile } from './file';
 import { readWorkspaces } from './read';
 import { writeWorkspaces } from './write';
 
-type Look = { image?: string; preset?: number };
+type Look = { image?: string; preset?: number; shape?: WorkspaceShape };
 
 const look = z.object({
 	image: z.string().optional().catch(undefined),
 	preset: z.number().int().min(0).max(WORKSPACE_PRESETS - 1).optional().catch(undefined),
+	shape: z.enum(WORKSPACE_SHAPES).optional().catch(undefined),
 });
 
 export function workspaceEntry(id: string): { record: Look; save: () => void } {

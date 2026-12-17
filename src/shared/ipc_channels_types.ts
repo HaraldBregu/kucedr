@@ -1772,6 +1772,7 @@ export interface WorkspacesInvokeChannelMap {
 	[WorkspacesChannels.pickImage]: { args: [id: string]; result: boolean };
 	[WorkspacesChannels.removeImage]: { args: [id: string]; result: void };
 	[WorkspacesChannels.setPreset]: { args: [id: string, preset: number]; result: void };
+	[WorkspacesChannels.setShape]: { args: [id: string, shape: import('./workspaces_types').WorkspaceShape]; result: void };
 	[WorkspacesChannels.setRoute]: { args: [id: string, route: import('./browser').BrowserRoute]; result: void };
 	[WorkspacesChannels.setSealed]: { args: [id: string, sealed: boolean]; result: void };
 	[WorkspacesChannels.caseInfo]: { args: [id: string]; result: import('./case').CaseInfo };
