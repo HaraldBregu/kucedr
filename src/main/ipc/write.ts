@@ -23,5 +23,5 @@ export async function writeWorkspaceFile(
 	if (!editableKinds.has(workspaceFileType(resolvedPath).kind)) {
 		throw new Error('Workspace file type cannot be edited.');
 	}
-	await atomicWrite(resolvedPath, content);
+	await atomicWrite(resolvedPath, content, undefined, stats.mode & 0o7777);
 }
