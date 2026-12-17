@@ -8,6 +8,7 @@ import React, {
 	useState,
 	type ReactNode,
 } from 'react';
+import { SIDEBAR_KEYBOARD_SHORTCUT, SidebarContext } from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { PageContext, type ContextValue } from './context/context';
 import { pageReducer } from './context/reducer';
@@ -20,7 +21,6 @@ import {
 } from './context/state';
 
 const SIDEBAR_STATE_STORAGE_KEY = 'page_sidebar_layout_state';
-const SIDEBAR_KEYBOARD_SHORTCUT = '';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'kucedr_sidebar_width';
 
 interface ProviderProps {
@@ -68,8 +68,8 @@ export const Provider = memo(function Provider({
 	}, [state.sidebarOpen]);
 
 	useEffect(() => {
-		if (!SIDEBAR_KEYBOARD_SHORTCUT) return;
 		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.defaultPrevented) return;
 			if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
 				event.preventDefault();
 				toggleSidebar();
@@ -83,5 +83,21 @@ export const Provider = memo(function Provider({
 		() => ({ state, dispatch, isMobile, sidebarWidth, setSidebarWidth, toggleSidebar }),
 		[state, isMobile, sidebarWidth, setSidebarWidth, toggleSidebar]
 	);
-	return <PageContext.Provider value={value}>{children}</PageContext.Provider>;
+	const sidebar = useMemo<React.ContextType<typeof SidebarContext>>(
+		() => ({
+			state: state.sidebarOpen ? 'expanded' : 'collapsed',
+			open: state.sidebarOpen,
+			setOpen: (open) => dispatch({ type: 'SIDEBAR_OPEN_SET', open }),
+			openMobile: state.sidebarOpenMobile,
+			setOpenMobile: (open) => dispatch({ type: 'SIDEBAR_OPEN_MOBILE_SET', open }),
+			isMobile,
+			toggleSidebar,
+		}),
+		[state.sidebarOpen, state.sidebarOpenMobile, isMobile, toggleSidebar]
+	);
+	return (
+		<PageContext.Provider value={value}>
+			<SidebarContext.Provider value={sidebar}>{children}</SidebarContext.Provider>
+		</PageContext.Provider>
+	);
 });
