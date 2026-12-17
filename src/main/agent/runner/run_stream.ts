@@ -60,7 +60,7 @@ import { warmRag } from '../knowledge/rag/warm';
 import { projectPromptAttachments, resolvePromptInputCapabilities } from '../attachments';
 import { createBackgroundBrowser } from '../tools/web/browser/background';
 import { ChatRunBudget, RunBudgetStopped } from '../execution/chat_budget';
-import { ExecutionBudget } from '../execution/budget';
+import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
