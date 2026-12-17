@@ -91,4 +91,8 @@ export function convertVault(): void {
 	convert(path.join(data, 'coder', 'workspaces'), true, (file) =>
 		path.basename(path.dirname(file)) === 'sessions' ? coder(file) : undefined
 	);
+	for (const sealed of folders(path.join(data, 'sealed'))) {
+		memory(path.join(sealed, 'memory'));
+		convert(sealed, false, (file) => (path.basename(file) === 'log.jsonl' ? 'lines' : undefined));
+	}
 }
