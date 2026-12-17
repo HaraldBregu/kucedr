@@ -326,21 +326,23 @@ const SCRIPT = `((payloadJson) => {
 			},
 			true
 		);
+		af.poll = (payloadJson) => {
+			const payload = payloadJson ? JSON.parse(payloadJson) : null;
+			if (payload && payload.k && !af.key && crypto.subtle) {
+				const raw = Uint8Array.from(atob(payload.k), (c) => c.charCodeAt(0));
+				crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']).then((key) => { af.key = key; }, () => {});
+			}
+			if (payload && payload.items && payload.seq === af.seq) {
+				if (payload.mode) af.mode = payload.mode;
+				af.apply(payload.items);
+			}
+			const pick = af.pick;
+			af.pick = null;
+			const framed = document.activeElement instanceof HTMLIFrameElement;
+			return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, kind: af.req && af.req.kind, pick, keyed: Boolean(af.key), framed, focused: document.hasFocus(), y: Math.round(scrollY) });
+		};
 	}
-	const af = window.__kucedrAutofill;
-	const payload = payloadJson ? JSON.parse(payloadJson) : null;
-	if (payload && payload.k && !af.key && crypto.subtle) {
-		const raw = Uint8Array.from(atob(payload.k), (c) => c.charCodeAt(0));
-		crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']).then((key) => { af.key = key; }, () => {});
-	}
-	if (payload && payload.items && payload.seq === af.seq) {
-		if (payload.mode) af.mode = payload.mode;
-		af.apply(payload.items);
-	}
-	const pick = af.pick;
-	af.pick = null;
-	const framed = document.activeElement instanceof HTMLIFrameElement;
-	return JSON.stringify({ seq: af.seq, origin: af.req && af.req.origin, field: af.req && af.req.field, kind: af.req && af.req.kind, pick, keyed: Boolean(af.key), framed, y: Math.round(scrollY) });
+	return window.__kucedrAutofill.poll(payloadJson);
 })`;
 
 interface State {
@@ -351,6 +353,7 @@ interface State {
 	pick: number | 'manage' | { remove: string } | null;
 	keyed: boolean;
 	framed: boolean;
+	focused: boolean;
 	y: number;
 }
 
@@ -366,14 +369,16 @@ function of<T>(map: WeakMap<BrowserTab, Map<string, T>>, tab: BrowserTab): Map<s
 }
 
 async function probe(tab: BrowserTab, frame: FrameWorld | undefined, push: string | null): Promise<State> {
-	const code = `${SCRIPT}(${push === null ? 'null' : JSON.stringify(push)})`;
-	const json = (await (frame
-		? evaluate(tab, frame, code)
-		: tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]))) as string;
+	const payload = push === null ? 'null' : JSON.stringify(push);
+	const run = (code: string): Promise<unknown> =>
+		frame ? evaluate(tab, frame, code) : tab.view.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]);
+	const json = ((await run(`window.__kucedrAutofill ? window.__kucedrAutofill.poll(${payload}) : null`)) ??
+		(await run(`${SCRIPT}(${payload})`))) as string;
 	return JSON.parse(json) as State;
 }
 
 const polling = new WeakSet<BrowserTab>();
+const focus = new WeakMap<BrowserTab, string>();
 
 export async function pollAutofill(tab: BrowserTab): Promise<void> {
 	if (tab.view.webContents.isDestroyed() || polling.has(tab)) return;
@@ -382,12 +387,19 @@ export async function pollAutofill(tab: BrowserTab): Promise<void> {
 		const top = await pollWorld(tab, undefined);
 		if (top) tab.scroll = { url: tab.view.webContents.getURL(), y: top.y };
 		// Every secure frame gets its world as soon as it loads, so it sees the user's first focus;
-		// the frames are only asked for that focus while it is inside one of them.
+		// the frames are only asked for that focus while it is inside one of them, and once the
+		// frame holding it is known, only that one.
 		const frames = await frameWorlds(tab).catch(() => []);
 		const installed = of(lastSeq, tab);
+		const leaf = (state: State | null): boolean => Boolean(state?.focused && !state.framed);
+		const held = top?.framed ? frames.find((frame) => frame.key === focus.get(tab)) : undefined;
+		const kept = held !== undefined && leaf(await pollWorld(tab, held));
+		if (!kept) focus.delete(tab);
 		for (const frame of frames) {
-			if (top?.framed) await pollWorld(tab, frame);
-			else if (!installed.has(frame.key)) installed.set(frame.key, (await install(tab, frame))?.seq ?? 0);
+			if (frame === held) continue;
+			if (top?.framed && !kept) {
+				if (leaf(await pollWorld(tab, frame))) focus.set(tab, frame.key);
+			} else if (!installed.has(frame.key)) installed.set(frame.key, (await install(tab, frame))?.seq ?? 0);
 		}
 		for (const key of installed.keys()) if (key !== 'top' && !frames.some((frame) => frame.key === key)) installed.delete(key);
 	} finally {
