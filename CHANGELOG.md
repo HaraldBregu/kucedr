@@ -81,7 +81,7 @@ Changes since [v1.0.2] (2026-07-26). Version 1.1.0 was never tagged; its changes
 - Data archive and remote-purge controls, database APIs, workspace APIs, and cloud/storage management screens.
 - A Library with folders, file import, previews, downloads, moves, and deletion; a Workspace file view and coding-service project and session APIs.
 - Structured identity and user profiles with separate name and title fields, separate user pronouns, and generated `AGENTS.md` context from saved profiles.
-- Opt-in version-history file sync with local snapshots, immutable remote versions, and conflict-aware change tracking.
+- Code for version-history file sync with local snapshots, immutable remote versions, and conflict-aware change tracking. Nothing in the app starts it in this release.
 - New settings pages for general preferences, persona, permissions, data, storage, apps, Library, Workspace, Knowledge, realtime voice, provider keys, and tasks.
 - Provider manifests and catalogs for Black Forest Labs, Cartesia, Cohere, Deepgram, Ideogram, Jina, and Pika, plus expanded catalogs for Anthropic, Google, OpenAI, Qwen, Z.ai, Mistral, MiniMax, Kling, ElevenLabs, and xAI.
 - Speech-to-text adapters for Cartesia, Cohere, Google, MiniMax, Qwen, and Z.ai, with streaming transcription support.
