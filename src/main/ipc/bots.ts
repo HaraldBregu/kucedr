@@ -166,5 +166,13 @@ export class BotsIpc {
 			const error = await shell.openPath(path.dirname(file));
 			if (error) throw new Error(error);
 		});
+		registerQueryWithEvent(BotChannels.memories, (event, id: string) => {
+			trusted.assert(event);
+			return memory(id).list();
+		});
+		registerCommandWithEvent(BotChannels.forget, async (event, id: string, match: string) => {
+			trusted.assert(event);
+			await memory(id).forget(match);
+		});
 	}
 }

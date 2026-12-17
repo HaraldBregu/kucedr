@@ -264,6 +264,8 @@
 			"remembered": "Cosa ricorda l'assistente",
 			"rememberedDescription": "Ogni voce mostra la sezione, la chat da cui proviene e quando è stata aggiunta. Le modifiche hanno effetto subito.",
 			"rememberedEmpty": "Ancora niente in memoria.",
+			"botRemembered": "Cosa ricorda {{name}}",
+			"botRememberedDescription": "Ogni bot ha una memoria propria, separata da quella dell'assistente. Una voce eliminata non c'è più dalla prossima esecuzione del bot.",
 			"fromChat": "Da “{{title}}”",
 			"conflict": "Possibile conflitto con: {{fact}}",
 			"retired": "Ritirate",

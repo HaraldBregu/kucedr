@@ -1855,4 +1855,6 @@ export interface MemoryInvokeChannelMap {
 	[BotChannels.folder]: { args: []; result: string | undefined };
 	[BotChannels.directory]: { args: []; result: string | undefined };
 	[BotChannels.openMemory]: { args: [id: string]; result: void };
+	[BotChannels.memories]: { args: [id: string]; result: MemoryEntry[] };
+	[BotChannels.forget]: { args: [id: string, match: string]; result: void };
 }

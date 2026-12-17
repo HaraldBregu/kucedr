@@ -264,6 +264,8 @@
 			"remembered": "What the assistant remembers",
 			"rememberedDescription": "Each item shows its section, the chat it came from, and when it was added. Changes take effect at once.",
 			"rememberedEmpty": "Nothing remembered yet.",
+			"botRemembered": "What {{name}} remembers",
+			"botRememberedDescription": "A bot keeps its own memory, apart from the assistant's. A deleted item is gone from the bot's next run.",
 			"fromChat": "From “{{title}}”",
 			"conflict": "May conflict with: {{fact}}",
 			"retired": "Retired",

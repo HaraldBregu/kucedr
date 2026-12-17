@@ -1,5 +1,6 @@
 import type { AgentSessionSummary, ModelReasoningEffort } from './agent_types';
 import type { CodingModes, CodingThinkingLevel } from './coding_types';
+import type { MemoryEntry } from './memory_types';
 import type { TerminalProgram } from './terminal';
 
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
@@ -143,4 +144,7 @@ export interface BotsApi {
 	directory(): Promise<string | undefined>;
 	// Shows the bot's memory file in its folder.
 	openMemory(id: string): Promise<void>;
+	// What the bot remembers, and taking one item out of it by its id.
+	memories(id: string): Promise<MemoryEntry[]>;
+	forget(id: string, match: string): Promise<void>;
 }

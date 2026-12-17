@@ -729,6 +729,8 @@ export const BotChannels = {
 	folder: 'bots:folder',
 	directory: 'bots:directory',
 	openMemory: 'bots:openMemory',
+	memories: 'bots:memories',
+	forget: 'bots:forget',
 } as const;
 
 export const MemoryChannels = {

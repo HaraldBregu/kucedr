@@ -24,6 +24,7 @@ import {
 import { DataControls } from '../../components/data';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
 import { initialModelConfigurationState } from '../../components/model-configuration-state';
+import { Bots } from './Bots';
 import { Remembered } from './Remembered';
 
 export default function MemoryPage(): React.JSX.Element {
@@ -182,6 +183,7 @@ export default function MemoryPage(): React.JSX.Element {
 						/>
 					</SettingsPanel>
 					<Remembered />
+					<Bots />
 					<SettingsSection title={t('settings.dataControls.title')}>
 						<DataControls kinds={['memory']} />
 					</SettingsSection>
