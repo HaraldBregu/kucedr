@@ -45,7 +45,7 @@ export function Space({
 					</AvatarFallback>
 				</Avatar>
 			)}
-			<span className="grid min-w-0 flex-1 truncate text-left leading-tight">
+			<span className="grid min-w-0 flex-1 truncate text-left leading-tight group-data-[collapsible=icon]:hidden">
 				<span className={large ? 'truncate text-base font-medium' : 'truncate'}>{name}</span>
 				{large ? null : subtitle ? (
 					<span className="truncate text-[10px] text-muted-foreground">{subtitle}</span>

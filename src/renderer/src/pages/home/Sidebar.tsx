@@ -727,10 +727,12 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 			<header className={cn('flex shrink-0 flex-col px-2 pb-2', search.trim() && 'min-h-0 flex-1')}>
 				<SidebarMenu className="gap-1">
 					<Spaces />
-					<SidebarMenuItem className="relative">
+					<SidebarMenuItem className="relative group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
 						<SidebarMenuButton
 							type="button"
-							className="h-9 py-1.5 pl-2.5 pr-18 text-sm"
+							size="lg"
+							tooltip={t('navigationBar.newChat', 'New Chat')}
+							className="h-9 py-1.5 pl-2.5 pr-18 text-sm group-data-[collapsible=icon]:justify-center"
 							aria-label={t('navigationBar.newChat', 'New chat')}
 							onClick={() => startChat()}
 						>
@@ -739,14 +741,15 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									<Plus className="size-3.5" />
 								</AvatarFallback>
 							</Avatar>
-							<span className="truncate">{t('navigationBar.newChat', 'New Chat')}</span>
+							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.newChat', 'New Chat')}</span>
 						</SidebarMenuButton>
-						<SidebarVoiceButton size="icon-sm" className="absolute inset-y-0 right-9 my-auto text-muted-foreground" />
+						<SidebarVoiceButton size="icon-sm" className="absolute inset-y-0 right-9 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8" />
 						<Button
 							type="button"
 							variant="ghost"
 							size="icon-sm"
-							className="absolute inset-y-0 right-1 my-auto text-muted-foreground"
+							title={t('settings.workspace.title', 'Workspace')}
+							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8"
 							aria-label={t('settings.workspace.title', 'Workspace')}
 							onClick={() => {
 								playSound('navigate');
@@ -760,6 +763,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								type="button"
+								tooltip={openExtension.title}
 								className={cn('px-2.5 text-sm', SPLIT_ITEM_ACTIVE_CLASS)}
 								aria-current="page"
 							>
@@ -773,6 +777,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</SidebarMenuItem>
 					)}
 				</SidebarMenu>
+				<div className="contents group-data-[collapsible=icon]:hidden">
 				<ChatFinder
 					query={search}
 					onQueryChange={setSearch}
@@ -821,9 +826,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						</>
 					}
 				/>
+				</div>
 			</header>
 			<section
-				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3', search.trim() && 'hidden')}
+				className={cn('no-scrollbar min-h-0 flex-1 overflow-y-auto p-2 pt-3 group-data-[collapsible=icon]:invisible group-data-[collapsible=icon]:overflow-hidden', search.trim() && 'hidden')}
 				aria-busy={loading}
 				onKeyDown={(event) => {
 					if (event.key === 'Escape') clearSelection();
@@ -911,7 +917,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-			<div role="status">
+			<div role="status" className="group-data-[collapsible=icon]:hidden">
 				{undo && (
 					<div className="mx-2 mb-2 flex items-center gap-2 rounded-md bg-sidebar-accent py-1 pr-1 pl-2.5 text-xs text-sidebar-accent-foreground">
 						<span className="min-w-0 flex-1 truncate">

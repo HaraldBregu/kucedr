@@ -32,16 +32,18 @@ export function Spaces({ className }: { readonly className?: string } = {}): Rea
 		);
 	};
 	return (
-		<SidebarMenuItem>
+		<SidebarMenuItem className={cn(shown.shape === 'none' && 'group-data-[collapsible=icon]:hidden')}>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					<SidebarMenuButton
 						type="button"
-						className={cn('h-9 px-2.5 py-1.5 text-sm data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground', className)}
+						size="lg"
+						tooltip={shown.id === DEFAULT_WORKSPACE ? t('spaces.personal') : shown.name}
+						className={cn('h-9 px-2.5 py-1.5 text-sm group-data-[collapsible=icon]:justify-center data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground', className)}
 						aria-label={t('spaces.switch')}
 					>
 						<Space workspace={shown} large showAvatarLabel={false} />
-						<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
+						<ChevronsUpDown className="size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
 					</SidebarMenuButton>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent
