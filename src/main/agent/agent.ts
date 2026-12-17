@@ -124,6 +124,7 @@ import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
 import { markBot } from '../bots/status';
+import { closeInterrupted } from '../bots/interrupted';
 import { recordRun } from '../bots/ran';
 import type { Bot, BotRun } from '../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
@@ -424,6 +425,7 @@ export class Agent {
 	}): void {
 		if (this.isStarted) return;
 		this.isStarted = true;
+		closeInterrupted();
 		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);
