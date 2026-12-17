@@ -10,7 +10,7 @@ import { holdDownload } from './hold';
 
 export const VPN_DOWN = 'The VPN is not connected. Connect in Settings → Browser, then open a new VPN tab.';
 
-const connectedVia = new Map<string, string>();
+export const connectedVia = new Map<string, string>();
 
 export function vpnBroken(partition: string): boolean {
 	return connectedVia.get(partition) !== vpnRoute();
@@ -64,7 +64,7 @@ export function prepare(partition: string, route: BrowserRoute): Promise<void> {
 				// machine's addresses through the proxy too instead of around it.
 				await browsing.setProxy({ mode: 'fixed_servers', proxyRules, proxyBypassRules: '<-loopback>' });
 				applied = proxyRules;
-				if (route === 'vpn') connectedVia.set(partition, proxyRules);
+				connectedVia.set(partition, proxyRules);
 				open = true;
 			})
 		: Promise.resolve();

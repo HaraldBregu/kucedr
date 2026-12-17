@@ -3,9 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
-import { connections } from '../../../../browser/connections';
 import { getPrivacyRoute, isPrivacyEnabled } from '../../../../privacy/state';
-import { vpnRoute } from '../../../../vpn/state';
 import { saveMedia } from '../../../../shared/media';
 import { executionScope } from '../../../execution/scope';
 import { logCase } from '../../../../case/log';
@@ -17,6 +15,7 @@ export interface CapturedPage {
 	url: string;
 	title: string;
 	route: BrowserRoute;
+	proxy?: string;
 	workspace: string;
 }
 
@@ -43,15 +42,7 @@ export async function saveCapture(
 	const file = await saveMedia('browser', EXTENSIONS[kind], base64, directory, signal);
 	const sha256 = createHash('sha256').update(Buffer.from(base64, 'base64')).digest('hex');
 	const privacy = isPrivacyEnabled();
-	const proxy = privacy
-		? getPrivacyRoute()
-		: page.route === 'proxy'
-			? connections().proxy
-			: page.route === 'tor'
-				? connections().tor
-				: page.route === 'vpn'
-					? vpnRoute()
-					: undefined;
+	const proxy = page.proxy ?? (privacy ? getPrivacyRoute() : undefined);
 	const name = path.basename(file);
 	const record = `${file}.json`;
 	const chat = executionScope.getStore()?.sessionId;

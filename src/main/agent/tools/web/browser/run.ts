@@ -11,6 +11,7 @@ import { cursor } from './cursor';
 import { dismissAutofill } from './dismiss';
 import { loaded } from './loaded';
 import { locate } from './locate';
+import { connectedVia } from './prepare';
 import { saveCapture, type CaptureKind } from './record';
 import { findTab } from './find';
 import { workspaceTabs } from './local';
@@ -128,7 +129,13 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		const saved = await saveCapture(
 			kind,
 			base64,
-			{ url: contents.getURL(), title: contents.getTitle(), route: tab.route, workspace: tab.workspace.id },
+			{
+				url: contents.getURL(),
+				title: contents.getTitle(),
+				route: tab.route,
+				proxy: connectedVia.get(tab.partition),
+				workspace: tab.workspace.id,
+			},
 			params.directory,
 			signal
 		);
