@@ -748,7 +748,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							type="button"
 							variant="ghost"
 							size="icon-sm"
-							title={t('settings.workspace.title', 'Workspace')}
 							className="absolute inset-y-0 right-1 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8"
 							aria-label={t('settings.workspace.title', 'Workspace')}
 							onClick={() => {

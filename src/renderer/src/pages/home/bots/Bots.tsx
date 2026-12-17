@@ -274,8 +274,8 @@ export function Bots(): ReactElement {
 		localStorage.setItem('bots-height', String(clamped));
 	};
 
-	const rows = (
-			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: visible } : undefined}>
+	const rows = (height: number): ReactElement => (
+			<ul className={cn('flex min-w-0 flex-col gap-0.5', shown.length > 3 && 'overflow-y-auto')} style={shown.length > 3 ? { maxHeight: height } : undefined}>
 					{shown.map((bot) => {
 						const list = chats[bot.id] ?? [];
 						const count = running(bot, list);
@@ -345,7 +345,11 @@ export function Bots(): ReactElement {
 				</ul>
 	);
 
-	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && bots.length > 3)
+	if (sidebar?.state === 'collapsed' && !sidebar.isMobile && bots.length > 3) {
+		// The bot whose chat is open, or else the one used last.
+		const front =
+			bots.find((bot) => chats[bot.id]?.some((chat) => chat.id === sessionId)) ??
+			bots.reduce((last, bot) => (latest(bot) > latest(last) ? bot : last));
 		return (
 			<SidebarGroup>
 				{dialog}
@@ -353,7 +357,7 @@ export function Bots(): ReactElement {
 					<HoverCardTrigger
 						render={<SidebarMenuButton type="button" size="lg" aria-label={t('bots.title', 'Bots')} className="relative group-data-[collapsible=icon]:justify-center" />}
 					>
-						<BotAvatarView avatar={bots[0].avatar} className="size-8 shrink-0" />
+						<BotAvatarView avatar={front.avatar} className="size-8 shrink-0" />
 						{bots.some((bot) => running(bot, chats[bot.id] ?? []) > 0) && (
 							<span className="absolute top-0 right-0 rounded-full bg-background text-amber-500">
 								<LoaderCircle className="size-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -361,12 +365,13 @@ export function Bots(): ReactElement {
 						)}
 					</HoverCardTrigger>
 					<HoverCardContent side="right" align="end" className="w-72 p-1">
-						{rows}
+						{rows(most)}
 					</HoverCardContent>
 				</HoverCard>
 				{edit}
 			</SidebarGroup>
 		);
+	}
 
 	return (
 		<Collapsible
@@ -507,7 +512,7 @@ export function Bots(): ReactElement {
 						/>
 					</div>
 				)}
-				{rows}
+				{rows(visible)}
 			</CollapsibleContent>
 			{edit}
 		</Collapsible>
