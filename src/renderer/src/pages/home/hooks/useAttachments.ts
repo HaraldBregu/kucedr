@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AgentPromptInputCapabilities } from '@shared/agent_types';
 import { attachmentLimitError } from '@shared/attachment_limit';
 import type { LibraryFile } from '@shared/library_types';
 import { workspaceFileType } from '@shared/workspace';
 import { accepts } from '../attachments/accepts';
+import { appendDraftAttachments } from '../attachments/append';
 import { keepAttachment } from '../attachments/keep';
 import { largeAttachmentError } from '../attachments/large';
+import { draftMoves } from '../attachments/move';
+import { movedDraft } from '../attachments/moved';
 import { attachmentPath } from '../attachments/path';
 import { readDraftAttachments } from '../attachments/read';
 import { saveDraftAttachments } from '../attachments/save';
@@ -60,8 +63,11 @@ export function useAttachments({
 		};
 	}, [harnessId, model?.providerId, model?.modelId]);
 	const [attachmentsSessionId, setAttachmentsSessionId] = useState<string | null>(null);
+	const sessionRef = useRef(sessionId);
+	const moves = draftMoves.length;
 	useEffect(() => {
 		let active = true;
+		sessionRef.current = sessionId;
 		setAttachments([]);
 		setAttachmentsSessionId(null);
 		void Promise.all(
@@ -124,22 +130,26 @@ export function useAttachments({
 					[...attachments.map((attachment) => attachment.file), ...accepted],
 					capabilities?.rules ?? []
 				) ?? largeAttachmentError(accepted, capabilities?.rules ?? []);
-			setAttachmentError(
-				[
-					rejected.length > 0
-						? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
-						: undefined,
-					limitError,
-				]
-					.filter(Boolean)
-					.join(' ') || null
-			);
+			if (sessionRef.current === movedDraft(sessionId, moves))
+				setAttachmentError(
+					[
+						rejected.length > 0
+							? `${rejected.map((file) => file.name).join(', ')} can't be attached to this model.`
+							: undefined,
+						limitError,
+					]
+						.filter(Boolean)
+						.join(' ') || null
+				);
 			if (limitError) return;
-			void Promise.allSettled(accepted.map((file) => keepAttachment(file, sessionId))).then(() =>
-				setAttachments((current) => [...current, ...filesToAttachments(accepted)])
-			);
+			void Promise.allSettled(accepted.map((file) => keepAttachment(file, sessionId))).then(() => {
+				const added = filesToAttachments(accepted);
+				const draft = movedDraft(sessionId, moves);
+				appendDraftAttachments(draft, added);
+				if (sessionRef.current === draft) setAttachments((current) => [...current, ...added]);
+			});
 		},
-		[attachments, capabilities, sessionId, filesAccept]
+		[attachments, capabilities, sessionId, filesAccept, moves]
 	);
 
 	const addLibraryFiles = useCallback(
@@ -159,10 +169,11 @@ export function useAttachments({
 					)
 				);
 			} catch {
-				setAttachmentError('Could not attach Library files. Please try again.');
+				if (sessionRef.current === movedDraft(sessionId, moves))
+					setAttachmentError('Could not attach Library files. Please try again.');
 			}
 		},
-		[addFiles]
+		[addFiles, sessionId, moves]
 	);
 
 	const send = async (agent: Pick<ReturnType<typeof useHomeAgent>, 'isLoading' | 'input' | 'handleSubmit'>, onSent?: () => void): Promise<void> => {
