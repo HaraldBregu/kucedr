@@ -13,7 +13,8 @@ export async function atomicWrite(
 		`.${path.basename(filePath)}.${randomUUID()}.tmp`
 	);
 	try {
-		await fs.writeFile(temporaryPath, content, { encoding: 'utf8', flag: 'wx', signal });
+		await fs.writeFile(temporaryPath, content, { encoding: 'utf8', flag: 'wx', signal, mode });
+		if (mode !== undefined) await fs.chmod(temporaryPath, mode);
 		await fs.rename(temporaryPath, filePath);
 	} finally {
 		await fs.rm(temporaryPath, { force: true }).catch(() => undefined);
