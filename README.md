@@ -102,8 +102,8 @@ On first launch, follow the [Start Page Flow](docs/ui/START.md) to sign in or co
 save a model-provider API key, and select the provider and model for the assistant. Search,
 database, speech, and media configuration are optional and can be completed later in Settings.
 Configure an S3-compatible provider and select folders for backup in **Settings → Storage**.
-Folder backup does not require account sign-in. Version history sync requires sign-in and a
-configured backend; see [Cloud file synchronization](docs/STORAGE_SYNC.md).
+Folder backup does not require account sign-in. Version history sync is designed but not wired
+into the app yet; see [Cloud file synchronization design](docs/STORAGE_SYNC.md).
 See [Home UI](docs/ui/HOME.md) for the chat workspace's states and interactions.
 See [Settings UI](docs/ui/SETTINGS.md) for configuration navigation and behavior.
 
