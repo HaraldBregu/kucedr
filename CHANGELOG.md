@@ -106,7 +106,7 @@ Changes since [v1.0.2] (2026-07-26). Version 1.1.0 was never tagged; its changes
 - Redesigned Settings navigation around General, Assistant, Brain, and Extensions groups.
 - Kept the default agent workspace under `~/.kucedr/workspace`, stored sessions in a sibling `sessions` directory, and standardized the persisted system prompt as `SYSTEM.md`.
 - Routed model operations through the unified `window.models` preload API and channel/provider operations through the app API.
-- Changed generated media to save into the agent workspace by default and kept backup/restore separate from opt-in version history sync.
+- Changed generated media to save into the agent workspace by default and kept backup/restore separate from the version history sync code.
 - Simplified channel configuration around provider credentials and a single default channel.
 - Improved prompt editing, attachment handling, tool activity, permission prompts, message rendering, navigationbar behavior, audio/video players, and startup layout.
 - Updated English and Italian translations for the new and reorganized settings, providers, channels, storage, knowledge, and agent features.
