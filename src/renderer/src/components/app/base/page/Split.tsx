@@ -10,6 +10,7 @@ import {
 	SheetTitle,
 } from '@/components/ui/sheet';
 import { SIDEBAR_WIDTH_ICON, SidebarRail } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePageContext } from './hooks/use-page-context';
 import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from './context/state';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -108,10 +109,12 @@ export function Split({
 							!resizing && 'transition-[width] duration-200 ease-linear motion-reduce:transition-none'
 						)}
 					>
-						<div className="flex h-full min-h-0 w-full flex-col overflow-clip">
-							{header}
-							<div className="min-h-0 flex-1">{sidebar}</div>
-						</div>
+						<TooltipProvider>
+							<div className="flex h-full min-h-0 w-full flex-col overflow-clip">
+								{header}
+								<div className="min-h-0 flex-1">{sidebar}</div>
+							</div>
+						</TooltipProvider>
 						{!state.sidebarOpen && <SidebarRail />}
 						{state.sidebarOpen && <button
 							type="button"
