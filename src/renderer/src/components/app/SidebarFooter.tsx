@@ -81,7 +81,8 @@ export function AppSidebarFooter(): React.JSX.Element {
 						<Button
 							type="button"
 							size="sm"
-							className="w-full"
+							className="w-full group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:px-0"
+							title={t('settings.sidebar.update', { version: updateVersion })}
 							disabled={updating}
 							onClick={() => {
 								setUpdating(true);
@@ -89,22 +90,25 @@ export function AppSidebarFooter(): React.JSX.Element {
 							}}
 						>
 							<Download />
-							{updating
-								? t('settings.sidebar.updating')
-								: t('settings.sidebar.update', { version: updateVersion })}
+							<span className="group-data-[collapsible=icon]:hidden">
+								{updating
+									? t('settings.sidebar.updating')
+									: t('settings.sidebar.update', { version: updateVersion })}
+							</span>
 						</Button>
 					</SidebarMenuItem>
 				) : null}
-				<SidebarMenuItem>
+				<SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:gap-1">
 					<DropdownMenu>
 						<DropdownMenuTrigger asChild>
 							<SidebarMenuButton
 								size="lg"
+								tooltip={accountItem.title}
 								aria-label={t('settings.sidebar.accountMenu', { name: accountItem.title })}
-								className="h-10 pr-20data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+								className="h-10 pr-20data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center"
 							>
 								<accountItem.icon className="size-4 shrink-0" strokeWidth={1.8} />
-								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium">
+								<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">
 									{accountItem.title}
 								</span>
 							</SidebarMenuButton>
@@ -115,7 +119,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary"
+							className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
 							aria-label={t('settings.title')}
 							onClick={() => {
 								playSound('navigate');
@@ -133,7 +137,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary"
+							className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
 							aria-label={t('settings.tabs.plugins')}
 							onClick={() => {
 								playSound('navigate');

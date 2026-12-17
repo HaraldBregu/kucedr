@@ -225,7 +225,7 @@ export function Bots(): ReactElement {
 			<>
 				{slot &&
 					createPortal(
-						<div className="grid gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-3">
+						<div className="grid gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-3 group-data-[collapsible=icon]:hidden">
 							{error && (
 								<p role="alert" className="text-xs text-destructive">
 									{error}
@@ -293,7 +293,7 @@ export function Bots(): ReactElement {
 					aria-valuemin={least}
 					aria-valuemax={most}
 					aria-valuenow={visible}
-					className="relative h-2 w-full cursor-row-resize touch-none outline-none after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
+					className="relative h-2 w-full cursor-row-resize touch-none outline-none group-data-[collapsible=icon]:hidden after:absolute after:inset-x-2 after:top-1/2 after:h-px after:-translate-y-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"
 					onKeyDown={(event) => {
 						if (event.key === 'ArrowUp') resize(visible + ROW);
 						if (event.key === 'ArrowDown') resize(visible - ROW);
@@ -336,13 +336,13 @@ export function Bots(): ReactElement {
 									</span>
 								)}
 							</span>
-							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium">{t('bots.title', 'Bots')}</span>
+							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">{t('bots.title', 'Bots')}</span>
 						</>
 					) : (
 						<span className="truncate">{t('bots.title', 'Bots')}</span>
 					)}
 				</CollapsibleTrigger>
-				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground', collapsed ? 'inset-y-0' : 'top-0')}>
+				<div className={cn('absolute right-1 flex items-center -space-x-2 text-sidebar-foreground group-data-[collapsible=icon]:hidden', collapsed ? 'inset-y-0' : 'top-0')}>
 					{!collapsed && (
 						<>
 							<Button
@@ -397,7 +397,7 @@ export function Bots(): ReactElement {
 			)}
 			<CollapsibleContent>
 				{query !== undefined && (
-					<div className="relative mb-1">
+					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
 							autoFocus
@@ -426,17 +426,19 @@ export function Bots(): ReactElement {
 										list.some((chat) => chat.id === sessionId) && 'bg-sidebar-accent'
 									)}
 								>
-									<button
+									<SidebarMenuButton
 										type="button"
-										className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+										size="lg"
+										tooltip={bot.name}
+										className="relative h-auto min-w-0 flex-1 gap-2.5 rounded-lg p-2 hover:bg-transparent hover:text-inherit group-data-[collapsible=icon]:justify-center"
 										onClick={() => openBot(bot)}
 										onContextMenu={(event) => {
 											event.preventDefault();
 											menu(bot);
 										}}
 									>
-										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0" />
-										<span className="grid min-w-0 flex-1 gap-0.5">
+										<BotAvatarView avatar={bot.avatar} className="size-10 shrink-0 group-data-[collapsible=icon]:size-8" />
+										<span className="grid min-w-0 flex-1 gap-0.5 group-data-[collapsible=icon]:hidden">
 											<span className="flex items-baseline gap-2">
 												<span className="truncate text-sm text-muted-foreground">{bot.name}</span>
 												{list[0] && (
@@ -465,13 +467,13 @@ export function Bots(): ReactElement {
 											)}
 										</span>
 										{working && (
-											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
-												{count}
-												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+											<span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-amber-500 group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:bg-sidebar" title={t('bots.sessionsRunning', '{{count}} sessions running', { count })}>
+												<span className="group-data-[collapsible=icon]:hidden">{count}</span>
+												<LoaderCircle className="size-4 animate-spin motion-reduce:animate-none group-data-[collapsible=icon]:size-3" aria-hidden="true" />
 											</span>
 										)}
-										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground" />
-									</button>
+										<ChevronRight className="size-4 shrink-0 text-sidebar-foreground group-data-[collapsible=icon]:hidden" />
+									</SidebarMenuButton>
 									</div>
 							</li>
 						);
