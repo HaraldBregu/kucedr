@@ -1,5 +1,11 @@
 # Cloud file synchronization design
 
+Status, checked 2026-12-17: this is a design. The code in `src/main/storage/cloud` and
+`src/main/storage/local` is not wired into the app: no setting, schedule, start-up step or IPC
+channel calls it, Settings has no Version history sync switch, and there is no folder watcher or
+retry timer. Settings → Cloud runs the folder backup described in [Backup](BACKUP.md). Read the
+present tense below as the intended behavior.
+
 ## Existing data and rollout
 
 The Storage backup feature selects local paths, uploads to an S3-compatible bucket by path, and
