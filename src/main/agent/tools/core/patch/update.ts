@@ -38,7 +38,10 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 			throw new Error(
 				`Failed to find expected lines in ${filePath}:\n${chunk.oldLines.join('\n')}`
 			);
-		replacements.push([found, pattern.length, newSlice]);
+		const replaced = [...newSlice];
+		for (const [from, to] of chunk.kept)
+			if (from < pattern.length && to < replaced.length) replaced[to] = lines[found + from];
+		replacements.push([found, pattern.length, replaced]);
 		lineIndex = found + pattern.length;
 	}
 
