@@ -99,8 +99,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 							Kucedr account services are unavailable
 						</h1>
 						<CardDescription>
-							Sign-in and cloud sync are not available right now. You can continue using Kucedr on
-							this device.
+							Sign-in is not available right now. You can continue using Kucedr on this device.
 						</CardDescription>
 					</CardHeader>
 				</Card>
