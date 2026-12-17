@@ -1,5 +1,7 @@
 import type { SessionUsage, Tool } from '../types';
 
+export class ModelCallRefused extends Error {}
+
 export class ExecutionBudget {
 	readonly usage = { inputTokens: 0, outputTokens: 0 };
 	calls = 0;
@@ -92,24 +94,15 @@ export class ExecutionBudget {
 			this.monthStopped = true;
 			throw new Error('Monthly cost ceiling reached before model invocation.');
 		}
-		if (this.synthesisOnly) {
-			const charge = this.charge(micros);
-			return (usage, cost) => {
-				charge(usage, cost);
-				if (!usage) return;
-				this.usage.inputTokens += usage.inputTokens;
-				this.usage.outputTokens += usage.outputTokens;
-			};
-		}
 		const reservation = Math.ceil(inputTokens + outputTokens);
 		const consumed = this.usage.inputTokens + this.usage.outputTokens + this.estimatedTokens;
 		if (
-			this.exhausted ||
+			(this.exhausted && !this.synthesisOnly) ||
 			consumed + this.reservedTokens + reservation >
 				(this.limits.tokens ?? Number.POSITIVE_INFINITY)
 		) {
 			this.exhausted = true;
-			throw new Error('Execution token budget exhausted before model invocation.');
+			throw new ModelCallRefused('Execution token budget exhausted before model invocation.');
 		}
 		this.reservedTokens += reservation;
 		const charge = this.charge(micros);
