@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import { copyFileSync, existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
+import { logCase } from '../../../../case/log';
 import { discardDownload } from './discard';
 import { paneEvents, type BrowserTab } from './pane';
 
