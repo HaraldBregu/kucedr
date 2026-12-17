@@ -64,6 +64,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 	const activeRunIdRef = useRef<string | undefined>(undefined);
 	const sentRunIdsRef = useRef(new Set<string>());
 	const localInteractionRef = useRef(false);
+	const failedSessionRef = useRef<string | undefined>(undefined);
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const resolvedSessionRef = useRef<{ requestId: number; sessionId: string } | undefined>(
 		undefined
@@ -359,6 +360,7 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					setIsLoading(false);
 					const message = error instanceof Error ? error.message : 'Agent request failed.';
 					dispatchChat({ type: 'error_active', errorText: message, completedAtMs: Date.now() });
+					failedSessionRef.current = resolvedSessionRef.current?.sessionId;
 				}
 				return false;
 			} finally {
@@ -521,7 +523,8 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 		resolvedSessionRef.current = undefined;
 		requestActiveRef.current = false;
 		activeRunIdRef.current = undefined;
-		localInteractionRef.current = false;
+		if (failedSessionRef.current !== sessionId) failedSessionRef.current = undefined;
+		localInteractionRef.current = failedSessionRef.current === sessionId;
 		const pending: AgentResponseEvent[] = [];
 		const collect = (event: AgentResponseEvent): void => void pending.push(event);
 		let applyLive: (event: AgentResponseEvent) => void = collect;

@@ -14,14 +14,15 @@ export function KeyCard({
 	readonly onSaved: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
-	const [provider, setProvider] = useState<PublicProvider>();
+	const [provider, setProvider] = useState<Pick<PublicProvider, 'name' | 'authentication'>>();
 	const [key, setKey] = useState('');
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	useEffect(() => {
-		void window.provider
-			.getModelProviders()
-			.then((all) => setProvider(all.find((item) => item.id === providerId)))
+		void Promise.all([window.provider.getModelProviders(), window.provider.list('models')])
+			.then(([catalogue, stored]) =>
+				setProvider([...catalogue, ...stored].find((item) => item.id === providerId))
+			)
 			.catch(() => undefined);
 	}, [providerId]);
 	const name = provider?.name ?? providerId;

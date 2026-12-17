@@ -19,6 +19,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- When the first message of a new chat fails, the error and its Retry button stay on screen; they used to vanish as soon as the chat got its id.
 - A bot that was working when the app closed no longer shows as working for good after the restart: its run is kept as failed and the mark is cleared at start.
 - Files attached to the prompt of a new chat while its first reply runs are kept when the chat gets its id, and attachment drafts of sent chats no longer pile up.
 - Requests to model providers no longer carry the SDKs' `X-Stainless-*` headers, which named the operating system, processor and Node version.
