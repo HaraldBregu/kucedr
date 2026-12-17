@@ -4,14 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import WorkspacePage from '../../../src/renderer/src/pages/workspace/Page';
 import { WorkspaceViewer } from '../../../src/renderer/src/pages/workspace/Viewer';
 
-jest.mock('react-i18next', () => ({
-	useTranslation: () => ({
-		t: (key: string, fallback?: string | { name?: string }): string => {
-			if (typeof fallback === 'string') return fallback;
-			return fallback?.name ? `${key} ${fallback.name}` : key;
-		},
-	}),
-}));
+jest.mock('react-i18next', () => {
+	const t = (key: string, fallback?: string | { name?: string }): string => {
+		if (typeof fallback === 'string') return fallback;
+		return fallback?.name ? `${key} ${fallback.name}` : key;
+	};
+	return { useTranslation: () => ({ t }) };
+});
 
 jest.mock('react-markdown', () => ({ defaultUrlTransform: (url: string) => url }));
 jest.mock('@/components/prompt-kit/markdown', () => ({ Markdown: () => null }));
