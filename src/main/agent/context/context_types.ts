@@ -7,6 +7,7 @@ export interface LoadedSkill {
 	version?: string;
 	resources: string[];
 	warnings?: { code: string; message: string }[];
+	released?: boolean;
 }
 
 export interface FileToolState {

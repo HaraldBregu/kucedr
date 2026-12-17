@@ -188,4 +188,15 @@ export const CORE_SPLITS: readonly BotSplit[] = [
 		description:
 			'Return the available skills with their names and descriptions. Use it when the name of a skill suggests it may cover the task and its description is needed to decide, or when asked to list or inspect skills.',
 	},
+	{
+		id: 'skill_unload',
+		of: 'skill',
+		fixed: { action: 'unload' },
+		fields: ['name'],
+		required: ['name'],
+		label: 'Unload skill',
+		editor: 'Ends a loaded skill once its task is done.',
+		description:
+			'End a loaded skill by exact name once the task it was loaded for is finished: call it with the last step of that task, never while the skill still waits for an answer. Its instructions stay for the rest of this reply and are gone from the next message.',
+	},
 ];

@@ -293,10 +293,16 @@ async function* loop(
 			...(skill.version ? { version: skill.version } : {}),
 			resources: skill.resources,
 			warnings: skill.warnings,
+			released: false,
 		});
 	};
+	const releaseSkill = (name: string): string[] => {
+		const done = session.runContext.loadedSkills.filter((skill) => !skill.released && (skill.name === name || skill.id === name));
+		for (const skill of done) skill.released = true;
+		return done.map((skill) => skill.id);
+	};
 	if (!options.tools && skillLoadingEnabled) {
-		const activationTool = skillTool(skillSnapshot, applyActivatedSkill);
+		const activationTool = skillTool(skillSnapshot, applyActivatedSkill, releaseSkill);
 		if (activationTool) tools.push(activationTool);
 	}
 

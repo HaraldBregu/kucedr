@@ -3,7 +3,7 @@ import type { LoadedSkill } from '../context';
 export function buildLoadedSkillPrompt(loadedSkills: LoadedSkill[]): string {
 	if (loadedSkills.length === 0) return '';
 	let prompt =
-		'# Skills\n\nFollow the loaded instructions below. Resolve bundled scripts, references, and assets against the returned skill directory, and load only the resource files required by those instructions.';
+		'# Skills\n\nFollow the loaded instructions below. Resolve bundled scripts, references, and assets against the returned skill directory, and load only the resource files required by those instructions. When the task a skill was loaded for is finished, unload that skill with the skill tool.';
 	for (const skill of loadedSkills) {
 		prompt += `\n\n<skill_content ${JSON.stringify({ id: skill.id, name: skill.name, canonicalRoot: skill.canonicalRoot, hash: skill.hash })}>`;
 		if (skill.resources.length > 0) {

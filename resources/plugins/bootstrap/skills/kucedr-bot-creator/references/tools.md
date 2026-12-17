@@ -54,7 +54,7 @@ Media and application functions are off unless listed here. Give only what the j
 ## Always on, never on
 
 - Always on: `ask` (only in a chat with the user), `memory` (except in a task from another user), and `caller` when another agent handed it the work. `setup`, which reads and changes the bot's own background tasks, is there in a chat with the user.
-- Follows `skills`: `skill_load` and `skill_list` exist only when skills are picked.
+- Follows `skills`: `skill_load`, `skill_list` and `skill_unload` exist only when skills are picked.
 - Never: `task` (the app's scheduled tasks are the main agent's), `profile`, and the plugin tool.
 - In a task from another user's bot: no `bash` or `process`.
 

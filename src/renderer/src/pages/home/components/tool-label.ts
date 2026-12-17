@@ -113,6 +113,7 @@ export function toolPartLabel(tool: AgentToolPart): string {
 	if (type === 'skill') {
 		if (stringArg(input, 'action') === 'list') return 'Listed skills';
 		const name = stringArg(input, 'name');
+		if (stringArg(input, 'action') === 'unload') return name ? `Finished with skill '${name}'` : 'Finished with skill';
 		return name ? `Using skill '${name}'` : 'Using skill';
 	}
 

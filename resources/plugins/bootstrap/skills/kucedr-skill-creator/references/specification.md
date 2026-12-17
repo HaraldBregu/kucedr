@@ -81,7 +81,7 @@ description: >
 ## Body
 
 - Markdown, with no required sections. Recommended: the workflow as numbered steps, examples of inputs and outputs, rules, and gotchas.
-- The whole body is sent when the skill loads, and again with every request until the user sends `/skill off <name>`.
+- The whole body is sent when the skill loads, and again with every request until the agent unloads the skill at the end of its task or the user sends `/skill off <name>`.
 - Aim for under 200 lines. Over 500 lines or 5,000 tokens gives the warning `large-instructions`; the app counts a token per 3 bytes of body, so keep the body under 15,000 bytes (`wc -c`). A body above a quarter of the model's context window is refused at load time.
 
 ## File references
@@ -126,5 +126,5 @@ The one-file and whole-folder limits are checked when a folder is uploaded throu
 | `harnesses` | Not a field | Chooses which agents see the skill |
 | `metadata` values | Strings | Strings, numbers or booleans |
 | `allowed-tools` | Pre-approves tools (experimental) | Display only |
-| Activation | Client decides | `/skill <name>`, a request in words, or the agent's `skill` tool; then pinned until `/skill off <name>` |
+| Activation | Client decides | `/skill <name>`, a request in words, or the agent's `skill` tool; then pinned until the agent unloads it when its task is done, or `/skill off <name>` |
 | Validation | `skills-ref validate <folder>` | The app validates on every read and shows errors in Settings → Skills |

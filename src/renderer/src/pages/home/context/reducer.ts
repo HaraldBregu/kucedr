@@ -368,9 +368,10 @@ function applyResponseEvent(
 	if (!tools) return ensured.state;
 	const loaded =
 		event.type === 'tool_call_result' && mainCall(event.toolName, {}).name === 'skill'
-			? (event.output as { activated?: unknown; id?: unknown } | null)
+			? (event.output as { activated?: unknown; id?: unknown; unloaded?: unknown; ids?: unknown } | null)
 			: null;
 	const activated = loaded?.activated === true && typeof loaded.id === 'string' ? loaded.id : undefined;
+	const unloaded = loaded?.unloaded === true && Array.isArray(loaded.ids) ? (loaded.ids as unknown[]) : undefined;
 
 	return updateAgentMessage(
 		{ ...ensured.state, activeAgentId: ensured.message.id, activeRunId: messageRunId },
@@ -382,6 +383,7 @@ function applyResponseEvent(
 			tools,
 			retry: undefined,
 			...(activated ? { skillIds: [...new Set([...(message.skillIds ?? []), activated])] } : {}),
+			...(unloaded ? { skillIds: (message.skillIds ?? []).filter((id) => !unloaded.includes(id)) } : {}),
 			contextUsage: event.type === 'tool_call_result' && message.contextUsage ? {
 				...message.contextUsage,
 				inputTokens: message.contextUsage.inputTokens + Math.min(2_048, Math.ceil(new TextEncoder().encode(event.outputText).length / 3)),

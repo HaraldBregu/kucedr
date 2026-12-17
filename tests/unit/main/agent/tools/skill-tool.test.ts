@@ -24,7 +24,7 @@ it('lists the names and descriptions of available skills', async () => {
 		invalid: [],
 		diagnostics: [],
 	};
-	const tool = skillTool(snapshot, jest.fn())!;
+	const tool = skillTool(snapshot, jest.fn(), jest.fn())!;
 
 	expect(tool).toMatchObject({ id: 'skill', name: 'Skill' });
 	expect(() => tool.parseInput({ action: 'load', name: 'unknown' })).toThrow();
@@ -39,5 +39,5 @@ it('lists the names and descriptions of available skills', async () => {
 });
 
 it('is absent when no skill is installed', () => {
-	expect(skillTool({ skills: [], invalid: [], diagnostics: [] }, jest.fn())).toBeUndefined();
+	expect(skillTool({ skills: [], invalid: [], diagnostics: [] }, jest.fn(), jest.fn())).toBeUndefined();
 });

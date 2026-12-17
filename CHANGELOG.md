@@ -11,6 +11,7 @@ All notable changes to this project are documented in this file.
 - The coding agent's icon on each session in a bot's session list.
 - A bot's scheduled task whose time passed while the app was closed runs once at the next start, and a task that comes due while the network is down waits until it is back.
 - Settings › Coding shows the version of the installed `claude`, `codex` and `opencode` programs.
+- The agent and bots unload a skill by themselves when the task it was loaded for is finished, so its instructions no longer go with every later message. `/skill off <name>` and the badge above the composer still unload one by hand.
 
 ### Fixed
 

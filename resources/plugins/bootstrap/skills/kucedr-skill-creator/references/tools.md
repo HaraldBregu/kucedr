@@ -45,7 +45,7 @@ The main agent and its bots share these tools under different ids. A tool with a
 | `application` action `record_start`, `record_status`, `record_stop` with `source` `microphone`, `camera` or `screen`; `record_select_source` | `record_microphone_start`, `record_camera_status`, `record_screen_stop` and so on; `record_screen_select_source` | Record sound, camera or screen. A bot has each only when it is picked for it. |
 | `knowledge` | `knowledge` | Search the user's indexed documents; read around a result by `chunkId`. |
 | `memory` action `remember`, `forget` | `memory_remember`, `memory_forget` | Save or delete a durable fact about the user, only on explicit request. |
-| `skill` action `load`, `list` | `skill_load`, `skill_list` | Load another skill by name, or list skills. A bot sees only the skills picked for it. |
+| `skill` action `load`, `list`, `unload` | `skill_load`, `skill_list`, `skill_unload` | Load another skill by name, list skills, or unload a loaded skill when its task is finished. A bot sees only the skills picked for it. |
 | `profile` action `read`, `write`, `complete` | none | Read or replace the identity, soul or user profile. |
 | `task` action `list`, `create`, `update`, `delete`, `run` | none | The app's scheduled or on-demand background tasks. New tasks start disabled. |
 | none | `setup_show`, `setup_add`, `setup_change`, `setup_remove` | The bot's own scheduled work; only in a chat with the user. |
