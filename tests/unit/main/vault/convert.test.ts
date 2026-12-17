@@ -211,13 +211,16 @@ test('with encryption already on, files left plain are still read and the next c
 	// The app seals a file when it next writes it.
 	await app.writeMemoryFile(managed(app)[2], facts(1));
 	expect(managed(app).filter((file) => isSealed(app, file))).toEqual([managed(app)[2]]);
-	// What a restore runs while encryption is on.
-	app.convertVault();
+	// The pending mark makes the next start run the conversion a restore also runs.
+	writeFileSync(path.join(data, 'settings', 'vault.json'), JSON.stringify({ ...vaultFile(), pending: true }));
+	const repaired = start();
+	repaired.resumeVault();
 
-	expect(left(app)).toEqual([]);
-	for (const line of logLines(app)) expect(line).toMatch(/^v1:/);
-	expect(await read(app)).toEqual(before);
-	expect(snapshot(unmanaged(app))).toEqual(others);
+	expect(vaultFile().pending).toBeUndefined();
+	expect(left(repaired)).toEqual([]);
+	for (const line of logLines(repaired)) expect(line).toMatch(/^v1:/);
+	expect(await read(repaired)).toEqual(before);
+	expect(snapshot(unmanaged(repaired))).toEqual(others);
 });
 
 test('a conversion stopped partway leaves every file whole and finishes at the next start', async () => {
