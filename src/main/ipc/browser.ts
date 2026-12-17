@@ -144,7 +144,13 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 					void workspaceScope.run(tab.workspace, () => pollAutofill(tab));
 		}, 250).unref();
 
-		paneEvents.on('change', () => trusted.broadcastScoped(BrowserChannels.changed, tabs));
+		let pending: NodeJS.Timeout | undefined;
+		paneEvents.on('change', () => {
+			pending ??= setTimeout(() => {
+				pending = undefined;
+				trusted.broadcastScoped(BrowserChannels.changed, tabs);
+			}, 100);
+		});
 		trusted.query(BrowserChannels.state, () => tabs());
 		trusted.command(BrowserChannels.command, (request) => command(commandSchema.parse(request)));
 		trusted.query(BrowserChannels.sources, () => browserSources());
