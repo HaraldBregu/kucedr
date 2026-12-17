@@ -103,8 +103,9 @@ Run tenant-isolation, duplicate-operation, conflict, and object-integrity integr
 
 ## Enable Desktop Sync
 
-In Settings → Storage, select an existing saved S3 provider and folders, sign in, then enable
-**Version history sync**. Kucedr stores only the provider ID and nonsecret target settings in
+The app has no **Version history sync** switch yet, so these steps cannot be followed in the
+current build. As designed: in Settings, select an existing saved S3 provider and folders, sign in,
+then enable **Version history sync**. Kucedr stores only the provider ID and nonsecret target settings in
 `~/.kucedr/storage/config.json`. Its saved desktop S3 credentials are sent to the authenticated
 registration function for encrypted server storage. Keep the older backup mode available until
 the new backend is deployed and tested. Newly selected folders get workspace IDs in `config.json`;
