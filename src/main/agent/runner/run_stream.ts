@@ -95,6 +95,7 @@ export interface StreamOptions {
 	resources?: KeyedMutex;
 	providerLimiter?: KeyedLimiter;
 	subagentLimiter?: KeyedLimiter;
+	alive?: () => void;
 	budget?: ExecutionBudget;
 	modelOptions?: Record<string, unknown>;
 	sandbox?: ExecSandbox;
@@ -342,6 +343,7 @@ async function* loop(
 				...(options.resources ? { resources: options.resources } : {}),
 				...(options.providerLimiter ? { providerLimiter: options.providerLimiter } : {}),
 				...(options.subagentLimiter ? { subagentLimiter: options.subagentLimiter } : {}),
+				...(options.alive ? { alive: options.alive } : {}),
 				...(options.coding ? { coding: options.coding } : {}),
 				budget,
 				modelOptions,

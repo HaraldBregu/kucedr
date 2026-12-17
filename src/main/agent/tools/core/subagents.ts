@@ -12,7 +12,7 @@ import { mainCall } from '../../../../shared/main_call';
 
 export interface ChildRuntime extends Pick<
 	StreamOptions,
-	'resources' | 'providerLimiter' | 'subagentLimiter' | 'budget' | 'modelOptions' | 'coding'
+	'resources' | 'providerLimiter' | 'subagentLimiter' | 'alive' | 'budget' | 'modelOptions' | 'coding'
 > {
 	type: AgentRunType;
 	providerId?: string;
@@ -87,6 +87,7 @@ export async function runChild(
 	});
 	try {
 		for await (const event of events) {
+			runtime.alive?.();
 			if (event.type === 'model_call_start' || event.type === 'model_call_end') trace?.(event);
 			if (event.type === 'tool_call_end') for (const kind of event.sent ?? []) kinds.add(kind);
 			if (event.type === 'assistant_message') text = event.content;
@@ -96,7 +97,8 @@ export async function runChild(
 	} catch (cause) {
 		error = cause instanceof Error ? cause.message : String(cause);
 	}
-	text = (result?.text || text).slice(0, CHILD_SUMMARY_MAX_CHARS);
+	text = result?.text || text;
+	if (text.length > CHILD_SUMMARY_MAX_CHARS) text = `${text.slice(0, CHILD_SUMMARY_MAX_CHARS)}\n[cut at ${CHILD_SUMMARY_MAX_CHARS} characters]`;
 	const marks = kinds.size ? { sent: [...kinds] } : {};
 	const outcome = result
 		? {
@@ -181,6 +183,7 @@ export function subagentTool(config: Config, tools: () => Tool[], runtime: Child
 		description:
 			'Delegate independent work to one to three subagents, each in its own context, and get back a summary from each. Use it only for separate work that takes many steps or produces large intermediate output, never to resolve a follow-up reference. One subagent gets your tools except spawning subagents; two or three run concurrently with read-only tools; none can use tools that need user approval. A subagent sees nothing of this chat or earlier tool results, so give each a clear objective, every needed detail and the expected output. Results come back in input order, and one failed subagent does not cancel the others.',
 		readOnly: true,
+		timeoutMs: 60 * 60_000,
 		inputSchema: z.object({
 			tasks: z
 				.array(

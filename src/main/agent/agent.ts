@@ -1263,6 +1263,7 @@ export class Agent {
 					: {}),
 				providerLimiter: this.providerLimiter,
 				subagentLimiter: this.subagentLimiter,
+				alive: startTimeout,
 				compactionFailed: this.compactionFailed,
 				// A task from another machine gets the token ceiling a new task starts with.
 				...(options.budget || remote ? { budget: options.budget ?? new ExecutionBudget({ tokens: 200_000 }) } : {}),
