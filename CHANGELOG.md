@@ -27,6 +27,12 @@ All notable changes to this project are documented in this file.
 - Importing sign-ins from Firefox or a Chromium browser no longer mixes container and partitioned cookies into the workspace's jar.
 - A capture's record names the proxy its tab was opened with, not the one set in Settings when the capture was taken.
 - The browser pane does less work in the background: tab updates are sent together, the autofill script is sent once per page, a changing page title is written to the history once a minute, and saved form values are capped.
+- A cloud backup no longer deletes another folder's files: each backed-up folder has its own place in the bucket (its name and an id), so two folders with the same name, on this computer or another, are kept apart and both restore. Folders already backed up keep their old place, where nothing is deleted until you choose Allow deleting for them in Settings › Cloud.
+- An edit in a workspace file is kept when saving fails: the save can be tried again without typing, and switching file, renaming or moving waits for it.
+- Saving a workspace file keeps its permissions, where it used to reset them.
+- Accepting a task's proposal writes only what was reviewed: a proposal that changed since is shown again and nothing is written, every changed file is listed (the list stopped at 200), each file's whole change can be opened, and files that were skipped stay available.
+- A run stops at its token ceiling also for the final answer, with a note in place of one more model call.
+- A task's webhook answers 202 only when a run starts, and says why with 429, 503 or 409 when it does not.
 - When the first message of a new chat fails, the error and its Retry button stay on screen; they used to vanish as soon as the chat got its id.
 - A bot that was working when the app closed no longer shows as working for good after the restart: its run is kept as failed and the mark is cleared at start.
 - Files attached to the prompt of a new chat while its first reply runs are kept when the chat gets its id, and attachment drafts of sent chats no longer pile up.
