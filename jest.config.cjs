@@ -33,7 +33,13 @@ module.exports = {
 						useESM: false,
 					},
 				],
+				// socks-proxy-agent v10 (with its own agent-base) and @exodus/bytes (under
+				// jsdom) are pure ESM; the tests need the real packages, so they are
+				// compiled to CJS instead of mocked.
+				'[\\\\/]node_modules[\\\\/](socks-proxy-agent|@exodus[\\\\/]bytes)[\\\\/].+\\.js$':
+					'<rootDir>/tests/transforms/esm-transform.cjs',
 			},
+			transformIgnorePatterns: ['[\\\\/]node_modules[\\\\/](?!(socks-proxy-agent|@exodus[\\\\/]bytes)[\\\\/])'],
 			moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
 			moduleNameMapper: {
 				'^node-pty$': '<rootDir>/tests/mocks/node-pty.ts',
