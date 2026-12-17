@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import WebSocket from 'ws';
 import { privacyWebSocket } from '../../../privacy/websocket';
+import { sdkFetch } from '../../../shared/sdk_fetch';
 import { createAudioFile } from './stt_audio';
 import { SttProviderAuthError } from './stt_errors';
 import type {
@@ -37,7 +38,7 @@ export function createTranscriptionsSttAdapter(opts: TranscriptionsSttAdapterOpt
 	const provider = opts;
 	const intent = provider.protocol === INTENT_PROTOCOL;
 	const factory =
-		opts.clientFactory ?? ((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL }));
+		opts.clientFactory ?? ((c) => new OpenAI({ apiKey: c.apiKey, baseURL: c.baseURL, fetch: sdkFetch }));
 	const client = factory({ apiKey: opts.apiKey, baseURL: opts.baseURL });
 
 	return {

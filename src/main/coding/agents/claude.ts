@@ -15,6 +15,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk';
 import type { CodingFile, CodingModel, CodingUsage } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { sdkFetch } from '../../shared/sdk_fetch';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
 
@@ -99,7 +100,7 @@ const inquire = async <T>(home: string, apiKey: string | undefined, question: (c
 const catalog: AgentModule['catalog'] = async (home, apiKey) => {
 	const models: CodingModel[] = [];
 	if (apiKey) {
-		for await (const model of new Anthropic({ apiKey }).models.list())
+		for await (const model of new Anthropic({ apiKey, fetch: sdkFetch }).models.list())
 			models.push({ id: model.id, name: model.display_name, reasoning: true, contextWindow: model.max_input_tokens ?? 0 });
 		return { account: 'api_key', models };
 	}

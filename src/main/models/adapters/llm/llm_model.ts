@@ -12,6 +12,7 @@ import { restore } from '../../../mask/restore';
 import { merge } from './merge';
 import { metadata } from './metadata';
 import { getKeepLess } from '../../../settings_store';
+import { sdkFetch } from '../../../shared/sdk_fetch';
 import { local } from './local';
 import { providerName } from './name';
 import { options as requestOptions } from './options';
@@ -840,6 +841,7 @@ export class LlmModel implements LlmAdapter {
 					baseURL: c.baseURL,
 					defaultHeaders: c.defaultHeaders,
 					maxRetries: 0,
+					fetch: sdkFetch,
 				}));
 		return factory({
 			apiKey: provider.apiKey || 'unused',
@@ -855,7 +857,7 @@ export class LlmModel implements LlmAdapter {
 			throw new LlmProviderAuthError(`${providerName(provider)} API key not configured.`);
 		const factory =
 			this.messagesClientFactory ??
-			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0 }));
+			((c) => new Anthropic({ apiKey: c.apiKey, baseURL: c.baseURL, maxRetries: 0, fetch: sdkFetch }));
 		return factory({ apiKey: provider.apiKey, baseURL: url(provider, modelId) });
 	}
 
