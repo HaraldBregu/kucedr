@@ -51,6 +51,6 @@ export function applyUpdateChunks(filePath: string, contents: string, chunks: Up
 		result.splice(startIndex, oldLen, ...newLines);
 	}
 	if (finalNewline) result.push('');
-	return result.join(eol);
+	return bom + result.join(eol);
 }
 
