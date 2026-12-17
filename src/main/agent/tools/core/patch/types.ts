@@ -2,6 +2,7 @@ export type UpdateChunk = {
 	changeContext?: string;
 	oldLines: string[];
 	newLines: string[];
+	kept: Array<[number, number]>;
 	isEndOfFile: boolean;
 };
 
