@@ -102,9 +102,14 @@ export function readChromiumCookies(profile: string, key: Buffer): CookiesSetDet
 		const version = Number(
 			(database.prepare("SELECT value FROM meta WHERE key = 'version'").get() as { value?: string } | undefined)?.value ?? 0
 		);
+		const partitioned = (database.prepare('PRAGMA table_info(cookies)').all() as { name: string }[]).some(
+			(column) => column.name === 'top_frame_site_key'
+		);
 		// Expiry times are microseconds since 1601, too large for a plain number.
 		const query = database.prepare(
-			'SELECT host_key, name, value, encrypted_value, path, expires_utc, is_secure, is_httponly, samesite FROM cookies'
+			`SELECT host_key, name, value, encrypted_value, path, expires_utc, is_secure, is_httponly, samesite FROM cookies${
+				partitioned ? " WHERE top_frame_site_key = ''" : ''
+			}`
 		);
 		query.setReadBigInts(true);
 		return (
@@ -157,7 +162,7 @@ export function readFirefoxCookies(profile: string): CookiesSetDetails[] {
 	return withCopy(file, (database) =>
 		(
 			database
-				.prepare('SELECT host, name, value, path, expiry, isSecure, isHttpOnly, sameSite FROM moz_cookies')
+				.prepare("SELECT host, name, value, path, expiry, isSecure, isHttpOnly, sameSite FROM moz_cookies WHERE originAttributes = ''")
 				.all() as {
 				host: string;
 				name: string;
