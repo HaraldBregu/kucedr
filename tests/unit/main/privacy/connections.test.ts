@@ -39,6 +39,7 @@ const LISTED: Record<string, string> = {
 	'src/main/models/live.ts': 'modelLists',
 	'src/main/models/loaded.ts': 'modelLists',
 	'src/main/ipc/provider.ts': 'modelLists',
+	'src/main/providers/login.ts': 'modelLists',
 	'src/main/agent/tools/model/': 'extensions',
 	'src/main/case/timestamp.ts': 'caseServices',
 	'src/main/agent/tools/web/browser/': 'browsing',
