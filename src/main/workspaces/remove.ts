@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { session } from 'electron';
 import { closeTab } from '../agent/tools/web/browser/close';
