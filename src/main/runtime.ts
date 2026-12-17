@@ -57,6 +57,7 @@ import { openedWorkspaces } from './workspaces/opened';
 import { listWorkspaces } from './workspaces/list';
 import { resolveWorkspace } from './workspaces/resolve';
 import { senderWorkspace } from './workspaces/sender';
+import { sweepPartitions } from './workspaces/sweep';
 import { switchWorkspace } from './workspaces/switch';
 import { withinWorkspace } from './workspaces/within';
 import { authLinks } from './cloud/links';
