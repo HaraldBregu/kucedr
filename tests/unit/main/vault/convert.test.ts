@@ -17,6 +17,7 @@ interface App {
 	writeMemoryFile(file: string, markdown: string): Promise<void>;
 	memoryPath(workspace: Workspace): string;
 	sessionMemoryPath(workspace: Workspace, sessionId: string): string;
+	snapshotMarkdown(sessionId: string, messages: Array<{ role: 'user'; content: string }>, now: Date): string;
 	scanSources(root: string): Promise<unknown[]>;
 	botMemory(workspace: Workspace, botId: string): Workspace;
 	botNotes(bot: { id: string; workspace?: string }): string;
@@ -42,6 +43,7 @@ function start(): App {
 			...require('../../../../src/main/memory/index'),
 			...require('../../../../src/main/memory/file'),
 			...require('../../../../src/main/memory/session_path'),
+			...require('../../../../src/main/memory/snapshot'),
 			...require('../../../../src/main/memory/sources'),
 			...require('../../../../src/main/bots/memory'),
 			...require('../../../../src/main/bots/notes'),
@@ -79,14 +81,16 @@ function unmanaged(app: App): string[] {
 	];
 }
 
+const facts = (index: number): string => `# Memory\n\n- ${MARKER} fact ${index}\n`;
+
+const chat = (app: App, index: number): string =>
+	app.snapshotMarkdown(SESSION, [{ role: 'user', content: `${MARKER} chat ${index}` }], new Date('2026-12-01T12:00:00.000Z'));
+
 // Writes every note through the calls the app writes them with, under the vault's current state.
 async function seed(app: App): Promise<void> {
 	for (const [index, place] of places(app).entries()) {
-		await app.writeMemoryFile(app.memoryPath(place), `# Memory\n\n- ${MARKER} fact ${index}\n`);
-		await app.writeMemoryFile(
-			app.sessionMemoryPath(place, SESSION),
-			`# Session ${SESSION}\n\n## User\n\n${MARKER} chat ${index}\n`
-		);
+		await app.writeMemoryFile(app.memoryPath(place), facts(index));
+		await app.writeMemoryFile(app.sessionMemoryPath(place, SESSION), chat(app, index));
 	}
 	const sealed = app.resolveWorkspace(CASE);
 	app.logCase('note', { text: `${MARKER} first` }, sealed);
@@ -106,11 +110,16 @@ async function read(app: App): Promise<unknown> {
 	};
 }
 
-const snapshot = (files: string[]): Array<{ content: string; mtimeMs: number }> =>
-	files.map((file) => ({ content: readFileSync(file, 'latin1'), mtimeMs: statSync(file).mtimeMs }));
+const snapshot = (files: string[]): Array<{ content: string; modified: number }> =>
+	files.map((file) => ({ content: readFileSync(file, 'latin1'), modified: statSync(file).mtime.getTime() }));
 
 const isSealed = (app: App, file: string): boolean =>
 	readFileSync(file).subarray(0, app.MAGIC.length).equals(app.MAGIC);
+
+const left = (app: App): string[] =>
+	managed(app)
+		.filter((file) => !isSealed(app, file) || readFileSync(file, 'latin1').includes(MARKER))
+		.map((file) => path.relative(data, file));
 
 const logLines = (app: App): string[] => readFileSync(logFile(app), 'utf8').split('\n').filter(Boolean);
 
@@ -146,10 +155,7 @@ test('turning encryption on seals shared, bot and sealed-case memory and the cas
 
 	app.setVault(true);
 
-	for (const file of managed(app)) {
-		expect([file, isSealed(app, file)]).toEqual([file, true]);
-		expect(readFileSync(file, 'latin1')).not.toContain(MARKER);
-	}
+	expect(left(app)).toEqual([]);
 	expect(logLines(app)).toHaveLength(2);
 	for (const line of logLines(app)) expect(line).toMatch(/^v1:[A-Za-z0-9+/=]+$/);
 	expect(await read(app)).toEqual(before);
@@ -157,12 +163,22 @@ test('turning encryption on seals shared, bot and sealed-case memory and the cas
 	expect(snapshot(unmanaged(app))).toEqual(others);
 });
 
-test('turning encryption off again restores identical files', async () => {
+test('turning encryption off opens them again with the content that was written', async () => {
 	const app = start();
+	app.setVault(true);
 	await seed(app);
+	expect(left(app)).toEqual([]);
 	const before = await read(app);
-	const files = snapshot([...managed(app), logFile(app)]);
 	const others = snapshot(unmanaged(app));
+
+	app.setVault(false);
+
+	expect(managed(app).map((file) => readFileSync(file, 'utf8'))).toEqual(
+		places(app).flatMap((_place, index) => [facts(index), chat(app, index)])
+	);
+	expect(logLines(app).map((line) => JSON.parse(line))).toEqual(app.readCaseLog(app.resolveWorkspace(CASE)));
+	expect(await read(app)).toEqual(before);
+	const files = snapshot([...managed(app), logFile(app)]);
 
 	app.setVault(true);
 	app.setVault(false);
@@ -181,23 +197,24 @@ test('with encryption already on, files left plain are still read and the next c
 	off.setVault(true);
 	const plain = start();
 	for (const [index, place] of places(plain).entries()) {
-		writeFileSync(plain.memoryPath(place), `# Memory\n\n- ${MARKER} fact ${index}\n`);
-		writeFileSync(
-			plain.sessionMemoryPath(place, SESSION),
-			`# Session ${SESSION}\n\n## User\n\n${MARKER} chat ${index}\n`
-		);
+		writeFileSync(plain.memoryPath(place), facts(index));
+		writeFileSync(plain.sessionMemoryPath(place, SESSION), chat(plain, index));
 	}
-	writeFileSync(logFile(plain), `${plain.readCaseLog(plain.resolveWorkspace(CASE)).map((entry) => JSON.stringify(entry)).join('\n')}\n`);
+	const entries = plain.readCaseLog(plain.resolveWorkspace(CASE));
+	writeFileSync(logFile(plain), entries.map((entry) => `${JSON.stringify(entry)}\n`).join(''));
 
 	const app = start();
 	expect(await read(app)).toEqual(before);
 	// A start with no conversion pending leaves them as they are.
 	app.resumeVault();
 	expect(managed(app).some((file) => isSealed(app, file))).toBe(false);
+	// The app seals a file when it next writes it.
+	await app.writeMemoryFile(managed(app)[2], facts(1));
+	expect(managed(app).filter((file) => isSealed(app, file))).toEqual([managed(app)[2]]);
 	// What a restore runs while encryption is on.
 	app.convertVault();
 
-	for (const file of managed(app)) expect([file, isSealed(app, file)]).toEqual([file, true]);
+	expect(left(app)).toEqual([]);
 	for (const line of logLines(app)) expect(line).toMatch(/^v1:/);
 	expect(await read(app)).toEqual(before);
 	expect(snapshot(unmanaged(app))).toEqual(others);
@@ -230,7 +247,7 @@ test('a conversion stopped partway leaves every file whole and finishes at the n
 	next.resumeVault();
 
 	expect(vaultFile().pending).toBeUndefined();
-	for (const file of managed(next)) expect([file, isSealed(next, file)]).toEqual([file, true]);
+	expect(left(next)).toEqual([]);
 	for (const line of logLines(next)) expect(line).toMatch(/^v1:/);
 	expect(await read(next)).toEqual(before);
 	expect(snapshot(unmanaged(next))).toEqual(others);
