@@ -129,10 +129,11 @@ export async function* stream(
 		if (error instanceof ModelCallRefused) {
 			const content = 'Execution budget exhausted; the model was not called again.';
 			session.finalText = content;
-			for (const event of [
+			const events: RuntimeEvent[] = [
 				{ type: 'model_call_delta', delta: content },
 				{ type: 'assistant_message', content, toolCalls: [] },
-			] as const) {
+			];
+			for (const event of events) {
 				tryAppendRun(session, event);
 				yield event;
 			}
