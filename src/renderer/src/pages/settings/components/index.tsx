@@ -94,6 +94,7 @@ interface SettingsSectionProps {
 	readonly action?: ReactNode;
 	readonly children: ReactNode;
 	readonly className?: string;
+	readonly headerClassName?: string;
 	readonly hideTitle?: boolean;
 }
 
