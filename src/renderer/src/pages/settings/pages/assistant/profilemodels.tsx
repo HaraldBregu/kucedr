@@ -21,6 +21,7 @@ export function ProfileMediaModels({
 				title={t('settings.tabs.music')}
 				description={t('settings.modelServices.musicModelDescription')}
 				icon={Music2}
+				smallMedia
 				grouped
 				showSelectedModel
 				buttonDropdown
@@ -34,6 +35,7 @@ export function ProfileMediaModels({
 				title={t('settings.tabs.image')}
 				description={t('settings.modelServices.imageModelDescription')}
 				icon={Image}
+				smallMedia
 				grouped
 				showSelectedModel
 				buttonDropdown
@@ -47,6 +49,7 @@ export function ProfileMediaModels({
 				title={t('settings.tabs.video')}
 				description={t('settings.modelServices.videoModelDescription')}
 				icon={Video}
+				smallMedia
 				grouped
 				showSelectedModel
 				buttonDropdown

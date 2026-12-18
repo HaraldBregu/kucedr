@@ -311,6 +311,7 @@ const AssistantPage: React.FC = () => {
 					description={t('settings.modelServices.modelDescription')}
 					showIcon
 					icon={BrainCircuit}
+					smallMedia
 					showFieldLabel={false}
 					grouped
 					showSelectedModel
@@ -330,6 +331,7 @@ const AssistantPage: React.FC = () => {
 				<SettingsRow
 					title={t('settings.modelServices.compactModel')}
 					icon={Layers}
+					smallMedia
 					description={t('settings.modelServices.compactModelDescription')}
 					actions={
 						<ModelProviderSelect
@@ -358,6 +360,7 @@ const AssistantPage: React.FC = () => {
 					description={t('settings.modelServices.textToSpeechModelDescription')}
 					showIcon
 					icon={Volume2}
+					smallMedia
 					showFieldLabel={false}
 					grouped
 					showSelectedModel
@@ -374,6 +377,7 @@ const AssistantPage: React.FC = () => {
 					description={t('settings.modelServices.transcriptionDescription')}
 					showIcon
 					icon={Mic}
+					smallMedia
 					showFieldLabel={false}
 					grouped
 					showSelectedModel
@@ -396,6 +400,7 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('settings.modelServices.tools')}
 						description={t('settings.modelServices.toolsDescription')}
+						smallMedia
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
@@ -406,6 +411,7 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('settings.modelServices.agentTools.mcp.title')}
 						description={t('settings.modelServices.agentTools.mcp.description')}
+						smallMedia
 						media={<Network className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
@@ -429,6 +435,7 @@ const AssistantPage: React.FC = () => {
 				>
 					<SettingsRow
 						title={t('settings.chatHistory.title')}
+						smallMedia
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						description={t('settings.chatHistory.description')}
 						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
