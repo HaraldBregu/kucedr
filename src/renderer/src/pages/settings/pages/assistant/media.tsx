@@ -95,6 +95,7 @@ export function AgentMediaModelConfiguration({
 	showOptions = true,
 	padded = true,
 	icon,
+	smallMedia,
 	action,
 }: AgentMediaModelConfigurationProps): React.JSX.Element {
 	const { t } = useTranslation();
