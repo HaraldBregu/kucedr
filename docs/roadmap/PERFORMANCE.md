@@ -65,6 +65,45 @@ the mission's (added the afternoon of 2026-12-02).
 | The benchmark gives the cost per task for every hosted route | Reported by OpenRouter only | The provider's figure, or tokens × list price with the date | In the benchmark report | 2.8, 2.11 |
 | Start-up stays at or under 650 ms to first render | 649 ms (2026-11-26); since 2026-12-02 each launch loads a hidden start window before the main one, and `npm run perf` measures the hidden one ([area 26](FIXES.md#performance)) | `npm run perf`, on the window the user sees | Every release | 2.6, 2.7 |
 
+## Startup check, 2026-12-18
+
+`npm run perf:startup` (`scripts/startup.mjs`) measures a built app from launch to a chat that can
+be typed in, the JavaScript the chat window has compiled by then, and the first and second open of
+a note and of a sheet in the workspace. Every launch starts from a copy of one seeded profile, the
+launch after seeding is a warm-up and is not counted, and the opens are clicked and timed inside the
+page. Launch times include Playwright's own start-up, so compare them only with other runs of this
+script.
+
+Why: the chat window's largest file, `Gate`, was 5,160 KB. It holds the whole home page, and its
+largest part was `three` (about 1,300 KB of source), which only the voice wave and the voice visual
+of the prompt input use. Next in size: the animation library (about 450 KB), the media player (327
+KB), the terminal (285 KB) and the prompt editor.
+
+Measured on one machine (Apple M5 Pro, 24 GB, macOS 27.2.1, Electron 44.11.3), same profile, two
+rounds of five launches for each build, alternating, at `931b0386aa`. Median and range:
+
+| Measure | Before | After (voice visuals loaded on demand) |
+| --- | --- | --- |
+| Launch to usable chat | 932 ms (929–934), 935 ms (931–943) | 928 ms (916–976), 924 ms (917–939) |
+| Of that, inside the chat window | 268 ms (267–271), 269 ms (264–271) | 263 ms (259–266), 260 ms (255–265) |
+| JavaScript compiled by then | 7,307 KB in 4 files | 6,097 KB in 4 files |
+| `Gate` file | 5,160 KB | 3,950 KB |
+| First note open | 325 ms (324–325), 326 ms (321–327) | 325 ms (322–327), 325 ms (322–327) |
+| First sheet open | 322 ms (321–329), 322 ms (322–328) | 322 ms (321–329), 322 ms (321–325) |
+
+The split takes 1,210 KB (17%) out of what the chat window compiles at start and about 5 to 9 ms
+(2 to 3%) off the time inside the window, in both rounds. Over the whole launch the gain, 4 to 11
+ms of about 930, is inside the spread of the runs. The first use of a voice visual now loads its
+files first: 11 ms (11–12) in the built app, once per window. The split was kept; nobody will see
+the difference, and it is one commit to revert.
+
+Not split, since by size each would give a fraction of that: the media player and the terminal.
+
+What the same runs show about first use: a note or a sheet takes about 320 ms the first time and 14
+ms (13–15) and 21 ms (15–22) the second time, so nearly all of the first open is loading the editor
+(1,043 KB) or the sheet library (730 KB) on demand. Loading them while the app is idle would remove
+that wait at no cost to start-up; not done here.
+
 ## Performance check (2.7)
 
 `npm run perf` measures a built app. Baseline, 2026-11-25, on the development Mac (Apple

@@ -149,7 +149,7 @@ describe('PromptEditor', () => {
 		expect(screen.getByRole('button', { name: 'Generate' })).toBeInTheDocument();
 	});
 
-	it('shows only the persona and a top-right stop control during Voice', () => {
+	it('shows only the persona and a top-right stop control during Voice', async () => {
 		const onVoiceEnd = jest.fn();
 		const { container } = render(
 			<PromptEditor
@@ -166,7 +166,7 @@ describe('PromptEditor', () => {
 		);
 
 		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-		expect(screen.getByTestId('persona')).toHaveAttribute('data-state', 'speaking');
+		expect(await screen.findByTestId('persona')).toHaveAttribute('data-state', 'speaking');
 		expect(container.querySelector('[data-voice-mode="conversation"]')).toHaveClass(
 			'rounded-[1.75rem]'
 		);

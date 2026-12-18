@@ -2,10 +2,9 @@
 
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';
-import { BarWaveAnimation } from './bar-wave-animation';
 import { TypingLoader } from './loader';
 import type { PersonaState } from '@/components/persona';
-import { VoiceAgentVisual } from '@/components/voice-agent-visual';
+import { VoiceVisual } from '@/components/voice-visual';
 import { useApp } from '@/contexts';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
@@ -13,7 +12,11 @@ import { cn } from '@/lib/utils';
 import { Check, Mic, MicOff, X } from 'lucide-react';
 import { resize } from 'motion';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, createContext, lazy, useContext, useLayoutEffect, useRef, useState } from 'react';
+
+const BarWaveAnimation = lazy(async () => ({
+	default: (await import('./bar-wave-animation')).BarWaveAnimation,
+}));
 
 type PromptInputContextType = {
 	isLoading: boolean;
@@ -157,12 +160,14 @@ function PromptInputVoiceWaveform({
 			)}
 			aria-hidden="true"
 		>
-			<BarWaveAnimation
-				active={active ?? !muted}
-				height={28}
-				mediaStream={mediaStream}
-				analyser={analyser}
-			/>
+			<Suspense fallback={null}>
+				<BarWaveAnimation
+					active={active ?? !muted}
+					height={28}
+					mediaStream={mediaStream}
+					analyser={analyser}
+				/>
+			</Suspense>
 		</div>
 	);
 }
@@ -506,18 +511,20 @@ function PromptInput({
 											>
 												<X className="size-4" strokeWidth={2.4} />
 											</button>
-											<VoiceAgentVisual
-												appearance={voiceAgentAppearance}
-												state={voicePersonaState ?? 'idle'}
-												level={
-													voicePersonaState === 'speaking'
-														? 0.72
-														: voicePersonaState === 'listening'
-															? 0.28
-															: 0.16
-												}
-												size={176}
-											/>
+											<Suspense fallback={null}>
+												<VoiceVisual
+													appearance={voiceAgentAppearance}
+													state={voicePersonaState ?? 'idle'}
+													level={
+														voicePersonaState === 'speaking'
+															? 0.72
+															: voicePersonaState === 'listening'
+																? 0.28
+																: 0.16
+													}
+													size={176}
+												/>
+											</Suspense>
 										</motion.div>
 									) : (
 										<>

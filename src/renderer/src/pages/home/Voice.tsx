@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Mic, MicOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import type { PersonaState } from '@/components/persona';
-import { VoiceAgentVisual } from '@/components/voice-agent-visual';
+import { VoiceVisual } from '@/components/voice-visual';
 import { TypingLoader } from '@/components/ui/loader';
 import { useApp } from '@/contexts';
 import { cn } from '@/lib/utils';
@@ -57,12 +57,14 @@ export function VoicePanel({
 						/>
 					</div>
 				) : (
-					<VoiceAgentVisual
-						appearance={voiceAgentAppearance}
-						state={state}
-						level={state === 'speaking' ? 0.72 : state === 'listening' ? 0.28 : 0.16}
-						size={voiceAgentAppearance === 'persona' ? 420 : 600}
-					/>
+					<Suspense fallback={null}>
+						<VoiceVisual
+							appearance={voiceAgentAppearance}
+							state={state}
+							level={state === 'speaking' ? 0.72 : state === 'listening' ? 0.28 : 0.16}
+							size={voiceAgentAppearance === 'persona' ? 420 : 600}
+						/>
+					</Suspense>
 				)}
 			</div>
 			<div className="flex w-full max-w-3xl flex-col gap-2 pt-2">

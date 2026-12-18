@@ -42,7 +42,7 @@ describe('VoicePanel', () => {
 		['listening', true, 'idle'],
 		['thinking', false, 'thinking'],
 		['speaking', false, 'speaking'],
-	])('shows the %s persona state', (status, isMuted, expectedState) => {
+	])('shows the %s persona state', async (status, isMuted, expectedState) => {
 		mockedUseRealtimeVoice.mockReturnValue({
 			elapsedMs: 61_000,
 			end: jest.fn(),
@@ -56,7 +56,7 @@ describe('VoicePanel', () => {
 
 		render(<VoicePanel chatSessionId="chat-1" onClosed={jest.fn()} />);
 
-		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-state', expectedState);
+		expect(await screen.findByLabelText('Voice Agent')).toHaveAttribute('data-state', expectedState);
 		expect(screen.getByLabelText('Voice Agent')).toHaveAttribute('data-appearance', 'orb-07');
 		expect(screen.queryByRole('status')).not.toBeInTheDocument();
 		expect(
