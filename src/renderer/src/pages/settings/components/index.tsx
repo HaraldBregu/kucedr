@@ -216,7 +216,7 @@ export function SettingsRow({
 			{rowActions && (
 				<div
 					className={cn(
-						'flex w-full min-w-0 flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:w-auto sm:justify-end',
+						'flex min-h-7 w-full min-w-0 flex-wrap items-center justify-start gap-1.5 sm:ml-auto sm:w-auto sm:justify-end',
 						actionClassName
 					)}
 				>
