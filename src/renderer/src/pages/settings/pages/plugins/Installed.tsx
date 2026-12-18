@@ -49,7 +49,7 @@ export default function Installed({
 			}}
 		>
 			<CardHeader className="flex flex-1 items-center gap-3">
-				<PluginIcon plugin={plugin} className="size-12" />
+				<PluginIcon plugin={plugin} className="size-8" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<div className="flex items-center gap-2">
 						<CardTitle className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
