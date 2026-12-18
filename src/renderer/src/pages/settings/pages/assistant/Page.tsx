@@ -389,7 +389,7 @@ const AssistantPage: React.FC = () => {
 
 			<Budgets />
 
-			<SettingsSection title={t('settings.overview.groups.mlModels')}>
+			<SettingsSection title={t('settings.overview.groups.mlModels')} headerClassName="px-0">
 				<SettingsPanel>
 					<ProfileMediaModels profileId="chat" />
 				</SettingsPanel>
