@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { Input } from '@/components/ui/input';
 import { useChatSession } from '@/contexts/chat-session';
+import { useNarrow } from '@/hooks/narrow';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
 import { BotSection } from './Section';
@@ -30,6 +31,7 @@ import { newChat } from './start';
 import { describeStarter } from './starter';
 
 const MIN_WIDTH = 240;
+const NARROW_MIN_WIDTH = 200;
 const MAX_WIDTH = 640;
 
 // The right sidebar of a bot's chat: what the bot is working on, its chats, and how it is set up.
@@ -49,10 +51,12 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	// The coding agents, for the names and icons of a terminal bot's programs.
 	const [agents, setAgents] = useState<CodingHarnessInfo[]>([]);
 	const [hidden, setHidden] = useState(() => localStorage.getItem('bot-panel-hidden') === '1');
-	const [width, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
+	const [storedWidth, setWidth] = useState(() => Number(localStorage.getItem('bot-panel-width')) || 384);
+	const minWidth = useNarrow() ? NARROW_MIN_WIDTH : MIN_WIDTH;
+	const width = Math.max(minWidth, storedWidth);
 	const selection = useChatSelection(found?.chats ?? [], sessionId);
 	const resize = (next: number): void => {
-		const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, next));
+		const clamped = Math.min(MAX_WIDTH, Math.max(minWidth, next));
 		setWidth(clamped);
 		localStorage.setItem('bot-panel-width', String(clamped));
 	};
@@ -290,7 +294,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				role="separator"
 				aria-label={t('bots.resizePanel', 'Resize bot sidebar')}
 				aria-orientation="vertical"
-				aria-valuemin={MIN_WIDTH}
+				aria-valuemin={minWidth}
 				aria-valuemax={MAX_WIDTH}
 				aria-valuenow={width}
 				className="absolute inset-y-0 -left-1.5 z-20 w-3 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-sidebar-border focus-visible:after:bg-ring"

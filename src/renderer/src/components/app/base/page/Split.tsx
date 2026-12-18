@@ -12,7 +12,7 @@ import {
 import { SIDEBAR_WIDTH_ICON, SidebarRail } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePageContext } from './hooks/use-page-context';
-import { MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH } from './context/state';
+import { MAX_SIDEBAR_WIDTH } from './context/state';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
@@ -39,7 +39,7 @@ export function Split({
 	style,
 	...props
 }: SplitProps): React.JSX.Element {
-	const { state, dispatch, isMobile, sidebarWidth, setSidebarWidth } =
+	const { state, dispatch, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth } =
 		usePageContext();
 	const [resizing, setResizing] = useState(false);
 	const header = (
@@ -122,7 +122,7 @@ export function Split({
 							role="separator"
 							aria-label="Resize sidebar"
 							aria-orientation="vertical"
-							aria-valuemin={MIN_SIDEBAR_WIDTH}
+							aria-valuemin={minSidebarWidth}
 							aria-valuemax={MAX_SIDEBAR_WIDTH}
 							aria-valuenow={sidebarWidth}
 							tabIndex={0}
@@ -139,7 +139,7 @@ export function Split({
 								}
 								if (event.key === 'Home') {
 									event.preventDefault();
-									setSidebarWidth(MIN_SIDEBAR_WIDTH);
+									setSidebarWidth(minSidebarWidth);
 								}
 								if (event.key === 'End') {
 									event.preventDefault();

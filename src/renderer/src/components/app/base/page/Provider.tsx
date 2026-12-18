@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { SIDEBAR_KEYBOARD_SHORTCUT, SidebarContext } from '@/components/ui/sidebar';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useNarrow } from '@/hooks/narrow';
 import { PageContext, type ContextValue } from './context/context';
 import { pageReducer } from './context/reducer';
 import {
@@ -17,6 +18,7 @@ import {
 	INITIAL_PAGE_STATE,
 	MAX_SIDEBAR_WIDTH,
 	MIN_SIDEBAR_WIDTH,
+	NARROW_MIN_SIDEBAR_WIDTH,
 	type PageState,
 } from './context/state';
 
@@ -37,19 +39,21 @@ export const Provider = memo(function Provider({
 		sidebarOpen: window.localStorage.getItem(SIDEBAR_STATE_STORAGE_KEY) !== 'false',
 		...initialState,
 	});
-	const [sidebarWidth, setSidebarWidthState] = useState(() => {
+	const [storedSidebarWidth, setSidebarWidthState] = useState(() => {
 		const storedWidth = Number(window.localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY));
 		return Number.isFinite(storedWidth) && storedWidth > 0
-			? Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, storedWidth))
+			? Math.min(MAX_SIDEBAR_WIDTH, Math.max(NARROW_MIN_SIDEBAR_WIDTH, storedWidth))
 			: DEFAULT_SIDEBAR_WIDTH;
 	});
 	const isMobile = useIsMobile('(max-width: 999px)');
+	const minSidebarWidth = useNarrow() ? NARROW_MIN_SIDEBAR_WIDTH : MIN_SIDEBAR_WIDTH;
+	const sidebarWidth = Math.max(minSidebarWidth, storedSidebarWidth);
 
 	const setSidebarWidth = useCallback((width: number): void => {
-		const nextWidth = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, width));
+		const nextWidth = Math.min(MAX_SIDEBAR_WIDTH, Math.max(minSidebarWidth, width));
 		setSidebarWidthState(nextWidth);
 		window.localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(nextWidth));
-	}, []);
+	}, [minSidebarWidth]);
 
 	useLayoutEffect(() => {
 		document.documentElement.style.setProperty('--app-sidebar-width', `${sidebarWidth}px`);
@@ -80,8 +84,8 @@ export const Provider = memo(function Provider({
 	}, [toggleSidebar]);
 
 	const value = useMemo<ContextValue>(
-		() => ({ state, dispatch, isMobile, sidebarWidth, setSidebarWidth, toggleSidebar }),
-		[state, isMobile, sidebarWidth, setSidebarWidth, toggleSidebar]
+		() => ({ state, dispatch, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth, toggleSidebar }),
+		[state, isMobile, sidebarWidth, minSidebarWidth, setSidebarWidth, toggleSidebar]
 	);
 	const sidebar = useMemo<React.ContextType<typeof SidebarContext>>(
 		() => ({
