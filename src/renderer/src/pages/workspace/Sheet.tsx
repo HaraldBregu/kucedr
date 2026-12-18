@@ -24,11 +24,11 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 	const [error, setError] = useState('');
 	const [spot, setSpot] = useState<SheetMatch | null>(null);
 	const spotRef = useRef<HTMLTableCellElement>(null);
-	const tables = useMemo(() => (book ? book.SheetNames.map((name) => utils.sheet_to_json<string[]>(book.Sheets[name], { header: 1, raw: false, defval: '' })) : []), [book]);
+	const tables = useMemo(() => (book ? book.SheetNames.map((name) => utils.sheet_to_json<(string | null)[]>(book.Sheets[name], { header: 1, raw: false, defval: '' })) : []), [book]);
 	const locate = (text: string): SheetMatch[] => {
 		const needle = text.toLocaleLowerCase();
 		if (!book || !needle) return [];
-		return tables.flatMap((rows, table) => rows.flatMap((row, index) => row.flatMap((cell, column) => (cell.toLocaleLowerCase().includes(needle) ? [{ sheet: book.SheetNames[table], row: index, column }] : []))));
+		return tables.flatMap((rows, table) => rows.flatMap((row, index) => row.flatMap((cell, column) => ((cell ?? '').toLocaleLowerCase().includes(needle) ? [{ sheet: book.SheetNames[table], row: index, column }] : []))));
 	};
 	const count = book ? locate(query).length : null;
 
@@ -83,7 +83,7 @@ export function SheetViewer({ path, zoom, query, onMatchCount, ref }: SheetViewe
 						{rows.map((row, index) => (
 							<TableRow key={index}>
 								{row.map((cell, column) => {
-									const match = needle !== '' && cell.toLocaleLowerCase().includes(needle);
+									const match = needle !== '' && (cell ?? '').toLocaleLowerCase().includes(needle);
 									const current = match && spot?.sheet === sheet && spot.row === index && spot.column === column;
 									return <TableCell key={column} ref={current ? spotRef : undefined} aria-current={current || undefined} className={`whitespace-nowrap ${current ? 'bg-primary/70 text-primary-foreground' : match ? 'bg-primary/20' : ''}`}>{cell}</TableCell>;
 								})}

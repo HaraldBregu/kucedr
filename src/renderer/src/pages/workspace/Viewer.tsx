@@ -69,6 +69,8 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const findInputRef = useRef<HTMLInputElement>(null);
 	const textRef = useRef<Pick<CodeMirrorEditorHandle, 'find' | 'replace' | 'clearSearch'>>(null);
 	const [textMatchCount, setTextMatchCount] = useState(0);
+	const sheetRef = useRef<Pick<CodeMirrorEditorHandle, 'find' | 'clearSearch'>>(null);
+	const [sheetMatchCount, setSheetMatchCount] = useState<number | null>(null);
 	const pendingContent = useRef<{ readonly value: string } | null>(null);
 	const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const saveQueue = useRef(Promise.resolve());
@@ -87,8 +89,9 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const textSearch = kind === 'markdown' && visibleMarkdownMode === 'preview';
 	const toolbarAvailable = textSearch && !content.includes('<!--');
 	const toolbarVisible = toolbarAvailable && toolbar;
-	const finder = textSearch ? textRef : editorRef;
-	const matchCount = textSearch ? textMatchCount : findQuery ? content.toLocaleLowerCase().split(findQuery.toLocaleLowerCase()).length - 1 : 0;
+	const replacer = textSearch ? textRef : editorRef;
+	const finder = kind === 'sheet' ? sheetRef : replacer;
+	const matchCount = kind === 'sheet' ? sheetMatchCount : textSearch ? textMatchCount : findQuery ? content.toLocaleLowerCase().split(findQuery.toLocaleLowerCase()).length - 1 : 0;
 	const pasteRawAssets = (event: React.ClipboardEvent | React.DragEvent, files: FileList): void => {
 		const imported = file ? importWorkspaceAssets(file.path, Array.from(files)) : null;
 		if (!imported) return;
@@ -223,11 +226,11 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Clear search" aria-label="Clear search" onClick={closeFind}><X className="size-3.5" /></Button>
 					</div>
 					{kind === 'markdown' && replaceOpen ? <div className="flex min-w-0 items-center gap-1 pl-6 pr-6">
-						<Input aria-label="Replace with" placeholder="Replace" value={replaceText} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => setReplaceText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') finder.current?.replace(findQuery, replaceText, event.metaKey || event.ctrlKey); }} />
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace" aria-label="Replace" disabled={!matchCount} onClick={() => finder.current?.replace(findQuery, replaceText, false)}><Replace className="size-3.5" /></Button>
-						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace all" aria-label="Replace all" disabled={!matchCount} onClick={() => finder.current?.replace(findQuery, replaceText, true)}><ReplaceAll className="size-3.5" /></Button>
+						<Input aria-label="Replace with" placeholder="Replace" value={replaceText} className="h-7 min-w-0 flex-1 rounded-sm bg-muted/40 px-2 text-xs" onChange={(event) => setReplaceText(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') replacer.current?.replace(findQuery, replaceText, event.metaKey || event.ctrlKey); }} />
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace" aria-label="Replace" disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, false)}><Replace className="size-3.5" /></Button>
+						<Button type="button" variant="ghost" size="icon-sm" className="size-5 shrink-0 rounded-sm" title="Replace all" aria-label="Replace all" disabled={!matchCount} onClick={() => replacer.current?.replace(findQuery, replaceText, true)}><ReplaceAll className="size-3.5" /></Button>
 					</div> : null}
-					{findQuery ? <p aria-live="polite" className={`pl-6 pt-1 text-xs ${matchCount ? 'text-muted-foreground' : 'text-destructive'}`}>{matchCount ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}` : 'No results'}</p> : null}
+					{findQuery && matchCount !== null ? <p aria-live="polite" className={`pl-6 pt-1 text-xs ${matchCount ? 'text-muted-foreground' : 'text-destructive'}`}>{matchCount ? `${matchCount} ${matchCount === 1 ? 'match' : 'matches'}` : 'No results'}</p> : null}
 					</div>
 				</div>
 			) : null}
@@ -261,7 +264,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 				</Suspense>
 			) : kind === 'sheet' ? (
 				<Suspense fallback={<div className="p-4 text-sm text-muted-foreground">{t('workspaceSidebar.fileLoading', 'Loading file…')}</div>}>
-					<SheetViewer key={file.path} path={file.path} zoom={scale} />
+					<SheetViewer ref={sheetRef} key={file.path} path={file.path} zoom={scale} query={findQuery} onMatchCount={setSheetMatchCount} />
 				</Suspense>
 			) : kind === 'markdown' && visibleMarkdownMode === 'preview' && content.includes('<!--') ? (
 				<div className="min-h-0 flex-1 overflow-auto">

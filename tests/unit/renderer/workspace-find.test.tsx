@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { utils, write } from 'xlsx';
 import { WorkspaceViewer } from '../../../src/renderer/src/pages/workspace/Viewer';
 
@@ -20,7 +20,10 @@ const reader = { theme: 'system', font: 'system', headingFont: 'body', size: 13 
 
 function workbook(): ArrayBuffer {
 	const book = utils.book_new();
-	utils.book_append_sheet(book, utils.aoa_to_sheet([['Name', 'City'], ['Ada', 'Turin'], ['Bob', 'Milan']]), 'First');
+	const first = utils.aoa_to_sheet([['Name', 'City'], ['Ada', 'Turin'], ['Bob', 'Milan']]);
+	first.C1 = { t: 'e', v: 0 };
+	first['!ref'] = 'A1:C3';
+	utils.book_append_sheet(book, first, 'First');
 	utils.book_append_sheet(book, utils.aoa_to_sheet([['Item'], ['Pear'], ['Turin office']]), 'Second');
 	return write(book, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
 }
@@ -37,10 +40,14 @@ beforeEach(() => {
 	Object.defineProperty(window, 'agent', { configurable: true, value: { readWorkspaceAsset } });
 	Object.defineProperty(window, 'app', { configurable: true, value: { onShortcut: () => () => undefined } });
 	readWorkspaceAsset.mockResolvedValue({ data: workbook() });
-	render(<WorkspaceViewer file={{ type: 'file', name: 'book.xlsx', path: 'book.xlsx' }} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
 });
 
+function show(): void {
+	render(<WorkspaceViewer file={{ type: 'file', name: 'book.xlsx', path: 'book.xlsx' }} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
+}
+
 it('finds a value that is in a cell of the open spreadsheet', async () => {
+	show();
 	const cell = await screen.findByRole('cell', { name: 'Milan' });
 	await search('milan');
 
@@ -55,6 +62,7 @@ it('finds a value that is in a cell of the open spreadsheet', async () => {
 });
 
 it('counts the matches of every sheet and steps through them', async () => {
+	show();
 	await screen.findByRole('cell', { name: 'Turin' });
 	await search('turin');
 
@@ -76,11 +84,9 @@ it('counts the matches of every sheet and steps through them', async () => {
 it('reports no count for a spreadsheet that is not loaded yet', async () => {
 	let finish: (asset: { data: ArrayBuffer }) => void = () => undefined;
 	readWorkspaceAsset.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-	render(<WorkspaceViewer file={{ type: 'file', name: 'late.xlsx', path: 'late.xlsx' }} onFileSelect={jest.fn()} wide={false} onWideChange={jest.fn()} reader={reader} onReaderChange={jest.fn()} />);
-	await act(async () => { await Promise.resolve(); });
-	fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
-	const fields = await screen.findAllByRole('textbox', { name: 'Find in file' });
-	fireEvent.change(fields[fields.length - 1], { target: { value: 'milan' } });
+	show();
+	await waitFor(() => expect(readWorkspaceAsset).toHaveBeenCalledWith('book.xlsx'));
+	await search('milan');
 
 	expect(screen.queryByText('No results')).not.toBeInTheDocument();
 	await act(async () => { finish({ data: workbook() }); });
