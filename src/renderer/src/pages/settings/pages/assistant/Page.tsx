@@ -276,6 +276,7 @@ const AssistantPage: React.FC = () => {
 			<SettingsPageHeader
 				title={t('settings.modelServices.chatName')}
 				description={t('settings.modelServices.kucedrDescription')}
+				className="px-0"
 			/>
 
 			{state.error && (
