@@ -74,7 +74,7 @@ export function LibraryRow({
 						onClick={() => onOpenFolder(file)}
 						aria-label={t('settings.library.openFolderNamed', { name: file.name })}
 					>
-						<span className="size-9 shrink-0 [&>*]:size-9 [&>*]:rounded-sm [&>*]:bg-muted"><LibraryPreview file={file} compact /></span>
+						<span className="size-8 shrink-0 [&>*]:size-8 [&>*]:rounded-lg [&>*]:bg-muted/50"><LibraryPreview file={file} compact /></span>
 						<div className="flex min-w-0 flex-col">
 							<span className="truncate text-sm font-medium" title={file.name}>
 								{file.name}
@@ -83,7 +83,7 @@ export function LibraryRow({
 					</button>
 				) : (
 					<div className="flex w-full min-w-0 items-center gap-3 text-left">
-						<span className="size-9 shrink-0 [&>*]:size-9 [&>*]:rounded-sm [&>*]:bg-muted"><LibraryPreview file={file} compact /></span>
+						<span className="size-8 shrink-0 [&>*]:size-8 [&>*]:rounded-lg [&>*]:bg-muted/50"><LibraryPreview file={file} compact /></span>
 						<div className="flex min-w-0 flex-col">
 							<span className="truncate text-sm font-medium" title={file.name}>
 								{file.name}
