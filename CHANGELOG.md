@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Channels: write to your assistant from a chat app on your phone. Each chat app is a plugin; Telegram is the first. Only people you link can write, and the assistant has only the tools you select for channels, in Settings › Channels.
 - Model costs are estimated from list prices when a provider does not report one, and shown as estimates with the price date in Usage and Run insights. Chat model settings pages list the prices.
 - OpenCode as a coding agent, through its SDK and the installed `opencode` program, and as a terminal bot's program.
 - The coding agent's icon on each session in a bot's session list.

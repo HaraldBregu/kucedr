@@ -340,6 +340,11 @@ section 11.
 `skills_list.ts` and `skills_resolve_folder.ts` also scan `pluginDirs('skills')`. Each skill must
 contain `SKILL.md` and pass the existing `validateSkill()` and `validateSkillPackage()` checks.
 
+### 5.5a Channels
+
+A plugin may carry one channel, `channels/manifest.json` with its script: a chat app that reaches the main
+agent. `pluginDirs('channels')` finds it. The contract and what the app decides are in [CHANNELS.md](CHANNELS.md).
+
 ### 5.6 Listing APIs return plugin contributions
 
 The UI keeps calling the same APIs it calls today. No new "plugin models" or "plugin MCP" endpoints
