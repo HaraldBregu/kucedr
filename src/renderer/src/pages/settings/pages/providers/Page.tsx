@@ -821,7 +821,6 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								key={id}
 								id={id}
 								entry={entry}
-								onSave={saveCustomMcpServer}
 							/>
 						))}
 					</div>

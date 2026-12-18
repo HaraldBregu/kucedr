@@ -144,6 +144,12 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			{ label: t('settings.modelServices.voiceHistoryTitle') },
 		];
 	}
+	if (location.pathname === '/settings/knowledge/skipped') {
+		return [
+			{ label: t('settings.knowledge.title'), path: '/settings/knowledge' },
+			{ label: t('settings.knowledge.skippedShow') },
+		];
+	}
 	if (location.pathname === '/settings/voice/model') {
 		return [
 			{ label: t('settings.tabs.voice'), path: '/settings/voice' },

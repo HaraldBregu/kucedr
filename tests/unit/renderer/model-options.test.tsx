@@ -18,7 +18,7 @@ describe('ModelOptions', () => {
 		expect(screen.getByText('Advanced properties')).toBeInTheDocument();
 		expect(screen.getByRole('spinbutton')).toHaveValue(8);
 		expect(container.firstElementChild).not.toHaveClass('border-t');
-		expect(container.querySelectorAll('.border-b-0').length).toBeGreaterThan(0);
+		expect(container.querySelectorAll('.after\\:hidden').length).toBeGreaterThan(0);
 	});
 
 	it('renders nested provider choices as a select', async () => {

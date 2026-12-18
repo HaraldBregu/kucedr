@@ -66,6 +66,7 @@ const SkillDetailsPage = lazy(() => import('./pages/settings/pages/skills/detail
 const McpPage = lazy(() => import('./pages/settings/pages/mcp/Page'));
 const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Page'));
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
+const SkippedPage = lazy(() => import('./pages/settings/pages/knowledge/skipped/Page'));
 const PermissionsPage = lazy(() => import('./pages/settings/pages/permissions/Page'));
 const CodingSettingsPage = lazy(() => import('./pages/settings/pages/coding/Page'));
 const CodingDetailPage = lazy(() => import('./pages/settings/pages/coding/Detail'));
@@ -569,6 +570,14 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<KnowledgePage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'skipped',
+								element: (
+									<SettingsRouteWrapper>
+										<SkippedPage />
 									</SettingsRouteWrapper>
 								),
 							},

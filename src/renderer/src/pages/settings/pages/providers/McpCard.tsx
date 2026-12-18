@@ -26,16 +26,10 @@ export function McpCard({ service }: { readonly service: CatalogService }): Reac
 		};
 	}, [service.id]);
 
-	const save = async (id: string, entry: McpData): Promise<void> => {
-		await window.mcp.upsert(id, entry);
-		setServer(entry);
-	};
-
 	return (
 		<CustomMcpCard
 			id={service.id}
 			entry={server ?? manifestMcp(service)}
-			onSave={save}
 			icon={
 				<ProviderAvatar
 					providerId={service.id}

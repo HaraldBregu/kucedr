@@ -126,6 +126,7 @@ const AssistantPage: React.FC = () => {
 					buttonDropdown
 					showContentSeparator={false}
 					showOptions={false}
+					collapsible={false}
 				/>
 			</SettingsPanel>
 

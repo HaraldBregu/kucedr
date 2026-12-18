@@ -1,8 +1,8 @@
 import { useEffect, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock3, LoaderCircle, Play, Square } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronRight, Clock3, LoaderCircle, Play, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import {
 	Select,
@@ -23,6 +23,7 @@ import type { KnowledgeState } from './state';
 
 export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): JSX.Element {
 	const { t, i18n } = useTranslation();
+	const navigate = useNavigate();
 	const {
 		configuration,
 		status,
@@ -104,36 +105,14 @@ export default function Indexing({ knowledge }: { knowledge: KnowledgeState }): 
 					}
 				/>
 				{!running && status?.result?.skipped ? (
-					<Collapsible>
-						<SettingsRow
-							title={t('settings.knowledge.skippedTitle', { count: status.result.skipped })}
-							description={Object.entries(status.result.skippedReasons)
-								.map(([reason, count]) => t(`settings.knowledge.skipped.${reason}`, { count }))
-								.join(' · ')}
-							actions={
-								<CollapsibleTrigger render={<Button variant="outline" size="sm" />}>
-									{t('settings.knowledge.skippedShow')}
-								</CollapsibleTrigger>
-							}
-						/>
-						<CollapsibleContent>
-							<ul className="max-h-64 overflow-y-auto px-4 pb-3 text-xs text-muted-foreground">
-								{status.result.skippedFiles.map((file) => (
-									<li key={file.path} className="flex justify-between gap-4 py-0.5">
-										<span className="min-w-0 truncate">{file.path}</span>
-										<span className="shrink-0">{t(`settings.knowledge.reason.${file.reason}`)}</span>
-									</li>
-								))}
-								{status.result.skipped > status.result.skippedFiles.length && (
-									<li className="py-0.5">
-										{t('settings.knowledge.skippedMore', {
-											count: status.result.skipped - status.result.skippedFiles.length,
-										})}
-									</li>
-								)}
-							</ul>
-						</CollapsibleContent>
-					</Collapsible>
+					<SettingsRow
+						title={t('settings.knowledge.skippedTitle', { count: status.result.skipped })}
+						description={Object.entries(status.result.skippedReasons)
+							.map(([reason, count]) => t(`settings.knowledge.skipped.${reason}`, { count }))
+							.join(' · ')}
+						onClick={() => navigate('/settings/knowledge/skipped')}
+						actions={<ChevronRight className="size-4 text-muted-foreground" />}
+					/>
 				) : null}
 				{currentIndex && (
 					<SettingsRow

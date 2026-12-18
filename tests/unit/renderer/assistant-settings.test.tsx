@@ -362,21 +362,9 @@ it('keeps chat, speech, and transcription configuration on the Chat page and lin
 	);
 	expect(model).toBeDefined();
 	if (!model) return;
-	expect(
-		screen
-			.getAllByRole('button', { name: /Speech/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(true);
-	expect(
-		screen
-			.getAllByRole('button', { name: /Transcription/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(true);
-	expect(
-		screen
-			.queryAllByRole('button', { name: /Voice/ })
-			.some((element) => element.getAttribute('data-slot') === 'collapsible-trigger')
-	).toBe(false);
+	expect(screen.getByRole('link', { name: /^Speech synthesis/ })).toBeInTheDocument();
+	expect(screen.getByText('Transcription')).toBeInTheDocument();
+	expect(document.querySelector('[data-slot="collapsible-trigger"]')).not.toBeInTheDocument();
 	expect(document.querySelector('.lucide-music-2')).toBeInTheDocument();
 	expect(document.querySelector('.lucide-image')).toBeInTheDocument();
 	expect(document.querySelector('.lucide-video')).toBeInTheDocument();
