@@ -324,6 +324,60 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 	// Model services
 	...SETTINGS_MODEL_SERVICE_ITEMS,
 	{
+		path: '/settings/agent/llm',
+		labelKey: 'settings.modelServices.llmModel',
+		descriptionKey: 'settings.modelServices.modelDescription',
+		keywords: 'chat llm model provider options reasoning',
+	},
+	{
+		path: '/settings/agent/compaction',
+		labelKey: 'settings.modelServices.compactModel',
+		descriptionKey: 'settings.modelServices.compactModelDescription',
+		keywords: 'chat compaction compact summarize model',
+	},
+	{
+		path: '/settings/agent/voice',
+		labelKey: 'settings.modelServices.voiceName',
+		descriptionKey: 'settings.modelServices.textToSpeechModelDescription',
+		keywords: 'chat speech synthesis text to speech voice model',
+	},
+	{
+		path: '/settings/agent/music',
+		labelKey: 'settings.tabs.music',
+		descriptionKey: 'settings.modelServices.musicModelDescription',
+		keywords: 'chat music audio model',
+	},
+	{
+		path: '/settings/agent/image',
+		labelKey: 'settings.tabs.image',
+		descriptionKey: 'settings.modelServices.imageModelDescription',
+		keywords: 'chat image model',
+	},
+	{
+		path: '/settings/agent/video',
+		labelKey: 'settings.tabs.video',
+		descriptionKey: 'settings.modelServices.videoModelDescription',
+		keywords: 'chat video model',
+	},
+	{
+		path: '/settings/tasks/llm',
+		labelKey: 'settings.modelServices.llmModel',
+		descriptionKey: 'settings.modelServices.modelDescription',
+		keywords: 'task scheduled llm model provider options',
+	},
+	{
+		path: '/settings/memory/model',
+		labelKey: 'settings.memory.model',
+		descriptionKey: 'settings.memory.modelDescription',
+		keywords: 'memory model provider options',
+	},
+	{
+		path: '/settings/voice/model',
+		labelKey: 'settings.modelServices.voiceConfiguration',
+		descriptionKey: 'settings.modelServices.realtimeConversationDescription',
+		keywords: 'voice realtime model provider',
+	},
+	{
 		path: '/settings/agent/chathistory',
 		labelKey: 'settings.chatHistory.title',
 		descriptionKey: 'settings.chatHistory.description',
