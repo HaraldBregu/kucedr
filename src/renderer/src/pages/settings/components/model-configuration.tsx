@@ -20,6 +20,7 @@ interface ModelProviderConfigurationProps {
 	readonly showInlineError?: boolean;
 	readonly showIcon?: boolean;
 	readonly icon?: LucideIcon;
+	readonly smallMedia?: boolean;
 	readonly pluginItemStyle?: boolean;
 	readonly showFieldLabel?: boolean;
 	readonly grouped?: boolean;
