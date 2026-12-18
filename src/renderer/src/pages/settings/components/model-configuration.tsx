@@ -142,6 +142,7 @@ export function ModelProviderConfiguration({
 					className={padded ? undefined : 'px-0 after:inset-x-0 sm:px-0'}
 					title={rowTitle}
 					description={triggerDescription ?? description}
+					smallMedia={smallMedia}
 					media={
 						showIcon &&
 						(FunctionIcon ? (
