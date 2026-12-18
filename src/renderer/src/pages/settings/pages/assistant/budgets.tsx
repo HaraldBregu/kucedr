@@ -68,6 +68,7 @@ export function Budgets(): React.JSX.Element {
 						<SettingsRow
 							key={unit}
 							title={t(`settings.runBudget.${unit}`)}
+							className="items-center"
 							actions={
 								<Input
 									type="number"
