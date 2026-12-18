@@ -43,6 +43,7 @@ interface SettingsPageHeaderProps {
 	readonly iconNode?: ReactNode;
 	readonly iconPosition?: 'inline' | 'top';
 	readonly action?: ReactNode;
+	readonly className?: string;
 }
 
 export function SettingsPageHeader({
