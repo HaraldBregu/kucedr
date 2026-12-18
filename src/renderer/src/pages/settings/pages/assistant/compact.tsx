@@ -15,6 +15,7 @@ export function CompactSelect({
 		<ModelProviderSelect
 			inline
 			compactPopover
+			buttonClassName="border-border dark:border-input"
 			idPrefix="compact"
 			providerGroups={toModelProviderGroups(state.modelGroups)}
 			providerId={compactModel.providerId}

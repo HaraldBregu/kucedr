@@ -38,6 +38,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly grouped?: boolean;
 	readonly showSelectedModel?: boolean;
 	readonly buttonDropdown?: boolean;
+	readonly buttonClassName?: string;
 	readonly showFieldLabel?: boolean;
 	readonly showContentSeparator?: boolean;
 	readonly inlineAdvanced?: boolean;
@@ -90,6 +91,7 @@ export function AgentMediaModelConfiguration({
 	grouped = false,
 	showSelectedModel = false,
 	buttonDropdown = false,
+	buttonClassName,
 	showFieldLabel = true,
 	showContentSeparator = true,
 	inlineAdvanced = false,
@@ -217,6 +219,7 @@ export function AgentMediaModelConfiguration({
 			grouped={grouped}
 			showSelectedModel={showSelectedModel}
 			buttonDropdown={buttonDropdown}
+			buttonClassName={buttonClassName}
 			showFieldLabel={showFieldLabel}
 			showContentSeparator={showContentSeparator}
 			triggerTitle={title}

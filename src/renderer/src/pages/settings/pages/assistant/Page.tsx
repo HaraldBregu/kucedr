@@ -47,6 +47,7 @@ const AssistantPage: React.FC = () => {
 				smallMedia
 				showSelectedModel
 				buttonDropdown
+				buttonClassName="border-border dark:border-input"
 				onOpen={() => navigate(`/settings/agent/${kind}`)}
 			/>
 		);
@@ -94,6 +95,7 @@ const AssistantPage: React.FC = () => {
 					smallMedia
 					showSelectedModel
 					buttonDropdown
+					buttonClassName="border-border dark:border-input"
 					onOpen={() => navigate('/settings/agent/llm')}
 					onChange={(providerId, modelId) => void handleChange(providerId, modelId)}
 				/>
@@ -130,6 +132,7 @@ const AssistantPage: React.FC = () => {
 					grouped
 					showSelectedModel
 					buttonDropdown
+					buttonClassName="border-border dark:border-input"
 					showContentSeparator={false}
 					showOptions={false}
 				/>
