@@ -104,11 +104,17 @@ export function SettingsSection({
 	action,
 	children,
 	className,
+	headerClassName,
 	hideTitle,
 }: SettingsSectionProps): React.JSX.Element {
 	return (
 		<section className={cn('flex flex-col gap-2.5', className)}>
-			<div className="flex flex-col gap-1 px-3 sm:flex-row sm:items-end sm:justify-between">
+			<div
+				className={cn(
+					'flex flex-col gap-1 px-3 sm:flex-row sm:items-end sm:justify-between',
+					headerClassName
+				)}
+			>
 				<div className="min-w-0">
 					{!hideTitle && (
 						<h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
