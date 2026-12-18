@@ -122,7 +122,6 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 					{showSearchWeb && (
 						<SettingsRow
 							title="Search web"
-							smallMedia
 							media={<SearchIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 							description={t('settings.searchEngine.defaultDescription')}
 							actions={
@@ -146,7 +145,6 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 							<SettingsRow
 								key={id}
 								title={name}
-								smallMedia
 								media={
 									<Icon
 										className="size-5 shrink-0 text-muted-foreground"
@@ -177,7 +175,6 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 					<SettingsRow
 						title={t('settings.modelServices.mediaToolName')}
 						description={t('settings.modelServices.mediaToolDescription')}
-						smallMedia
 						media={<ImageIcon className="size-5 shrink-0 text-muted-foreground" />}
 						actions={
 							<ToolPermissionControl
@@ -196,7 +193,6 @@ const ToolsPage: React.FC<{ profile?: AgentToolProfileId }> = ({ profile = 'chat
 						<SettingsRow
 							key={id}
 							title={id}
-							smallMedia
 							media={<Sparkles className="size-5 shrink-0 text-muted-foreground" />}
 							actions={
 								<ToolPermissionControl

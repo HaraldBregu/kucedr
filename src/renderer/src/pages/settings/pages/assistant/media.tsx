@@ -45,7 +45,6 @@ interface AgentMediaModelConfigurationProps {
 	readonly showOptions?: boolean;
 	readonly padded?: boolean;
 	readonly icon?: LucideIcon;
-	readonly smallMedia?: boolean;
 	readonly action?: ReactNode;
 	readonly onOpen?: () => void;
 }
@@ -98,7 +97,6 @@ export function AgentMediaModelConfiguration({
 	showOptions = true,
 	padded = true,
 	icon,
-	smallMedia,
 	action,
 	onOpen,
 }: AgentMediaModelConfigurationProps): React.JSX.Element {
@@ -213,7 +211,6 @@ export function AgentMediaModelConfiguration({
 			collapsible={collapsible}
 			showIcon={showIcon || Boolean(icon)}
 			icon={icon}
-			smallMedia={smallMedia}
 			action={action}
 			onOpen={onOpen}
 			grouped={grouped}

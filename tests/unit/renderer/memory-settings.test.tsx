@@ -3,6 +3,7 @@ import { within } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import MemoryPage from '../../../src/renderer/src/pages/settings/pages/memory/Page';
+import MemoryModelPage from '../../../src/renderer/src/pages/settings/pages/memory/model/Page';
 
 const renderPage = (): ReturnType<typeof render> =>
 	render(
@@ -77,19 +78,24 @@ beforeEach(() => {
 	api.edit.mockResolvedValue(undefined);
 });
 
-it('shows the selected model and reveals its options when expanded', async () => {
-	const user = userEvent.setup();
-	renderPage();
+it('shows the selected model and keeps its options on the model page', async () => {
+	const { unmount } = renderPage();
 	const modelSelect = await screen.findByRole('button', { name: 'settings.memory.model' });
 	const heading = screen.getByRole('heading', { name: 'settings.memory.title' });
 	expect(modelSelect).toHaveTextContent('GPT');
 	expect(screen.queryByRole('spinbutton', { name: 'Creativity' })).not.toBeInTheDocument();
-	await user.click(
-		screen.getByRole('button', { name: /settings.memory.model settings.memory.modelDescription/ })
-	);
-	expect(screen.getByText('Advanced properties')).toBeInTheDocument();
-	expect(screen.getByRole('spinbutton', { name: 'Creativity' })).toHaveValue(0.7);
+	expect(
+		screen.getByRole('link', { name: /settings.memory.model settings.memory.modelDescription/ })
+	).toBeInTheDocument();
 	expect(heading.closest('header')?.querySelector('svg')).toBeNull();
+	unmount();
+	render(
+		<MemoryRouter>
+			<MemoryModelPage />
+		</MemoryRouter>
+	);
+	expect(await screen.findByText('Advanced properties')).toBeInTheDocument();
+	expect(screen.getByRole('spinbutton', { name: 'Creativity' })).toHaveValue(0.7);
 	expect(
 		screen.queryByRole('button', { name: 'settings.memory.saveSettings' })
 	).not.toBeInTheDocument();

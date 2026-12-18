@@ -144,6 +144,24 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			{ label: t('settings.modelServices.voiceHistoryTitle') },
 		];
 	}
+	if (location.pathname === '/settings/voice/model') {
+		return [
+			{ label: t('settings.tabs.voice'), path: '/settings/voice' },
+			{ label: t('settings.modelServices.voiceConfiguration') },
+		];
+	}
+	if (location.pathname === '/settings/memory/model') {
+		return [
+			{ label: t('settings.memory.title'), path: '/settings/memory' },
+			{ label: t('settings.memory.model') },
+		];
+	}
+	if (location.pathname === '/settings/tasks/llm') {
+		return [
+			{ label: t('settings.tabs.taskScheduler'), path: '/settings/tasks' },
+			{ label: t('settings.modelServices.llmModel') },
+		];
+	}
 	if (location.pathname === '/settings/voice/tools') {
 		return [
 			{ label: t('settings.tabs.voice'), path: '/settings/voice' },

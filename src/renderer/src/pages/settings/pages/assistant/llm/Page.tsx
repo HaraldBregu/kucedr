@@ -24,7 +24,6 @@ export default function LlmPage(): React.JSX.Element {
 					showIcon={false}
 					showInlineError
 					buttonDropdown
-					buttonClassName="border-border dark:border-input"
 					onChange={(providerId, modelId) => void handleChange(providerId, modelId)}
 				>
 					<ModelOptions

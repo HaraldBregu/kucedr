@@ -44,10 +44,8 @@ const AssistantPage: React.FC = () => {
 				title={t(item.titleKey)}
 				description={t(item.descriptionKey)}
 				icon={item.icon}
-				smallMedia
 				showSelectedModel
 				buttonDropdown
-				buttonClassName="border-border dark:border-input"
 				onOpen={() => navigate(`/settings/agent/${kind}`)}
 			/>
 		);
@@ -70,7 +68,6 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('spaces.defaultModel')}
 						description={t('spaces.defaultModelDescription')}
-						className="items-center"
 						actions={
 							<Switch
 								aria-label={t('spaces.defaultModel')}
@@ -92,10 +89,8 @@ const AssistantPage: React.FC = () => {
 					triggerTitle={t('settings.modelServices.llmModel')}
 					description={t('settings.modelServices.modelDescription')}
 					icon={BrainCircuit}
-					smallMedia
 					showSelectedModel
 					buttonDropdown
-					buttonClassName="border-border dark:border-input"
 					onOpen={() => navigate('/settings/agent/llm')}
 					onChange={(providerId, modelId) => void handleChange(providerId, modelId)}
 				/>
@@ -103,9 +98,7 @@ const AssistantPage: React.FC = () => {
 				<SettingsRow
 					title={t('settings.modelServices.compactModel')}
 					icon={Layers}
-					smallMedia
 					description={t('settings.modelServices.compactModelDescription')}
-					className="items-center"
 					onClick={() => navigate('/settings/agent/compaction')}
 					actions={
 						<>
@@ -127,12 +120,10 @@ const AssistantPage: React.FC = () => {
 					description={t('settings.modelServices.transcriptionDescription')}
 					showIcon
 					icon={Mic}
-					smallMedia
 					showFieldLabel={false}
 					grouped
 					showSelectedModel
 					buttonDropdown
-					buttonClassName="border-border dark:border-input"
 					showContentSeparator={false}
 					showOptions={false}
 				/>
@@ -149,9 +140,8 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('settings.modelServices.tools')}
 						description={t('settings.modelServices.toolsDescription')}
-						smallMedia
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -160,9 +150,8 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('settings.modelServices.agentTools.mcp.title')}
 						description={t('settings.modelServices.agentTools.mcp.description')}
-						smallMedia
 						media={<Network className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -184,10 +173,9 @@ const AssistantPage: React.FC = () => {
 				>
 					<SettingsRow
 						title={t('settings.chatHistory.title')}
-						smallMedia
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						description={t('settings.chatHistory.description')}
-						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>

@@ -79,6 +79,9 @@ const VoicePage = lazy(() => import('./pages/settings/pages/voice/Page'));
 const ToolsPage = lazy(() => import('./pages/settings/pages/assistant/tools/Page'));
 const McpToolsPage = lazy(() => import('./pages/settings/pages/assistant/mcptools/Page'));
 const ChatHistoryPage = lazy(() => import('./pages/settings/pages/assistant/chathistory/Page'));
+const TaskLlmPage = lazy(() => import('./pages/settings/pages/tasks/llm/Page'));
+const MemoryModelPage = lazy(() => import('./pages/settings/pages/memory/model/Page'));
+const VoiceModelPage = lazy(() => import('./pages/settings/pages/voice/model/Page'));
 const LlmPage = lazy(() => import('./pages/settings/pages/assistant/llm/Page'));
 const CompactionPage = lazy(() => import('./pages/settings/pages/assistant/compaction/Page'));
 const MediaModelPage = lazy(() => import('./pages/settings/pages/assistant/mediamodel/Page'));
@@ -634,6 +637,22 @@ const routes: RouteObject[] = [
 						),
 					},
 					{
+						path: 'memory/model',
+						element: (
+							<SettingsRouteWrapper>
+								<MemoryModelPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
+						path: 'voice/model',
+						element: (
+							<SettingsRouteWrapper>
+								<VoiceModelPage />
+							</SettingsRouteWrapper>
+						),
+					},
+					{
 						path: 'voice/history',
 						element: (
 							<SettingsRouteWrapper>
@@ -685,6 +704,14 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<TasksPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'llm',
+								element: (
+									<SettingsRouteWrapper>
+										<TaskLlmPage />
 									</SettingsRouteWrapper>
 								),
 							},

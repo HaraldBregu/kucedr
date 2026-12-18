@@ -25,7 +25,6 @@ export default function MediaModelPage({
 					collapsible={false}
 					showIcon={false}
 					buttonDropdown
-					buttonClassName="border-border dark:border-input"
 					inlineAdvanced
 				/>
 			</SettingsPanel>

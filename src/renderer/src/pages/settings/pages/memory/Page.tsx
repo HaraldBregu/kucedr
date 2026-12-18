@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { BrainCircuit } from 'lucide-react';
 import type { MemoryConfig } from '@shared/memory_types';
 import { Switch } from '@/components/ui/switch';
@@ -10,9 +10,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from '@/components/ui/select';
-import { ModelOptions } from '@/components/model-options';
-import { modelsFor, providerIdsFor, providerModels, providers } from '@/lib/providers';
-import { updateModelOptions } from '@/lib/options';
 import {
 	SettingsLoadingRows,
 	SettingsPageHeader,
@@ -25,64 +22,13 @@ import { DataControls } from '../../components/data';
 import { ModelProviderConfiguration } from '../../components/model-configuration';
 import { initialModelConfigurationState } from '../../components/model-configuration-state';
 import { Bots } from './Bots';
+import { useMemoryConfig } from './config';
 import { Remembered } from './Remembered';
 
 export default function MemoryPage(): React.JSX.Element {
 	const { t } = useTranslation();
-	const [config, setConfig] = useState<MemoryConfig | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const persistedConfig = useRef<string | null>(null);
-	useEffect(() => {
-		let mounted = true;
-		void window.memory
-			.getConfig()
-			.then((next) => {
-				if (!mounted) return;
-				persistedConfig.current = JSON.stringify(next);
-				setConfig(next);
-			})
-			.catch((failure: unknown) => {
-				if (mounted) setError(String(failure));
-			});
-		return () => {
-			mounted = false;
-		};
-	}, []);
-	useEffect(() => {
-		if (!config) return;
-		const serialized = JSON.stringify(config);
-		if (serialized === persistedConfig.current) return;
-		let active = true;
-		const timer = setTimeout(() => {
-			setError(null);
-			void window.memory
-				.configure(config)
-				.then((saved) => {
-					if (!active) return;
-					persistedConfig.current = JSON.stringify(saved);
-					setConfig(saved);
-				})
-				.catch((failure: unknown) => {
-					if (active) setError(failure instanceof Error ? failure.message : String(failure));
-				});
-		}, 400);
-		return () => {
-			active = false;
-			clearTimeout(timer);
-		};
-	}, [config]);
-	const groups = providerIdsFor('llm').flatMap((id) => {
-		const provider = providers().find((item) => item.id === id);
-		const models = providerModels(id, 'llm');
-		return provider && models.length ? [{ provider, models }] : [];
-	});
-	const selectedModel = modelsFor('llm').find(
-		(model) => model.provider.id === config?.providerId && model.id === config?.modelId
-	);
-	const inputs =
-		selectedModel?.metadata?.documentationStatus === 'verified'
-			? selectedModel.metadata.inputs
-			: {};
+	const navigate = useNavigate();
+	const { config, setConfig, error, groups } = useMemoryConfig();
 	return (
 		<SettingsPageShell>
 			<SettingsPageHeader
@@ -137,28 +83,13 @@ export default function MemoryPage(): React.JSX.Element {
 								saving: false,
 							}}
 							icon={BrainCircuit}
-							showFieldLabel={false}
-							grouped
 							showSelectedModel
 							buttonDropdown
-							showContentSeparator={false}
+							onOpen={() => navigate('/settings/memory/model')}
 							onChange={(providerId, modelId) =>
 								setConfig({ ...config, providerId, modelId, modelOptions: {} })
 							}
-						>
-							<ModelOptions
-								key={`${config.providerId}:${config.modelId}`}
-								inputs={inputs}
-								values={config.modelOptions}
-								inlineAdvanced
-								onChange={(path, value) =>
-									setConfig({
-										...config,
-										modelOptions: updateModelOptions(config.modelOptions, path, value),
-									})
-								}
-							/>
-						</ModelProviderConfiguration>
+						/>
 						<SettingsRow
 							title={t('settings.memory.type')}
 							actions={

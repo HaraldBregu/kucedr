@@ -1,6 +1,6 @@
 import { ChevronRight, History, Radio, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
 	SettingsPageHeader,
 	SettingsPageShell,
@@ -11,6 +11,7 @@ import VoiceConfiguration from '../assistant/voice';
 
 export default function VoicePage(): React.JSX.Element {
 	const { t } = useTranslation();
+	const navigate = useNavigate();
 
 	return (
 		<SettingsPageShell>
@@ -22,10 +23,9 @@ export default function VoicePage(): React.JSX.Element {
 			<SettingsPanel>
 				<VoiceConfiguration
 					icon={Radio}
-					showFieldLabel={false}
 					showSelectedModel
 					buttonDropdown
-					showContentSeparator={false}
+					onOpen={() => navigate('/settings/voice/model')}
 				/>
 			</SettingsPanel>
 

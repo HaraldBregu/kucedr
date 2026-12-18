@@ -20,7 +20,6 @@ interface ModelProviderConfigurationProps {
 	readonly showInlineError?: boolean;
 	readonly showIcon?: boolean;
 	readonly icon?: LucideIcon;
-	readonly smallMedia?: boolean;
 	readonly pluginItemStyle?: boolean;
 	readonly showFieldLabel?: boolean;
 	readonly grouped?: boolean;
@@ -46,7 +45,6 @@ export function ModelProviderConfiguration({
 	showInlineError = false,
 	showIcon = true,
 	icon: FunctionIcon,
-	smallMedia,
 	pluginItemStyle = false,
 	showFieldLabel = true,
 	grouped = false,
@@ -79,7 +77,7 @@ export function ModelProviderConfiguration({
 		<ModelProviderSelect
 			inline={showSelectedModel}
 			compactPopover={buttonDropdown}
-			buttonClassName={buttonClassName}
+			buttonClassName={cn('border-border dark:border-input', buttonClassName)}
 			idPrefix={idPrefix}
 			providerGroups={toModelProviderGroups(configState.modelGroups)}
 			providerId={configState.providerId}
@@ -133,20 +131,25 @@ export function ModelProviderConfiguration({
 
 	if (onOpen) {
 		return (
-			<SettingsRow
+			<>
+				{showInlineError && configState.error && (
+					<SettingsNotice variant="destructive" icon={AlertTriangle} className="mx-3 mt-3">
+						{configState.error}
+					</SettingsNotice>
+				)}
+				<SettingsRow
 				title={triggerTitle ?? providerName}
 				description={triggerDescription ?? description}
 				icon={FunctionIcon}
-				smallMedia={smallMedia}
 				onClick={onOpen}
-				className="items-center"
 				actions={
 					<>
 						<div onClick={(event) => event.stopPropagation()}>{collapsibleModelSelect}</div>
 						<ChevronRight className="size-4 text-muted-foreground" />
 					</>
 				}
-			/>
+				/>
+			</>
 		);
 	}
 
@@ -163,7 +166,6 @@ export function ModelProviderConfiguration({
 					className={padded ? undefined : 'px-0 after:inset-x-0 sm:px-0'}
 					title={rowTitle}
 					description={triggerDescription ?? description}
-					smallMedia={smallMedia}
 					media={
 						showIcon &&
 						(FunctionIcon ? (
@@ -182,7 +184,7 @@ export function ModelProviderConfiguration({
 						<ModelProviderSelect
 							inline
 							compactPopover={buttonDropdown}
-							buttonClassName={buttonClassName}
+							buttonClassName={cn('border-border dark:border-input', buttonClassName)}
 							idPrefix={idPrefix}
 							providerGroups={toModelProviderGroups(configState.modelGroups)}
 							providerId={configState.providerId}
@@ -234,19 +236,15 @@ export function ModelProviderConfiguration({
 		>
 			<div
 				className={cn(
-					'flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40',
-					smallMedia && 'py-2.5',
+					'flex w-full items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/40',
 					pluginItemStyle && 'rounded-2xl px-3 py-2'
 				)}
 			>
 				<CollapsibleTrigger
-					className={cn(
-						'group flex min-w-0 flex-1 items-center gap-4 text-left',
-						(pluginItemStyle || smallMedia) && 'gap-3'
-					)}
+					className="group flex min-w-0 flex-1 items-center gap-3 text-left"
 				>
 					{showIcon && (
-						<SettingsItemMedia small={smallMedia}>
+						<SettingsItemMedia>
 							{FunctionIcon ? (
 								<FunctionIcon className="size-5" aria-hidden="true" />
 							) : provider ? (

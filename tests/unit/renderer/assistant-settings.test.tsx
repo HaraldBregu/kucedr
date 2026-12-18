@@ -7,6 +7,7 @@ import VoicePage from '../../../src/renderer/src/pages/settings/pages/voice/Page
 import ToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/tools/Page';
 import McpToolsPage from '../../../src/renderer/src/pages/settings/pages/assistant/mcptools/Page';
 import TasksPage from '../../../src/renderer/src/pages/settings/pages/tasks/Page';
+import TaskLlmPage from '../../../src/renderer/src/pages/settings/pages/tasks/llm/Page';
 
 const mockProviders = [
 	{ id: 'openai', name: 'OpenAI', baseUrl: 'https://openai.example' },
@@ -523,12 +524,6 @@ it('shows only runtime-supported realtime models and saves model and voice toget
 		screen.getByRole('link', { name: /settings\.modelServices\.voiceHistoryTitle/ })
 	).toHaveAttribute('href', '/settings/voice/history');
 
-	const trigger = (await screen.findAllByRole('button', { name: /Voice/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(trigger).toBeDefined();
-	if (!trigger) return;
-	await user.click(trigger);
 	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
 		(element) => element.getAttribute('aria-haspopup') === 'dialog'
 	);
@@ -599,18 +594,10 @@ it('uses the Agent model picker UI and task switches', async () => {
 			</Routes>
 		</MemoryRouter>
 	);
-	const modelTrigger = (await screen.findAllByRole('button', { name: /LLM Model/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(modelTrigger).toBeDefined();
-	if (!modelTrigger) return;
-	expect(modelTrigger).toHaveTextContent('Choose provider and model');
-	expect(
-		modelTrigger.parentElement?.querySelector('button[aria-haspopup="dialog"]')
-	).toBeInTheDocument();
-	await user.click(modelTrigger);
-	expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeInTheDocument();
-	expect(screen.getByText('Task description')).toBeInTheDocument();
+	const modelRow = await screen.findByRole('link', { name: /LLM Model/ });
+	expect(modelRow).toHaveTextContent('Choose provider and model');
+	expect(modelRow.querySelector('button[aria-haspopup="dialog"]')).toBeInTheDocument();
+	expect(await screen.findByText('Task description')).toBeInTheDocument();
 	expect(screen.getByText('Every 12 minutes')).toBeInTheDocument();
 	const taskSwitch = await screen.findByRole('switch', { name: 'Disable Demo task' });
 	const taskItem = screen.getByRole('button', { name: 'Demo task' });
@@ -630,6 +617,15 @@ it('uses the Agent model picker UI and task switches', async () => {
 	expect(await screen.findByText('Task detail')).toBeInTheDocument();
 });
 
+it('shows the task model options on their own page', async () => {
+	render(
+		<MemoryRouter>
+			<TaskLlmPage />
+		</MemoryRouter>
+	);
+	expect(await screen.findByRole('combobox', { name: 'Reasoning' })).toBeInTheDocument();
+});
+
 it('announces a Voice setup save error', async () => {
 	const user = userEvent.setup();
 	realtimeSetSetup.mockRejectedValueOnce(new Error('Realtime setup could not be saved.'));
@@ -639,12 +635,6 @@ it('announces a Voice setup save error', async () => {
 		</MemoryRouter>
 	);
 
-	const trigger = (await screen.findAllByRole('button', { name: /Voice/ })).find(
-		(element) => element.getAttribute('data-slot') === 'collapsible-trigger'
-	);
-	expect(trigger).toBeDefined();
-	if (!trigger) return;
-	await user.click(trigger);
 	const selector = (await screen.findAllByRole('button', { name: 'Voice' })).find(
 		(element) => element.getAttribute('aria-haspopup') === 'dialog'
 	);

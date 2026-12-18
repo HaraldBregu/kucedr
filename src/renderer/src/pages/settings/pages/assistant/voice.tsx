@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { ModelOptions } from '@/components/model-options';
 import { modelsFor, providerModels, providers } from '@/lib/providers';
@@ -21,6 +22,9 @@ interface VoiceConfigurationProps {
 	readonly showContentSeparator?: boolean;
 	readonly icon?: LucideIcon;
 	readonly pluginItemStyle?: boolean;
+	readonly title?: ReactNode;
+	readonly collapsible?: boolean;
+	readonly onOpen?: () => void;
 }
 
 export default function VoiceConfiguration({
@@ -32,6 +36,9 @@ export default function VoiceConfiguration({
 	showContentSeparator = true,
 	icon,
 	pluginItemStyle = false,
+	title,
+	collapsible,
+	onOpen,
 }: VoiceConfigurationProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [state, setState] = useState<ModelConfigurationState>(initialModelConfigurationState);
@@ -180,7 +187,7 @@ export default function VoiceConfiguration({
 			<ModelProviderConfiguration
 				configState={state}
 				idPrefix="agent-realtime-conversation"
-				triggerTitle={t('settings.modelServices.voiceConfiguration')}
+				triggerTitle={title ?? t('settings.modelServices.voiceConfiguration')}
 				triggerDescription={model ? undefined : t('settings.modelServices.modelPlaceholder')}
 				description={t('settings.modelServices.realtimeConversationDescription')}
 				showInlineError
@@ -193,6 +200,8 @@ export default function VoiceConfiguration({
 				buttonClassName={buttonClassName}
 				showContentSeparator={showContentSeparator}
 				grouped
+				collapsible={collapsible}
+				onOpen={onOpen}
 				onChange={handleModelChange}
 			>
 				<ModelOptions
