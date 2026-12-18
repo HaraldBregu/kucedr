@@ -43,7 +43,6 @@ interface SettingsPageHeaderProps {
 	readonly iconNode?: ReactNode;
 	readonly iconPosition?: 'inline' | 'top';
 	readonly action?: ReactNode;
-	readonly className?: string;
 }
 
 export function SettingsPageHeader({
@@ -53,19 +52,13 @@ export function SettingsPageHeader({
 	iconNode,
 	iconPosition = 'inline',
 	action,
-	className,
 }: SettingsPageHeaderProps): React.JSX.Element {
 	const renderedIcon = iconNode ?? (
 		Icon ? <Icon className={iconPosition === 'top' ? 'size-8' : 'size-3'} strokeWidth={1.8} /> : null
 	);
 
 	return (
-		<header
-			className={cn(
-				'mb-2 flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between',
-				className
-			)}
-		>
+		<header className="mb-2 flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between">
 			<div className={cn('flex min-w-0', iconPosition === 'top' ? 'flex-col gap-2' : 'items-start gap-2')}>
 				{renderedIcon && (
 					<div className={cn(
@@ -101,7 +94,6 @@ interface SettingsSectionProps {
 	readonly action?: ReactNode;
 	readonly children: ReactNode;
 	readonly className?: string;
-	readonly headerClassName?: string;
 	readonly hideTitle?: boolean;
 }
 
@@ -111,17 +103,11 @@ export function SettingsSection({
 	action,
 	children,
 	className,
-	headerClassName,
 	hideTitle,
 }: SettingsSectionProps): React.JSX.Element {
 	return (
 		<section className={cn('flex flex-col gap-2.5', className)}>
-			<div
-				className={cn(
-					'flex flex-col gap-1 px-3 sm:flex-row sm:items-end sm:justify-between',
-					headerClassName
-				)}
-			>
+			<div className="flex flex-col gap-1 px-3 sm:flex-row sm:items-end sm:justify-between">
 				<div className="min-w-0">
 					{!hideTitle && (
 						<h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">

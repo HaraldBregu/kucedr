@@ -54,7 +54,6 @@ export function Budgets(): React.JSX.Element {
 			<SettingsSection
 				title={t('settings.runBudget.title')}
 				description={t('settings.runBudget.description')}
-				headerClassName="px-0"
 				action={
 					<Button type="submit" size="sm" variant="outline" disabled={!saved || saving || !dirty}>
 						{t('settings.runBudget.save')}

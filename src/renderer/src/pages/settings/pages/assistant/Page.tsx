@@ -56,7 +56,6 @@ const AssistantPage: React.FC = () => {
 			<SettingsPageHeader
 				title={t('settings.modelServices.chatName')}
 				description={t('settings.modelServices.kucedrDescription')}
-				className="px-0"
 			/>
 
 			{state.error && (
@@ -136,7 +135,7 @@ const AssistantPage: React.FC = () => {
 
 			<Budgets />
 
-			<SettingsSection title={t('settings.overview.groups.mlModels')} headerClassName="px-0">
+			<SettingsSection title={t('settings.overview.groups.mlModels')}>
 				<SettingsPanel>{(['music', 'image', 'video'] as const).map(mediaRow)}</SettingsPanel>
 			</SettingsSection>
 
