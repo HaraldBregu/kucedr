@@ -281,6 +281,11 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.modelServices.toolsDescription',
 		keywords: 'task scheduled tools permissions allow deny ask',
 	},
+	{
+		path: '/settings/providers',
+		labelKey: 'settings.tabs.providers',
+		keywords: 'providers api key model search mcp',
+	},
 	// Services
 	{
 		path: '/settings/services',

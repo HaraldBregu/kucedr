@@ -144,6 +144,7 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 			{ label: t('settings.modelServices.voiceHistoryTitle') },
 		];
 	}
+	if (location.pathname === '/settings/providers') return [{ label: t('settings.tabs.providers') }];
 	if (location.pathname === '/settings/knowledge/skipped') {
 		return [
 			{ label: t('settings.knowledge.title'), path: '/settings/knowledge' },

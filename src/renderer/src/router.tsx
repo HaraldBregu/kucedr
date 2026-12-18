@@ -64,6 +64,7 @@ const PluginMarketplacePage = lazy(() => import('./pages/settings/pages/plugins/
 const SkillsPage = lazy(() => import('./pages/settings/pages/skills/Page'));
 const SkillDetailsPage = lazy(() => import('./pages/settings/pages/skills/details/Page'));
 const McpPage = lazy(() => import('./pages/settings/pages/mcp/Page'));
+const ProvidersPage = lazy(() => import('./pages/settings/pages/providers/Page'));
 const McpDetailsPage = lazy(() => import('./pages/settings/pages/mcp/details/Page'));
 const KnowledgePage = lazy(() => import('./pages/settings/pages/knowledge/Page'));
 const SkippedPage = lazy(() => import('./pages/settings/pages/knowledge/skipped/Page'));
@@ -607,6 +608,14 @@ const routes: RouteObject[] = [
 								),
 							},
 						],
+					},
+					{
+						path: 'providers',
+						element: (
+							<SettingsRouteWrapper>
+								<ProvidersPage />
+							</SettingsRouteWrapper>
+						),
 					},
 					{
 						path: 'mcp',
