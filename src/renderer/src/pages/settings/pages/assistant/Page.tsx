@@ -69,6 +69,7 @@ const AssistantPage: React.FC = () => {
 					<SettingsRow
 						title={t('spaces.defaultModel')}
 						description={t('spaces.defaultModelDescription')}
+						className="items-center"
 						actions={
 							<Switch
 								aria-label={t('spaces.defaultModel')}
@@ -102,6 +103,7 @@ const AssistantPage: React.FC = () => {
 					icon={Layers}
 					smallMedia
 					description={t('settings.modelServices.compactModelDescription')}
+					className="items-center"
 					onClick={() => navigate('/settings/agent/compaction')}
 					actions={
 						<>
@@ -146,7 +148,7 @@ const AssistantPage: React.FC = () => {
 						description={t('settings.modelServices.toolsDescription')}
 						smallMedia
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -157,7 +159,7 @@ const AssistantPage: React.FC = () => {
 						description={t('settings.modelServices.agentTools.mcp.description')}
 						smallMedia
 						media={<Network className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -182,7 +184,7 @@ const AssistantPage: React.FC = () => {
 						smallMedia
 						media={<History className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
 						description={t('settings.chatHistory.description')}
-						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
+						className="grid-cols-[minmax(0,1fr)_auto] items-center after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>

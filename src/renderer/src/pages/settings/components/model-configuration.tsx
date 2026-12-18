@@ -139,6 +139,7 @@ export function ModelProviderConfiguration({
 				icon={FunctionIcon}
 				smallMedia={smallMedia}
 				onClick={onOpen}
+				className="items-center"
 				actions={
 					<>
 						<div onClick={(event) => event.stopPropagation()}>{collapsibleModelSelect}</div>
