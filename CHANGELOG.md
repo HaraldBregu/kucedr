@@ -37,6 +37,7 @@ All notable changes to this project are documented in this file.
 - A file still being attached when you switch chat stays with the chat it was added to, and a late refresh after clearing or compacting a chat no longer replaces another chat's messages.
 - Stopping a task that waits for a free agent slot, or while its proposal is being prepared, keeps its queued item and is shown as Stopped; it was recorded as done and the item was lost.
 - A backup takes every workspace folder however many there are, and counts a selected folder once; a 33rd folder used to fail the whole run.
+- Find in a workspace spreadsheet searches the cells of every sheet, marks the matches and steps through them; it used to answer "No results" for text that was in a cell.
 - When the first message of a new chat fails, the error and its Retry button stay on screen; they used to vanish as soon as the chat got its id.
 - A bot that was working when the app closed no longer shows as working for good after the restart: its run is kept as failed and the mark is cleared at start.
 - Files attached to the prompt of a new chat while its first reply runs are kept when the chat gets its id, and attachment drafts of sent chats no longer pile up.
