@@ -209,6 +209,7 @@ export function AgentMediaModelConfiguration({
 			collapsible={collapsible}
 			showIcon={showIcon || Boolean(icon)}
 			icon={icon}
+			smallMedia={smallMedia}
 			action={action}
 			grouped={grouped}
 			showSelectedModel={showSelectedModel}
