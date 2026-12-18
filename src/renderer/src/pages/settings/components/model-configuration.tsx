@@ -137,7 +137,7 @@ export function ModelProviderConfiguration({
 					</SettingsNotice>
 				)}
 				<SettingsRow
-					className={padded ? undefined : 'px-0 sm:px-0'}
+					className={padded ? undefined : 'px-0 after:inset-x-0 sm:px-0'}
 					title={rowTitle}
 					description={triggerDescription ?? description}
 					media={

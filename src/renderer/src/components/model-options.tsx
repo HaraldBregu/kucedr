@@ -99,7 +99,7 @@ export function ModelOptions({
 				node = (
 					<SettingsRow
 						key={key}
-						className={cn(inlineAdvanced && 'border-b-0', !padded && 'px-0 sm:px-0')}
+						className={cn(inlineAdvanced && 'after:hidden', !padded && 'px-0 after:inset-x-0 sm:px-0')}
 						title={label}
 					actions={
 						<Select
@@ -130,7 +130,7 @@ export function ModelOptions({
 				node = (
 					<SettingsRow
 						key={key}
-						className={cn(inlineAdvanced && 'border-b-0', !padded && 'px-0 sm:px-0')}
+						className={cn(inlineAdvanced && 'after:hidden', !padded && 'px-0 after:inset-x-0 sm:px-0')}
 						title={label}
 					actions={
 						<Switch
@@ -145,7 +145,7 @@ export function ModelOptions({
 				node = (
 					<SettingsRow
 						key={key}
-						className={cn(inlineAdvanced && 'border-b-0', !padded && 'px-0 sm:px-0')}
+						className={cn(inlineAdvanced && 'after:hidden', !padded && 'px-0 after:inset-x-0 sm:px-0')}
 						title={label}
 					description={schema.description}
 					actionClassName="sm:max-w-[60%]"
@@ -160,7 +160,7 @@ export function ModelOptions({
 				node = (
 					<SettingsRow
 						key={key}
-						className={cn(inlineAdvanced && 'border-b-0', !padded && 'px-0 sm:px-0')}
+						className={cn(inlineAdvanced && 'after:hidden', !padded && 'px-0 after:inset-x-0 sm:px-0')}
 						title={label}
 					actions={
 						<Input

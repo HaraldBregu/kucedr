@@ -421,7 +421,7 @@ export function McpServerForm({
 								</p>
 								{!isGitHubRemote && (
 									<SettingsRow
-										className="border-b-0! px-0!"
+										className="after:hidden! px-0!"
 										title={<Label htmlFor="mcp-token">Access token (optional)</Label>}
 										actions={
 											<Input
@@ -437,7 +437,7 @@ export function McpServerForm({
 								)}
 								<>
 									<SettingsRow
-										className="border-b-0! px-0!"
+										className="after:hidden! px-0!"
 										title={<Label htmlFor="mcp-client-id">Client ID (optional)</Label>}
 										actions={
 											<Input
@@ -450,7 +450,7 @@ export function McpServerForm({
 										}
 									/>
 									<SettingsRow
-										className="border-b-0! px-0!"
+										className="after:hidden! px-0!"
 										title={<Label htmlFor="mcp-client-secret">Client secret (optional)</Label>}
 										actions={
 											<Input
@@ -472,7 +472,7 @@ export function McpServerForm({
 			) : (
 				<>
 					<SettingsRow
-						className="border-b-0!"
+						className="after:hidden!"
 						title={<Label htmlFor="mcp-command">Command</Label>}
 						actions={
 							<Input
@@ -486,7 +486,7 @@ export function McpServerForm({
 						}
 					/>
 					<SettingsRow
-						className="border-b-0!"
+						className="after:hidden!"
 						title={<Label htmlFor="mcp-args">Arguments (optional)</Label>}
 						actions={
 							<Input
@@ -500,7 +500,7 @@ export function McpServerForm({
 						}
 					/>
 					<SettingsRow
-						className="border-b-0!"
+						className="after:hidden!"
 						title={<Label htmlFor="mcp-env-key">Environment variables (optional)</Label>}
 						actions={
 							<div className="grid w-full gap-2 sm:w-52">
@@ -584,7 +584,7 @@ export function McpServerForm({
 						}
 					/>
 					<SettingsRow
-						className="border-b-0!"
+						className="after:hidden!"
 						title={<Label htmlFor="mcp-cwd">Working directory (optional)</Label>}
 						actions={
 							<Input

@@ -259,7 +259,7 @@ const McpDetailsPage: React.FC = () => {
 						{tools.map((tool) => (
 							<div key={tool.name} className="border-b border-border/60 last:border-b-0">
 								<SettingsRow
-									className="border-b-0"
+									className="after:hidden"
 									title={tool.name}
 									description={tool.description}
 									actions={

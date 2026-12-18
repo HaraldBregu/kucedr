@@ -191,7 +191,7 @@ const TasksPage: React.FC = () => {
 						title={t('settings.modelServices.tools')}
 						description={t('settings.modelServices.toolsDescription')}
 						media={<Wrench className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={<ChevronRight className="size-4 text-muted-foreground" />}
 					/>
@@ -214,7 +214,7 @@ const TasksPage: React.FC = () => {
 						title={t('settings.cron.inbox.pageTitle')}
 						description={t('settings.cron.inbox.pageDescription')}
 						media={<Inbox className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />}
-						className="grid-cols-[minmax(0,1fr)_auto] border-b-0"
+						className="grid-cols-[minmax(0,1fr)_auto] after:hidden"
 						actionClassName="w-auto justify-end"
 						actions={
 							<>
