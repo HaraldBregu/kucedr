@@ -45,6 +45,7 @@ export function ModelProviderConfiguration({
 	showInlineError = false,
 	showIcon = true,
 	icon: FunctionIcon,
+	smallMedia,
 	pluginItemStyle = false,
 	showFieldLabel = true,
 	grouped = false,
