@@ -191,7 +191,7 @@ export function SettingsRow({
 				})
 			}
 			className={cn(
-				'grid min-h-11 items-center gap-2 border-b border-border/60 px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4',
+				'relative grid min-h-11 items-start gap-x-4 gap-y-2 px-4 py-2.5 after:pointer-events-none after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border/60 last:after:hidden sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4',
 				onClick && 'cursor-pointer transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
 				className
 			)}
