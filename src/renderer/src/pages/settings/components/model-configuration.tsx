@@ -221,11 +221,11 @@ export function ModelProviderConfiguration({
 				<CollapsibleTrigger
 					className={cn(
 						'group flex min-w-0 flex-1 items-center gap-4 text-left',
-						pluginItemStyle && 'gap-3'
+						(pluginItemStyle || smallMedia) && 'gap-3'
 					)}
 				>
 					{showIcon && (
-						<SettingsItemMedia>
+						<SettingsItemMedia small={smallMedia}>
 							{FunctionIcon ? (
 								<FunctionIcon className="size-5" aria-hidden="true" />
 							) : provider ? (
