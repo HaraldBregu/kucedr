@@ -44,6 +44,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly showOptions?: boolean;
 	readonly padded?: boolean;
 	readonly icon?: LucideIcon;
+	readonly smallMedia?: boolean;
 	readonly action?: ReactNode;
 }
 
