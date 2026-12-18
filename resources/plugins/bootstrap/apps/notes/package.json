@@ -5,7 +5,8 @@
 	"type": "module",
 	"description": "Bootstrap Notes app: Markdown notes in the workspace with a Tiptap editor.",
 	"scripts": {
-		"build": "node build.mjs"
+		"build": "node build.mjs",
+		"test": "node smoke.mjs"
 	},
 	"devDependencies": {
 		"@tiptap/core": "^3.32.3",

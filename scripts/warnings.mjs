@@ -7,16 +7,21 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
+const from = args.includes('--from') ? args[args.indexOf('--from') + 1] : undefined;
 const { groups } = JSON.parse(
-	readFileSync(option('--recorded') ?? fileURLToPath(new URL('warnings.json', import.meta.url)), 'utf8')
+	readFileSync(
+		args.includes('--recorded')
+			? args[args.indexOf('--recorded') + 1]
+			: fileURLToPath(new URL('warnings.json', import.meta.url)),
+		'utf8'
+	)
 );
 
 let results;
 try {
 	results = JSON.parse(
-		option('--from')
-			? readFileSync(option('--from'), 'utf8')
+		from
+			? readFileSync(from, 'utf8')
 			: spawnSync(process.execPath, ['node_modules/eslint/bin/eslint.js', '.', '-f', 'json'], {
 					encoding: 'utf8',
 					maxBuffer: 512 * 1024 * 1024,

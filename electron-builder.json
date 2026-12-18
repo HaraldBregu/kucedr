@@ -114,6 +114,7 @@
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
 					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"
@@ -168,6 +169,7 @@
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
 					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"
@@ -225,6 +227,7 @@
 					"!mcp/gmail-smtp/**",
 					"!mcp/resend/**",
 					"!plugins/README.md",
+					"!plugins/**/smoke.mjs",
 					"!skills/**",
 					"!sounds/**",
 					"!svgs/**"

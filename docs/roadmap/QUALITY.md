@@ -8,6 +8,10 @@ Not user-facing features, but what keeps the features above from regressing.
 
 - `npm run lint` runs again: the React version is pinned in `eslint.config.mjs`, because
   `eslint-plugin-react` cannot detect it under ESLint 10. It reports 0 errors and about 90 warnings.
+  On 2026-12-18: 0 errors and 127 warnings, recorded per rule in `scripts/warnings.json` and held
+  there by `npm run quality:lint`. Seven can change behaviour (5 `react-hooks/exhaustive-deps`, 2
+  `no-explicit-any`); 120 cannot (77 `react-refresh/only-export-components`, which only affects
+  hot reload in development, and 43 `no-require-imports`, all in tests).
 - Jest: 433 suites, 2453 tests, all passing (was 162 failing suites and 482 failing tests). Suites
   for removed features were deleted (media adapters now in plugin manifests,
   the Codex and Pi coding runtimes, app import, bundled MCP demo servers). The rest were updated to
@@ -37,6 +41,13 @@ Not user-facing features, but what keeps the features above from regressing.
   `npm audit` of two folders that no longer exist (`resources/plugins/kucedr/mcp/gmail-smtp` and
   `resources/plugins/kucedr/mcp/resend`, `package.json`), so the typecheck, lint, tests and
   end-to-end step never run ([Fixes from the code audit](FIXES.md#reliability-and-correctness)).
+  Since 2026-12-18 `npm run quality:check` passes on `dev` and each step can fail for a reason: the
+  dependency audit fails on a new high or critical advisory in what ships and on an audit that
+  could not run (it used to end in `|| true`), lint fails on an error or a new warning, and
+  `test:packages` runs a smoke test of each of the four bundled packages (it ran nothing). 20
+  advisories are recorded as known in `scripts/advisories.json`, 2 of them critical (`simple-git`,
+  which the Cline SDK brings in); that list and the level, high, wait for the owner's agreement.
+  The pipeline still runs for `main` only.
 - `tests/integration` is empty.
 - A coverage threshold is set in `jest.config.cjs`, but CI never runs the coverage job.
 - Every test suite loads and passes locally (see 22.1 progress above). Whether CI is currently

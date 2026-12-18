@@ -1,0 +1,13 @@
+{
+	"groups": {
+		"behaviour": {
+			"react-hooks/exhaustive-deps": 5,
+			"@typescript-eslint/no-explicit-any": 2,
+			"@typescript-eslint/no-unsafe-function-type": 0
+		},
+		"tooling": {
+			"react-refresh/only-export-components": 77,
+			"@typescript-eslint/no-require-imports": 43
+		}
+	}
+}

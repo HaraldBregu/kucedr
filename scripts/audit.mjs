@@ -28,7 +28,7 @@ try {
 }
 if (!reply?.metadata?.vulnerabilities || reply.error) {
 	console.error(
-		`The dependency audit could not run: ${reply?.error?.summary ?? reply?.error?.code ?? npm.error?.message ?? (npm.stdout || npm.stderr).trim().slice(0, 500) ?? 'no reply'}`
+		`The dependency audit could not run: ${reply?.message || reply?.error?.summary || reply?.error?.code || npm.error?.message || (npm.stdout || npm.stderr || '').trim().slice(0, 500) || 'no reply'}`
 	);
 	process.exit(2);
 }

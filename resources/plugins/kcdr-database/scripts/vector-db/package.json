@@ -5,7 +5,8 @@
 	"type": "module",
 	"description": "Bootstrap plugin script that mirrors the Knowledge index to a Pinecone vector database.",
 	"scripts": {
-		"build": "esbuild src/index.mjs --bundle --platform=node --format=esm --minify --outfile=dist/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+		"build": "esbuild src/index.mjs --bundle --platform=node --format=esm --minify --outfile=dist/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+		"test": "node smoke.mjs"
 	},
 	"devDependencies": {
 		"@pinecone-database/pinecone": "^8.1.0",

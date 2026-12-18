@@ -225,14 +225,29 @@ The intended comprehensive local gate is:
 npm run quality:check
 ```
 
-It runs, in order:
+It runs, in order, and stops at the first step that fails:
 
-1. Dependency audits for the root and configured bundled app/MCP packages.
-2. App and available workspace typechecks.
-3. ESLint.
-4. Main-process and integration Jest tests.
+1. `quality:audit`: `npm audit` of the production dependencies (`scripts/audit.mjs`). It fails with
+   1 when an advisory rated high or critical is not listed as known in `scripts/advisories.json`,
+   and with 2 when the audit could not run at all (no network, a registry error), so an audit that
+   did not happen is never a pass. Known advisories that are no longer reported are named, so the
+   list can shrink.
+2. App typechecks, and the typecheck of any bundled package that has one.
+3. `quality:lint`: ESLint as a gate (`scripts/warnings.mjs`). Any error fails. Warnings are counted
+   per rule against `scripts/warnings.json`, grouped by what they can break, and a rule with more
+   warnings than recorded fails; a rule that is not recorded may have none.
+4. Main-process Jest tests.
 5. Renderer Jest tests.
-6. Available workspace tests.
+6. `test:packages`: the `test` script of each of the four bundled packages, a smoke test of the
+   built entry (`smoke.mjs`). A package without a `test` script fails the step. Build the packages
+   first (`npm run build:packages`); the log names each package that ran.
+
+Two commands only report and never fail on what they find: `npm run quality:audit:report` (every
+dependency, development ones included) and `npm run lint` (every warning with its place).
+
+When a dependency advisory is accepted for now, add it to `scripts/advisories.json` with its id.
+When warnings are fixed, lower the number in `scripts/warnings.json`; do not raise one to let a
+new warning in.
 
 Also verify formatting without rewriting files:
 
