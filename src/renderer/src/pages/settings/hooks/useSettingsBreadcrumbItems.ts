@@ -17,6 +17,12 @@ const ASSISTANT_SUBPAGE_LABEL_KEYS: Record<string, string> = {
 	'/settings/agent/permissions': 'settings.tabs.permissions',
 	'/settings/agent/tools': 'settings.modelServices.tools',
 	'/settings/agent/mcp-tools': 'settings.modelServices.agentTools.mcp.title',
+	'/settings/agent/llm': 'settings.modelServices.llmModel',
+	'/settings/agent/compaction': 'settings.modelServices.compactModel',
+	'/settings/agent/voice': 'settings.modelServices.voiceName',
+	'/settings/agent/music': 'settings.tabs.music',
+	'/settings/agent/image': 'settings.tabs.image',
+	'/settings/agent/video': 'settings.tabs.video',
 };
 
 function formatAppLabel(appId: string): string {

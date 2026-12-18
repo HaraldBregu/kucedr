@@ -78,6 +78,9 @@ const VoicePage = lazy(() => import('./pages/settings/pages/voice/Page'));
 const ToolsPage = lazy(() => import('./pages/settings/pages/assistant/tools/Page'));
 const McpToolsPage = lazy(() => import('./pages/settings/pages/assistant/mcptools/Page'));
 const ChatHistoryPage = lazy(() => import('./pages/settings/pages/assistant/chathistory/Page'));
+const LlmPage = lazy(() => import('./pages/settings/pages/assistant/llm/Page'));
+const CompactionPage = lazy(() => import('./pages/settings/pages/assistant/compaction/Page'));
+const MediaModelPage = lazy(() => import('./pages/settings/pages/assistant/mediamodel/Page'));
 const AppsPage = lazy(() => import('./pages/settings/pages/apps/Page'));
 const AppDetailsPage = lazy(() => import('./pages/settings/pages/apps/details/Page'));
 const WorkspacesPage = lazy(() => import('./pages/settings/pages/workspaces/Page'));
@@ -777,6 +780,30 @@ const routes: RouteObject[] = [
 									</SettingsRouteWrapper>
 								),
 							},
+							{
+								path: 'llm',
+								element: (
+									<SettingsRouteWrapper>
+										<LlmPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							{
+								path: 'compaction',
+								element: (
+									<SettingsRouteWrapper>
+										<CompactionPage />
+									</SettingsRouteWrapper>
+								),
+							},
+							...(['voice', 'music', 'image', 'video'] as const).map((kind) => ({
+								path: kind,
+								element: (
+									<SettingsRouteWrapper>
+										<MediaModelPage key={kind} kind={kind} />
+									</SettingsRouteWrapper>
+								),
+							})),
 							{
 								path: 'rag',
 								element: <Navigate to="/settings/knowledge" replace />,

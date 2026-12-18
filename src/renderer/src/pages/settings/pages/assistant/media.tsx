@@ -46,6 +46,7 @@ interface AgentMediaModelConfigurationProps {
 	readonly icon?: LucideIcon;
 	readonly smallMedia?: boolean;
 	readonly action?: ReactNode;
+	readonly onOpen?: () => void;
 }
 
 const MEDIA_CONTENT_INPUTS = new Set([
@@ -97,6 +98,7 @@ export function AgentMediaModelConfiguration({
 	icon,
 	smallMedia,
 	action,
+	onOpen,
 }: AgentMediaModelConfigurationProps): React.JSX.Element {
 	const { t } = useTranslation();
 	const [state, setState] = useState<ModelConfigurationState>(initialModelConfigurationState);
@@ -211,6 +213,7 @@ export function AgentMediaModelConfiguration({
 			icon={icon}
 			smallMedia={smallMedia}
 			action={action}
+			onOpen={onOpen}
 			grouped={grouped}
 			showSelectedModel={showSelectedModel}
 			buttonDropdown={buttonDropdown}

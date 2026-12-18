@@ -1,6 +1,6 @@
 import React, { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Bot } from 'lucide-react';
+import { AlertTriangle, Bot, ChevronRight } from 'lucide-react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
 import { SettingsItemMedia } from './item-media';
@@ -32,6 +32,7 @@ interface ModelProviderConfigurationProps {
 	readonly showContentSeparator?: boolean;
 	readonly defaultOpen?: boolean;
 	readonly action?: ReactNode;
+	readonly onOpen?: () => void;
 	readonly onChange: (nextProviderId: string, nextModelId: string) => void;
 	readonly children?: ReactNode;
 }
@@ -57,6 +58,7 @@ export function ModelProviderConfiguration({
 	showContentSeparator = true,
 	defaultOpen = false,
 	action,
+	onOpen,
 	onChange,
 	children,
 }: ModelProviderConfigurationProps): React.JSX.Element {
@@ -128,6 +130,24 @@ export function ModelProviderConfiguration({
 			)}
 		</div>
 	);
+
+	if (onOpen) {
+		return (
+			<SettingsRow
+				title={triggerTitle ?? providerName}
+				description={triggerDescription ?? description}
+				icon={FunctionIcon}
+				smallMedia={smallMedia}
+				onClick={onOpen}
+				actions={
+					<>
+						<div onClick={(event) => event.stopPropagation()}>{collapsibleModelSelect}</div>
+						<ChevronRight className="size-4 text-muted-foreground" />
+					</>
+				}
+			/>
+		);
+	}
 
 	if (!collapsible) {
 		const rowTitle = triggerTitle ?? providerName;
