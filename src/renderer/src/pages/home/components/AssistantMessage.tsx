@@ -431,7 +431,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 						data-slot="assistant-message-content"
 						className={cn(
 							'relative min-w-0 max-w-full',
-							bot && 'w-fit max-w-[85%] rounded-[18px] rounded-tl-sm bg-muted px-[1em] py-[0.55em]'
+							bot && 'w-full rounded-[18px] rounded-tl-sm bg-muted px-[1em] py-[0.55em]'
 						)}
 					>
 						{markdownContent ? (
