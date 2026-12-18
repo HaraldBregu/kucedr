@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { BreadcrumbMenu } from './BreadcrumbMenu';
 import { useSettingsBreadcrumbItems } from './hooks';
-import { SETTINGS_DETAIL_ITEMS } from './navigation';
 import { SETTINGS_SIDEBAR_ITEMS } from './Sidebar';
 
 export function SettingsBreadcrumb(): React.JSX.Element {
@@ -16,11 +15,6 @@ export function SettingsBreadcrumb(): React.JSX.Element {
 		path: item.path,
 		label: t(item.sidebarLabelKey ?? item.labelKey),
 	}));
-	const subpages = SETTINGS_DETAIL_ITEMS.filter((item) => item.path.startsWith(`${sectionPath}/`)).map((item) => ({
-		path: item.path,
-		label: t(item.labelKey),
-	}));
-	const siblings = subpages.length > 0 ? [...sections.filter((section) => section.path === sectionPath), ...subpages] : [];
 
 	return (
 		<nav
@@ -28,7 +22,7 @@ export function SettingsBreadcrumb(): React.JSX.Element {
 			aria-label={t('settings.breadcrumb.label')}
 			className="flex min-w-0 items-center text-xs text-muted-foreground"
 		>
-			<BreadcrumbMenu label={t('settings.title')} activePath={sectionPath} options={sections} showArrow={false} />
+			<BreadcrumbMenu label={t('settings.title')} activePath={sectionPath} options={sections} />
 			{items.map((item, index) => (
 				<React.Fragment key={`${item.label}-${index}`}>
 					<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
@@ -39,8 +33,6 @@ export function SettingsBreadcrumb(): React.JSX.Element {
 						>
 							{item.label}
 						</Link>
-					) : siblings.length > 0 ? (
-						<BreadcrumbMenu label={item.label} activePath={pathname} options={siblings} />
 					) : (
 						<span className="min-w-0 truncate px-1.5 font-medium text-foreground">{item.label}</span>
 					)}
