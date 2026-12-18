@@ -228,11 +228,11 @@ export function McpServerForm({
 						disabled={isEdit}
 					>
 						<SelectTrigger id="mcp-type" size="sm" className="w-full">
-							<SelectValue>{TYPE_LABELS[type]}</SelectValue>
+						<SelectValue>{TYPE_LABELS[type]}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="http">{TYPE_LABELS.http}</SelectItem>
-							<SelectItem value="stdio">{TYPE_LABELS.stdio}</SelectItem>
+						<SelectItem value="http">{TYPE_LABELS.http}</SelectItem>
+						<SelectItem value="stdio">{TYPE_LABELS.stdio}</SelectItem>
 						</SelectContent>
 					</Select>
 				</ItemActions>
@@ -291,12 +291,12 @@ export function McpServerForm({
 						onValueChange={(value) => setApproval(value as 'default' | 'always' | 'never')}
 					>
 						<SelectTrigger id="mcp-approval" size="sm" className="w-full">
-							<SelectValue />
+						<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
-							<SelectItem value="default">Default</SelectItem>
-							<SelectItem value="always">Always require approval</SelectItem>
-							<SelectItem value="never">Never require approval</SelectItem>
+						<SelectItem value="default">Default</SelectItem>
+						<SelectItem value="always">Always require approval</SelectItem>
+						<SelectItem value="never">Never require approval</SelectItem>
 						</SelectContent>
 					</Select>
 				</ItemActions>
@@ -308,11 +308,11 @@ export function McpServerForm({
 						description="The MCP endpoint Kucedr connects to."
 					>
 						<Input
-							id="mcp-url"
-							value={url}
-							onChange={(e) => setUrl(e.target.value)}
-							placeholder="https://example.com/mcp"
-							className={CONTROL_CLASS}
+						id="mcp-url"
+						value={url}
+						onChange={(e) => setUrl(e.target.value)}
+						placeholder="https://example.com/mcp"
+						className={CONTROL_CLASS}
 						/>
 					</McpFormItem>
 					{Object.entries(catalogService?.settings?.inputSchema.properties ?? {}).map(
@@ -471,132 +471,124 @@ export function McpServerForm({
 				</>
 			) : (
 				<>
-					<SettingsRow
-						className="after:hidden!"
+					<McpFormItem
 						title={<Label htmlFor="mcp-command">Command</Label>}
-						actions={
-							<Input
-								id="mcp-command"
-								value={command}
-								onChange={(e) => setCommand(e.target.value)}
-								placeholder="npx"
-								autoComplete="off"
-								className="h-8 w-full text-xs sm:w-52"
-							/>
-						}
-					/>
-					<SettingsRow
-						className="after:hidden!"
+					>
+						<Input
+							id="mcp-command"
+							value={command}
+							onChange={(e) => setCommand(e.target.value)}
+							placeholder="npx"
+							autoComplete="off"
+							className={CONTROL_CLASS}
+						/>
+					</McpFormItem>
+					<McpFormItem
 						title={<Label htmlFor="mcp-args">Arguments (optional)</Label>}
-						actions={
-							<Input
-								id="mcp-args"
-								value={args}
-								onChange={(e) => setArgs(e.target.value)}
-								placeholder="-y @modelcontextprotocol/server-filesystem /tmp"
-								autoComplete="off"
-								className="h-8 w-full text-xs sm:w-52"
-							/>
-						}
-					/>
-					<SettingsRow
-						className="after:hidden!"
+					>
+						<Input
+							id="mcp-args"
+							value={args}
+							onChange={(e) => setArgs(e.target.value)}
+							placeholder="-y @modelcontextprotocol/server-filesystem /tmp"
+							autoComplete="off"
+							className={CONTROL_CLASS}
+						/>
+					</McpFormItem>
+					<McpFormItem
 						title={<Label htmlFor="mcp-env-key">Environment variables (optional)</Label>}
-						actions={
-							<div className="grid w-full gap-2 sm:w-52">
-								{env.map((entry, index) => (
-									<div
-										key={`${entry.key}-${index}`}
-										className="grid grid-cols-[1fr_1fr_auto] gap-2"
-									>
-										<Input
-											id={`mcp-env-key-${index}`}
-											aria-label="Key"
-											value={entry.key}
-											onChange={(e) => updateEnvironmentVariable(index, { key: e.target.value })}
-											autoComplete="off"
-											placeholder="KEY"
-											spellCheck={false}
-										/>
-										<Input
-											id={`mcp-env-value-${index}`}
-											aria-label="Value"
-											value={entry.value}
-											onChange={(e) => updateEnvironmentVariable(index, { value: e.target.value })}
-											autoComplete="off"
-											placeholder="VALUE"
-											spellCheck={false}
-										/>
-										<div className="flex items-end">
-											<Button
-												type="button"
-												variant="ghost"
-												size="icon-sm"
-												className="h-8 w-8"
-												aria-label={`Remove ${entry.key || 'environment'} variable`}
-												onClick={() => removeEnvironmentVariable(index)}
-											>
-												<Trash2 className="size-3.5" />
-											</Button>
-										</div>
-									</div>
-								))}
-								<div className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2">
+					>
+						<div className="grid w-full gap-2">
+							{env.map((entry, index) => (
+								<div
+									key={`${entry.key}-${index}`}
+									className="grid grid-cols-[1fr_1fr_auto] gap-2"
+								>
 									<Input
-										id="mcp-env-key"
-										aria-label="Environment variables (optional)"
-										value={envKey}
-										onChange={(e) => setEnvKey(e.target.value)}
-										placeholder="KEY"
+										id={`mcp-env-key-${index}`}
+										aria-label="Key"
+										value={entry.key}
+										onChange={(e) => updateEnvironmentVariable(index, { key: e.target.value })}
 										autoComplete="off"
+										placeholder="KEY"
 										spellCheck={false}
 									/>
 									<Input
-										id="mcp-env-value"
+										id={`mcp-env-value-${index}`}
 										aria-label="Value"
-										value={envValue}
-										onChange={(e) => setEnvValue(e.target.value)}
-										placeholder="VALUE"
+										value={entry.value}
+										onChange={(e) => updateEnvironmentVariable(index, { value: e.target.value })}
 										autoComplete="off"
+										placeholder="VALUE"
 										spellCheck={false}
-										onKeyDown={(event) => {
-											if (event.key === 'Enter') {
-												event.preventDefault();
-												addEnvironmentVariable();
-											}
-										}}
 									/>
 									<div className="flex items-end">
 										<Button
 											type="button"
-											size="sm"
-											className="h-8"
-											disabled={!envKey.trim()}
-											onClick={addEnvironmentVariable}
-											aria-label="Add environment variable"
+											variant="ghost"
+											size="icon-sm"
+											className="h-8 w-8"
+											aria-label={`Remove ${entry.key || 'environment'} variable`}
+											onClick={() => removeEnvironmentVariable(index)}
 										>
-											<Plus className="size-3.5" />
-											Add
+											<Trash2 className="size-3.5" />
 										</Button>
 									</div>
 								</div>
+							))}
+							<div className="mt-1 grid grid-cols-[1fr_1fr_auto] gap-2">
+								<Input
+									id="mcp-env-key"
+									aria-label="Environment variables (optional)"
+									value={envKey}
+									onChange={(e) => setEnvKey(e.target.value)}
+									placeholder="KEY"
+									autoComplete="off"
+									spellCheck={false}
+								/>
+								<Input
+									id="mcp-env-value"
+									aria-label="Value"
+									value={envValue}
+									onChange={(e) => setEnvValue(e.target.value)}
+									placeholder="VALUE"
+									autoComplete="off"
+									spellCheck={false}
+									onKeyDown={(event) => {
+										if (event.key === 'Enter') {
+											event.preventDefault();
+											addEnvironmentVariable();
+										}
+									}}
+								/>
+								<div className="flex items-end">
+									<Button
+										type="button"
+										size="sm"
+										className="h-8"
+										disabled={!envKey.trim()}
+										onClick={addEnvironmentVariable}
+										aria-label="Add environment variable"
+									>
+										<Plus className="size-3.5" />
+										Add
+									</Button>
+								</div>
 							</div>
-						}
-					/>
-					<SettingsRow
-						className="after:hidden!"
+						</div>
+					</McpFormItem>
+					<McpFormItem
 						title={<Label htmlFor="mcp-cwd">Working directory (optional)</Label>}
-						actions={
-							<Input
-								id="mcp-cwd"
-								value={cwd}
-								onChange={(e) => setCwd(e.target.value)}
-								placeholder="/path/to/server"
-								autoComplete="off"
-								className="h-8 w-full text-xs sm:w-52"
-							/>
-						}
-					/>
+					>
+						<Input
+							id="mcp-cwd"
+							value={cwd}
+							onChange={(e) => setCwd(e.target.value)}
+							placeholder="/path/to/server"
+							autoComplete="off"
+							className={CONTROL_CLASS}
+						/>
+					</McpFormItem>
 				</>
 			)}
 
