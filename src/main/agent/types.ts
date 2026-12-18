@@ -186,6 +186,8 @@ type RuntimeInputBase = Pick<
 	botSkills?: readonly string[];
 	// The tools a bot asks the user for first.
 	botAsk?: readonly string[];
+	// A chat that came from a channel: the tools selected for channels are its only tools, and they run without asking.
+	granted?: boolean;
 	// The MCP tools a bot may use, each as mcp__<server id>__<tool name>; left out for a run that is not a bot's.
 	botMcp?: readonly string[];
 	// The coding agent a bot runs on in place of a model.

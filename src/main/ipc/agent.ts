@@ -30,6 +30,7 @@ import type { PublicProvider } from '../../shared/provider_types';
 import { loadProviders } from '../models';
 import { getLanguage, getNotificationsEnabled, getProvider } from '../settings_store';
 import { loadTranslations } from '../i18n';
+import { forwardRun } from '../channels/forward';
 import { createNotifier } from '../notifications/notifier';
 import { isLocked } from '../lock/state';
 import { listSchedules } from '../tasks';
@@ -438,6 +439,7 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 		});
 		agent.onRun = (signal) => {
 			notifier.run(signal);
+			forwardRun(signal);
 			// The chat lists show which chats are at work, so they reload when a chat starts and ends.
 			if (signal.category === 'main') sendToWorkspace(signal.workspaceId, AgentChannels.sessionsChanged);
 		};

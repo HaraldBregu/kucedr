@@ -3,12 +3,13 @@ import path from 'node:path';
 import { PLUGIN_KINDS, type PluginKind } from '../../shared/plugin_types';
 import { mcpServersFileIds } from './plugins_mcp_file_ids';
 
-/** Contribution ids per kind: the folders under `<kind>/`, plus the keys of `mcp/servers.json`. Providers come from the manifest. */
+/** Contribution ids per kind: the folders under `<kind>/`, plus the keys of `mcp/servers.json`. Providers come from the manifest; a plugin's one channel is `channels/manifest.json`. */
 export function pluginContents(directory: string): Record<PluginKind, string[]> {
 	return Object.fromEntries(
 		PLUGIN_KINDS.map((kind) => {
 			const kindDirectory = path.join(directory, kind);
 			if (kind === 'providers' || !existsSync(kindDirectory)) return [kind, []];
+			if (kind === 'channels') return [kind, existsSync(path.join(kindDirectory, 'manifest.json')) ? ['channel'] : []];
 			const ids: string[] = [];
 			for (const entry of readdirSync(kindDirectory, { withFileTypes: true })) {
 				if (entry.name.startsWith('.') || (entry.name === 'README.md' && entry.isFile())) continue;

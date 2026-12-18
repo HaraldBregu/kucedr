@@ -22,8 +22,6 @@ export interface ChannelInfo {
 	readonly title: string;
 	readonly description: string;
 	readonly version: string;
-	readonly icon?: string;
-	readonly iconDark?: string;
 	readonly hosts: readonly string[];
 	/** Where the chat app explains how to get the settings. */
 	readonly setup?: string;

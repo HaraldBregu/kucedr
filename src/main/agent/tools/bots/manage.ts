@@ -129,7 +129,7 @@ export async function manage(
 ): Promise<unknown> {
 	const scope = executionScope.getStore();
 	const workspace = currentWorkspace();
-	if (scope?.source !== 'interactive' || sessionBot(workspace.sessions, scope.sessionId))
+	if (scope?.source !== 'interactive' || scope.channel || sessionBot(workspace.sessions, scope.sessionId))
 		throw new Error(`${action}: only the main chat can make, change or delete bots.`);
 	const checkImage = (image: string | undefined): void => {
 		if (image && !existsSync(path.join(resourceRoot(), 'resources/bots', `${image}.png`)))

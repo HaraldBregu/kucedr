@@ -8,6 +8,8 @@ export interface ExecutionScope {
 	readonly runId: string;
 	readonly profile?: AgentToolProfileId;
 	readonly interactive?: boolean;
+	// The run answers a message that came through a channel.
+	readonly channel?: boolean;
 }
 
 export const executionScope = new AsyncLocalStorage<ExecutionScope>();

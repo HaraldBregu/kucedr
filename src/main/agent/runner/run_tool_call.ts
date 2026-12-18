@@ -65,6 +65,8 @@ export interface ToolCallSecurityContext {
 	fullAccess?: boolean;
 	// Set on every bot run: the tools that ask the user first; without a window to ask in, they are refused.
 	botAsk?: readonly string[];
+	// A chat that came from a channel: its tools were selected for it, so a call that would ask runs; what is refused stays refused.
+	granted?: boolean;
 	coding?: Pick<CodingSessions, 'holder'>;
 }
 
@@ -342,7 +344,7 @@ export async function* runToolCall(
 			: getToolConfiguration(security.toolProfile ?? 'chat', toolReference, usedScope).permission;
 		const botAsks = security.botAsk?.includes(tool.id) === true;
 		const checkPermission = (
-			setting = botAsks && configured === 'allow' ? 'ask' : configured
+			setting = security.granted && configured !== 'deny' ? 'allow' : botAsks && configured === 'allow' ? 'ask' : configured
 		): ReturnType<typeof resolvePermission> =>
 			resolvePermission({
 				access: declaredAccess(),
@@ -350,7 +352,7 @@ export async function* runToolCall(
 				setting,
 				approval: hardApproval,
 				// A local bot resolves as if someone could answer; what still asks is then allowed or refused below.
-				interactive: security.windowId !== undefined || security.fullAccess === true,
+				interactive: security.windowId !== undefined || security.fullAccess === true || security.granted === true,
 				context,
 				hostAllowed: listed,
 			});
@@ -366,13 +368,14 @@ export async function* runToolCall(
 		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
-		// asks in a chat and is refused in the background.
+		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it.
 		const unasked = (mode: PermissionMode): PermissionMode =>
 			mode === 'ask' &&
-			security.fullAccess &&
-			(!botAsks || security.windowId === undefined) &&
 			!plugged?.changed &&
-			checkPermission('allow').mode === 'allow'
+			(security.granted ||
+				(security.fullAccess &&
+					(!botAsks || security.windowId === undefined) &&
+					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);

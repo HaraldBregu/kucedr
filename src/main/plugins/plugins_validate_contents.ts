@@ -7,6 +7,7 @@ import { validateSkill } from '../agent/skills/skills_validate';
 import { readPluginScript } from './scripts/plugin_script_read';
 import { CORE_PLUGIN_ID } from '../../shared/plugin_types';
 import { readTheme } from './themes';
+import { readChannel } from '../channels/read';
 import { scanPlugins } from './plugins_scan';
 
 /** Install-time checks that each contribution is readable by the loader that will serve it. */
@@ -30,6 +31,7 @@ export function validatePluginContents(directory: string, manifest: ReadPlugin):
 	}
 	for (const id of manifest.contributes.scripts)
 		readPluginScript(path.join(directory, 'scripts', id));
+	if (manifest.contributes.channels.length > 0) readChannel(path.join(directory, 'channels'));
 	for (const id of manifest.contributes.themes) {
 		readTheme(path.join(directory, 'themes', id), { id: manifest.id, name: manifest.title }, true);
 	}

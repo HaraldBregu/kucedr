@@ -26,6 +26,7 @@ import { TerminalIpc } from '../terminal';
 import { BrowserIpc } from '../browser';
 import { ComputerIpc } from '../computer';
 import { MessagingIpc } from '../messaging';
+import { ChannelsIpc } from '../channels';
 import { AuthIpc } from '../auth';
 import { CloudIpc } from '../cloud';
 import { WorkspacesIpc } from '../workspaces';
@@ -248,6 +249,9 @@ export function registerIpcHandlers(
 	);
 	safeRegister('messaging', () =>
 		new MessagingIpc().register({ windows: windowContextManager, apps: appRegistry }, eventBus)
+	);
+	safeRegister('channels', () =>
+		new ChannelsIpc().register({ windows: windowContextManager, apps: appRegistry, agent: agentService }, eventBus)
 	);
 
 	logger.info('Bootstrap', 'Registered IPC modules');

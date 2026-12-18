@@ -175,6 +175,32 @@
 		"inaccessibleBanner": "Your workspace folder is no longer accessible. Please select a new workspace."
 	},
 	"settings": {
+		"channels": {
+			"title": "Channels",
+			"description": "Reach your assistant from a chat app on your phone, such as Telegram. Each chat app is a plugin.",
+			"notice": "A channel talks to the assistant of the Personal workspace, and Kucedr must be running to answer. Only people you link can write. The tools you select below run without asking when they do, so select only what you would let your phone do. Messages pass through the chat app's servers.",
+			"empty": "No channel is installed",
+			"emptyDescription": "Install a channel plugin, such as Telegram, from the plugin catalogue.",
+			"browse": "Open plugins",
+			"enable": "Switch {{name}} on",
+			"status": "Status",
+			"ready": "Connected as {{account}}.",
+			"off": "Off.",
+			"starting": "Connecting.",
+			"hosts": "It contacts {{hosts}}.",
+			"save": "Save",
+			"change": "Change",
+			"setup": "How to get these",
+			"open": "Open",
+			"link": "Link a phone",
+			"linkDescription": "Nobody can write until you link them. Get a code here, then send it to the bot from the chat app.",
+			"newCode": "Get a code",
+			"code": "Send /link {{code}} to {{account}} within ten minutes.",
+			"linked": "Id {{id}}, linked on {{date}}.",
+			"unlink": "Unlink",
+			"tools": "Tools",
+			"toolsDescription": "One selection for every channel. In a chat that comes from a channel the assistant has only these tools, and they run without asking. With none selected it can only talk."
+		},
 		"messaging": {
 			"title": "Bot network",
 			"description": "Let your bots exchange tasks with other people's bots through your Kucedr account.",

@@ -17,6 +17,7 @@ import {
 	ListChecks,
 	MessageCircle,
 	MessagesSquare,
+	Radio,
 	PenLine,
 	Boxes,
 	Plug,
@@ -439,6 +440,12 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.messaging.title',
 		descriptionKey: 'settings.messaging.description',
 		icon: MessagesSquare,
+	},
+	{
+		path: '/settings/channels',
+		labelKey: 'settings.channels.title',
+		descriptionKey: 'settings.channels.description',
+		icon: Radio,
 	},
 	{
 		path: '/settings/tasks',

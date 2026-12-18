@@ -92,6 +92,36 @@ describe('runToolCall', () => {
 		expect(call.result?.content).toContain('permission denied');
 	});
 
+	it('runs a tool selected for channels without asking, and still refuses a protected file', async () => {
+		const run = jest.fn().mockResolvedValue('done');
+		const tool = jsonTool({
+			id: 'destructive_tool',
+			name: 'Destructive',
+			description: 'delete',
+			capability: { effects: ['write'], approval: true },
+			schema: { type: 'object' },
+			execute: run,
+		});
+		const call: ToolCall = { id: 'granted', name: tool.id, args: {} };
+		const events = [];
+		for await (const event of runToolCall(tool, call, new AbortController().signal, undefined, { runId: 'run', granted: true }))
+			events.push(event.type);
+
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(events).not.toContain('tool_permission_request');
+		expect(call.result?.isError).toBeFalsy();
+
+		const reader = {
+			...jsonTool({ id: 'reader_tool', name: 'Reader', description: 'read', capability: { effects: ['read'] }, schema: { type: 'object' }, execute: run }),
+			access: () => ({ read: [require('node:path').join(require('node:os').homedir(), '.ssh', 'id_ed25519')] }),
+		};
+		const refused: ToolCall = { id: 'refused', name: reader.id, args: {} };
+		for await (const event of runToolCall(reader, refused, new AbortController().signal, undefined, { runId: 'run', granted: true }))
+			void event;
+		expect(run).toHaveBeenCalledTimes(1);
+		expect(refused.result?.content).toContain('permission denied');
+	});
+
 	it('returns a tool error without leaking it as an operational failure', async () => {
 		const tool = jsonTool({
 			id: 'inspect',

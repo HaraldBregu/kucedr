@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { PluginTraffic } from '../../shared/plugin_types';
 import { disabledPlugins } from './plugins_disabled';
 import { scanPlugins } from './plugins_scan';
+import { readChannel } from '../channels/read';
 
 /** The host of an absolute http(s) address, or null when the value is not one. */
 function hostOf(value: unknown): string | null {
@@ -76,6 +77,12 @@ export function pluginTraffic(): PluginTraffic[] {
 				for (const host of hostsOf(provider.storage?.metadata, ['endpointTemplate'])) hosts.add(host);
 			}
 			for (const host of appHosts(directory)) hosts.add(host);
+			if (manifest?.contributes.channels.length)
+				try {
+					for (const host of readChannel(path.join(directory, 'channels')).hosts) hosts.add(host);
+				} catch {
+					// A channel manifest that cannot be read starts no channel, so it contacts nothing.
+				}
 			return { pluginId: id, pluginName: manifest?.title ?? id, hosts: [...hosts].sort() };
 		})
 		.filter(({ hosts }) => hosts.length > 0);

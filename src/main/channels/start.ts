@@ -1,0 +1,65 @@
+import path from 'node:path';
+import { utilityProcess } from 'electron';
+import type { ChannelEvent } from '../../shared/channel';
+import { commandEnvironment } from '../agent/execution/environment';
+import { pluginSettings } from '../plugins/plugins_settings';
+import { requireUnrestrictedNetwork } from '../privacy/state';
+import { channelsChanged } from './changed';
+import { deliver } from './deliver';
+import { listChannels } from './list';
+import { receive, type ChannelIo } from './receive';
+import { running, type RunningChannel } from './running';
+
+/** Starts a channel's script in a process of its own; one that exits is started again, later each time, until the channel is stopped. */
+export function startChannel(id: string, run: ChannelIo['run'], attempt = 0): void {
+	const entry: RunningChannel = { state: 'starting', limit: 4000, attempt };
+	running.set(id, entry);
+	try {
+		const channel = listChannels().find((item) => item.id === id);
+		if (!channel) throw new Error("This channel's plugin is not installed or is switched off.");
+		requireUnrestrictedNetwork();
+		const settings = pluginSettings(id);
+		const schema = channel.settings?.inputSchema;
+		const missing = schema?.required?.find((key) => !settings[key]);
+		if (missing) throw new Error(`Set "${schema?.properties[missing]?.title ?? missing}" first.`);
+		entry.limit = channel.limits.text;
+		const child = utilityProcess.fork(path.join(channel.directory, ...channel.entry.split('/')), [], {
+			cwd: channel.directory,
+			serviceName: `${channel.title} channel`,
+			env: commandEnvironment(),
+		});
+		entry.post = (command) => child.postMessage(command);
+		entry.kill = () => child.kill();
+		child.on('message', (event: ChannelEvent) => {
+			if (running.get(id) !== entry) return;
+			if (event?.type === 'message') {
+				void receive(id, event, { run, send: (conversation, text) => deliver(id, conversation, text) });
+				return;
+			}
+			if (event?.type === 'ready') {
+				Object.assign(entry, {
+					state: 'ready',
+					attempt: 0,
+					error: undefined,
+					account: typeof event.account === 'string' ? event.account.slice(0, 100) : undefined,
+				});
+			} else if (event?.type === 'status') {
+				entry.state = event.state === 'error' ? 'error' : 'starting';
+				entry.error = typeof event.error === 'string' ? event.error.slice(0, 500) : undefined;
+			} else return;
+			channelsChanged();
+		});
+		child.once('exit', (code) => {
+			if (running.get(id) !== entry) return;
+			Object.assign(entry, { state: 'error', post: undefined, kill: undefined });
+			entry.error ??= `The channel stopped (code ${code}).`;
+			entry.retry = setTimeout(() => startChannel(id, run, entry.attempt + 1), Math.min(60_000, 2000 * 2 ** entry.attempt));
+			channelsChanged();
+		});
+		child.postMessage({ type: 'start', settings });
+	} catch (error) {
+		entry.state = 'error';
+		entry.error = error instanceof Error ? error.message : String(error);
+	}
+	channelsChanged();
+}

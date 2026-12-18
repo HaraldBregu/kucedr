@@ -2,11 +2,15 @@ import { pluginsStore } from './plugins_store';
 import { scanPlugins } from './plugins_scan';
 import { safeStorage } from 'electron';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
+import { listChannels } from '../channels/list';
 
 export function savePluginSettings(id: string, values: Record<string, string | null>): void {
 	const plugin = scanPlugins().find((entry) => entry.id === id)?.manifest;
 	if (!plugin) throw new Error('Unknown plugin.');
-	const properties = plugin.settings?.inputSchema.properties ?? {};
+	const properties: Record<string, { format?: string }> = {
+		...listChannels().find((channel) => channel.id === id)?.settings?.inputSchema.properties,
+		...plugin.settings?.inputSchema.properties,
+	};
 	const settings = pluginsStore.get('settings');
 	const storedSecrets = pluginsStore.get('secrets');
 	const plain = { ...settings[id] };

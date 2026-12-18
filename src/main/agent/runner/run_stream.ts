@@ -221,7 +221,7 @@ async function* loop(
 	const anonymous = session.category === 'main' && isAnonymous(session.sessionsPath, session.id);
 	const bot = input.botPrompt !== undefined;
 	const filterRuntimeTools = (candidates: Tool[]): Tool[] =>
-		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote)).filter((tool) =>
+		filterProfileTools(candidates, toolProfile, input.approvalWindowId !== undefined || (bot && !input.botRemote) || input.granted === true).filter((tool) =>
 			isAgentToolAllowedForProfile(toolProfile, tool.policy ?? { kind: 'builtin', id: tool.id })
 		);
 	const toolIdEnabled = (id: string): boolean =>
@@ -788,6 +788,7 @@ async function* loop(
 				...(options.coding ? { coding: options.coding } : {}),
 				...(bot && !input.botRemote ? { fullAccess: true } : {}),
 				...(bot ? { botAsk: input.botAsk ?? [] } : {}),
+				...(input.granted ? { granted: true } : {}),
 			};
 			try {
 				for await (const event of runToolCalls(

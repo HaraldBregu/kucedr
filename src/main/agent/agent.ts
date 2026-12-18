@@ -96,6 +96,8 @@ import { computerHolder, releaseComputer } from '../computer/lease';
 import { listBots } from '../bots/list';
 import { codingHarnesses } from '../coding/harnesses';
 import { sessionBot } from '../bots/session';
+import { channelSession } from '../channels/session';
+import { channelTools } from '../channels/tools';
 import { sessionStarter } from '../bots/starter';
 import { botMemory } from '../bots/memory';
 import { checkFolder } from '../bots/folder';
@@ -1115,6 +1117,11 @@ export class Agent {
 				});
 				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
+			// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked.
+			const channel =
+				request.category === 'main' && !bot && options.windowId === undefined && currentWorkspace().id === DEFAULT_WORKSPACE &&
+				channelSession(request.sessionId) !== undefined;
+			const toolsAllow = channel ? channelTools() : options.toolsAllow;
 			const providerId = options.providerId ?? bot?.model?.providerId;
 			const parsedSkillCommand = parseSkillCommand(request.message);
 			const modelId = options.model ?? options.modelId ?? (options.providerId ? undefined : bot?.model?.modelId);
@@ -1160,6 +1167,7 @@ export class Agent {
 								: 'child',
 					sessionId: request.sessionId,
 					runId: request.id,
+					...(channel ? { channel: true } : {}),
 				},
 				agentId: request.agentId,
 				toolProfile,
@@ -1175,6 +1183,7 @@ export class Agent {
 				...(bot ? { botAsk: botIds(bot.toolsAsk) } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
+				...(channel ? { granted: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
 					? {
@@ -1206,12 +1215,12 @@ export class Agent {
 					? {
 							...baseInput,
 							type: 'background',
-							...(options.toolsAllow === undefined ? {} : { toolsAllow: options.toolsAllow }),
+							...(toolsAllow === undefined ? {} : { toolsAllow }),
 						}
 					: {
 							...baseInput,
 							type: 'default',
-							...(options.toolsAllow === undefined ? {} : { toolsAllow: options.toolsAllow }),
+							...(toolsAllow === undefined ? {} : { toolsAllow }),
 						};
 
 			init(

@@ -175,6 +175,32 @@
 		"inaccessibleBanner": "La cartella del tuo workspace non e piu accessibile. Seleziona un nuovo workspace."
 	},
 	"settings": {
+		"channels": {
+			"title": "Canali",
+			"description": "Raggiungi il tuo assistente da un'app di chat sul telefono, come Telegram. Ogni app di chat è un plugin.",
+			"notice": "Un canale parla con l'assistente dello spazio Personale, e Kucedr deve essere aperto per rispondere. Possono scrivere solo le persone che colleghi. Gli strumenti che selezioni qui sotto vengono eseguiti senza chiedere, quindi seleziona solo ciò che lasceresti fare al tuo telefono. I messaggi passano dai server dell'app di chat.",
+			"empty": "Nessun canale installato",
+			"emptyDescription": "Installa un plugin di canale, come Telegram, dal catalogo dei plugin.",
+			"browse": "Apri i plugin",
+			"enable": "Attiva {{name}}",
+			"status": "Stato",
+			"ready": "Connesso come {{account}}.",
+			"off": "Spento.",
+			"starting": "Connessione in corso.",
+			"hosts": "Contatta {{hosts}}.",
+			"save": "Salva",
+			"change": "Cambia",
+			"setup": "Come ottenerli",
+			"open": "Apri",
+			"link": "Collega un telefono",
+			"linkDescription": "Nessuno può scrivere finché non lo colleghi. Ottieni un codice qui, poi invialo al bot dall'app di chat.",
+			"newCode": "Ottieni un codice",
+			"code": "Invia /link {{code}} a {{account}} entro dieci minuti.",
+			"linked": "Id {{id}}, collegato il {{date}}.",
+			"unlink": "Scollega",
+			"tools": "Strumenti",
+			"toolsDescription": "Una sola selezione per tutti i canali. In una chat che arriva da un canale l'assistente ha solo questi strumenti, eseguiti senza chiedere. Senza strumenti selezionati può solo parlare."
+		},
 		"messaging": {
 			"title": "Rete dei bot",
 			"description": "Permetti ai tuoi bot di scambiare attività con i bot di altre persone tramite il tuo account Kucedr.",
