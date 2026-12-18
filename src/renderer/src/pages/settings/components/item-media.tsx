@@ -14,7 +14,7 @@ export function SettingsItemMedia({
 			variant="icon"
 			className={cn(
 				'shrink-0 bg-muted/50',
-				small ? 'size-7 rounded-lg [&>svg]:size-4' : 'size-10 rounded-2xl [&>svg]:size-5'
+				small ? 'size-8 rounded-lg [&>svg]:size-4.5' : 'size-10 rounded-2xl [&>svg]:size-5'
 			)}
 		>
 			{children}
