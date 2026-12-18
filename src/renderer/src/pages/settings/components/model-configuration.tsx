@@ -214,6 +214,7 @@ export function ModelProviderConfiguration({
 			<div
 				className={cn(
 					'flex w-full items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40',
+					smallMedia && 'py-2.5',
 					pluginItemStyle && 'rounded-2xl px-3 py-2'
 				)}
 			>
