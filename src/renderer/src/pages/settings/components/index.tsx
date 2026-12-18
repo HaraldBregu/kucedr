@@ -203,11 +203,13 @@ export function SettingsRow({
 					</SettingsItemMedia>
 				) : null}
 				<div className="min-w-0 flex-1">
-					<div className="text-13 font-medium leading-4 tracking-normal text-foreground">
-						{title}
+					<div className="flex min-h-7 items-center">
+						<div className="min-w-0 flex-1 text-13 font-medium leading-4 tracking-normal text-foreground">
+							{title}
+						</div>
 					</div>
 					{description && (
-						<p className="mt-0.5 text-xs leading-4 text-muted-foreground">{description}</p>
+						<p className="-mt-1 pb-1 text-xs leading-4 text-muted-foreground">{description}</p>
 					)}
 				</div>
 			</div>
