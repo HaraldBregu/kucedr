@@ -60,7 +60,12 @@ export function SettingsPageHeader({
 	);
 
 	return (
-		<header className="mb-2 flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between">
+		<header
+			className={cn(
+				'mb-2 flex flex-col gap-2 px-3 sm:flex-row sm:items-start sm:justify-between',
+				className
+			)}
+		>
 			<div className={cn('flex min-w-0', iconPosition === 'top' ? 'flex-col gap-2' : 'items-start gap-2')}>
 				{renderedIcon && (
 					<div className={cn(
