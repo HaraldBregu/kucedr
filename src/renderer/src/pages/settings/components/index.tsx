@@ -53,6 +53,7 @@ export function SettingsPageHeader({
 	iconNode,
 	iconPosition = 'inline',
 	action,
+	className,
 }: SettingsPageHeaderProps): React.JSX.Element {
 	const renderedIcon = iconNode ?? (
 		Icon ? <Icon className={iconPosition === 'top' ? 'size-8' : 'size-3'} strokeWidth={1.8} /> : null
