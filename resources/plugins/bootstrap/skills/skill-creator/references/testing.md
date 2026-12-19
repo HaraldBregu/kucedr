@@ -6,7 +6,7 @@ Sections: Set up · Write test cases · Run · Grade · Compare and revise · Ch
 
 ## Set up
 
-Keep everything for testing in the workspace folder `<name>-evals/`, next to `<name>/` and never inside it: every file in the skill folder is listed to the reader and installed.
+Keep everything for testing in the workspace folder `<name>-evals/`, never inside `~/.kucedr/skills/<name>/`: every file in the skill folder is listed to the reader.
 
 ```
 <name>-evals/
@@ -55,16 +55,16 @@ For each case, start two subagents in one `subagent` call (it takes up to three)
 - **With the skill.** The prompt names the skill folder and the task:
 
 ```
-Read <workspace>/<name>/SKILL.md and follow it exactly. Resolve the paths it
-gives against <workspace>/<name>/. Task: <prompt>. Input files are in
+Read <skills>/<name>/SKILL.md and follow it exactly. Resolve the paths it
+gives against <skills>/<name>/. Task: <prompt>. Input files are in
 <workspace>/<name>-evals/files/. Save every file you produce in
 <workspace>/<name>-evals/iteration-1/<case id>/with/. End with the list of
 steps you took and the tools you used.
 ```
 
-- **Without it**, as the baseline: the same prompt without the first two sentences, saving to `without/`. When changing a skill that already worked, use `<name>-evals/before/` in place of `<name>/` as the baseline, so you see whether the change helped.
+- **Without it**, as the baseline: the same prompt without the first two sentences, saving to `without/`. When changing a skill that already worked, use `<workspace>/<name>-evals/before/` in place of `<skills>/<name>/` as the baseline, so you see whether the change helped.
 
-Get `<workspace>` with `pwd` in `bash`. Each subagent starts with an empty context, so one run cannot leak into another.
+Get `<workspace>` with `pwd` and `<skills>` with `echo ~/.kucedr/skills` in `bash`. Each subagent starts with an empty context, so one run cannot leak into another.
 
 Limits of a subagent run:
 
@@ -102,11 +102,11 @@ Revise `<name>/SKILL.md`:
 - **Explain why** in the new instruction.
 - **Bundle repeated work**: if every run wrote the same helper code, make it a script.
 
-Run the cases again in `iteration-2/`, and repeat. Stop when the checks pass with the skill and the results hold steady, or when two iterations in a row bring no gain. Then show the user the summary, with what still fails, before installing.
+Run the cases again in `iteration-2/`, and repeat. Stop when the checks pass with the skill and the results hold steady, or when two iterations in a row bring no gain. Then show the user the summary, with what still fails.
 
 ## Check in a real chat
 
-After installing, ask the user to start a new chat and send `/skill <name> <one of their real requests>`, and to tell you what went wrong. This covers what subagents cannot: `ask`, the approvals the user sees, and how the skill reads to the person using it. Fold each correction into the skill, as a fix in a step or a line under Gotchas, and install again.
+When the tests pass, ask the user to start a new chat and send `/skill <name> <one of their real requests>`, and to tell you what went wrong. This covers what subagents cannot: `ask`, the approvals the user sees, and how the skill reads to the person using it. Fold each correction into the skill, as a fix in a step or a line under Gotchas.
 
 ## Bots
 

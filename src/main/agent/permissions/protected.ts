@@ -8,6 +8,7 @@ import { userDataLocation } from '../../shared/user_data_location';
 import { currentWorkspace } from '../../workspaces/current';
 import { readWorkspaces } from '../../workspaces/read';
 import { resolveWorkspace } from '../../workspaces/resolve';
+import { skillsRoot } from '../skills/skills_root';
 import { browserProfiles } from './browsers';
 import { otherSessions } from './others';
 
@@ -84,6 +85,6 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	return {
 		read: [...new Set(read.map(realPath))],
 		write: [...new Set(write.map(realPath))],
-		writable: [workspace.files, workspace.library].map(realPath),
+		writable: [workspace.files, workspace.library, skillsRoot].map(realPath),
 	};
 }

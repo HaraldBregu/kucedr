@@ -1,7 +1,7 @@
 ---
 name: skill-creator
 description: Create, test, fix, improve or remove a Kucedr skill - a folder with a SKILL.md and optional references, scripts and assets, installed in ~/.kucedr/skills, whose steps use only the tools of the Kucedr agent and its bots. Use when the user asks to make a new skill, turn a repeated workflow, a task just done or a set of instructions into a skill, give a bot a skill, test or improve an existing skill, delete one, or find out why a skill is missing from Settings or fails to load. Not for skills meant for Claude Code, Codex or another coding agent.
-version: 4.0.0
+version: 5.0.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -10,14 +10,14 @@ metadata:
 
 # Kucedr skill creator
 
-A skill is a folder of instructions that Kucedr adds to a chat when it is loaded. You gather what the skill must know, build the folder in the workspace, validate and test it there, then install it in `~/.kucedr/skills`, where the app finds, validates and lists it. The format follows the open Agent Skills specification (agentskills.io), with the Kucedr rules in `references/specification.md`.
+A skill is a folder of instructions that Kucedr adds to a chat when it is loaded. You gather what the skill must know, then build the folder straight in `~/.kucedr/skills/<name>`, where the app finds, validates and lists it, and validate and test it there. The format follows the open Agent Skills specification (agentskills.io), with the Kucedr rules in `references/specification.md`.
 
 Every skill you make here is for Kucedr only: the main agent, its bots, or both. Its steps name Kucedr tools and it is marked `harnesses: [kucedr]`. If the user wants a skill for Claude Code, Codex, Cline or another coding agent, say that this creator does not make those, and stop.
 
 ## How skills work in Kucedr
 
 - **Where skills live.** The user's folder `~/.kucedr/skills/<name>/`, plugins (read-only), and other agents' skill folders switched on under Other sources in Settings → Skills. Every skill you make goes in `~/.kucedr/skills`, where it shadows a plugin skill with the same name.
-- **Build in the workspace.** File tools and sandboxed `bash` are refused inside `~/.kucedr`. Build the folder in the workspace, then install it with one `bash` call with `elevated: true`, which the user approves. Reading `~/.kucedr/skills` needs no approval.
+- **Build in `~/.kucedr/skills`.** Create and change the skill's files there with `write` and `edit`; the app asks the user to approve each write. Sandboxed `bash` can read there but not write, so never create skill files with shell commands. Reading `~/.kucedr/skills` needs no approval.
 - **What the agent sees.** In every chat, only skill names, as the choices of its `skill` tool; descriptions only after `skill` action `list`. The body arrives when the skill loads: the user sends `/skill <name> <request>` or asks for it, or the agent runs `skill` action `load`. Reference files arrive only when opened.
 - **A loaded skill is pinned** until the agent unloads it with `skill` action `unload`, which it does when the skill's task is finished, or the user sends `/skill off <name>`: until then its whole body goes with every request, so every line costs tokens.
 - **Bots** load only the skills picked for them, with `skill_load`. They have the agent's tools under other ids, one tool per action (`web_browser_snapshot` for `use_web_browser` action `snapshot`), and lack some. A bot on a coding agent uses that agent's skills.
@@ -38,8 +38,7 @@ Copy this checklist into your reply and tick it off as you go:
 - [ ] 7. Add scripts, references and assets
 - [ ] 8. Validate until clean
 - [ ] 9. Test with real requests
-- [ ] 10. Install
-- [ ] 11. Hand over
+- [ ] 10. Hand over
 ```
 
 ### Step 1: Gather the expertise
@@ -78,7 +77,7 @@ If `~/.kucedr/skills/<name>` exists, follow "Changing an installed skill" instea
 
 ### Step 4: Plan the package
 
-Build it as the folder `<name>/` at the workspace root:
+Build it as the folder `~/.kucedr/skills/<name>/`. Creating it makes the skill live: it appears in Settings → Skills, with its error until `SKILL.md` is valid, so tell the user before the first write and write `SKILL.md` first:
 
 ```
 <name>/
@@ -97,7 +96,7 @@ Decide what goes where by when it is needed:
 | Logic the reader would otherwise rewrite on every run, or that must run exactly the same way each time | `scripts/` |
 | Output templates longer than a few lines, sample files, lookup data | `assets/` |
 
-Every file in the folder is listed to the reader on load and installed: keep test cases, drafts and notes out. Read `references/specification.md` for the format rules and limits.
+Every file in the folder is listed to the reader on load: keep test cases, drafts and notes out. Read `references/specification.md` for the format rules and limits.
 
 ### Step 5: Write the description
 
@@ -172,39 +171,27 @@ The rules that matter most:
 
 Run the checks, fix what fails, and run them again until every one passes.
 
-1. Read `<name>/SKILL.md` back with `read`. `---` is the first line and closes the frontmatter, `name` equals the folder name exactly, `harnesses: [kucedr]` is there, and every field passes `references/specification.md`.
+1. Read `~/.kucedr/skills/<name>/SKILL.md` back with `read`. `---` is the first line and closes the frontmatter, `name` equals the folder name exactly, `harnesses: [kucedr]` is there, and every field passes `references/specification.md`.
 2. Run the measurable checks with `bash`; each `find` must print nothing:
 
 ```bash
-cd <name> && wc -l -c SKILL.md && find . -type l && find . -mindepth 1 -maxdepth 1 -type d ! -name scripts ! -name references ! -name assets
+cd ~/.kucedr/skills/<name> && wc -l -c SKILL.md && find . -type l && find . -mindepth 1 -maxdepth 1 -type d ! -name scripts ! -name references ! -name assets
 ```
 
-3. List the files with `find <name> -type f`. Every file the body names exists, and every file in the folder is named by the body.
+3. List the files with `find ~/.kucedr/skills/<name> -type f`. Every file the body names exists, and every file in the folder is named by the body.
 4. Check every tool id against `references/tools.md`, in the column for whoever runs it.
 5. Run each script once on a small real input, as `references/scripts.md` says; if its interpreter is missing, say so.
 6. Read the body as a reader that knows nothing else: every step names its tool or command.
 
 ### Step 9: Test with real requests
 
-For a skill of more than a few steps, follow `references/testing.md`: run two or three real requests through subagents with and without the skill, grade both against checks written in advance, revise, repeat. Tell the user first that each case runs twice. For a short skill, say you skipped this, and ask for one real request after installing.
+For a skill of more than a few steps, follow `references/testing.md`: run two or three real requests through subagents with and without the skill, grade both against checks written in advance, revise, repeat. Tell the user first that each case runs twice. For a short skill, say you skipped this, and ask for one real request.
 
-### Step 10: Install
-
-Installing changes the user's app, so ask first (use `ask` when it is available). Then run this from the workspace with `bash` and `elevated: true`; the app asks the user to approve it:
-
-```bash
-test -e ~/.kucedr/skills/<name> && echo exists || { mkdir -p ~/.kucedr/skills && cp -R <name> ~/.kucedr/skills/; }
-```
-
-If it prints `exists`, stop and follow "Changing an installed skill". If the call is refused, tell the user to add the workspace folder `<name>` with **Upload Skill** in Settings → Skills instead.
-
-Confirm with `ls ~/.kucedr/skills/<name>`. Keep the workspace copy: later changes are made there.
-
-### Step 11: Hand over
+### Step 10: Hand over
 
 Tell the user:
 
-- the installed path, `~/.kucedr/skills/<name>`;
+- its path, `~/.kucedr/skills/<name>`;
 - that it appears in Settings → Skills, where a folder with an invalid `SKILL.md` is listed with its error;
 - how to run it: `/skill <name> <their request>`, best in a new chat;
 - for each bot that should use it: open the bot in the Bots sidebar and pick the skill in its settings (or change its `skills` with the bot-creator skill);
@@ -215,16 +202,10 @@ Changes take effect the next time the skill loads. A chat that already has it lo
 
 ## Changing an installed skill
 
-1. Bring the installed folder into the workspace. If the workspace has no `<name>/`, run `cp -R ~/.kucedr/skills/<name> .`. If it has one, run `diff -r <name> ~/.kucedr/skills/<name>` first; when it prints anything, ask the user which copy to keep.
-2. Before changing a skill that works, copy it aside as the baseline for testing: `mkdir -p <name>-evals && cp -R <name> <name>-evals/before`.
-3. Make the change with `edit` or `write`, raise `version` (patch for a fix, minor for a new step, major when old requests stop working), then redo steps 8 and 9.
-4. Ask the user, then replace the installed folder with `bash` and `elevated: true`:
+1. Before changing a skill that works, copy it into the workspace as the baseline for testing: `mkdir -p <name>-evals && cp -R ~/.kucedr/skills/<name> <name>-evals/before`.
+2. Make the change in `~/.kucedr/skills/<name>` with `edit` or `write`, raise `version` (patch for a fix, minor for a new step, major when old requests stop working), then redo steps 8 and 9.
 
-```bash
-rm -r ~/.kucedr/skills/<name> && cp -R <name> ~/.kucedr/skills/
-```
-
-To customise a plugin skill, copy its folder into the workspace under the same name, change it, and install it with step 10: the user copy shadows the plugin's.
+To customise a plugin skill, copy its files into `~/.kucedr/skills/<name>` under the same name with `read` and `write`, then change them: the user copy shadows the plugin's.
 
 ## Removing a skill
 
@@ -238,7 +219,7 @@ ls -la ~/.kucedr/skills/<name>
 
 If there is no such folder, say so and stop. `<name>` is one folder name as in step 3, never a path.
 
-2. Ask the user to confirm (use `ask` when it is available), naming the folder and saying that its files cannot be brought back unless a workspace copy exists. The request to remove the skill is not the confirmation.
+2. Ask the user to confirm (use `ask` when it is available), naming the folder and saying that its files cannot be brought back. The request to remove the skill is not the confirmation.
 3. Delete that one folder with `bash` and `elevated: true`: `rm -r ~/.kucedr/skills/<name>`. If it is refused, tell the user to delete the skill in Settings → Skills instead.
 4. Confirm with `ls ~/.kucedr/skills` that it is gone. Tell the user to send `/skill off <name>` in any chat that still has it loaded, and to unpick it from any bot that had it.
 

@@ -1,6 +1,6 @@
 # Fixing a skill
 
-Find the symptom, check the cause, apply the fix in the workspace copy, validate again (SKILL.md step 8), and reinstall (Changing an installed skill).
+Find the symptom, check the cause, apply the fix in `~/.kucedr/skills/<name>`, and validate again (SKILL.md step 8).
 
 ## The skill is missing or shows an error
 
@@ -35,9 +35,9 @@ Settings → Skills lists a folder whose `SKILL.md` is invalid, with the error c
 | Symptom | Cause | Fix |
 |---|---|---|
 | The change is ignored | The chat still has the old text loaded | `/skill off <name>`, then `/skill <name>`, or a new chat. |
-| The change is ignored in every chat | The edit was made to a copy that does not win: a plugin skill shadowed by a user skill of the same name, or a workspace copy never installed | Edit the workspace copy and reinstall it to `~/.kucedr/skills`. |
-| `write` or `bash` refused in `~/.kucedr/skills` | The agent cannot write there directly | Work in the workspace copy and install with `elevated: true`. |
-| "This skill comes from the ... plugin" on delete | Plugin skills are read-only | Copy its folder into the workspace, change it and install it; the user copy wins. |
+| The change is ignored in every chat | The edit was made to a copy that does not win: a plugin skill shadowed by a user skill of the same name, or a copy outside `~/.kucedr/skills` | Make the edit in `~/.kucedr/skills/<name>`. |
+| `bash` refused writing in `~/.kucedr/skills` | The sandbox does not write there | Create and change skill files with `write` and `edit`. |
+| "This skill comes from the ... plugin" on delete | Plugin skills are read-only | Copy its files into `~/.kucedr/skills/<name>` and change them there; the user copy wins. |
 
 ## The reader gets it wrong
 

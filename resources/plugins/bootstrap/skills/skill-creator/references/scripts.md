@@ -119,7 +119,7 @@ List them once, then use them in the steps:
 
 ## Checking a script
 
-Before installing, with `bash` from the workspace:
+Before handing the skill over, with `bash` from the workspace:
 
 1. `--help` prints the usage and exits `0`.
 2. A small real input gives the expected output; read it, do not just check the exit code.
