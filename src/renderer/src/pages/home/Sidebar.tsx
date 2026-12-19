@@ -554,19 +554,10 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					{ type: 'separator' as const },
 					{ id: 'archive', label: t('settings.chatHistory.archive') },
 					{ id: 'delete', label: t('common.delete', 'Delete') },
-					{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats') },
 				])
 				.then((action) => {
 					const ids = targets.map((item) => item.id);
 					if (action === 'new-chat') startChat();
-					if (action === 'delete-all')
-						void confirm({
-							title: t('settings.chatHistory.deleteAll', 'Delete all chats'),
-							description: t('settings.chatHistory.confirmDeleteCount', { count: activeSessions.length }),
-							confirmLabel: t('common.delete', 'Delete'),
-						}).then((confirmed) => {
-							if (confirmed) deleteSessions(activeSessions);
-						});
 					if (action?.startsWith('move:')) moveToCategory(ids, action.slice(5));
 					if (action?.startsWith('workspace:')) void moveToWorkspace(ids, action.slice(10));
 					if (action === 'uncategorize') moveToCategory(ids, undefined);
