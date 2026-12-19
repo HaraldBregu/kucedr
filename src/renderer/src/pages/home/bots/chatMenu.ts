@@ -101,6 +101,5 @@ export function openBotChatMenu({
 				});
 			if (action === 'archive') void window.agent.archiveSession(chat.id, true).then(onLeave).catch(fail('archive'));
 			if (action === 'delete') onDelete();
-			if (action === 'delete-all') onDeleteAll();
 		});
 }
