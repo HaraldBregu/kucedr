@@ -1,7 +1,7 @@
 ---
 name: mvp-creator
-description: Plan a minimum viable product with the user and set up the team of Kucedr bots that builds it - first understand the idea through questions until the requirements are clear, write a brief, break the build into tasks, give each task to a bot (reusing the user's bots where they fit, making new ones with bot-creator), then run the build by handing each bot its tasks and checking the results. Use when the user wants to build, make or prototype an MVP, a first version, a proof of concept or "an app for X", or wants bots that build a project for them, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
-version: 3.0.0
+description: Plan a minimum viable product of any kind with the user - an app, a service, a content series, a physical product, an event, a business or market test - and set up the team of Kucedr bots that builds it. Keeps asking questions, turn after turn, until the idea is clear and the user confirms it, then writes a brief, breaks the build into tasks, gives each task to a bot (reusing the user's bots where they fit, making new ones with bot-creator), and runs the build by handing each bot its tasks and checking the results. Use when the user wants to build, make, launch or prototype an MVP, a first version, a proof of concept, or turn an idea into something real, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
+version: 3.1.0
 harnesses: [kucedr]
 license: MIT
 metadata:
