@@ -37,6 +37,9 @@ The brief is the plan the user approves and the source every bot reads. Write it
 
 ## Assumptions
 - <a default chosen for the user, which they can change>
+
+## Sources
+- <a finding from research, with its link>
 ```
 
 ## Example
