@@ -115,7 +115,7 @@ When the product is itself work that runs by itself, such as a daily digest or a
 
 ### Step 6: Get the user's approval
 
-Show the brief: the core flow, the must-haves, the task list with who does each, the team table with the reason for every bot after the first, and what needs the user's approval. Ask whether to set up the team and start the build. Change the brief until the user says yes; an answer to a question is not that yes.
+Show the brief: the core flow, the must-haves, the task list with who does each, the team table with the reason for every bot after the first, and what needs the user's approval. Ask with `ask` whether to set up the team and start the build ("Start the build" / "Change something"). Change the brief and ask again until the user says yes; an answer to an earlier question is not that yes.
 
 ### Step 7: Create the bots
 
