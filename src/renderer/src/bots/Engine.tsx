@@ -82,6 +82,33 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	return (
 		<>
 			<div className="min-w-0">
+				<div className="text-xs text-muted-foreground">{t('bots.type', 'Type')}</div>
+				<div className="-ml-2 flex min-w-0 pt-0.5">
+					<Select
+						value={harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent'}
+						onValueChange={(value) => {
+							if (!value || value === (harness ? (harness.terminal ? 'terminal' : 'harness') : 'agent')) return;
+							if (value === 'agent') return save(keepModel());
+							const terminal = value === 'terminal' || undefined;
+							save({ harness: harness ? { ...harness, terminal } : { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal } });
+						}}
+					>
+						<SelectTrigger className="max-w-full border-0 bg-transparent px-2 text-sm font-normal text-muted-foreground shadow-none hover:text-foreground dark:bg-transparent" aria-label={t('bots.type', 'Type')}>
+							<SelectValue>{harness?.terminal ? t('bots.typeTerminal', 'Terminal') : harness ? t('bots.typeHarness', 'Harness') : t('bots.typeAgent', 'Agent')}</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="agent">{t('bots.typeAgent', 'Agent')}</SelectItem>
+							<SelectItem value="harness" disabled={!harness && signed.length === 0}>
+								{t('bots.typeHarness', 'Harness')}
+							</SelectItem>
+							<SelectItem value="terminal" disabled={!harness && terminals.length === 0}>
+								{t('bots.typeTerminal', 'Terminal')}
+							</SelectItem>
+						</SelectContent>
+					</Select>
+				</div>
+			</div>
+			<div className="min-w-0">
 				<div className="text-xs text-muted-foreground">{harness ? t('bots.harness', 'Harness') : t('bots.model', 'Model')}</div>
 				<div className="-ml-2 flex min-w-0 pt-0.5">
 					<ModelProviderSelect
