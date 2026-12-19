@@ -8,13 +8,13 @@ import { useLibraryDrag } from './drag';
 export function LibraryCard({
 	file,
 	selectedPaths,
-	onOpenFolder,
+	onOpen,
 	onMove,
 	onContextMenu,
 }: {
 	readonly file: LibraryFile;
 	readonly selectedPaths: ReadonlySet<string>;
-	readonly onOpenFolder: (file: LibraryFile) => void;
+	readonly onOpen: (file: LibraryFile) => void;
 	readonly onMove: (paths: string[], folder: string) => void;
 	readonly onContextMenu: (file: LibraryFile) => void;
 }): React.JSX.Element {
@@ -45,20 +45,14 @@ export function LibraryCard({
 				}
 			}}
 		>
-			{file.kind === 'folder' ? (
-				<button
-					type="button"
-					className="rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					onClick={() => onOpenFolder(file)}
-					aria-label={t('settings.library.openFolderNamed', { name: file.name })}
-				>
-					<LibraryPreview file={file} tile />
-				</button>
-			) : (
-				<div className="rounded-md">
-					<LibraryPreview file={file} tile />
-				</div>
-			)}
+			<button
+				type="button"
+				className="rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				onClick={() => onOpen(file)}
+				aria-label={file.kind === 'folder' ? t('settings.library.openFolderNamed', { name: file.name }) : file.name}
+			>
+				<LibraryPreview file={file} tile />
+			</button>
 		</article>
 	);
 }

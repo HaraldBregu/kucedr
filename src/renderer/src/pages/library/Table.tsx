@@ -16,7 +16,7 @@ export function LibraryTable({
 	editing,
 	onSelect,
 	onSelectAll,
-	onOpenFolder,
+	onOpen,
 	onMove,
 	onContextMenu,
 	onDelete,
@@ -28,7 +28,7 @@ export function LibraryTable({
 	readonly editing: boolean;
 	readonly onSelect: (path: string, selected: boolean) => void;
 	readonly onSelectAll: (files: LibraryFile[], selected: boolean) => void;
-	readonly onOpenFolder: (file: LibraryFile) => void;
+	readonly onOpen: (file: LibraryFile) => void;
 	readonly onMove: (paths: string[], folder: string) => void;
 	readonly onContextMenu: (file: LibraryFile) => void;
 	readonly onDelete: (file: LibraryFile) => void;
@@ -96,7 +96,7 @@ export function LibraryTable({
 						editing={editing}
 						selectedPaths={selectedPaths}
 						onSelect={(selected) => onSelect(file.relativePath, selected)}
-						onOpenFolder={onOpenFolder}
+						onOpen={onOpen}
 						onMove={onMove}
 						onContextMenu={onContextMenu}
 						onDelete={onDelete}

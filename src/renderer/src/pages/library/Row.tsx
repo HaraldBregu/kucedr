@@ -23,7 +23,7 @@ export function LibraryRow({
 	editing,
 	selectedPaths,
 	onSelect,
-	onOpenFolder,
+	onOpen,
 	onMove,
 	onContextMenu,
 	onDelete,
@@ -33,7 +33,7 @@ export function LibraryRow({
 	readonly editing: boolean;
 	readonly selectedPaths: ReadonlySet<string>;
 	readonly onSelect: (selected: boolean) => void;
-	readonly onOpenFolder: (file: LibraryFile) => void;
+	readonly onOpen: (file: LibraryFile) => void;
 	readonly onMove: (paths: string[], folder: string) => void;
 	readonly onContextMenu: (file: LibraryFile) => void;
 	readonly onDelete: (file: LibraryFile) => void;
@@ -67,30 +67,19 @@ export function LibraryRow({
 				)}
 			</TableCell>}
 			<TableCell className="py-2">
-				{file.kind === 'folder' ? (
-					<button
-						type="button"
-						className="flex w-full min-w-0 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={() => onOpenFolder(file)}
-						aria-label={t('settings.library.openFolderNamed', { name: file.name })}
-					>
-						<span className="size-8 shrink-0 [&>*]:size-8 [&>*]:rounded-lg [&>*]:bg-muted/50"><LibraryPreview file={file} compact /></span>
-						<div className="flex min-w-0 flex-col">
-							<span className="truncate text-sm font-medium" title={file.name}>
-								{file.name}
-							</span>
-						</div>
-					</button>
-				) : (
-					<div className="flex w-full min-w-0 items-center gap-3 text-left">
-						<span className="size-8 shrink-0 [&>*]:size-8 [&>*]:rounded-lg [&>*]:bg-muted/50"><LibraryPreview file={file} compact /></span>
-						<div className="flex min-w-0 flex-col">
-							<span className="truncate text-sm font-medium" title={file.name}>
-								{file.name}
-							</span>
-						</div>
+				<button
+					type="button"
+					className="flex w-full min-w-0 items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					onClick={() => onOpen(file)}
+					aria-label={file.kind === 'folder' ? t('settings.library.openFolderNamed', { name: file.name }) : file.name}
+				>
+					<span className="size-8 shrink-0 [&>*]:size-8 [&>*]:rounded-lg [&>*]:bg-muted/50"><LibraryPreview file={file} compact /></span>
+					<div className="flex min-w-0 flex-col">
+						<span className="truncate text-sm font-medium" title={file.name}>
+							{file.name}
+						</span>
 					</div>
-				)}
+				</button>
 			</TableCell>
 			<TableCell className="whitespace-nowrap py-2 text-sm text-muted-foreground">
 				{file.kind === 'folder' ? '—' : formatLibraryFileSize(file.size)}

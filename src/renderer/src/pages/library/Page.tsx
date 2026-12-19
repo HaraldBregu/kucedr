@@ -312,6 +312,14 @@ const LibraryPage: React.FC = () => {
 		[confirm, t]
 	);
 
+	const openFile = useCallback(
+		(file: LibraryFile): void => {
+			if (file.kind === 'folder') navigateFolder(file.relativePath);
+			else setPreviewFile(file);
+		},
+		[navigateFolder]
+	);
+
 	const handleContextMenu = useCallback(
 		(file: LibraryFile): void => {
 			void window.win
@@ -451,7 +459,7 @@ const LibraryPage: React.FC = () => {
 									key={file.relativePath}
 									file={file}
 									selectedPaths={selectedPaths}
-									onOpenFolder={(entry) => navigateFolder(entry.relativePath)}
+									onOpen={openFile}
 									onMove={(paths, folder) => void handleMove(paths, folder)}
 									onContextMenu={handleContextMenu}
 								/>
@@ -466,7 +474,7 @@ const LibraryPage: React.FC = () => {
 							editing={editing}
 							onSelect={handleSelect}
 							onSelectAll={handleSelectAll}
-							onOpenFolder={(entry) => navigateFolder(entry.relativePath)}
+							onOpen={openFile}
 							onMove={(paths, folder) => void handleMove(paths, folder)}
 							onContextMenu={handleContextMenu}
 							onDelete={(file) => void handleDelete(file)}
