@@ -66,7 +66,7 @@ Read `references/description.md` and write it yourself from the job, in the seco
 
 ### Step 5: Add background tasks, if any
 
-When the bot should work by itself, read `references/tasks.md` and write each task in `tasks`, with its trigger. Without tasks the bot works only when asked.
+When the bot should work by itself, read `references/tasks.md` and write each task in `tasks`, with its trigger. Without tasks the bot works only when asked. A task whose `event` trigger waits for a bot made in the same call is refused, because that bot does not exist yet: keep it for an `update` after the create.
 
 ### Step 6: Pick the avatar
 
