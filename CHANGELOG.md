@@ -24,6 +24,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+- The main agent knows its identity, character and who you are again without looking them up: your identity, soul and user profiles are back in its instructions on every turn, and in each chat's saved `SYSTEM.md`.
 - Deleting a workspace also deletes its browser's cache: the folder is cleared at once and removed at the next start.
 - A password copied from Settings › Browser is marked so that clipboard history and cloud clipboards do not keep it.
 - A download approved before it has finished gets its SHA-256, and its entry in a case's log.
