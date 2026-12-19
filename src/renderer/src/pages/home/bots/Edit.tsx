@@ -27,7 +27,7 @@ import type { ModelReasoningEffort } from '@shared/agent_types';
 import { CODING_THINKING_LEVELS, type CodingHarnessInfo, type CodingModel, type CodingThinkingLevel } from '@shared/coding_types';
 import type { LibraryFile } from '@shared/library_types';
 import type { SkillInfo } from '@shared/skills_types';
-import { libraryFileUrl } from '../../settings/pages/library/url';
+import { libraryFileUrl } from '@/pages/library/url';
 import { MediaModel } from '../../workspace/MediaModel';
 import { Picker, type PickerGroup } from './Picker';
 import { BOT_TOOL_GROUPS } from './tools';

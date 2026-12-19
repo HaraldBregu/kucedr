@@ -10,7 +10,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from '@/components/ui/dialog';
-import { LibraryPreview } from '../../settings/pages/library/Preview';
+import { LibraryPreview } from '@/pages/library/Preview';
 
 export function LibraryPicker({
 	open,

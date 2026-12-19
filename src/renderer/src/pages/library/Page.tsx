@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, type DragEven
 import { AlertTriangle, Folder, Library, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { LibraryFile } from '../../../../../../shared/library_types';
-import { workspaceFileType } from '../../../../../../shared/workspace';
+import type { LibraryFile } from '@shared/library_types';
+import { workspaceFileType } from '@shared/workspace';
 import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/components/ui/confirmation';
 import { cn } from '@/lib/utils';
 import { useChatSession } from '@/contexts/chat-session';
-import { saveDraftAttachments } from '../../../home/attachments/save';
+import { saveDraftAttachments } from '@/pages/home/attachments/save';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -16,7 +16,7 @@ import {
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
-} from '../../components';
+} from '@/pages/settings/components';
 import { LibraryTable } from './Table';
 import { LibraryCard } from './Card';
 import { LibraryModal } from './Modal';

@@ -1,4 +1,4 @@
-import { LibraryPreview } from '../../settings/pages/library/Preview';
+import { LibraryPreview } from '@/pages/library/Preview';
 import type { ChatLink } from './links';
 
 export function Asset({ link, onOpen }: { readonly link: Extract<ChatLink, { kind: 'asset' }>; readonly onOpen: () => void }): React.JSX.Element {

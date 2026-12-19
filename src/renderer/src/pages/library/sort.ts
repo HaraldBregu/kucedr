@@ -1,4 +1,4 @@
-import type { LibraryFile } from '../../../../../../shared/library_types';
+import type { LibraryFile } from '@shared/library_types';
 
 export type LibrarySortKey = 'name' | 'size' | 'modified';
 export type LibrarySort = { key: LibrarySortKey; direction: 'asc' | 'desc' };

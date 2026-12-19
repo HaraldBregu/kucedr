@@ -10,7 +10,7 @@ import { Model } from '../home/Model';
 import { modelChoice } from './Choice';
 import { MediaModel } from './MediaModel';
 import { Option } from './Option';
-import { libraryFileUrl } from '@/pages/settings/pages/library/url';
+import { libraryFileUrl } from '@/pages/library/url';
 import { readEffort } from '../home/effort/read';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react-dom';
 import type { ChainedCommands, Editor } from '@tiptap/core';

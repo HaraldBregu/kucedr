@@ -3,7 +3,7 @@ import type { LibraryFile } from '@shared/library_types';
 import { workspaceFileType } from '@shared/workspace';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { LibraryPreview } from '@/pages/settings/pages/library/Preview';
+import { LibraryPreview } from '@/pages/library/Preview';
 
 const assetKinds = new Set(['image', 'audio', 'video', 'pdf']);
 

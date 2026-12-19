@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { BotAvatar } from '@shared/bot';
 import { cn } from '@/lib/utils';
-import { libraryFileUrl } from '@/pages/settings/pages/library/url';
+import { libraryFileUrl } from '@/pages/library/url';
 import { IMAGES } from './images';
 
 // The bot's picture; bots made before pictures could be picked show the plain dragon. The stored colour recipe is not drawn.

@@ -21,7 +21,6 @@ const SETTINGS_PATHS = [
 	'/settings/general',
 	'/settings/cloud',
 	'/settings/models',
-	'/settings/library',
 	'/settings/plugins',
 ];
 

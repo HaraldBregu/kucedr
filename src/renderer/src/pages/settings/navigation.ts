@@ -13,7 +13,6 @@ import {
 	Folder,
 	Folders,
 	Settings,
-	Library,
 	ListChecks,
 	MessageCircle,
 	MessagesSquare,
@@ -433,12 +432,6 @@ export const SETTINGS_NAVIGATION: readonly SettingsNavigationItem[] = [
 		labelKey: 'settings.tabs.storage',
 		descriptionKey: 'settings.overview.descriptions.storage',
 		icon: Cloud,
-	},
-	{
-		path: '/settings/library',
-		labelKey: 'library.title',
-		descriptionKey: 'settings.overview.descriptions.library',
-		icon: Library,
 	},
 	{
 		path: '/settings/browser',

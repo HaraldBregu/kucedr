@@ -38,7 +38,6 @@ import { SpacesGate } from './spaces/Gate';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
 const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
-const LibraryPage = lazy(() => import('./pages/settings/pages/library/Page'));
 const BrowserSettingsPage = lazy(() => import('./pages/settings/pages/browser/Page'));
 const BrowserPasswordsPage = lazy(() => import('./pages/settings/pages/browser/passwords/Page'));
 const BrowserAddressesPage = lazy(() => import('./pages/settings/pages/browser/addresses/Page'));
@@ -189,6 +188,7 @@ function RootRouteComponent(): React.JSX.Element {
 		isHome ||
 		isWorkspace ||
 		isSettings ||
+		location.pathname === '/library' ||
 		location.pathname === '/code' ||
 		location.pathname.startsWith('/code/');
 	const [background, setBackground] = useState(location);
@@ -320,6 +320,10 @@ const routes: RouteObject[] = [
 				element: null,
 			},
 			{
+				path: 'library',
+				element: null,
+			},
+			{
 				path: 'code/*',
 				element: <Navigate to="/workspace" replace />,
 			},
@@ -376,14 +380,6 @@ const routes: RouteObject[] = [
 						element: (
 							<SettingsRouteWrapper>
 								<EditorPage />
-							</SettingsRouteWrapper>
-						),
-					},
-					{
-						path: 'library',
-						element: (
-							<SettingsRouteWrapper>
-								<LibraryPage />
 							</SettingsRouteWrapper>
 						),
 					},

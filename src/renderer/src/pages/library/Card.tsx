@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LibraryFile } from '../../../../../../shared/library_types';
+import type { LibraryFile } from '@shared/library_types';
 import { cn } from '@/lib/utils';
 import { LibraryPreview } from './Preview';
 import { useLibraryDrag } from './drag';

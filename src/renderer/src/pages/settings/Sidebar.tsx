@@ -36,7 +36,7 @@ const SETTINGS_SIDEBAR_GROUPS = [
 	{
 		id: 'brain',
 		titleKey: 'settings.overview.groups.brain',
-		items: byPath(['/settings/memory', '/settings/knowledge', '/settings/library', '/settings/cloud']),
+		items: byPath(['/settings/memory', '/settings/knowledge', '/settings/cloud']),
 	},
 	{
 		id: 'access',

@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import type { LibraryFile } from '../../../../../../shared/library_types';
+import type { LibraryFile } from '@shared/library_types';
 
 export const LIBRARY_DRAG_TYPE = 'application/x-kucedr-library-items';
 

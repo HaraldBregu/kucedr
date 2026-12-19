@@ -12,7 +12,7 @@ import { EditorContent, ReactNodeViewRenderer, useEditor, type NodeViewProps } f
 import StarterKit from '@tiptap/starter-kit';
 import { workspaceFileType } from '@shared/workspace';
 import { isRemoteUrl } from '@/lib/remote';
-import { libraryFileUrl } from '@/pages/settings/pages/library/url';
+import { libraryFileUrl } from '@/pages/library/url';
 import { importWorkspaceAssets } from './Assets';
 import { WorkspaceAudio } from './Audio';
 import { WorkspaceCodeBlock } from './CodeBlock';

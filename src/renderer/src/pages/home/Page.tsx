@@ -1,4 +1,6 @@
 import {
+	Suspense,
+	lazy,
 	memo,
 	useEffect,
 	useLayoutEffect,
@@ -22,6 +24,8 @@ import type { TerminalProgram } from '@shared/terminal';
 import type { Editor } from '@tiptap/react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { PageContainer, Split } from '@/components/app/base/page';
+import { ErrorBoundary } from '@/components/app/base/ErrorBoundary';
+import { PageLoadingSkeleton } from '@/components/app/base/PageLoadingSkeleton';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -68,12 +72,12 @@ import { ChatCoding } from './Coding';
 import { ChatBackground } from './Background';
 import { useActivity } from '@/hooks/activity';
 import { ImageViewer } from '@/components/image-viewer';
-import { libraryFileUrl } from '../settings/pages/library/url';
+import { libraryFileUrl } from '@/pages/library/url';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChatSearch } from './Search';
 import { chatLinks, type ChatLink, type WorkspaceIndex } from './components/links';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
-import { LIBRARY_DRAG_TYPE } from '../settings/pages/library/drag';
+import { LIBRARY_DRAG_TYPE } from '@/pages/library/drag';
 import { droppedLibraryFiles } from './attachments/library';
 import { Provider, welcomeMessage } from './context';
 import {
@@ -98,6 +102,7 @@ import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
+const LibraryPage = lazy(() => import('@/pages/library/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
 
@@ -254,6 +259,7 @@ function PageContent(): ReactElement {
 		status: voiceStatus,
 	} = useVoiceInput({ voice, editor, loading: agent.isLoading, onSettings: () => navigate('/settings/general/media/microphone'), model: (agent.bot ?? startedBot)?.transcription });
 	const location = useLocation();
+	const libraryOpen = location.pathname === '/library';
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
 	);
@@ -582,7 +588,16 @@ function PageContent(): ReactElement {
 					/>
 				}
 			>
-				{openExtension && (
+				{libraryOpen && (
+					<div className="min-h-0 flex-1 overflow-y-auto">
+						<ErrorBoundary level="route">
+							<Suspense fallback={<PageLoadingSkeleton />}>
+								<LibraryPage />
+							</Suspense>
+						</ErrorBoundary>
+					</div>
+				)}
+				{openExtension && !libraryOpen && (
 					<ExtensionPage extension={openExtension} onClose={() => setOpenExtension(null)} />
 				)}
 				<div
@@ -590,7 +605,7 @@ function PageContent(): ReactElement {
 					data-slot="home-workspace"
 					className={cn(
 						'@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground',
-						openExtension && 'hidden'
+						(openExtension || libraryOpen) && 'hidden'
 					)}
 				>
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
