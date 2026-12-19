@@ -61,8 +61,8 @@ From "I want to build an MVP for my yoga studio", after the rounds of questions 
 - Place limits, cancelling, reminder mails, accounts.
 
 ## Product
-- **Form and stack:** a Node web app with Express and plain HTML, because it runs anywhere with one command.
-- **Lives in:** `mvp/yoga-booking/`; **runs with:** `npm start`, on http://localhost:3000.
+- **Type and form:** software, a Node web app with Express and plain HTML, because it runs anywhere with one command.
+- **Lives in:** `mvp/yoga-booking/`; **used by:** `npm start`, then http://localhost:3000.
 
 ## Tasks
 | # | Task | Output | Check | Bot | Status |
