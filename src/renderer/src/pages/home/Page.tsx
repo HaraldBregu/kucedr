@@ -507,8 +507,9 @@ function PageContent(): ReactElement {
 						inputClassName="rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
+								{agent.input.trim() ? <Talk disabled={voiceBusy} /> : null}
 								{voiceButton}
-								<Talk disabled={voiceBusy} />
+								{agent.input.trim() ? null : <Talk disabled={voiceBusy} />}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{agent.isLoading || agent.input.trim() || attachments.length > 0 ? <PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} onAction={() => void submitPrompt()} /> : null}
 							</PromptInputActions>
