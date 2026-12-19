@@ -130,7 +130,7 @@ Hand out the tasks in the brief's order, one at a time unless two do not depend 
 1. Send the task with `bot` action `send`. The text carries the brief's path, the task, its output, its check, and "End your reply with what you made and where". The bot sees nothing of this chat.
 2. Do not poll: you are told in this chat when the bot finishes, fails or asks something. A question you can answer from the brief, answer with `send` and the job's `session`; anything else goes to the user.
 3. A coding agent may stop for a permission. That is always the user's to give: put it to them, and after they reply run `bot` action `answer` with `allow`.
-4. Check the result against the task's check: read its files with `read`, or the tester's report. When it fails, send the bot the failure and the check with the job's `session`. After two failed rounds, stop and tell the user what fails.
+4. Check the result against the task's check: read its files with `read`, or the checking bot's report. When it fails, send the bot the failure and the check with the job's `session`. After two failed rounds, stop and tell the user what fails.
 5. Tick the task off in `BRIEF.md` with `edit`, and tell the user in two lines what is done and who works next.
 
 When the user changes a requirement, update `BRIEF.md` first, say which tasks change, and go on only after they agree.
