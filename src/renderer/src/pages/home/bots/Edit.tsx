@@ -229,8 +229,10 @@ export function BotEdit({
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
 	};
 	const agent = agents.find((group) => group.id === harness?.id);
-	// The coding agents a bot can run on: signed in, or the one it runs on already.
-	const ready = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
+	// The coding agents a bot can run on: signed in, or the one it runs on already; a terminal bot's, installed here.
+	const signed = agents.filter((group) => group.models.length > 0 || group.id === harness?.id);
+	const terminals = agents.filter((group) => programs.includes(group.id) || group.id === harness?.id);
+	const ready = harness?.terminal ? terminals : signed;
 	// A coding agent's efforts are its model's own; none picked leaves the agent's effort in Settings > Coding.
 	const thinking = (agent?.models.find((item) => item.id === harness?.modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter((level) => level !== 'off');
 	const efforts = harness ? { levels: thinking, fallback: undefined } : effortLevels(groups, model.providerId, model.modelId);
