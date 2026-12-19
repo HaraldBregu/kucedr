@@ -186,7 +186,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 										</Button>
 									</PromptInputAction>
 								)}
-								{(!agent.isLoading || agent.input.trim()) && (
+								{(agent.input.trim() || (!agent.isLoading && files.attachments.length > 0)) && (
 									<PromptInputAction tooltip="Send message" showTooltipWhenDisabled>
 										<Button
 											type="button"
@@ -194,7 +194,6 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 											size="icon"
 											className="size-8 rounded-full"
 											aria-label="Send message"
-											disabled={!agent.input.trim() && files.attachments.length === 0}
 											onClick={submit}
 										>
 											<ArrowUp className="size-5" />

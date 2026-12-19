@@ -508,7 +508,7 @@ function PageContent(): ReactElement {
 							<PromptInputActions className="justify-end gap-1.5">
 								{voiceButton}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
-								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim() && attachments.length === 0} onAction={() => void submitPrompt()} />
+								{agent.isLoading || agent.input.trim() || attachments.length > 0 ? <PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} onAction={() => void submitPrompt()} /> : null}
 							</PromptInputActions>
 						}
 					/>
