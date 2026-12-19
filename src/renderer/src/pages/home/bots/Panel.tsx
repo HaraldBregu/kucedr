@@ -347,6 +347,18 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 					(chats.length > 0 || terminal) && (
 						<BotSection
 							bare
+							onContextMenu={(event) => {
+								event.preventDefault();
+								openBotListMenu({
+									chats,
+									picked: chats.filter((item) => selection.selected.has(item.id)),
+									t,
+									onNew: () => start(),
+									onSelectAll: selection.all,
+									onArchive: archive,
+									onDelete: remove,
+								});
+							}}
 							title={sessionsTitle}
 							action={
 								terminal ? (
