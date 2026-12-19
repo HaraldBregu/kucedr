@@ -638,7 +638,11 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			if (bot) systemPrompt += `\n\n${await buildBotContext()}`;
+			if (bot) systemPrompt += `\n\n${await buildProfileContext([SOUL_FILE, USER_FILE])}`;
+			else if (session.category === 'main' && !anonymous) {
+				const profiles = await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE]);
+				if (profiles) systemPrompt += `\n\n${profiles}`;
+			}
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
