@@ -127,6 +127,7 @@ import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
 import { markBot } from '../bots/status';
 import { closeInterrupted } from '../bots/interrupted';
+import { resumeBots } from '../bots/resume';
 import { recordRun } from '../bots/ran';
 import type { Bot, BotRun } from '../../shared/bot';
 import type { CoderInteraction, CoderInteractionResponse } from '../../shared/coding_types';
