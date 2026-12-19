@@ -76,7 +76,7 @@ export function LibraryPreview({
 						<Play className={`${fill ? 'size-9' : 'size-7'} fill-current drop-shadow-md`} aria-hidden="true" />
 					</span>
 					<Video
-						className="pointer-events-none absolute bottom-1 right-1 size-4 text-white drop-shadow-md"
+						className={`pointer-events-none absolute ${fill ? 'top-2 right-2' : 'bottom-1 right-1'} size-4 text-white drop-shadow-md`}
 						aria-hidden="true"
 					/>
 				</div>
