@@ -198,6 +198,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 				</div>
 				<BotSection
 					dense
+					onContextMenu={openListMenu}
 					title={terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats')}
 					action={
 						terminal ? (
