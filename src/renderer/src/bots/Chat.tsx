@@ -141,16 +141,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 											className="size-7 rounded-md"
 										/>
 									)}
-									<div className="group/mic flex items-center">
-										<VoiceButton
-											onVoiceModeRequest={() => void speech.start()}
-											disabled={speech.busy || agent.isLoading}
-											disabledReason={speech.disabledReason}
-											mode={speech.buttonMode}
-											className="size-7 rounded-md [&_svg]:size-4"
-										/>
-										<Microphone disabled={speech.busy} />
-									</div>
+									<Microphone disabled={speech.busy} icon />
 								</div>
 								<div className="flex min-w-0 items-center gap-1">
 									<div className="flex min-w-0 items-center text-xs text-muted-foreground">
