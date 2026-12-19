@@ -518,7 +518,7 @@ export function BotEdit({
 							if (!value) return;
 							if (value === 'agent') return setHarness(undefined);
 							const terminal = value === 'terminal' || undefined;
-							setHarness(harness ? { ...harness, terminal } : { id: ready[0].id, modelId: '', toolMode: 'coding', terminal });
+							setHarness(harness ? { ...harness, terminal } : { id: (terminal ? terminals : signed)[0].id, modelId: '', toolMode: 'coding', terminal });
 						}}
 					>
 						<SelectTrigger className="w-auto" aria-label={t('bots.type', 'Type')}>
