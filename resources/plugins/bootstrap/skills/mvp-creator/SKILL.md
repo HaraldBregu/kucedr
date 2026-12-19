@@ -141,6 +141,7 @@ When every task is done, have the checking bot run the brief's "Done when" check
 
 ## Rules
 
+- Until the user confirms the MVP statement or calls the MVP off, every reply ends with a question, because an unanswered idea left in the chat is an MVP that never starts.
 - Never write the product's code, content or design yourself: hand each task to its bot. You write only `BRIEF.md` and make folders, so the user can follow and re-run every piece of the build through the bots.
 - No bots and no project files before the user approves the brief.
 - Never sign up, pay, publish, deploy or push without the user asking for that step, and say so in every bot's description.
