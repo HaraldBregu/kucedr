@@ -115,7 +115,7 @@ Run `bot` action `show` for each bot and compare it with the proposal: descripti
 
 ### Step 10: Try the whole flow
 
-Offer to run the user's example from step 1 through the team, and run it only when they agree: the bots really act. Follow bot-creator's `references/testing.md`, with these changes:
+Offer to run the user's example from step 1 through the team, and run it only when they agree: the bots really act. Follow bot-creator's testing reference, the one its step 10 names, with these changes:
 
 1. Write the checks for the final output and for each hand-off: "Scout's reply names the file it wrote", "Critic's review is in `newsletter/reviews/`".
 2. Start the flow where it really starts: `bot` action `send` to the first bot, with everything the user would give it.
