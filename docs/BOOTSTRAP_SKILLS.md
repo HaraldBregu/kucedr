@@ -16,7 +16,7 @@ A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional
 ## Skill types, ranked
 
 1. **Kucedr authoring skills** — highest value, because nobody else can ship them. Each teaches the agent one of our own package formats, drawn from the existing docs.
-   - `kucedr-skill-creator` — write a valid `SKILL.md` package into `~/.kucedr/skills` (limits from `src/main/agent/skills/skills_limits.ts`)
+   - `skill-creator` — write a valid `SKILL.md` package into `~/.kucedr/skills` (limits from `src/main/agent/skills/skills_limits.ts`)
    - `plugin-creator` — scripts, apps and themes with their manifests (`docs/PLUGIN_SCRIPTS.md`, `docs/APPS.md`)
    - `mcp-builder` — scaffold a local stdio MCP server and register it
 2. **Research and writing workflows** — pure instructions, no runtime needed.
