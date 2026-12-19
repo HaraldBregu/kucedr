@@ -17,7 +17,7 @@ Starting points for the bots of a team. Copy a role's settings, then fit the nam
 | Role | `detail` | `image` | `color` | Runs on | `toolsOff` | `tools` | Usual trigger |
 |---|---|---|---|---|---|---|---|
 | Researcher | Researcher | `researcher` | `#2f8fd8` | model | `["use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | schedule |
-| Writer | Writer | `storyteller` | `#d8572f` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "bash", "process"]` | | event on the researcher |
+| Writer | Writer | `storyteller` | `#d8572f` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | event on the researcher |
 | Reviewer | Reviewer | `thinker` | `#5a6b7d` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process", "edit", "patch"]` | | event on the maker |
 | Developer | Developer | `developer` | `#7a3fd1` | coding agent: `{ "id": "claude", "toolMode": "coding" }` and `folder` | | | asked |
 | Tester | Tester | `lamplighter` | `#c9a227` | model, same `folder` as the developer | `["search_web", "fetch_web_page", "use_computer", "knowledge", "edit", "patch"]` | | event on the developer |
