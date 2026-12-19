@@ -44,7 +44,6 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	const [pending, setPending] = useState<{ botId: string; sessionId: string }>();
 	// The bot as the form loaded it; a reload while the bot works must not reset what is being typed.
 	const [setup, setSetup] = useState<Bot>();
-	const [editing, setEditing] = useState(false);
 	const { confirm, dialog } = useConfirmation();
 	// The chat being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
@@ -77,13 +76,13 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				setFound(entry && { ...entry, bots: list });
 				setSetup((current) =>
 					current?.id === entry?.bot.id &&
-					(editing || JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
+					(JSON.stringify({ ...current, status: undefined, runs: undefined }) === JSON.stringify({ ...entry?.bot, status: undefined, runs: undefined }))
 						? current
 						: entry?.bot
 				);
 			})
 			.catch(() => setFound(undefined));
-	}, [sessionId, pending, editing, botId]);
+	}, [sessionId, pending, botId]);
 
 	useEffect(() => {
 		load();
@@ -106,7 +105,6 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 
 	useEffect(() => {
 		const show = (): void => {
-			setEditing(true);
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
 		};
@@ -332,14 +330,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				inline
 				open
 				bot={setup}
-				editing={editing}
-				onEditingChange={(next) => {
-					if (next) setSetup(bot);
-					setEditing(next);
-				}}
 				onSaved={(saved) => {
-					setSetup(saved);
-					setEditing(false);
+					setSetup((current) => (current?.id === saved.id ? saved : current));
 					load();
 				}}
 				toolbar={toggle}
