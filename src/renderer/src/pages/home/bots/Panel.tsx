@@ -133,7 +133,13 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 			})
 			.catch(() => setError(t('settings.chatHistory.errors.delete')));
 	};
-	const chat = (item: AgentSessionSummary): ReactElement => {
+	const archive = (targets: AgentSessionSummary[]): void => {
+		setError('');
+		void Promise.all(targets.map((item) => window.agent.archiveSession(item.id, true)))
+			.then(() => leave(targets.map((item) => item.id)))
+			.catch(() => setError(t('settings.chatHistory.errors.archive')));
+	};
+	const chat =(item: AgentSessionSummary): ReactElement => {
 		const title = item.title?.trim() || untitled;
 		const current = item.id === sessionId;
 		const program = bot.harness && (item.program ?? bot.harness.id);
