@@ -19,7 +19,7 @@ All notable changes to this project are documented in this file.
 - Settings › Memory lists what each bot of the workspace remembers, with a delete button per item.
 - A workspace's avatar can be a circle, a rounded square, a square or a hexagon, or be hidden, in the workspace's settings.
 - Settings › Skills offers the Pi and Cline skill folders (`~/.pi/agent/skills`, `~/.cline/skills`) as sources, beside Claude Code and Codex.
-- The `mvp-creator` skill plans a first version of your idea and sets up the bots that build it: it asks questions until the requirements are clear, writes a brief with the build broken into tasks, and gives each task to a bot, reusing yours where they fit. Once you approve, it creates the bots, hands each its tasks and checks what comes back, without building anything itself. It comes with the brief template, bot roles, team shapes and worked examples.
+- The `mvp-creator` skill plans a first version of any idea, an app, a service, content, a product, an event or a market test, and sets up the bots that build it: it keeps asking, turn after turn, until you confirm what the MVP is, writes a brief with the build broken into tasks, and gives each task to a bot, reusing yours where they fit. Once you approve, it creates the bots, hands each its tasks and checks what comes back, without building anything itself. It comes with the brief template, bot roles, team shapes and worked examples.
 - The bot creator skill is now called `bot-creator`, and adds a task that waits for a bot made in the same call once that bot exists, where the call used to be refused.
 
 ### Fixed
