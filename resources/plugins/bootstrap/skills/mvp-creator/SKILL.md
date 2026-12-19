@@ -106,7 +106,7 @@ Leave out a kind the MVP does not need: a newsletter has no code, an app may nee
    - **Independent check**: testing and review go to a bot that did not build the thing, so it does not share the builder's assumptions.
    - **Size**: the tasks do not fit one description under 300 words.
 3. Start each new bot from the closest role in `references/roles.md`: Researcher, Analyst, Designer, Writer, Developer, Promoter, Tester, Reviewer. Fill its description with this project's facts: the brief's path, the project folder, the stack, the checks, what it hands back.
-4. The developer bot works in the project folder: set its `folder` to the absolute path of `mvp/<name>/` (the workspace directory from your instructions, plus `mvp/<name>`). Give the tester the same `folder`.
+4. For software, the developer bot works in the project folder: set its `folder` to the absolute path of `mvp/<name>/` (the workspace directory from your instructions, plus `mvp/<name>`). Give the tester the same `folder`.
 5. Decide how each task reaches its bot: you hand it over with `bot` action `send` (the default), or, for a check that always follows another bot's work, an `event` task on that bot, such as the tester on the developer. `references/patterns.md` has the shapes and their wiring.
 
 Two to four bots is typical. A bot per task kind is too many: one developer owns every code task.
