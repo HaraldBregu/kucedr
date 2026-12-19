@@ -50,7 +50,7 @@ Work through these areas. Skip one the user already answered; for one the user d
 
 How to ask:
 
-- Ask with `ask`: one to three questions per round, two or three concrete options each, best guess first. The user can always type their own answer.
+- Ask with `ask`: one to three questions per round, two or three concrete options each, best guess first, and a `header` of at most 12 characters. The user can always type their own answer.
 - Base the options on what the user said, not generic categories: for "an app for my yoga studio", offer "Book a class", "Buy a class pass", "See the timetable" for the core flow.
 - Ask the most important open area first: problem and core flow before stack.
 - Run more rounds until every area has an answer or a stated default. Stop at three rounds: write the rest as assumptions in the brief.
