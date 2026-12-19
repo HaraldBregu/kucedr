@@ -203,7 +203,7 @@ Tell the user:
 - the installed path, `~/.kucedr/skills/<name>`;
 - that it appears in Settings → Skills, where a folder with an invalid `SKILL.md` is listed with its error;
 - how to run it: `/skill <name> <their request>`, best in a new chat;
-- for each bot that should use it: open the bot in the Bots sidebar and pick the skill in its settings (or change its `skills` with the kucedr-bot-creator skill);
+- for each bot that should use it: open the bot in the Bots sidebar and pick the skill in its settings (or change its `skills` with the bot-creator skill);
 - what it needs installed, if anything;
 - that when the skill gets something wrong, they can tell you, and you will add the correction to its Gotchas section.
 
