@@ -160,7 +160,6 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				onRename: () => setRenaming(item.id),
 				onLeave: () => leave([item.id]),
 				onDelete: () => remove(targets),
-				onDeleteAll: () => remove(chats),
 				onError: (key) => fail(key)(),
 			});
 		};
