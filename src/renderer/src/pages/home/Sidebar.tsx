@@ -33,7 +33,6 @@ import { scoped } from '@/spaces/scoped';
 import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
-import { SidebarVoiceButton } from '@/components/app/SidebarVoiceButton';
 import { Bots } from './bots/Bots';
 import { stored } from './stored';
 import { transcript } from './transcript';
@@ -753,7 +752,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							type="button"
 							size="lg"
 							tooltip={t('navigationBar.newChat', 'New Chat')}
-							className="h-9 py-1.5 pl-2.5 pr-18 text-sm group-data-[collapsible=icon]:justify-center"
+							className="h-9 py-1.5 pl-2.5 pr-10 text-sm group-data-[collapsible=icon]:justify-center"
 							aria-label={t('navigationBar.newChat', 'New chat')}
 							onClick={() => startChat()}
 						>
@@ -764,7 +763,6 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							</Avatar>
 							<span className="truncate group-data-[collapsible=icon]:hidden">{t('navigationBar.newChat', 'New Chat')}</span>
 						</SidebarMenuButton>
-						<SidebarVoiceButton size="icon-sm" className="absolute inset-y-0 right-9 my-auto text-muted-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8" />
 						<Button
 							type="button"
 							variant="ghost"

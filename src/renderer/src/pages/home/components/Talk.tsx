@@ -4,19 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useChatSession } from '@/contexts/chat-session';
+import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
 import { ensureAppMicrophoneAccess } from '@/pages/home/hooks/audio';
 
-export function SidebarVoiceButton({
-	className = 'absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground dark:hover:bg-sidebar-primary',
-	size = 'icon',
-}: {
-	readonly className?: string;
-	readonly size?: 'icon' | 'icon-sm';
-}): React.JSX.Element {
+export function Talk({ disabled }: { readonly disabled?: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { setSessionId } = useChatSession();
+	const { sessionId, setSessionId } = useChatSession();
 	const [voiceError, setVoiceError] = useState<string | null>(null);
 	const label = voiceError ?? t('settings.tabs.voice');
 
@@ -27,14 +21,15 @@ export function SidebarVoiceButton({
 					<Button
 						type="button"
 						variant="ghost"
-						size={size}
-						className={className}
+						size="icon"
+						className="size-8 rounded-full text-foreground"
+						disabled={disabled}
 						aria-label={t('settings.tabs.voice')}
 						onClick={() => {
 							setVoiceError(null);
 							void ensureAppMicrophoneAccess()
 								.then(() => {
-									const id = crypto.randomUUID();
+									const id = sessionId === DEFAULT_CHAT_SESSION_ID ? crypto.randomUUID() : sessionId;
 									setSessionId(id);
 									navigate('/home', { state: { voice: id } });
 								})

@@ -95,6 +95,7 @@ import { AttachmentButton } from './attachments/Button';
 import { AttachmentTray } from './attachments/Tray';
 import { RecorderError } from './components/RecorderError';
 import { VoiceButton } from './components/VoiceButton';
+import { Talk } from './components/Talk';
 import { VoicePanel } from './Voice';
 import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
@@ -507,6 +508,7 @@ function PageContent(): ReactElement {
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
 								{voiceButton}
+								<Talk disabled={voiceBusy} />
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								{agent.isLoading || agent.input.trim() || attachments.length > 0 ? <PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} onAction={() => void submitPrompt()} /> : null}
 							</PromptInputActions>
