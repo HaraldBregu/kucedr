@@ -2,7 +2,7 @@
 
 Sections: How to use this file · Settings by role · Description outlines (Researcher, Writer, Reviewer, Developer, Tester, Designer, Analyst, Secretary, Promoter, Watcher, Browser operator, Lead)
 
-Starting points for the bots of a team. Copy a role's settings, then fit the name, folders, sources and rules to the user. A role is not a bot: two roles can be one bot (step 1 of `team.md` decides), and one role may not fit at all.
+Starting points for the bots of a team. Copy a role's settings, then fit the name, folders, sources and rules to the user. A role is not a bot: two roles can be one bot (step 5 of the skill decides), and one role may not fit at all.
 
 ## How to use this file
 

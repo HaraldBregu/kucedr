@@ -1,90 +1,82 @@
 # Worked examples
 
-Sections: 1. A product MVP, from the idea to the brief · 2. One bot is enough · 3. Maker and checker for a newsletter
+Sections: 1. A build team for a product MVP · 2. One bot is enough · 3. Maker and checker for a newsletter
 
-The first shows the main path: the questions, the brief and the slices. The other two show a product that runs by itself, built as bots. Copy the reasoning and the shape, not the content.
+The first sets up and starts the team from the example brief in `brief.md`. The other two are products that run by themselves, where the bots that do the work are the product. Copy the reasoning and the shape, not the content.
 
-## 1. A product MVP, from the idea to the brief
+## 1. A build team for a product MVP
 
-**Request:** "I want to build an MVP for my yoga studio."
+The brief `mvp/yoga-booking/BRIEF.md` is approved. `bot` action `list` showed no developer, writer or tester bot, so all three are new. The workspace directory is `/Users/<user>/.kucedr/workspace`.
 
-**Step 1, said back:** "A first version of something for your yoga studio. I don't know yet who uses it or what it must let them do."
+Folders first, with `bash`:
 
-**Step 2, round 1** with `ask`. The options come from the request, not generic categories:
+```bash
+mkdir -p mvp/yoga-booking/content mvp/yoga-booking/tests
+```
+
+Then one `create`, without Probe's event task:
 
 ```json
 {
-  "questions": [
-    { "id": "user", "header": "Who uses it", "question": "Who is it for first?", "options": [
-      { "label": "Students", "description": "People who come to classes" },
-      { "label": "Teachers and staff", "description": "The people who run the studio" } ] },
-    { "id": "flow", "header": "Core flow", "question": "What is the one thing they must be able to do?", "options": [
-      { "label": "Book a class", "description": "Pick a class from the timetable and get a confirmation" },
-      { "label": "Buy a class pass", "description": "Pay for a pass of several classes" },
-      { "label": "See the timetable", "description": "Only browse what is on and when" } ] }
+  "action": "create",
+  "bots": [
+    {
+      "name": "Forge",
+      "detail": "Developer",
+      "description": "You are Forge, the developer of the yoga studio's booking web app in this folder. You build the code tasks the main chat hands you, from BRIEF.md.\n\n## How you work\n\n1. Read BRIEF.md and the task you were sent.\n2. Build only that task, in Node with Express and plain HTML.\n3. Run npm test, and start the app with npm start to see it works.\n\n## What you hand back\n\nEnd your reply with the files you changed and the page to open, such as http://localhost:3000/book.\n\n## Rules\n\n- Never push, deploy or sign up anywhere: the user does.\n- Never build features from the Later list.",
+      "image": "developer",
+      "color": "#7a3fd1",
+      "harness": { "id": "claude", "toolMode": "coding" },
+      "folder": "/Users/<user>/.kucedr/workspace/mvp/yoga-booking"
+    },
+    {
+      "name": "Quill",
+      "detail": "Writer",
+      "description": "You are Quill, who writes the texts of the yoga studio's booking app: page titles, labels, buttons, confirmation messages and sample data.\n\n## How you work\n\n1. Read mvp/yoga-booking/BRIEF.md and the task you were sent.\n2. Write the texts to mvp/yoga-booking/content/texts.md, one section per page, and sample data where the task asks.\n\n## What you hand back\n\nThe paths of the files you wrote.\n\n## Rules\n\n- Short, warm and plain: students read it on the phone between classes.",
+      "image": "storyteller",
+      "color": "#d8572f",
+      "toolsOff": ["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process", "bot"]
+    },
+    {
+      "name": "Probe",
+      "detail": "Tester",
+      "description": "You are Probe, the tester of the yoga studio's booking web app in this folder. You try each change the way a student would.\n\n## How you work\n\n1. Read BRIEF.md and the files and page named in the reply you were given.\n2. Start the app with bash, background: npm start. Open the page with web_browser_open.\n3. Try the core flow from BRIEF.md with web_browser_snapshot, web_browser_click and web_browser_fill.\n4. Stop the app with process_kill.\n\n## What you hand back\n\nPass or fail per step of the core flow, with what you saw. Write it to tests/<yyyy>-<mm>-<dd>-<hh><mm>.md.\n\n## Rules\n\n- Never change code: report, and the main chat sends the fix to Forge.\n- Never enter real personal data.",
+      "image": "lamplighter",
+      "color": "#c9a227",
+      "toolsOff": ["search_web", "fetch_web_page", "use_computer", "knowledge", "edit", "patch", "bot"],
+      "folder": "/Users/<user>/.kucedr/workspace/mvp/yoga-booking"
+    }
   ]
 }
 ```
 
-Answers: students, book a class.
-
-**Round 2:**
+Then wire Probe to Forge:
 
 ```json
 {
-  "questions": [
-    { "id": "form", "header": "Form", "question": "Where do students book?", "options": [
-      { "label": "A website on the phone", "description": "A small web app, no app store" },
-      { "label": "A page on the existing site", "description": "Added to a site you already have" } ] },
-    { "id": "data", "header": "Bookings", "question": "Where should bookings go?", "options": [
-      { "label": "Kept by the app", "description": "A small database file in the project" },
-      { "label": "Sent to me by mail", "description": "Each booking mailed to the studio" } ] },
-    { "id": "done", "header": "Done", "question": "When is the first version good enough?", "options": [
-      { "label": "A student books and sees it", "description": "Booking works and shows a confirmation" },
-      { "label": "Also a full class says so", "description": "Plus a limit of places per class" } ] }
+  "action": "update",
+  "updates": [
+    {
+      "name": "Probe",
+      "properties": {
+        "tasks": [
+          { "text": "Forge finished a piece of work. If its reply names changed files and a page, test the core flow as your description says. If it names none, such as a question or a plan, do nothing.", "trigger": { "kind": "event", "bot": "Forge", "outcome": "done" } }
+        ]
+      }
+    }
   ]
 }
 ```
 
-Answers: a website on the phone, kept by the app, a student books and sees it. Stack, hosting and payments were not asked about: the user does not care yet, so they go into the brief as assumptions and "Later".
+Then start the build with task 1, `bot` action `send`:
 
-**Step 3, the brief** in `mvp/yoga-booking/BRIEF.md`:
-
-```markdown
-# Yoga booking: MVP brief
-
-**Problem:** students book classes by message today, and the studio loses track of who comes.
-**Core flow:** 1. Open the timetable on the phone. 2. Pick a class. 3. Enter name and mail. 4. See "You're booked".
-**Done when:** a student books a class on a phone-sized page and sees the confirmation, and the booking is in the list.
-
-## Must have
-- Timetable of this week's classes, from a file the studio edits.
-- Booking form: name, mail.
-- Confirmation page, and a bookings list at /admin.
-
-## Later
-- Payments and passes: the core flow works without them.
-- Place limits, cancelling, reminder mails, accounts.
-
-## How it is built
-- **Form and stack:** a Node web app with Express and plain HTML, because it runs anywhere with one command.
-- **Where it lives:** `mvp/yoga-booking/`; **runs with:** `npm start`, on http://localhost:3000.
-- **Built by:** the agent's own tools.
-- **Checks:** `npm test`; in the browser pane, book a class at http://localhost:3000 and see it at /admin.
-- **Needs your approval for:** `npm install` (reaches registry.npmjs.org, runs outside the sandbox).
-
-## Slices
-1. Timetable page from `classes.json` - check: the page lists the classes.
-2. Booking form and confirmation, bookings saved to `bookings.json` - check: a test booking appears in the file.
-3. /admin list - check: the booking shows there.
-4. Phone layout - check: the flow works at 390 pixels wide in the browser pane.
-
-## Assumptions
-- No sign-in for /admin yet: it runs only on this computer.
-- Classes are entered by hand in `classes.json`.
+```json
+{ "action": "send", "name": "Quill", "text": "Task 1 of mvp/yoga-booking/BRIEF.md: write the page texts for the core flow (timetable, booking form, confirmation, /admin) to mvp/yoga-booking/content/texts.md, and six sample classes for this week to mvp/yoga-booking/classes.json as a list of { id, name, teacher, day, time }. Check: every page of the core flow has its text. End your reply with what you made and where." }
 ```
 
-**Step 4:** the brief is shown and the user says "go". Only then does step 5 start, with slice 1.
+When Quill finishes, check the files with `read`, tick task 1 in the brief, and send task 2 to Forge, naming `content/texts.md` and `classes.json`.
+
+Why: Forge leaves out `toolsOff` because it runs on a coding agent, and keeps `toolMode` `coding`, so the user approves its commands. Forge and Probe share the project folder, which they may. Forge has no `bot_send`, so the event task brings Probe in; Probe cannot send work back to Forge, so the main chat sends each fix. Quill and Probe switch `bot` off: neither hands work on.
 
 ## 2. One bot is enough
 
@@ -92,7 +84,7 @@ Answers: a website on the phone, kept by the app, a student books and sees it. S
 
 **Jobs:** fetch three pages → compare with the last check → note changes. Same tools, same rhythm, nobody else to check it.
 
-**Decision:** solo. No reason from step 1 of `team.md` holds for a second bot.
+**Decision:** solo. No reason from step 5 of the skill holds for a second bot.
 
 ```json
 {
