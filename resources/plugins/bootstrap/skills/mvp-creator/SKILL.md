@@ -140,8 +140,8 @@ Tell the user, in a few lines: the flow as in the proposal; which bot to talk to
 - A bot never hands work back up the line that reached it: `bot_send` does not offer a bot already working on this conversation. A helper answers its lead in its reply, or asks with `caller`.
 - A bot on a coding agent has no `bot_send`: it can be a pipeline stage, a maker or a helper, never a lead.
 - An event task gets only the other bot's last reply. Make the upstream bot end its reply with the path of the file it wrote.
-- A `files` trigger starts on any change in its folder. A bot never writes into the folder that starts it, or it can start itself again.
-- A bot runs one background task at a time; a burst of starts waits its turn.
+- Event chains never come back around: if A's work starts B, B's work cannot start A in the same chain. A writer and a reviewer cannot ping-pong by events; the review ends with the user, or the writer revises when the user asks.
+- A `files` trigger passes only the names of changed files, and drops changes that land while the bot is busy with other work. Have the stage's task handle every file in its folder that has no output yet, not only the names it got.
 - Two bots in one call cannot share a name, ignoring case, and neither can match an existing bot.
 
 ## Reference files
