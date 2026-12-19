@@ -50,7 +50,6 @@ export function openBotChatMenu({
 			{ type: 'separator' as const },
 			...(count > 1 ? [] : [{ id: 'archive', label: t('settings.chatHistory.archive') }]),
 			{ id: 'delete', label: t('common.delete', 'Delete') },
-			{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats') },
 		])
 		.then((action) => {
 			if (action === 'new') onNew();
