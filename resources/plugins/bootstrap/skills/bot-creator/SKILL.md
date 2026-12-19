@@ -128,6 +128,7 @@ Delete only when the user asked for it. Name the bots and say that their memory 
 - `toolsOff` takes the main tool id (`use_web_browser`) to switch all its functions off, or a function id (`web_browser_click`) for that one. Media and application functions are never in `toolsOff`: they are on only when listed in `tools`.
 - A bot never has `task` or `profile`; it keeps its own background tasks with its `setup` tool. `memory` and `ask` are always on.
 - Giving `model` on update takes the bot off its coding agent, and giving `model` or `harness` drops a voice model set in its settings.
+- A bot cannot hand work back up the line that reached it: `bot_send` offers no bot already working on this conversation, the caller included. A helper answers its caller in its reply, or asks it with `caller`.
 - There is no action that lists the coding agents. A wrong `harness.id` or `modelId` is refused with the signed-in ones: offer those to the user.
 
 ## Reference files
