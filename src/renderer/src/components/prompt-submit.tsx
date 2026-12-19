@@ -16,9 +16,9 @@ export function PromptSubmit({
 	const label = isLoading ? 'Stop generation' : 'Send message';
 	const iconKey = isLoading ? 'stop' : 'send';
 	const icon = isLoading ? (
-		<Square className="size-5 fill-current" />
+		<Square className="size-4 fill-current" />
 	) : (
-		<ArrowUp className="size-5" />
+		<ArrowUp className="size-4" />
 	);
 
 	return (
@@ -27,7 +27,7 @@ export function PromptSubmit({
 				type="button"
 				variant="default"
 				size="icon"
-				className="size-9 overflow-hidden rounded-full bg-foreground text-background hover:bg-foreground/90"
+				className="size-8 overflow-hidden rounded-full bg-foreground text-background hover:bg-foreground/90"
 				aria-label={label}
 				disabled={disabled}
 				onClick={onAction}
