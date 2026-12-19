@@ -24,6 +24,7 @@ import { CodingSessions } from './coding/background';
 import { eventListeners, reportRun, reportTask } from './events';
 import { startMessaging } from './messaging/wire';
 import { botStore } from './bots/store';
+import { leaveBots } from './bots/leave';
 import type { WorkEvent } from '../shared/event_types';
 import { existsSync } from 'node:fs';
 import { infoFile } from './agent/session/session_info_file';
