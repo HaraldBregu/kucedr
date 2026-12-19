@@ -15,7 +15,6 @@ export function openBotChatMenu({
 	onRename,
 	onLeave,
 	onDelete,
-	onDeleteAll,
 	onError,
 }: {
 	readonly chat: AgentSessionSummary;
