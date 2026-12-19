@@ -110,7 +110,7 @@ export function BotEdit({
 	// The other bots of the workspace, which a background task can wait for.
 	const [others, setOthers] = useState<Bot[]>([]);
 	// Inline, the page shown in place of the settings, named in the breadcrumb.
-	const [page, setPage] = useState<'task'>();
+	const [page, setPage] = useState<'task' | 'about'>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [drawing, setDrawing] = useState(false);
@@ -337,6 +337,54 @@ export function BotEdit({
 			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 		</BotRow>
 	);
+	const about = (
+		<>
+				<Input
+					id="bot-name"
+					autoFocus
+					value={name}
+					maxLength={60}
+					aria-label={t('bots.name', 'Name')}
+					onChange={(event) => {
+						setName(event.target.value);
+						touch();
+					}}
+					placeholder={t('bots.namePlaceholder', 'Researcher')}
+					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
+				/>
+				<Input
+					id="bot-detail"
+					value={detail}
+					maxLength={60}
+					aria-label={t('bots.detail', 'Detail')}
+					onChange={(event) => {
+						setDetail(event.target.value);
+						touch();
+					}}
+					placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
+					className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! dark:bg-input/30"
+				/>
+				<PromptFolders
+					value={description}
+					onValueChange={(next) => {
+						setDescription(next);
+						touch();
+					}}
+				>
+					<Textarea
+						aria-label={t('bots.prompt', 'What it does')}
+						value={description}
+						maxLength={20000}
+						onChange={(event) => {
+							setDescription(event.target.value);
+							touch();
+						}}
+						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
+						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
+					/>
+				</PromptFolders>
+		</>
+	);
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
@@ -462,50 +510,20 @@ export function BotEdit({
 						</PopoverContent>
 					</Popover>
 				</div>
-				<Input
-					id="bot-name"
-					autoFocus={!inline}
-					value={name}
-					maxLength={60}
-					aria-label={t('bots.name', 'Name')}
-					onChange={(event) => {
-						setName(event.target.value);
-						touch();
-					}}
-					placeholder={t('bots.namePlaceholder', 'Researcher')}
-					className="h-9 min-w-0 rounded-lg bg-transparent px-2.5 text-base font-medium focus-visible:outline-none! disabled:border-0 disabled:px-0 md:text-base dark:bg-input/30 dark:disabled:bg-transparent"
-				/>
-				<Input
-					id="bot-detail"
-					value={detail}
-					maxLength={60}
-					aria-label={t('bots.detail', 'Detail')}
-					onChange={(event) => {
-						setDetail(event.target.value);
-						touch();
-					}}
-					placeholder={t('bots.detailPlaceholder', 'Its specialization, such as Developer or Social media')}
-					className="h-8 min-w-0 rounded-lg bg-transparent px-2.5 text-sm text-muted-foreground focus-visible:outline-none! dark:bg-input/30"
-				/>
-				<PromptFolders
-					value={description}
-					onValueChange={(next) => {
-						setDescription(next);
-						touch();
-					}}
-				>
-					<Textarea
-						aria-label={t('bots.prompt', 'What it does')}
-						value={description}
-						maxLength={20000}
-						onChange={(event) => {
-							setDescription(event.target.value);
-							touch();
-						}}
-						placeholder={t('bots.aboutPlaceholder', 'Reads the news every morning and writes a short brief.')}
-						className="max-h-64 min-h-16 focus-visible:outline-none! focus-visible:border-input focus-visible:ring-0"
-					/>
-				</PromptFolders>
+				{inline ? (
+					<button
+						type="button"
+						title={t('bots.editAbout', 'Edit name and description')}
+						onClick={() => setPage('about')}
+						className="-m-1 flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						<span className="truncate text-base font-medium">{name}</span>
+						{detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
+						{description && <span className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</span>}
+					</button>
+				) : (
+					about
+				)}
 			</div>
 			{top}
 			<div className="shrink-0 overflow-hidden rounded-xl bg-muted/50">
@@ -789,7 +807,7 @@ export function BotEdit({
 							<>
 								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
 								<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
-									{t('bots.addTask', 'Add a background task')}
+									{page === 'task' ? t('bots.addTask', 'Add a background task') : t('bots.about', 'Name and description')}
 								</span>
 							</>
 						)}
@@ -816,6 +834,8 @@ export function BotEdit({
 							{addButton}
 						</div>
 					</div>
+				) : page === 'about' ? (
+					<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-2 pb-4">{about}</div>
 				) : (
 					form
 				)}
