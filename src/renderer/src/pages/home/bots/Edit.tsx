@@ -126,6 +126,8 @@ export function BotEdit({
 	const [agents, setAgents] = useState<
 		{ id: string; name: string; icon?: string; iconDark?: string; features?: CodingHarnessInfo['features']; fallback: string; models: ({ id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] } & Pick<CodingModel, 'fast' | 'ultra'>)[] }[]
 	>([]);
+	// The coding agents' programs installed here, which a terminal bot runs with their own sign-ins.
+	const [programs, setPrograms] = useState<readonly string[]>([]);
 
 	useEffect(() => {
 		if (!open) return;
