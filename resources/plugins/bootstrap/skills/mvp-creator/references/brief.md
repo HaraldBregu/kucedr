@@ -41,11 +41,12 @@ The brief is the plan the user approves and the source every bot reads. Write it
 
 ## Example
 
-From "I want to build an MVP for my yoga studio", after two rounds of questions: students, book a class, a website on the phone, bookings kept by the app, done when a student books and sees it, built with Claude Code.
+From "I want to build an MVP for my yoga studio", after the rounds of questions and the user's "Yes, this is it" to the statement: software, students, book a class, a website on the phone, bookings kept by the app, done when a student books and sees it, built with Claude Code.
 
 ```markdown
 # Yoga booking: MVP brief
 
+**MVP:** a booking website for yoga students who book by message today. They pick a class from the timetable on their phone and book it. It is done when a student books and sees the confirmation.
 **Problem:** students book classes by message today, and the studio loses track of who comes.
 **Core flow:** 1. Open the timetable on the phone. 2. Pick a class. 3. Enter name and mail. 4. See "You're booked".
 **Done when:** a student books a class on a phone-sized page and sees the confirmation, and the booking is in the list at /admin.
