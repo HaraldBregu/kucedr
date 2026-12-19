@@ -53,22 +53,30 @@ export function LibraryCard({
 			<button
 				type="button"
 				className={cn(
-					'w-full overflow-hidden rounded-lg bg-muted/50 ring-1 ring-border/60 transition-shadow duration-200 hover:ring-border hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+					'relative w-full overflow-hidden rounded-lg bg-muted/50 ring-1 ring-border/60 transition-shadow duration-200 hover:ring-border hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
 					file.kind === 'folder' ? 'aspect-[4/3]' : 'aspect-square'
 				)}
 				onClick={() => onOpen(file)}
 				aria-label={file.kind === 'folder' ? t('settings.library.openFolderNamed', { name: file.name }) : file.name}
+				title={file.kind === 'folder' ? undefined : file.name}
 			>
 				<span className="block size-full transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
 					{file.kind === 'folder' ? <LibraryCover files={covers} /> : <LibraryPreview file={file} fill />}
 				</span>
+				{file.kind !== 'folder' && (
+					<span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/75 via-black/40 to-transparent px-3 pt-10 pb-2.5 text-left text-sm font-medium text-white">
+						{file.name}
+					</span>
+				)}
 			</button>
-			<div className="min-w-0 px-0.5">
-				<p className="truncate text-sm font-medium" title={file.name}>
-					{file.name}
-				</p>
-				{detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
-			</div>
+			{file.kind === 'folder' && (
+				<div className="min-w-0 px-0.5">
+					<p className="truncate text-sm font-medium" title={file.name}>
+						{file.name}
+					</p>
+					{detail && <p className="truncate text-xs text-muted-foreground">{detail}</p>}
+				</div>
+			)}
 		</article>
 	);
 }
