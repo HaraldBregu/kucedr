@@ -31,6 +31,24 @@ Copy this checklist into your reply and tick it off as you go:
 
 Steps 1-6 change nothing but the brief: no bots, no project files, no installs. The approved brief is the gate, because bots built for a guessed product build the wrong thing.
 
+## Research online
+
+You may search and read the web at any step, without asking first: the user asked for an MVP, and checking the world is part of planning one. Research whenever a fact would sharpen a question, an option or the plan:
+
+- **Before asking:** what already exists for this audience, what competitors charge and do, so your `ask` options are real ones: "Like Momoyoga, with booking only", not "A booking app".
+- **When the user is unsure:** find two or three approaches others took, and offer them as options with their trade-offs.
+- **While planning:** rules the MVP must follow, prices of services and suppliers, which tools or stacks fit, what a launch channel requires.
+
+How:
+
+1. Search with `search_web`, two or three focused queries at a time, sent together.
+2. Read the best results with `fetch_web_page`: primary sources (the product's own site, the official rule, the supplier's price page) over articles about them.
+3. Keep what you found short in the chat: one line per finding, with its link. In the brief, findings go under Sources.
+
+Research informs the user's decisions and never makes them: a finding becomes an option in `ask` or a line in the brief, and the turn still ends with a question while step 2 is open. Research the MVP needs as a deliverable, such as a market report the user will use, is a task for a bot in step 4, not yours.
+
+When `search_web` is not available, say once that searching needs a search engine set up in Settings, read pages whose address you or the user know with `fetch_web_page`, and go on.
+
 ### Step 1: Understand the idea
 
 1. Say back what you understood in one or two sentences, in the user's words, and what you do not know yet.
