@@ -101,33 +101,17 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 			.then(() => leave(targets.map((chat) => chat.id)))
 			.catch(() => setError(t('settings.chatHistory.errors.archive')));
 	};
-	// The list's own menu, from a right-click on its header: the selected chats or all of them.
 	const openListMenu = (event: MouseEvent): void => {
 		event.preventDefault();
-		const picked = chats.filter((chat) => selection.selected.has(chat.id));
-		void window.win
-			.showContextMenu([
-				{ id: 'new', label: t('navigationBar.newChat', 'New chat') },
-				{ type: 'separator' as const },
-				{ id: 'select-all', label: t('bots.selectAll', 'Select all'), enabled: chats.length > 0 },
-				...(picked.length
-					? [
-							{ id: 'archive', label: t('bots.archiveSelected', { count: picked.length, defaultValue: 'Archive {{count}} selected' }) },
-							{ id: 'delete', label: t('bots.deleteSelected', { count: picked.length, defaultValue: 'Delete {{count}} selected' }) },
-						]
-					: []),
-				{ type: 'separator' as const },
-				{ id: 'archive-all', label: t('bots.archiveAll', 'Archive all'), enabled: chats.length > 0 },
-				{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats'), enabled: chats.length > 0 },
-			])
-			.then((action) => {
-				if (action === 'new') start();
-				if (action === 'select-all') selection.all();
-				if (action === 'archive') archive(picked);
-				if (action === 'delete') remove(picked);
-				if (action === 'archive-all') archive(chats);
-				if (action === 'delete-all') remove(chats);
-			});
+		openBotListMenu({
+			chats,
+			picked: chats.filter((chat) => selection.selected.has(chat.id)),
+			t,
+			onNew: start,
+			onSelectAll: selection.all,
+			onArchive: archive,
+			onDelete: remove,
+		});
 	};
 
 	return (
