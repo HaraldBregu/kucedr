@@ -366,7 +366,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		key: string,
 		label: string,
 		content: ReactNode,
-		options: { className?: string; drop?: string | null } = {}
+		options: { className?: string; drop?: string | null; sessions?: AgentSessionSummary[] } = {}
 	): ReactElement => {
 		const category = categories.find((item) => item.id === key);
 		const droppable = options.drop !== undefined;
