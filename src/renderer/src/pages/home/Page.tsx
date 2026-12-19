@@ -574,12 +574,14 @@ function PageContent(): ReactElement {
 			<div className="flex h-full min-w-0">
 			<Split
 				className="min-w-0 flex-1"
-				navigationTitle={(agent.bot ?? startedBot)?.name}
+				navigationTitle={libraryOpen ? undefined : (agent.bot ?? startedBot)?.name}
 				navigationActions={
-					<>
-						{browserCovers ? sourcesPopoverButton : undefined}
-						<div id="bot-panel-slot" className="contents" />
-					</>
+					libraryOpen ? undefined : (
+						<>
+							{browserCovers ? sourcesPopoverButton : undefined}
+							<div id="bot-panel-slot" className="contents" />
+						</>
+					)
 				}
 				sidebar={
 					<StableHomeSidebar
@@ -714,7 +716,7 @@ function PageContent(): ReactElement {
 						<div hidden><ChatSearch key={`${chatSearch.query}:${chatSearch.position}`} scroll={chatScrollRef} active refreshKey={visibleMessages} initialQuery={chatSearch.query} initialPosition={chatSearch.position} /></div>
 					) : null}
 				</div>
-				{browserOpen && browserCovers ? (
+				{browserOpen && browserCovers && !libraryOpen ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
 						<BrowserPane
 							tabs={browser.tabs}
@@ -726,10 +728,10 @@ function PageContent(): ReactElement {
 					</div>
 				) : null}
 			</Split>
-			<BotPanel botId={(agent.bot ?? startedBot)?.id} />
+			{!libraryOpen && <BotPanel botId={(agent.bot ?? startedBot)?.id} />}
 			</div>
 			</Panel>
-			{browserOpen && !browserCovers ? (
+			{browserOpen && !browserCovers && !libraryOpen ? (
 				<>
 					<Separator
 						aria-label="Resize browser"

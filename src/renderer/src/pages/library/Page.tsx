@@ -350,7 +350,7 @@ const LibraryPage: React.FC = () => {
 	);
 
 	return (
-		<SettingsPageShell className="max-w-none">
+		<SettingsPageShell className="max-w-none py-8 sm:py-10">
 			{dialog}
 			<SettingsPageHeader
 				title={t('library.title')}
