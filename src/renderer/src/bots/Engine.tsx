@@ -56,8 +56,8 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 
 	const { harness } = bot;
 	const model = bot.model ?? fallback;
-	// The coding agents a bot can run on: signed in, or the one it runs on already.
-	const ready = agents.filter((agent) => agent.models.length > 0 || agent.id === harness?.id);
+	// The coding agents a bot can run on: signed in, or the one it runs on already; a terminal bot's, installed here.
+	const ready = agents.filter((agent) => (harness?.terminal ? programs.includes(agent.id) : agent.models.length > 0) || agent.id === harness?.id);
 	const levelsFor = (id: string, modelId: string): Exclude<CodingThinkingLevel, 'off'>[] =>
 		(agents.find((agent) => agent.id === id)?.models.find((item) => item.id === modelId)?.thinkingLevels ?? CODING_THINKING_LEVELS).filter(
 			(level): level is Exclude<CodingThinkingLevel, 'off'> => level !== 'off'
