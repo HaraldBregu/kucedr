@@ -424,8 +424,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							nativeButton={false}
 							render={<SidebarGroupLabel className="text-sidebar-foreground" />}
 							onDoubleClick={category ? () => setEditingCategoryId(category.id) : undefined}
-							onKeyDown={category ? (event: React.KeyboardEvent) => {
-								if (event.key === 'F2') {
+							onKeyDown={(event: React.KeyboardEvent) => {
+								if (category && event.key === 'F2') {
 									event.preventDefault();
 									setEditingCategoryId(category.id);
 								}
@@ -433,29 +433,58 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									event.preventDefault();
 									event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
 								}
-							} : undefined}
-							onContextMenu={category ? (event: React.MouseEvent) => {
+							}}
+							onContextMenu={(event: React.MouseEvent) => {
 								event.preventDefault();
+								const list = options.sessions ?? [];
+								const picked = activeSessions.filter((session) => selectedIds.has(session.id));
 								void window.win
 									.showContextMenu([
 										{ id: 'new-chat', label: t('navigationBar.newChat', 'New chat') },
-										{ id: 'rename', label: t('common.rename', 'Rename') },
-										...(workspaceItems.length ? [{ type: 'separator' as const }, ...workspaceItems] : []),
+										...(category ? [{ id: 'rename', label: t('common.rename', 'Rename') }] : []),
 										{ type: 'separator' as const },
-										{ id: 'delete', label: t('common.delete', 'Delete') },
+										{ id: 'select-all', label: t('bots.selectAll', 'Select all'), enabled: list.length > 0 },
+										...(picked.length
+											? [
+													{ id: 'archive-selected', label: t('bots.archiveSelected', { count: picked.length, defaultValue: 'Archive {{count}} selected' }) },
+													{ id: 'delete-selected', label: t('bots.deleteSelected', { count: picked.length, defaultValue: 'Delete {{count}} selected' }) },
+												]
+											: []),
+										{ type: 'separator' as const },
+										{ id: 'archive-all', label: t('bots.archiveAll', 'Archive all'), enabled: list.length > 0 },
+										{ id: 'delete-all', label: t('settings.chatHistory.deleteAll', 'Delete all chats'), enabled: list.length > 0 },
+										...(category
+											? [
+													...(workspaceItems.length ? [{ type: 'separator' as const }, ...workspaceItems] : []),
+													{ type: 'separator' as const },
+													{ id: 'delete', label: t('settings.chatHistory.deleteCategory', 'Delete category') },
+												]
+											: []),
 									])
 									.then((action) => {
-										if (action?.startsWith('workspace:'))
+										if (category && action?.startsWith('workspace:'))
 											void moveToWorkspace(
 												sessions.filter((session) => assignments[session.id] === category.id).map((session) => session.id),
 												action.slice(10),
 												category
 											);
-										if (action === 'new-chat') startChat(category.id);
-										if (action === 'rename') setEditingCategoryId(category.id);
-										if (action === 'delete') deleteCategory(category.id);
+										if (action === 'new-chat') startChat(category?.id);
+										if (category && action === 'rename') setEditingCategoryId(category.id);
+										if (category && action === 'delete') deleteCategory(category.id);
+										if (action === 'select-all') setSelectedIds(new Set(list.map((session) => session.id)));
+										if (action === 'archive-selected') archiveSessions(picked);
+										if (action === 'delete-selected') deleteSessions(picked);
+										if (action === 'archive-all') archiveSessions(list);
+										if (action === 'delete-all')
+											void confirm({
+												title: t('settings.chatHistory.deleteAll', 'Delete all chats'),
+												description: t('settings.chatHistory.confirmDeleteCount', { count: list.length }),
+												confirmLabel: t('common.delete', 'Delete'),
+											}).then((confirmed) => {
+												if (confirmed) deleteSessions(list);
+											});
 									});
-							} : undefined}
+							}}
 						>
 							<span className="truncate">{label}</span>
 							<ChevronRight className="ml-auto transition-transform group-data-open/collapsible:rotate-90" />
