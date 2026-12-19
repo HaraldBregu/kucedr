@@ -20,9 +20,12 @@ import {
 } from '../session';
 import { rememberSkill } from '../context';
 import {
-	buildBotContext,
+	buildProfileContext,
 	buildRunContext,
 	buildSystemPrompt,
+	IDENTITY_FILE,
+	SOUL_FILE,
+	USER_FILE,
 } from '../system';
 import { userTexts } from './run_user_texts';
 import { deliverFollowUps } from './run_follow_ups';
