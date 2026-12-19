@@ -92,6 +92,8 @@ Leave out a kind the product does not need. Code tasks are small: each ends in s
 
 Two to four bots is typical. A bot per task kind is too many: one developer owns every code task.
 
+When the product is itself work that runs by itself, such as a daily digest or a monitor, the bots that do that work are the product: give them their background tasks and triggers, and a separate bot only for a different schedule (rhythm). Examples 2 and 3 in `references/examples.md` show it.
+
 ### Step 6: Get the user's approval
 
 Show the brief: the core flow, the must-haves, the task list with who does each, the team table with the reason for every bot after the first, and what needs the user's approval. Ask whether to set up the team and start the build. Change the brief until the user says yes; an answer to a question is not that yes.
