@@ -1,7 +1,7 @@
 ---
 name: mvp-creator
-description: Turn the user's idea into a minimum viable product - first understand what they want through questions until the requirements are clear, write them into a brief the user approves, then build the smallest version that works with the agent's own tools (files, commands, the browser to check it), or with a team of bots when the product is recurring automated work. Use when the user wants to build, make or prototype an MVP, a first version, a proof of concept or "an app for X", or wants an idea turned into something that runs, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
-version: 2.0.0
+description: Plan a minimum viable product with the user and set up the team of Kucedr bots that builds it - first understand the idea through questions until the requirements are clear, write a brief, break the build into tasks, give each task to a bot (reusing the user's bots where they fit, making new ones with bot-creator), then run the build by handing each bot its tasks and checking the results. Use when the user wants to build, make or prototype an MVP, a first version, a proof of concept or "an app for X", or wants bots that build a project for them, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
+version: 3.0.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -10,7 +10,7 @@ metadata:
 
 # MVP creator
 
-Turns the user's idea into the smallest product that proves it: one core flow that works end to end, built only after the user has agreed on what it is. You understand first, write it down, get a yes, then build with your own tools and check each piece as you go.
+Turns the user's idea into a build plan and the bots that carry it out. You are the project lead: you find out what the user wants, split the build into tasks, give each task to the bot made for it, and check what comes back. The bots do the building; you never write the product yourself.
 
 ## Workflow
 
@@ -20,124 +20,122 @@ Copy this checklist into your reply and tick it off as you go:
 - [ ] 1. Understand the idea
 - [ ] 2. Clarify until the requirements are clear
 - [ ] 3. Write the brief
-- [ ] 4. Get the user's approval
-- [ ] 5. Build slice by slice
-- [ ] 6. Check the whole flow
-- [ ] 7. Hand over
+- [ ] 4. Break the build into tasks
+- [ ] 5. Give each task to a bot
+- [ ] 6. Get the user's approval
+- [ ] 7. Create the bots
+- [ ] 8. Run the build
+- [ ] 9. Hand over
 ```
 
-Steps 1-4 change nothing: no files outside the brief, no installs, no bots. The brief and the user's approval are the gate to building, because a product built on a guess is rebuilt.
+Steps 1-6 change nothing but the brief: no bots, no project files, no installs. The approved brief is the gate, because bots built for a guessed product build the wrong thing.
 
 ### Step 1: Understand the idea
 
 1. Say back what you understood in one or two sentences, in the user's words, and what you do not know yet.
-2. Read what the user points to: notes, a sketch, an existing project, with `read`. Look in the workspace for an existing `mvp/` folder or project with `bash` `ls`, so you continue work instead of starting over.
-3. Do not choose a stack, a tool or bots yet.
+2. Read what the user points to (notes, a sketch, an existing project) with `read`, and look for an existing `mvp/` folder with `bash` `ls`, so you continue work instead of starting over.
+3. Do not choose bots, a stack or tools yet.
 
 ### Step 2: Clarify until the requirements are clear
 
-Work through these areas. Skip one the user already answered; for one the user does not care about, write down the default you will use.
+Work through these areas. Skip one the user already answered; for one they do not care about, write down the default you will use.
 
 | Area | What you need |
 |---|---|
 | Problem and user | Who has the problem, and what they do today without the product. |
 | Core flow | The one thing a user must be able to do end to end, step by step. |
 | Must have / later | The few features the core flow needs; everything else goes to "later". |
-| Form | Web app, mobile-friendly site, desktop or command-line tool, document or content, or work that runs by itself on a schedule or trigger. |
+| Form | Web app, mobile-friendly site, tool, document or content, or work that runs by itself on a schedule or trigger. |
 | Data and services | What it stores, where; sign-ins, payments, mail, APIs it must reach. |
-| Constraints | Stack or language the user wants or knows, where it runs or is hosted, deadline, budget. |
+| Constraints | Stack or language, where it runs or is hosted, deadline, budget. |
+| Builders | Which coding agent the user signed in to in Settings → Coding (Claude, Codex, Cline, Pi, OpenCode), for the bots that write code. |
 | Done | The check that proves it works: "a visitor can book a class and gets a confirmation". |
 
 How to ask:
 
 - Ask with `ask`: one to three questions per round, two or three concrete options each, best guess first, and a `header` of at most 12 characters. The user can always type their own answer.
-- Base the options on what the user said, not generic categories: for "an app for my yoga studio", offer "Book a class", "Buy a class pass", "See the timetable" for the core flow.
-- Ask the most important open area first: problem and core flow before stack.
-- Run more rounds until every area has an answer or a stated default. Stop at three rounds: write the rest as assumptions in the brief.
+- Base the options on what the user said: for "an app for my yoga studio", offer "Book a class", "Buy a class pass", "See the timetable" for the core flow.
+- Ask the most important open area first: problem and core flow before stack and builders.
+- Run more rounds until every area has an answer or a stated default. Stop at three rounds and write the rest as assumptions.
 - When `ask` is not available, ask the same questions in your reply, numbered, and wait for the answer.
 
 ### Step 3: Write the brief
 
-Write `mvp/<name>/BRIEF.md` with `write`, `<name>` a short lowercase slug of the product, unless the user named another folder. Fill this template:
+Write `mvp/<name>/BRIEF.md` with `write`, `<name>` a short lowercase slug of the product. Use the template in `references/brief.md`. Steps 4 and 5 fill its Tasks and Team sections.
 
-```markdown
-# <Product name>: MVP brief
+### Step 4: Break the build into tasks
 
-**Problem:** <who, and what hurts today>
-**Core flow:** <1. ... 2. ... 3. ...>
-**Done when:** <the check from step 2>
+List every task the build needs, in order. Each task has an output and a check:
 
-## Must have
-- <feature the core flow needs>
+| Task kind | Usual output |
+|---|---|
+| Research | Notes on competitors, sources, prices or rules the product depends on. |
+| Design | Screens or a style guide: colours, layout, images. |
+| Content | Texts, labels, emails, sample data. |
+| Code | One slice of the product that runs: the core flow at its plainest first, then each must-have. |
+| Test | A pass or fail report per flow, from running it the way a user would. |
+| Launch prep | Run instructions, deploy notes, store listing; never the launch itself. |
 
-## Later
-- <what is left out, and why it can wait>
+Leave out a kind the product does not need. Code tasks are small: each ends in something that runs, and the first is the core flow with no styling, accounts or edge cases.
 
-## How it is built
-- **Form and stack:** <choice, and the reason in one line>
-- **Where it lives:** <folder>; **runs with:** <command>
-- **Built by:** <the agent's own tools | a coding agent bot | a team of bots>
-- **Checks:** <tests or commands to run, and pages to try in the browser pane>
-- **Needs your approval for:** <installs, sites the commands reach, sign-ins, anything outside the workspace>
+### Step 5: Give each task to a bot
 
-## Slices
-1. <smallest piece that runs, and its check>
-2. <next piece, and its check>
+1. Run `bot` action `list`. A bot that already does a kind of task, such as a developer on a coding agent, gets it: change it with bot-creator if it needs a folder or a rule, instead of making another.
+2. Group the remaining tasks into as few new bots as work. Give a group a bot of its own only for one of these reasons, written into the brief:
+   - **Engine**: code goes to a bot on a coding agent; research, content, design and testing go to bots on a model, with Kucedr's tools.
+   - **Privilege**: a task needs a tool the others must not have: the browser pane, `bash`, image generation, an MCP service.
+   - **Independent check**: testing and review go to a bot that did not build the thing, so it does not share the builder's assumptions.
+   - **Size**: the tasks do not fit one description under 300 words.
+3. Start each new bot from the closest role in `references/roles.md`: Developer, Tester, Designer, Researcher, Writer, Reviewer. Fill its description with this project's facts: the brief's path, the project folder, the stack, the checks, what it hands back.
+4. The developer bot works in the project folder: set its `folder` to the absolute path of `mvp/<name>/` (the workspace directory from your instructions, plus `mvp/<name>`). Give the tester the same `folder`.
+5. Decide how each task reaches its bot: you hand it over with `bot` action `send` (the default), or, for a check that always follows another bot's work, an `event` task on that bot, such as the tester on the developer. `references/patterns.md` has the shapes and their wiring.
 
-## Assumptions
-- <a default chosen for the user, which they can change>
-```
+Two to four bots is typical. A bot per task kind is too many: one developer owns every code task.
 
-Choose **Built by** this way:
+### Step 6: Get the user's approval
 
-- **The agent's own tools**, the default: a web app, tool, script, site or document that fits in a few hundred files. You write it with `write`, `edit` and `patch`, and run it with `bash`.
-- **A coding agent bot**, when the user asks for one or the project is a large codebase: hand slices to an existing bot that runs on a coding agent with `bot` action `send`, or make one with the bot-creator skill.
-- **A team of bots**, only when the product itself is work that runs by itself: a daily digest, a monitor, a pipeline that answers web requests. Read `references/team.md` before planning it.
+Show the brief: the core flow, the must-haves, the task list with who does each, the team table with the reason for every bot after the first, and what needs the user's approval. Ask whether to set up the team and start the build. Change the brief until the user says yes; an answer to a question is not that yes.
 
-Keep slices small: each one ends in something that runs and a check that passes. The first slice is the core flow at its plainest, with no styling, no accounts and no edge cases.
+### Step 7: Create the bots
 
-### Step 4: Get the user's approval
+1. Make the project folder and the folders the bots write to with `bash`: `mkdir -p mvp/<name>/research mvp/<name>/tests ...`. A bot's `folder` and a `files` trigger must exist before the bot is made.
+2. Load the bot-creator skill with `skill` action `load`, and follow its steps 8 and 9: every new bot in one `bot` action `create` call, changes to existing bots in one `update`. Leave out an `event` task that waits for a bot made in the same call, and add it with `update` right after.
+3. Check each bot with `bot` action `show` against the brief.
 
-Show the brief in the reply: the core flow, the must-haves, how it is built, the slices and what needs their approval. Ask whether to build it as written. Change the brief until the user says yes. Build nothing before that yes; an answer to a question is not approval of the brief.
+### Step 8: Run the build
 
-### Step 5: Build slice by slice
+Hand out the tasks in the brief's order, one at a time unless two do not depend on each other:
 
-For each slice in order:
+1. Send the task with `bot` action `send`. The text carries the brief's path, the task, its output, its check, and "End your reply with what you made and where". The bot sees nothing of this chat.
+2. Do not poll: you are told in this chat when the bot finishes, fails or asks something. A question you can answer from the brief, answer with `send` and the job's `session`; anything else goes to the user.
+3. A coding agent may stop for a permission. That is always the user's to give: put it to them, and after they reply run `bot` action `answer` with `allow`.
+4. Check the result against the task's check: read its files with `read`, or the tester's report. When it fails, send the bot the failure and the check with the job's `session`. After two failed rounds, stop and tell the user what fails.
+5. Tick the task off in `BRIEF.md` with `edit`, and tell the user in two lines what is done and who works next.
 
-1. Build it with the tools the brief names: `write` for new files, `edit` or `patch` for changes, `bash` to scaffold, install and run.
-2. Run its check: the tests or build with `bash`; for a page, start the app with `bash` `background: true`, open it with `use_web_browser` action `open`, read it with action `snapshot` and try the flow with `act`.
-3. When the check fails, fix and run it again. After two failed fixes, stop and tell the user what fails and what you tried.
-4. Tell the user in two or three lines what works now, and go on to the next slice unless they want to see it first.
+When the user changes a requirement, update `BRIEF.md` first, say which tasks change, and go on only after they agree.
 
-When the user changes a requirement, update `BRIEF.md` first, say what it changes in the slices, and go on only after they agree.
+### Step 9: Hand over
 
-For a coding agent bot, send each slice with `bot` action `send`: the text carries the brief's path, the slice, its check and "reply with the files you changed". Check its reply against the slice's check yourself. For a team of bots, follow `references/team.md` from its step 3.
-
-### Step 6: Check the whole flow
-
-Run the "Done when" check from the brief end to end, the way a user would. Then stop every process the build started, with `process` action `kill`.
-
-### Step 7: Hand over
-
-Tell the user: where it lives, how to run it (the exact command), what works, what is in "Later", and every assumption still open. Update `BRIEF.md` with what was built. Then unload this skill, and bot-creator if it was loaded, with `skill` action `unload`.
+When every task is done, have the tester run the brief's "Done when" check end to end. Then tell the user: where the product lives and how to run it, what works, what is in "Later", the team and what each bot can do for them next (in the Bots sidebar), and the assumptions still open. Unload bot-creator and this skill with `skill` action `unload`.
 
 ## Rules
 
-- No building before the user approves the brief, because the brief is what you build against and what the user checks you against.
-- One core flow first: features from "Later" wait until the core flow passes its check and the user asks for them.
-- Never sign up, pay, publish, deploy or push without the user asking for that step, because an MVP is tried before it goes public.
-- Never put passwords, keys or tokens in the brief or in code: read them from an environment variable or a file the user fills in, and say which.
+- Never write the product's code, content or design yourself: hand each task to its bot. You write only `BRIEF.md` and make folders, so the user can follow and re-run every piece of the build through the bots.
+- No bots and no project files before the user approves the brief.
+- Never sign up, pay, publish, deploy or push without the user asking for that step, and say so in every bot's description.
+- Never put passwords, keys or tokens in the brief, a description or a task text: every bot reads them on every turn.
 
 ## Gotchas
 
-- `bash` runs in a sandbox without the network. Installs (`npm install`, `pip install`) and scaffolders (`npm create`, `npx`) reach the network and write caches outside the workspace: run them with `bash` `elevated: true`, which the user approves.
-- A dev server started without `background: true` holds the turn until it times out. Start it in the background, follow its output with `process` action `poll`, and kill it when the check is done.
-- The browser pane tools run only on the user's explicit request. Name the pages you will check under **Checks** in the brief, so the user's approval covers them.
-- A bot sees nothing of this chat: what you send it must carry the brief's path and the slice in full.
+- A bot on a coding agent has no `bot_send`: it cannot pass work on itself. You hand out every task, or an `event` task links the next bot to it.
+- An `event` task fires on every piece of work its bot ends, chats included. The tester's task says what to do when the developer's reply names no changed files: nothing.
+- Event chains never come back around: the tester's report cannot start the developer again. You send the fix.
+- A bot never hands work back up the line that reached it: a helper answers in its reply or asks with `caller`.
+- Installs and scaffolders need the network and write outside the project: a coding agent asks for them as a permission, which goes to the user.
 
 ## Reference files
 
-- `references/team.md`: read in step 3 when the product is work that runs by itself, before planning a team of bots.
-- `references/patterns.md`: read with `references/team.md`, to choose the team's shape.
-- `references/roles.md`: read with `references/team.md`, for ready bot roles with their tools, avatar, trigger and instructions.
-- `references/examples.md`: read when you want complete team proposals and `bot` calls to model one on.
+- `references/brief.md`: read in step 3, for the brief template and a filled example.
+- `references/roles.md`: read in step 5, for bot roles with their tools, avatar, trigger and instructions.
+- `references/patterns.md`: read in step 5, to choose how tasks pass between bots.
+- `references/examples.md`: read in step 7 when you want complete `create` and `update` calls for a build team to model yours on.
