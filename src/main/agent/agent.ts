@@ -430,6 +430,7 @@ export class Agent {
 		this.isStarted = true;
 		closeInterrupted();
 		listenBots((id, task, kind, detail, chain) => this.runBotTask(id, task, kind, detail, chain));
+		resumeBots((session, workspace) => void this.onBotSettled?.(session, workspace, 'The app closed while you were working here. Continue where you left off.'));
 		setTaskRunner(async (schedule, signal, options) => {
 			const runtime = resolveRuntime(schedule);
 			const sessionId = randomUUID();
