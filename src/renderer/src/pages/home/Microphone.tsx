@@ -14,7 +14,7 @@ import { PromptInputAction } from '@/components/ui/prompt-input';
 import { getMicrophoneInputs } from '@/lib/microphone/inputs';
 import { DICTATION_LANGUAGE_KEY, dictationLanguage } from './hooks/language';
 
-export function Microphone({ disabled, icon }: { readonly disabled?: boolean; readonly icon?: boolean }): ReactElement {
+export function Microphone({ disabled }: { readonly disabled?: boolean }): ReactElement {
 	const { t } = useTranslation();
 	const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
 	const [currentInput, setCurrentInput] = useState<MediaDeviceInfo | null>(null);
@@ -56,15 +56,11 @@ export function Microphone({ disabled, icon }: { readonly disabled?: boolean; re
 						type="button"
 						variant="ghost"
 						size="icon"
-						className={
-							icon
-								? 'h-7 w-auto gap-0.5 rounded-md px-1.5 text-foreground [&_svg]:size-4'
-								: 'h-7 w-4 rounded-md text-foreground group-hover/mic:bg-muted/50 hover:bg-muted dark:group-hover/mic:bg-accent/50 dark:hover:bg-accent'
-						}
+						className="h-7 w-auto gap-0.5 rounded-md px-1.5 text-foreground [&_svg]:size-4"
 						aria-label={label}
 						disabled={disabled}
 					>
-						{icon && <Mic />}
+						<Mic />
 						<ChevronDown className="size-3.5" />
 					</Button>
 				</DropdownMenuTrigger>

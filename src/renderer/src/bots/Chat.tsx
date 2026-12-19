@@ -141,7 +141,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 											className="size-7 rounded-md"
 										/>
 									)}
-									<Microphone disabled={speech.busy} icon />
+									<Microphone disabled={speech.busy} />
 								</div>
 								<div className="flex min-w-0 items-center gap-1">
 									<div className="flex min-w-0 items-center text-xs text-muted-foreground">

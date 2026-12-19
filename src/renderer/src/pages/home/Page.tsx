@@ -385,7 +385,7 @@ function PageContent(): ReactElement {
 			disabled={voiceBusy || agent.isLoading}
 			disabledReason={voiceButtonDisabledReason}
 			mode={voiceButtonMode}
-			className="size-7 rounded-md [&_svg]:size-4"
+			className="size-8 rounded-full [&_svg]:size-4"
 		/>
 	);
 
@@ -469,10 +469,7 @@ function PageContent(): ReactElement {
 								<div className="flex items-center justify-between pt-0.5">
 									<div className="flex items-center gap-1.5">
 										{attachmentButton}
-										<div className="group/mic flex items-center">
-											{voiceButton}
-											<Microphone disabled={voiceBusy} />
-										</div>
+										<Microphone disabled={voiceBusy} />
 									</div>
 									<div className="flex min-w-0 items-center gap-1">
 										{modelSelect}
@@ -509,6 +506,7 @@ function PageContent(): ReactElement {
 						inputClassName="rounded-xl px-2"
 						trailingAction={
 							<PromptInputActions className="justify-end gap-1.5">
+								{voiceButton}
 								{agent.isLoading && agent.input.trim() ? <PromptSubmit isLoading onAction={agent.stopResponse} /> : null}
 								<PromptSubmit isLoading={agent.isLoading && !agent.input.trim()} disabled={!agent.isLoading && !agent.input.trim() && attachments.length === 0} onAction={() => void submitPrompt()} />
 							</PromptInputActions>
