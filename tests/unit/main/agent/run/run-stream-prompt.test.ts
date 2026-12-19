@@ -465,7 +465,10 @@ describe('run stream system prompt', () => {
 			onContextAccepted(systemPrompt);
 			const messages = runModelTurnMock.mock.calls[0][4] as Message[];
 			const runContext = (messages[0].content as Array<{ text: string }>)[0].text;
-			expect(systemPrompt).not.toContain('- **Name:** Alice');
+			expect(systemPrompt).toContain('# Agent runtime context');
+			expect(systemPrompt).toContain('### IDENTITY');
+			expect(systemPrompt).toContain('### SOUL');
+			expect(systemPrompt).toContain('### USER\n- **Name:** Alice');
 			expect(runContext).toContain('## Memory\nUse memory as durable background context');
 			expect(systemPrompt).not.toContain('### MEMORY.md');
 			expect(systemPrompt).not.toContain('# Memory\n');
