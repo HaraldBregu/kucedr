@@ -914,7 +914,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 					</nav>
 				)}
 					</>,
-					{ drop: null }
+					{ drop: null, sessions: recentSessions }
 				)}
 			</section>
 			<div className={cn('shrink-0 p-2', search.trim() && 'hidden')}>
