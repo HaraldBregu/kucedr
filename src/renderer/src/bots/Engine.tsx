@@ -17,6 +17,8 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	const { t } = useTranslation();
 	const [groups, setGroups] = useState<ModelGroup[]>([]);
 	const [agents, setAgents] = useState<Agent[]>([]);
+	// The coding agents' programs installed here, which a terminal bot runs with their own sign-ins.
+	const [programs, setPrograms] = useState<readonly string[]>([]);
 	// The app's model, shown for a bot that has none of its own.
 	const [fallback, setFallback] = useState({ providerId: '', modelId: '' });
 	const [error, setError] = useState('');
