@@ -24,6 +24,7 @@ import { BotEdit } from './Edit';
 import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
+import { openBotListMenu } from './listMenu';
 import { ProgramIcon } from './Icon';
 import { Programs } from './Programs';
 import { useChatSelection } from './selection';
