@@ -9,24 +9,25 @@ The brief is the plan the user approves and the source every bot reads. Write it
 ```markdown
 # <Product name>: MVP brief
 
+**MVP:** <the statement the user confirmed in step 2>
 **Problem:** <who, and what hurts today>
 **Core flow:** <1. ... 2. ... 3. ...>
 **Done when:** <the check that proves it works>
 
 ## Must have
-- <feature the core flow needs>
+- <part the core flow needs>
 
 ## Later
 - <what is left out, and why it can wait>
 
 ## Product
-- **Form and stack:** <choice, and the reason in one line>
-- **Lives in:** `mvp/<name>/`; **runs with:** <command>
+- **Type and form:** <software, content, service, physical product, event, market test...; the form and tools, with the reason in one line>
+- **Lives in:** `mvp/<name>/`; **used by:** <a command, a page, a file, or how the audience gets it>
 
 ## Tasks
 | # | Task | Output | Check | Bot | Status |
 |---|---|---|---|---|---|
-| 1 | <task> | <file or folder> | <how it is proven done> | <bot> | todo |
+| 1 | <task> | <file or folder> | <how it is proven done> | <bot, or "you" for work only a person can do> | todo |
 
 ## Team
 | Bot | New or existing | Role | Runs on | Gets work by | Why its own bot |
