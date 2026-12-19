@@ -29,12 +29,15 @@ export function LibraryViewer({
 				)
 			)
 				return;
-			const target =
-				event.key === 'Escape' ? null : event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : undefined;
-			if (target === undefined) return;
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				onClose();
+				return;
+			}
+			const target = event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : null;
+			if (!target) return;
 			event.preventDefault();
-			if (target) onNavigate(target);
-			else if (event.key === 'Escape') onClose();
+			onNavigate(target);
 		};
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);
