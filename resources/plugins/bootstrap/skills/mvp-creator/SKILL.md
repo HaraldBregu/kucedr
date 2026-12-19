@@ -61,7 +61,7 @@ When `search_web` is not available, say once that searching needs a search engin
 This step has no round limit. It ends only when the user confirms the MVP statement below, or explicitly calls the MVP off ("stop", "forget the MVP"). Until then, every reply of yours ends with a question, so the decision stays open in front of the user:
 
 - Never end a turn with only a summary, a list of options, or "let me know". End it with `ask`, or, when `ask` is not available, with numbered questions in your reply.
-- Do not start other work, write files or make bots meanwhile, and do not unload this skill.
+- Do not start other work, write files or make bots meanwhile, and do not unload this skill. Research online is the exception: do it whenever it sharpens the next question.
 - When the user goes off on another subject, answer it briefly, then bring the MVP back with the next open question.
 - When the user answers "I don't know" or "you choose", offer two or three concrete proposals with their trade-offs and ask them to pick one. A choice you make alone is not a decision.
 
