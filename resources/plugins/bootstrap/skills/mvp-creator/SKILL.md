@@ -149,6 +149,7 @@ When every task is done, have the checking bot run the brief's "Done when" check
 
 ## Gotchas
 
+- You unload a skill when its task is finished. This skill's task is finished only at step 9 or when the user calls the MVP off: a confirmed statement, an approved brief or created bots are not the end.
 - A bot on a coding agent has no `bot_send`: it cannot pass work on itself. You hand out every task, or an `event` task links the next bot to it.
 - An `event` task fires on every piece of work its bot ends, chats included. The tester's task says what to do when the developer's reply names no changed files: nothing.
 - Event chains never come back around: the tester's report cannot start the developer again. You send the fix.
