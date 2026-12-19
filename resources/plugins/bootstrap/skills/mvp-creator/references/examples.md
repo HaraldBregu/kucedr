@@ -1,16 +1,98 @@
 # Worked examples
 
-Sections: 1. One bot is enough · 2. Maker and checker for a newsletter · 3. A product MVP on a coding agent
+Sections: 1. A product MVP, from the idea to the brief · 2. One bot is enough · 3. Maker and checker for a newsletter
 
-Each shows the request, the jobs, the decision with its reasons, and the calls. Copy the reasoning and the shape, not the content.
+The first shows the main path: the questions, the brief and the slices. The other two show a product that runs by itself, built as bots. Copy the reasoning and the shape, not the content.
 
-## 1. One bot is enough
+## 1. A product MVP, from the idea to the brief
+
+**Request:** "I want to build an MVP for my yoga studio."
+
+**Step 1, said back:** "A first version of something for your yoga studio. I don't know yet who uses it or what it must let them do."
+
+**Step 2, round 1** with `ask`. The options come from the request, not generic categories:
+
+```json
+{
+  "questions": [
+    { "id": "user", "header": "Who uses it", "question": "Who is it for first?", "options": [
+      { "label": "Students", "description": "People who come to classes" },
+      { "label": "Teachers and staff", "description": "The people who run the studio" } ] },
+    { "id": "flow", "header": "Core flow", "question": "What is the one thing they must be able to do?", "options": [
+      { "label": "Book a class", "description": "Pick a class from the timetable and get a confirmation" },
+      { "label": "Buy a class pass", "description": "Pay for a pass of several classes" },
+      { "label": "See the timetable", "description": "Only browse what is on and when" } ] }
+  ]
+}
+```
+
+Answers: students, book a class.
+
+**Round 2:**
+
+```json
+{
+  "questions": [
+    { "id": "form", "header": "Form", "question": "Where do students book?", "options": [
+      { "label": "A website on the phone", "description": "A small web app, no app store" },
+      { "label": "A page on the existing site", "description": "Added to a site you already have" } ] },
+    { "id": "data", "header": "Bookings", "question": "Where should bookings go?", "options": [
+      { "label": "Kept by the app", "description": "A small database file in the project" },
+      { "label": "Sent to me by mail", "description": "Each booking mailed to the studio" } ] },
+    { "id": "done", "header": "Done", "question": "When is the first version good enough?", "options": [
+      { "label": "A student books and sees it", "description": "Booking works and shows a confirmation" },
+      { "label": "Also a full class says so", "description": "Plus a limit of places per class" } ] }
+  ]
+}
+```
+
+Answers: a website on the phone, kept by the app, a student books and sees it. Stack, hosting and payments were not asked about: the user does not care yet, so they go into the brief as assumptions and "Later".
+
+**Step 3, the brief** in `mvp/yoga-booking/BRIEF.md`:
+
+```markdown
+# Yoga booking: MVP brief
+
+**Problem:** students book classes by message today, and the studio loses track of who comes.
+**Core flow:** 1. Open the timetable on the phone. 2. Pick a class. 3. Enter name and mail. 4. See "You're booked".
+**Done when:** a student books a class on a phone-sized page and sees the confirmation, and the booking is in the list.
+
+## Must have
+- Timetable of this week's classes, from a file the studio edits.
+- Booking form: name, mail.
+- Confirmation page, and a bookings list at /admin.
+
+## Later
+- Payments and passes: the core flow works without them.
+- Place limits, cancelling, reminder mails, accounts.
+
+## How it is built
+- **Form and stack:** a Node web app with Express and plain HTML, because it runs anywhere with one command.
+- **Where it lives:** `mvp/yoga-booking/`; **runs with:** `npm start`, on http://localhost:3000.
+- **Built by:** the agent's own tools.
+- **Checks:** `npm test`; in the browser pane, book a class at http://localhost:3000 and see it at /admin.
+- **Needs your approval for:** `npm install` (reaches registry.npmjs.org, runs outside the sandbox).
+
+## Slices
+1. Timetable page from `classes.json` - check: the page lists the classes.
+2. Booking form and confirmation, bookings saved to `bookings.json` - check: a test booking appears in the file.
+3. /admin list - check: the booking shows there.
+4. Phone layout - check: the flow works at 390 pixels wide in the browser pane.
+
+## Assumptions
+- No sign-in for /admin yet: it runs only on this computer.
+- Classes are entered by hand in `classes.json`.
+```
+
+**Step 4:** the brief is shown and the user says "go". Only then does step 5 start, with slice 1.
+
+## 2. One bot is enough
 
 **Request:** "Keep an eye on my three competitors' pricing pages and tell me when something changes."
 
 **Jobs:** fetch three pages → compare with the last check → note changes. Same tools, same rhythm, nobody else to check it.
 
-**Decision:** solo. No reason from step 3 holds for a second bot.
+**Decision:** solo. No reason from step 1 of `team.md` holds for a second bot.
 
 ```json
 {
@@ -35,7 +117,7 @@ Each shows the request, the jobs, the decision with its reasons, and the calls. 
 }
 ```
 
-## 2. Maker and checker for a newsletter
+## 3. Maker and checker for a newsletter
 
 **Request:** "I want a weekly newsletter about AI in healthcare, ready for me to send on Monday mornings. It must not get facts wrong."
 
@@ -98,51 +180,3 @@ Then wire the event:
 ```
 
 Why: Scout keeps `fetch_web_page` and `search_web`; Critic keeps only `fetch_web_page`, to open the links it checks. Both switch `bot` off: neither hands work on. The event task does nothing on replies without a draft, because Scout's chats with the user also end pieces of work.
-
-## 3. A product MVP on a coding agent
-
-**Request:** "Build me an MVP of a booking web app for my yoga studio, in ~/Projects/yoga-booking. I use Claude Code."
-
-**Jobs:** build the features → try each change in the browser as a customer would → the user decides what to fix.
-
-**Decision:** maker and checker, two bots.
-
-- Forge builds on Claude Code: **engine**.
-- Probe tries the app in Kucedr's browser pane, a tool a coding agent does not have here, and checks Forge's work without its context: **engine** and **independent check**.
-- No lead: the user is there, and the main chat hands work to either bot.
-
-**Proposal flow:** the user asks Forge → Forge changes the code → Probe (when Forge is done) → `tests/` report → the user asks Forge for fixes.
-
-```json
-{
-  "action": "create",
-  "bots": [
-    {
-      "name": "Forge",
-      "detail": "Developer",
-      "description": "You are Forge, the developer of the yoga studio's booking web app in this folder. You build the features and fix the bugs the user describes.\n\n## Rules\n\n- Run npm test before saying a change is done.\n- End your reply with the files you changed and the page to open to try the change, such as http://localhost:5173/book.\n- Never push or deploy: the user does.",
-      "image": "developer",
-      "color": "#7a3fd1",
-      "harness": { "id": "claude", "toolMode": "coding" },
-      "folder": "/Users/<user>/Projects/yoga-booking"
-    },
-    {
-      "name": "Probe",
-      "detail": "Tester",
-      "description": "You are Probe, the tester of the yoga studio's booking web app. You try each change the way a customer would.\n\n## How you work\n\n1. Read the files and page named in the reply you were given.\n2. Start the app with bash: npm run dev. Open the page with web_browser_open.\n3. Try booking a class, cancelling it and the changed page, with web_browser_snapshot, web_browser_click and web_browser_fill.\n4. Run npm test with bash, then stop the app with process_kill.\n\n## What you hand back\n\nPass or fail per flow, with the step that failed and what you saw. Write it to tests/<yyyy>-<mm>-<dd>-<hh><mm>.md with write.\n\n## Rules\n\n- Never change code: report, and the user asks Forge for the fix.\n- Never pay or enter real personal data in a form.",
-      "image": "lamplighter",
-      "color": "#c9a227",
-      "toolsOff": ["search_web", "fetch_web_page", "use_computer", "knowledge", "edit", "patch", "bot"],
-      "folder": "/Users/<user>/Projects/yoga-booking"
-    }
-  ]
-}
-```
-
-Then wire the event with `update`, as in example 2:
-
-```json
-{ "text": "Forge finished a piece of work. If its reply names changed files, test the change as your description says. If it names none, such as a question or a plan, do nothing.", "trigger": { "kind": "event", "bot": "Forge", "outcome": "done" } }
-```
-
-Why: Forge leaves out `toolsOff` because it runs on a coding agent, and keeps `toolMode` `coding`, so the user approves its changes. Both bots share the project folder, which they may. Forge can never hand work to Probe itself: it has no `bot_send`, so the event task links them. Probe cannot send work back to Forge: the user does, after reading the report.
