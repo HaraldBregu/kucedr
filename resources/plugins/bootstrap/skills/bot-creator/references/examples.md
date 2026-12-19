@@ -109,3 +109,5 @@ Why: the task that stays keeps its `id`, the new one has none, and the list is s
 ```json
 { "text": "Scout just finished. Read the digest it saved today and post the top item as a draft in drafts/linkedin.md. If the digest says nothing new, do nothing.", "trigger": { "kind": "event", "bot": "Scout", "outcome": "done" } }
 ```
+
+Why: Scout must exist before this task is saved. When both bots are new, create them first, then add this task with `update`.
