@@ -177,6 +177,10 @@ export function BotEdit({
 			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
+		void window.terminalAPI
+			.programs()
+			.then(setPrograms)
+			.catch(() => setPrograms([]));
 		void window.coding
 			.listHarnesses()
 			.then((list) =>
