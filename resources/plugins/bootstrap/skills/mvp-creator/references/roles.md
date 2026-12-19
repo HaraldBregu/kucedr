@@ -23,7 +23,7 @@ Starting points for the bots of a team. Copy a role's settings, then fit the nam
 | Tester | Tester | `lamplighter` | `#c9a227` | model, same `folder` as the developer | `["search_web", "fetch_web_page", "use_computer", "knowledge", "edit", "patch"]` | | event on the developer |
 | Designer | Designer | `artist` | `#d8572f` | model | `["search_web", "fetch_web_page", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | `["create_image"]` | asked, or files |
 | Analyst | Analyst | `astronomer` | `#1f9e89` | model | the default | `["script_list", "script_load", "script_run"]` | schedule, or files |
-| Secretary | Secretary | `secretary` | `#3f7fd1` | model, with the user's mail or calendar MCP tools in `mcp` | the default, without `knowledge` when it searches the user's documents | | schedule |
+| Secretary | Secretary | `secretary` | `#3f7fd1` | model, with the user's mail or calendar MCP tools in `mcp` | the default; take `knowledge` out of it when it searches the user's documents | | schedule |
 | Promoter | Marketing | `promoter` | `#e0457b` | model | `["use_web_browser", "use_computer", "knowledge", "bash", "process"]` | `["create_image"]` when it makes visuals | schedule, or event on the writer |
 | Watcher | Monitor | `gardener` | `#3d9a4a` | model | `["search_web", "use_web_browser", "use_computer", "knowledge", "bash", "process"]` | | schedule |
 | Browser operator | Operator | `navigator` | `#2f8fd8` | model, with `toolsAsk` `["web_browser_click", "web_browser_fill", "web_browser_type", "web_browser_press"]` | `["search_web", "use_computer", "knowledge", "bash", "process"]` | | asked |
