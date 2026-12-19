@@ -88,6 +88,8 @@ Run `bot` action `create` with `bots`, one entry of properties per bot, all in a
 
 When the call is refused, the error names the problem: fix that property and call again, as `references/troubleshooting.md` says. Never work around the tool.
 
+Then add the tasks kept back in step 5 with one `bot` action `update`, each bot's whole `tasks` list in its entry.
+
 ### Step 9: Check what was saved
 
 Run `bot` action `show` for each new bot and compare it with what the user agreed: description, tools, skills, harness, folder, tasks and triggers. Fix a difference with `update`.
