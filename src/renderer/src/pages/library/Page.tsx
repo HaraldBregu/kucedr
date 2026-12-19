@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { AlertTriangle, Folder, Library, Upload } from 'lucide-react';
+import { AlertTriangle, FileImage, FileVideo, Folder, Library, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { LibraryFile } from '@shared/library_types';
@@ -16,6 +16,7 @@ import {
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
+	SettingsSection,
 } from '@/pages/settings/components';
 import { LibraryTable } from './Table';
 import { LibraryCard } from './Card';
@@ -45,7 +46,7 @@ const LibraryPage: React.FC = () => {
 	const [query, setQuery] = useState('');
 	const [visibleCount, setVisibleCount] = useState(FILE_BATCH_SIZE);
 	const loadMoreRef = useRef<HTMLDivElement>(null);
-	const [view, setView] = useState<'collections' | 'list'>('list');
+	const [view, setView] = useState<'collections' | 'list'>('collections');
 	const [sort, setSort] = useState<LibrarySort>({ key: 'name', direction: 'asc' });
 	const [previewFile, setPreviewFile] = useState<LibraryFile | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -69,6 +70,21 @@ const LibraryPage: React.FC = () => {
 		[files, currentFolder, query, filter]
 	);
 	const orderedFiles = useMemo(() => sortLibraryFiles(currentFiles, sort), [currentFiles, sort]);
+	const collections = useMemo(() => {
+		const result = new Map<string, { count: number; covers: LibraryFile[] }>();
+		for (const folder of currentFiles) {
+			if (folder.kind !== 'folder') continue;
+			const path = folder.relativePath.replaceAll('\\', '/');
+			const inside = files.filter((file) => file.relativePath.replaceAll('\\', '/').startsWith(`${path}/`));
+			result.set(folder.relativePath, {
+				count: inside.filter((file) => libraryParent(file.relativePath) === path).length,
+				covers: inside
+					.filter((file) => file.kind !== 'folder' && [FileImage, FileVideo].includes(libraryFileIcon(file.name)))
+					.slice(0, 4),
+			});
+		}
+		return result;
+	}, [currentFiles, files]);
 	const navigateFolder = useCallback((folder: string): void => {
 		setCurrentFolder(folder.replaceAll('\\', '/'));
 		setSelectedPaths(new Set());
@@ -424,11 +440,13 @@ const LibraryPage: React.FC = () => {
 				}}
 				onDrop={(event) => void handleDrop(event)}
 			>
-				<LibraryPath
-					folder={currentFolder}
-					onNavigate={navigateFolder}
-					onMove={(paths, folder) => void handleMove(paths, folder)}
-				/>
+				{currentFolder && (
+					<LibraryPath
+						folder={currentFolder}
+						onNavigate={navigateFolder}
+						onMove={(paths, folder) => void handleMove(paths, folder)}
+					/>
+				)}
 				<div className="relative rounded-xl">
 					{dragging && (
 						<div className="flex items-center justify-center gap-2 bg-muted/60 px-4 py-3 text-xs font-medium text-foreground">
@@ -453,17 +471,49 @@ const LibraryPage: React.FC = () => {
 							/>
 						</SettingsPanel>
 					) : view === 'collections' ? (
-						<div className="grid grid-cols-[repeat(auto-fill,96px)] gap-3">
-							{orderedFiles.slice(0, visibleCount).map((file) => (
-								<LibraryCard
-									key={file.relativePath}
-									file={file}
-									selectedPaths={selectedPaths}
-									onOpen={openFile}
-									onMove={(paths, folder) => void handleMove(paths, folder)}
-									onContextMenu={handleContextMenu}
-								/>
-							))}
+						<div className="flex flex-col gap-8">
+							{[
+								{
+									key: 'collections',
+									entries: orderedFiles.slice(0, visibleCount).filter((file) => file.kind === 'folder'),
+									grid: 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))]',
+								},
+								{
+									key: 'items',
+									entries: orderedFiles.slice(0, visibleCount).filter((file) => file.kind !== 'folder'),
+									grid: 'grid-cols-[repeat(auto-fill,minmax(168px,1fr))]',
+								},
+							]
+								.filter(({ entries }) => entries.length > 0)
+								.map(({ key, entries, grid }, _, sections) => (
+									<SettingsSection
+										key={key}
+										title={t(`settings.library.${key}`)}
+										hideTitle={sections.length === 1}
+										className="[&>div:first-child]:px-0.5"
+									>
+										<div className={cn('grid gap-x-4 gap-y-6', grid)}>
+											{entries.map((file) => (
+												<LibraryCard
+													key={file.relativePath}
+													file={file}
+													covers={collections.get(file.relativePath)?.covers}
+													detail={
+														file.kind === 'folder'
+															? t('settings.library.itemCount', {
+																	count: collections.get(file.relativePath)?.count ?? 0,
+																})
+															: undefined
+													}
+													selectedPaths={selectedPaths}
+													onOpen={openFile}
+													onMove={(paths, folder) => void handleMove(paths, folder)}
+													onContextMenu={handleContextMenu}
+												/>
+											))}
+										</div>
+									</SettingsSection>
+								))}
 						</div>
 					) : (
 						<LibraryTable

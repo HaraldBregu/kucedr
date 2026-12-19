@@ -10,24 +10,28 @@ export function LibraryPreview({
 	compact = false,
 	tile = false,
 	modal = false,
+	fill = false,
 }: {
 	readonly file: LibraryFile;
 	readonly compact?: boolean;
 	readonly tile?: boolean;
 	readonly modal?: boolean;
+	readonly fill?: boolean;
 }): React.JSX.Element {
 	const url = libraryFileUrl(file.path);
-	const frame = modal
-		? 'h-[min(70vh,700px)] w-full'
-		: compact
-			? 'size-8 shrink-0'
-			: tile
-				? 'size-24'
-				: 'aspect-[4/3] w-full';
+	const frame = fill
+		? 'size-full'
+		: modal
+			? 'h-[min(70vh,700px)] w-full'
+			: compact
+				? 'size-8 shrink-0'
+				: tile
+					? 'size-24'
+					: 'aspect-[4/3] w-full';
 	const background = tile ? '' : 'bg-muted/40';
 	const assetBorder = tile ? 'border border-border/70' : '';
-	const iconSize = compact ? 'size-4' : tile ? 'size-9' : 'size-12';
-	const fit = compact || tile ? 'object-cover' : 'object-contain';
+	const iconSize = compact ? 'size-4' : tile ? 'size-9' : fill ? 'size-10' : 'size-12';
+	const fit = compact || tile || fill ? 'object-cover' : 'object-contain';
 	if (file.kind === 'folder') {
 		return (
 			<div
@@ -69,7 +73,7 @@ export function LibraryPreview({
 						className="size-full object-cover"
 					/>
 					<span className="pointer-events-none absolute inset-0 flex items-center justify-center text-white">
-						<Play className="size-7 fill-current drop-shadow-md" aria-hidden="true" />
+						<Play className={`${fill ? 'size-9' : 'size-7'} fill-current drop-shadow-md`} aria-hidden="true" />
 					</span>
 					<Video
 						className="pointer-events-none absolute bottom-1 right-1 size-4 text-white drop-shadow-md"

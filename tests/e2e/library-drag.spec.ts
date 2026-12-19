@@ -20,6 +20,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 		await page.evaluate(() => {
 			window.location.hash = '#/settings/library';
 		});
+		await page.getByRole('button', { name: 'List' }).click();
 		await expect(page.getByRole('table')).toBeVisible();
 		await page
 			.getByRole('row')
@@ -43,7 +44,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.click();
 		await expect(page.getByRole('row').filter({ hasText: 'notes.txt' })).toBeVisible();
 		await page
-			.getByRole('navigation', { name: 'Library folders' })
+			.getByRole('navigation', { name: 'Library collections' })
 			.getByRole('button', { name: 'Library' })
 			.click();
 		await page.getByRole('button', { name: 'Collections' }).click();
@@ -68,7 +69,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.getByRole('article', { name: 'notes.txt' })
 			.dragTo(
 				page
-					.getByRole('navigation', { name: 'Library folders' })
+					.getByRole('navigation', { name: 'Library collections' })
 					.getByRole('button', { name: 'Archive' })
 			);
 		await expect
@@ -78,7 +79,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.toBe('notes');
 		await expect(page.getByRole('article', { name: 'notes.txt' })).toHaveCount(0);
 		await page
-			.getByRole('navigation', { name: 'Library folders' })
+			.getByRole('navigation', { name: 'Library collections' })
 			.getByRole('button', { name: 'Archive' })
 			.click();
 		await page.getByRole('button', { name: 'List' }).click();
@@ -91,7 +92,7 @@ test('moves library items and uploads files dropped from the desktop', async () 
 			.toBe('notes');
 		await expect(page.getByRole('row').filter({ hasText: 'notes.txt' })).toHaveCount(0);
 		await page
-			.getByRole('navigation', { name: 'Library folders' })
+			.getByRole('navigation', { name: 'Library collections' })
 			.getByRole('button', { name: 'Library' })
 			.click();
 		await expect(page.getByRole('row').filter({ hasText: 'notes.txt' })).toBeVisible();
