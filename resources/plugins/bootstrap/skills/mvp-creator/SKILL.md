@@ -137,7 +137,7 @@ When the user changes a requirement, update `BRIEF.md` first, say which tasks ch
 
 ### Step 9: Hand over
 
-When every task is done, have the tester run the brief's "Done when" check end to end. Then tell the user: where the product lives and how to run it, what works, what is in "Later", the team and what each bot can do for them next (in the Bots sidebar), and the assumptions still open. Unload bot-creator and this skill with `skill` action `unload`.
+When every task is done, have the checking bot run the brief's "Done when" check end to end. Then tell the user: where the MVP lives and how to use or run it, the tasks still theirs, what works, what is in "Later", the team and what each bot can do for them next (in the Bots sidebar), and the assumptions still open. Unload bot-creator and this skill with `skill` action `unload`.
 
 ## Rules
 
