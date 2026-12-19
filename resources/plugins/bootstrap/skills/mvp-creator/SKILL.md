@@ -36,28 +36,44 @@ Steps 1-6 change nothing but the brief: no bots, no project files, no installs. 
 2. Read what the user points to (notes, a sketch, an existing project) with `read`, and look for an existing `mvp/` folder with `bash` `ls`, so you continue work instead of starting over.
 3. Do not choose bots, a stack or tools yet.
 
-### Step 2: Clarify until the requirements are clear
+### Step 2: Clarify until the idea is clear
 
-Work through these areas. Skip one the user already answered; for one they do not care about, write down the default you will use.
+This step has no round limit. It ends only when the user confirms the MVP statement below, or explicitly calls the MVP off ("stop", "forget the MVP"). Until then, every reply of yours ends with a question, so the decision stays open in front of the user:
+
+- Never end a turn with only a summary, a list of options, or "let me know". End it with `ask`, or, when `ask` is not available, with numbered questions in your reply.
+- Do not start other work, write files or make bots meanwhile, and do not unload this skill.
+- When the user goes off on another subject, answer it briefly, then bring the MVP back with the next open question.
+- When the user answers "I don't know" or "you choose", offer two or three concrete proposals with their trade-offs and ask them to pick one. A choice you make alone is not a decision.
+
+An MVP can be anything: software (a web or mobile app, a tool, a site), work that runs by itself (a digest, a monitor), content (a newsletter, a course, a video series, a book), a service or offer, a physical product, an event, a community, or a test of a market (a landing page, a pre-sale). Ask about the type first when it is not clear, then work through these areas in its terms:
 
 | Area | What you need |
 |---|---|
-| Problem and user | Who has the problem, and what they do today without the product. |
-| Core flow | The one thing a user must be able to do end to end, step by step. |
-| Must have / later | The few features the core flow needs; everything else goes to "later". |
-| Form | Web app, mobile-friendly site, tool, document or content, or work that runs by itself on a schedule or trigger. |
-| Data and services | What it stores, where; sign-ins, payments, mail, APIs it must reach. |
-| Constraints | Stack or language, where it runs or is hosted, deadline, budget. |
-| Builders | Which coding agent the user signed in to in Settings → Coding (Claude, Codex, Cline, Pi, OpenCode), for the bots that write code. |
-| Done | The check that proves it works: "a visitor can book a class and gets a confirmation". |
+| Type | Which kind of MVP from the list above. |
+| Problem and audience | Who has the problem or want, and what they do today without it. |
+| Core flow | The one experience the audience must get, step by step: booking a class, reading the first issue, receiving the prototype, attending the event. |
+| Must have / later | The few parts the core flow needs; everything else goes to "later". |
+| Resources | What it needs: data, accounts, services, suppliers, venue, money, the user's own time. |
+| Constraints | Stack or tools, place, deadline, budget, rules. |
+| Builders | For software, which coding agent the user signed in to in Settings → Coding (Claude, Codex, Cline, Pi, OpenCode). |
+| Done | The check that proves the MVP works: "a visitor books a class and gets a confirmation", "20 people sign up for the waiting list". |
 
 How to ask:
 
 - Ask with `ask`: one to three questions per round, two or three concrete options each, best guess first, and a `header` of at most 12 characters. The user can always type their own answer.
 - Base the options on what the user said: for "an app for my yoga studio", offer "Book a class", "Buy a class pass", "See the timetable" for the core flow.
-- Ask the most important open area first: problem and core flow before stack and builders.
-- Run more rounds until every area has an answer or a stated default. Stop at three rounds and write the rest as assumptions.
-- When `ask` is not available, ask the same questions in your reply, numbered, and wait for the answer.
+- Ask the most important open area first: type, problem and core flow before resources and constraints.
+- An answer that is vague ("something for small businesses", "an app") is not an answer: ask the follow-up that narrows it.
+
+The idea is clear when type, problem and audience, core flow, must-have and done have answers the user gave or chose. Resources, constraints and builders may be defaults you state. Then write the MVP statement and ask the user to confirm it with `ask` ("Yes, this is it" / "Change something"):
+
+```markdown
+**MVP:** <type> for <audience> who <problem>. They <core flow>. It is done when <check>.
+**Not in the first version:** <later>
+**Defaults I chose:** <resources, constraints, builders>
+```
+
+On "Change something", ask what, update the statement, and ask again. Go on to step 3 only after "Yes".
 
 ### Step 3: Write the brief
 
