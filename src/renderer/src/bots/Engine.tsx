@@ -42,6 +42,10 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 			)
 			.then((next) => active && setAgents(next))
 			.catch(() => active && setAgents([]));
+		void window.terminalAPI
+			.programs()
+			.then((next) => active && setPrograms(next))
+			.catch(() => undefined);
 		void Promise.all([window.agent.getProvider(), window.agent.getModelId()])
 			.then(([provider, modelId]) => active && setFallback({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 			.catch(() => undefined);
