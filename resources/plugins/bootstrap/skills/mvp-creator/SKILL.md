@@ -85,14 +85,16 @@ List every task the build needs, in order. Each task has an output and a check:
 
 | Task kind | Usual output |
 |---|---|
-| Research | Notes on competitors, sources, prices or rules the product depends on. |
-| Design | Screens or a style guide: colours, layout, images. |
-| Content | Texts, labels, emails, sample data. |
-| Code | One slice of the product that runs: the core flow at its plainest first, then each must-have. |
-| Test | A pass or fail report per flow, from running it the way a user would. |
-| Launch prep | Run instructions, deploy notes, store listing; never the launch itself. |
+| Research | Notes on competitors, audience, suppliers, venues, prices or rules the MVP depends on. |
+| Plan | Budget, price, schedule, supplier or venue shortlist, run sheet. |
+| Design | Screens, a style guide, a logo, product sketches or specs, images. |
+| Content | Texts, lessons, issues, scripts, emails, sample data. |
+| Code | One slice of software that runs: the core flow at its plainest first, then each must-have. |
+| Outreach | Drafts of posts, messages and landing page texts, never sent or published by a bot. |
+| Check | A pass or fail report against the core flow and the done check: a test of the software, a review of the content, a check of the plan's numbers. |
+| Launch prep | Run instructions, deploy notes, a store listing, a launch checklist; never the launch itself. |
 
-Leave out a kind the product does not need. Code tasks are small: each ends in something that runs, and the first is the core flow with no styling, accounts or edge cases.
+Leave out a kind the MVP does not need: a newsletter has no code, an app may need no plan. Tasks are small: each ends in something the user can look at, and the first gives the core flow at its plainest. Work only a person can do, such as ordering samples or booking a venue, goes into the brief as the user's own task.
 
 ### Step 5: Give each task to a bot
 
