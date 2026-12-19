@@ -11,6 +11,7 @@ export function BotSection({ title, action, dense, bare, onContextMenu, children
 			<CollapsibleTrigger
 				nativeButton={false}
 				render={<h3 />}
+				onContextMenu={onContextMenu}
 				className={cn('group/section flex h-8 cursor-default items-center justify-between rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring', !dense && 'px-3')}
 			>
 				{title}
