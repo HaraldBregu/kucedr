@@ -25,7 +25,7 @@ Model counts are the folders under `models/`.
 | Kind | Items |
 |---|---|
 | `apps` | `arcade` (extension; Space Invaders, Breakout, Asteroids, Lunar Lander, Galaga, Pac-Man, Snake), `retro` (17 htmlgames.com retro games, embedded online), `tetris`, `triangle`, `taxes` |
-| `skills` | `kucedr-skill-creator` |
+| `skills` | `kucedr-skill-creator`, `bot-creator`, `mvp-creator` |
 | `scripts` | `chart`, `maps`, `draw` (UI) |
 
 Script folders keep their `src/`, `package.json`, and sometimes `node_modules/` and `example/` for development. Only the built `dist/` entry and `instructions.md` are used at runtime. The `node_modules/.bin` links are why bundled plugins skip the no-links check.
