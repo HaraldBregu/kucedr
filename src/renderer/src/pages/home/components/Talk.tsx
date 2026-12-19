@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { DEFAULT_CHAT_SESSION_ID, useChatSession } from '@/contexts/chat-session';
+import { useChatSession } from '@/contexts/chat-session';
 import { ensureAppMicrophoneAccess } from '@/pages/home/hooks/audio';
 
 export function Talk({ disabled }: { readonly disabled?: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const { sessionId, setSessionId } = useChatSession();
+	const { sessionId } = useChatSession();
 	const [voiceError, setVoiceError] = useState<string | null>(null);
 	const label = voiceError ?? t('settings.tabs.voice');
 
@@ -29,9 +29,7 @@ export function Talk({ disabled }: { readonly disabled?: boolean }): React.JSX.E
 							setVoiceError(null);
 							void ensureAppMicrophoneAccess()
 								.then(() => {
-									const id = sessionId === DEFAULT_CHAT_SESSION_ID ? crypto.randomUUID() : sessionId;
-									setSessionId(id);
-									navigate('/home', { state: { voice: id } });
+									navigate('/home', { state: { voice: sessionId } });
 								})
 								.catch((error: unknown) => {
 									setVoiceError(
