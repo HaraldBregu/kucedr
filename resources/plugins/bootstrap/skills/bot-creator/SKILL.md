@@ -56,7 +56,7 @@ When the user wants several bots, settle all of them before creating any. Ask th
 - **Model.** Leave `model` and `effort` out unless the user names them: the app's default applies.
 - **Coding agent.** When the user wants the bot to run on Claude, Codex, Cline, Pi or OpenCode, read `references/harness.md` and set `harness`; leave out `model`, `effort`, `skills`, `toolsOff`, `tools`, `mcp` and `toolsAsk`, which do not apply.
 - **Tools.** Read `references/tools.md`. Start `toolsOff` from the default list and take out only what the job needs. Add media or application functions to `tools` only when the job needs them.
-- **Skills.** Give `skills` the names of installed skills the job needs, from `skill` action `list`. A long or exact procedure belongs in a skill picked for the bot, not in its description; the kucedr-skill-creator skill makes one.
+- **Skills.** Give `skills` the names of installed skills the job needs, from `skill` action `list`. A long or exact procedure belongs in a skill picked for the bot, not in its description; the skill-creator skill makes one.
 - **MCP tools.** List in `mcp` only those the job needs, as `mcp__<server id>__<tool name>`.
 - **Folder.** Set `folder` only when the user wants the bot to work outside the workspace files.
 
