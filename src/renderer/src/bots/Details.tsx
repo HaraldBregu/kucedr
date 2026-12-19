@@ -16,6 +16,7 @@ import { BotSection } from '@/pages/home/bots/Section';
 import { ago } from '@/pages/home/bots/ago';
 import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { discardBotChats } from '@/pages/home/bots/discard';
+import { openBotListMenu } from '@/pages/home/bots/listMenu';
 import { ProgramIcon } from '@/pages/home/bots/Icon';
 import { Programs } from '@/pages/home/bots/Programs';
 import { useChatSelection } from '@/pages/home/bots/selection';
