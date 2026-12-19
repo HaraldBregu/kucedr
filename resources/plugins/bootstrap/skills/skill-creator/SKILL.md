@@ -121,6 +121,8 @@ description: <what it does>. Use when <the situations that call for it>.
 version: 1.0.0
 harnesses: [kucedr]
 license: MIT
+metadata:
+  author: "<the user's name, from their profile>"
 ---
 
 # <Title>
