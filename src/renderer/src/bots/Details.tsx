@@ -226,7 +226,6 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 								onRename: () => setEditingId(chat.id),
 								onLeave: () => leave([chat.id]),
 								onDelete: () => remove(targets),
-								onDeleteAll: () => remove(chats),
 								onError: (key) => setError(t(`settings.chatHistory.errors.${key}`)),
 							});
 						};
