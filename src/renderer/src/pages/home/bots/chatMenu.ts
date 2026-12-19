@@ -28,7 +28,6 @@ export function openBotChatMenu({
 	// The chat was archived.
 	readonly onLeave: () => void;
 	readonly onDelete: () => void;
-	readonly onDeleteAll: () => void;
 	// Receives a key under settings.chatHistory.errors.
 	readonly onError: (key: string) => void;
 }): void {
