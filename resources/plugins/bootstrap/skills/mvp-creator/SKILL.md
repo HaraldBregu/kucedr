@@ -35,6 +35,7 @@ Steps 1-6 change nothing but the brief: no bots, no project files, no installs. 
 1. Say back what you understood in one or two sentences, in the user's words, and what you do not know yet.
 2. Read what the user points to (notes, a sketch, an existing project) with `read`, and look for an existing `mvp/` folder with `bash` `ls`, so you continue work instead of starting over.
 3. Do not choose bots, a stack or tools yet.
+4. End the same reply with the first question of step 2.
 
 ### Step 2: Clarify until the idea is clear
 
