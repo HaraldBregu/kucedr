@@ -1,7 +1,7 @@
 ---
 name: mvp-creator
-description: Work out the smallest set of Kucedr bots that reaches a goal of the user's - one bot when one can do the job, a team only when the work splits into jobs that need different tools, timing, a coding agent or an independent check - then propose it, create the bots, wire them together and try the whole flow. Use when the user describes a purpose, project, business or routine and asks which bots they need, wants a team, crew or squad of bots or agents, or asks to set up bots for something, even if they never say "team". Not for making or changing one bot the user has already described (bot-creator).
-version: 1.0.0
+description: Turn the user's idea into a minimum viable product - first understand what they want through questions until the requirements are clear, write them into a brief the user approves, then build the smallest version that works with the agent's own tools (files, commands, the browser to check it), or with a team of bots when the product is recurring automated work. Use when the user wants to build, make or prototype an MVP, a first version, a proof of concept or "an app for X", or wants an idea turned into something that runs, even if they never say "MVP". Not for making or changing one bot the user has already described (bot-creator).
+version: 2.0.0
 harnesses: [kucedr]
 license: MIT
 metadata:
@@ -10,142 +10,134 @@ metadata:
 
 # MVP creator
 
-Turns the user's goal into the minimum viable team: the fewest bots, each with one job, wired so the work flows without the user carrying it from bot to bot. Most often that is one bot. You design the team here; the `bot` tool creates it, following the bot-creator skill.
-
-## How bots work together
-
-- **Shared files.** Bots of a workspace work in the workspace files, or in a `folder` of their own, which several bots may share. One bot writes a file; the next reads it, or is started by it with a `files` trigger.
-- **Events.** A background task with an `event` trigger on bot A starts each time A ends a piece of work, and gets A's last reply.
-- **Hand-off.** A bot on a model hands another bot a task with `bot_send` and is told when it ends. Every such bot sees the other bots of the workspace in its prompt: name, detail and the first 300 characters of the description.
-- **The main chat already coordinates.** The main agent hands any bot work with `bot` action `send`. A lead bot is worth making only when the coordination must run with nobody there, in background tasks.
-- **Every bot costs.** Its description goes with each of its turns, and a hand-off loses context: the receiver sees only the text, files and reply passed to it.
+Turns the user's idea into the smallest product that proves it: one core flow that works end to end, built only after the user has agreed on what it is. You understand first, write it down, get a yes, then build with your own tools and check each piece as you go.
 
 ## Workflow
 
 Copy this checklist into your reply and tick it off as you go:
 
 ```
-- [ ] 1. Understand the goal
-- [ ] 2. Split it into jobs
-- [ ] 3. Decide: one bot or a team
-- [ ] 4. Choose the shape
-- [ ] 5. Design each bot
-- [ ] 6. Propose and confirm
-- [ ] 7. Create the bots
-- [ ] 8. Wire the events
-- [ ] 9. Check what was saved
-- [ ] 10. Try the whole flow
-- [ ] 11. Hand over
+- [ ] 1. Understand the idea
+- [ ] 2. Clarify until the requirements are clear
+- [ ] 3. Write the brief
+- [ ] 4. Get the user's approval
+- [ ] 5. Build slice by slice
+- [ ] 6. Check the whole flow
+- [ ] 7. Hand over
 ```
 
-### Step 1: Understand the goal
+Steps 1-4 change nothing: no files outside the brief, no installs, no bots. The brief and the user's approval are the gate to building, because a product built on a guess is rebuilt.
 
-Run `bot` action `list`: a bot that already does a job is reused, or changed, not made again. Then ask, with `ask` when it is available, only what the chat does not already say:
+### Step 1: Understand the idea
 
-1. **Outcome**: what exists or happens when it works, with one real example, such as "every Monday a newsletter draft in `drafts/`".
-2. **Start**: what sets the work off: the user asking, a time, a new file, a web request, another bot.
-3. **Reach**: the web, the browser with sign-ins, the user's documents, a code folder, images, the screen, MCP services.
-4. **Approval**: what must wait for the user: publishing, sending, paying, pushing, deleting.
-5. **Engine**: the default model, a model the user names, or a coding agent such as Claude or Codex for code.
+1. Say back what you understood in one or two sentences, in the user's words, and what you do not know yet.
+2. Read what the user points to: notes, a sketch, an existing project, with `read`. Look in the workspace for an existing `mvp/` folder or project with `bash` `ls`, so you continue work instead of starting over.
+3. Do not choose a stack, a tool or bots yet.
 
-When the goal is a one-off, say that the main chat can do it now and no bot is needed, and stop unless the user still wants one.
+### Step 2: Clarify until the requirements are clear
 
-### Step 2: Split it into jobs
+Work through these areas. Skip one the user already answered; for one the user does not care about, write down the default you will use.
 
-Write the goal as a short list of jobs, each a verb and what it produces: "find this week's news → `research/<date>.md`", "write the post → `drafts/<date>.md`". Note for each the tools it needs, what starts it and who checks it.
+| Area | What you need |
+|---|---|
+| Problem and user | Who has the problem, and what they do today without the product. |
+| Core flow | The one thing a user must be able to do end to end, step by step. |
+| Must have / later | The few features the core flow needs; everything else goes to "later". |
+| Form | Web app, mobile-friendly site, desktop or command-line tool, document or content, or work that runs by itself on a schedule or trigger. |
+| Data and services | What it stores, where; sign-ins, payments, mail, APIs it must reach. |
+| Constraints | Stack or language the user wants or knows, where it runs or is hosted, deadline, budget. |
+| Done | The check that proves it works: "a visitor can book a class and gets a confirmation". |
 
-### Step 3: Decide: one bot or a team
+How to ask:
 
-Start from one bot doing every job. Give a job a bot of its own only for one of these reasons, and write the reason down for the proposal:
+- Ask with `ask`: one to three questions per round, two or three concrete options each, best guess first. The user can always type their own answer.
+- Base the options on what the user said, not generic categories: for "an app for my yoga studio", offer "Book a class", "Buy a class pass", "See the timetable" for the core flow.
+- Ask the most important open area first: problem and core flow before stack.
+- Run more rounds until every area has an answer or a stated default. Stop at three rounds: write the rest as assumptions in the brief.
+- When `ask` is not available, ask the same questions in your reply, numbered, and wait for the answer.
 
-1. **Engine**: it needs a coding agent while the rest needs Kucedr's tools, or the other way round. A bot runs on one or the other.
-2. **Privilege**: it needs a risky tool the other jobs must not have: browser sign-ins, `bash`, `use_computer`, media, an MCP service that sends or pays.
-3. **Rhythm**: it runs on another trigger or schedule, and its result is useful on its own.
-4. **Independent check**: it reviews another job's output and must not share the writer's context.
-5. **Size**: both jobs do not fit one description under 300 words, and a skill picked for the bot would not fix that.
+### Step 3: Write the brief
 
-"It is another step", "it looks organised" or "a company would hire two people" are not reasons. With no reason, propose one bot and say why it is enough. A team of more than four bots needs a second look: merge until every bot carries a reason.
-
-### Step 4: Choose the shape
-
-Read `references/patterns.md` and pick one shape: solo, pipeline, maker and checker, lead with helpers, or parallel watchers. Combine two only when the jobs demand it.
-
-### Step 5: Design each bot
-
-Read `references/roles.md` and start each bot from the closest role: its detail, avatar, colour, tools or coding agent, trigger and description outline. Then fit it to the user:
-
-- Fill the description with the user's own facts: their folders, sources, names, formats.
-- Each description says where its input comes from, where its output goes (a path the next bot reads), whom it hands to, and what to do when the input is missing.
-- Give the team one workspace folder, such as `newsletter/`, with a subfolder per stage, and give each stage its own output folder.
-- Name bots short and distinct: the user tells them apart in the sidebar.
-
-### Step 6: Propose and confirm
-
-Show the proposal in this shape and change it until the user agrees:
+Write `mvp/<name>/BRIEF.md` with `write`, `<name>` a short lowercase slug of the product, unless the user named another folder. Fill this template:
 
 ```markdown
-## Proposal: <goal>
+# <Product name>: MVP brief
 
-**Shape:** <solo | pipeline | maker and checker | lead with helpers | parallel watchers>: <why, in one line>
+**Problem:** <who, and what hurts today>
+**Core flow:** <1. ... 2. ... 3. ...>
+**Done when:** <the check from step 2>
 
-| Bot | Detail | Job | Runs on | Starts when | Output | Hands to |
-|---|---|---|---|---|---|---|
+## Must have
+- <feature the core flow needs>
 
-**Flow:** <start> → <Bot> → `<folder>/` → <Bot> (when <Bot> is done) → `<folder>/` → you approve
+## Later
+- <what is left out, and why it can wait>
 
-**Why not fewer:** <for each bot after the first, its reason from step 3>
-**Per bot:** tools turned on beyond the default, tools switched off, skills, background tasks with triggers.
-**Still yours:** <what waits for the user's approval>
-**Left out:** <what was asked or considered and not built, and why>
+## How it is built
+- **Form and stack:** <choice, and the reason in one line>
+- **Where it lives:** <folder>; **runs with:** <command>
+- **Built by:** <the agent's own tools | a coding agent bot | a team of bots>
+- **Checks:** <tests or commands to run, and pages to try in the browser pane>
+- **Needs your approval for:** <installs, sites the commands reach, sign-ins, anything outside the workspace>
+
+## Slices
+1. <smallest piece that runs, and its check>
+2. <next piece, and its check>
+
+## Assumptions
+- <a default chosen for the user, which they can change>
 ```
 
-Create nothing before the user agrees.
+Choose **Built by** this way:
 
-### Step 7: Create the bots
+- **The agent's own tools**, the default: a web app, tool, script, site or document that fits in a few hundred files. You write it with `write`, `edit` and `patch`, and run it with `bash`.
+- **A coding agent bot**, when the user asks for one or the project is a large codebase: hand slices to an existing bot that runs on a coding agent with `bot` action `send`, or make one with the bot-creator skill.
+- **A team of bots**, only when the product itself is work that runs by itself: a daily digest, a monitor, a pipeline that answers web requests. Read `references/team.md` before planning it.
 
-Load the bot-creator skill with `skill` action `load`: it has the field rules, tool ids, avatar list and checks. Follow its steps 8 and 9 for every bot of the proposal, in one `bot` action `create` call. Before the call, make the team's folders with `bash` `mkdir -p <folder>/<stage> ...`, because a `files` trigger on a missing folder is refused. Leave out every `event` task that waits for a bot made in the same call.
+Keep slices small: each one ends in something that runs and a check that passes. The first slice is the core flow at its plainest, with no styling, no accounts and no edge cases.
 
-### Step 8: Wire the events
+### Step 4: Get the user's approval
 
-Add the `event` tasks left out in step 7 with one `bot` action `update`, each bot's whole `tasks` list in its entry.
+Show the brief in the reply: the core flow, the must-haves, how it is built, the slices and what needs their approval. Ask whether to build it as written. Change the brief until the user says yes. Build nothing before that yes; an answer to a question is not approval of the brief.
 
-### Step 9: Check what was saved
+### Step 5: Build slice by slice
 
-Run `bot` action `show` for each bot and compare it with the proposal: description, tools, coding agent, folder, tasks and triggers. Fix a difference with `update`.
+For each slice in order:
 
-### Step 10: Try the whole flow
+1. Build it with the tools the brief names: `write` for new files, `edit` or `patch` for changes, `bash` to scaffold, install and run.
+2. Run its check: the tests or build with `bash`; for a page, start the app with `bash` `background: true`, open it with `use_web_browser` action `open`, read it with action `snapshot` and try the flow with `act`.
+3. When the check fails, fix and run it again. After two failed fixes, stop and tell the user what fails and what you tried.
+4. Tell the user in two or three lines what works now, and go on to the next slice unless they want to see it first.
 
-Offer to run the user's example from step 1 through the team, and run it only when they agree: the bots really act. Follow bot-creator's testing reference, the one its step 10 names, with these changes:
+When the user changes a requirement, update `BRIEF.md` first, say what it changes in the slices, and go on only after they agree.
 
-1. Write the checks for the final output and for each hand-off: "Scout's reply names the file it wrote", "Critic's review is in `newsletter/reviews/`".
-2. Start the flow where it really starts: `bot` action `send` to the first bot, with everything the user would give it.
-3. Event tasks then start by themselves: you are told when each bot ends. Read each output file with `read`.
-4. Fix the first link that fails with `update`, and run the flow again. Stop after two rounds without progress and tell the user what still fails.
+For a coding agent bot, send each slice with `bot` action `send`: the text carries the brief's path, the slice, its check and "reply with the files you changed". Check its reply against the slice's check yourself. For a team of bots, follow `references/team.md` from its step 3.
 
-### Step 11: Hand over
+### Step 6: Check the whole flow
 
-Tell the user, in a few lines: the flow as in the proposal; which bot to talk to, or to start from the main chat; where each output lands; what waits for them; that background tasks run only while the app is open; and, for a `webhook` task, to copy its command from the task in the bot's settings. Then unload bot-creator and this skill with `skill` action `unload`.
+Run the "Done when" check from the brief end to end, the way a user would. Then stop every process the build started, with `process` action `kill`.
+
+### Step 7: Hand over
+
+Tell the user: where it lives, how to run it (the exact command), what works, what is in "Later", and every assumption still open. Update `BRIEF.md` with what was built. Then unload this skill, and bot-creator if it was loaded, with `skill` action `unload`.
 
 ## Rules
 
-- The fewest bots that work: every bot after the first carries a reason from step 3 in the proposal, because each costs tokens on every turn and each hand-off loses context.
-- A step that publishes, sends, pays, pushes or deletes ends in a draft for the user unless they asked otherwise, because nobody watches a background chain.
-- Each bot gets only the tools its job needs; the team does not get the union.
-- Never put passwords, keys or other secrets in a description or task text: every bot reads it on every turn.
-- Never turn on `use_computer`, `online` or `harness.toolMode` `auto` unless the user asked.
+- No building before the user approves the brief, because the brief is what you build against and what the user checks you against.
+- One core flow first: features from "Later" wait until the core flow passes its check and the user asks for them.
+- Never sign up, pay, publish, deploy or push without the user asking for that step, because an MVP is tried before it goes public.
+- Never put passwords, keys or tokens in the brief or in code: read them from an environment variable or a file the user fills in, and say which.
 
 ## Gotchas
 
-- An `event` task that waits for a bot made in the same `create` call is refused: that bot does not exist yet. Add it in step 8.
-- A bot never hands work back up the line that reached it: `bot_send` does not offer a bot already working on this conversation. A helper answers its lead in its reply, or asks with `caller`.
-- A bot on a coding agent has no `bot_send`: it can be a pipeline stage, a maker or a helper, never a lead.
-- An event task gets only the other bot's last reply. Make the upstream bot end its reply with the path of the file it wrote.
-- Event chains never come back around: if A's work starts B, B's work cannot start A in the same chain. A writer and a reviewer cannot ping-pong by events; the review ends with the user, or the writer revises when the user asks.
-- A `files` trigger passes only the names of changed files, and drops changes that land while the bot is busy with other work. Have the stage's task handle every file in its folder that has no output yet, not only the names it got.
-- Two bots in one call cannot share a name, ignoring case, and neither can match an existing bot.
+- `bash` runs in a sandbox without the network. Installs (`npm install`, `pip install`) and scaffolders (`npm create`, `npx`) reach the network and write caches outside the workspace: run them with `bash` `elevated: true`, which the user approves.
+- A dev server started without `background: true` holds the turn until it times out. Start it in the background, follow its output with `process` action `poll`, and kill it when the check is done.
+- The browser pane tools run only on the user's explicit request. Name the pages you will check under **Checks** in the brief, so the user's approval covers them.
+- A bot sees nothing of this chat: what you send it must carry the brief's path and the slice in full.
 
 ## Reference files
 
-- `references/patterns.md`: read in step 4, for each team shape, when it fits, how to wire it and how it fails.
-- `references/roles.md`: read in step 5, for ready bot roles with their tools, avatar, trigger and description outline.
-- `references/examples.md`: read when you want complete proposals and calls to model one on: a solo bot, a pipeline and a maker and checker on a coding agent.
+- `references/team.md`: read in step 3 when the product is work that runs by itself, before planning a team of bots.
+- `references/patterns.md`: read with `references/team.md`, to choose the team's shape.
+- `references/roles.md`: read with `references/team.md`, for ready bot roles with their tools, avatar, trigger and instructions.
+- `references/examples.md`: read when you want complete team proposals and `bot` calls to model one on.
