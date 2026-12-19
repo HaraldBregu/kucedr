@@ -15,6 +15,7 @@ export function useChatSelection(chats: readonly AgentSessionSummary[], current:
 		selected,
 		clear,
 		targets,
+		all: (): void => setSelected(new Set(chats.map((chat) => chat.id))),
 		// True when the click only changed the selection, so the chat is not opened.
 		click: (event: MouseEvent, chat: AgentSessionSummary): boolean => {
 			if (event.metaKey || event.ctrlKey) {
