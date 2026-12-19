@@ -388,7 +388,7 @@ export function BotEdit({
 	const form = (
 		<div className={inline ? 'flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-4 [&>*]:shrink-0' : '-mx-4 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-1'}>
 			<div className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3">
-				<div className={inline ? 'flex items-start justify-between gap-3' : 'mb-2 flex items-start justify-between gap-3'}>
+				<div className={inline ? 'flex items-center gap-3' : 'mb-2 flex items-start justify-between gap-3'}>
 					<Popover>
 						<PopoverTrigger asChild>
 							<button
@@ -509,18 +509,32 @@ export function BotEdit({
 							</div>
 						</PopoverContent>
 					</Popover>
+					{inline && (
+						<button
+							type="button"
+							title={t('bots.editAbout', 'Edit name and description')}
+							onClick={() => setPage('about')}
+							className="flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<span className="flex min-w-0 flex-1 flex-col gap-1">
+								<span className="truncate text-lg font-medium">{name}</span>
+								{detail && <span className="truncate text-base text-muted-foreground">{detail}</span>}
+							</span>
+							<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+						</button>
+					)}
 				</div>
 				{inline ? (
-					<button
-						type="button"
-						title={t('bots.editAbout', 'Edit name and description')}
-						onClick={() => setPage('about')}
-						className="-m-1 flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						<span className="truncate text-base font-medium">{name}</span>
-						{detail && <span className="truncate text-sm text-muted-foreground">{detail}</span>}
-						{description && <span className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</span>}
-					</button>
+					description && (
+						<button
+							type="button"
+							title={t('bots.editAbout', 'Edit name and description')}
+							onClick={() => setPage('about')}
+							className="-m-1 rounded-lg p-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<span className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{description}</span>
+						</button>
+					)
 				) : (
 					about
 				)}
