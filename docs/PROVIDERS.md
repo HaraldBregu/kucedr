@@ -1,6 +1,6 @@
 # Provider Reference
 
-> **2026-12-16:** provider plugins are no longer built in. Since 2026-12-05 they install from the plugin catalogue (30 plugins in the plugins registry on this date), during setup or from Settings → Plugins, and `resources/plugins/` holds only `bootstrap`, `kcdr-backups`, `kcdr-database` and `kcdr-skills`. What follows inventories the manifests as they were when bundled; the catalogue is the current list.
+> **2026-12-16:** provider plugins are no longer built in. Since 2026-12-05 they install from the plugin catalogue (30 plugins in the plugins registry on this date), during setup or from Settings → Plugins, and `resources/plugins/` holds only `bootstrap`, `kcdr-backups`, `kcdr-database` and `kcdr-skills` (merged into `bootstrap` 2026-12-20). What follows inventories the manifests as they were when bundled; the catalogue is the current list.
 
 Kucedr ships 31 provider manifests as built-in plugins under `resources/plugins/<id>/manifest.json`. This page inventories the 23
 model, search, and database providers, their cataloged services, and whether the current runtime

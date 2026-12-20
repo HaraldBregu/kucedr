@@ -4,7 +4,7 @@
 
 ## Context
 
-Built-in skills ship in the `kcdr-skills` plugin (`resources/plugins/kcdr-skills/skills/`); the bootstrap plugin keeps only `skill-creator`, `bot-creator` and `mvp-creator`. This document lists what else belongs there.
+Built-in skills ship in the bootstrap plugin (`resources/plugins/bootstrap/skills/`). This document lists what else belongs there.
 
 A skill here is a folder with a `SKILL.md` (agentskills.io format) plus optional resource files. In chat it loads only when the user asks for it (`/skill <name>` or "use the X skill"), and its instructions are then pinned to the session. Since 2026-12-09 the coding harnesses (Claude, Codex, Cline, Pi) are offered the same folders through their own skill conventions (`src/main/coding/skills/`) and load one when the task matches its description; a skill's `harnesses` key says where it loads, and `npm run lint:skills` checks every bundled skill in every harness. That shapes what makes a good one:
 
