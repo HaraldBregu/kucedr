@@ -3,6 +3,7 @@ import path from 'node:path';
 import { listLocalMcpServers } from './mcp_local_list';
 import { localMcpIdentity } from './mcp_local_identity';
 import { mcpLocalRoot } from './mcp_local_root';
+import { getMcpServers } from './mcp_store';
 import { testMcpServer } from './mcp_server_test';
 import { setLocalMcpEnvironment } from './mcp_store_state';
 
