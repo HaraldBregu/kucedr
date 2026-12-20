@@ -6,7 +6,7 @@ import {
 	type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { CircleAlert, MoreVertical, PanelRight, Plus } from 'lucide-react';
+import { CircleAlert, MoreVertical, PanelRight, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
@@ -21,6 +21,7 @@ import { useChatSession } from '@/contexts/chat-session';
 import { useNarrow } from '@/hooks/narrow';
 import { cn } from '@/lib/utils';
 import { BotEdit } from './Edit';
+import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
@@ -396,7 +397,27 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 					)}
 					</>
 				}
-			/>
+			>
+				<div className="overflow-hidden rounded-xl bg-muted/50">
+					<BotRow
+						title={<span className="text-destructive">{t('bots.delete', 'Delete bot')}</span>}
+						onClick={() =>
+							void confirm({
+								title: t('bots.delete', 'Delete bot'),
+								description: t('bots.confirmDelete', {
+									name: bot.name,
+									defaultValue: 'Delete {{name}}? Its chats move to your main chat list.',
+								}),
+								confirmLabel: t('common.delete', 'Delete'),
+							}).then((confirmed) => {
+								if (confirmed) void window.bots.remove(bot.id).catch(() => setError(t('bots.errors.delete', 'The bot could not be deleted.')));
+							})
+						}
+					>
+						<Trash2 className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+					</BotRow>
+				</div>
+			</BotEdit>
 		</aside>
 	);
 }

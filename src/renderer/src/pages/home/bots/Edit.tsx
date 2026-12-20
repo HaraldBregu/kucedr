@@ -839,8 +839,8 @@ export function BotEdit({
 					</DialogContent>
 				</Dialog>
 			)}
-			{children}
 			{inline && bot && <BotMemory id={bot.id} />}
+			{children}
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
 					{error}
