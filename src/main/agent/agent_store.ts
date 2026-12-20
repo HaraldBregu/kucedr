@@ -20,6 +20,7 @@ import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
+import { availableModel } from '../models/available';
 import { chatOverride } from './override';
 import { decide } from './permissions/decide';
 import { storePermissions } from './permissions/store';
