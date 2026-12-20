@@ -4053,6 +4053,7 @@
 	"activity": {
 		"title": "Activity",
 		"empty": "No activity yet",
+		"emptyDetail": "Coding agents, scripts and scheduled tasks show up here while they run.",
 		"started": "Started {{time}}",
 		"changedFiles_one": "{{count}} file changed",
 		"changedFiles_other": "{{count}} files changed",

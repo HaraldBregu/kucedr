@@ -4052,6 +4052,7 @@
 	"activity": {
 		"title": "Attività",
 		"empty": "Nessuna attività",
+		"emptyDetail": "Agenti di codice, script e attività pianificate compaiono qui mentre sono in esecuzione.",
 		"started": "Avviata {{time}}",
 		"changedFiles_one": "{{count}} file modificato",
 		"changedFiles_other": "{{count}} file modificati",

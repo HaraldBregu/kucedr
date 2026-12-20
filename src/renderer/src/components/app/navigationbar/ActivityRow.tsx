@@ -10,6 +10,7 @@ export function ActivityRow({
 	status,
 	title,
 	mono,
+	label = true,
 	time,
 	meta,
 	children,
@@ -18,6 +19,7 @@ export function ActivityRow({
 	readonly status: CodingActivityStatus;
 	readonly title: string;
 	readonly mono?: boolean;
+	readonly label?: boolean;
 	readonly time?: string;
 	readonly meta: ReactNode;
 	readonly children?: ReactNode;
@@ -49,16 +51,19 @@ export function ActivityRow({
 						</time>
 					)}
 				</div>
-				<p className="truncate text-xs text-muted-foreground">
-					<span
-						className={cn(
-							status === 'failed' && 'text-destructive',
-							status === 'waiting' && 'text-amber-600 dark:text-amber-500'
-						)}
-					>
-						{t(`activity.status.${status}`)}
-					</span>
-					{meta ? <> · {meta}</> : null}
+				<p className="line-clamp-2 text-xs break-words text-muted-foreground">
+					{label && (
+						<span
+							className={cn(
+								status === 'failed' && 'text-destructive',
+								status === 'waiting' && 'text-amber-600 dark:text-amber-500'
+							)}
+						>
+							{t(`activity.status.${status}`)}
+						</span>
+					)}
+					{label && meta ? ' · ' : null}
+					{meta}
 				</p>
 				{children}
 				{actions && <div className="-ml-1.5 mt-1 flex flex-wrap items-center gap-0.5">{actions}</div>}

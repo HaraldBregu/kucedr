@@ -1,9 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { Bell, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CodingActivitySession } from '@shared/coding_types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSession } from '@/contexts/chat-session';
@@ -12,9 +14,10 @@ import { useBoard } from '@/hooks/board';
 import { useRuns } from '@/hooks/runs';
 import { useSpaces } from '@/spaces/context';
 import { scoped } from '@/spaces/scoped';
-import { ActivityAgents } from './ActivityAgents';
-import { ActivityRuns } from './ActivityRuns';
-import { ActivityTasks } from './ActivityTasks';
+import { useTasks } from '@/hooks/tasks';
+import { ActivityAgent } from './ActivityAgent';
+import { ActivityRun } from './ActivityRun';
+import { ActivityTask } from './ActivityTask';
 import { APP_EVENTS } from '@/lib/events';
 
 // Loaded when first opened: it brings the session log's Markdown renderer with it.
@@ -29,6 +32,7 @@ export function ActivityButton(): React.JSX.Element {
 	const { sessions, approvals } = useActivity();
 	const runs = useRuns();
 	const board = useBoard();
+	const tasks = useTasks();
 	const [open, setOpen] = useState(false);
 	const [shown, setShown] = useState<string>();
 	const title = t('activity.title');
@@ -37,6 +41,46 @@ export function ActivityButton(): React.JSX.Element {
 	// Queued sessions first: ending a running one would start the next in its queue.
 	const stoppable = [...sessions.filter((session) => session.status === 'queued'), ...sessions.filter(live)];
 	const busy = sessions.some(live) || board.some((entry) => entry.state === 'running');
+	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
+	// One list, newest first: sessions by their last event while live, runs by start, tasks by last run.
+	const items = [
+		...sessions.map((session) => ({
+			at: (live(session) || session.status === 'queued') && session.lastEventAt ? session.lastEventAt : session.startedAt,
+			node: (
+				<ActivityAgent
+					key={`agent:${session.id}`}
+					session={session}
+					ahead={
+						session.waitsFor
+							? (sessions.find((other) => other.id === session.waitsFor)?.task ?? session.waitsFor)
+							: undefined
+					}
+					onOpenChat={(item) => void openChat(item)}
+					onDetails={(item) => {
+						setOpen(false);
+						setShown(item.id);
+					}}
+				/>
+			),
+		})),
+		...runs.map((run) => ({
+			at: run.startedAt,
+			node: <ActivityRun key={`run:${run.id}`} run={run} onOpenChat={(item) => void openChat(item)} />,
+		})),
+		...tasks.map((task) => ({
+			at: task.lastRun?.at ?? '',
+			node: (
+				<ActivityTask
+					key={`task:${task.id}`}
+					task={task}
+					onOpen={(taskId) => {
+						setOpen(false);
+						navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
+					}}
+				/>
+			),
+		})),
+	].sort((a, b) => b.at.localeCompare(a.at));
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
@@ -100,35 +144,51 @@ export function ActivityButton(): React.JSX.Element {
 				/>
 				<TooltipContent side="bottom">{title}</TooltipContent>
 			</Tooltip>
-			<PopoverContent
-				align="end"
-				className="flex max-h-[75vh] w-[26rem] flex-col gap-2 overflow-y-auto p-3"
-			>
-				{stoppable.length > 0 && (
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						className="self-end"
-						onClick={() => {
-							for (const session of stoppable) void window.coder.stopActivity(session.id);
-						}}
-					>
-						{t('activity.stopAll')}
-					</Button>
-				)}
-				<div className="peer flex flex-col gap-2">
+			<PopoverContent align="end" className="flex max-h-[75vh] w-[26rem] flex-col p-0">
+				<div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b px-3">
+					<h2 className="text-sm font-medium">{title}</h2>
+					<div className="flex items-center gap-1">
+						{tasks.length > 0 && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="xs"
+								onClick={() => {
+									setOpen(false);
+									navigate('/settings/tasks/inbox');
+								}}
+							>
+								{t('activity.tasks.reports')}
+								{unread > 0 && (
+									<Badge variant="secondary">{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>
+								)}
+							</Button>
+						)}
+						{stoppable.length > 0 && (
+							<Button
+								type="button"
+								variant="ghost"
+								size="xs"
+								onClick={() => {
+									for (const session of stoppable) void window.coder.stopActivity(session.id);
+								}}
+							>
+								<Square className="fill-current" />
+								{t('activity.stopAll')}
+							</Button>
+						)}
+					</div>
+				</div>
+				<div className="peer flex min-h-0 flex-col overflow-y-auto p-1.5 empty:p-0">
 					{approvals.map((approval) => (
 						<div
 							key={approval.requestId}
-							className="flex flex-col gap-2 rounded-md bg-muted/50 px-2 py-2"
+							className="mx-0.5 mb-1 flex flex-col gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5"
 						>
 							<div className="min-w-0 text-sm">
 								<p className="break-words">{approval.summary}</p>
 								<p className="truncate text-xs text-muted-foreground">
-									{[approval.harness, approval.toolName, approval.folder]
-										.filter(Boolean)
-										.join(' · ')}
+									{[approval.harness, approval.toolName, approval.folder].filter(Boolean).join(' · ')}
 								</p>
 							</div>
 							<div className="flex justify-end gap-2">
@@ -150,29 +210,17 @@ export function ActivityButton(): React.JSX.Element {
 							</div>
 						</div>
 					))}
-					<ActivityAgents
-						sessions={sessions}
-						onOpenChat={(session) => void openChat(session)}
-						onDetails={(session) => {
-							setOpen(false);
-							setShown(session.id);
-						}}
-					/>
-					<ActivityRuns runs={runs} onOpenChat={(run) => void openChat(run)} />
-					<ActivityTasks
-						onOpen={(taskId) => {
-							setOpen(false);
-							navigate(`/settings/tasks/${encodeURIComponent(taskId)}/detail`);
-						}}
-						onReports={() => {
-							setOpen(false);
-							navigate('/settings/tasks/inbox');
-						}}
-					/>
+					{items.map((item) => item.node)}
 				</div>
-				<p className="hidden px-2 py-3 text-sm text-muted-foreground peer-empty:block">
-					{t('activity.empty')}
-				</p>
+				<Empty className="hidden py-10 peer-empty:flex">
+					<EmptyHeader>
+						<EmptyMedia variant="icon">
+							<Bell />
+						</EmptyMedia>
+						<EmptyTitle>{t('activity.empty')}</EmptyTitle>
+						<EmptyDescription>{t('activity.emptyDetail')}</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
 			</PopoverContent>
 			{shown && (
 				<Suspense fallback={null}>
