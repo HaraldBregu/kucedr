@@ -334,7 +334,6 @@
 			"usage": "Utilizzo Kucedr",
 			"usageLeft": "{{remaining}} di {{total}} token rimasti",
 			"usageResets": "Si azzera il {{date}}",
-			"usageUsed": "{{percent}}% usato",
 			"usageLeftPercent": "{{percent}}% rimasto"
 		},
 		"overview": {
