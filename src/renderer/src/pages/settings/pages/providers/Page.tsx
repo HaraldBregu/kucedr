@@ -743,6 +743,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					{error}
 				</SettingsNotice>
 			)}
+			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
 			{(section === 'models' ||
 				(section === undefined && (!embedded || modelCatalog.length > 0))) && (
 				<SettingsSection title={t('settings.overview.groups.mlModels')} hideTitle>
