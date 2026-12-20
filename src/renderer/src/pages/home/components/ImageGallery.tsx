@@ -66,6 +66,7 @@ export function ImageGallery({
 						<img src={toSource(path)} alt="" className="size-full object-cover" />
 					</button>
 				))}
+				</div>
 			</div>
 		</div>
 	);
