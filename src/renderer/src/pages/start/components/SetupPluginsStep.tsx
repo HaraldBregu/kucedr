@@ -33,7 +33,6 @@ export function SetupPluginsStep({
 	const downloaded =
 		installed?.filter(
 			(plugin) =>
-				!plugin.builtIn &&
 				!available?.some((item) => item.id === plugin.id) &&
 				matches(`${plugin.name} ${plugin.description ?? ''}`)
 		) ?? [];
