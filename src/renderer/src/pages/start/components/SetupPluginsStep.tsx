@@ -43,6 +43,23 @@ export function SetupPluginsStep({
 			{t('start.plugins.installed')}
 		</Badge>
 	);
+	const uninstallButton = (id: string): React.JSX.Element => (
+		<Button
+			type="button"
+			size="sm"
+			variant="outline"
+			disabled={installing !== null}
+			onClick={() =>
+				void window.plugins
+					.remove(id)
+					.then(() => window.plugins.list())
+					.then(setInstalled)
+					.catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)))
+			}
+		>
+			{t('settings.integrations.plugin.remove')}
+		</Button>
+	);
 
 	useEffect(() => {
 		void window.plugins
@@ -144,23 +161,29 @@ export function SetupPluginsStep({
 							error={plugin.error}
 							action={
 								plugin.enabled || plugin.error ? (
-									installedBadge
+									<>
+										{installedBadge}
+										{plugin.builtIn ? null : uninstallButton(plugin.id)}
+									</>
 								) : (
-									<Button
-										type="button"
-										size="sm"
-										onClick={() =>
-											void window.plugins
-												.setEnabled(plugin.id, true)
-												.then(() => window.plugins.list())
-												.then(setInstalled)
-												.catch((caught) =>
-													setError(caught instanceof Error ? caught.message : String(caught))
-												)
-										}
-									>
-										{t('settings.integrations.installed.enableAction')}
-									</Button>
+									<>
+										<Button
+											type="button"
+											size="sm"
+											onClick={() =>
+												void window.plugins
+													.setEnabled(plugin.id, true)
+													.then(() => window.plugins.list())
+													.then(setInstalled)
+													.catch((caught) =>
+														setError(caught instanceof Error ? caught.message : String(caught))
+													)
+											}
+										>
+											{t('settings.integrations.installed.enableAction')}
+										</Button>
+										{plugin.builtIn ? null : uninstallButton(plugin.id)}
+									</>
 								)
 							}
 						/>
@@ -205,7 +228,10 @@ export function SetupPluginsStep({
 											</Button>
 										</>
 									) : installed?.some((item) => item.id === plugin.id && item.version === plugin.version) ? (
-										installedBadge
+										<>
+											{installedBadge}
+											{uninstallButton(plugin.id)}
+										</>
 									) : (
 										<Button
 											type="button"
