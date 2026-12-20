@@ -70,7 +70,7 @@ Deno.serve(async (request) => {
 			const { error } = await database.from('usage').insert({
 				owner_id: ownerId,
 				kind: route.kind,
-				model: route.model,
+				model,
 				credits: Math.ceil(usd * CREDITS_PER_USD),
 				cost_micros: Math.round(usd * 1e6),
 			});
