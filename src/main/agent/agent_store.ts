@@ -95,8 +95,13 @@ export function isModelOverridden(): boolean {
 export function clearModelOverride(): void {
 	chatOverride()?.delete('llm');
 }
+function usedChatModel(): { providerId: string; modelId: string } {
+	const { providerId, modelId } = chatModel();
+	if (providerId && modelId) return { providerId, modelId };
+	return availableModel('llm', providerId || undefined) ?? { providerId, modelId };
+}
 export function getProviderId(): string | undefined {
-	return chatModel().providerId || undefined;
+	return usedChatModel().providerId || undefined;
 }
 export function setProviderId(providerId: string): void {
 	setChatModel({ providerId });
