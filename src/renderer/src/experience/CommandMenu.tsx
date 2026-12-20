@@ -54,11 +54,20 @@ interface StaticRouteDefinition {
 
 const MIN_SEARCH_LENGTH = 2;
 
+const WORD_SEPARATOR = /[\s/._:·-]+/;
+
 function filterCommandItem(value: string, query: string, keywords?: string[]): number {
 	const term = query.trim().toLowerCase();
 	if (term.length < MIN_SEARCH_LENGTH) return 1;
-	const haystack = [value, ...(keywords ?? [])].join(' ').toLowerCase();
-	return term.split(/\s+/).every((token) => haystack.includes(token)) ? 1 : 0;
+	const [label = value, ...rest] = (keywords ?? []).map((keyword) => keyword.toLowerCase());
+	if (label.startsWith(term)) return 1;
+	const labelWords = label.split(WORD_SEPARATOR);
+	if (labelWords.some((word) => word.startsWith(term))) return 0.8;
+	if (label.includes(term)) return 0.6;
+	const tokens = term.split(/\s+/);
+	if (tokens.every((token) => labelWords.some((word) => word.startsWith(token)))) return 0.5;
+	const words = [...labelWords, ...rest.join(' ').split(WORD_SEPARATOR)];
+	return tokens.every((token) => words.some((word) => word.startsWith(token))) ? 0.2 : 0;
 }
 
 const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
@@ -80,21 +89,6 @@ const TOP_LEVEL_ROUTES: readonly StaticRouteDefinition[] = [
 	},
 ] as const;
 
-function toKeywords(...values: Array<string | undefined>): string[] {
-	const seen = new Set<string>();
-	const keywords: string[] = [];
-
-	for (const value of values) {
-		for (const token of (value ?? '').toLowerCase().split(/[\s/._:-]+/)) {
-			if (!token || seen.has(token)) continue;
-			seen.add(token);
-			keywords.push(token);
-		}
-	}
-
-	return keywords;
-}
-
 function createCommandItem({
 	id,
 	label,
@@ -106,8 +100,6 @@ function createCommandItem({
 }: Omit<AppRouteItem, 'searchValue' | 'keywords'> & {
 	readonly keywords?: string;
 }): AppRouteItem {
-	const keywordList = toKeywords(label, description, keywords);
-
 	return {
 		id,
 		label,
@@ -115,7 +107,7 @@ function createCommandItem({
 		icon,
 		path,
 		targetId,
-		keywords: keywordList,
+		keywords: [label, description ?? '', keywords ?? ''],
 		searchValue: [label, description, keywords].filter(Boolean).join(' '),
 	};
 }
@@ -222,7 +214,7 @@ function ImageMenuItem({
 	return (
 		<CommandItem
 			value={[title, description].filter(Boolean).join(' ')}
-			keywords={toKeywords(title, description)}
+			keywords={[title, description ?? '']}
 			onSelect={onSelect}
 		>
 			{icon ? (
