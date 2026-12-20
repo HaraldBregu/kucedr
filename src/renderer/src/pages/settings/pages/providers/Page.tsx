@@ -387,7 +387,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
 						<h2>{provider.name}</h2>
 					</ItemTitle>
-					{connected || keyless || signsIn || !provider.apiConfigurationUrl ? (
+					{connected || keyless || signsIn || account || !provider.apiConfigurationUrl ? (
 						<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
 							{t(
 								connected
