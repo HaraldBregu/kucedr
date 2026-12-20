@@ -836,7 +836,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 									{[
 										['pinned', t('settings.chatHistory.pinned', 'Pinned')],
 										['categories', t('settings.chatHistory.categories', 'Categories')],
-										['history', t('settings.chatHistory.history', 'History')],
+										['history', t('settings.chatHistory.history', 'Chat history')],
 									].map(([key, label]) => (
 										<DropdownMenuItem
 											key={key}
@@ -904,7 +904,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				})}
 				{!hidden.includes('history') && renderGroup(
 					'history',
-					t('settings.chatHistory.history', 'History'),
+					t('settings.chatHistory.history', 'Chat history'),
 					<>
 				{actionError ? (
 					<p className="px-2.5 pb-2 text-xs text-destructive" role="alert">
