@@ -7,7 +7,7 @@ import { getMcpServers } from './mcp_store';
 import { testMcpServer } from './mcp_server_test';
 import { setLocalMcpEnvironment } from './mcp_store_state';
 
-/** Points the saved copies of an updated plugin's local servers at its new command; settings and env stay. */
+/** Points the saved copies of an updated plugin's local servers at its new command, keeping settings and env, and lists their tools again. */
 export function refreshPluginMcpServers(directory: string): void {
 	const copies = listLocalMcpServers(mcpLocalRoot()).servers;
 	for (const server of listLocalMcpServers(path.join(directory, 'mcp')).servers) {
