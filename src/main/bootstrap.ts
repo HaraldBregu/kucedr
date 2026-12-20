@@ -42,6 +42,7 @@ import { PtyManager } from './terminal/manager';
 import { ShellDetector } from './terminal/shell';
 import { AuthService } from './cloud/service';
 import { setAccountToken } from './cloud/token';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { CloudService } from './cloud/data';
 import { loadCloudConfig } from './cloud/config';
 import { AuthSessionStorage } from './cloud/session';
@@ -66,6 +67,7 @@ export interface MainServices {
 	terminalManager: PtyManager;
 	authService: AuthService;
 	cloudService: CloudService;
+	cloudClient?: SupabaseClient;
 	stopMessaging?: () => void;
 }
 
@@ -196,6 +198,7 @@ export function bootstrapServices(): BootstrapResult {
 		terminalManager,
 		authService,
 		cloudService,
+		cloudClient,
 		stopMessaging,
 	};
 }
