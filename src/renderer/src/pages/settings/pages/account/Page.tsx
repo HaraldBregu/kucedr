@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { AuthStep } from '@/pages/start/components/AuthStep';
+import { SignIn } from '@/components/app/SignIn';
 import { Activity, type ActivityRange } from './Activity';
 import { ActivityHeader } from './Header';
 import {
