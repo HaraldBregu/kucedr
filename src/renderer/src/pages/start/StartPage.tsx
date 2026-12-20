@@ -144,7 +144,7 @@ const StartPage: React.FC = () => {
 	const loading = authState.status === 'loading';
 
 	return (
-		<main className="landing grid h-full min-h-0 grid-cols-[360px_minmax(0,1fr)] bg-background p-2 text-foreground">
+		<main className="landing grid h-full min-h-0 grid-cols-[360px_minmax(0,1fr)] bg-background text-foreground">
 			<aside
 				className="landing-art flex flex-col items-center px-6 pt-3 pb-4 text-center text-white"
 				style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
