@@ -1,0 +1,6 @@
+export const LOCAL_RESOURCE_SCHEME = 'local-resource';
+export const APP_RESOURCE_SCHEME = 'kucedr-app';
+
+// The host picks how main resolves the path: workspace files or absolute media paths.
+export const LOCAL_AGENT_URL = `${LOCAL_RESOURCE_SCHEME}://agent/`;
+export const LOCAL_FILE_URL = `${LOCAL_RESOURCE_SCHEME}://file/`;
