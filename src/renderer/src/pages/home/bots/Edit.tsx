@@ -109,8 +109,8 @@ export function BotEdit({
 	const [draft, setDraft] = useState<BotTaskInput>();
 	// The other bots of the workspace, which a background task can wait for.
 	const [others, setOthers] = useState<Bot[]>([]);
-	// Inline, the page shown in place of the settings, named in the breadcrumb.
-	const [page, setPage] = useState<'task' | 'about'>();
+	// Inline, the page shown in place of the settings, named in the breadcrumb; { task } is a saved background task's page.
+	const [page, setPage] = useState<'task' | 'about' | { readonly task: string }>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [drawing, setDrawing] = useState(false);
@@ -319,6 +319,15 @@ export function BotEdit({
 		setPage(undefined);
 		touch();
 	};
+	const changeTask = (next: BotTaskInput): void => {
+		setTasks((current) => current.map((item) => (item.id === next.id ? next : item)));
+		touch();
+	};
+	const removeTask = (id?: string): void => {
+		setTasks((current) => current.filter((item) => item.id !== id));
+		touch();
+	};
+	const opened = typeof page === 'object' ? tasks.find((task) => task.id === page.task) : undefined;
 	const ownHint = t('bots.ownHint', 'Work the bot does by itself in a chat of its own, on a schedule, on a trigger or when you start it. You can read that chat but not write in it.');
 	const addButton = (
 		<Button type="button" disabled={!draft?.text.trim()} onClick={() => draft && addTask(draft)}>
@@ -746,14 +755,9 @@ export function BotEdit({
 								botId={bot?.id}
 								bots={others}
 								paused={Boolean(task.id && task.trigger && taskPaused(bot?.runs, task.id))}
-								onChange={(next) => {
-									setTasks((current) => current.map((item) => (item.id === task.id ? next : item)));
-									touch();
-								}}
-								onRemove={() => {
-									setTasks((current) => current.filter((item) => item.id !== task.id));
-									touch();
-								}}
+								onChange={changeTask}
+								onRemove={() => removeTask(task.id)}
+								onOpen={inline && task.id ? () => setPage({ task: task.id! }) : undefined}
 							/>
 						))}
 					</div>
@@ -821,7 +825,11 @@ export function BotEdit({
 							<>
 								<ChevronRight aria-hidden="true" className="mx-0.5 size-3 shrink-0 text-muted-foreground/60" strokeWidth={1.8} />
 								<span aria-current="page" className="min-w-0 truncate px-1.5 font-medium text-foreground">
-									{page === 'task' ? t('bots.addTask', 'Add a background task') : t('bots.about', 'Name and description')}
+									{page === 'task'
+										? t('bots.addTask', 'Add a background task')
+										: page === 'about'
+											? t('bots.about', 'Name and description')
+											: opened?.text.trim() || t('bots.task', 'Task')}
 								</span>
 							</>
 						)}
@@ -846,6 +854,23 @@ export function BotEdit({
 								{t('common.cancel', 'Cancel')}
 							</Button>
 							{addButton}
+						</div>
+					</div>
+				) : opened ? (
+					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
+						<div className="overflow-hidden rounded-xl bg-muted/50">
+							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} onChange={changeTask} />
+						</div>
+						<div className="overflow-hidden rounded-xl bg-muted/50">
+							<BotRow
+								title={t('bots.removeTask', 'Remove task')}
+								onClick={() => {
+									removeTask(opened.id);
+									setPage(undefined);
+								}}
+							>
+								<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							</BotRow>
 						</div>
 					</div>
 				) : page === 'about' ? (

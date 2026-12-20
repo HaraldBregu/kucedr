@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Bot as BotIcon, ChevronDown, Clock, Folder, Hand, Laptop, Webhook, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotTaskInput, BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
@@ -29,7 +29,7 @@ const STARTS: Record<Exclude<Category, 'manual'>, BotTrigger> = {
 // One background task in the bot form: what the bot does by itself, what kind of thing starts it and that kind's own settings.
 // With onRemove it is a task in the bot's list, shown as one line that opens; without, the task being added, open as it is.
 // botId: the saved bot the task belongs to; bots: the other bots of the workspace, which the task can wait for;
-// paused: its last runs failed, so it no longer starts by itself.
+// paused: its last runs failed, so it no longer starts by itself; onOpen: the line opens the task on a page of its own instead.
 export function BotTaskRow({
 	task,
 	botId,
@@ -37,6 +37,7 @@ export function BotTaskRow({
 	paused,
 	onChange,
 	onRemove,
+	onOpen,
 }: {
 	readonly task: BotTaskInput;
 	readonly botId?: string;
@@ -44,6 +45,7 @@ export function BotTaskRow({
 	readonly paused?: boolean;
 	readonly onChange: (task: BotTaskInput) => void;
 	readonly onRemove?: () => void;
+	readonly onOpen?: () => void;
 }): ReactElement {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(!onRemove);
@@ -68,13 +70,17 @@ export function BotTaskRow({
 							? t('bots.taskPaused', { count: BOT_PAUSE_AFTER, defaultValue: 'Paused after {{count}} failed runs in a row. Run it now from the bot to start it again.' })
 							: describeTrigger(trigger, bots, t)
 					}
-					onClick={() => setOpen(!open)}
-					expanded={open}
+					onClick={onOpen ?? (() => setOpen(!open))}
+					expanded={onOpen ? undefined : open}
 				>
-					<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden="true" />
+					{onOpen ? (
+						<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+					) : (
+						<ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} aria-hidden="true" />
+					)}
 				</BotRow>
 			)}
-			{open && (
+			{open && !onOpen && (
 				<>
 					{/* The border stands in for the one a last row leaves out, when rows follow the fieldset. */}
 					<fieldset className={cn((onRemove || trigger?.kind === 'webhook') && 'border-b border-border/60')}>
