@@ -10,15 +10,21 @@ import { setLocalMcpEnvironment } from './mcp_store_state';
 export function refreshPluginMcpServers(directory: string): void {
 	const copies = listLocalMcpServers(mcpLocalRoot()).servers;
 	for (const server of listLocalMcpServers(path.join(directory, 'mcp')).servers) {
+		if (server.data.type !== 'stdio') continue;
 		const copy = copies.find((item) => item.id === server.id);
-		if (server.data.type !== 'stdio' || copy?.data.type !== 'stdio' || !copy.path) continue;
-		if (!path.resolve(copy.data.cwd ?? '').startsWith(`${directory}${path.sep}`)) continue;
 		const { command, args, cwd } = server.data;
-		if (localMcpIdentity(copy.data) === localMcpIdentity({ command, args, cwd })) continue;
-		const manifestPath = path.join(copy.path, 'mcp.json');
-		const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-		writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, command, args, cwd }, null, '\t')}\n`, 'utf8');
-		setLocalMcpEnvironment(server.id, localMcpIdentity({ command, args, cwd }), copy.data.env);
-		void testMcpServer(server.id);
+		if (
+			copy?.data.type === 'stdio' &&
+			copy.path &&
+			path.resolve(copy.data.cwd ?? '').startsWith(`${directory}${path.sep}`) &&
+			localMcpIdentity(copy.data) !== localMcpIdentity({ command, args, cwd })
+		) {
+			const manifestPath = path.join(copy.path, 'mcp.json');
+			const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+			writeFileSync(manifestPath, `${JSON.stringify({ ...manifest, command, args, cwd }, null, '\t')}\n`, 'utf8');
+			setLocalMcpEnvironment(server.id, localMcpIdentity({ command, args, cwd }), copy.data.env);
+		}
+		// The catalog is keyed by command, not by plugin version, so an update can add tools unseen.
+		if (getMcpServers()[server.id]?.enabled !== false) void testMcpServer(server.id);
 	}
 }
