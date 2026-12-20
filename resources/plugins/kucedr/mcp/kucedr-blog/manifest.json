@@ -1,0 +1,8 @@
+{
+	"id": "kucedr-blog",
+	"name": "Kucedr Blog",
+	"description": "Search and read published posts from the Kucedr blog.",
+	"authentication": "none",
+	"url": "https://www.kucedr.com/api/mcp/",
+	"scopes": []
+}

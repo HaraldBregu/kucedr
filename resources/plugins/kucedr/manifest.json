@@ -2,13 +2,14 @@
 	"schemaVersion": 5,
 	"id": "kucedr",
 	"title": "Kucedr",
-	"version": "1.0.0",
-	"description": "Chat, voice, transcription and image models included with your Kucedr account.",
+	"version": "1.1.0",
+	"description": "Chat, voice, transcription and image models included with your Kucedr account, and the Kucedr blog MCP server.",
 	"categories": [
 		"LLM",
 		"TTS",
 		"STT",
-		"IMAGE"
+		"IMAGE",
+		"MCP"
 	],
 	"author": "Harald Bregu",
 	"website": "https://kucedr.com",
