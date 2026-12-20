@@ -487,6 +487,8 @@ export interface SkillsInvokeChannelMap {
 	[SkillsChannels.getRoot]: { args: []; result: string };
 	[SkillsChannels.sources]: { args: []; result: import('./skills_types').SkillSourceInfo[] };
 	[SkillsChannels.setSourceEnabled]: { args: [id: string, enabled: boolean]; result: void };
+	[SkillsChannels.addSource]: { args: []; result: string | undefined };
+	[SkillsChannels.removeSource]: { args: [id: string]; result: void };
 }
 
 export interface LibraryInvokeChannelMap {

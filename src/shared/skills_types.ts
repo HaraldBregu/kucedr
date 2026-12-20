@@ -1,22 +1,24 @@
 import type { PluginSource } from './plugin_types';
 
-export type SkillSource = 'user' | 'plugin' | SkillExternalSourceId;
+/** `user`, `plugin`, or the id of a linked folder: a SKILL_EXTERNAL_SOURCES id or one the user added. */
+export type SkillSource = string;
 
 /** Other harnesses' skill folders, read in place when the user switches them on. */
 export const SKILL_EXTERNAL_SOURCES = [
+	{ id: 'agents', name: 'Agents', folder: '.agents/skills' },
 	{ id: 'claude', name: 'Claude Code', folder: '.claude/skills' },
 	{ id: 'codex', name: 'Codex', folder: '.codex/skills' },
 	{ id: 'pi', name: 'Pi', folder: '.pi/agent/skills' },
 	{ id: 'cline', name: 'Cline', folder: '.cline/skills' },
 ] as const;
 
-export type SkillExternalSourceId = (typeof SKILL_EXTERNAL_SOURCES)[number]['id'];
-
 export interface SkillSourceInfo {
-	id: SkillExternalSourceId;
+	id: string;
 	name: string;
 	directory: string;
 	enabled: boolean;
+	/** Added by the user with Add folder, so it can be removed. */
+	custom: boolean;
 	/** Folders with a SKILL.md in the directory; 0 when the directory is missing. */
 	count: number;
 }
@@ -45,6 +47,8 @@ export interface SkillInfo {
 	skillPath?: string;
 	manifest: SkillManifest;
 	source: SkillSource;
+	/** The linked folder's name when the skill is read from one. */
+	sourceName?: string;
 	/** Set when an installed plugin contributes this skill. */
 	plugin?: PluginSource;
 	hash: string;

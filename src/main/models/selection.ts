@@ -78,7 +78,7 @@ export function setProviderId(kind: ModelKind, providerId: string): void {
 }
 
 export function getModelId(kind: ModelKind): string | undefined {
-	return optionalTrimmedString(selection(kind).modelId);
+	return optionalTrimmedString(usedSelection(kind).modelId);
 }
 
 export function setModelId(kind: ModelKind, modelId: string): void {

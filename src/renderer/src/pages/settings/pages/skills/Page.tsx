@@ -5,14 +5,19 @@ import {
 	AlertTriangle,
 	ChevronRight,
 	Folder,
+	FolderPlus,
 	Plug,
 	SquareTerminal,
 	Sparkles,
 	Tag,
+	Trash2,
 	User,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import type { SkillInfo } from '../../../../../../shared/skills_types';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
+import { Switch } from '@/components/ui/switch';
+import type { SkillInfo, SkillSourceInfo } from '../../../../../../shared/skills_types';
 import { skillSourceLabel } from '@/lib/skill-source';
 import {
 	SettingsEmptyState,
@@ -21,6 +26,7 @@ import {
 	SettingsPageHeader,
 	SettingsPageShell,
 	SettingsPanel,
+	SettingsSection,
 } from '../../components';
 import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
@@ -36,6 +42,8 @@ const SkillsPage: React.FC = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const [skills, setSkills] = useState<SkillInfo[]>([]);
+	const [sources, setSources] = useState<SkillSourceInfo[]>([]);
+	const [busy, setBusy] = useState('');
 	const [loading, setLoading] = useState(true);
 	const [errorMessage, setErrorMessage] = useState('');
 	const localLabel = t('settings.filter.categories.local');
@@ -51,7 +59,9 @@ const SkillsPage: React.FC = () => {
 		setLoading(true);
 		setErrorMessage('');
 		try {
-			setSkills(await window.skills.list());
+			const [list, external] = await Promise.all([window.skills.list(), window.skills.sources()]);
+			setSkills(list);
+			setSources(external);
 		} catch (error) {
 			setErrorMessage(getErrorMessage(error, t('settings.skills.loadError')));
 		} finally {
@@ -62,6 +72,19 @@ const SkillsPage: React.FC = () => {
 	useEffect(() => {
 		void loadSkills();
 	}, [loadSkills]);
+
+	const updateSources = async (id: string, change: () => Promise<unknown>): Promise<void> => {
+		setBusy(id);
+		setErrorMessage('');
+		try {
+			await change();
+			await loadSkills();
+		} catch (error) {
+			setErrorMessage(getErrorMessage(error, t('settings.skills.sourceError')));
+		} finally {
+			setBusy('');
+		}
+	};
 
 	return (
 		<SettingsPageShell>
@@ -76,6 +99,70 @@ const SkillsPage: React.FC = () => {
 				<SettingsNotice variant="destructive" icon={AlertTriangle}>
 					{errorMessage}
 				</SettingsNotice>
+			)}
+
+			{sources.length > 0 && (
+				<SettingsSection
+					title={t('settings.skills.sources')}
+					description={t('settings.skills.sourcesDescription')}
+					action={
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={busy !== ''}
+							onClick={() => void updateSources('add', () => window.skills.addSource())}
+						>
+							<FolderPlus />
+							{t('settings.skills.addSource')}
+						</Button>
+					}
+				>
+					<SettingsPanel>
+						{sources.map((source) => (
+							<Item
+								key={source.id}
+								variant="outline"
+								size="md"
+								className="border-b border-border/60 last:border-b-0 px-5 py-4"
+							>
+								<ItemContent className="min-w-0">
+									<ItemTitle>{source.name}</ItemTitle>
+									<p className="truncate font-mono text-xs text-muted-foreground">{source.directory}</p>
+								</ItemContent>
+								<ItemActions className="ml-auto flex-none items-center gap-3">
+									<span className="text-xs text-muted-foreground">
+										{source.count > 0
+											? t('settings.skills.sourceCount', { count: source.count })
+											: t('settings.skills.sourceMissing')}
+									</span>
+									{source.custom && (
+										<Button
+											variant="ghost"
+											size="icon-sm"
+											disabled={busy === source.id}
+											aria-label={t('settings.skills.removeSource', { name: source.name })}
+											onClick={() =>
+												void updateSources(source.id, () => window.skills.removeSource(source.id))
+											}
+										>
+											<Trash2 />
+										</Button>
+									)}
+									<Switch
+										checked={source.enabled}
+										disabled={busy === source.id}
+										aria-label={source.name}
+										onCheckedChange={(enabled) =>
+											void updateSources(source.id, () =>
+												window.skills.setSourceEnabled(source.id, enabled)
+											)
+										}
+									/>
+								</ItemActions>
+							</Item>
+						))}
+					</SettingsPanel>
+				</SettingsSection>
 			)}
 
 			{!loading && skills.length === 0 && (

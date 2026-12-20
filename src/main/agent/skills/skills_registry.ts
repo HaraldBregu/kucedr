@@ -19,14 +19,14 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 	const skills: SkillInfo[] = [];
 	const invalid: SkillInfo[] = [];
 	const diagnostics: SkillDiagnostic[] = [];
-	const roots: { directory: string; source: SkillSource; plugin?: PluginSource }[] = [
+	const roots: { directory: string; source: SkillSource; sourceName?: string; plugin?: PluginSource }[] = [
 		{ directory: skillsRoot, source: 'user' },
 		...pluginDirs('skills').map((entry) => ({ ...entry, source: 'plugin' as const })),
 		...externalSources()
 			.filter((entry) => entry.enabled)
-			.map((entry) => ({ directory: entry.directory, source: entry.id })),
+			.map((entry) => ({ directory: entry.directory, source: entry.id, sourceName: entry.name })),
 	];
-	for (const { directory, source, plugin } of roots) {
+	for (const { directory, source, sourceName, plugin } of roots) {
 		if (!fs.existsSync(directory)) continue;
 		const external = source !== 'user' && source !== 'plugin';
 		// Harnesses link their skills in (Claude Code points at ~/.agents/skills), so external roots follow links.
@@ -63,6 +63,7 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 					hash: '',
 					diagnostics: issues,
 					...(plugin ? { plugin } : {}),
+					...(sourceName ? { sourceName } : {}),
 				});
 				continue;
 			}
@@ -84,7 +85,7 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 				existing.diagnostics = [...(existing.diagnostics ?? []), shadowed];
 				continue;
 			}
-			skills.push(plugin ? { ...skill, plugin } : skill);
+			skills.push(plugin ? { ...skill, plugin } : sourceName ? { ...skill, sourceName } : skill);
 		}
 	}
 	return Object.freeze({

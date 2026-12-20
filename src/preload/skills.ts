@@ -30,4 +30,10 @@ export const skills: SkillsApi = {
 	setSourceEnabled: (id: string, enabled: boolean) => {
 		return typedInvokeUnwrap(SkillsChannels.setSourceEnabled, id, enabled);
 	},
+	addSource: () => {
+		return typedInvokeUnwrap(SkillsChannels.addSource);
+	},
+	removeSource: (id: string) => {
+		return typedInvokeUnwrap(SkillsChannels.removeSource, id);
+	},
 };

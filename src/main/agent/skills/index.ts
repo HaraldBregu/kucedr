@@ -12,3 +12,5 @@ export { createSkillRegistrySnapshot } from './skills_registry';
 export { resolveSkillResource } from './skills_resolve_resource';
 export { externalSources } from './skills_sources';
 export { setSourceEnabled } from './skills_set_source_enabled';
+export { addSource } from './skills_add_source';
+export { removeSource } from './skills_remove_source';

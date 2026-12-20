@@ -374,6 +374,8 @@ export interface SkillsApi {
 	getRoot: () => Promise<string>;
 	sources: () => Promise<SkillSourceInfo[]>;
 	setSourceEnabled: (id: string, enabled: boolean) => Promise<void>;
+	addSource: () => Promise<string | undefined>;
+	removeSource: (id: string) => Promise<void>;
 }
 
 export interface PluginsApi {

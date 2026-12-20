@@ -7,16 +7,23 @@ import { skillSourcesStore } from './skills_sources_store';
 
 export function externalSources(): SkillSourceInfo[] {
 	const enabled = new Set(skillSourcesStore.get('enabled'));
-	return SKILL_EXTERNAL_SOURCES.map(({ id, name, folder }) => {
-		const directory = path.join(os.homedir(), folder);
+	return [
+		...SKILL_EXTERNAL_SOURCES.map(({ id, name, folder }) => ({
+			id,
+			name,
+			directory: path.join(os.homedir(), folder),
+			custom: false,
+		})),
+		...skillSourcesStore.get('folders').map((folder) => ({ ...folder, custom: true })),
+	].map((source) => {
 		let count: number;
 		try {
 			count = fs
-				.readdirSync(directory)
-				.filter((entry) => fs.existsSync(path.join(directory, entry, SKILL_FILE))).length;
+				.readdirSync(source.directory)
+				.filter((entry) => fs.existsSync(path.join(source.directory, entry, SKILL_FILE))).length;
 		} catch {
 			count = 0;
 		}
-		return { id, name, directory, enabled: enabled.has(id), count };
+		return { ...source, enabled: enabled.has(source.id), count };
 	});
 }

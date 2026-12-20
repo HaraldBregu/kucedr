@@ -2660,7 +2660,15 @@
 			"downloadError": "Unable to download skill.",
 			"deleteError": "Unable to delete skill.",
 			"openFolder": "Open Folder",
-			"openFolderError": "Unable to open skill folder."
+			"openFolderError": "Unable to open skill folder.",
+			"sources": "Linked folders",
+			"sourcesDescription": "Skill folders read in place, such as other harnesses' skills. Skills written for a different agent may name tools Kucedr does not have.",
+			"addSource": "Add folder",
+			"removeSource": "Unlink {{name}}",
+			"sourceCount_one": "{{count}} skill",
+			"sourceCount_other": "{{count}} skills",
+			"sourceMissing": "No skills found",
+			"sourceError": "Unable to update the linked folders."
 		},
 		"library": {
 			"title": "Library",
