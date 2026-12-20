@@ -333,8 +333,7 @@
 			"mcp": "MCP",
 			"usage": "Utilizzo Kucedr",
 			"usageLeft": "{{remaining}} di {{total}} token rimasti",
-			"usageResets": "Si azzera il {{date}}",
-			"usageDetails": "Dettagli"
+			"usageResets": "Si azzera il {{date}}"
 		},
 		"overview": {
 			"backToSettings": "Tutte le impostazioni",

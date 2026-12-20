@@ -16,7 +16,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
 	DropdownMenu,
@@ -131,29 +130,33 @@ export function AppSidebarFooter(): React.JSX.Element {
 						<TooltipContent>{t('settings.title')}</TooltipContent>
 						</Tooltip>
 						{showUsage ? (
-							<Popover
+							<Tooltip
 								onOpenChange={(open) => {
 									if (open) void window.auth.usage().then(setUsage).catch(() => setUsage(null));
 								}}
 							>
-								<PopoverTrigger asChild>
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon"
-										className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
-										aria-label={t('settings.sidebar.usage')}
-									>
-										<Gauge className="size-4" strokeWidth={1.8} />
-									</Button>
-								</PopoverTrigger>
-								<PopoverContent side="top" align="end" className="w-64 space-y-2 text-sm">
+								<TooltipTrigger render={
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+									aria-label={t('settings.sidebar.usage')}
+									onClick={() => {
+										playSound('navigate');
+										navigate('/settings/account');
+									}}
+								>
+									<Gauge className="size-4" strokeWidth={1.8} />
+								</Button>
+								} />
+								<TooltipContent className="block w-56 space-y-1.5">
 									<div className="font-medium">{t('settings.sidebar.usage')}</div>
 									{usage ? (
 										<>
-											<div className="h-1.5 overflow-hidden rounded-full bg-muted">
+											<div className="h-1.5 overflow-hidden rounded-full bg-background/20">
 												<div
-													className="h-full bg-primary"
+													className="h-full bg-background"
 													style={{ width: `${usage.monthlyTokens ? (usage.remaining / usage.monthlyTokens) * 100 : 0}%` }}
 												/>
 											</div>
@@ -163,18 +166,15 @@ export function AppSidebarFooter(): React.JSX.Element {
 													total: usage.monthlyTokens.toLocaleString(),
 												})}
 											</div>
-											<div className="text-xs text-muted-foreground">
+											<div className="opacity-70">
 												{t('settings.sidebar.usageResets', {
 													date: new Date(usage.periodEnd).toLocaleDateString(),
 												})}
 											</div>
 										</>
 									) : null}
-									<Link to="/settings/account" className="block text-xs underline">
-										{t('settings.sidebar.usageDetails')}
-									</Link>
-								</PopoverContent>
-							</Popover>
+								</TooltipContent>
+							</Tooltip>
 						) : null}
 						<Tooltip>
 						<TooltipTrigger render={
