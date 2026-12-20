@@ -1,0 +1,61 @@
+{
+	"id": "mistralai/mistral-5-nano",
+	"name": "Mistral 5 Nano",
+	"type": "large-language-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"location": "remote",
+	"metadata": {
+		"protocol": "chat-completions",
+		"costUsdPath": "usage.cost",
+		"gateway": true,
+		"contextWindow": 1048576,
+		"effort": {
+			"path": "reasoning.effort",
+			"unset": [
+				"reasoning.max_tokens",
+				"reasoning.enabled",
+				"reasoning_effort"
+			],
+			"setWhenPresent": {
+				"provider": {
+					"require_parameters": true
+				}
+			},
+			"strict": true
+		},
+		"promptAttachments": [
+			{
+				"kind": "image",
+				"mimeTypes": [
+					"image/jpeg",
+					"image/png",
+					"image/webp"
+				],
+				"extensions": [
+					".jpg",
+					".jpeg",
+					".png",
+					".webp"
+				]
+			}
+		],
+		"inputs": {
+			"reasoning": {
+				"type": "object",
+				"properties": {
+					"effort": {
+						"type": "string",
+						"enum": [
+							"none",
+							"low",
+							"medium",
+							"high"
+						]
+					}
+				}
+			}
+		}
+	}
+}
