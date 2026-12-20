@@ -72,7 +72,7 @@ revoke all on function public.kucedr_account_of(uuid) from public, anon, authent
 grant execute on function public.kucedr_account_of(uuid) to service_role;
 
 create function public.kucedr_account()
-returns jsonb language sql stable security invoker set search_path = '' as $$
+returns jsonb language sql stable security definer set search_path = '' as $$
   select public.kucedr_account_of((select auth.uid()))
 $$;
 revoke all on function public.kucedr_account() from public, anon;
