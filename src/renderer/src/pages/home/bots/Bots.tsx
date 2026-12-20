@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AppWindow, Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
@@ -37,6 +37,7 @@ const ROW = 60;
 export function Bots(): ReactElement {
 	const { t, i18n } = useTranslation();
 	const navigate = useNavigate();
+	const location = useLocation();
 	const { confirm, dialog } = useConfirmation();
 	const { sessionId, setSessionId, setSessionTitle } = useChatSession();
 	const { current, workspaces } = useSpaces();
@@ -83,6 +84,12 @@ export function Bots(): ReactElement {
 		load();
 		return window.agent.onSessionsChanged(load);
 	}, [load, sessionId]);
+
+	useEffect(() => {
+		if (!(location.state as { newBot?: boolean } | null)?.newBot) return;
+		setEditing(true);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.state, location.pathname, navigate]);
 
 	useEffect(() => {
 		const create = (): void => setEditing(true);
@@ -232,21 +239,6 @@ export function Bots(): ReactElement {
 		const slot = document.getElementById('sidebar-footer-slot');
 		return (
 			<>
-				{slot &&
-					dismissed &&
-					createPortal(
-						<SidebarMenuButton
-							type="button"
-							size="lg"
-							tooltip={t('bots.new', 'New bot')}
-							className="h-10 group-data-[collapsible=icon]:justify-center"
-							onClick={() => setEditing(true)}
-						>
-							<Plus className="size-4 shrink-0" strokeWidth={1.8} />
-							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">{t('bots.new', 'New bot')}</span>
-						</SidebarMenuButton>,
-						slot
-					)}
 				{slot &&
 					!dismissed &&
 					createPortal(

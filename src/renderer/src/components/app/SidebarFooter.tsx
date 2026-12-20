@@ -1,4 +1,5 @@
 import {
+	Bot,
 	Download,
 	Gauge,
 	HardDrive,
@@ -192,16 +193,16 @@ export function AppSidebarFooter(): React.JSX.Element {
 							variant="ghost"
 							size="icon"
 							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
-							aria-label={t('settings.tabs.plugins')}
+							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');
-								navigate('/settings/plugins');
+								navigate('/home', { state: { newBot: true } });
 							}}
 						>
-							<Plug className="size-4" strokeWidth={1.8} />
+							<Bot className="size-4" strokeWidth={1.8} />
 						</Button>
 						} />
-						<TooltipContent>{t('settings.tabs.plugins')}</TooltipContent>
+						<TooltipContent>{t('bots.new', 'New bot')}</TooltipContent>
 						</Tooltip>
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
