@@ -338,7 +338,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 	const isConnected = (provider: ProviderCatalogItem, kind: ProviderKind): boolean =>
 		kind === 'search'
 			? (searchSettings?.configured[provider.id as SearchEngineId] ?? false)
-			: (providerEntries.find((entry) => entry.providerId === provider.id)?.apiKeySaved ?? false);
+			: provider.authentication === 'account'
+				? signedIn
+				: (providerEntries.find((entry) => entry.providerId === provider.id)?.apiKeySaved ?? false);
 	const connectedFirst = (
 		catalog: readonly ProviderCatalogItem[],
 		kind: ProviderKind
