@@ -11,6 +11,7 @@ import type {
 	StoredProviderKind,
 } from '../shared/provider_types';
 import { userDataLocation } from './shared/user_data_location';
+import { accountToken } from './cloud/token';
 import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
 import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
