@@ -145,15 +145,24 @@ export function toolActivityLabel(tool: AgentToolPart): string {
 	return 'Working…';
 }
 
-const TOOL_DETAILS: Record<string, readonly [name: string, key: string, verb?: string]> = {
-	read: ['Read file', 'path'],
-	write: ['Write file', 'path', 'Writing'],
-	edit: ['Edit file', 'path', 'Editing'],
-	bash: ['Execute command', 'command', 'Running'],
-	search_web: ['Search web', 'query', 'Searching'],
-	fetch_web_page: ['Fetch web page', 'url', 'Loading'],
-	media: ['Create media', 'prompt', 'Generating'],
-	memory: ['Memory', 'fact'],
+const TOOL_DETAILS: Record<string, readonly [name: string, keys: readonly string[], verb?: string]> = {
+	read: ['Read file', ['path'], 'Reading'],
+	write: ['Write file', ['path'], 'Writing'],
+	edit: ['Edit file', ['path'], 'Editing'],
+	patch: ['Apply patch', [], 'Applying'],
+	bash: ['Execute command', ['command'], 'Running'],
+	process: ['Manage process', ['action'], 'Running'],
+	search_web: ['Search web', ['query'], 'Searching'],
+	fetch_web_page: ['Fetch web page', ['url'], 'Loading'],
+	use_web_browser: ['Use web browser', ['url', 'action'], 'Browsing'],
+	use_computer: ['Use computer', ['action'], 'Working'],
+	media: ['Create media', ['prompt'], 'Generating'],
+	memory: ['Memory', ['fact', 'action'], 'Saving'],
+	knowledge: ['Knowledge', ['query', 'action'], 'Searching'],
+	application: ['Application', ['action'], 'Working'],
+	profile: ['Profile', ['action'], 'Working'],
+	bot: ['Bot', ['name', 'action'], 'Working'],
+	plugin_tool: ['Plugin', ['action'], 'Working'],
 };
 
 function parsed(value: unknown): unknown {
@@ -174,8 +183,10 @@ export function toolName(tool: AgentToolPart): string {
 }
 
 export function toolSummary(tool: AgentToolPart): string | undefined {
-	const key = TOOL_DETAILS[tool.type.toLowerCase()]?.[1];
-	const value = key && isRecord(tool.input) ? stringArg(tool.input, key) : undefined;
+	const keys = TOOL_DETAILS[tool.type.toLowerCase()]?.[1] ?? [];
+	const input = isRecord(tool.input) ? tool.input : {};
+	const key = keys.find((name) => stringArg(input, name));
+	const value = key && stringArg(input, key);
 	if (!value) return undefined;
 	if (key === 'path') return basename(value);
 	if (key === 'url') return value.replace(/^https?:\/\//, '');
@@ -201,6 +212,8 @@ export function toolResult(tool: AgentToolPart): { added?: number; removed?: num
 		};
 	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
 	if (type === 'task' && stringArg(input, 'action') === 'create') return { text: 'Scheduled' };
+	if (type === 'memory' && stringArg(input, 'action') === 'remember') return { text: 'Saved' };
+	if (type === 'bash') return { text: `${lineCount(commandOutput(tool).trimEnd())} lines` };
 	return undefined;
 }
 

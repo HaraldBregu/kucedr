@@ -1,13 +1,13 @@
 import { useState, type ReactElement } from 'react';
-import { Bookmark, Check, ChevronRight, CircleCheck, LoaderCircle } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import type { AgentToolPart } from '../context';
-import { Command } from './Command';
 import {
+	commandOutput,
 	isToolRunning,
 	toolActivityLabel,
 	toolName,
@@ -27,23 +27,14 @@ function clock(ms: number): string {
 }
 
 function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
-	if (tool.type === 'bash') return <Command tool={tool} />;
-	if (tool.type === 'memory' && (tool.input as { action?: unknown } | null | undefined)?.action === 'remember') {
-		return (
-			<div className="mb-1 mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-				{isToolRunning(tool) ? (
-					<LoaderCircle className="size-3 animate-spin" />
-				) : (
-					<Bookmark className="size-3" />
-				)}
-				{isToolRunning(tool) ? 'Saving to memory…' : `Saved to memory: ${toolSummary(tool) ?? ''}`}
-			</div>
-		);
-	}
 	const result = toolResult(tool);
 	return (
 		<Tool
-			toolPart={tool}
+			toolPart={
+				tool.type === 'bash' && tool.state === 'output-available'
+					? { ...tool, output: commandOutput(tool) || undefined, outputText: undefined }
+					: tool
+			}
 			label={toolName(tool)}
 			summary={toolSummary(tool)}
 			verb={toolVerb(tool)}
