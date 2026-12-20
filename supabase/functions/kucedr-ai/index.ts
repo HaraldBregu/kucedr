@@ -12,7 +12,13 @@ const IMAGE = { kind: 'image', upstream: OPENAI, models: ['gpt-image-2.6-flare']
 
 // Only these models are served, so a client cannot spend credits on a pricier one.
 const ROUTES: Record<string, { kind: string; upstream: typeof OPENAI; models: string[] }> = {
-	'chat/completions': { kind: 'llm', upstream: OPENROUTER, models: ['openai/gpt-5.4-mini'] },
+	'chat/completions': { kind: 'llm', upstream: OPENROUTER, models: [
+			'openai/gpt-5.4-mini',
+			'openai/gpt-6-luna',
+			'deepseek/deepseek-v4.1-flash-1214',
+			'mistralai/mistral-5-nano',
+		],
+	},
 	'audio/speech': { kind: 'tts', upstream: OPENAI, models: ['tts-1-hd'] },
 	'audio/transcriptions': { kind: 'stt', upstream: OPENAI, models: ['gpt-4o-mini-transcribe'] },
 	'images/generations': IMAGE,
