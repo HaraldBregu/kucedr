@@ -113,6 +113,8 @@ export function BotEdit({
 	const [others, setOthers] = useState<Bot[]>([]);
 	// Inline, the page shown in place of the settings, named in the breadcrumb; { task } is a saved background task's page.
 	const [page, setPage] = useState<'task' | 'about' | { readonly task: string }>();
+	// The background task started with Run now and when, until a run of it after that is recorded.
+	const [run, setRun] = useState<{ readonly task: string; readonly since: number }>();
 	const [installed, setInstalled] = useState<SkillInfo[]>([]);
 	const [saving, setSaving] = useState(false);
 	const [drawing, setDrawing] = useState(false);
@@ -217,6 +219,18 @@ export function BotEdit({
 				.then(([provider, modelId]) => setModel({ providerId: provider?.id ?? '', modelId: modelId ?? '' }))
 				.catch(() => undefined);
 	}, [open, bot, from, t]);
+	useEffect(() => {
+		if (!run || !bot) return;
+		const check = (): void =>
+			void window.bots
+				.list()
+				.then((list) => {
+					const runs = list.find((item) => item.id === bot.id)?.runs ?? [];
+					if (runs.some((item) => item.task === run.task && Date.parse(item.at) >= run.since)) setRun(undefined);
+				})
+				.catch(() => undefined);
+		return window.agent.onSessionsChanged(check);
+	}, [run, bot]);
 	// Another bot opens on its settings.
 	useEffect(() => {
 		setPage(undefined);
@@ -868,11 +882,20 @@ export function BotEdit({
 							<BotRow
 								title={t('bots.runNow', 'Run now')}
 								onClick={() => {
+									if (!bot || !opened.id || run?.task === opened.id) return;
 									setError('');
-									if (bot && opened.id) void window.bots.run(bot.id, opened.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+									setRun({ task: opened.id, since: Date.now() });
+									void window.bots.run(bot.id, opened.id).catch((reason: unknown) => {
+										setRun(undefined);
+										setError(reason instanceof Error ? reason.message : String(reason));
+									});
 								}}
 							>
-								<Play className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+								{run?.task === opened.id ? (
+									<Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" aria-label={t('bots.running', 'Running')} />
+								) : (
+									<Play className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+								)}
 							</BotRow>
 							<BotRow
 								title={t('bots.removeTask', 'Remove task')}
