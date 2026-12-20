@@ -15,9 +15,7 @@ import {
 	setChatbotModel,
 	setVoiceModel,
 } from '../agent/agent_store';
-import type { ModelCapability } from '../../shared/model_types';
 import { getRagConfiguration, saveRagConfiguration } from '../agent/knowledge/rag/rag_store';
-import { availableModel } from './available';
 
 export type ModelKind =
 	| 'text'
@@ -55,20 +53,8 @@ const TOOL_MODEL_KINDS: Partial<Record<SelectedModelKind, AgentToolModelKind>> =
 	video: 'video',
 };
 
-const CAPABILITIES: Record<ModelKind, ModelCapability> = {
-	text: 'llm',
-	sound: 'text-to-audio',
-	image: 'text-to-image',
-	video: 'text-to-video',
-	voice: 'text-to-speech',
-	realtimeVoice: 'realtime-voice',
-	transcribe: 'speech-to-text',
-	realtime: 'speech-to-text',
-	embedding: 'embedding',
-};
-
 export function getProviderId(kind: ModelKind): string | undefined {
-	return optionalTrimmedString(usedSelection(kind).providerId);
+	return optionalTrimmedString(selection(kind).providerId);
 }
 
 export function setProviderId(kind: ModelKind, providerId: string): void {
@@ -80,7 +66,7 @@ export function setProviderId(kind: ModelKind, providerId: string): void {
 }
 
 export function getModelId(kind: ModelKind): string | undefined {
-	return optionalTrimmedString(usedSelection(kind).modelId);
+	return optionalTrimmedString(selection(kind).modelId);
 }
 
 export function setModelId(kind: ModelKind, modelId: string): void {
@@ -135,13 +121,6 @@ export function resolveOptions(
 			: {};
 	const resolved = { ...defaults, ...overrides };
 	return Object.keys(resolved).length > 0 ? resolved : undefined;
-}
-
-function usedSelection(kind: ModelKind): ModelSelection {
-	const current = selection(kind);
-	const providerId = current.providerId.trim();
-	if (providerId && current.modelId.trim()) return current;
-	return availableModel(CAPABILITIES[kind], providerId || undefined) ?? current;
 }
 
 function selection(kind: ModelKind): ModelSelection {
