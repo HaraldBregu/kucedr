@@ -1,27 +1,42 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
-import { hookDigest } from '../tasks/tasks_hook_digest';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
 import { userDataLocation } from '../shared/user_data_location';
-import { hits, hooks, runners, type HookAnswer } from '../tasks/tasks_hook_state';
+import { currentWorkspace } from '../workspaces/current';
+import { endLaunch } from './end';
+import { handed } from './handed';
 import { kept } from './kept';
+import { listenTurns } from './listen';
 import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
 
 // environment: the one the program runs with; env: added to it. dispose takes the program's exit code when it exited by
-// itself, -1 when a signal ended it.
+// itself, -1 when a signal ended it. launch: what its turns are heard by, kept with a program the agents daemon runs.
 export type BotLaunch = (
 	program: TerminalProgram,
 	session: string,
 	environment: Readonly<Record<string, string | undefined>>
-) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void } | undefined>;
+) => Promise<{ readonly args: string[]; readonly env?: Record<string, string>; readonly dispose: (code?: number) => void; readonly launch?: TerminalLaunch } | undefined>;
+
+// A bot chat's program as launched: the id and token its hooks reach the app with, the bot's workspace, the agent's session
+// it resumed, the task it started with, and the CODEX_HOME it runs with.
+export interface TerminalLaunch {
+	readonly id: string;
+	readonly token: string;
+	readonly program: TerminalProgram;
+	readonly session: string;
+	readonly workspace: string;
+	readonly resume?: string;
+	readonly task?: string;
+	readonly home?: string;
+}
 
 // A turn the program ended; resume is the id of its own session, which it is started with again when the chat opens,
 // transcript the file the program keeps that session in, when it says; error: the turn ended on an error, such as a usage
@@ -53,7 +68,7 @@ export interface BotTerminal {
 	readonly closed: (code?: number) => void;
 }
 
-type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
+export type BotTerminalOf = (session: string, program: TerminalProgram) => Promise<BotTerminal | undefined>;
 
 // What the agent asks of the terminals, set at startup: start a bot chat's program in main, with no window, inside the bot's
 // workspace scope; end it; and whether a window shows it.
@@ -86,17 +101,10 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 		const id = `terminal-${randomUUID()}`;
 		// curl reads the token from a file only this user can read, so it is on no command line and in no environment.
 		const header = path.join(userDataLocation(), 'terminal', `${id}.header`);
-		const dispose = (code?: number): void => {
-			hooks.delete(id);
-			runners.delete(id);
-			hits.delete(id);
-			rmSync(header, { force: true });
-			bot.closed(code);
-		};
+		const dispose = endLaunch(id, bot.closed);
 		try {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
-			// Behind a fixed first line, so no program reads the task as an option, a subcommand, a file to attach or a command.
-			const first = bot.task ? `The task handed to you:\n${bot.task}` : undefined;
+			const first = bot.task ? handed(bot.task) : undefined;
 			const task = first ? [first] : [];
 			if (program === 'cline') {
 				// Cline's models are "provider/model", as its SDK run takes them.
@@ -128,87 +136,19 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						? bot.resume
 						: undefined);
 			// A resumed Claude Code session holds the notes as they were when it last ran, so its first message gets them anew.
-			let known: string | undefined = program === 'claude' && resume ? undefined : await bot.memory();
+			const known = program === 'claude' && resume ? undefined : await bot.memory();
 			const token = randomBytes(24).toString('hex');
-			// The task, given on the command line, is the first turn's message, which the program may not report, or reports
-			// behind its first line.
-			let asked = bot.task ?? '';
-			const said = (text: string): string => (bot.task && text === first ? bot.task : text);
-			let startedAt = Date.now();
-			// Claude Code stopped while a subagent or workflow of its works; the wake-up when it is done goes on with the same
-			// turn. Shells and monitors are not waited for, since a server or a watch may never end.
-			let waiting = false;
-			// Codex also tells the end of its side threads' turns, such as the one that writes the session's title; the chat's
-			// own thread is the one saved with its mark.
-			let thread = program === 'codex' ? resume : undefined;
-			hooks.set(id, hookDigest(token));
-			runners.set(id, (body) => {
-				let event: Record<string, unknown>;
-				try {
-					event = JSON.parse(body) as Record<string, unknown>;
-				} catch {
-					return 400;
-				}
-				if (event.hook_event_name === 'UserPromptSubmit') {
-					if (!waiting) {
-						asked = said(String(event.prompt ?? ''));
-						startedAt = Date.now();
-					}
-					return bot.memory().then(
-						(now): HookAnswer => {
-							if (now === known) return 202;
-							known = now;
-							const context = now ? `Your memory changed since this session started, from your other chats. It is now:\n${now}` : 'Your memory is now empty.';
-							return { status: 200, json: { hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } } };
-						},
-						() => 202
-					);
-				}
-				// Claude Code's Notification hook runs only for its permission prompts.
-				if (event.hook_event_name === 'Notification') {
-					bot.asking(String(event.message ?? ''));
-					return 202;
-				}
-				const codex = event.type === 'agent-turn-complete';
-				const failed = event.hook_event_name === 'StopFailure';
-				if (!codex && !failed && event.hook_event_name !== 'Stop') return 202;
-				// Codex sends every message of the thread; the turn's own is the last.
-				const input = codex && Array.isArray(event['input-messages']) ? String(event['input-messages'].at(-1) ?? '') : undefined;
-				if (codex) {
-					thread ??= marked(mark, home);
-					// Without its saved session, the thread of work handed to the bot is the one that took the task.
-					if (!thread && first) {
-						if (input !== first) return 202;
-						thread = typeof event['thread-id'] === 'string' ? event['thread-id'] : undefined;
-					}
-					if (thread && event['thread-id'] !== thread) return 202;
-				}
-				waiting = Array.isArray(event.background_tasks) && event.background_tasks.some((item) => ['subagent', 'workflow'].includes((item as { type?: unknown } | null)?.type as string));
-				if (waiting) return 202;
-				const reply = failed ? '' : String((codex ? event['last-assistant-message'] : event.last_assistant_message) ?? '');
-				const question = input === undefined ? asked : said(input);
-				const own = codex ? event['thread-id'] : event.session_id;
-				// Codex's notify names no transcript.
-				const transcript = codex ? undefined : event.transcript_path;
-				// Claude Code's StopFailure names the kind of error, such as rate_limit, and at times what the API said, else the
-				// error message it shows in place of a reply; Pi's Stop says its error as it is.
-				// Codex's notify says no error; a turn with no reply is taken as one.
-				const error = failed
-					? [event.error, event.error_details || event.last_assistant_message].filter((part) => typeof part === 'string' && part).join(': ') || 'unknown'
-					: codex && !reply
-						? 'Codex ended the turn without a reply.'
-						: event.error;
-				void bot.ended({
-					asked: question,
-					reply,
-					startedAt,
-					...(typeof own === 'string' && own ? { resume: own } : {}),
-					...(typeof transcript === 'string' && transcript ? { transcript } : {}),
-					...(typeof error === 'string' && error ? { error } : {}),
-				});
-				startedAt = Date.now();
-				return 202;
-			});
+			const launch: TerminalLaunch = {
+				id,
+				token,
+				program,
+				session,
+				workspace: currentWorkspace().id,
+				...(resume ? { resume } : {}),
+				...(bot.task ? { task: bot.task } : {}),
+				...(home ? { home } : {}),
+			};
+			listenTurns(launch, bot, known);
 			const port = await serveHooks(hookRun);
 			const url = `http://127.0.0.1:${port}/hook/${id}`;
 			if (program === 'pi')
@@ -228,6 +168,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					],
 					env: { KUCEDR_TERMINAL_HOOK: url, KUCEDR_TERMINAL_TOKEN: token, ...(!plan && toolMode !== 'auto' ? { KUCEDR_TERMINAL_ASK: '1' } : {}) },
 					dispose,
+					launch,
 				};
 			if (program === 'opencode') {
 				const plugin = pathToFileURL(opencodePlugin()).href;
@@ -259,10 +200,8 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 									: { ...(plan ? {} : { edit: 'ask', bash: 'ask', webfetch: 'ask', websearch: 'ask' }), external_directory: { [`${bot.notes}/*`]: 'allow' } },
 						}),
 					},
-					dispose: (code) => {
-						rmSync(instructions, { force: true });
-						dispose(code);
-					},
+					dispose,
+					launch,
 				};
 			}
 			mkdirSync(path.dirname(header), { recursive: true });
@@ -280,6 +219,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 						...task,
 					],
 					dispose,
+					launch,
 				};
 			// Claude Code blocks a prompt or a stop when a hook exits with 2, which curl does on a bad option; it never may here.
 			const command = { type: 'command', command: `${curl.map((part) => `'${part}'`).join(' ')} --data-binary @- || true` };
@@ -302,6 +242,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 					...task,
 				],
 				dispose,
+				launch,
 			};
 		} catch (error) {
 			dispose();

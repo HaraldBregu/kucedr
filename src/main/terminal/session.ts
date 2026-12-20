@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron';
-import type { IDisposable, IPty } from 'node-pty';
+import type { IDisposable } from 'node-pty';
+import type { Pty } from './pty';
 
 export interface TerminalSession {
 	readonly id: string;
@@ -8,7 +9,9 @@ export interface TerminalSession {
 	readonly cwd: string;
 	cols: number;
 	rows: number;
-	readonly process: IPty;
+	readonly process: Pty;
+	// It runs in the agents daemon, which keeps it going when the app quits.
+	readonly held?: boolean;
 	readonly createdAt: number;
 	exited: boolean;
 	// The windows that show it; none for a bot chat's program started by main or left by every window.

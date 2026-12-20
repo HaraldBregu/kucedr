@@ -32,6 +32,11 @@ import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
+import { app } from 'electron';
+import path from 'node:path';
+import { AgentsDaemon } from './daemon/client';
+import { userDataLocation } from './shared/user_data_location';
+import { botAdopt } from './terminal/adopt';
 import { botLaunch } from './terminal/bot';
 import { PtyManager } from './terminal/manager';
 import { ShellDetector } from './terminal/shell';
@@ -148,8 +153,12 @@ export function bootstrapServices(): BootstrapResult {
 		new ShellDetector(),
 		environment,
 		undefined,
-		botLaunch((session, program) => agentService.terminal(session, program))
+		botLaunch((session, program) => agentService.terminal(session, program)),
+		// ponytail: Windows keeps bot chats' programs in main, they end with the app.
+		process.platform === 'win32' ? undefined : new AgentsDaemon(path.join(userDataLocation(), 'agents'), path.resolve(app.getAppPath(), 'out/main/agents.js')),
+		botAdopt((session, program) => agentService.terminal(session, program))
 	);
+	void terminalManager.adopt();
 	// Work handed to a terminal bot runs in a bot chat's program started here, with no window.
 	agentService.terminals = {
 		open: (session, program, cwd) => terminalManager.create(undefined, { id: session, session, program, cwd, cols: 120, rows: 32 }).then(() => undefined),

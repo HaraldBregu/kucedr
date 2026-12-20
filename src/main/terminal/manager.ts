@@ -13,7 +13,10 @@ import type {
 import type { LoggerService } from '../shared';
 import { installed } from '../coding/agents/installed';
 import { requireUnrestrictedNetwork } from '../privacy/state';
-import type { BotLaunch } from './bot';
+import type { AgentsDaemon } from '../daemon/client';
+import type { BotAdopt } from './adopt';
+import type { BotLaunch, TerminalLaunch } from './bot';
+import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
@@ -32,8 +35,19 @@ const forceKillDelay = 3000;
 // what came before; a full-screen program shows its screen again from the redraw on attach.
 const maximumBuffer = 1024 * 1024;
 
+// What the agents daemon keeps with a bot chat's program, to take it on again after a restart of the app.
+interface Kept {
+	readonly shell: string;
+	readonly args: string[];
+	readonly cwd: string;
+	readonly createdAt: number;
+	readonly session: string;
+	readonly launch?: TerminalLaunch;
+}
+
 export class PtyManager {
 	private readonly sessions = new Map<string, TerminalSession>();
+	private adopting: Promise<void> = Promise.resolve();
 	private readonly pending = new Map<string, Promise<TerminalSessionInfo>>();
 	private readonly ownerCleanup = new Map<number, () => void>();
 	private readonly output = new Map<string, { data: string; timer: NodeJS.Timeout }>();
@@ -44,7 +58,10 @@ export class PtyManager {
 		private readonly shellDetector: ShellDetector,
 		private readonly environmentManager: EnvironmentManager,
 		private readonly spawnPty?: PtySpawn,
-		private readonly launch?: BotLaunch
+		private readonly launch?: BotLaunch,
+		// Bot chats' programs run in the agents daemon, so they go on when the app quits; without it they run in main.
+		private readonly daemon?: AgentsDaemon,
+		private readonly adoptLaunch?: BotAdopt
 	) {}
 
 	get count(): number {
@@ -55,6 +72,7 @@ export class PtyManager {
 	// chat id: while its program runs, or is being started, a create shows it in this window too instead of starting another;
 	// while main is closing it, a create waits for it to go and starts it anew. After shutdown no create starts anything.
 	async create(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
+		if (request.session) await this.adopting;
 		if (this.stopped) throw new Error('The terminals are shut down.');
 		if (request.session !== undefined && request.session !== request.id) {
 			throw new Error('A bot chat terminal must use the chat id.');
@@ -135,14 +153,48 @@ export class PtyManager {
 		return [...(this.sessions.get(id)?.viewers ?? [])].some((viewer) => !viewer.isDestroyed());
 	}
 
-	// Ends every program, and those still being started once they have started; no create starts one after it.
+	// Ends every program, and those still being started once they have started; no create starts one after it. The programs
+	// the agents daemon runs go on, with what their launch set up for them.
 	shutdown(): void {
 		this.stopped = true;
 		for (const id of this.pending.keys()) this.close(id);
 		for (const session of [...this.sessions.values()]) {
-			this.remove(session);
-			this.end(session);
+			this.remove(session, undefined, session.held);
+			if (!session.held) this.end(session);
 		}
+		this.daemon?.disconnect();
+	}
+
+	// Takes on the bot chats' programs the agents daemon runs from an earlier start of the app, as main's with no window; a
+	// create for one of their chats waits for it.
+	adopt(): Promise<void> {
+		const daemon = this.daemon;
+		if (!daemon) return this.adopting;
+		this.adopting = daemon.connect().then(
+			async (held) => {
+				for (const item of held) {
+					const kept = item.meta as Kept;
+					const dispose = kept.launch ? await this.adoptLaunch?.(kept.launch).catch(() => undefined) : undefined;
+					const session = this.hold({
+						id: item.id,
+						shell: kept.shell,
+						args: kept.args,
+						cwd: kept.cwd,
+						cols: item.cols,
+						rows: item.rows,
+						process: daemon.pty(item.id, item.pid),
+						createdAt: kept.createdAt,
+						session: kept.session,
+						dispose,
+						held: true,
+					});
+					session.buffer = item.buffer;
+					this.logger.info('PtyManager', `Took on terminal ${item.id} from the agents daemon`, { pid: item.pid });
+				}
+			},
+			(error: unknown) => this.logger.warn('PtyManager', 'The agents daemon is not available', error)
+		);
+		return this.adopting;
 	}
 
 	private async spawn(owner: WebContents | undefined, request: TerminalCreateRequest): Promise<TerminalSessionInfo> {
@@ -152,26 +204,31 @@ export class PtyManager {
 		const program = request.program ? installed(request.program) : undefined;
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment) : undefined;
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
-		let process: IPty;
+		const createdAt = Date.now();
+		const daemon = request.session
+			? await this.daemon?.connect().then(
+					() => this.daemon,
+					(error: unknown) => void this.logger.warn('PtyManager', 'The agents daemon is not available', error)
+				)
+			: undefined;
+		let process: Pty;
 		try {
 			if (owner?.isDestroyed()) throw new Error('The terminal window is no longer available.');
-			const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
-			process = spawnPty(detectedShell.executable, detectedShell.args, {
-				name: 'xterm-256color',
-				cols: request.cols,
-				rows: request.rows,
-				cwd,
-				env: { ...environment, ...bot?.env },
-			});
+			const options = { name: 'xterm-256color', cols: request.cols, rows: request.rows, cwd, env: { ...environment, ...bot?.env } };
+			if (daemon) {
+				const kept: Kept = { shell: detectedShell.executable, args: detectedShell.args, cwd, createdAt, session: request.id, ...(bot?.launch ? { launch: bot.launch } : {}) };
+				process = await daemon.spawn(request.id, detectedShell.executable, detectedShell.args, options, kept);
+			} else {
+				const spawnPty = this.spawnPty ?? (await import('node-pty')).spawn;
+				process = spawnPty(detectedShell.executable, detectedShell.args, options);
+			}
 		} catch (error) {
 			bot?.dispose();
 			const message = error instanceof Error ? error.message : String(error);
 			throw new Error(`Unable to start ${detectedShell.executable}: ${message}`, { cause: error });
 		}
 
-		const createdAt = Date.now();
-		const session = {} as TerminalSession;
-		Object.assign(session, {
+		const session = this.hold({
 			id: request.id,
 			shell: detectedShell.executable,
 			args: detectedShell.args,
@@ -180,16 +237,11 @@ export class PtyManager {
 			rows: request.rows,
 			process,
 			createdAt,
-			exited: false,
-			viewers: new Set(owner ? [owner] : []),
-			...(request.session ? { session: request.session, buffer: '', modes: new Map<string, string>() } : {}),
+			owner,
+			...(request.session ? { session: request.session } : {}),
 			...(bot ? { dispose: bot.dispose } : {}),
-			dataSubscription: process.onData((data) => this.sendData(session, data)),
+			held: Boolean(daemon),
 		});
-		session.exitSubscription = process.onExit((event) => this.handleExit(session, event));
-
-		this.sessions.set(session.id, session);
-		if (owner) this.trackOwner(owner);
 		this.logger.info('PtyManager', `Started terminal ${session.id}`, {
 			shell: session.shell,
 			cwd: session.cwd,
@@ -197,6 +249,37 @@ export class PtyManager {
 		});
 
 		return this.info(session);
+	}
+
+	// Keeps a started program as a session, its output and exit going to the windows that show it.
+	private hold(fields: {
+		readonly id: string;
+		readonly shell: string;
+		readonly args: string[];
+		readonly cwd: string;
+		readonly cols: number;
+		readonly rows: number;
+		readonly process: Pty;
+		readonly createdAt: number;
+		readonly owner?: WebContents;
+		readonly session?: string;
+		readonly dispose?: (code?: number) => void;
+		readonly held: boolean;
+	}): TerminalSession {
+		const { owner, process, ...rest } = fields;
+		const session = {} as TerminalSession;
+		Object.assign(session, {
+			...rest,
+			process,
+			exited: false,
+			viewers: new Set(owner ? [owner] : []),
+			...(fields.session ? { buffer: '', modes: new Map<string, string>() } : {}),
+			dataSubscription: process.onData((data) => this.sendData(session, data)),
+		});
+		session.exitSubscription = process.onExit((event) => this.handleExit(session, event));
+		this.sessions.set(session.id, session);
+		if (owner) this.trackOwner(owner);
+		return session;
 	}
 
 	// Shows a running bot chat in one more window, or in none when main asks. Its held-back output goes out first and the window
@@ -347,15 +430,16 @@ export class PtyManager {
 		}, forceKillDelay).unref();
 	}
 
-	// code: the program's exit code when it exited by itself, -1 for a signal.
-	private remove(session: TerminalSession, code?: number): void {
+	// code: the program's exit code when it exited by itself, -1 for a signal. kept: the program runs on in the agents daemon,
+	// and what its launch set up stays.
+	private remove(session: TerminalSession, code?: number, kept = false): void {
 		session.exited = true;
 		this.sessions.delete(session.id);
 		clearTimeout(this.output.get(session.id)?.timer);
 		this.output.delete(session.id);
 		session.dataSubscription.dispose();
 		session.exitSubscription?.dispose();
-		session.dispose?.(code);
+		if (!kept) session.dispose?.(code);
 		for (const viewer of session.viewers) this.untrackOwner(viewer.id);
 	}
 
