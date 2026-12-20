@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Download, Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,6 @@ export function SetupPluginsStep({
 	readonly onReady: (ready: boolean) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [browsing, setBrowsing] = useState(false);
 	const [installed, setInstalled] = useState<PluginInfo[] | null>(null);
 	const [available, setAvailable] = useState<AvailablePlugin[] | null>(null);
 	const [pending, setPending] = useState<AvailablePlugin | null>(null);
@@ -56,15 +55,7 @@ export function SetupPluginsStep({
 		return window.plugins.onInstallProgress(setProgress);
 	}, []);
 
-	useEffect(() => {
-		onReady(
-			installing === null &&
-				Boolean(installed?.some((plugin) => plugin.enabled && !plugin.error && chat(plugin.categories)))
-		);
-	}, [installed, installing, onReady]);
-
-	const browse = (): void => {
-		setBrowsing(true);
+	const browse = useCallback((): void => {
 		setError('');
 		setAvailable(null);
 		void window.plugins
@@ -74,7 +65,17 @@ export function SetupPluginsStep({
 				setError(t('start.plugins.offline'));
 				setAvailable([]);
 			});
-	};
+	}, [t]);
+
+	useEffect(browse, [browse]);
+
+	useEffect(() => {
+		onReady(
+			installing === null &&
+				Boolean(installed?.some((plugin) => plugin.enabled && !plugin.error && chat(plugin.categories)))
+		);
+	}, [installed, installing, onReady]);
+
 	const install = async (plugin: AvailablePlugin): Promise<void> => {
 		setInstalling(plugin.id);
 		setProgress(null);
@@ -117,23 +118,21 @@ export function SetupPluginsStep({
 					{error}
 				</p>
 			)}
-			{browsing ? (
-				<div className="relative mt-6 shrink-0">
-					<Search
-						className="pointer-events-none absolute top-1/2 z-10 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-						aria-hidden="true"
-					/>
-					<Input
-						type="search"
-						autoFocus
-						className="pl-8"
-						placeholder={t('settings.integrations.search')}
-						aria-label={t('settings.integrations.search')}
-						value={query}
-						onChange={(event) => setQuery(event.target.value)}
-					/>
-				</div>
-			) : null}
+			<div className="relative mt-6 shrink-0">
+				<Search
+					className="pointer-events-none absolute top-1/2 z-10 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+					aria-hidden="true"
+				/>
+				<Input
+					type="search"
+					autoFocus
+					className="pl-8"
+					placeholder={t('settings.integrations.search')}
+					aria-label={t('settings.integrations.search')}
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+				/>
+			</div>
 			<div className="no-scrollbar mt-4 min-h-0 overflow-y-auto pb-8">
 				<div className="grid gap-3">
 					{downloaded.map((plugin) => (
@@ -169,12 +168,7 @@ export function SetupPluginsStep({
 							}
 						/>
 					))}
-					{!browsing ? (
-						<Button type="button" variant="outline" className="justify-self-start" onClick={browse}>
-							<Download aria-hidden="true" />
-							{t('start.plugins.browse')}
-						</Button>
-					) : catalog === undefined ? (
+					{catalog === undefined ? (
 						<p className="text-sm text-muted-foreground">{t('settings.integrations.marketplace.loading')}</p>
 					) : catalog.length === 0 ? (
 						error ? (

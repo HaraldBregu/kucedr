@@ -14,7 +14,7 @@
 			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat. Gli agenti di coding sono facoltativi." },
 			"extras": { "title": "Installa i plugin", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." }
 		},
-		"plugins": { "progress": "{{received}} di {{total}}", "browse": "Sfoglia i plugin", "installed": "Installato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
+		"plugins": { "progress": "{{received}} di {{total}}", "installed": "Installato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
 		"coding": "Agenti di coding per i bot",
 		"back": "Indietro", "continue": "Continua", "finish": "Fine", "saving": "Salvataggio…"
 	},
