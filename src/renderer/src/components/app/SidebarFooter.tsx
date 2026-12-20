@@ -41,6 +41,7 @@ import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
 import type { AccountUsage } from '@shared/auth_types';
 import { platform } from '@/lib/platform';
+import { useSpaces } from '@/spaces/context';
 
 export function AppSidebarFooter(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -52,6 +53,14 @@ export function AppSidebarFooter(): React.JSX.Element {
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
 	const [usage, setUsage] = useState<AccountUsage | null>(null);
+	const { current } = useSpaces();
+	// ponytail: refreshed on session changes, which creating or deleting a bot sets off
+	const [hasBots, setHasBots] = useState(true);
+	useEffect(() => {
+		const check = (): void => void window.bots.list().then((list) => setHasBots(list.length > 0)).catch(() => undefined);
+		check();
+		return window.agent.onSessionsChanged(check);
+	}, [current]);
 	useEffect(() => {
 		void window.app.getAvailableUpdate().then(setUpdateVersion);
 		return window.app.onUpdateAvailable(setUpdateVersion);
@@ -186,6 +195,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 								</TooltipContent>
 							</Tooltip>
 						) : null}
+						{hasBots ? null : (
 						<Tooltip>
 						<TooltipTrigger render={
 						<Button
@@ -204,6 +214,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 						} />
 						<TooltipContent>{t('bots.new', 'New bot')}</TooltipContent>
 						</Tooltip>
+						)}
 						<DropdownMenuContent
 							className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
 							side="top"
