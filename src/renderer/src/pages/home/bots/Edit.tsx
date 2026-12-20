@@ -12,6 +12,7 @@ import { avatarStyles } from '@/components/app/bots/styles';
 import { ModelProviderSelect } from '@/components/model-provider-select';
 import { PromptFolders } from '@/components/prompt-folders';
 import { Button } from '@/components/ui/button';
+import { useConfirmation } from '@/components/ui/confirmation';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -82,6 +83,7 @@ export function BotEdit({
 	readonly children?: ReactNode;
 }): ReactElement {
 	const { t } = useTranslation();
+	const { confirm, dialog } = useConfirmation();
 	const [avatar, setAvatar] = useState<BotAvatar>();
 	const [choices] = useState(avatarStyles);
 	const [look, setLook] = useState('');
@@ -829,7 +831,7 @@ export function BotEdit({
 										? t('bots.addTask', 'Add a background task')
 										: page === 'about'
 											? t('bots.about', 'Name and description')
-											: opened?.text.trim() || t('bots.task', 'Task')}
+											: t('bots.task', 'Task')}
 								</span>
 							</>
 						)}
@@ -858,16 +860,24 @@ export function BotEdit({
 					</div>
 				) : opened ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
+						<p className="text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotRow
 								title={t('bots.removeTask', 'Remove task')}
-								onClick={() => {
-									removeTask(opened.id);
-									setPage(undefined);
-								}}
+								onClick={() =>
+									void confirm({
+										title: t('bots.removeTask', 'Remove task'),
+										description: t('bots.confirmRemoveTask', 'Remove this background task? It will no longer run.'),
+										confirmLabel: t('common.remove', 'Remove'),
+									}).then((confirmed) => {
+										if (!confirmed) return;
+										removeTask(opened.id);
+										setPage(undefined);
+									})
+								}
 							>
 								<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							</BotRow>
@@ -878,6 +888,7 @@ export function BotEdit({
 				) : (
 					form
 				)}
+				{dialog}
 			</div>
 		);
 
