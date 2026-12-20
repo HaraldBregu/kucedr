@@ -333,7 +333,8 @@
 			"mcp": "MCP",
 			"usage": "Kucedr usage",
 			"usageLeft": "{{remaining}} of {{total}} tokens left",
-			"usageResets": "Resets {{date}}"
+			"usageResets": "Resets {{date}}",
+			"usageUsed": "{{percent}}% used"
 		},
 		"overview": {
 			"backToSettings": "All settings",

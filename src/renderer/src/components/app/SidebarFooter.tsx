@@ -151,7 +151,16 @@ export function AppSidebarFooter(): React.JSX.Element {
 								</Button>
 								} />
 								<TooltipContent className="block w-56 space-y-1.5">
-									<div className="font-medium">{t('settings.sidebar.usage')}</div>
+									<div className="flex justify-between gap-2 font-medium">
+										{t('settings.sidebar.usage')}
+										{usage ? (
+											<span>
+												{t('settings.sidebar.usageUsed', {
+													percent: usage.monthlyTokens ? Math.round((usage.used / usage.monthlyTokens) * 100) : 0,
+												})}
+											</span>
+										) : null}
+									</div>
 									{usage ? (
 										<>
 											<div className="h-1.5 overflow-hidden rounded-full bg-background/20">
