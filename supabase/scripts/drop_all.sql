@@ -28,9 +28,9 @@ end $$;
 
 drop table if exists public.profiles cascade;
 
-drop trigger if exists kucedr_create_account on auth.users;
-drop function if exists public.kucedr_account(), public.kucedr_account_of(uuid), public.kucedr_create_account() cascade;
-drop table if exists public.kucedr_usage, public.kucedr_accounts cascade;
+drop trigger if exists create_account on auth.users;
+drop function if exists public.account(), public.account_of(uuid), public.create_account() cascade;
+drop table if exists public.usage, public.accounts cascade;
 
 commit;
 

@@ -36,7 +36,7 @@ Deno.serve(async (request) => {
 	}
 	const { ownerId, database } = account;
 	try {
-		const { data: quota } = await database.rpc('kucedr_account_of', { p_owner_id: ownerId });
+		const { data: quota } = await database.rpc('account_of', { p_owner_id: ownerId });
 		if (!quota) return json({ error: 'No Kucedr account' }, 403);
 		// ponytail: a pre-check only, no reservation; one call can overdraw the last few credits. Reserve/settle if abuse shows up.
 		if (quota.remaining <= 0) {
@@ -68,7 +68,7 @@ Deno.serve(async (request) => {
 
 		const charge = async (text: string) => {
 			const usd = cost(route.kind, usage(text), characters);
-			const { error } = await database.from('kucedr_usage').insert({
+			const { error } = await database.from('usage').insert({
 				owner_id: ownerId,
 				kind: route.kind,
 				model: route.model,
