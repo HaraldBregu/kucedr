@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import { z } from 'zod';
+import { whenQuitting } from '../quit/when';
 import { AgentChannels, AppChannels } from '../../shared/ipc_channels_definitions';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import type { Agent } from '../agent/agent';
@@ -52,7 +53,7 @@ export class ChannelsIpc implements IpcModule<Dependencies> {
 		eventBus.on('plugins:changed', () => syncChannels(run));
 		privacyChanged.on('change', restart);
 		void app.whenReady().then(() => syncChannels(run));
-		app.once('before-quit', () => {
+		whenQuitting(() => {
 			for (const id of [...running.keys()]) stopChannel(id);
 		});
 

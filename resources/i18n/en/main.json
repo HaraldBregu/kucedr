@@ -3587,6 +3587,13 @@
 		"message": {
 			"task": "{{bot}} got a task from another user's bot",
 			"asking": "{{bot}} waits for you in its terminal: {{text}}"
+		},
+		"quit": {
+			"message": "Bots still working: {{count}}",
+			"detail": "Keep running hides Kucedr until they finish, then it quits. Quit anyway stops their runs; terminal bots keep running.",
+			"background": "Keep running in the background",
+			"quit": "Quit anyway",
+			"cancel": "Cancel"
 		}
 	},
 	"creativityPresets": {

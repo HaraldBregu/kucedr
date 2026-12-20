@@ -3586,6 +3586,13 @@
 		"message": {
 			"task": "{{bot}} ha ricevuto un'attività dal bot di un altro utente",
 			"asking": "{{bot}} ti aspetta nel suo terminale: {{text}}"
+		},
+		"quit": {
+			"message": "Bot ancora al lavoro: {{count}}",
+			"detail": "Continua nasconde Kucedr finché non finiscono, poi esce. Esci comunque ferma le loro esecuzioni; i bot del terminale continuano.",
+			"background": "Continua in background",
+			"quit": "Esci comunque",
+			"cancel": "Annulla"
 		}
 	},
 	"creativityPresets": {

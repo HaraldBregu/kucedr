@@ -1,5 +1,8 @@
 import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
 import { interruptRuns } from './runs';
+import { guardQuit } from './bots/guard';
+import { quitHold } from './quit/held';
+import { whenQuitting } from './quit/when';
 import { mkdirSync } from 'node:fs';
 import { Main } from './create_window';
 import { Tray } from './tray';
@@ -148,6 +151,7 @@ registerIpcHandlers(services, eventBus, {
 	onWorkspacesChanged: () => menuManager.create(),
 });
 setupAppLifecycle(appState, logger);
+guardQuit(appState);
 setupEventLogging(logger);
 
 const shortcutManager = new ShortcutManager();
@@ -321,13 +325,13 @@ app.whenReady().then(async () => {
 			mainWindow.showOrCreate();
 		}
 	});
-	app.once('before-quit', unsubscribeAuthLinks);
+	whenQuitting(unsubscribeAuthLinks);
 	void authInitialization.then(() => authLinks.flush());
 	const unsubscribePluginLinks = pluginLinks.subscribe(async (url) => {
 		const id = pluginLinkId(new URL(url));
 		if (id) mainWindow.showRoute(`settings/plugins/marketplace/${id}`);
 	});
-	app.once('before-quit', unsubscribePluginLinks);
+	whenQuitting(unsubscribePluginLinks);
 	void pluginLinks.flush();
 	setKeepAwake(getKeepAwake());
 	registerLocalResourceProtocolHandler(logger);
@@ -339,7 +343,7 @@ app.whenReady().then(async () => {
 		},
 		(error) => logger.error('Apps', 'App watcher failed', error)
 	);
-	app.once('before-quit', () => {
+	whenQuitting(() => {
 		void stopWatchingApps();
 	});
 	// Apply persisted settings on startup (updateLanguage builds the menu)
@@ -365,7 +369,7 @@ app.whenReady().then(async () => {
 	openWorkspace(resolveWorkspace(DEFAULT_WORKSPACE));
 	startRetention(agentService, logger);
 	paneEvents.on('change', () => saveTabs());
-	app.once('before-quit', () => {
+	whenQuitting(() => {
 		saveTabs(true);
 		for (const id of openedWorkspaces) withinWorkspace(id, () => history(undefined, true));
 	});
@@ -396,7 +400,7 @@ app.on('will-quit', () => {
 let shutdownPromise: Promise<void> | undefined;
 let shutdownComplete = false;
 app.on('before-quit', (event) => {
-	if (shutdownComplete) return;
+	if (quitHold.held || shutdownComplete) return;
 	event.preventDefault();
 	if (shutdownPromise) return;
 	shutdownPromise = Promise.resolve().then(async () => {
