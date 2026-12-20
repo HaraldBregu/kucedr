@@ -18,6 +18,7 @@ import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { sdkFetch } from '../../shared/sdk_fetch';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { hidden } from './hidden';
 
 // Skill loads the instructions of one of Kucedr's skills; what a skill then runs asks like any command.
 const READ_ONLY = ['Read', 'Grep', 'Glob', 'Skill'];
@@ -279,7 +280,10 @@ const runClaude: SdkAdapter = async (run, io) => {
 			effort: run.thinking === 'off' || run.thinking === 'minimal' ? 'low' : run.thinking,
 			...(run.sessionId ? { resume: run.sessionId } : {}),
 			canUseTool: async (toolName, input) => {
-				if (READ_ONLY.includes(toolName)) return { behavior: 'allow', updatedInput: input };
+				if (READ_ONLY.includes(toolName))
+					return hidden(run, input)
+						? { behavior: 'deny', message: 'Kucedr keeps keys and sign-ins there.' }
+						: { behavior: 'allow', updatedInput: input };
 				// A question is answered only when the session's chat has the user in it; otherwise it ends up in the reply.
 				if (toolName === 'AskUserQuestion') {
 					const questions = (Array.isArray(input.questions) ? input.questions : []) as {

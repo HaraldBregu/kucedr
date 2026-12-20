@@ -138,6 +138,7 @@ import { AgentChannels } from '../../shared/ipc_channels_definitions';
 import { getMessaging } from '../messaging/current';
 import type { BotMessage } from '../../shared/messaging';
 import type { BotJob, BotJobs } from './tools/bots/delegate';
+import { scrub } from '../shield/scrub';
 
 type BotJobRecord = {
 	-readonly [key in keyof BotJob]: BotJob[key];
@@ -1361,7 +1362,7 @@ export class Agent {
 	}
 
 	private emit(record: AgentRunRecord<InternalAgentSendOptions>, event: AgentResponseEvent): void {
-		const stamped = { ...event, seq: record.responseEvents.length };
+		const stamped = { ...scrub(event), seq: record.responseEvents.length };
 		record.responseEvents.push(stamped);
 		record.request.options.streamEvent?.(stamped);
 		const waiting =

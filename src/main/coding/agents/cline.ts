@@ -16,9 +16,10 @@ import {
 	RuntimeOAuthTokenManager,
 } from '@cline/sdk';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { hidden } from './hidden';
 import { skillsExecutor } from '../skills/executor';
-
 import { packageVersion } from '../version';
+
 const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
 const OAUTH: Record<string, string> = {
 	cline: 'Cline account',
@@ -175,10 +176,11 @@ const runCline: SdkAdapter = async (run, io) => {
 		...(headers ? { headers } : {}),
 		tools,
 		toolPolicies: Object.fromEntries(
-			tools.map((tool) => [tool.name, { autoApprove: READ_ONLY.includes(tool.name) }])
+			tools.map((tool) => [tool.name, { autoApprove: false }])
 		),
 		requestToolApproval: async (request) => {
-			if (READ_ONLY.includes(request.toolName)) return { approved: true };
+			if (READ_ONLY.includes(request.toolName))
+				return hidden(run, request.input) ? { approved: false, reason: 'Kucedr keeps keys and sign-ins there.' } : { approved: true };
 			const input = (request.input ?? {}) as Record<string, unknown>;
 			const commands = input.commands;
 			const summary =

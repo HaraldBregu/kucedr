@@ -11,6 +11,7 @@ export type ProviderSetupEntry = {
 	providerId: string;
 	apiKey: string;
 	apiKeySaved: boolean;
+	apiKeyHint?: string;
 	editing: boolean;
 	baseUrl?: string;
 	savedBaseUrl?: string;

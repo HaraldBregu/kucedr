@@ -271,6 +271,8 @@ export interface SavedProvider {
 	name: string;
 	baseUrl: string;
 	saved: boolean;
+	/** The saved key's last characters, the only part of it the renderer sees. */
+	hint?: string;
 }
 
 export type CustomModelsInput = { id: string } | { baseUrl: string; apiKey?: string };

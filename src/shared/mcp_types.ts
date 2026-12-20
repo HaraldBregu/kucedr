@@ -23,6 +23,8 @@ export interface McpHttpData extends McpBase {
 	readonly refresh_token?: string;
 	readonly token_expires_at?: string;
 	readonly last_refreshed_at?: string;
+	/** The saved secrets' last characters, by field; Settings shows them and never saves them back. */
+	readonly hints?: Readonly<Record<string, string>>;
 }
 
 export interface McpStdioData extends McpBase {

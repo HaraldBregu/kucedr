@@ -19,6 +19,7 @@ import { workspaceScope } from '../workspaces/scope';
 import { CodingStore } from './store';
 import { CodingProjectStore } from './projects';
 import { CoderSessions, type CoderSession } from './sessions';
+import { scrub } from '../shield/scrub';
 import { CoderCredentials } from './credentials';
 import { commandVersion } from './command';
 import { codingHarnesses, type CodingHarnessEntry } from './harnesses';
@@ -178,7 +179,7 @@ export class Coder {
 		let session: CoderSession | undefined;
 		let eventContext = { runId, projectId: request.projectId, sessionId: id };
 		const publish = (event: HarnessEvent): void => {
-			const value = { ...event, ...eventContext } as CodingResponseEvent;
+			const value = scrub({ ...event, ...eventContext }) as CodingResponseEvent;
 			if (session) {
 				try {
 					this.sessions.append(id, value);

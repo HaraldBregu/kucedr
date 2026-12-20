@@ -7,12 +7,13 @@ export interface StorageProvider {
 	accessKeyId: string;
 	forcePathStyle: boolean;
 	hasSecretAccessKey: boolean;
+	secretHint?: string;
 	hasPassphrase: boolean;
 }
 
 export type StorageProviderInput = Omit<
 	StorageProvider,
-	'id' | 'hasSecretAccessKey' | 'hasPassphrase'
+	'id' | 'hasSecretAccessKey' | 'secretHint' | 'hasPassphrase'
 > & {
 	id?: string;
 	secretAccessKey?: string;

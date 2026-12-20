@@ -87,7 +87,7 @@ export default function PluginPage(): React.JSX.Element {
 	const [confirming, setConfirming] = useState(false);
 	const [settingDraft, setSettingDraft] = useState('');
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
-	const [savedSettings, setSavedSettings] = useState<string[]>([]);
+	const [savedSettings, setSavedSettings] = useState<Record<string, string>>({});
 	const [signIn, setSignIn] = useState<{ id: string; saved: boolean } | null>(null);
 	const [account, setAccount] = useState(false);
 	const [signInOpen, setSignInOpen] = useState(false);
@@ -213,10 +213,7 @@ export default function PluginPage(): React.JSX.Element {
 		try {
 			if (value !== '') {
 				await window.plugins.saveSettings(plugin.id, key, value);
-				setSavedSettings((current) => {
-					const next = current.filter((field) => field !== key);
-					return value === null ? next : [...next, key];
-				});
+				setSavedSettings(await window.plugins.getSettings(plugin.id));
 			}
 			setSettingDraft('');
 			setEditingSetting(null);
@@ -603,7 +600,7 @@ export default function PluginPage(): React.JSX.Element {
 												</ItemTitle>
 												<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
 													{t(
-														savedSettings.includes(key)
+														Object.hasOwn(savedSettings, key)
 															? 'settings.providers.configured'
 															: 'settings.providers.notConfigured'
 													)}
@@ -621,16 +618,14 @@ export default function PluginPage(): React.JSX.Element {
 															autoComplete="off"
 															spellCheck={false}
 															placeholder={
-																savedSettings.includes(key)
-																	? '************'
-																	: t('settings.providers.apiKeyPlaceholder')
+																savedSettings[key] ?? t('settings.providers.apiKeyPlaceholder')
 															}
 															value={settingDraft}
 															onChange={(event) => setSettingDraft(event.target.value)}
 															onKeyDown={(event) => {
 																if (
 																	event.key === 'Enter' &&
-																	(settingDraft.trim() || savedSettings.includes(key))
+																	(settingDraft.trim() || Object.hasOwn(savedSettings, key))
 																) {
 																	event.preventDefault();
 																	void saveSetting(key, settingDraft.trim());
@@ -654,14 +649,14 @@ export default function PluginPage(): React.JSX.Element {
 															size="sm"
 															disabled={
 																busy ||
-																!(settingDraft.trim() || savedSettings.includes(key))
+																!(settingDraft.trim() || Object.hasOwn(savedSettings, key))
 															}
 															onClick={() => void saveSetting(key, settingDraft.trim())}
 														>
 															{t('common.save')}
 														</Button>
 													</>
-												) : !savedSettings.includes(key) ? (
+												) : !Object.hasOwn(savedSettings, key) ? (
 													<Button
 														type="button"
 														variant="ghost"

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { PluginScriptInfo } from '@shared/plugin_types';
+import { hint } from '@shared/hint';
 import { getErrorMessage } from '../../../../start/setupConstants';
 import { SettingsNotice, SettingsPanel, SettingsRow, SettingsSection } from '../../../components';
 
@@ -14,7 +15,7 @@ export default function VectorConfiguration({
 	script: PluginScriptInfo;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [saved, setSaved] = useState(false);
+	const [saved, setSaved] = useState('');
 	const [apiKey, setApiKey] = useState('');
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState('');
@@ -31,7 +32,7 @@ export default function VectorConfiguration({
 		setError('');
 		try {
 			await window.database.saveKey(script.name, apiKey.trim());
-			setSaved(true);
+			setSaved(hint(apiKey.trim()));
 			setApiKey('');
 		} catch (err) {
 			setError(getErrorMessage(err, t('settings.storageProviders.saveError')));
@@ -64,7 +65,7 @@ export default function VectorConfiguration({
 								type="password"
 								value={apiKey}
 								aria-label={t('settings.scripts.apiKey')}
-								placeholder={saved ? t('settings.scripts.apiKeySaved') : ''}
+								placeholder={saved}
 								className="h-7 w-64 max-w-full px-2.5 text-xs md:text-xs"
 								disabled={saving}
 								onChange={(event) => setApiKey(event.target.value)}

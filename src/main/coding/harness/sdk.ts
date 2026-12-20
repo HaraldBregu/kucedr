@@ -7,6 +7,7 @@ import { requireUnrestrictedNetwork } from '../../privacy/state';
 import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 import { killTree } from './tree';
+import { stores } from '../stores';
 import { workerPath } from '../../shared/worker_path';
 
 interface Listener {
@@ -49,6 +50,7 @@ export class SdkHarness implements CodingHarness {
 					...(context.system ? { system: context.system } : {}),
 					...context.modes,
 					env: {},
+					hidden: stores(this.options.directory),
 				},
 				{ signal: context.signal, context }
 			)) as string;

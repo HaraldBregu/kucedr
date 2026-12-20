@@ -6,6 +6,7 @@ import type { EventBus } from '../event_bus';
 import type { AppLogEntry } from '../../shared/app_types';
 import type { ActivityDay } from '../../shared/app_types';
 import { readActivity } from './activity';
+import { scrub } from '../shield/scrub';
 
 interface Disposable {
 	destroy(): void;
@@ -231,7 +232,7 @@ export class LoggerService implements Disposable {
 			timestamp: new Date().toISOString(),
 			level,
 			source,
-			message: fullMessage,
+			message: scrub(fullMessage),
 		};
 
 		this.buffer.push(entry);

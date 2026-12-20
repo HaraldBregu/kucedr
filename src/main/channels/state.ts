@@ -27,7 +27,7 @@ export function channelsState(): ChannelsState {
 					...(property.description ? { description: property.description } : {}),
 					secret: property.format === 'password',
 					required: schema?.required?.includes(key) === true,
-					set: saved.includes(key),
+					set: Object.hasOwn(saved, key),
 				})),
 				enabled: record.enabled,
 				state: live?.state ?? 'off',

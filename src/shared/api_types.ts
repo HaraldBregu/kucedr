@@ -388,7 +388,7 @@ export interface PluginsApi {
 	remove: (id: string) => Promise<void>;
 	open: (id: string) => Promise<void>;
 	setEnabled: (id: string, enabled: boolean) => Promise<void>;
-	getSettings: (id: string) => Promise<string[]>;
+	getSettings: (id: string) => Promise<Record<string, string>>;
 	saveSettings: (id: string, key: string, value: string | null) => Promise<void>;
 	traffic: () => Promise<PluginTraffic[]>;
 }
@@ -494,7 +494,7 @@ export interface DatabaseApi {
 	list: () => Promise<VectorDatabaseService[]>;
 	getConfiguration: () => Promise<DatabaseConfiguration>;
 	saveConfiguration: (configuration: DatabaseConfiguration) => Promise<DatabaseConfiguration>;
-	hasKey: (script: string) => Promise<boolean>;
+	hasKey: (script: string) => Promise<string>;
 	saveKey: (script: string, apiKey: string) => Promise<void>;
 }
 

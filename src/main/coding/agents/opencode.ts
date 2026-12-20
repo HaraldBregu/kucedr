@@ -211,11 +211,18 @@ const instructions = (cwd: string): string[] => {
 
 // The session's rules, after OpenCode's own and the user's, so they decide: read-only and plan sessions keep only the tools
 // that read, full access asks for nothing, and otherwise every other tool asks Kucedr.
+// Kucedr's keys and sign-ins stay closed to every tool that reads, last so they win.
 const rules = (run: HostRun): PermissionRuleset => {
-	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }];
+	const closed = ['read', 'list'].flatMap((permission) =>
+		run.hidden.flatMap((folder) =>
+			[folder, `${folder}/*`].map((pattern) => ({ permission, pattern, action: 'deny' as const }))
+		)
+	);
+	if (run.fullAccess && !run.plan) return [{ permission: '*', pattern: '*', action: 'allow' }, ...closed];
 	return [
 		{ permission: '*', pattern: '*', action: run.readOnly || run.plan ? 'deny' : 'ask' },
 		...READ_ONLY.map((permission) => ({ permission, pattern: '*', action: 'allow' as const })),
+		...closed,
 	];
 };
 

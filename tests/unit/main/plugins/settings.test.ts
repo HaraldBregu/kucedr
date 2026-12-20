@@ -42,12 +42,11 @@ it('encrypts plugin API keys and restores them for provider use', () => {
 	expect(pluginSettings('openai')).toEqual({ apiKey: 'secret-value' });
 });
 
-it('returns only configured field names, including legacy fields, without decrypting', () => {
+it('returns configured fields with a hint of each secret, never a value', () => {
 	pluginsStore.set({ settings: { openai: { apiKey: 'legacy-key' } } });
-	expect(configuredPluginSettings('openai')).toEqual(['apiKey']);
-	savePluginSettings('openai', { apiKey: 'replacement', clientId: 'client-id' });
-	expect(configuredPluginSettings('openai')).toEqual(['clientId', 'apiKey']);
-	expect(safeStorage.decryptString).not.toHaveBeenCalled();
+	expect(configuredPluginSettings('openai')).toEqual({ apiKey: '••••' });
+	savePluginSettings('openai', { apiKey: 'replacement-key', clientId: 'client-id' });
+	expect(configuredPluginSettings('openai')).toEqual({ clientId: '••••', apiKey: '••••-key' });
 	expect(pluginsStore.get('settings')).toEqual({ openai: { clientId: 'client-id' } });
 });
 
@@ -60,6 +59,6 @@ it('updates and resets one field while preserving its siblings', () => {
 	expect(pluginSettings('openai')).toEqual({ apiKey: 'api-key', clientId: 'new-client' });
 
 	savePluginSettings('openai', { apiKey: null });
-	expect(configuredPluginSettings('openai')).toEqual(['clientId']);
+	expect(configuredPluginSettings('openai')).toEqual({ clientId: '••••' });
 	expect(pluginSettings('openai')).toEqual({ clientId: 'new-client' });
 });

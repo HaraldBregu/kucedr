@@ -6,6 +6,7 @@ export type { IpcResult } from '../../../shared/ipc_types';
 // Import the types we need locally
 import type { IpcResult } from '../../../shared/ipc_types';
 import { toError } from './error';
+import { scrub } from '../../shield/scrub';
 import { workspaceScope } from '../../workspaces/scope';
 import { senderWorkspace } from '../../workspaces/sender';
 
@@ -45,7 +46,7 @@ export function wrapIpcHandler<TArgs extends unknown[], TResult>(
 				success: false,
 				error: {
 					code: error.name || 'UnknownError',
-					message: error.message,
+					message: scrub(error.message),
 					stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
 				},
 			};

@@ -182,7 +182,9 @@ export default function StorageForm({
 										placeholder={
 											field.key === 'endpoint'
 												? (preset?.metadata.endpointTemplate ?? field.placeholder)
-												: field.placeholder
+												: field.key === 'secretAccessKey'
+													? (provider?.secretHint ?? field.placeholder)
+													: field.placeholder
 										}
 										value={draft[field.key] ?? ''}
 										onChange={(event) =>

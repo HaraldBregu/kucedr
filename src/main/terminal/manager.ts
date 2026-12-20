@@ -20,6 +20,7 @@ import type { Pty } from './pty';
 import type { EnvironmentManager } from './environment';
 import type { TerminalSession } from './session';
 import type { ShellDetector } from './shell';
+import { scrub } from '../shield/scrub';
 
 export type PtySpawn = (
 	file: string,
@@ -351,7 +352,7 @@ export class PtyManager {
 		if (!pending) return;
 		clearTimeout(pending.timer);
 		this.output.delete(session.id);
-		const data = pending.data;
+		const data = scrub(pending.data);
 		if (this.sessions.get(session.id) !== session) return;
 		if (session.buffer !== undefined) {
 			session.buffer += data;

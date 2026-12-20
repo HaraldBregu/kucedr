@@ -45,6 +45,8 @@ export interface HostRun extends CodingModes {
 	/** Added to the agent's own system prompt, each agent in the place it has for that. */
 	readonly system?: string;
 	readonly env: Record<string, string>;
+	/** Folders and files with Kucedr's keys and sign-ins, which the agent's read tools may not open. */
+	readonly hidden: readonly string[];
 }
 
 // Everything but a turn: install check, models and account, sign-in and out, and session cleanup.

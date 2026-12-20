@@ -18,6 +18,7 @@ import {
 } from '@earendil-works/pi-coding-agent';
 import { CODING_THINKING_LEVELS } from '../../../shared/coding_types';
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
+import { hidden } from './hidden';
 
 const READ_ONLY = ['read', 'grep', 'find', 'ls'];
 // The words of Pi's own plan-mode extension. Its bash allowlist is not carried over: plan mode has the read-only tools.
@@ -184,7 +185,8 @@ const runPi: SdkAdapter = async (run, io) => {
 
 	const gate: ExtensionFactory = (pi) => {
 		pi.on('tool_call', async (event) => {
-			if (READ_ONLY.includes(event.toolName)) return undefined;
+			if (READ_ONLY.includes(event.toolName))
+				return hidden(run, event.input) ? { block: true, reason: 'Kucedr keeps keys and sign-ins there.' } : undefined;
 			if (run.readOnly) return { block: true, reason: 'This session is read only.' };
 			const input = event.input as Record<string, unknown>;
 			const approved = await io.approve(event.toolName, {

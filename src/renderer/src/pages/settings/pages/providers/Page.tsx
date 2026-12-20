@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import type { StoredProviderKind } from '@shared/provider_types';
 import type { SearchEngineId, SearchSettings } from '@shared/search_types';
 import type { McpData } from '@shared/mcp_types';
+import { hint } from '@shared/hint';
 import { databaseCatalog } from './database';
 import { acceptsBaseUrl } from './url';
 import { mcps, modelsFor, providers } from '@/lib/providers';
@@ -48,8 +49,8 @@ import { McpCard } from './McpCard';
 import { CustomMcpCard } from '../mcp/components/CustomMcpCard';
 import { McpServerForm } from '../mcp/components/McpServerForm';
 import { useMcpServers } from '../mcp/hooks/useMcpServers';
-
 import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
+
 type ProviderKind = Exclude<StoredProviderKind, 'channels'> | 'search';
 export type ProviderSetupSection = 'models' | 'search' | 'mcp' | 'databases';
 
@@ -97,6 +98,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		apiKey: '',
 		baseUrl: '',
 		saved: false,
+		hint: '',
 		savedBaseUrl: '',
 		editing: false,
 	});
@@ -147,6 +149,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									}
 								: {}),
 							apiKeySaved: saved,
+							apiKeyHint: savedProviders.get(provider.id)?.hint,
 							editing: saved && !current?.apiKeySaved ? false : (current?.editing ?? false),
 						};
 					})
@@ -157,6 +160,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						apiKey: '',
 						baseUrl: custom.baseUrl,
 						saved: custom.saved,
+						hint: custom.hint ?? '',
 						savedBaseUrl: custom.baseUrl,
 						editing: false,
 					});
@@ -235,6 +239,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			updateProviderEntry(providerId, {
 				apiKey: '',
 				apiKeySaved: true,
+				...(apiKey ? { apiKeyHint: hint(apiKey) } : {}),
 				editing: false,
 				...(setting ? { baseUrl, savedBaseUrl: baseUrl } : {}),
 			});
@@ -249,8 +254,8 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		setSavingProviderId(providerId);
 		setError(null);
 		try {
-			await window.provider.login(providerId);
-			updateProviderEntry(providerId, { apiKeySaved: true });
+			const saved = await window.provider.login(providerId);
+			updateProviderEntry(providerId, { apiKeySaved: true, apiKeyHint: saved.hint });
 		} catch (err) {
 			setError(getErrorMessage(err, t('settings.providers.errors.signIn')));
 		} finally {
@@ -270,6 +275,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			updateProviderEntry(providerId, {
 				apiKey: '',
 				apiKeySaved: true,
+				...(apiKey ? { apiKeyHint: hint(apiKey) } : {}),
 				editing: false,
 			});
 		} catch (err) {
@@ -293,6 +299,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					apiKey: '',
 					baseUrl: '',
 					saved: false,
+					hint: '',
 					savedBaseUrl: '',
 					editing: false,
 				});
@@ -328,6 +335,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				apiKey: '',
 				baseUrl,
 				saved: true,
+				hint: saved.hint ?? '',
 				savedBaseUrl: baseUrl,
 				editing: false,
 			});
@@ -462,7 +470,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									}
 								}}
 								placeholder={
-									entry?.apiKeySaved ? '************' : t('settings.providers.apiKeyPlaceholder')
+									entry?.apiKeySaved ? (entry.apiKeyHint ?? '************') : t('settings.providers.apiKeyPlaceholder')
 								}
 								spellCheck={false}
 								type="password"
@@ -652,7 +660,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									autoComplete="off"
 									className="h-8"
 									disabled={saving}
-									placeholder={customProvider.saved ? '************' : t('settings.providers.localModels.token')}
+									placeholder={customProvider.saved ? customProvider.hint || '************' : t('settings.providers.localModels.token')}
 									spellCheck={false}
 									type="password"
 									value={customProvider.apiKey}

@@ -84,6 +84,7 @@ export function McpServerForm({
 	const [url, setUrl] = useState(entry?.type === 'http' ? entry.url : '');
 	const [token, setToken] = useState(entry?.type === 'http' ? (entry.token ?? '') : '');
 	const savedSettings = entry?.type === 'http' ? (entry.settings ?? {}) : {};
+	const hints = entry?.type === 'http' ? (entry.hints ?? {}) : {};
 	const [settings, setSettings] = useState<Record<string, string>>(savedSettings);
 	const setSetting = (key: string, value: string): void =>
 		setSettings((current) => ({ ...current, [key]: value }));
@@ -363,7 +364,7 @@ export function McpServerForm({
 										value={settings[key] ?? ''}
 										onChange={(e) => setSetting(key, e.target.value)}
 										placeholder={
-											savedSettings[key] === '' ? '************' : String(property.default ?? '')
+											hints[key] ?? (savedSettings[key] === '' ? '************' : String(property.default ?? ''))
 										}
 										autoComplete="off"
 										className={CONTROL_CLASS}
@@ -383,6 +384,7 @@ export function McpServerForm({
 									type="password"
 									value={token}
 									onChange={(e) => setToken(e.target.value)}
+									placeholder={hints.token}
 									autoComplete="off"
 								/>
 								<Button
@@ -430,6 +432,7 @@ export function McpServerForm({
 												type="password"
 												value={token}
 												onChange={(e) => setToken(e.target.value)}
+												placeholder={hints.token}
 												autoComplete="off"
 												className="h-8 w-full text-xs sm:w-52"
 											/>
@@ -457,7 +460,7 @@ export function McpServerForm({
 											<Input
 												id="mcp-client-secret"
 												type="password"
-												placeholder={isEdit ? 'Leave blank to keep the saved secret' : undefined}
+												placeholder={hints.client_secret ?? (isEdit ? 'Leave blank to keep the saved secret' : undefined)}
 												value={clientSecret}
 												onChange={(e) => setClientSecret(e.target.value)}
 												autoComplete="off"

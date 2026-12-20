@@ -530,7 +530,7 @@ export interface PluginsInvokeChannelMap {
 	[PluginsChannels.remove]: { args: [id: string]; result: void };
 	[PluginsChannels.open]: { args: [id: string]; result: void };
 	[PluginsChannels.setEnabled]: { args: [id: string, enabled: boolean]; result: void };
-	[PluginsChannels.getSettings]: { args: [id: string]; result: string[] };
+	[PluginsChannels.getSettings]: { args: [id: string]; result: Record<string, string> };
 	[PluginsChannels.saveSettings]: {
 		args: [id: string, key: string, value: string | null];
 		result: void;
@@ -1168,7 +1168,7 @@ export interface DatabaseInvokeChannelMap {
 	};
 	[DatabaseChannels.hasKey]: {
 		args: [script: string];
-		result: boolean;
+		result: string;
 	};
 	[DatabaseChannels.saveKey]: {
 		args: [script: string, apiKey: string];
