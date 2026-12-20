@@ -18,7 +18,7 @@ const MINIMUM_WINDOW_WIDTH = 650;
 const MINIMUM_WINDOW_HEIGHT = 600;
 const TRANSPARENT_WINDOW_BACKGROUND = '#00000000';
 const START_WINDOW_WIDTH = 880;
-const START_WINDOW_HEIGHT = 600;
+const START_WINDOW_HEIGHT = 680;
 
 export class Main {
 	private window: BrowserWindow | null = null;
