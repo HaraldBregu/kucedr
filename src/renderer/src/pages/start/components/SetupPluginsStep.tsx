@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, LoaderCircle, Search } from 'lucide-react';
+import { LoaderCircle, Search } from 'lucide-react';
 import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import { Badge } from '@/components/ui/badge';
@@ -37,12 +37,7 @@ export function SetupPluginsStep({
 	const catalog = available
 		?.filter((plugin) => matches(`${plugin.title} ${plugin.description}`))
 		.sort((first, second) => Number(chat(second.categories)) - Number(chat(first.categories)));
-	const installedBadge = (
-		<Badge variant="secondary">
-			<Check aria-hidden="true" />
-			{t('start.plugins.installed')}
-		</Badge>
-	);
+	const builtInBadge = <Badge variant="secondary">{t('start.plugins.builtIn')}</Badge>;
 	const uninstallButton = (id: string): React.JSX.Element => (
 		<Button
 			type="button"
@@ -161,10 +156,11 @@ export function SetupPluginsStep({
 							error={plugin.error}
 							action={
 								plugin.enabled || plugin.error ? (
-									<>
-										{installedBadge}
-										{plugin.builtIn ? null : uninstallButton(plugin.id)}
-									</>
+									plugin.builtIn ? (
+										builtInBadge
+									) : (
+										uninstallButton(plugin.id)
+									)
 								) : (
 									<>
 										<Button
@@ -182,7 +178,7 @@ export function SetupPluginsStep({
 										>
 											{t('settings.integrations.installed.enableAction')}
 										</Button>
-										{plugin.builtIn ? null : uninstallButton(plugin.id)}
+										{plugin.builtIn ? builtInBadge : uninstallButton(plugin.id)}
 									</>
 								)
 							}
@@ -228,10 +224,7 @@ export function SetupPluginsStep({
 											</Button>
 										</>
 									) : installed?.some((item) => item.id === plugin.id && item.version === plugin.version) ? (
-										<>
-											{installedBadge}
-											{uninstallButton(plugin.id)}
-										</>
+										uninstallButton(plugin.id)
 									) : (
 										<Button
 											type="button"
