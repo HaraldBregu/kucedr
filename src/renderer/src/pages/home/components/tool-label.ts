@@ -185,6 +185,8 @@ export function toolName(tool: AgentToolPart): string {
 export function toolSummary(tool: AgentToolPart): string | undefined {
 	const keys = TOOL_DETAILS[tool.type.toLowerCase()]?.[1] ?? [];
 	const input = isRecord(tool.input) ? tool.input : {};
+	const patched = tool.type.toLowerCase() === 'patch' && stringArg(input, 'input')?.match(/\*\*\* (?:Add|Update|Delete) File: (.+)/)?.[1];
+	if (patched) return basename(patched.trim());
 	const key = keys.find((name) => stringArg(input, name));
 	const value = key && stringArg(input, key);
 	if (!value) return undefined;
