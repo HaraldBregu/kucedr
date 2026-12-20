@@ -15,7 +15,9 @@ import {
 	setChatbotModel,
 	setVoiceModel,
 } from '../agent/agent_store';
+import type { ModelCapability } from '../../shared/model_types';
 import { getRagConfiguration, saveRagConfiguration } from '../agent/knowledge/rag/rag_store';
+import { availableModel } from './available';
 
 export type ModelKind =
 	| 'text'
