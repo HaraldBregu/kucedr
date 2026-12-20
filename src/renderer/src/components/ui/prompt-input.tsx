@@ -3,9 +3,6 @@
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './tooltip';
 import { TypingLoader } from './loader';
-import type { PersonaState } from '@/components/persona';
-import { VoiceVisual } from '@/components/voice-visual';
-import { useApp } from '@/contexts';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
 import { cn } from '@/lib/utils';
@@ -82,7 +79,6 @@ export type PromptInputProps = {
 	voiceMediaStream?: MediaStream | null;
 	voiceAnalyser?: AnalyserNode | null;
 	voiceStatus?: string;
-	voicePersonaState?: PersonaState;
 	voiceWaveformActive?: boolean;
 	onVoiceEnd?: () => void;
 	onVoiceCancel?: () => void;
@@ -370,7 +366,6 @@ function PromptInput({
 	voiceMediaStream,
 	voiceAnalyser,
 	voiceStatus,
-	voicePersonaState,
 	voiceWaveformActive,
 	onVoiceEnd,
 	onVoiceCancel,
@@ -381,7 +376,6 @@ function PromptInput({
 	onClick,
 	...props
 }: PromptInputProps) {
-	const { voiceAgentAppearance } = useApp();
 	const [internalValue, setInternalValue] = useState(value || '');
 	const internalTextareaRef = useRef<HTMLTextAreaElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -511,20 +505,6 @@ function PromptInput({
 											>
 												<X className="size-4" strokeWidth={2.4} />
 											</button>
-											<Suspense fallback={null}>
-												<VoiceVisual
-													appearance={voiceAgentAppearance}
-													state={voicePersonaState ?? 'idle'}
-													level={
-														voicePersonaState === 'speaking'
-															? 0.72
-															: voicePersonaState === 'listening'
-																? 0.28
-																: 0.16
-													}
-													size={176}
-												/>
-											</Suspense>
 										</motion.div>
 									) : (
 										<>

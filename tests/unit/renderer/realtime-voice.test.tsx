@@ -18,10 +18,6 @@ jest.mock('react-i18next', () => ({
 			(key === 'toolPermission.title' ? `Allow ${options?.action}?` : key.split('.').at(-1)),
 	}),
 }));
-jest.mock('@/contexts', () => ({ useApp: () => ({ voiceAgentAppearance: 'orb-07' }) }));
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: () => <div aria-label="Voice Agent" />,
-}));
 jest.mock('@/components/prompt-kit/markdown', () => ({
 	Markdown: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
@@ -79,6 +75,7 @@ class FakeAudioContext {
 		connect: jest.fn(),
 		disconnect: jest.fn(),
 		getByteTimeDomainData: jest.fn(),
+		getByteFrequencyData: jest.fn(),
 	}));
 	createBuffer = jest.fn((_channels: number, length: number, sampleRate: number) => ({
 		duration: length / sampleRate,
@@ -611,7 +608,7 @@ describe('useRealtimeVoice', () => {
 			})
 		);
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-		expect(screen.getByLabelText('Voice Agent')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'allowOnce' })).not.toBeInTheDocument();
 		act(() => emit({ ...request, approvalId: 'next-approval', toolCallId: 'next-call' }));
 		expect(screen.getByRole('button', { name: 'allowOnce' })).toBeEnabled();
 		await user.click(screen.getByRole('button', { name: 'End Voice' }));

@@ -199,7 +199,6 @@
 		"marked": "^18.4.1",
 		"media-chrome": "^4.19.2",
 		"motion": "^14.14.0",
-		"orb-ui": "^0.10.1",
 		"postcss": "8.5.25",
 		"prettier": "^3.9.10",
 		"react": "^19.3.0",

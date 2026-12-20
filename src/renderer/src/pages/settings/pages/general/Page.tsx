@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import {
-	AudioWaveform,
 	Bell,
 	CaseSensitive,
 	ChevronRight,
@@ -365,21 +363,6 @@ const GeneralPage: React.FC = () => {
 
 			<SettingsSection title={t('settings.theme.appearance')}>
 				<SettingsPanel>
-					<Link to="/settings/general/persona" className="block hover:bg-muted/40">
-						<SettingsRow
-							title={t('settings.voiceAgent.title')}
-							description={t('settings.voiceAgent.description')}
-							media={
-								<AudioWaveform
-									className="size-5 shrink-0 text-muted-foreground"
-									aria-hidden="true"
-								/>
-							}
-							className="grid-cols-[minmax(0,1fr)_auto]"
-							actionClassName="w-auto justify-end"
-							actions={<ChevronRight className="size-4 text-muted-foreground" />}
-						/>
-					</Link>
 					<SettingsRow
 						id="settings-language"
 						title={t('settings.language.title')}

@@ -886,14 +886,6 @@ export interface AppInvokeChannelMap {
 		args: [inputId: string];
 		result: void;
 	};
-	[AppChannels.getVoiceAgentAppearance]: {
-		args: [];
-		result: import('./app_types').VoiceAgentAppearance;
-	};
-	[AppChannels.setVoiceAgentAppearance]: {
-		args: [appearance: import('./app_types').VoiceAgentAppearance];
-		result: void;
-	};
 	[AppChannels.getMicrophonePermission]: {
 		args: [];
 		result: import('./app_types').MicrophonePermissionSettings;
@@ -1759,9 +1751,6 @@ export interface AppEventChannelMap {
 	[AppChannels.themesChanged]: { data: void };
 	[AppChannels.channelsChanged]: { data: void };
 	[AppChannels.themeModeChanged]: { data: import('./app_types').AppThemeData };
-	[AppChannels.voiceAgentAppearanceChanged]: {
-		data: import('./app_types').VoiceAgentAppearance;
-	};
 }
 
 export interface StorageEventChannelMap {

@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import GeneralPage from '../../../src/renderer/src/pages/settings/pages/general/Page';
 
 
@@ -181,20 +181,4 @@ it('changes the application theme from Settings', async () => {
 	await user.click(screen.getByRole('radio', { name: 'settings.theme.dark' }));
 
 	expect(mockSetTheme).toHaveBeenCalledWith('dark');
-});
-
-it('opens Voice Agent settings from Settings', async () => {
-	const user = userEvent.setup();
-	render(
-		<MemoryRouter initialEntries={['/settings/general']}>
-			<Routes>
-				<Route path="/settings/general" element={<GeneralPage />} />
-			<Route path="/settings/general/persona" element={<p>Voice Agent page</p>} />
-			</Routes>
-		</MemoryRouter>
-	);
-
-	await user.click(screen.getByRole('link', { name: /settings\.voiceAgent\.title/ }));
-
-	expect(screen.getByText('Voice Agent page')).toBeInTheDocument();
 });

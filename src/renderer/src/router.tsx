@@ -52,7 +52,6 @@ const TaskDetailsPage = lazy(() => import('./pages/settings/pages/tasks/detail/P
 const TaskEditPage = lazy(() => import('./pages/settings/pages/tasks/edit/Page'));
 const TaskInboxPage = lazy(() => import('./pages/settings/pages/tasks/inbox/Page'));
 const GeneralPage = lazy(() => import('./pages/settings/pages/general/Page'));
-const PersonaPage = lazy(() => import('./pages/settings/pages/general/persona/Page'));
 const GeneralMediaDetailPage = lazy(() => import('./pages/settings/pages/general/media/Page'));
 const PluginsPage = lazy(() => import('./pages/settings/pages/plugins/Page'));
 const ModelsPage = lazy(() => import('./pages/settings/pages/models/Page'));
@@ -469,14 +468,6 @@ const routes: RouteObject[] = [
 								element: (
 									<SettingsRouteWrapper>
 										<GeneralPage />
-									</SettingsRouteWrapper>
-								),
-							},
-							{
-								path: 'persona',
-								element: (
-									<SettingsRouteWrapper>
-										<PersonaPage />
 									</SettingsRouteWrapper>
 								),
 							},

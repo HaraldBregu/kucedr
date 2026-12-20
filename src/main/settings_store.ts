@@ -17,12 +17,10 @@ import { getTaskState, setTaskState, taskStorePath } from './tasks/tasks_store';
 import type { PersistedTaskState } from './tasks/tasks_types';
 import {
 	UPDATE_CHANNELS,
-	VOICE_AGENT_APPEARANCES,
 	type AppLanguage,
 	type AppLaunchState,
 	type AppTheme,
 	type UpdateChannel,
-	type VoiceAgentAppearance,
 	type WorkspaceReader,
 	READER_THEMES,
 	READER_FONTS,
@@ -76,7 +74,6 @@ export type AppSettingsState = {
 	windowBounds: { width: number; height: number } | null;
 	windowMaximized: boolean;
 	microphoneInputId: string;
-	voiceAgentAppearance: VoiceAgentAppearance;
 	launchCount: number;
 	priceOverrides: Record<string, ModelPriceOverride>;
 };
@@ -110,7 +107,6 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	windowBounds: null,
 	windowMaximized: false,
 	microphoneInputId: 'default',
-	voiceAgentAppearance: 'persona',
 	launchCount: 0,
 	priceOverrides: {},
 };
@@ -401,18 +397,6 @@ export function setMicrophoneInputId(inputId: string): void {
 		throw new Error('Invalid microphone input ID.');
 	}
 	store.set('microphoneInputId', inputId);
-}
-
-export function getVoiceAgentAppearance(): VoiceAgentAppearance {
-	const appearance = store.get('voiceAgentAppearance');
-	return VOICE_AGENT_APPEARANCES.includes(appearance) ? appearance : 'persona';
-}
-
-export function setVoiceAgentAppearance(appearance: VoiceAgentAppearance): void {
-	store.set(
-		'voiceAgentAppearance',
-		VOICE_AGENT_APPEARANCES.includes(appearance) ? appearance : 'persona'
-	);
 }
 
 export function recordAppLaunch(): AppLaunchState {

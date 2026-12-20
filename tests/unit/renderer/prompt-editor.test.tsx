@@ -10,16 +10,6 @@ jest.mock('@/components/ui/bar-wave-animation', () => ({
 	BarWaveAnimation: () => <div data-testid="voice-waveform" />,
 }));
 
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: ({ appearance, state }: { appearance: string; state: string }) => (
-		<div data-testid="persona" data-appearance={appearance} data-state={state} />
-	),
-}));
-
-jest.mock('@/contexts', () => ({
-	useApp: () => ({ voiceAgentAppearance: 'persona' }),
-}));
-
 jest.mock('@/components/text-editor', () => {
 	const React = jest.requireActual<typeof import('react')>('react');
 	return {
@@ -149,7 +139,7 @@ describe('PromptEditor', () => {
 		expect(screen.getByRole('button', { name: 'Generate' })).toBeInTheDocument();
 	});
 
-	it('shows only the persona and a top-right stop control during Voice', async () => {
+	it('shows only a top-right stop control during Voice', () => {
 		const onVoiceEnd = jest.fn();
 		const { container } = render(
 			<PromptEditor
@@ -159,14 +149,12 @@ describe('PromptEditor', () => {
 				voiceMode="conversation"
 				voiceStatus="Kucedr is speaking…"
 				voiceElapsedMs={10_000}
-				voicePersonaState="speaking"
 				voiceMuted={false}
 				onVoiceEnd={onVoiceEnd}
 			/>
 		);
 
 		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-		expect(await screen.findByTestId('persona')).toHaveAttribute('data-state', 'speaking');
 		expect(container.querySelector('[data-voice-mode="conversation"]')).toHaveClass(
 			'rounded-[1.75rem]'
 		);

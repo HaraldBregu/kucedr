@@ -127,7 +127,6 @@ it('includes every canonical static settings subpage', () => {
 	);
 
 	for (const path of [
-		'/settings/general/persona',
 		'/settings/services',
 		'/settings/voice/history',
 		'/settings/voice/tools',

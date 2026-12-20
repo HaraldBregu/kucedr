@@ -5,14 +5,6 @@ jest.mock('@/components/ui/bar-wave-animation', () => ({
 	BarWaveAnimation: () => <div data-testid="voice-waveform" />,
 }));
 
-jest.mock('@/components/voice-agent-visual', () => ({
-	VoiceAgentVisual: () => <div data-testid="persona" />,
-}));
-
-jest.mock('@/contexts', () => ({
-	useApp: () => ({ voiceAgentAppearance: 'persona' }),
-}));
-
 describe('PromptSubmit', () => {
 	it('disables the submit button when disabled is set', () => {
 		const onAction = jest.fn();

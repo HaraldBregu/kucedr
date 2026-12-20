@@ -108,12 +108,6 @@ export function useSettingsBreadcrumbItems(): readonly SettingsBreadcrumbItem[] 
 	}, [harnessId]);
 
 	if (location.pathname === '/settings') return [];
-	if (location.pathname === '/settings/general/persona') {
-		return [
-			{ label: t('settings.tabs.general'), path: '/settings/general' },
-			{ label: t('settings.voiceAgent.title') },
-		];
-	}
 	if (location.pathname === '/settings/browser/passwords') {
 		return [
 			{ label: t('settings.browser.title'), path: '/settings/browser' },

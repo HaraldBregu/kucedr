@@ -3,7 +3,6 @@ export type {
 	AppLanguage,
 	ChatTextSize,
 	AppTheme,
-	VoiceAgentAppearance,
 	SidebarState,
 	AppContextValue,
 } from './AppContext';

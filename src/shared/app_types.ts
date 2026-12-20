@@ -74,10 +74,6 @@ export type ZoomFactor = (typeof ZOOM_FACTORS)[number];
 
 export type AppTheme = 'light' | 'dark' | 'system';
 
-export const VOICE_AGENT_APPEARANCES = ['persona', 'radial', 'cloud', 'bars'] as const;
-
-export type VoiceAgentAppearance = (typeof VOICE_AGENT_APPEARANCES)[number];
-
 export const UPDATE_CHANNELS = ['stable', 'beta', 'off'] as const;
 
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];

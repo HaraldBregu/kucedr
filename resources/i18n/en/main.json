@@ -615,25 +615,6 @@
 			"overview": "Overview",
 			"settings": "Settings"
 		},
-		"voiceAgent": {
-			"title": "Voice Agent",
-			"description": "Preview Kucedr's animated voice agent.",
-			"appearance": "Appearance",
-			"appearanceDescription": "Choose the visual used during voice conversations.",
-			"appearances": {
-				"persona": "Halo",
-				"radial": "Radial",
-				"cloud": "Cloud",
-				"bars": "Bars"
-			},
-			"preview": "Preview",
-			"previewDescription": "Choose a state to preview its motion and response.",
-			"states": {
-				"idle": "Idle",
-				"thinking": "Thinking",
-				"speaking": "Speaking"
-			}
-		},
 		"sections": {
 			"permissions": "Permissions",
 			"workspace": "Workspace",

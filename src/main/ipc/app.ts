@@ -39,7 +39,6 @@ import type {
 	AppThemeData,
 	AppThemeColors,
 	UpdateChannel,
-	VoiceAgentAppearance,
 	WorkspaceReader,
 	ChatTextSize,
 	AppFont,
@@ -88,8 +87,6 @@ import {
 	setTheme as setStoredTheme,
 	getMicrophoneInputId as getStoredMicrophoneInputId,
 	setMicrophoneInputId as setStoredMicrophoneInputId,
-	getVoiceAgentAppearance as getStoredVoiceAgentAppearance,
-	setVoiceAgentAppearance as setStoredVoiceAgentAppearance,
 	getLaunchState as getStoredLaunchState,
 } from '../settings_store';
 import { getWorkspaceImageModel, setWorkspaceImageModel, getWorkspaceModel, setWorkspaceModel, getWorkspaceVoiceModel, setWorkspaceVoiceModel, getWorkspaceModelOptions, setWorkspaceModelOption } from '../editor/store';
@@ -1003,19 +1000,6 @@ export class AppIpc implements IpcModule {
 			wrapTrustedHandler((inputId: string) => {
 				setStoredMicrophoneInputId(inputId);
 			}, AppChannels.setMicrophoneInputId)
-		);
-
-		ipcMain.handle(
-			AppChannels.getVoiceAgentAppearance,
-			wrapSimpleHandler(() => getStoredVoiceAgentAppearance(), AppChannels.getVoiceAgentAppearance)
-		);
-
-		ipcMain.handle(
-			AppChannels.setVoiceAgentAppearance,
-			wrapTrustedHandler((appearance: VoiceAgentAppearance) => {
-				setStoredVoiceAgentAppearance(appearance);
-				eventBus.broadcast(AppChannels.voiceAgentAppearanceChanged, appearance);
-			}, AppChannels.setVoiceAgentAppearance)
 		);
 
 		ipcMain.handle(

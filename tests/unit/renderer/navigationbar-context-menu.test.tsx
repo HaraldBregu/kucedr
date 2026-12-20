@@ -165,7 +165,7 @@ it.each(['/home', '/settings/general'])('omits the Coder and standalone Workspac
 
 it('does not render route titles inside the navigationbar', () => {
 	const { container } = render(
-		<PageProvider><MemoryRouter initialEntries={['/settings/general/persona']}>
+		<PageProvider><MemoryRouter initialEntries={['/settings/general']}>
 			<NavigationBar />
 		</MemoryRouter></PageProvider>
 	);

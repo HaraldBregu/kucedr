@@ -190,12 +190,6 @@ export const SETTINGS_DETAIL_ITEMS: readonly SettingsDetailItem[] = [
 		descriptionKey: 'settings.browser.historyPage.description',
 		keywords: 'browser history visited pages search delete clear',
 	},
-	{
-		path: '/settings/general/persona',
-		labelKey: 'settings.voiceAgent.title',
-		descriptionKey: 'settings.voiceAgent.description',
-		keywords: 'voice agent orb appearance idle listening thinking speaking',
-	},
 	// Media permissions
 	{
 		path: '/settings/general/media/microphone',

@@ -43,7 +43,6 @@ const routes = [
 	'/settings',
 	'/settings/general',
 	'/settings/library',
-	'/settings/general/persona',
 	'/settings/storage',
 	'/settings/general/media/microphone',
 	'/settings/plugins',

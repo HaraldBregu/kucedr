@@ -124,7 +124,6 @@ it.each([
 	['/settings/agent/tools', 'settings.modelServices.tools'],
 	['/settings/agent/mcp-tools', 'settings.modelServices.agentTools.mcp.title'],
 	['/settings/voice', 'settings.tabs.voice'],
-	['/settings/general/persona', 'settings.voiceAgent.title'],
 	['/settings/tasks', 'settings.tabs.taskScheduler'],
 	['/settings/skills', 'settings.tabs.skills'],
 	['/settings/mcp', 'settings.tabs.mcp'],
@@ -134,7 +133,6 @@ it.each([
 	['/settings/plugins', 'settings.tabs.plugins'],
 ])('uses the canonical %s route and breadcrumb', (path, labelKey) => {
 	if (
-		path === '/settings/general/persona' ||
 		path === '/settings/agent/tools' ||
 		path === '/settings/agent/mcp-tools'
 	) {
