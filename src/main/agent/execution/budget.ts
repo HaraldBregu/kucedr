@@ -41,14 +41,7 @@ export class ExecutionBudget {
 	}
 
 	admit(tool: Tool | undefined, input: Record<string, unknown>): string | undefined {
-		const capability =
-			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
-		const paid =
-			capability?.effects.includes('paid') === true
-				? typeof input.count === 'number'
-					? input.count
-					: 1
-				: 0;
+		const paid = this.paid(tool, input);
 		if (
 			this.synthesisOnly ||
 			this.exhausted ||
