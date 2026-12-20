@@ -459,7 +459,10 @@ export function listProviders(kind?: StoredProviderKind): StoredProvider[] {
 	if (kind && kind !== 'models') return providers;
 	for (const catalog of loadProviders()) {
 		if (!catalog.plugin) continue;
-		const apiKey = pluginSettings(catalog.plugin.id).apiKey;
+		const apiKey =
+			catalog.authentication === 'account'
+				? accountToken()
+				: pluginSettings(catalog.plugin.id).apiKey;
 		if (!apiKey) continue;
 		const index = providers.findIndex((provider) => provider.id === catalog.id);
 		const provider = {
