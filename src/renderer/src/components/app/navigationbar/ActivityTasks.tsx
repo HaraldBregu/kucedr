@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
-import { ActivityStatus } from './ActivityStatus';
+import { ActivityRow } from './ActivityRow';
+import { ActivitySection } from './ActivitySection';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 
@@ -27,68 +29,58 @@ export function ActivityTasks({
 	if (tasks.length === 0) return null;
 	const unread = tasks.flatMap((task) => task.runs ?? []).filter((run) => run.read === false).length;
 	return (
-		<>
-			<Button type="button" variant="outline" size="sm" className="self-start" onClick={onReports}>
-				{t('activity.tasks.reports')}
-				{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
-			</Button>
+		<ActivitySection
+			title={t('activity.sections.tasks')}
+			action={
+				<Button type="button" variant="ghost" size="xs" onClick={onReports}>
+					{t('activity.tasks.reports')}
+					{unread > 0 && <Badge>{t('settings.cron.inbox.unreadCount', { count: unread })}</Badge>}
+				</Button>
+			}
+		>
 			{tasks.map((task) => {
 				const failures = (task.runs ?? []).filter((run) => run.error).length;
 				const status = task.running ? 'running' : task.lastRun?.error ? 'failed' : 'idle';
+				const held = task.held
+					? t(task.held === 'month' ? 'settings.cron.ceilings.heldMonthBadge' : 'settings.cron.ceilings.heldUnknownBadge')
+					: undefined;
 				return (
-					<div key={task.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
-						<div className="pt-0.5">
-							<ActivityStatus status={status} />
-						</div>
-						<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-							<p className="line-clamp-2 font-medium break-words">{task.name}</p>
-							<div className="flex flex-wrap items-center gap-1.5 text-xs">
-								{status !== 'idle' && (
-									<Badge variant={status === 'failed' ? 'destructive' : 'outline'}>
-										{t(`activity.status.${status}`)}
-									</Badge>
-								)}
+					<ActivityRow
+						key={task.id}
+						status={status}
+						label={status !== 'idle'}
+						title={task.name}
+						time={task.lastRun?.at}
+						meta={[
+							describeSchedule(task.cronExpression, t),
+							task.lastRun ? '' : t('activity.tasks.neverRun'),
+							task.nextRun ? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() }) : '',
+							failures ? t('activity.tasks.failures', { count: failures }) : '',
+						]
+							.filter(Boolean)
+							.join(' · ')}
+						actions={
+							<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.tasks.open')} onClick={() => onOpen(task.id)}>
+								<ArrowUpRight />
+							</Button>
+						}
+					>
+						{(task.disarmed || !task.enabled || held) && (
+							<div className="mt-1 flex flex-wrap gap-1">
 								{task.disarmed ? (
 									<Badge variant="destructive">{t('settings.cron.ceilings.disarmedBadge')}</Badge>
 								) : (
 									!task.enabled && <Badge variant="outline">{t('settings.cron.status.disabled')}</Badge>
 								)}
-								{task.held && (
-									<Badge variant="outline">
-										{t(
-											task.held === 'month'
-												? 'settings.cron.ceilings.heldMonthBadge'
-												: 'settings.cron.ceilings.heldUnknownBadge'
-										)}
-									</Badge>
-								)}
-								<span className="text-muted-foreground">{describeSchedule(task.cronExpression, t)}</span>
+								{held && <Badge variant="outline">{held}</Badge>}
 							</div>
-							<p className="text-xs text-muted-foreground">
-								{[
-									task.lastRun
-										? t('activity.tasks.lastRun', { time: new Date(task.lastRun.at).toLocaleString() })
-										: t('activity.tasks.neverRun'),
-									task.nextRun
-										? t('activity.tasks.nextRun', { time: new Date(task.nextRun).toLocaleString() })
-										: '',
-									failures ? t('activity.tasks.failures', { count: failures }) : '',
-								]
-									.filter(Boolean)
-									.join(' · ')}
-							</p>
-							{task.lastRun?.error && (
-								<p className="line-clamp-2 text-xs break-words text-destructive">{task.lastRun.error}</p>
-							)}
-							<div className="mt-1 flex gap-2">
-								<Button type="button" variant="outline" size="sm" onClick={() => onOpen(task.id)}>
-									{t('activity.tasks.open')}
-								</Button>
-							</div>
-						</div>
-					</div>
+						)}
+						{task.lastRun?.error && (
+							<p className="line-clamp-2 text-xs break-words text-destructive">{task.lastRun.error}</p>
+						)}
+					</ActivityRow>
 				);
 			})}
-		</>
+		</ActivitySection>
 	);
 }
