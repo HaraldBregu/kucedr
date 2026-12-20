@@ -44,14 +44,15 @@ Deno.serve(async (request) => {
 			authorization: `Bearer ${Deno.env.get(route.upstream.key)}`,
 		};
 		let body: BodyInit;
+		let model: unknown;
 		let characters = 0;
 		if (request.headers.get('content-type')?.includes('multipart/form-data')) {
 			const form = await request.formData();
-			form.set('model', route.model);
+			model = form.get('model');
 			body = form;
 		} else {
 			const input = await request.json();
-			input.model = route.model;
+			model = input.model;
 			if (route.kind === 'llm') input.usage = { include: true };
 			if (route.kind === 'tts') characters = String(input.input ?? '').length;
 			headers['content-type'] = 'application/json';
