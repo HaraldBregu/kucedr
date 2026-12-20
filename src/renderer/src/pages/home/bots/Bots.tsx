@@ -233,6 +233,21 @@ export function Bots(): ReactElement {
 		return (
 			<>
 				{slot &&
+					dismissed &&
+					createPortal(
+						<SidebarMenuButton
+							type="button"
+							size="lg"
+							tooltip={t('bots.new', 'New bot')}
+							className="h-10 group-data-[collapsible=icon]:justify-center"
+							onClick={() => setEditing(true)}
+						>
+							<Plus className="size-4 shrink-0" strokeWidth={1.8} />
+							<span className="min-w-0 flex-1 truncate text-left text-sm font-medium group-data-[collapsible=icon]:hidden">{t('bots.new', 'New bot')}</span>
+						</SidebarMenuButton>,
+						slot
+					)}
+				{slot &&
 					!dismissed &&
 					createPortal(
 						<div className="relative grid gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-2.5 group-data-[collapsible=icon]:hidden">
