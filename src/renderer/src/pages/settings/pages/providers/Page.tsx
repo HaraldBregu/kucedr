@@ -511,8 +511,12 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 								{savingThisProvider && <LoaderCircle className="size-3.5 animate-spin" />}
 								{t('settings.providers.euLogin')}
 							</Button>
+						) : account ? (
+							<Button type="button" size="sm" onClick={() => setSignInOpen(true)}>
+								{t('settings.providers.accountSignIn')}
+							</Button>
 						) : null
-					) : (
+					) : account ? null : (
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
