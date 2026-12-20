@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 export function LandingStep(): React.JSX.Element {
+	const { t } = useTranslation();
 	return (
 		<div className="flex min-h-full flex-col items-center justify-center py-10 text-center">
 			<h1 className="text-balance text-3xl font-medium leading-snug tracking-tight text-foreground">
