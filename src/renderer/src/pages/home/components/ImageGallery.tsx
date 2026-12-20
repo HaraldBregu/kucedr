@@ -32,8 +32,8 @@ export function ImageGallery({
 	}
 
 	return (
-		<div className="flex w-full min-w-0 items-start gap-2" aria-label="Generated images">
-			<div className="min-w-0 basis-1/2 overflow-hidden rounded-lg border border-border/50 bg-muted">
+		<div className="flex w-full min-w-0 gap-2" aria-label="Generated images">
+			<div className="min-w-0 basis-1/2 self-start overflow-hidden rounded-lg border border-border/50 bg-muted">
 				<Zoomable key={selectedPath}>
 					<img
 						src={toSource(selectedPath)}
