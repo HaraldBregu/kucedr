@@ -118,7 +118,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+							className={`absolute ${showUsage ? 'right-11' : 'right-2'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
 							aria-label={t('settings.title')}
 							onClick={() => {
 								playSound('navigate');
@@ -141,7 +141,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 										type="button"
 										variant="ghost"
 										size="icon"
-										className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+										className="absolute right-2 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
 										aria-label={t('settings.sidebar.usage')}
 									>
 										<Gauge className="size-4" strokeWidth={1.8} />
