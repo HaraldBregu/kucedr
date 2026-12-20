@@ -208,6 +208,7 @@ function ImageMenuItem({
 	icon,
 	iconDark,
 	fallbackIcon: FallbackIcon,
+	folder,
 	onSelect,
 }: {
 	readonly title: string;
@@ -215,6 +216,7 @@ function ImageMenuItem({
 	readonly icon?: string;
 	readonly iconDark?: string;
 	readonly fallbackIcon: LucideIcon;
+	readonly folder?: string;
 	readonly onSelect: () => void;
 }): React.JSX.Element {
 	return (
@@ -238,6 +240,11 @@ function ImageMenuItem({
 				<FallbackIcon className="size-4" aria-hidden="true" />
 			)}
 			<span className="min-w-0 flex-1 truncate">{title}</span>
+			{folder ? (
+				<CommandShortcut className="hidden max-w-40 shrink-0 truncate font-mono text-xs sm:block">
+					{folder}
+				</CommandShortcut>
+			) : null}
 		</CommandItem>
 	);
 }
@@ -348,6 +355,7 @@ export function CommandMenu({
 					title={file.name}
 					description={file.path}
 					fallbackIcon={FileText}
+					folder={file.path.slice(0, -file.name.length)}
 					onSelect={() => navigateTo(`/workspace?${new URLSearchParams({ file: file.path })}`)}
 				/>
 			)),
