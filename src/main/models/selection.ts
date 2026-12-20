@@ -135,6 +135,13 @@ export function resolveOptions(
 	return Object.keys(resolved).length > 0 ? resolved : undefined;
 }
 
+function usedSelection(kind: ModelKind): ModelSelection {
+	const current = selection(kind);
+	const providerId = current.providerId.trim();
+	if (providerId && current.modelId.trim()) return current;
+	return availableModel(CAPABILITIES[kind], providerId || undefined) ?? current;
+}
+
 function selection(kind: ModelKind): ModelSelection {
 	if (kind === 'text') {
 		return {
