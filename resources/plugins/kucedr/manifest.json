@@ -13,6 +13,7 @@
 	"author": "Harald Bregu",
 	"website": "https://kucedr.com",
 	"icon": "icon.svg",
+	"iconFullBleed": true,
 	"order": 0,
 	"authentication": "account",
 	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai"
