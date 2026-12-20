@@ -14,7 +14,7 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 	prompt +=
 		"\n- Don't take destructive, external, sensitive or production-affecting actions beyond what the user asked for.";
 	prompt +=
-		'\n- Use tools when they add accuracy, freshness, validation or execution; answer directly when that is enough.';
+		'\n- Use tools when they add accuracy, freshness, validation or execution; answer directly when that is enough. Request independent tool calls together in one response.';
 	prompt +=
 		'\n- Give a subagent only self-contained work. It cannot see this conversation, so its task must carry everything it needs.';
 	prompt +=

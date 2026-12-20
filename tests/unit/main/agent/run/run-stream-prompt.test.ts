@@ -465,7 +465,7 @@ describe('run stream system prompt', () => {
 			onContextAccepted(systemPrompt);
 			const messages = runModelTurnMock.mock.calls[0][4] as Message[];
 			const runContext = (messages[0].content as Array<{ text: string }>)[0].text;
-			expect(systemPrompt).toContain('# Agent runtime context');
+			expect(systemPrompt).toContain('# Profile');
 			expect(systemPrompt).toContain('### IDENTITY');
 			expect(systemPrompt).toContain('### SOUL');
 			expect(systemPrompt).toContain('### USER\n- **Name:** Alice');
@@ -473,10 +473,8 @@ describe('run stream system prompt', () => {
 			expect(systemPrompt).not.toContain('### MEMORY.md');
 			expect(systemPrompt).not.toContain('# Memory\n');
 			expect(systemPrompt).not.toContain('## Tools available in this runtime');
-			expect(systemPrompt.match(/^## Tools$/gm)).toHaveLength(1);
-			expect(systemPrompt).not.toContain('### Loaded tools');
-			expect(systemPrompt).toContain('- `alpha` — Alpha tool');
-			expect(systemPrompt).toContain('- `mcp__demo__beta` — Beta tool');
+			expect(systemPrompt).not.toContain('## Tools');
+			expect(systemPrompt).not.toContain('`alpha`');
 			expect(
 				(runModelTurnMock.mock.calls[0][5] as Array<{ id: string }>).map((tool) => tool.id)
 			).toEqual(['alpha', 'mcp__demo__beta']);
@@ -650,7 +648,7 @@ describe('run stream system prompt', () => {
 			expect(runModelTurnMock.mock.calls[0][3]).not.toContain('\n\n## Workspace\n');
 			expect(runModelTurnMock.mock.calls[0][10]).toEqual([]);
 			const systemPrompt = runModelTurnMock.mock.calls[0][3] as string;
-			expect(systemPrompt).not.toContain('# Agent runtime context');
+			expect(systemPrompt).not.toContain('# Profile');
 			expect(systemPrompt).not.toContain('### IDENTITY');
 			expect(systemPrompt).not.toContain('### SOUL');
 			expect(systemPrompt).not.toContain('### BOOTSTRAP.md');
@@ -1168,8 +1166,8 @@ describe('run stream system prompt', () => {
 		expect(
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toEqual(['tool_search', 'run_command']);
-		expect(runModelTurnMock.mock.calls[0][3]).toContain('- `run_command` — Run a command');
-		expect(runModelTurnMock.mock.calls[1][3]).toContain('- `run_command` — Run a command');
+		expect(runModelTurnMock.mock.calls[0][3]).toContain('- `run_command`: Run a command');
+		expect(runModelTurnMock.mock.calls[1][3]).toContain('- `run_command`: Run a command');
 		expect(runModelTurnMock.mock.calls[0][3].match(/^## Tools$/gm)).toHaveLength(1);
 		expect(runModelTurnMock.mock.calls[1][3].match(/^## Tools$/gm)).toHaveLength(1);
 		expect(session.toolCalls.find((call) => call.id === 'find-bash')?.result?.content).toContain(
@@ -1263,10 +1261,10 @@ describe('run stream system prompt', () => {
 			(runModelTurnMock.mock.calls[1][5] as Array<{ id: string }>).map((tool) => tool.id)
 		).toContain(mcpTool.id);
 		expect(runModelTurnMock.mock.calls[0][3]).toContain(
-			'- `mcp__billing__invoices` — Find customer invoices'
+			'- `mcp__billing__*`: invoices'
 		);
 		expect(runModelTurnMock.mock.calls[1][3]).toContain(
-			'- `mcp__billing__invoices` — Find customer invoices'
+			'- `mcp__billing__*`: invoices'
 		);
 		expect(execute).not.toHaveBeenCalled();
 	});

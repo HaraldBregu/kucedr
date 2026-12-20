@@ -16,38 +16,25 @@ function tool(name: string, description?: string): Tool {
 }
 
 describe('addBasePrompt', () => {
-	it('appends the assistant identity and standard sections', () => {
-		const prompt = addBasePrompt('');
-		expect(prompt).toContain('You are a personal AI assistant.');
-		expect(prompt).toContain('## Core instructions');
-		expect(prompt).toContain('explicitly names a tool, service, access method, or action');
-		expect(prompt).toContain('Do not ask for permission again in chat');
-		expect(prompt).toContain('use the task tool');
-		expect(prompt).toContain('Use its list action first when task ids are not already known');
-		expect(prompt).not.toContain('## Current UTC date and time');
+	it('opens with the identity, then the profile, then the rules', () => {
+		const prompt = addBasePrompt('', '# Profile\n### IDENTITY\nAlfred');
+		expect(prompt.indexOf('You are a personal AI assistant.')).toBe(0);
+		expect(prompt.indexOf('# Profile')).toBeLessThan(prompt.indexOf('## Rules'));
+		expect(prompt).toContain('## Honesty and untrusted content');
+		expect(prompt).toContain('## Files');
 		expect(prompt).toContain('## Voice');
-		expect(prompt).toContain('## Workspace contract');
-		expect(prompt).toContain('## Agent acceptance contract');
-		expect(prompt.indexOf('## Core instructions')).toBeLessThan(prompt.indexOf('## Voice'));
+		expect(prompt).not.toContain('## Current UTC date and time');
+		expect(addBasePrompt('')).not.toContain('# Profile');
 	});
-	it('directs the assistant to retain durable user context automatically', () => {
+	it('treats a clear request as authorization and keeps memory to the memory tool', () => {
 		const prompt = addBasePrompt('');
-		expect(prompt).toContain('captured, recalled, corrected, pruned, and maintained automatically');
-		expect(prompt).toContain('call remember or forget when they are available');
-		expect(prompt).toContain('process the request in the background');
-		expect(prompt).toContain('do not claim that deletion already completed');
-		expect(prompt).not.toContain('forget_memory');
-	});
-	it('grounds follow-ups in conversation history and keeps connected-service routing focused', () => {
-		const prompt = addBasePrompt('');
-		expect(prompt).toContain('Use the entire available history');
-		expect(prompt).toContain('Do not ask for the same confirmation twice');
-		expect(prompt).toContain('"can you" followed by a concrete action as a request to perform');
-		expect(prompt).toContain('authorizes use of the relevant service tools');
-		expect(prompt).toContain('use tool_search for that service and action');
-		expect(prompt).toContain('Never substitute workspace files');
-		expect(prompt).toContain('Do not delegate a simple follow-up');
-		expect(prompt).toContain('Never claim an action succeeded unless');
+		expect(prompt).toContain('A clear request is authorization');
+		expect(prompt).toContain("Don't ask again in chat");
+		expect(prompt).toContain('"Can you" followed by a concrete action is a request to do it');
+		expect(prompt).toContain('Never substitute unrelated files');
+		expect(prompt).toContain('Claim an action succeeded only when a tool returned success');
+		expect(prompt).toContain('only with the memory tool');
+		expect(prompt).not.toContain('—');
 	});
 	it('appends to any existing prompt', () => {
 		expect(addBasePrompt('PRE')).toMatch(/^PRE/);
@@ -72,42 +59,33 @@ describe('addToolsPrompt', () => {
 	it('returns the prompt unchanged when there are no tools', () => {
 		expect(addToolsPrompt('base', [])).toBe('base');
 	});
-	it('groups tools by category', () => {
+	it('lists tools in one flat section', () => {
 		const prompt = addToolsPrompt('base', [tool('read', 'Read a file'), tool('write')]);
-		expect(prompt).toContain('## Tools');
-		expect(prompt).toContain('### System\n- `read` — Read a file\n- `write`');
+		expect(prompt).toContain('## Tools\n- `read`: Read a file\n- `write`');
+		expect(prompt).not.toContain('###');
+	});
+	it('lists only the given tools and points to tool_search for them', () => {
+		const prompt = addToolsPrompt('base', [tool('read'), tool('tool_search')], [tool('task', 'Manage tasks')]);
+		expect(prompt).toContain('available but not loaded');
+		expect(prompt).toContain('- `task`: Manage tasks');
+		expect(prompt).not.toContain('`read`');
 	});
 	it('flattens newlines in descriptions', () => {
 		const prompt = addToolsPrompt('base', [tool('x', 'line1\nline2')]);
-		expect(prompt).toContain('- `x` — line1 line2');
+		expect(prompt).toContain('- `x`: line1 line2');
 	});
 	it('includes loaded native and MCP tools', () => {
 		const prompt = addToolsPrompt('base', [
 			tool('read', 'Read a file'),
 			tool('mcp__notion__notion-search', 'Search Notion'),
 		]);
-		expect(prompt).toContain('- `read` — Read a file');
-		expect(prompt).toContain('- `mcp__notion__notion-search` — Search Notion');
+		expect(prompt).toContain('- `read`: Read a file');
+		expect(prompt).toContain('- `mcp__notion__*`: notion-search');
 	});
 	it('adds the tools section when only MCP tools are loaded', () => {
 		const prompt = addToolsPrompt('base', [tool('mcp__notion__notion-search')]);
 		expect(prompt).toContain('## Tools');
-		expect(prompt).toContain('mcp__notion__notion-search');
-	});
-	it('shows loaded and discoverable tools in one section without duplicates', () => {
-		const read = tool('read', 'Read a file');
-		const prompt = addToolsPrompt(
-			'base',
-			[read],
-			[read, tool('write', 'Write a file'), tool('mcp__notion__notion-search', 'Search Notion')]
-		);
-
-		expect(prompt.match(/^## Tools$/gm)).toHaveLength(1);
-		expect(prompt).not.toContain('### Loaded tools');
-		expect(prompt).toContain('- `read` — Read a file');
-		expect(prompt).toContain('- `write` — Write a file');
-		expect(prompt).toContain('- `mcp__notion__notion-search` — Search Notion');
-		expect(prompt.match(/`read`/g)).toHaveLength(1);
+		expect(prompt).toContain('`mcp__notion__*`: notion-search');
 	});
 });
 
@@ -120,8 +98,8 @@ describe('buildSystemPrompt', () => {
 			'minimal'
 		);
 
-		expect(prompt).toContain('- `read` — Read a file');
-		expect(prompt).toContain('- `write` — Write a file');
+		expect(prompt).toContain('- `read`: Read a file');
+		expect(prompt).toContain('- `write`: Write a file');
 	});
 
 	it('puts the clock last so everything before it stays the same across builds', async () => {

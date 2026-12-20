@@ -615,21 +615,34 @@ async function* loop(
 			const eligibleTurnTools = !turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
 				? turnTools
 				: (search?.eligible() ?? tools);
-			const turnKey = [turnTools, eligibleTurnTools]
-				.map((list) => list.map((tool) => tool.id).join())
-				.join('|');
+			const profile = bot
+				? await buildProfileContext([SOUL_FILE, USER_FILE])
+				: session.category === 'main' && !anonymous
+					? await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE])
+					: '';
+			const listedTools = turnTools.some((tool) => tool.id === TOOL_SEARCH_ID)
+				? eligibleTurnTools.filter((tool) => !baseToolIds.has(tool.id))
+				: [];
+			const turnKey = [
+				...[turnTools, listedTools].map((list) => list.map((tool) => tool.id).join()),
+				profile,
+			].join('|');
 			if (turnKey !== promptKey) {
 				builtPrompt = await buildSystemPrompt(
 					config,
 					turnTools,
-					bot ? buildBotPrompt(input.botPrompt!, turnTools, eligibleTurnTools) : options.instructions,
+					bot
+						? buildBotPrompt(input.botPrompt!, turnTools, listedTools, profile)
+						: options.instructions === undefined
+							? undefined
+							: [options.instructions, profile].filter(Boolean).join('\n\n'),
 					contextMode,
-					eligibleTurnTools,
-					false
+					listedTools,
+					false,
+					profile
 				);
 				promptKey = turnKey;
 			}
-			let systemPrompt = builtPrompt;
 			if (finalization && finalization !== notedFinalization) {
 				addInternalMessage(session, finalization.instruction);
 				notedFinalization = finalization;
@@ -641,17 +654,12 @@ async function* loop(
 				);
 				notedSynthesis = true;
 			}
-			if (bot) systemPrompt += `\n\n${await buildProfileContext([SOUL_FILE, USER_FILE])}`;
-			else if (session.category === 'main' && !anonymous) {
-				const profiles = await buildProfileContext([IDENTITY_FILE, SOUL_FILE, USER_FILE]);
-				if (profiles) systemPrompt += `\n\n${profiles}`;
-			}
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
 				provider,
 				modelId,
-				systemPrompt,
+				builtPrompt,
 				history,
 				deferTools && search && turnTools.length > 0
 					? requestTools(

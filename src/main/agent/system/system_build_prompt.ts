@@ -11,13 +11,14 @@ export async function buildSystemPrompt(
 	tools: Tool[] = [],
 	basePrompt?: string,
 	contextMode: 'minimal' | 'workspace' = 'workspace',
-	eligibleTools: Tool[] = tools,
-	runContext = true
+	listedTools: Tool[] = tools,
+	runContext = true,
+	profile = ''
 ): Promise<string> {
-	let prompt = basePrompt ?? addBasePrompt('');
+	let prompt = basePrompt ?? addBasePrompt('', profile);
 	if (basePrompt === undefined) {
-		prompt = addToolsPrompt(prompt, tools, eligibleTools);
 		if (contextMode === 'workspace') prompt = await addWorkspacePrompt(config, prompt);
+		prompt = addToolsPrompt(prompt, tools, listedTools);
 	}
 	if (runContext) prompt = await addFilesystemPrompt(config, prompt);
 	prompt = addCasePrompt(prompt);
