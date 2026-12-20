@@ -81,7 +81,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 	];
 
 	return (
-		<SidebarFooter className="shrink-0 px-2 pt-1 pb-3">
+		<SidebarFooter className="group/footer shrink-0 px-2 pt-1 pb-3">
 			<div id="sidebar-footer-slot" className="empty:hidden pb-1" />
 			<SidebarMenu>
 				{updateVersion ? (
@@ -202,7 +202,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 							type="button"
 							variant="ghost"
 							size="icon"
-							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
+							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md group-has-[#sidebar-footer-slot:not(:empty)]/footer:hidden hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
 							aria-label={t('bots.new', 'New bot')}
 							onClick={() => {
 								playSound('navigate');
