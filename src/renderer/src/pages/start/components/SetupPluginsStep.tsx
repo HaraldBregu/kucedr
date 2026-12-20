@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Search } from 'lucide-react';
+import { Check, LoaderCircle, Search } from 'lucide-react';
 import type { AvailablePlugin, PluginInfo, PluginInstallProgress } from '@shared/plugin_types';
 import { formatFileSize } from '@/pages/home/attachments/size';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import Install from '../../settings/pages/plugins/Install';
 import { SetupStepHeader } from './SetupStepHeader';
 import { Plugin } from './Plugin';
 
@@ -21,7 +20,6 @@ export function SetupPluginsStep({
 	const { t } = useTranslation();
 	const [installed, setInstalled] = useState<PluginInfo[] | null>(null);
 	const [available, setAvailable] = useState<AvailablePlugin[] | null>(null);
-	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState<string | null>(null);
 	const [progress, setProgress] = useState<PluginInstallProgress | null>(null);
 	const [failed, setFailed] = useState<{ id: string; message: string } | null>(null);
@@ -195,7 +193,11 @@ export function SetupPluginsStep({
 								action={
 									installing === plugin.id ? (
 										<>
-											<span role="status" className="text-xs tabular-nums text-muted-foreground">
+											<span
+												role="status"
+												className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground"
+											>
+												<LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
 												{progressLabel(plugin.id)}
 											</span>
 											<Button type="button" size="sm" variant="outline" onClick={() => cancel(plugin.id)}>
@@ -209,9 +211,7 @@ export function SetupPluginsStep({
 											type="button"
 											size="sm"
 											disabled={installing !== null}
-											onClick={() =>
-												failed?.id === plugin.id ? void install(plugin) : setPending(plugin)
-											}
+											onClick={() => void install(plugin)}
 										>
 											{failed?.id === plugin.id
 												? t('common.tryAgain')
@@ -226,14 +226,6 @@ export function SetupPluginsStep({
 					)}
 				</div>
 			</div>
-			<Install
-				plugin={pending}
-				onCancel={() => setPending(null)}
-				onConfirm={(plugin) => {
-					setPending(null);
-					void install(plugin);
-				}}
-			/>
 		</div>
 	);
 }

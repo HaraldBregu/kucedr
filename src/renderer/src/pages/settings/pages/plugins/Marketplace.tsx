@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppWindow, Boxes, Folder, Hash, Plug, Tag, User } from 'lucide-react';
+import { AppWindow, Boxes, Folder, Hash, LoaderCircle, Plug, Tag, User } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';
@@ -12,7 +12,6 @@ import {
 	SettingsNotice,
 	SettingsPageShell,
 } from '../../components';
-import Install from './Install';
 import Meta from './Meta';
 import PluginIcon from './PluginIcon';
 
@@ -21,7 +20,6 @@ export default function MarketplacePage(): React.JSX.Element {
 	const navigate = useNavigate();
 	const { pluginId } = useParams<{ pluginId: string }>();
 	const [plugin, setPlugin] = useState<AvailablePlugin | null | undefined>(undefined);
-	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [installing, setInstalling] = useState(false);
 	const [error, setError] = useState('');
 
@@ -138,8 +136,9 @@ export default function MarketplacePage(): React.JSX.Element {
 						size="sm"
 						className="mt-4"
 						disabled={installing}
-						onClick={() => setPending(plugin)}
+						onClick={() => void install(plugin.id)}
 					>
+						{installing && <LoaderCircle className="animate-spin" aria-hidden="true" />}
 						{installing
 							? t('settings.integrations.installed.installing')
 							: plugin.update
@@ -156,14 +155,6 @@ export default function MarketplacePage(): React.JSX.Element {
 					{plugin.version}
 				</Badge>
 			</header>
-			<Install
-				plugin={pending}
-				onCancel={() => setPending(null)}
-				onConfirm={(confirmed) => {
-					setPending(null);
-					void install(confirmed.id);
-				}}
-			/>
 		</SettingsPageShell>
 	);
 }

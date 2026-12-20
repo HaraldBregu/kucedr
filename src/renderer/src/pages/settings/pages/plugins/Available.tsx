@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tag, User } from 'lucide-react';
+import { LoaderCircle, Tag, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { AvailablePlugin } from '@shared/plugin_types';
@@ -52,6 +52,7 @@ export default function Available({
 							}}
 							onKeyDown={(event) => event.stopPropagation()}
 						>
+							{installing && <LoaderCircle className="animate-spin" aria-hidden="true" />}
 							{installing
 								? t('settings.integrations.installed.installing')
 								: plugin.update

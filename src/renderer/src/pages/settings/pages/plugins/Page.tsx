@@ -12,7 +12,6 @@ import { SettingsFilter } from '../../components/filter';
 import { useSettingsFilter } from '../../hooks/filter';
 import Available from './Available';
 import Confirm from './Confirm';
-import Install from './Install';
 import Installed from './Installed';
 
 type Item =
@@ -28,7 +27,6 @@ const PluginsPage = (): React.JSX.Element => {
 	const [busy, setBusy] = useState(false);
 	const [installing, setInstalling] = useState<string | null>(null);
 	const [error, setError] = useState('');
-	const [pending, setPending] = useState<AvailablePlugin | null>(null);
 	const [pendingRemoval, setPendingRemoval] = useState<PluginInfo | null>(null);
 
 	const load = useCallback(async (): Promise<void> => {
@@ -111,7 +109,7 @@ const PluginsPage = (): React.JSX.Element => {
 								update={Boolean(item.update)}
 								busy={busy}
 								installing={installing === item.installed.id}
-								onUpdate={() => setPending(item.update ?? null)}
+								onUpdate={() => item.update && install(item.update)}
 								onToggle={() =>
 									void run(() =>
 										window.plugins.setEnabled(item.installed.id, !item.installed.enabled)
@@ -125,7 +123,7 @@ const PluginsPage = (): React.JSX.Element => {
 								plugin={item.available}
 								busy={busy}
 								installing={installing === item.available.id}
-								onInstall={() => setPending(item.available)}
+								onInstall={() => install(item.available)}
 							/>
 						)
 					)}
@@ -136,14 +134,6 @@ const PluginsPage = (): React.JSX.Element => {
 					</SettingsPanel>
 				)}
 			</section>
-			<Install
-				plugin={pending}
-				onCancel={() => setPending(null)}
-				onConfirm={(plugin) => {
-					setPending(null);
-					install(plugin);
-				}}
-			/>
 			<Confirm
 				name={pendingRemoval?.name ?? ''}
 				open={pendingRemoval !== null}

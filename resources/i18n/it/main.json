@@ -525,9 +525,6 @@
 			"confirmRemoveDescription": "Disinstallare {{name}} da Kucedr? Le impostazioni salvate e gli accessi vengono rimossi. Puoi installarlo di nuovo in seguito.",
 			"cancel": "Annulla",
 			"confirmRemove": "Disinstalla",
-			"confirmInstallTitle": "Installare {{name}}?",
-			"confirmUpdateTitle": "Aggiornare {{name}}?",
-			"confirmInstallDescription": "Versione {{version}} di {{author}}. Questo plugin aggiunge:",
 			"microsoft": {
 				"title": "Aggiungi {{name}}",
 				"description": "Microsoft 365 Work IQ è in anteprima e richiede un tenant Frontier, una licenza Microsoft 365 Copilot e un'app registrata in Entra.",
