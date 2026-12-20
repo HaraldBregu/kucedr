@@ -32,11 +32,8 @@ export class ExecutionBudget {
 		let total = this.calls;
 		let paid = this.paidCalls;
 		for (const { tool, input } of calls) {
-			const capability =
-				typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
 			total += 1;
-			if (capability?.effects.includes('paid'))
-				paid += typeof input.count === 'number' ? input.count : 1;
+			paid += this.paid(tool, input);
 		}
 		return (
 			this.exhausted || total > (this.limits.calls ?? 100) || paid > (this.limits.paid ?? 3)
