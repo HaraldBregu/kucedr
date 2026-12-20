@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Check, ChevronRight, CircleCheck, LoaderCircle } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, CircleX, LoaderCircle } from 'lucide-react';
 import { useNow } from '@/components/hooks/use-now';
 import { Tool } from '@/components/prompt-kit/tool';
 import { Button } from '@/components/ui/button';
@@ -41,7 +41,11 @@ function Step({ tool }: { readonly tool: AgentToolPart }): ReactElement {
 			result={
 				result?.text ? (
 					<>
-						<Check aria-label="Completed" className="size-3" />
+						{result.failed ? (
+							<CircleX aria-label="Failed" className="size-3 text-destructive" />
+						) : (
+							<Check aria-label="Completed" className="size-3" />
+						)}
 						{result.text}
 					</>
 				) : result ? (

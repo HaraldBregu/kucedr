@@ -197,7 +197,9 @@ export function toolVerb(tool: AgentToolPart): string | undefined {
 	return TOOL_DETAILS[tool.type.toLowerCase()]?.[2];
 }
 
-export function toolResult(tool: AgentToolPart): { added?: number; removed?: number; text?: string } | undefined {
+export function toolResult(
+	tool: AgentToolPart
+): { added?: number; removed?: number; text?: string; failed?: boolean } | undefined {
 	if (tool.state !== 'output-available') return undefined;
 	const type = tool.type.toLowerCase();
 	const input = isRecord(tool.input) ? tool.input : {};
@@ -213,7 +215,11 @@ export function toolResult(tool: AgentToolPart): { added?: number; removed?: num
 	if (type === 'write') return { added: lineCount(stringArg(input, 'content') ?? '') };
 	if (type === 'task' && stringArg(input, 'action') === 'create') return { text: 'Scheduled' };
 	if (type === 'memory' && stringArg(input, 'action') === 'remember') return { text: 'Saved' };
-	if (type === 'bash') return { text: `${lineCount(commandOutput(tool).trimEnd())} lines` };
+	if (type === 'bash') {
+		const exitCode = isRecord(output) ? output.exitCode : undefined;
+		if (typeof exitCode === 'number' && exitCode !== 0) return { text: `Exit ${exitCode}`, failed: true };
+		return { text: `${lineCount(commandOutput(tool).trimEnd())} lines` };
+	}
 	return undefined;
 }
 
