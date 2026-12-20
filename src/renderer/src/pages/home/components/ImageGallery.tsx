@@ -45,27 +45,27 @@ export function ImageGallery({
 			</div>
 			<div className="relative min-w-0 basis-1/2">
 				<div
-					className="absolute -inset-1 flex flex-col items-start gap-2 overflow-y-auto p-1"
+					className="absolute -inset-y-1 -left-1 flex flex-col items-start gap-2 overflow-y-auto p-1"
 					aria-label="Choose generated image"
 				>
-				{paths.map((path, pathIndex) => (
-					<button
-						key={path}
-						type="button"
-						className={cn(
-							'aspect-square w-16 shrink-0 overflow-hidden rounded-lg border bg-muted transition-[filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-							pathIndex === index
-								? 'border-border/50'
-								: 'border-border/50 brightness-50 hover:border-foreground/50 hover:brightness-75'
-						)}
-						aria-label={`Show generated image ${pathIndex + 1} of ${paths.length}`}
-						aria-pressed={pathIndex === index}
-						onClick={() => setSelectedIndex(pathIndex)}
-						onContextMenu={() => onContextMenu(path)}
-					>
-						<img src={toSource(path)} alt="" className="size-full object-cover" />
-					</button>
-				))}
+					{paths.map((path, pathIndex) => (
+						<button
+							key={path}
+							type="button"
+							className={cn(
+								'aspect-square w-16 shrink-0 overflow-hidden rounded-lg border bg-muted transition-[filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+								pathIndex === index
+									? 'border-border/50'
+									: 'border-border/50 brightness-50 hover:border-foreground/50 hover:brightness-75'
+							)}
+							aria-label={`Show generated image ${pathIndex + 1} of ${paths.length}`}
+							aria-pressed={pathIndex === index}
+							onClick={() => setSelectedIndex(pathIndex)}
+							onContextMenu={() => onContextMenu(path)}
+						>
+							<img src={toSource(path)} alt="" className="size-full object-cover" />
+						</button>
+					))}
 				</div>
 			</div>
 		</div>
