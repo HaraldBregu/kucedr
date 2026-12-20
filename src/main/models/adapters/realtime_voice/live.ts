@@ -4,7 +4,7 @@ import { realtimeVoiceCloseError } from './close';
 import { liveVoiceHistory } from './history';
 import { realtimeVoiceTransportError } from './transport';
 import { privacyWebSocket } from '../../../privacy/websocket';
-import { REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH } from '../../../../shared/realtime_voice';
+import { REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH, REALTIME_VOICE_SAMPLE_RATE } from '../../../../shared/realtime_voice';
 import type {
 	RealtimeVoiceAdapter,
 	RealtimeVoiceAdapterEventHandler,
@@ -121,7 +121,7 @@ class LiveVoiceConnection implements RealtimeVoiceConnection {
 							instructions: request.instructions,
 							input: liveVoiceHistory(request.history),
 							audio: {
-								format: { type: 'audio/pcm', rate: 24_000 },
+								format: { type: 'audio/pcm', rate: REALTIME_VOICE_SAMPLE_RATE },
 								output: { voice: request.voice.trim() },
 							},
 							delegation: { type: 'client' },

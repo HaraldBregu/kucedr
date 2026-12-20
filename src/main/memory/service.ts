@@ -6,6 +6,7 @@ import type {
 	MemoryService,
 	MemoryStatus,
 } from '../../shared/memory_types';
+import { MEMORY_FACT_MAX_LENGTH } from '../../shared/memory_types';
 import type { MemoryDependencies, MemoryState, SourceMessage, SourceSession } from './types';
 import { parseMemories } from './parse';
 import { recall } from './recall';
@@ -194,7 +195,7 @@ export class Memory implements MemoryService {
 	}
 	async remember(fact: string, source?: string): Promise<MemoryEntry> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > 2000) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
 		if (privateContent(text))
 			throw new Error('Memory does not store credentials or sensitive private information.');
 		this.invalidate();
@@ -224,7 +225,7 @@ export class Memory implements MemoryService {
 	}
 	async update(id: string, fact: string): Promise<void> {
 		const text = fact.trim().replace(/\s+/gu, ' ');
-		if (!text || text.length > 2000) throw new Error('A memory fact is required.');
+		if (!text || text.length > MEMORY_FACT_MAX_LENGTH) throw new Error('A memory fact is required.');
 		if (privateContent(text))
 			throw new Error('Memory does not store credentials or sensitive private information.');
 		this.invalidate();

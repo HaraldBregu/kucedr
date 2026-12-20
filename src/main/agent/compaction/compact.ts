@@ -9,6 +9,7 @@ import type { AgentCompactSessionResult } from '../../../shared/agent_types';
 import type { KeyedLimiter } from '../limiter';
 import { retainedUser } from './retained';
 import { summarize } from './summarize';
+import { SESSION_MESSAGES_FILE } from '../session/session_types';
 
 export async function compactConversation(
 	config: Config,
@@ -32,7 +33,7 @@ export async function compactConversation(
 	const next = [{ role: 'summary' as const, content: summary.trim() }, ...retained];
 	const folder = sessionFolderName(resolvedSessionId);
 	writeMessagesFile(
-		sessionPath(root, folder, 'messages.json'),
+		sessionPath(root, folder, SESSION_MESSAGES_FILE),
 		sessionPath(root, folder, 'messages.json.bak'),
 		`${JSON.stringify(next, null, '\t')}\n`
 	);

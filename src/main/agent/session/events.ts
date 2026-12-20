@@ -3,6 +3,7 @@ import type { AgentUsageEvent } from '../../../shared/agent_types';
 import { unsealLine } from '../../vault/unseal_line';
 import { sessionPath } from './session_session_path';
 import { usageEvent } from './usage';
+import { SESSION_RUN_FILE } from './session_types';
 
 /** Every model call recorded in the run traces of the given sessions. */
 export async function readUsageEvents(
@@ -11,7 +12,7 @@ export async function readUsageEvents(
 ): Promise<AgentUsageEvent[]> {
 	const events: AgentUsageEvent[] = [];
 	for (const sessionId of sessionIds) {
-		const handle = await open(sessionPath(root, sessionId, 'run.jsonl'), 'r').catch(
+		const handle = await open(sessionPath(root, sessionId, SESSION_RUN_FILE), 'r').catch(
 			(error: NodeJS.ErrnoException) => {
 				if (error.code === 'ENOENT') return null;
 				throw error;

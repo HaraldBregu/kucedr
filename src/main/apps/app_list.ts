@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { APP_RESOURCE_SCHEME } from '../../shared/schemes';
 import { isAppId } from './app_id';
 import { readAppManifestFromDirectory } from './app_read';
 import { appsRoot } from './app_root';
@@ -30,7 +31,7 @@ export function listApps(appLocation?: string): App[] {
 			: undefined;
 		const imageUrl =
 			image && existsSync(image) && statSync(image).isFile()
-				? `kucedr-app://${directory.name}/${manifest.metadata.image}`
+				? `${APP_RESOURCE_SCHEME}://${directory.name}/${manifest.metadata.image}`
 				: undefined;
 		apps.push({ id: directory.name, ...manifest, ...(imageUrl && { imageUrl }) });
 	}
@@ -51,7 +52,7 @@ export function listApps(appLocation?: string): App[] {
 				: undefined;
 			const imageUrl =
 				image && existsSync(image) && statSync(image).isFile()
-					? `kucedr-app://${id}/${manifest.metadata.image}`
+					? `${APP_RESOURCE_SCHEME}://${id}/${manifest.metadata.image}`
 					: undefined;
 			apps.push({ id, ...manifest, debugPath: directory, ...(imageUrl && { imageUrl }) });
 		}
@@ -76,7 +77,7 @@ export function listApps(appLocation?: string): App[] {
 				: undefined;
 			const imageUrl =
 				image && existsSync(image) && statSync(image).isFile()
-					? `kucedr-app://${id}/${manifest.metadata.image}`
+					? `${APP_RESOURCE_SCHEME}://${id}/${manifest.metadata.image}`
 					: undefined;
 			apps.push({ id, ...manifest, plugin, ...(imageUrl && { imageUrl }) });
 		}

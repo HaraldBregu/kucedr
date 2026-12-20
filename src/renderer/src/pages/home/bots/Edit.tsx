@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
+import {
+	BOT_DESCRIPTION_MAX,
+	BOT_DETAIL_MAX,
+	BOT_NAME_MAX,
+	type Bot,
+	type BotAvatar,
+	type BotInput,
+	type BotTaskInput,
+} from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
 import { BOT_TOOL_IDS, botTools } from '@shared/bot_tools';
 import { BOT_SPLITS } from '@shared/bot_splits';
@@ -141,7 +149,7 @@ export function BotEdit({
 		if (!open || (bot && bot === own.current)) return;
 		const source = bot ?? from;
 		setAvatar(source?.avatar ?? randomAvatar());
-		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, 60) : ''));
+		setName(bot?.name ?? (from ? t('bots.copyName', { name: from.name, defaultValue: '{{name}} copy' }).slice(0, BOT_NAME_MAX) : ''));
 		setDetail(source?.detail ?? '');
 		setDescription(source?.description ?? '');
 		setTranscription(source?.transcription ?? { providerId: '', modelId: '' });
@@ -397,7 +405,7 @@ export function BotEdit({
 					id="bot-name"
 					autoFocus
 					value={name}
-					maxLength={60}
+					maxLength={BOT_NAME_MAX}
 					aria-label={t('bots.name', 'Name')}
 					onChange={(event) => {
 						setName(event.target.value);
@@ -409,7 +417,7 @@ export function BotEdit({
 				<Input
 					id="bot-detail"
 					value={detail}
-					maxLength={60}
+					maxLength={BOT_DETAIL_MAX}
 					aria-label={t('bots.detail', 'Detail')}
 					onChange={(event) => {
 						setDetail(event.target.value);
@@ -428,7 +436,7 @@ export function BotEdit({
 					<Textarea
 						aria-label={t('bots.prompt', 'What it does')}
 						value={description}
-						maxLength={20000}
+						maxLength={BOT_DESCRIPTION_MAX}
 						onChange={(event) => {
 							setDescription(event.target.value);
 							touch();

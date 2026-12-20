@@ -1,4 +1,4 @@
-export const DEFAULT_SYNC_CRON_EXPRESSION = '0 3 * * *';
+export { DEFAULT_SYNC_CRON_EXPRESSION } from '../../shared/schedule';
 
 export interface StorageSyncLogger {
 	info(source: string, message: string, data?: unknown): void;

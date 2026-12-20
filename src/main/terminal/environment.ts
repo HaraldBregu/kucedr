@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import type { LoggerService } from '../shared';
 import { readLoginEnvironment } from './login';
 
@@ -47,7 +48,7 @@ export class EnvironmentManager {
 			...Object.fromEntries(Object.entries({ ...inherited, ...login }).filter(([name]) => !LAUNCHER.test(name))),
 			TERM: 'xterm-256color',
 			COLORTERM: 'truecolor',
-			TERM_PROGRAM: 'Kucedr',
+			TERM_PROGRAM: app.getName(),
 		};
 	}
 

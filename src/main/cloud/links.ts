@@ -1,3 +1,5 @@
+import { isAuthCallback } from './callback';
+
 export class LinkBroker {
 	private readonly queue: string[] = [];
 	private listener?: (url: string) => Promise<void>;
@@ -40,6 +42,4 @@ export class LinkBroker {
 	}
 }
 
-export const authLinks = new LinkBroker(
-	(url) => url.protocol === 'kucedr:' && url.hostname === 'auth' && url.pathname === '/callback'
-);
+export const authLinks = new LinkBroker(isAuthCallback);

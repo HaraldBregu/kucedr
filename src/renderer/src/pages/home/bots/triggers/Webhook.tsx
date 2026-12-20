@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { hookUrl } from '@shared/hook';
 import { BotRow } from '../Row';
 
 // A background task that starts on a web request: its address on this computer and its secret, once the task is saved.
@@ -28,7 +29,7 @@ export function WebhookTrigger({ botId, taskId, sealed }: { readonly botId?: str
 	const explain = t('bots.triggerWebhookHint', 'A request to this address starts the task, and the bot gets what it sends. It works from this computer while the app is open, at most every 5 minutes.');
 	if (!hook) return <BotRow title={t('bots.webhook.address', 'Address')} hint={`${explain} ${t('bots.triggerWebhookSave', 'Save the bot to get the address and its secret.')}`} />;
 
-	const address = `http://127.0.0.1:${hook.port}/hook/${taskId}`;
+	const address = hookUrl(hook.port, taskId!);
 	const copy = (name: string, text: string): void =>
 		void navigator.clipboard
 			.writeText(text)

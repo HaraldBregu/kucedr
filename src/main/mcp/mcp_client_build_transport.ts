@@ -31,7 +31,7 @@ export function buildTransport(id: string, data: McpData): Transport {
 	const service = findMcpService(data.url);
 	if (service?.oauth?.credentials_required && !data.token && !data.client_id) {
 		throw new Error(
-			'GitHub remote MCP requires a personal access token. GitHub does not support dynamic client registration.'
+			`${service.name} remote MCP requires a personal access token. ${service.name} does not support dynamic client registration.`
 		);
 	}
 	const headers =

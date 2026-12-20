@@ -1,4 +1,6 @@
-export function getMcpOAuthRedirectUrl(value?: string, port = 3001): string {
+import { MCP_OAUTH_PORT } from '../../shared/mcp_definitions';
+
+export function getMcpOAuthRedirectUrl(value?: string, port = MCP_OAUTH_PORT): string {
 	const url = new URL(
 		value || process.env.CLIENT_REDIRECT_URL?.trim() || `http://127.0.0.1:${port}/oauth/callback`
 	);

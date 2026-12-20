@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactElement } from 'react';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { APP_RESOURCE_SCHEME } from '@shared/schemes';
 import { Button } from '@/components/ui/button';
 
 /** An app opened in extension mode, inside the home page. */
@@ -64,7 +65,7 @@ export function ExtensionPage({ extension, onClose }: ExtensionPageProps): React
 				ref={frameRef}
 				key={extension.id}
 				title={extension.title}
-				src={`kucedr-app://${extension.id}/${extension.entry}`}
+				src={`${APP_RESOURCE_SCHEME}://${extension.id}/${extension.entry}`}
 				sandbox="allow-scripts allow-downloads"
 				className="min-h-0 w-full flex-1 border-0 bg-white"
 			/>

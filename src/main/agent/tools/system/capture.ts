@@ -1,4 +1,4 @@
-import { BrowserWindow, desktopCapturer } from 'electron';
+import { app, BrowserWindow, desktopCapturer } from 'electron';
 import { DEFAULT_WORKSPACE } from '../../../../shared/workspaces_types';
 import { boundWorkspaces } from '../../../workspaces/bound';
 import { currentWorkspace } from '../../../workspaces/current';
@@ -20,7 +20,7 @@ export async function captureSource(
 	const windows = sources.filter((source) => !source.id.startsWith('screen:'));
 	const applicationSource =
 		windows.find((source) => source.id === shown?.getMediaSourceId()) ??
-		windows.find((source) => source.name.toLocaleLowerCase().includes('kucedr'));
+		windows.find((source) => source.name.toLocaleLowerCase().includes(app.getName().toLocaleLowerCase()));
 	const selectedSource = sourceId
 		? sources.find((source) => source.id === sourceId)
 		: target === 'full_screen'

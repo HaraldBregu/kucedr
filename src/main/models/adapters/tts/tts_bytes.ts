@@ -6,7 +6,7 @@ import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
 const BYTES_PATH = 'tts/bytes';
 const BYTES_VERSION = '2026-03-01';
 const BYTES_FLAT_VERSION = '2026-08-14';
-const BYTES_FLAT_PROTOCOL = 'tts-bytes-2026-08-14';
+export const BYTES_FLAT_PROTOCOL = 'tts-bytes-2026-08-14';
 
 export function createBytesSpeechAdapter(provider: SpeechProviderSpec): SpeechAdapter {
 	const flat = provider.protocol === BYTES_FLAT_PROTOCOL;

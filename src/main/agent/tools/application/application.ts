@@ -86,7 +86,7 @@ export function applicationTool(): Tool {
 				.string()
 				.optional()
 				.describe(
-					'record_start: directory to save the recording in, relative to the agent workspace. Absolute paths are supported and ~ expands to the user home. Defaults to ~/.kucedr/library; only set it when the user asks for a specific location.'
+					'record_start: directory to save the recording in, relative to the agent workspace. Absolute paths are supported and ~ expands to the user home. Defaults to the workspace library folder; only set it when the user asks for a specific location.'
 				),
 			filename: z
 				.string()

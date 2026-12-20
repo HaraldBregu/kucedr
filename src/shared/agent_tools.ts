@@ -1,3 +1,5 @@
+export const TOOL_SEARCH_ID = 'tool_search';
+
 export const AGENT_TOOL_PROFILE_IDS = ['chat', 'voice', 'tasks'] as const;
 
 export type AgentToolProfileId = (typeof AGENT_TOOL_PROFILE_IDS)[number];
@@ -66,7 +68,7 @@ const TASKS_BUILTIN_TOOL_IDS = new Set([
 	'application',
 	'knowledge',
 	'skill',
-	'tool_search',
+	TOOL_SEARCH_ID,
 	'task',
 	'subagent',
 ]);

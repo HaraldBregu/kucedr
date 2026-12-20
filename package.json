@@ -25,6 +25,7 @@
 	"type": "module",
 	"license": "MIT",
 	"links": {
+		"help": "https://www.kucedr.com/help",
 		"terms": "https://www.kucedr.com/terms-and-conditions/",
 		"privacy": "https://www.kucedr.com/privacy-policy/",
 		"license": "https://github.com/HaraldBregu/kucedr/blob/main/LICENSE",

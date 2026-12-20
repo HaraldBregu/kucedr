@@ -9,6 +9,7 @@ import type {
 	AccountSessionEvent,
 } from './account';
 import { DeviceAccountBinding } from './binding';
+import { isAuthCallback } from './callback';
 
 interface AccountBinding {
 	accept(userId: string): boolean;
@@ -143,7 +144,7 @@ export class AuthService {
 	async handleDeepLink(value: string): Promise<AuthState> {
 		try {
 			const url = new URL(value);
-			if (url.protocol !== 'kucedr:' || url.hostname !== 'auth' || url.pathname !== '/callback') {
+			if (!isAuthCallback(url)) {
 				throw new Error('The authentication link is invalid.');
 			}
 			if (url.searchParams.has('error')) throw new Error('The authentication link was rejected.');

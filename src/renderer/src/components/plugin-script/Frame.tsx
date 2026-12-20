@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { AppThemeData } from '@shared/app_types';
-import type { PluginScriptInfo } from '../../../../shared/plugin_types';
+import {
+	PLUGIN_SCRIPT_MAX_HEIGHT,
+	PLUGIN_SCRIPT_MIN_HEIGHT,
+	type PluginScriptInfo,
+} from '../../../../shared/plugin_types';
 import { pluginScriptDocument } from './document';
 
 /** Renders a plugin script's HTML in a sandboxed frame with no network access. */
@@ -22,7 +26,7 @@ export function PluginScriptFrame({
 			if (event.source !== frame.current?.contentWindow) return;
 			const { type, height: next } = (event.data ?? {}) as { type?: unknown; height?: unknown };
 			if (type === 'kucedr:script-height' && typeof next === 'number' && Number.isFinite(next)) {
-				setHeight(Math.min(Math.max(Math.ceil(next), 80), 2000));
+				setHeight(Math.min(Math.max(Math.ceil(next), PLUGIN_SCRIPT_MIN_HEIGHT), PLUGIN_SCRIPT_MAX_HEIGHT));
 			}
 		};
 		window.addEventListener('message', onMessage);

@@ -8,6 +8,7 @@ import { sealLine } from './seal_line';
 import { isVaultEnabled } from './state';
 import { unseal } from './unseal';
 import { unsealLine } from './unseal_line';
+import { SESSION_RUN_FILE } from '../agent/session/session_types';
 
 export function convertVault(): void {
 	const convert = (
@@ -75,7 +76,7 @@ export function convertVault(): void {
 			convert(folder, false, (file) => (file.endsWith('.md') ? 'file' : undefined));
 	};
 	convert(path.join(data, 'sessions'), true, (file) =>
-		path.basename(file) === 'run.jsonl' ? 'lines' : 'file'
+		path.basename(file) === SESSION_RUN_FILE ? 'lines' : 'file'
 	);
 	memory(path.join(data, 'memory'));
 	convert(path.join(data, 'system'), false, named('IDENTITY.md', 'SOUL.md', 'USER.md'));

@@ -16,6 +16,7 @@ import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
+import { hookUrl } from '../../shared/hook';
 
 // environment: the one the program runs with; env: added to it. dispose takes the program's exit code when it exited by
 // itself, -1 when a signal ended it. launch: what its turns are heard by, kept with a program the agents daemon runs.
@@ -150,7 +151,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			};
 			listenTurns(launch, bot, known);
 			const port = await serveHooks(hookRun);
-			const url = `http://127.0.0.1:${port}/hook/${id}`;
+			const url = hookUrl(port, id);
 			if (program === 'pi')
 				return {
 					args: [

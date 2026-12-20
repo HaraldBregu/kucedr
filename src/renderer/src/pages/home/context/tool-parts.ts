@@ -1,5 +1,6 @@
 import type { ToolPart } from '@/components/prompt-kit/tool';
 import { mainCall } from '@shared/main_call';
+import { TOOL_SEARCH_ID } from '@shared/agent_tools';
 import type {
 	AgentHistoryContentBlock,
 	AgentResponseEvent,
@@ -70,7 +71,7 @@ export function applyAgentResponseEventToTools(
 		case 'user_input_result':
 			return undefined;
 		case 'tool_call_start':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
 				type: mainCall(event.toolName, {}).name,
 				state: 'input-streaming',
@@ -79,7 +80,7 @@ export function applyAgentResponseEventToTools(
 				outputTokens,
 			});
 		case 'tool_call_args_delta':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
 				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
@@ -92,7 +93,7 @@ export function applyAgentResponseEventToTools(
 					event.jsonDelta,
 			});
 		case 'tool_call_input':
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			return updateAgentToolPart(tools, event.toolCallId, {
 				type: mainCall(event.toolName, {}).name,
 				displayName: event.displayName,
@@ -105,7 +106,7 @@ export function applyAgentResponseEventToTools(
 				startedAtMs: receivedAtMs,
 			});
 		case 'tool_call_result': {
-			if (event.toolName === 'tool_search') return undefined;
+			if (event.toolName === TOOL_SEARCH_ID) return undefined;
 			const isError = event.status !== 'ok';
 			const errorText =
 				event.errorText ?? (isError ? event.outputText || 'Tool call failed.' : undefined);

@@ -3,6 +3,7 @@ import type { AgentSessionSummary, AgentSpendReport } from '../../../shared/agen
 import { unsealLine } from '../../vault/unseal_line';
 import { sessionPath } from './session_session_path';
 import { usageEvent } from './usage';
+import { SESSION_RUN_FILE } from './session_types';
 
 export async function readSpendReport(
 	root: string,
@@ -48,7 +49,7 @@ export async function readSpendReport(
 	};
 
 	for (const session of sessions) {
-		const file = sessionPath(root, session.id, 'run.jsonl');
+		const file = sessionPath(root, session.id, SESSION_RUN_FILE);
 		const handle = await open(file, 'r').catch((error: NodeJS.ErrnoException) => {
 			if (error.code === 'ENOENT') return null;
 			throw error;

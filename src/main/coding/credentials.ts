@@ -3,11 +3,13 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from '
 import path from 'node:path';
 import { userDataLocation } from '../shared/user_data_location';
 
+export const coderCredentialsPath = path.join(userDataLocation(), 'coder', 'credentials.json');
+
 export class CoderCredentials {
 	private readonly file: string;
-	constructor(directory = path.join(userDataLocation(), 'coder')) {
+	constructor(directory = path.dirname(coderCredentialsPath)) {
 		mkdirSync(directory, { recursive: true });
-		this.file = path.join(directory, 'credentials.json');
+		this.file = path.join(directory, path.basename(coderCredentialsPath));
 	}
 	get(key: string): string | undefined {
 		if (!existsSync(this.file)) return undefined;

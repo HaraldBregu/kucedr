@@ -12,6 +12,7 @@ import type {
 	RealtimeVoiceServerEvent,
 	RealtimeVoiceSocket,
 } from './realtime_voice_types';
+import { REALTIME_VOICE_SAMPLE_RATE } from '../../../../shared/realtime_voice';
 
 export function createBetaRealtimeVoiceAdapter(
 	provider: RealtimeVoiceProviderSpec,
@@ -48,7 +49,7 @@ export function createBetaRealtimeVoiceAdapter(
 					},
 					output: {
 						voice: request.voice.trim(),
-						format: { type: 'pcm', sample_rate: 24000 },
+						format: { type: 'pcm', sample_rate: REALTIME_VOICE_SAMPLE_RATE },
 					},
 				},
 				tools: request.tools.map((tool) => ({

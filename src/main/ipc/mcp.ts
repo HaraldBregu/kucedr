@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { EventBus } from '../event_bus';
 import { McpChannels } from '../../shared/ipc_channels_definitions';
+import { MCP_OAUTH_PORT } from '../../shared/mcp_definitions';
 import {
 	createOAuthProvider,
 	configureLocalMcpServer,
@@ -275,7 +276,7 @@ export class McpIpc implements IpcModule<McpIpcDeps> {
 				const stored = getMcpOauth(server.id);
 				const port =
 					managedCredentials || server.clientId || (stored.client_id && !stored.redirect_uris)
-						? 3001
+						? MCP_OAUTH_PORT
 						: registeredPort(stored.redirect_uris);
 				const callback = await startOauthCallbackServer(
 					state,

@@ -622,7 +622,7 @@ export class AppIpc implements IpcModule {
 				// ponytail: unsigned mac builds can't self-install; sign + notarize to drop this branch
 				if (process.platform === 'darwin') {
 					await shell.openExternal(
-						`https://github.com/HaraldBregu/kucedr/releases/tag/v${availableUpdateVersion}`
+						`${__APP_HOMEPAGE__}/releases/tag/v${availableUpdateVersion}`
 					);
 					return;
 				}

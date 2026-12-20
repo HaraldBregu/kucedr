@@ -11,6 +11,8 @@ const store = openStore<{ keys: Record<string, string> }>({
 	defaults: { keys: {} },
 });
 
+
+export const vectorKeysPath = store.path;
 /** The decrypted API key saved on a VECTOR script's page. */
 export function vectorScriptKey(name: string): string | undefined {
 	const encrypted = store.get('keys')[name];

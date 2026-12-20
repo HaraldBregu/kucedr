@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { safeStorage } from 'electron';
+import { coderCredentialsPath } from '../coding/credentials';
+import { vectorKeysPath } from '../database/vector_keys';
 import { getMcpServersState, mcpStorePath } from '../mcp/mcp_store_state';
 import { pluginsStore } from '../plugins/plugins_store';
 import {
@@ -19,10 +21,8 @@ const MCP_TOKENS = ['token', 'client_secret', 'refresh_token', 'tokens'] as cons
 const ACCOUNT_TOKENS = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token'] as const;
 
 const data = userDataLocation();
-const vector = path.join(data, 'providers', 'vector.json');
-const coder = path.join(data, 'coder', 'credentials.json');
 const account = path.join(data, 'settings', 'account.json');
-const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vector, coder, account, workspacesFile()];
+const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vectorKeysPath, coderCredentialsPath, account, workspacesFile()];
 
 let cache: { at: number; stamp: string; values: string[] } | undefined;
 
@@ -69,7 +69,7 @@ export function storedSecrets(): string[] {
 		add(open(storage.encryptedSecretAccessKey));
 		add(open(storage.encryptedPassphrase));
 	}
-	const sealed: unknown[] = [...Object.values(pluginsStore.get('secrets') ?? {}), read(vector).keys, read(coder)];
+	const sealed: unknown[] = [...Object.values(pluginsStore.get('secrets') ?? {}), read(vectorKeysPath).keys, read(coderCredentialsPath)];
 	for (const secrets of sealed) for (const value of Object.values(secrets ?? {})) add(open(value));
 	for (const value of Object.values(read(account).values ?? {})) {
 		try {

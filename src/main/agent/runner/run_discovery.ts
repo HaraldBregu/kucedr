@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import type { Tool } from '../types';
 import { tool } from '../tools/tool';
 import { rankTools, toolSearchText } from './rank';
 
-export const TOOL_SEARCH_ID = 'tool_search';
+export { TOOL_SEARCH_ID };
 export const TOOL_SEARCH_DEFAULT_LIMIT = 3;
 export const TOOL_SEARCH_CALL_LIMIT = 8;
 export const TOOL_SEARCH_RUN_LIMIT = 16;

@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { BotTrigger } from '@shared/bot';
+import { BOT_FOLDER_MAX, type BotTrigger } from '@shared/bot';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BotRow } from '../Row';
@@ -35,7 +35,7 @@ export function FilesTrigger({
 			<div className="relative w-full">
 				<Input
 					value={trigger.folder}
-					maxLength={500}
+					maxLength={BOT_FOLDER_MAX}
 					onChange={(event) => onChange({ kind: 'files', folder: event.target.value })}
 					placeholder="inbox"
 					aria-label={t('bots.triggerFolder', 'Folder')}

@@ -1,5 +1,6 @@
 import type { AgentHistoryMessage } from '../../../shared/agent_types';
 import type { Message } from '../types';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import { toHistoryContentBlocks } from './session_to_history_content_blocks';
 import { toTextContent } from './session_to_text_content';
 import { unwrap } from './unwrap';
@@ -32,7 +33,7 @@ export function toHistoryMessages(message: Message): AgentHistoryMessage[] {
 			},
 		];
 		for (const toolCall of message.toolCalls ?? []) {
-			if (toolCall.name === 'tool_search') continue;
+			if (toolCall.name === TOOL_SEARCH_ID) continue;
 			if (!toolCall.result) continue;
 			const output = unwrap(toTextContent(toolCall.result.content));
 			const isError = toolCall.result.isError ?? output.startsWith('Error:');

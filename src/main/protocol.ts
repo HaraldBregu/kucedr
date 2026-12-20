@@ -16,6 +16,7 @@ import path from 'node:path';
 import { resolveWorkspaceFile } from './ipc/workspace';
 import { rangeResponse } from './range';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
+import { APP_RESOURCE_SCHEME, LOCAL_RESOURCE_SCHEME } from '../shared/schemes';
 import { resolveWorkspace } from './workspaces/resolve';
 import type { LoggerService } from './shared';
 import type { AppRegistry } from './apps/app_registry';
@@ -23,10 +24,9 @@ import { isAppId } from './apps/app_id';
 import { appDirectory } from './apps/app_directory';
 import { frameResponse } from './frames/response';
 
-const LOCAL_RESOURCE_SCHEME = 'local-resource';
 const MEDIA_FILE =
 	/\.(png|jpe?g|gif|webp|bmp|svg|ico|avif|mp4|mov|webm|m4v|mp3|wav|ogg|oga|ogv|flac|m4a|aac|opus|pdf)$/i;
-export const APP_RESOURCE_SCHEME = 'kucedr-app';
+export { APP_RESOURCE_SCHEME };
 export const SCRIPT_FRAME_SCHEME = 'kucedr-script';
 export const APP_SESSION_PARTITION = 'persist:kucedr-apps';
 
@@ -147,7 +147,7 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 		const headers = new Headers(response.headers);
 		headers.set(
 			'Content-Security-Policy',
-			"default-src 'none'; script-src kucedr-app:; style-src kucedr-app: 'unsafe-inline'; img-src kucedr-app: data:; font-src kucedr-app: data:; media-src kucedr-app: data:"
+			`default-src 'none'; script-src ${APP_RESOURCE_SCHEME}:; style-src ${APP_RESOURCE_SCHEME}: 'unsafe-inline'; img-src ${APP_RESOURCE_SCHEME}: data:; font-src ${APP_RESOURCE_SCHEME}: data:; media-src ${APP_RESOURCE_SCHEME}: data:`
 		);
 		return new Response(response.body, { status: response.status, headers });
 	});

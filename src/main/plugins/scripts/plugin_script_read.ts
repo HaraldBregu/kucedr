@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { PLUGIN_SCRIPT_TYPES } from '../../../shared/plugin_types';
+import { PLUGIN_SCRIPT_MAX_HEIGHT, PLUGIN_SCRIPT_MIN_HEIGHT, PLUGIN_SCRIPT_TYPES } from '../../../shared/plugin_types';
 
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /** Hook scripts are never loaded by the agent, so they need no instructions. */
@@ -52,7 +52,7 @@ const manifestSchema = z
 			.strict()
 			.optional(),
 		fence: z.string().regex(ID, 'fence must be kebab-case').optional(),
-		height: z.number().int().min(80).max(2000).default(320),
+		height: z.number().int().min(PLUGIN_SCRIPT_MIN_HEIGHT).max(PLUGIN_SCRIPT_MAX_HEIGHT).default(320),
 	})
 	.strict()
 	.refine(

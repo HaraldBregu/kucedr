@@ -1,3 +1,4 @@
+import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { userDataLocation } from './user_data_location';
@@ -94,7 +95,7 @@ export class LoggerService implements Disposable {
 		options: LoggerOptions = {}
 	) {
 		// Set defaults
-		const isDevelopment = process.env.NODE_ENV !== 'production';
+		const isDevelopment = !app.isPackaged;
 		this.minLevel = options.minLevel ?? (isDevelopment ? LogLevel.DEBUG : LogLevel.INFO);
 		this.maxRetentionDays = options.maxRetentionDays ?? 30;
 		this.flushInterval = options.flushInterval ?? 5000;

@@ -6,7 +6,7 @@ import { ADDRESS_KIND } from './kind';
 import { secure } from './passwords';
 
 // A private world of its own, so the page cannot redirect the fill into other fields.
-const WORLD = 4119;
+const WORLD = 4120;
 
 // Tags each visible address field of the form the user is in, with its kind. A field that already
 // holds a value is left as it is, except the one the user is in.

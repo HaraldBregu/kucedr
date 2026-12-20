@@ -13,6 +13,7 @@ import {
 	type RagConfiguration,
 } from '../../../../shared/rag_types';
 import { DEFAULT_WORKSPACE } from '../../../../shared/workspaces_types';
+import { DEFAULT_SYNC_CRON_EXPRESSION } from '../../../../shared/schedule';
 import { currentWorkspace } from '../../../workspaces/current';
 import { resolveWorkspace } from '../../../workspaces/resolve';
 import { normalizeRagIndexName } from './rag_index_name';
@@ -28,7 +29,7 @@ const DEFAULT_RAG_CONFIGURATION: RagConfiguration = {
 	mirrorConsent: null,
 	folders: [],
 	scheduleEnabled: false,
-	cronExpression: '0 3 * * *',
+	cronExpression: DEFAULT_SYNC_CRON_EXPRESSION,
 	timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 	minimumScore: 0.25,
 };

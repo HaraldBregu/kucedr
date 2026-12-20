@@ -16,6 +16,7 @@ import type {
 	AgentUserInputScope,
 	ModelReasoningEffort,
 } from '../shared/agent_types';
+import { MODEL_REASONING_EFFORTS } from '../shared/agent_types';
 import { normalizeAgentInputFiles } from '../shared/agent_files';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from '../shared/rag_types';
@@ -25,17 +26,6 @@ import type {
 	PermissionsView,
 } from '../main/agent/permissions/permissions_types';
 import { optionalStringList, optionalTrimmedString } from './normalize';
-
-const MODEL_REASONING_EFFORTS: readonly ModelReasoningEffort[] = [
-	'none',
-	'instant',
-	'minimal',
-	'low',
-	'medium',
-	'high',
-	'xhigh',
-	'max',
-];
 
 function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
 	return MODEL_REASONING_EFFORTS.includes(value as ModelReasoningEffort);

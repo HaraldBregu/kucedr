@@ -1,4 +1,9 @@
-import type { AgentRunBudget, AgentRunBudgetWarning } from '../../../shared/agent_types';
+import {
+	RUN_BUDGET_QUESTION_ID,
+	RUN_BUDGET_TOOL_PREFIX,
+	type AgentRunBudget,
+	type AgentRunBudgetWarning,
+} from '../../../shared/agent_types';
 import type { RuntimeEvent } from '../types';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import { waitForUserInput } from '../user_input/user_input_pending';
@@ -41,7 +46,7 @@ export class ChatRunBudget {
 			);
 		if (reasons.length) {
 			const requestId = crypto.randomUUID();
-			const toolCallId = `run-budget:${requestId}`;
+			const toolCallId = `${RUN_BUDGET_TOOL_PREFIX}${requestId}`;
 			const expiresAtMs = Date.now() + 10 * 60_000;
 			const fingerprint = inputFingerprint({ requestId, limits: this.limits });
 			const response = waitForUserInput(
@@ -50,7 +55,7 @@ export class ChatRunBudget {
 					toolCallId,
 					inputFingerprint: fingerprint,
 					runId: this.runId,
-					questionIds: ['run-budget'],
+					questionIds: [RUN_BUDGET_QUESTION_ID],
 					expiresAtMs,
 					windowId: this.windowId,
 				},
@@ -64,7 +69,7 @@ export class ChatRunBudget {
 				expiresAt: new Date(expiresAtMs).toISOString(),
 				questions: [
 					{
-						id: 'run-budget',
+						id: RUN_BUDGET_QUESTION_ID,
 						header: 'Run budget',
 						question: `${reasons.join(' ')} Allow one more model call?`,
 						options: [

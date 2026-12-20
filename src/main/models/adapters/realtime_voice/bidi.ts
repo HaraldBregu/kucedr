@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { privacyWebSocket } from '../../../privacy/websocket';
-import { REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH } from '../../../../shared/realtime_voice';
+import { REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH, REALTIME_VOICE_SAMPLE_RATE } from '../../../../shared/realtime_voice';
 import { realtimeVoiceCloseError } from './close';
 import { turnContext } from './context';
 import { realtimeVoiceSocketUrl } from './endpoint';
@@ -253,7 +253,7 @@ export function createBidiVoiceAdapter(
 				async appendAudio(audio) {
 					if (socket.bufferedAmount + audio.length > REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH)
 						throw new Error(`${provider.name} voice transport queue is full.`);
-					send({ realtimeInput: { audio: { data: audio, mimeType: 'audio/pcm;rate=24000' } } });
+					send({ realtimeInput: { audio: { data: audio, mimeType: `audio/pcm;rate=${REALTIME_VOICE_SAMPLE_RATE}` } } });
 				},
 				async interrupt() {
 					generation += 1;

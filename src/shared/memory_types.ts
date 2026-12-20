@@ -1,3 +1,5 @@
+export const MEMORY_FACT_MAX_LENGTH = 2000;
+
 export interface MemoryConfig {
 	enabled: boolean;
 	includeInPrompt: boolean;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MemoryService } from '../../../../shared/memory_types';
+import { MEMORY_FACT_MAX_LENGTH, type MemoryService } from '../../../../shared/memory_types';
 import { tool } from '../tool';
 
 export function memoryTool(memory: MemoryService, sessionId: string) {
@@ -11,7 +11,7 @@ export function memoryTool(memory: MemoryService, sessionId: string) {
 			'Save or delete durable facts about the user, right away and only when the user explicitly asks. action remember saves fact: write it as one short, self-contained sentence, then tell the user exactly what was saved. action forget deletes every fact containing match as whole words: pass a distinctive part of the fact, not a single common word or a part of a word, then tell the user exactly which facts were deleted, or that nothing matched.',
 		inputSchema: z.object({
 			action: z.enum(['remember', 'forget']),
-			fact: z.string().min(1).max(2000).optional().describe('remember: the fact to save.'),
+			fact: z.string().min(1).max(MEMORY_FACT_MAX_LENGTH).optional().describe('remember: the fact to save.'),
 			match: z.string().trim().min(3).max(500).optional().describe('forget: text the facts to delete contain.'),
 		}),
 		execute: async ({ action, fact, match }) => {

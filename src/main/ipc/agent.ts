@@ -48,6 +48,7 @@ import type {
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
 } from '../../shared/agent_types';
+import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
 import {
 	AGENT_TOOL_PROFILE_IDS,
 	isAgentToolConfigurable,
@@ -207,16 +208,6 @@ function toUserInputAnswers(value: unknown): AgentUserInputAnswer[] {
 		throw new Error('User input answer IDs must be unique.');
 	return answers;
 }
-
-const MODEL_REASONING_EFFORTS: readonly ModelReasoningEffort[] = [
-	'none',
-	'instant',
-	'minimal',
-	'low',
-	'medium',
-	'high',
-	'xhigh',
-];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return Boolean(value) && typeof value === 'object' && !Array.isArray(value);

@@ -9,6 +9,7 @@ import { sessionPath } from './session_session_path';
 import type { SessionCoordinator } from './coordinator';
 import { storeTitle } from './session_store_title';
 import { writeMessagesFile } from './session_write_messages';
+import { SESSION_RUN_FILE } from './session_types';
 
 export function clearMessagesBySessionId(
 	sessionId: string,
@@ -30,6 +31,6 @@ export function clearMessagesBySessionId(
 	} else writeFileSync(filePath, seal('[]\n'));
 
 	if (!isUuid(sessionId)) return;
-	const runPath = sessionPath(root, sessionFolderName(sessionId), 'run.jsonl');
+	const runPath = sessionPath(root, sessionFolderName(sessionId), SESSION_RUN_FILE);
 	if (existsSync(runPath)) writeFileSync(runPath, '', 'utf8');
 }

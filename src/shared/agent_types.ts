@@ -1,11 +1,16 @@
 import type { BotAvatar } from './bot';
 
-export type ModelReasoningEffort = 'none' | 'instant' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+export const MODEL_REASONING_EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+export type ModelReasoningEffort = (typeof MODEL_REASONING_EFFORTS)[number];
 
 export interface AgentRunBudget {
 	turns?: number;
 	tokens?: number;
 }
+
+export const RUN_BUDGET_QUESTION_ID = 'run-budget';
+export const RUN_BUDGET_TOOL_PREFIX = 'run-budget:';
 
 export interface AgentRunBudgetWarning {
 	type: 'run_budget_warning';

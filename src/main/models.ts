@@ -22,6 +22,7 @@ import { parseProviderManifest } from '../shared/providers/validation';
 import { resolveMcpEndpoint } from './mcp/endpoint';
 import { pluginProviders } from './plugins/plugins_providers';
 import type { PluginSource } from '../shared/plugin_types';
+import { LOCAL_FILE_URL } from '../shared/schemes';
 
 /** A discovery-only manifest entry: it serves any model its `discoveryUrl` lists. */
 export type DiscoveryModel = CatalogModel & { readonly discoveryUrl?: string };
@@ -233,7 +234,7 @@ function iconUrl(providerDir: string, iconPath: string | undefined): string | un
 	if (!iconPath) return undefined;
 	const filePath = path.resolve(providerDir, iconPath.replace(/^\/+/, ''));
 	if (!filePath.startsWith(`${providerDir}${path.sep}`) || !existsSync(filePath)) return undefined;
-	return `local-resource://file${pathToFileURL(filePath).pathname}`;
+	return new URL(pathToFileURL(filePath).pathname, LOCAL_FILE_URL).toString();
 }
 
 function toPublicProvider(

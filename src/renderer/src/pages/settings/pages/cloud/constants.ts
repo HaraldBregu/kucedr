@@ -1,4 +1,4 @@
-export const DEFAULT_SYNC_CRON_EXPRESSION = '0 3 * * *';
+import { DEFAULT_SYNC_CRON_EXPRESSION } from '@shared/schedule';
 
 export const SYNC_INTERVALS: readonly { key: string; cron: string }[] = [
 	{ key: 'every15m', cron: '*/15 * * * *' },

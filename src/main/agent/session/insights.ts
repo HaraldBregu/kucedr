@@ -3,13 +3,14 @@ import type { AgentRunInsights } from '../../../shared/agent_types';
 import { unsealLine } from '../../vault/unseal_line';
 import { sessionPath } from './session_session_path';
 import { summarizeRun, type TimedRunEvent } from './summarize';
+import { SESSION_RUN_FILE } from './session_types';
 
 export async function readRunInsights(
 	root: string,
 	sessionId: string,
 	selector: string | number,
 ): Promise<AgentRunInsights | null> {
-	const file = sessionPath(root, sessionId, 'run.jsonl');
+	const file = sessionPath(root, sessionId, SESSION_RUN_FILE);
 	const handle = await open(file, 'r').catch((error: NodeJS.ErrnoException) => {
 		if (error.code === 'ENOENT') return null;
 		throw error;

@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentSessionSummary } from '../../../shared/agent_types';
 import { readSealed } from '../../vault/read';
-import type { SessionCategory } from './session_types';
+import { SESSION_INFO_FILE, SESSION_MESSAGES_FILE, SESSION_RUN_FILE, type SessionCategory } from './session_types';
 import { DEFAULT_CATEGORY } from './session_types';
 import { infoType } from './session_info_type';
 import { isRecord } from './session_is_record';
@@ -63,7 +63,7 @@ export function listSessions(
 			.filter((entry) => entry.isDirectory() && isUuid(entry.name))
 			.flatMap((entry) => {
 				const folder = path.join(root, entry.name);
-				const info = sessionInfo(path.join(folder, 'info.json'));
+				const info = sessionInfo(path.join(folder, SESSION_INFO_FILE));
 				if (
 					infoType(info) !== category ||
 					(typeof info.workspace === 'string' ? info.workspace : DEFAULT_WORKSPACE) !== workspace ||
@@ -72,9 +72,9 @@ export function listSessions(
 				)
 					return [];
 				const stats = statSync(folder);
-				const messagesPath = path.join(folder, 'messages.json');
+				const messagesPath = path.join(folder, SESSION_MESSAGES_FILE);
 				const messagesAt = statSync(messagesPath, { throwIfNoEntry: false })?.mtimeMs;
-				const runAt = statSync(path.join(folder, 'run.jsonl'), { throwIfNoEntry: false })?.mtimeMs;
+				const runAt = statSync(path.join(folder, SESSION_RUN_FILE), { throwIfNoEntry: false })?.mtimeMs;
 				const terminal: Record<string, unknown> = isRecord(info.terminal) ? info.terminal : {};
 				const program = terminalPrograms.find((name) => name === terminal.program);
 				return [

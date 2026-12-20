@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { Bot as BotIcon, ChevronDown, ChevronRight, Clock, Folder, Hand, Laptop, Webhook, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Bot, BotTaskInput, BotTrigger } from '@shared/bot';
+import { BOT_TASK_MAX, type Bot, type BotTaskInput, type BotTrigger } from '@shared/bot';
 import { BOT_PAUSE_AFTER } from '@shared/bot_paused';
 import { Textarea } from '@/components/ui/textarea';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -87,7 +87,7 @@ export function BotTaskRow({
 						<BotRow title={t('bots.taskText', 'What to do')} below>
 							<Textarea
 								value={task.text}
-								maxLength={4000}
+								maxLength={BOT_TASK_MAX}
 								onChange={(event) => onChange({ ...task, text: event.target.value })}
 								placeholder={t('bots.taskPlaceholder', 'Check the inbox folder, file what is new and write a summary…')}
 								aria-label={t('bots.taskText', 'What to do')}

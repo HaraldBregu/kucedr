@@ -1,6 +1,14 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import { MODEL_REASONING_EFFORTS } from '../../../../shared/agent_types';
+import {
+	BOT_DESCRIPTION_MAX,
+	BOT_DETAIL_MAX,
+	BOT_NAME_MAX,
+	BOT_PICTURE_MAX,
+	BOT_TASK_MAX,
+} from '../../../../shared/bot';
 import { BOT_TOOL_IDS, botTools } from '../../../../shared/bot_tools';
 import { botIds } from '../../../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../../../shared/coding_types';
@@ -23,10 +31,10 @@ import { triggerSchema } from './trigger';
 const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
 
 export const botProperties = z.strictObject({
-	name: z.string().trim().min(1).max(60).optional().describe('The bot name; required to create.'),
+	name: z.string().trim().min(1).max(BOT_NAME_MAX).optional().describe('The bot name; required to create.'),
 	description: z
 		.string()
-		.max(20_000)
+		.max(BOT_DESCRIPTION_MAX)
 		.optional()
 		.describe(
 			"The bot's instructions, addressed to it as you: who it is, what it does, how it answers and what it hands back. It works from them on every turn; the user sees them as What it does, and other bots read the first lines to decide what to ask it. Required to create."
@@ -34,13 +42,13 @@ export const botProperties = z.strictObject({
 	detail: z
 		.string()
 		.trim()
-		.max(60)
+		.max(BOT_DETAIL_MAX)
 		.optional()
 		.describe("The bot's specialization in a word or two, such as Developer, Researcher or Social media; shown with its name. On update an empty text removes it."),
 	image: z.string().regex(/^[a-z]{1,40}$/).optional().describe('The avatar picture by name, such as developer or researcher; required to create.'),
 	picture: z
 		.string()
-		.max(1000)
+		.max(BOT_PICTURE_MAX)
 		.optional()
 		.describe("The avatar as a picture of the user's own, shown in place of the named one: the absolute path of a png, jpg, gif, webp or avif file, such as one made with the media or create_image tool. On update, image puts the named picture back."),
 	color: z.string().regex(/^#[0-9a-f]{6}$/i).optional().describe('The avatar background, #rrggbb; required to create.'),
@@ -49,7 +57,7 @@ export const botProperties = z.strictObject({
 		.array(
 			z.object({
 				id: z.string().optional().describe('On update, the id of a task the bot has, from action show: the task stays that task, with its runs and, for a web request, its address. Left out, the task is new.'),
-				text: z.string().trim().min(1).max(4000).describe('What to do, written in full because nobody is there to explain it.'),
+				text: z.string().trim().min(1).max(BOT_TASK_MAX).describe('What to do, written in full because nobody is there to explain it.'),
 				trigger: triggerSchema.optional().describe('What starts it; left out, only the user starts it.'),
 			})
 		)
@@ -82,7 +90,7 @@ export const botProperties = z.strictObject({
 		.object({ providerId: z.string().min(1), modelId: z.string().min(1) })
 		.optional()
 		.describe("The speech-to-text model that writes down what the user dictates in the bot's chats; the one in Settings when left out."),
-	effort: z.enum(['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).optional(),
+	effort: z.enum(MODEL_REASONING_EFFORTS).optional(),
 	skills: z.array(z.string()).optional().describe('Skills the bot may load, by name; none when left out on create.'),
 	toolsOff: z
 		.array(z.string())

@@ -2,12 +2,13 @@ import type { RuntimeEvent, Tool, ToolCall } from '../types';
 import type { FileAccessContext } from '../context';
 import { runToolCall, type ToolCallSecurityContext } from './run_tool_call';
 import type { KeyedMutex } from '../mutex';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import type { FileHistory } from '../history/types';
 import { mcpAuthorizationStopped } from './mcp_authorization_stopped';
 import { together } from './together';
 import { mainCall } from '../../../shared/main_call';
 
-const SERIAL = new Set(['ask', 'subagent', 'skill', 'tool_search']);
+const SERIAL = new Set(['ask', 'subagent', 'skill', TOOL_SEARCH_ID]);
 
 export async function* runToolCalls(
 	tools: Tool[],

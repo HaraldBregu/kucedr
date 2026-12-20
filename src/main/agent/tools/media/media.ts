@@ -74,7 +74,7 @@ export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 				.string()
 				.optional()
 				.describe(
-					'Optional directory to save the file in, relative to the agent workspace. Absolute paths are supported and ~ expands to the user home. Defaults to ~/.kucedr/library; only set it when the user asks for a specific location.'
+					'Optional directory to save the file in, relative to the agent workspace. Absolute paths are supported and ~ expands to the user home. Defaults to the workspace library folder; only set it when the user asks for a specific location.'
 				),
 			...optionFields,
 		}),

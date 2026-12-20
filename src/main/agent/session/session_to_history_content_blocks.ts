@@ -1,5 +1,6 @@
 import type { AgentHistoryContentBlock } from '../../../shared/agent_types';
 import type { Message } from '../types';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import { isRecord } from './session_is_record';
 
 export function toHistoryContentBlocks(message: Message): AgentHistoryContentBlock[] {
@@ -41,7 +42,7 @@ export function toHistoryContentBlocks(message: Message): AgentHistoryContentBlo
 		: [];
 
 	for (const toolCall of message.toolCalls ?? []) {
-		if (toolCall.name === 'tool_search') continue;
+		if (toolCall.name === TOOL_SEARCH_ID) continue;
 		blocks.push({
 			type: 'tool_use',
 			toolUseId: toolCall.id,

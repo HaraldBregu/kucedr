@@ -3,11 +3,11 @@ import path from 'node:path';
 import { z } from 'zod';
 import { getProfile, updateProfile } from '../../../profile';
 import { agentLocation } from '../../../shared/agent_location';
-import { BOOTSTRAP_FILE } from '../../system/system_types';
+import { BOOTSTRAP_FILE, IDENTITY_FILE, SOUL_FILE, USER_FILE } from '../../system/system_types';
 import { profileStatus } from '../../system/system_profile_status';
 import { tool } from '../tool';
 
-const FILES = { identity: 'IDENTITY.md', soul: 'SOUL.md', user: 'USER.md' } as const;
+const FILES = { identity: IDENTITY_FILE, soul: SOUL_FILE, user: USER_FILE } as const;
 
 export const profileTool = tool({
 	id: 'profile',

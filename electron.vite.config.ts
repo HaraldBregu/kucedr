@@ -20,6 +20,8 @@ export default defineConfig({
 					.map((key) => [`process.env.${key}`, JSON.stringify(cloudEnv[key])])
 			),
 			'process.env.KUCEDR_NETWORK_CHECK': JSON.stringify(process.env.KUCEDR_NETWORK_CHECK === '1' ? '1' : ''),
+			__APP_VERSION__: JSON.stringify(pkg.version),
+			__APP_HOMEPAGE__: JSON.stringify(pkg.homepage),
 		},
 		plugins: [
 			externalizeDepsPlugin(),

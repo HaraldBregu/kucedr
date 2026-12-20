@@ -1,4 +1,4 @@
-import { createBytesSpeechAdapter } from './tts_bytes';
+import { BYTES_FLAT_PROTOCOL, createBytesSpeechAdapter } from './tts_bytes';
 import { createContentSpeechAdapter } from './tts_content';
 import { createJobsSpeechAdapter } from './tts_jobs';
 import { createPlainSpeechAdapter } from './tts_plain';
@@ -17,7 +17,7 @@ const TTS_PROTOCOLS: Readonly<Record<string, (spec: SpeechProviderSpec) => Speec
 	'text-to-dialogue-stream': createVoiceSpeechAdapter,
 	tts: createPlainSpeechAdapter,
 	'tts-bytes': createBytesSpeechAdapter,
-	'tts-bytes-2026-08-14': createBytesSpeechAdapter,
+	[BYTES_FLAT_PROTOCOL]: createBytesSpeechAdapter,
 	speak: createSpeakSpeechAdapter,
 	'generate-content': createContentSpeechAdapter,
 	'generate-content-voice': createContentSpeechAdapter,

@@ -1,9 +1,9 @@
 import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { REALTIME_VOICE_SAMPLE_RATE as OUTPUT_SAMPLE_RATE } from '@shared/realtime_voice';
 import { pcm16ToBase64, resampleToPcm16, stopStream } from './audio';
 
 const AUDIO_BUFFER_SIZE = 4096;
-const OUTPUT_SAMPLE_RATE = 24_000;
 
 export function usePcmCapture() {
 	const [stream, setStream] = useState<MediaStream | null>(null);

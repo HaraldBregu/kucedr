@@ -1,6 +1,14 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import type { Bot, BotInput } from '../../shared/bot';
+import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
+import {
+	BOT_DESCRIPTION_MAX,
+	BOT_DETAIL_MAX,
+	BOT_NAME_MAX,
+	BOT_PICTURE_MAX,
+	type Bot,
+	type BotInput,
+} from '../../shared/bot';
 import { BOT_TOOL_IDS } from '../../shared/bot_tools';
 import { botIds } from '../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
@@ -11,14 +19,13 @@ import { checkTask } from './task';
 const SHADOWS = ['none', 'soft', 'hard', 'glow'];
 const COLOR = /^#[0-9a-f]{6}$/i;
 const IMAGE = /^[a-z]{1,40}$/;
-const EFFORTS = ['none', 'instant', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'workspace' | 'status' | 'runs'> {
 	const name = typeof input?.name === 'string' ? input.name.trim() : '';
-	if (!name || name.length > 60) throw new Error('A bot needs a name of at most 60 characters.');
+	if (!name || name.length > BOT_NAME_MAX) throw new Error('A bot needs a name of at most 60 characters.');
 	const detail = input.detail === undefined ? '' : typeof input.detail === 'string' ? input.detail.trim() : undefined;
-	if (detail === undefined || detail.length > 60) throw new Error("A bot's detail must be at most 60 characters.");
-	if (typeof input.description !== 'string' || input.description.length > 20_000)
+	if (detail === undefined || detail.length > BOT_DETAIL_MAX) throw new Error("A bot's detail must be at most 60 characters.");
+	if (typeof input.description !== 'string' || input.description.length > BOT_DESCRIPTION_MAX)
 		throw new Error('What the bot does must be at most 20,000 characters.');
 	const { avatar, model, harness, voice, transcription } = input;
 	if (
@@ -28,7 +35,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 		typeof avatar.angle !== 'number' ||
 		!SHADOWS.includes(avatar.shadow) ||
 		(avatar.image !== undefined && !IMAGE.test(avatar.image)) ||
-		(avatar.file !== undefined && (typeof avatar.file !== 'string' || avatar.file.length > 1000))
+		(avatar.file !== undefined && (typeof avatar.file !== 'string' || avatar.file.length > BOT_PICTURE_MAX))
 	)
 		throw new Error('Invalid bot avatar.');
 	if (model && (typeof model.providerId !== 'string' || typeof model.modelId !== 'string'))
@@ -47,7 +54,7 @@ export function checkBot(input: BotInput): Omit<Bot, 'id' | 'createdAt' | 'works
 			(harness.retries !== undefined && (!Number.isInteger(harness.retries) || harness.retries < 1 || harness.retries > 50)))
 	)
 		throw new Error('Invalid bot coding agent.');
-	if (input.effort !== undefined && !EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
+	if (input.effort !== undefined && !MODEL_REASONING_EFFORTS.includes(input.effort)) throw new Error('Invalid bot effort.');
 	if (input.skills !== undefined && (!Array.isArray(input.skills) || input.skills.some((name) => typeof name !== 'string')))
 		throw new Error('Invalid bot skills.');
 	if (!Array.isArray(input.toolsOff) || input.toolsOff.some((id) => typeof id !== 'string'))

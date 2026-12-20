@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog } from 'electron';
 import path from 'node:path';
+import { APP_SCHEME } from '../shared/schemes';
 import { authLinks } from './cloud/links';
 import { pluginLinks } from './plugins/plugins_link';
 import { recoverRestoredCode } from './backup/recover';
@@ -29,9 +30,9 @@ app.userAgentFallback = app.userAgentFallback
 app.on('session-created', (created) => created.setSpellCheckerLanguages([]));
 
 if (process.defaultApp && process.argv[1]) {
-	app.setAsDefaultProtocolClient('kucedr', process.execPath, [path.resolve(process.argv[1])]);
+	app.setAsDefaultProtocolClient(APP_SCHEME, process.execPath, [path.resolve(process.argv[1])]);
 } else {
-	app.setAsDefaultProtocolClient('kucedr');
+	app.setAsDefaultProtocolClient(APP_SCHEME);
 }
 
 app.on('select-client-certificate', (event, _contents, _url, _list, callback) => {

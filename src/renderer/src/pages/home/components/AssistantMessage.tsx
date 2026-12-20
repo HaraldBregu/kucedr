@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { BotAvatarView } from '@/components/app/bots/avatar';
 import type { BotAvatar } from '@shared/bot';
 import { isRemoteUrl } from '@/lib/remote';
+import { LOCAL_AGENT_URL } from '@shared/schemes';
+import { libraryFileUrl } from '@/pages/library/url';
 import { cn } from '@/lib/utils';
 import { type AgentMessage, type AgentToolPart } from '../context';
 import { useReadMessageAloud } from '../hooks';
@@ -50,16 +52,11 @@ function localResourceUrl(path: string): string {
 	// Chromium would swallow the first path segment as the URL host.
 	const posixPath = path.replace(/\\/g, '/');
 	if (!isLocalImagePath(path)) {
-		const url = new URL('local-resource://agent/');
+		const url = new URL(LOCAL_AGENT_URL);
 		url.pathname = `/${posixPath.replace(/^\/+/, '')}`;
 		return spaced(url).toString();
 	}
-	// Windows paths start with a drive letter (C:\...) rather than a slash, so add
-	// a leading slash to produce a valid slash-separated pathname.
-	const absolutePath = posixPath.startsWith('/') ? posixPath : `/${posixPath}`;
-	const url = new URL('local-resource://file/');
-	url.pathname = absolutePath;
-	return url.toString();
+	return libraryFileUrl(path);
 }
 
 // react-markdown drops URLs whose scheme is not in its safe list, and a Windows

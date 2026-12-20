@@ -23,6 +23,7 @@ import {
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
 import { describeSchedule } from '../schedule';
 import { DEFAULT_MONTH_COST, DEFAULT_RUN_TOKENS } from '../defaults';
+import { hookUrl } from '@shared/hook';
 
 const TOOLS = ORDERED_AGENT_TOOL_GROUPS.filter((group) => group.titleKey !== 'tasks').flatMap(
 	(group) =>
@@ -377,7 +378,7 @@ const TaskEditPage: React.FC = () => {
 											<Input
 												id="task-hook-url"
 												readOnly
-												value={hookPort === undefined ? '' : `http://127.0.0.1:${hookPort}/hook/${id}`}
+												value={hookPort === undefined ? '' : hookUrl(hookPort, id)}
 											/>
 										</SettingsField>
 									)}

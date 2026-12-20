@@ -9,6 +9,7 @@ import type {
 	RealtimeVoiceProviderSpec,
 	RealtimeVoiceSocketFactory,
 } from './realtime_voice_types';
+import { REALTIME_VOICE_SAMPLE_RATE } from '../../../../shared/realtime_voice';
 
 export class RealtimeSessionVoiceAdapter implements RealtimeVoiceAdapter {
 	private readonly compatible: CompatibleRealtimeVoiceAdapter;
@@ -49,7 +50,7 @@ function realtimeSession(request: RealtimeVoiceAdapterRequest): Record<string, u
 		parallel_tool_calls: false,
 		audio: {
 			input: {
-				format: { type: 'audio/pcm', rate: 24_000 },
+				format: { type: 'audio/pcm', rate: REALTIME_VOICE_SAMPLE_RATE },
 				noise_reduction: { type: 'near_field' },
 				turn_detection: {
 					type: 'server_vad',
@@ -59,7 +60,7 @@ function realtimeSession(request: RealtimeVoiceAdapterRequest): Record<string, u
 				},
 			},
 			output: {
-				format: { type: 'audio/pcm', rate: 24_000 },
+				format: { type: 'audio/pcm', rate: REALTIME_VOICE_SAMPLE_RATE },
 				voice: request.voice.trim(),
 			},
 		},

@@ -51,7 +51,7 @@ const config = (home: string): string => path.join(home, 'config');
 // Claude's settings and sign-in stay under Kucedr's data. Without an API key Claude uses the account
 // signed in there, never a key or token from the user's shell.
 const environment = (home: string, apiKey?: string): NodeJS.ProcessEnv => {
-	const env = { ...process.env, CLAUDE_CONFIG_DIR: config(home), CLAUDE_AGENT_SDK_CLIENT_APP: 'kucedr' };
+	const env = { ...process.env, CLAUDE_CONFIG_DIR: config(home), CLAUDE_AGENT_SDK_CLIENT_APP: `kucedr/${__APP_VERSION__}` };
 	for (const name of ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN']) delete env[name];
 	return apiKey ? { ...env, ANTHROPIC_API_KEY: apiKey } : env;
 };

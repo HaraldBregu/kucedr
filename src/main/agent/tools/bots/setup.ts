@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AgentChannels } from '../../../../shared/ipc_channels_definitions';
-import type { BotTaskInput } from '../../../../shared/bot';
+import { BOT_TASK_MAX, type BotTaskInput } from '../../../../shared/bot';
 import { listBots } from '../../../bots/list';
 import { listenBots } from '../../../bots/listen';
 import { updateBot } from '../../../bots/update';
@@ -18,7 +18,7 @@ const inputSchema = z.object({
 		.string()
 		.trim()
 		.min(1)
-		.max(4000)
+		.max(BOT_TASK_MAX)
 		.optional()
 		.describe('add, change: what to do, written in full because nobody is there to explain it.'),
 	trigger: z

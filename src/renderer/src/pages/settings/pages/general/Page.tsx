@@ -315,7 +315,7 @@ const GeneralPage: React.FC = () => {
 					<button
 						type="button"
 						className="block w-full text-left hover:bg-muted/40"
-						onClick={() => void window.app.openExternalUrl('https://www.kucedr.com/help')}
+						onClick={() => void window.app.openExternalUrl(__APP_LINKS__.help)}
 					>
 						<SettingsRow
 							title={t('settings.sidebar.getHelp')}

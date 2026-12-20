@@ -3,6 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { WorkspaceInfo } from '../../shared/workspaces_types';
 import { DEFAULT_WORKSPACE, DEFAULT_WORKSPACE_NAME } from '../../shared/workspaces_types';
+import { LOCAL_FILE_URL } from '../../shared/schemes';
 import { workspaceImages } from './images';
 import { workspaceEntry } from './entry';
 import { readWorkspaces } from './read';
@@ -11,7 +12,7 @@ import { workspaceRoute } from './route';
 
 const imageUrl = (image: string | undefined): { image: string } | Record<string, never> =>
 	image && path.basename(image) === image
-		? { image: `local-resource://file${pathToFileURL(path.join(workspaceImages(), image)).pathname}` }
+		? { image: new URL(pathToFileURL(path.join(workspaceImages(), image)).pathname, LOCAL_FILE_URL).toString() }
 		: {};
 
 export function listWorkspaces(): WorkspaceInfo[] {

@@ -1,3 +1,5 @@
+export const APP_SCHEME = 'kucedr';
+export const AUTH_CALLBACK_URL = `${APP_SCHEME}://auth/callback`;
 export const LOCAL_RESOURCE_SCHEME = 'local-resource';
 export const APP_RESOURCE_SCHEME = 'kucedr-app';
 

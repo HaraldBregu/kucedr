@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { MemoryConfig } from '../../shared/memory_types';
+import { MEMORY_FACT_MAX_LENGTH, type MemoryConfig } from '../../shared/memory_types';
 import { parseMemories } from './parse';
 import { privateContent } from './private';
 import type { MemoryChanges, MemoryDependencies, SourceMessage } from './types';
@@ -35,7 +35,7 @@ const schema = z
 						text: z
 							.string()
 							.min(1)
-							.max(2000)
+							.max(MEMORY_FACT_MAX_LENGTH)
 							.refine((text) => !text.includes('<!--')),
 					})
 					.strict()

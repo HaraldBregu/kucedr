@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { BotTask, BotTaskInput } from '../../shared/bot';
+import { BOT_FOLDER_MAX, BOT_TASK_MAX, type BotTask, type BotTaskInput } from '../../shared/bot';
 import { hookOpen } from '../tasks/tasks_hook_open';
 import { hookSeal } from '../tasks/tasks_hook_seal';
 import { hookToken } from '../tasks/tasks_hook_token';
@@ -14,7 +14,7 @@ import { workspaceBots } from './workspace';
 // One background task as it is saved: trimmed, with an id and a trigger that can be listened for.
 export function checkTask(input: BotTaskInput): BotTask {
 	const text = typeof input?.text === 'string' ? input.text.trim() : '';
-	if (!text || text.length > 4000) throw new Error('A background task needs a description of at most 4,000 characters.');
+	if (!text || text.length > BOT_TASK_MAX) throw new Error('A background task needs a description of at most 4,000 characters.');
 	const { trigger } = input;
 	const id = typeof input.id === 'string' && input.id ? input.id : randomUUID();
 	if (trigger === undefined) return { id, text };
@@ -46,7 +46,7 @@ export function checkTask(input: BotTaskInput): BotTask {
 		if (!['wake', 'unlock', 'online', 'battery'].includes(trigger.on)) throw new Error('Invalid background task trigger.');
 		return { id, text, trigger: { kind: 'device', on: trigger.on } };
 	}
-	if (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > 500)
+	if (trigger.kind !== 'files' || typeof trigger.folder !== 'string' || trigger.folder.length > BOT_FOLDER_MAX)
 		throw new Error('Invalid background task trigger.');
 	if (stored?.trigger?.kind === 'files' && stored.trigger.folder === trigger.folder) return { id, text, trigger: stored.trigger };
 	const root = currentWorkspace().files;

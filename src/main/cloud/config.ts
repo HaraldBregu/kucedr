@@ -1,3 +1,6 @@
+import { AUTH_CALLBACK_URL } from '../../shared/schemes';
+import { loopback } from '../privacy/loopback';
+
 export interface CloudConfig {
 	url: string;
 	publishableKey: string;
@@ -25,15 +28,14 @@ export function loadCloudConfig(): CloudConfig | null {
 		}
 		if (!validKey) return null;
 		const parsed = new URL(url);
-		const loopback = parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
-		if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) return null;
+		if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback(parsed.hostname))) return null;
 		if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
 			return null;
 		}
 		return {
 			url: parsed.origin,
 			publishableKey,
-			redirectUrl: 'kucedr://auth/callback',
+			redirectUrl: AUTH_CALLBACK_URL,
 		};
 	} catch {
 		return null;

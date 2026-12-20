@@ -116,7 +116,7 @@ const server = async (home: string, cwd: string): Promise<Rpc> => {
 	);
 	// The experimental API carries the granular approval policy.
 	await connection.request('initialize', {
-		clientInfo: { name: 'kucedr', title: 'Kucedr', version: '1.0.0' },
+		clientInfo: { name: 'kucedr', title: 'Kucedr', version: __APP_VERSION__ },
 		capabilities: { experimentalApi: true, requestAttestation: false },
 	});
 	connection.notify('initialized');

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import type { WorkspaceReader } from '@shared/app_types';
 import { workspaceFileType } from '@shared/workspace';
+import { LOCAL_AGENT_URL } from '@shared/schemes';
 import { AudioPlayer } from '@/components/audio-player';
 import { Markdown } from '@/components/prompt-kit/markdown';
 import { RemoteImage } from '@/components/remote-image';
@@ -79,7 +80,7 @@ export function WorkspaceViewer({ file, onFileSelect, ref, wide, onWideChange, r
 	const filePath = file?.path;
 	const kind = file ? workspaceFileType(file.path).kind : null;
 	const media = kind === 'image' || kind === 'audio' || kind === 'video' || kind === 'pdf';
-	const mediaUrl = file && media ? new URL('local-resource://agent/') : null;
+	const mediaUrl = file && media ? new URL(LOCAL_AGENT_URL) : null;
 	if (mediaUrl && file) {
 		mediaUrl.pathname = `/${file.path.replaceAll('\\', '/')}`;
 		spaced(mediaUrl);

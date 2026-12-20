@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { AgentUserInputAnswer, AgentUserInputQuestion } from '@/lib/compat';
+import { RUN_BUDGET_QUESTION_ID, RUN_BUDGET_TOOL_PREFIX } from '@shared/agent_types';
 import type { AgentToolPart, PendingUserInput } from '../context';
 
 function resultFromTool(tool: AgentToolPart): {
@@ -124,7 +125,7 @@ export function UserInputCard({
 		await sendAnswers(answers);
 	};
 
-	if (pending.toolCallId.startsWith('run-budget:') && question.id === 'run-budget') {
+	if (pending.toolCallId.startsWith(RUN_BUDGET_TOOL_PREFIX) && question.id === RUN_BUDGET_QUESTION_ID) {
 		return (
 			<Card size="sm" className="max-w-2xl border-info/30" role="group" aria-label={t('settings.runBudget.paused')}>
 				<CardHeader>

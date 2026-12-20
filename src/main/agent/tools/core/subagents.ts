@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { KeyedLimiter } from '../../limiter';
 import { stream, type StreamOptions } from '../../runner/run_stream';
+import { TOOL_SEARCH_ID } from '../../../../shared/agent_tools';
 import { createSessionState } from '../../session';
 import type { Config, RuntimeEvent, RuntimeInput, SessionResult, Tool } from '../../types';
 import type { AgentRunType } from '../../../../shared/agent_types';
@@ -58,7 +59,7 @@ export async function runChild(
 		agentId: 'subagent',
 		contextMode: 'minimal' as const,
 		...(runtime.toolProfile ? { toolProfile: runtime.toolProfile } : {}),
-		toolsAllow: [...tools.map((candidate) => candidate.id), 'tool_search'],
+		toolsAllow: [...tools.map((candidate) => candidate.id), TOOL_SEARCH_ID],
 		...(runtime.providerId ? { providerId: runtime.providerId } : {}),
 		...(runtime.model ? { model: runtime.model } : {}),
 		...(runtime.effort ? { effort: runtime.effort } : {}),

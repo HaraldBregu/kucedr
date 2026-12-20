@@ -3,6 +3,13 @@ import type { CodingModes, CodingThinkingLevel } from './coding_types';
 import type { MemoryEntry } from './memory_types';
 import type { TerminalProgram } from './terminal';
 
+export const BOT_NAME_MAX = 60;
+export const BOT_DETAIL_MAX = 60;
+export const BOT_DESCRIPTION_MAX = 20_000;
+export const BOT_PICTURE_MAX = 1000;
+export const BOT_TASK_MAX = 4000;
+export const BOT_FOLDER_MAX = 500;
+
 // The Kucedr mark drawn over a gradient with a shadow; a recipe, not an image.
 export interface BotAvatar {
 	readonly from: string;
