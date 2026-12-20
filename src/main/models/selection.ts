@@ -53,8 +53,20 @@ const TOOL_MODEL_KINDS: Partial<Record<SelectedModelKind, AgentToolModelKind>> =
 	video: 'video',
 };
 
+const CAPABILITIES: Record<ModelKind, ModelCapability> = {
+	text: 'llm',
+	sound: 'text-to-audio',
+	image: 'text-to-image',
+	video: 'text-to-video',
+	voice: 'text-to-speech',
+	realtimeVoice: 'realtime-voice',
+	transcribe: 'speech-to-text',
+	realtime: 'speech-to-text',
+	embedding: 'embedding',
+};
+
 export function getProviderId(kind: ModelKind): string | undefined {
-	return optionalTrimmedString(selection(kind).providerId);
+	return optionalTrimmedString(usedSelection(kind).providerId);
 }
 
 export function setProviderId(kind: ModelKind, providerId: string): void {
