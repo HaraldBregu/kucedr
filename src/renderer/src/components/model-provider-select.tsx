@@ -90,7 +90,6 @@ interface ModelProviderSelectProps {
 	readonly disabled?: boolean;
 	readonly inline?: boolean;
 	readonly compactPopover?: boolean;
-	readonly nameOnly?: boolean;
 	readonly buttonClassName?: string;
 	readonly showFieldLabel?: boolean;
 	readonly labels?: ModelProviderSelectLabels;
@@ -109,7 +108,6 @@ export function ModelProviderSelect({
 	disabled = false,
 	inline = false,
 	compactPopover = false,
-	nameOnly = false,
 	buttonClassName,
 	showFieldLabel = true,
 	labels,
@@ -167,7 +165,7 @@ export function ModelProviderSelect({
 						buttonClassName
 					)}
 				>
-					{!nameOnly && selectedGroup && <ProviderIcon group={selectedGroup} />}
+					{selectedGroup && <ProviderIcon group={selectedGroup} />}
 					<span className={cn('min-w-0 truncate', selectedModel && 'capitalize')}>{buttonLabel}</span>
 					{onEffortChange && (effort ?? defaultEffort) && (
 						<span className="shrink-0 text-muted-foreground capitalize">{effort ?? defaultEffort}</span>
