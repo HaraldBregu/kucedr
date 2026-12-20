@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
-import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
+import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
 import { taskPaused } from '@shared/bot_paused';
@@ -840,7 +840,7 @@ export function BotEdit({
 				</div>
 				{page === 'task' && draft ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
-						<p className="text-sm text-muted-foreground">{ownHint}</p>
+						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotTaskRow task={draft} bots={others} onChange={setDraft} />
 						</div>
@@ -860,11 +860,20 @@ export function BotEdit({
 					</div>
 				) : opened ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pt-2 pb-4">
-						<p className="text-sm text-muted-foreground">{ownHint}</p>
+						<p className="px-3 text-sm text-muted-foreground">{ownHint}</p>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
 							<BotTaskRow key={opened.id} task={opened} botId={bot?.id} bots={others} onChange={changeTask} />
 						</div>
 						<div className="overflow-hidden rounded-xl bg-muted/50">
+							<BotRow
+								title={t('bots.runNow', 'Run now')}
+								onClick={() => {
+									setError('');
+									if (bot && opened.id) void window.bots.run(bot.id, opened.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+								}}
+							>
+								<Play className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							</BotRow>
 							<BotRow
 								title={t('bots.removeTask', 'Remove task')}
 								onClick={() =>
@@ -882,6 +891,11 @@ export function BotEdit({
 								<X className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							</BotRow>
 						</div>
+						{error && (
+							<p role="alert" className="px-3 text-sm text-destructive">
+								{error}
+							</p>
+						)}
 					</div>
 				) : page === 'about' ? (
 					<div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-2 pb-4">{about}</div>
