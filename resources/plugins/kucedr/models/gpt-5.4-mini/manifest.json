@@ -12,10 +12,35 @@
 		"costUsdPath": "usage.cost",
 		"gateway": true,
 		"contextWindow": 400000,
+		"effort": {
+			"path": "reasoning.effort",
+			"unset": [
+				"reasoning.max_tokens",
+				"reasoning.enabled",
+				"reasoning_effort"
+			],
+			"setWhenPresent": {
+				"provider": {
+					"require_parameters": true
+				}
+			},
+			"strict": true
+		},
 		"promptAttachments": [{
 			"kind": "image",
 			"mimeTypes": ["image/jpeg", "image/png", "image/webp"],
 			"extensions": [".jpg", ".jpeg", ".png", ".webp"]
-		}]
+		}],
+		"inputs": {
+			"reasoning": {
+				"type": "object",
+				"properties": {
+					"effort": {
+						"type": "string",
+						"enum": ["none", "low", "medium", "high", "xhigh"]
+					}
+				}
+			}
+		}
 	}
 }
