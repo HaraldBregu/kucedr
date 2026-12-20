@@ -43,7 +43,11 @@ export function ImageGallery({
 					/>
 				</Zoomable>
 			</div>
-			<div className="flex min-w-0 basis-1/2 flex-col items-start gap-2" aria-label="Choose generated image">
+			<div className="relative min-w-0 basis-1/2">
+				<div
+					className="absolute -inset-1 flex flex-col items-start gap-2 overflow-y-auto p-1"
+					aria-label="Choose generated image"
+				>
 				{paths.map((path, pathIndex) => (
 					<button
 						key={path}
