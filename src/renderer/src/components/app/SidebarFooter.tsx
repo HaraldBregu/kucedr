@@ -1,5 +1,6 @@
 import {
 	Download,
+	Gauge,
 	HardDrive,
 	Layers,
 	Lock,
@@ -15,6 +16,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeSwitcher } from '@/components/kibo-ui/theme-switcher';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
 	DropdownMenu,
@@ -37,22 +39,25 @@ import { useCommandMenu } from '@/contexts/command-menu';
 import { useLock } from '@/hooks/lock';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
+import type { AccountUsage } from '@shared/auth_types';
 import { platform } from '@/lib/platform';
 
 export function AppSidebarFooter(): React.JSX.Element {
 	const { t } = useTranslation();
-	const { state: authState } = useAuth();
+	const { state: authState, localOnly } = useAuth();
 	const { open: openCommandMenu } = useCommandMenu();
 	const navigate = useNavigate();
 	const { theme, setTheme } = useApp();
 	const { state: lockState } = useLock();
 	const [updateVersion, setUpdateVersion] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
+	const [usage, setUsage] = useState<AccountUsage | null>(null);
 	useEffect(() => {
 		void window.app.getAvailableUpdate().then(setUpdateVersion);
 		return window.app.onUpdateAvailable(setUpdateVersion);
 	}, []);
 	const authenticatedUser = authState.status === 'signedIn' ? authState.user : undefined;
+	const showUsage = Boolean(authenticatedUser) && !localOnly;
 	const accountItem = {
 		title: t('settings.tabs.account'),
 		description: authenticatedUser?.email ?? t('settings.sidebar.summary'),
@@ -125,13 +130,59 @@ export function AppSidebarFooter(): React.JSX.Element {
 						} />
 						<TooltipContent>{t('settings.title')}</TooltipContent>
 						</Tooltip>
+						{showUsage ? (
+							<Popover
+								onOpenChange={(open) => {
+									if (open) void window.auth.usage().then(setUsage).catch(() => setUsage(null));
+								}}
+							>
+								<PopoverTrigger asChild>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon"
+										className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+										aria-label={t('settings.sidebar.usage')}
+									>
+										<Gauge className="size-4" strokeWidth={1.8} />
+									</Button>
+								</PopoverTrigger>
+								<PopoverContent side="top" align="end" className="w-64 space-y-2 text-sm">
+									<div className="font-medium">{t('settings.sidebar.usage')}</div>
+									{usage ? (
+										<>
+											<div className="h-1.5 overflow-hidden rounded-full bg-muted">
+												<div
+													className="h-full bg-primary"
+													style={{ width: `${usage.monthlyTokens ? (usage.remaining / usage.monthlyTokens) * 100 : 0}%` }}
+												/>
+											</div>
+											<div>
+												{t('settings.sidebar.usageLeft', {
+													remaining: usage.remaining.toLocaleString(),
+													total: usage.monthlyTokens.toLocaleString(),
+												})}
+											</div>
+											<div className="text-xs text-muted-foreground">
+												{t('settings.sidebar.usageResets', {
+													date: new Date(usage.periodEnd).toLocaleDateString(),
+												})}
+											</div>
+										</>
+									) : null}
+									<Link to="/settings/account" className="block text-xs underline">
+										{t('settings.sidebar.usageDetails')}
+									</Link>
+								</PopoverContent>
+							</Popover>
+						) : null}
 						<Tooltip>
 						<TooltipTrigger render={
 						<Button
 							type="button"
 							variant="ghost"
 							size="icon"
-							className="absolute right-11 top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary"
+							className={`absolute ${showUsage ? 'right-20' : 'right-11'} top-1 z-10 shrink-0 rounded-md hover:bg-sidebar-primary hover:text-sidebar-primary-foreground group-data-[collapsible=icon]:static group-data-[collapsible=icon]:size-8 dark:hover:bg-sidebar-primary`}
 							aria-label={t('settings.tabs.plugins')}
 							onClick={() => {
 								playSound('navigate');

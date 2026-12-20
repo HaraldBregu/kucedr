@@ -330,7 +330,11 @@
 			"signOut": "Sign out",
 			"update": "Update to {{version}}",
 			"updating": "Updating…",
-			"mcp": "MCP"
+			"mcp": "MCP",
+			"usage": "Kucedr usage",
+			"usageLeft": "{{remaining}} of {{total}} tokens left",
+			"usageResets": "Resets {{date}}",
+			"usageDetails": "Details"
 		},
 		"overview": {
 			"backToSettings": "All settings",
@@ -2479,7 +2483,6 @@
 			"plugin": "Plugin",
 			"apiKey": "API key",
 			"apiKeyDescription": "Stored encrypted and sent only to this script.",
-			"apiKeySaved": "Saved",
 			"save": "Save",
 			"setupRequired": "Fill in the required settings below. The script doesn't run until they are saved."
 		},
