@@ -233,25 +233,39 @@ export function Bots(): ReactElement {
 		return (
 			<>
 				{slot &&
+					!dismissed &&
 					createPortal(
-						<div className="grid gap-3 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-3 group-data-[collapsible=icon]:hidden">
+						<div className="relative grid gap-2.5 rounded-lg border border-sidebar-border bg-sidebar-accent/30 p-2.5 group-data-[collapsible=icon]:hidden">
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon-xs"
+								className="absolute top-1.5 right-1.5 text-muted-foreground"
+								aria-label={t('common.close', 'Close')}
+								onClick={() => {
+									setDismissed(true);
+									localStorage.setItem('bots-intro-dismissed', '1');
+								}}
+							>
+								<X />
+							</Button>
 							{error && (
 								<p role="alert" className="text-xs text-destructive">
 									{error}
 								</p>
 							)}
-							<div className="grid gap-2">
-								<span className="flex -space-x-3">
+							<div className="flex items-center gap-2.5 pr-6">
+								<span className="flex shrink-0 -space-x-2">
 									{PREVIEWS.map((avatar, index) => (
-										<BotAvatarView key={index} avatar={avatar} className="size-11 border-2 border-sidebar" />
+										<BotAvatarView key={index} avatar={avatar} className="size-7 border-2 border-sidebar" />
 									))}
 								</span>
-								<div className="grid gap-0.5">
-									<p className="text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</p>
-									<p className="text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</p>
+								<div className="grid min-w-0">
+									<p className="truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</p>
+									<p className="line-clamp-2 text-xs text-muted-foreground">{t('bots.emptyHint', 'An agent with its own prompt, model and tools')}</p>
 								</div>
 							</div>
-							<Button type="button" size="sm" className="w-full" onClick={() => setEditing(true)}>
+							<Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setEditing(true)}>
 								<Plus />
 								{t('bots.new', 'New bot')}
 							</Button>
