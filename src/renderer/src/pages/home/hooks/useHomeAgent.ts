@@ -25,6 +25,7 @@ import { providerModels, providers } from '@/lib/providers';
 import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
 import { active } from '@/spaces/active';
+import { APP_EVENTS } from '@/lib/events';
 
 type WindowWithOptionalAgent = Window & {
 	agent?: Window['agent'];
@@ -628,12 +629,12 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 					dispatchChat({ type: 'restore_history', history: snapshot.messages });
 				});
 		};
-		window.addEventListener('kucedr:session-compacted', refresh);
-		window.addEventListener('kucedr:session-history-cleared', refresh);
+		window.addEventListener(APP_EVENTS.sessionCompacted, refresh);
+		window.addEventListener(APP_EVENTS.sessionHistoryCleared, refresh);
 		return () => {
 			latest += 1;
-			window.removeEventListener('kucedr:session-compacted', refresh);
-			window.removeEventListener('kucedr:session-history-cleared', refresh);
+			window.removeEventListener(APP_EVENTS.sessionCompacted, refresh);
+			window.removeEventListener(APP_EVENTS.sessionHistoryCleared, refresh);
 		};
 	}, [dispatchChat, sessionId]);
 
@@ -651,14 +652,14 @@ export function useHomeAgent({ setMode }: { readonly setMode: (mode: ChatMode) =
 			setOpened(id);
 			setSessionId(id);
 			switchToTyping();
-			window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+			window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 		};
 		const focusComposer = (): void => switchToTyping();
-		window.addEventListener('kucedr:new-chat', newChat);
-		window.addEventListener('kucedr:focus-composer', focusComposer);
+		window.addEventListener(APP_EVENTS.newChat, newChat);
+		window.addEventListener(APP_EVENTS.focusComposer, focusComposer);
 		return () => {
-			window.removeEventListener('kucedr:new-chat', newChat);
-			window.removeEventListener('kucedr:focus-composer', focusComposer);
+			window.removeEventListener(APP_EVENTS.newChat, newChat);
+			window.removeEventListener(APP_EVENTS.focusComposer, focusComposer);
 		};
 	}, [setSessionId, switchToTyping]);
 

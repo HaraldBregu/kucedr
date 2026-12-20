@@ -45,6 +45,7 @@ import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
 import { openTasksMenu } from './tasksMenu';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 // A tool only bots have, kept in tools rather than toolsOff.
 const only = (id: string): boolean => BOT_TOOL_IDS.includes(id);
@@ -190,7 +191,7 @@ export function BotEdit({
 			.catch(() => setInstalled([]));
 		setError('');
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
-			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
+			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.then(setGroups)
 			.catch(() => setGroups(providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') }))));
 		void window.terminalAPI

@@ -8,8 +8,10 @@ import { AppProvider } from './contexts';
 import { LockGate } from './lock/Gate';
 import './i18n';
 import './index.css';
+import './palette';
+import { IS_MAC } from '@/lib/platform';
 
-document.documentElement.classList.toggle('native-window-corners', navigator.platform.startsWith('Mac'));
+document.documentElement.classList.toggle('native-window-corners', IS_MAC);
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Impossible to find the bots window root element');

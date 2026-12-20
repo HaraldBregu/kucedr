@@ -37,6 +37,7 @@ import { useCommandMenu } from '@/contexts/command-menu';
 import { useLock } from '@/hooks/lock';
 import { playSound } from '@/lib/sounds/play';
 import { getShortcutLabel } from '@shared/app_types';
+import { platform } from '@/lib/platform';
 
 export function AppSidebarFooter(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -52,11 +53,6 @@ export function AppSidebarFooter(): React.JSX.Element {
 		return window.app.onUpdateAvailable(setUpdateVersion);
 	}, []);
 	const authenticatedUser = authState.status === 'signedIn' ? authState.user : undefined;
-	const shortcutPlatform = navigator.platform.startsWith('Mac')
-		? 'mac'
-		: navigator.platform.startsWith('Win')
-			? 'win'
-			: 'linux';
 	const accountItem = {
 		title: t('settings.tabs.account'),
 		description: authenticatedUser?.email ?? t('settings.sidebar.summary'),
@@ -187,7 +183,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 									<Search />
 									<span>{t('navigationBar.find')}</span>
 									<span className="ml-auto text-xs tracking-widest text-muted-foreground">
-										{getShortcutLabel('commandMenu', shortcutPlatform)}
+										{getShortcutLabel('commandMenu', platform)}
 									</span>
 								</DropdownMenuItem>
 								{lockState?.enabled ? (
@@ -195,7 +191,7 @@ export function AppSidebarFooter(): React.JSX.Element {
 										<Lock />
 										<span>{t('settings.privacy.lock.lockNow')}</span>
 										<span className="ml-auto text-xs tracking-widest text-muted-foreground">
-											{getShortcutLabel('lockNow', shortcutPlatform)}
+											{getShortcutLabel('lockNow', platform)}
 										</span>
 									</DropdownMenuItem>
 								) : null}

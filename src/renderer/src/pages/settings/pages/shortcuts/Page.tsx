@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { SHORTCUTS } from '@shared/app_types';
 import { SettingsPageHeader, SettingsPageShell, SettingsPanel } from '../../components';
+import { platform } from '@/lib/platform';
 
-const platform = navigator.platform.startsWith('Mac') ? 'mac' : /Win/.test(navigator.platform) ? 'win' : 'linux';
 const areas = ['app', 'chat', 'workspace', 'browser'] as const;
 
 export default function ShortcutsPage(): React.JSX.Element {

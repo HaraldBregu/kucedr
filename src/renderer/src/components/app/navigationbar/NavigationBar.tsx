@@ -26,12 +26,11 @@ import { WindowControls } from './components/WindowControls';
 import { useWindowState } from './hooks/useWindowState';
 import { ActivityButton } from './ActivityButton';
 import { PrivacyButton } from './PrivacyButton';
+import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
 
 // Synchronous platform check — no hooks, no async, no state.
 // macOS uses native traffic-light buttons; every other OS needs custom controls.
-const isMac =
-	typeof navigator !== 'undefined' &&
-	(navigator.platform === 'MacIntel' || navigator.platform.startsWith('Mac'));
 const actionGroupClassName = 'flex h-full items-center gap-1';
 
 export interface NavigationBarProps {
@@ -107,7 +106,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 									setSessionTitle?.(newChatLabel, newSessionId);
 									navigate('/home');
 									window.requestAnimationFrame(() =>
-										window.dispatchEvent(new Event('kucedr:focus-chat-input'))
+										window.dispatchEvent(new Event(APP_EVENTS.focusChatInput))
 									);
 								}}
 							>
@@ -142,7 +141,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 											setSessionTitle?.(title, session.id);
 											navigate('/home');
 											window.requestAnimationFrame(() =>
-												window.dispatchEvent(new Event('kucedr:focus-chat-input'))
+												window.dispatchEvent(new Event(APP_EVENTS.focusChatInput))
 											);
 										}}
 									>
@@ -155,24 +154,24 @@ export const NavigationBar = React.memo(function NavigationBar({
 				</DropdownMenu>
 	);
 	return (
-		<NavigationBarProvider value={{ isMac, isFullScreen }}>
+		<NavigationBarProvider value={{ isMac: IS_MAC, isFullScreen }}>
 			<NavigationBarContainer
 				className={className}
 			>
 				{/* ── Left: platform menu + nav buttons ── */}
 				<NavigationBarLeftContainer
-					isMac={isMac && !sidebarExpanded}
+					isMac={IS_MAC && !sidebarExpanded}
 					isFullScreen={isFullScreen}
 					className={cn(
 						'min-w-0 shrink transition-[width] duration-200 motion-reduce:transition-none',
-						isMac && !isFullScreen && showWorkspace && !isMobile && !state.sidebarOpen && 'ml-8'
+						IS_MAC && !isFullScreen && showWorkspace && !isMobile && !state.sidebarOpen && 'ml-8'
 					)}
 				>
 					<div
 						data-slot="navigationbar-sidebar-actions"
 						className={`${actionGroupClassName} shrink-0 overflow-hidden`}
 					>
-						{!isMac && (
+						{!IS_MAC && (
 							<Tooltip>
 								<TooltipTrigger render={
 									<Button
@@ -233,7 +232,7 @@ export const NavigationBar = React.memo(function NavigationBar({
 					)}
 				</div>
 
-				{!isMac && <WindowControls isMaximized={isMaximized} />}
+				{!IS_MAC && <WindowControls isMaximized={isMaximized} />}
 			</NavigationBarContainer>
 		</NavigationBarProvider>
 	);

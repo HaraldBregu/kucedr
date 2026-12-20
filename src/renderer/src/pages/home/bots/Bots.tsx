@@ -24,6 +24,7 @@ import { ago } from './ago';
 import { running } from './running';
 import { newChat } from './start';
 import { describeSchedule } from '../../settings/pages/tasks/schedule';
+import { APP_EVENTS } from '@/lib/events';
 
 const PREVIEWS: BotAvatar[] = [
 	{ from: '#0ea5e9', to: '#6366f1', angle: 135, shadow: 'none', image: 'developer' },
@@ -84,15 +85,15 @@ export function Bots(): ReactElement {
 
 	useEffect(() => {
 		const create = (): void => setEditing(true);
-		window.addEventListener('kucedr:new-bot', create);
-		return () => window.removeEventListener('kucedr:new-bot', create);
+		window.addEventListener(APP_EVENTS.newBot, create);
+		return () => window.removeEventListener(APP_EVENTS.newBot, create);
 	}, []);
 
 	const show = (id: string, title: string): void => {
 		setSessionId(id);
 		setSessionTitle?.(title, id);
 		navigate('/home');
-		window.dispatchEvent(new Event('kucedr:show-chat'));
+		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 
 	const startChat = (bot: Bot): void => {
@@ -100,7 +101,7 @@ export function Bots(): ReactElement {
 		void newChat(bot)
 			.then((id) => {
 				show(id, bot.name);
-				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+				window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	};
@@ -117,8 +118,8 @@ export function Bots(): ReactElement {
 			const bot = bots.find((item) => item.id === (event as CustomEvent<string>).detail);
 			if (bot) openBot(bot);
 		};
-		window.addEventListener('kucedr:open-bot', open);
-		return () => window.removeEventListener('kucedr:open-bot', open);
+		window.addEventListener(APP_EVENTS.openBot, open);
+		return () => window.removeEventListener(APP_EVENTS.openBot, open);
 	});
 
 	const remove = (bot: Bot): void => {
@@ -175,7 +176,7 @@ export function Bots(): ReactElement {
 					const chat = chats[bot.id]?.[0];
 					if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 					else startChat(bot);
-					window.dispatchEvent(new Event('kucedr:bot-setup'));
+					window.dispatchEvent(new Event(APP_EVENTS.botSetup));
 				}
 				if (action === 'copy') setCopying(bot);
 				if (action?.startsWith('move:'))

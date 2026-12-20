@@ -1748,6 +1748,7 @@ export interface AppEventChannelMap {
 	[AppChannels.soundFeedbackEnabledChanged]: { data: boolean };
 	[AppChannels.chatTextSizeChanged]: { data: import('./app_types').ChatTextSize };
 	[AppChannels.fontChanged]: { data: import('./app_types').AppFont };
+	[AppChannels.languageChanged]: { data: import('./app_types').AppLanguage };
 	[AppChannels.zoomFactorChanged]: { data: import('./app_types').ZoomFactor };
 	[AppChannels.themesChanged]: { data: void };
 	[AppChannels.channelsChanged]: { data: void };

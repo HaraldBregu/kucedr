@@ -15,6 +15,7 @@ import { scoped } from '@/spaces/scoped';
 import { ActivityAgents } from './ActivityAgents';
 import { ActivityRuns } from './ActivityRuns';
 import { ActivityTasks } from './ActivityTasks';
+import { APP_EVENTS } from '@/lib/events';
 
 // Loaded when first opened: it brings the session log's Markdown renderer with it.
 const ActivityDetails = lazy(() => import('./ActivityDetails').then((module) => ({ default: module.ActivityDetails })));
@@ -39,8 +40,8 @@ export function ActivityButton(): React.JSX.Element {
 
 	useEffect(() => {
 		const show = (): void => setOpen(true);
-		window.addEventListener('kucedr:open-activity', show);
-		return () => window.removeEventListener('kucedr:open-activity', show);
+		window.addEventListener(APP_EVENTS.openActivity, show);
+		return () => window.removeEventListener(APP_EVENTS.openActivity, show);
 	}, []);
 
 	const openChat = async (
@@ -64,7 +65,7 @@ export function ActivityButton(): React.JSX.Element {
 		}
 		setSessionId(session.chatId);
 		navigate('/home');
-		window.dispatchEvent(new Event('kucedr:show-chat'));
+		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 
 	return (

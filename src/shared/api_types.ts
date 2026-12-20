@@ -746,6 +746,7 @@ export interface AppApi extends AppStorageApi {
 	getWorkspaceReader: () => Promise<import('./app_types').WorkspaceReader>;
 	setLanguage: (language: AppLanguage) => Promise<void>;
 	getLanguage: () => Promise<AppLanguage>;
+	onLanguageChanged: (callback: (language: AppLanguage) => void) => () => void;
 	setTheme: (theme: AppTheme) => Promise<void>;
 	getTheme: () => Promise<AppTheme>;
 	getThemeData: () => Promise<AppThemeData>;

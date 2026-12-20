@@ -51,6 +51,7 @@ import {
 } from '../../components';
 import { MediaPermissionsSection } from '../../components/media';
 import { ThemePicker } from '../../components/theme';
+import { IS_MAC } from '@/lib/platform';
 
 interface LanguageOption {
 	readonly value: AppLanguage;
@@ -533,7 +534,7 @@ const GeneralPage: React.FC = () => {
 						actionClassName="w-auto justify-end"
 						actions={<ThemePicker value={theme} onChange={setTheme} />}
 					/>
-					{navigator.platform.startsWith('Mac') && (
+					{IS_MAC && (
 						<SettingsRow
 							title={t('settings.application.sidebarTranslucency')}
 							description={t('settings.application.sidebarTranslucencyDescription')}

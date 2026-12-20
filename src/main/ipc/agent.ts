@@ -72,6 +72,7 @@ import { resolveWorkspace } from '../workspaces/resolve';
 import { existsSync } from 'node:fs';
 import { sendToWorkspace } from '../workspaces/send';
 import { withinWorkspace } from '../workspaces/within';
+import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 import {
 	getPermissions,
 	permissionsView,
@@ -309,11 +310,11 @@ function isModelReasoningEffort(value: unknown): value is ModelReasoningEffort {
 }
 
 function toPublicProvider(providerId: string): PublicProvider | undefined {
-	if (providerId === 'custom') {
-		const provider = getProvider('custom', 'models');
+	if (providerId === CUSTOM_PROVIDER_ID) {
+		const provider = getProvider(CUSTOM_PROVIDER_ID, 'models');
 		return provider
 			? {
-					id: 'custom',
+					id: CUSTOM_PROVIDER_ID,
 					name: provider.name,
 					baseUrl: provider.baseUrl,
 					capabilities: 'Custom models',

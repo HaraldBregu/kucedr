@@ -63,11 +63,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { usePluginScripts } from '@/hooks/use-plugin-scripts';
 import type { PluginScriptInfo } from '../../../../shared/plugin_types';
 import { getShortcutLabel, type ShortcutId } from '@shared/app_types';
+import { platform } from '@/lib/platform';
 
 const inlineAiKey = new PluginKey('workspaceInlineAi');
 const promptPosition = (state: EditorState): number => inlineAiKey.getState(state)?.find()[0]?.from ?? state.selection.to;
 
-const shortcutPlatform = navigator.platform.startsWith('Mac') ? 'mac' : /Win/.test(navigator.platform) ? 'win' : 'linux';
 
 interface Action {
 	readonly label: string;
@@ -443,7 +443,7 @@ export function WorkspaceToolbar({ toolbarTarget, editor, linkOpen, onLinkOpenCh
 				</div>, document.body) : null}
 				<div className="mx-1 h-px bg-border" />
 				<div className="flex flex-wrap items-center justify-center gap-0.5">
-					{groups[2].map((action, index) => <Tooltip key={action.label}><TooltipTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={action.label} aria-pressed={action.active ? state.active[5 + index] : undefined} className={`rounded-lg ${state.active[5 + index] ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`} onMouseDown={(event) => event.preventDefault()} onClick={() => action.run(editor.chain().focus()).run()}><action.icon /></Button>} /><TooltipContent>{action.label}{action.shortcutId ? <span className="opacity-60">{getShortcutLabel(action.shortcutId, shortcutPlatform)}</span> : null}</TooltipContent></Tooltip>)}
+					{groups[2].map((action, index) => <Tooltip key={action.label}><TooltipTrigger render={<Button type="button" variant="ghost" size="icon-sm" aria-label={action.label} aria-pressed={action.active ? state.active[5 + index] : undefined} className={`rounded-lg ${state.active[5 + index] ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`} onMouseDown={(event) => event.preventDefault()} onClick={() => action.run(editor.chain().focus()).run()}><action.icon /></Button>} /><TooltipContent>{action.label}{action.shortcutId ? <span className="opacity-60">{getShortcutLabel(action.shortcutId, platform)}</span> : null}</TooltipContent></Tooltip>)}
 					<Button type="button" variant="ghost" size="icon-sm" aria-label="Link" aria-pressed={state.link} className={`rounded-lg ${state.link ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'}`} onMouseDown={(event) => event.preventDefault()} onClick={() => onLinkOpenChange(true)}><Link /></Button>
 				</div>
 				<div className="mx-1 h-px bg-border" />

@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ROUTE_LOOKS } from './routes';
 import { SHORTCUTS } from '@shared/app_types';
+import { IS_MAC } from '@/lib/platform';
 
 const DRAG = { WebkitAppRegion: 'drag' } as CSSProperties;
 const NO_DRAG = { WebkitAppRegion: 'no-drag' } as CSSProperties;
 const TAB_MIME = 'application/x-browser-tab';
-const IS_MAC = navigator.platform.startsWith('Mac');
 const EDGE = 32;
 const SCROLL_STEP = 12;
 

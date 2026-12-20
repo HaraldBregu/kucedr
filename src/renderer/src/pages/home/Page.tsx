@@ -101,6 +101,7 @@ import { useAttachments } from './hooks/useAttachments';
 import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
+import { APP_EVENTS } from '@/lib/events';
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
@@ -130,7 +131,7 @@ function EmptyConversation({ avatar }: { readonly avatar?: BotAvatar }): ReactEl
 					<Settings />
 					{t('chat.empty.settings')}
 				</Button>
-				<Button type="button" variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event('kucedr:new-bot'))}>
+				<Button type="button" variant="outline" size="sm" onClick={() => window.dispatchEvent(new Event(APP_EVENTS.newBot))}>
 					<Bot />
 					{t('chat.empty.bot')}
 				</Button>
@@ -203,8 +204,8 @@ function PageContent(): ReactElement {
 	const [focusRequest, setFocusRequest] = useState(0);
 	useEffect(() => {
 		const requestFocus = (): void => setFocusRequest((current) => current + 1);
-		window.addEventListener('kucedr:focus-chat-input', requestFocus);
-		return () => window.removeEventListener('kucedr:focus-chat-input', requestFocus);
+		window.addEventListener(APP_EVENTS.focusChatInput, requestFocus);
+		return () => window.removeEventListener(APP_EVENTS.focusChatInput, requestFocus);
 	}, []);
 	useEffect(() => {
 		if (focusRequest === 0 || agent.historyLoading) return;
@@ -238,8 +239,8 @@ function PageContent(): ReactElement {
 			if (!browserAlive)
 				void window.browserPane.command({ command: 'new', chat: chatSessionId }).catch(() => undefined);
 		};
-		window.addEventListener('kucedr:show-browser', show);
-		return () => window.removeEventListener('kucedr:show-browser', show);
+		window.addEventListener(APP_EVENTS.showBrowser, show);
+		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
 	}, [browserAlive, chatSessionId]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
@@ -282,15 +283,15 @@ function PageContent(): ReactElement {
 		const search = (event: Event): void => {
 			setChatSearch((event as CustomEvent<{ query: string; position: number }>).detail);
 		};
-		window.addEventListener('kucedr:open-extension', open);
-		window.addEventListener('kucedr:focus-chat-input', close);
-		window.addEventListener('kucedr:show-chat', show);
-		window.addEventListener('kucedr:search-chat', search);
+		window.addEventListener(APP_EVENTS.openExtension, open);
+		window.addEventListener(APP_EVENTS.focusChatInput, close);
+		window.addEventListener(APP_EVENTS.showChat, show);
+		window.addEventListener(APP_EVENTS.searchChat, search);
 		return () => {
-			window.removeEventListener('kucedr:open-extension', open);
-			window.removeEventListener('kucedr:focus-chat-input', close);
-			window.removeEventListener('kucedr:show-chat', show);
-			window.removeEventListener('kucedr:search-chat', search);
+			window.removeEventListener(APP_EVENTS.openExtension, open);
+			window.removeEventListener(APP_EVENTS.focusChatInput, close);
+			window.removeEventListener(APP_EVENTS.showChat, show);
+			window.removeEventListener(APP_EVENTS.searchChat, search);
 		};
 	}, [updateMode]);
 	const [online, setOnline] = useState(navigator.onLine);

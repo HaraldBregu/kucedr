@@ -1,5 +1,6 @@
 import { liveProviderModels, providerIdsFor, providerModels, providers } from '@/lib/providers';
 import type { ProviderModel } from '@shared/model_types';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export interface ModelGroup {
 	id: string;
@@ -19,7 +20,7 @@ export async function modelGroups(custom?: { id: string }): Promise<ModelGroup[]
 	);
 	if (custom) {
 		const models = await window.provider.listCustomModels({ id: custom.id }).catch(() => []);
-		groups.push({ id: 'custom', discoveryLabel: undefined, models: models.map((id) => ({ id, name: id })) });
+		groups.push({ id: CUSTOM_PROVIDER_ID, discoveryLabel: undefined, models: models.map((id) => ({ id, name: id })) });
 	}
 	return groups;
 }

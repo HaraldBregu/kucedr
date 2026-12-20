@@ -16,6 +16,7 @@ import {
 } from '../../../components';
 import { describeSpend } from '../spend';
 import { TaskInboxProposal } from './Proposal';
+import { APP_EVENTS } from '@/lib/events';
 
 type Report = Awaited<ReturnType<typeof window.tasks.inbox>>[number];
 
@@ -74,7 +75,7 @@ const TaskInboxPage: React.FC = () => {
 	const openChat = (sessionId: string): void => {
 		chat.setSessionId(sessionId);
 		navigate('/home');
-		window.dispatchEvent(new Event('kucedr:show-chat'));
+		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 
 	return (

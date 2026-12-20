@@ -19,6 +19,8 @@ import { newChat } from '@/pages/home/bots/start';
 import { describeSchedule } from '@/pages/settings/pages/tasks/schedule';
 import { active } from '@/spaces/active';
 import { useWorkspaces } from './spaces';
+import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
 
 const COLLAPSED_KEY = 'bots-window-collapsed';
 
@@ -114,14 +116,14 @@ export function List({
 			const item = items.find((entry) => entry.bot.id === (event as CustomEvent<string>).detail);
 			if (item) void open(item);
 		};
-		window.addEventListener('kucedr:open-bot', go);
+		window.addEventListener(APP_EVENTS.openBot, go);
 		const offOpen = window.agent.onOpenSession(({ sessionId }) => {
 			const item = items.find((entry) => entry.chats.some((chat) => chat.id === sessionId));
 			if (item) void open(item, sessionId);
 			else window.win.showRoute('home');
 		});
 		return () => {
-			window.removeEventListener('kucedr:open-bot', go);
+			window.removeEventListener(APP_EVENTS.openBot, go);
 			offOpen();
 		};
 	}, [items, open]);
@@ -137,7 +139,7 @@ export function List({
 	return (
 		<>
 			<header
-				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', navigator.platform.startsWith('Mac') ? 'pl-20' : 'pl-3')}
+				className={cn('flex h-12 shrink-0 items-center justify-end pr-2', IS_MAC ? 'pl-20' : 'pl-3')}
 				style={{ WebkitAppRegion: 'drag' } as CSSProperties}
 			>
 				<Tooltip>

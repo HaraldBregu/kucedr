@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { APP_EVENTS } from '@/lib/events';
 
 // The bots window has no pages of its own: a page asked for here, by a slash command, opens in the main window.
 export function Forward(): null {
@@ -13,8 +14,8 @@ export function Forward(): null {
 	useEffect(() => {
 		// ponytail: the browser pane lives in the main chat, so the command only brings that chat up
 		const browser = (): void => window.win.showRoute('home');
-		window.addEventListener('kucedr:show-browser', browser);
-		return () => window.removeEventListener('kucedr:show-browser', browser);
+		window.addEventListener(APP_EVENTS.showBrowser, browser);
+		return () => window.removeEventListener(APP_EVENTS.showBrowser, browser);
 	}, []);
 	return null;
 }

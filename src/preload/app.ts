@@ -169,6 +169,7 @@ export const app: AppApi = {
 	setFont: (font) => typedInvokeUnwrap(AppChannels.setFont, font),
 	getFont: () => typedInvokeUnwrap(AppChannels.getFont),
 	onFontChanged: (callback) => typedOn(AppChannels.fontChanged, callback),
+	onLanguageChanged: (callback) => typedOn(AppChannels.languageChanged, callback),
 	setZoomFactor: (factor) => typedInvokeUnwrap(AppChannels.setZoomFactor, factor),
 	getZoomFactor: () => typedInvokeUnwrap(AppChannels.getZoomFactor),
 	onZoomFactorChanged: (callback) => typedOn(AppChannels.zoomFactorChanged, callback),

@@ -8,6 +8,7 @@ import { useChatSession } from '@/contexts/chat-session';
 import type { AgentSessionSummary } from '@/lib/compat';
 import { mcps } from '@/lib/providers';
 import { SETTINGS_NAVIGATION } from '@/pages/settings/navigation';
+import { APP_EVENTS } from '@/lib/events';
 
 const setupPaths = [
 	'/settings/tasks',
@@ -66,7 +67,7 @@ export function Discover(): ReactElement {
 									onClick={() => {
 										setSessionId(session.id);
 										setSessionTitle?.(session.title, session.id);
-										window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+										window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 									}}
 								>
 									<span className="flex w-full min-w-0 items-start gap-2">

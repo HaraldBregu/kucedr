@@ -18,6 +18,7 @@ import { CODING_THINKING_LEVELS, type CodingThinkingLevel } from '../../../share
 import type { AgentModule, HostIO, HostRun, SdkAdapter } from '../host/protocol';
 import { mountSkills } from '../skills/mount';
 import { installed } from './installed';
+import { opencodeData } from '../../shared/opencode_data';
 
 // The tools a read-only or planning session keeps; any other asks Kucedr first, or is gone when nothing may change.
 const READ_ONLY = ['read', 'glob', 'grep', 'list', 'lsp', 'skill', 'todowrite', 'question'];
@@ -83,8 +84,7 @@ const serve = (cwd: string, config: Config = {}, signal?: AbortSignal): Promise<
 
 // The providers OpenCode keeps a sign-in for, in the auth.json the opencode command shares.
 const stored = async (): Promise<string[]> => {
-	const data = process.env.XDG_DATA_HOME || path.join(homedir(), '.local', 'share');
-	const text = await readFile(path.join(data, 'opencode', 'auth.json'), 'utf8').catch(() => '{}');
+	const text = await readFile(path.join(opencodeData(), 'auth.json'), 'utf8').catch(() => '{}');
 	return Object.keys(JSON.parse(text) as Record<string, unknown>);
 };
 

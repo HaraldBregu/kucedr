@@ -9,6 +9,7 @@ import {
 import type { ModelServiceDefinition, ModelServiceId, ModelServiceState } from '../setupTypes';
 import type { SetupAction } from '../state/setupActions';
 import type { SetupState } from '../state/setupState';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export async function loadModelServiceState(
 	service: ModelServiceDefinition
@@ -22,15 +23,15 @@ export async function loadModelServiceState(
 		? modelGroups.find((group) => group.provider.id === selectedProviderId)
 		: undefined;
 	const selectedModel = selectedGroup?.models.find((model) => model.id === selection?.modelId);
-	if (selection?.providerId === 'custom' && selectedGroup) {
+	if (selection?.providerId === CUSTOM_PROVIDER_ID && selectedGroup) {
 		return {
-			providerId: 'custom',
+			providerId: CUSTOM_PROVIDER_ID,
 			modelId: 'local',
 			localModelId: selection.modelId,
 			modelGroups,
 		};
 	}
-	const fallback = modelGroups.find((group) => group.provider.id !== 'custom' && group.models.length > 0);
+	const fallback = modelGroups.find((group) => group.provider.id !== CUSTOM_PROVIDER_ID && group.models.length > 0);
 	if (service.id === 'assistant' && !selectedModel && fallback) {
 		return { providerId: fallback.provider.id, modelId: fallback.models[0].id, modelGroups };
 	}
@@ -97,7 +98,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		modelId: string
 	): Promise<void> {
 		dispatch({ type: 'CLEAR_ERROR' });
-		const isAssistantLocalModel = serviceId === 'assistant' && providerId === 'custom';
+		const isAssistantLocalModel = serviceId === 'assistant' && providerId === CUSTOM_PROVIDER_ID;
 		dispatch({
 			type: 'CHANGE_SERVICE_SELECTION',
 			serviceId,

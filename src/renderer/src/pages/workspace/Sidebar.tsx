@@ -15,6 +15,7 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui
 import { Spaces } from '../home/Spaces';
 import { useCollision } from './Collision';
 import { WorkspaceTree, type WorkspaceAction } from './Tree';
+import { IS_MAC } from '@/lib/platform';
 
 interface WorkspaceSidebarProps {
 	readonly onFileSelect: (file: WorkspaceTreeEntry) => void;
@@ -221,7 +222,7 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 			setSelection(new Set([entry.path]));
 		}
 		const parentPath = entry?.type === 'directory' ? entry.path : entry?.path.split(/[\\/]/).slice(0, -1).join('/') ?? '';
-		const revealLabel = navigator.platform.startsWith('Mac')
+		const revealLabel = IS_MAC
 			? t('workspaceSidebar.revealInFinder', 'Reveal in Finder')
 			: t('workspaceSidebar.revealInFileManager', 'Show in file manager');
 		const destinations = entry ? otherWorkspaces.map((workspace) => ({

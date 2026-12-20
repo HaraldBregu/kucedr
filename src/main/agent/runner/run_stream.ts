@@ -243,7 +243,7 @@ async function* loop(
 		new Set(chatTexts.flatMap((text) => resolveMcpServerHint(text, servers) ?? []));
 	let preloadedMcpServers = new Set<string>();
 	const skillLoadingEnabled = toolIdEnabled('skill');
-	const searchEnabled = toolIdEnabled('tool_search');
+	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
 	const fullSnapshot = skillLoadingEnabled
 		? createSkillRegistrySnapshot('kucedr')
 		: { skills: [], invalid: [], diagnostics: [] };
@@ -786,7 +786,7 @@ async function* loop(
 				continue;
 			}
 
-			if (pendingToolCalls.some((call) => call.name === 'tool_search')) {
+			if (pendingToolCalls.some((call) => call.name === TOOL_SEARCH_ID)) {
 				yield { type: 'capability_resolution_start' };
 			}
 			const security = {
@@ -851,12 +851,12 @@ async function* loop(
 				yield { type: 'run_finished', result: toResult(session, 'success') };
 				return;
 			}
-			if (pendingToolCalls.some((call) => call.name === 'tool_search')) {
+			if (pendingToolCalls.some((call) => call.name === TOOL_SEARCH_ID)) {
 				const serviceIds = new Set<string>();
 				let discoveryLatencyMs: number | undefined;
 				const selectedIds = new Set(
 					pendingToolCalls.flatMap((call) => {
-						if (call.name !== 'tool_search' || typeof call.result?.content !== 'string') return [];
+						if (call.name !== TOOL_SEARCH_ID || typeof call.result?.content !== 'string') return [];
 						try {
 							const parsed = JSON.parse(call.result.content) as {
 								selectedToolIds?: unknown;

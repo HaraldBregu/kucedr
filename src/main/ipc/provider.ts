@@ -27,6 +27,7 @@ import type { LoggerService } from '../shared';
 import { inputs } from './inputs';
 import { atomicWrite } from '../shared/atomic_write';
 import { userDataLocation } from '../shared/user_data_location';
+import { CUSTOM_PROVIDER_ID } from '../../shared/providers/custom';
 
 export interface ProviderStoreIpcDeps {
 	windows: WindowContextManager;
@@ -133,9 +134,9 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		const record = this.record(value);
 		const kind = this.kind(record.kind);
 		const id = this.id(record.id);
-		if (id === 'custom' && kind !== 'models')
+		if (id === CUSTOM_PROVIDER_ID && kind !== 'models')
 			throw new Error('Custom providers support models only.');
-		const baseUrl = id === 'custom' ? this.baseUrl(record.baseUrl) : undefined;
+		const baseUrl = id === CUSTOM_PROVIDER_ID ? this.baseUrl(record.baseUrl) : undefined;
 		const entered = typeof record.apiKey === 'string' ? record.apiKey.trim() : '';
 		const stored = getProvider(id, kind);
 		const apiKey =
@@ -151,7 +152,7 @@ export class ProviderStoreIpc implements IpcModule<ProviderStoreIpcDeps> {
 		apiKey: string,
 		baseUrl?: string
 	): StoredProvider {
-		if (id === 'custom') {
+		if (id === CUSTOM_PROVIDER_ID) {
 			if (!baseUrl) throw new Error('Custom provider configuration is invalid.');
 			return { id, name: 'Custom model provider', apiKey, baseUrl };
 		}

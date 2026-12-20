@@ -5,6 +5,7 @@ import { SetupCoding } from './SetupCoding';
 import { SetupStepHeader } from './SetupStepHeader';
 import { SetupService, type SetupAssistantProps } from './SetupService';
 import { MODEL_SERVICE_DEFINITIONS, STEP_COPY } from '../setupConstants';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export function SetupChatStep({
 	serviceStates,
@@ -18,7 +19,7 @@ export function SetupChatStep({
 	const assistantModelGroups = useMemo(
 		() =>
 			serviceStates.assistant.modelGroups.map((group) =>
-				group.provider.id === 'custom' && availableLocalModels.length > 0
+				group.provider.id === CUSTOM_PROVIDER_ID && availableLocalModels.length > 0
 					? {
 							...group,
 							provider: { ...group.provider, name: localProviderName ?? group.provider.name },
@@ -34,7 +35,7 @@ export function SetupChatStep({
 		let cancelled = false;
 		void window.provider
 			.list('models')
-			.then((providers) => providers.find((provider) => provider.id === 'custom'))
+			.then((providers) => providers.find((provider) => provider.id === CUSTOM_PROVIDER_ID))
 			.then(async (provider) => {
 				if (!provider) return [];
 				if (!cancelled) setLocalProviderName(provider.name);

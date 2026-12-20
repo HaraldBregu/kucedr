@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { App } from '@shared/installed_app_types';
 import type { OpenExtension } from '@/pages/home/components/ExtensionPage';
+import { APP_EVENTS } from '@/lib/events';
 
 /** Opens an app in its manifest mode (extension by default). */
 export function useOpenApp(): (app: App) => Promise<void> {
@@ -19,7 +20,7 @@ export function useOpenApp(): (app: App) => Promise<void> {
 				icon: app.imageUrl,
 			};
 			if (location.pathname === '/home') {
-				window.dispatchEvent(new CustomEvent<OpenExtension>('kucedr:open-extension', { detail }));
+				window.dispatchEvent(new CustomEvent<OpenExtension>(APP_EVENTS.openExtension, { detail }));
 				return;
 			}
 			navigate('/home', { state: { openExtension: detail } });

@@ -8,6 +8,7 @@ import type {
 	ModelServiceState,
 	ModelServiceStateMap,
 } from '../setupTypes';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export type SetupAssistantProps = {
 	readonly serviceStates: ModelServiceStateMap;
@@ -46,7 +47,7 @@ export function SetupService({
 	const Icon = ICONS[service.id];
 	const title = service.id === 'assistant' ? 'Chat model' : service.title;
 	const modelId =
-		service.id === 'assistant' && state.providerId === 'custom'
+		service.id === 'assistant' && state.providerId === CUSTOM_PROVIDER_ID
 			? (state.localModelId ?? state.modelId)
 			: state.modelId;
 	return (

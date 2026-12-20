@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { router } from '../router';
+import { IS_MAC } from '@/lib/platform';
 
 export function useMouseNavigation(): void {
 	useEffect(() => {
-		if (!navigator.platform.startsWith('Mac')) return;
+		if (!IS_MAC) return;
 
 		const handleMouseUp = (event: MouseEvent): void => {
 			if (event.target instanceof Element && event.target.closest('[data-browser-pane]')) return;

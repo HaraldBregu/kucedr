@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { providerIdsFor, providerModels } from '@/lib/providers';
 import { effortLevels } from '@/pages/home/effort/levels';
 import { modelGroups, type ModelGroup } from '@/pages/home/groups';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 type Agent = { id: string; name: string; icon?: string; iconDark?: string; models: { id: string; name: string; thinkingLevels?: readonly CodingThinkingLevel[] }[] };
 
@@ -26,7 +27,7 @@ export function Engine({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: 
 	useEffect(() => {
 		let active = true;
 		void (window.provider?.list('models').catch(() => []) ?? Promise.resolve([]))
-			.then((configured) => modelGroups(configured.find((provider) => provider.id === 'custom')))
+			.then((configured) => modelGroups(configured.find((provider) => provider.id === CUSTOM_PROVIDER_ID)))
 			.catch(() => providerIdsFor('llm').map((id) => ({ id, models: providerModels(id, 'llm') })))
 			.then((next) => active && setGroups(next));
 		void window.coding

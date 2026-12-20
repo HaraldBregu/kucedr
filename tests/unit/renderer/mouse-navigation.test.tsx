@@ -3,9 +3,9 @@ import { useMouseNavigation } from '../../../src/renderer/src/hooks/mouse';
 
 const navigate = jest.fn();
 jest.mock('../../../src/renderer/src/router', () => ({ router: { navigate: (...args: unknown[]) => navigate(...args) } }));
+jest.mock('../../../src/renderer/src/lib/platform', () => ({ IS_MAC: true }));
 
 it('uses the mouse back and forward buttons for navigation on macOS', () => {
-	Object.defineProperty(navigator, 'platform', { configurable: true, value: 'MacIntel' });
 	const { unmount } = renderHook(() => useMouseNavigation());
 	act(() => {
 		window.dispatchEvent(new MouseEvent('mouseup', { button: 3 }));

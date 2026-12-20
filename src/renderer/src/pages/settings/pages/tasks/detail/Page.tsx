@@ -22,6 +22,7 @@ import { describeCost } from '../cost';
 import { describeSchedule } from '../schedule';
 import { describeSpend } from '../spend';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../../assistant/tools/groups';
+import { APP_EVENTS } from '@/lib/events';
 
 type Task = Awaited<ReturnType<typeof window.tasks.status>>[number];
 type TaskHistory = Awaited<ReturnType<typeof window.tasks.history>>;
@@ -177,7 +178,7 @@ const TaskDetailsPage: React.FC = () => {
 	const openChat = (sessionId: string): void => {
 		chat.setSessionId(sessionId);
 		navigate('/home');
-		window.dispatchEvent(new Event('kucedr:show-chat'));
+		window.dispatchEvent(new Event(APP_EVENTS.showChat));
 	};
 	const deleteHistory = async (sessionId: string): Promise<void> => {
 		if (!(await confirm({ title: t('settings.cron.history.delete'), description: t('settings.cron.history.confirmDelete') }))) return;

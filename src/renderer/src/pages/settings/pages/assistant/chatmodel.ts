@@ -16,6 +16,7 @@ import {
 	type ModelConfigurationState,
 } from '../../components/model-configuration-state';
 import type { ProviderModelGroup } from '../../../start/setupTypes';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 type CatalogProvider = PublicProvider;
 
@@ -29,8 +30,8 @@ function getProviderLlmModels(providerId: string): Model[] {
 
 function localModelProvider(): PublicProvider {
 	return (
-		getCatalogProviderById('custom') ?? {
-			id: 'custom',
+		getCatalogProviderById(CUSTOM_PROVIDER_ID) ?? {
+			id: CUSTOM_PROVIDER_ID,
 			name: 'Custom model provider',
 			baseUrl: '',
 		}
@@ -51,7 +52,7 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 		[...providers, localModelProvider()].map(async (provider) => ({
 			provider,
 			models:
-				provider.id === 'custom'
+				provider.id === CUSTOM_PROVIDER_ID
 					? []
 					: await liveProviderModels(provider.id, getProviderLlmModels(provider.id)),
 		}))
@@ -59,7 +60,7 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 	const preferredGroup =
 		modelGroups.find((group) => group.provider.id === storedProviderId) ?? modelGroups[0];
 	const preferredModel =
-		storedProviderId === 'custom'
+		storedProviderId === CUSTOM_PROVIDER_ID
 			? undefined
 			: (preferredGroup?.models.find((model) => model.id === storedModelId) ??
 				preferredGroup?.models[0]);
@@ -68,7 +69,7 @@ async function loadAssistantState(): Promise<ModelConfigurationState> {
 		providers,
 		modelGroups,
 		providerId: preferredGroup?.provider.id ?? '',
-		modelId: storedProviderId === 'custom' ? (storedModelId ?? '') : (preferredModel?.id ?? ''),
+		modelId: storedProviderId === CUSTOM_PROVIDER_ID ? (storedModelId ?? '') : (preferredModel?.id ?? ''),
 		loading: false,
 		loadingModels: false,
 		saving: false,
@@ -132,14 +133,14 @@ export function useChatModel() {
 	const loadLocalModels = async (): Promise<void> => {
 		try {
 			if (!window.provider) return;
-			const provider = (await window.provider.list('models')).find((item) => item.id === 'custom');
+			const provider = (await window.provider.list('models')).find((item) => item.id === CUSTOM_PROVIDER_ID);
 			if (!provider) return;
 			setLocalProvider(provider);
 			const models = await window.provider.listCustomModels({ id: provider.id });
 			setState((current) => ({
 				...current,
 				modelGroups: current.modelGroups.map((group) =>
-					group.provider.id === 'custom'
+					group.provider.id === CUSTOM_PROVIDER_ID
 						? {
 								...group,
 								provider: { ...group.provider, name: provider.name, baseUrl: provider.baseUrl },
@@ -175,20 +176,20 @@ export function useChatModel() {
 	};
 
 	const handleChange = async (nextProviderId: string, nextModelId: string): Promise<void> => {
-		if (nextProviderId === 'custom') {
+		if (nextProviderId === CUSTOM_PROVIDER_ID) {
 			const provider =
 				localProvider ??
-				(await window.provider?.list('models'))?.find((item) => item.id === 'custom');
+				(await window.provider?.list('models'))?.find((item) => item.id === CUSTOM_PROVIDER_ID);
 			if (!provider) return;
 			setState((current) => ({
 				...current,
-				providerId: 'custom',
+				providerId: CUSTOM_PROVIDER_ID,
 				modelId: nextModelId,
 				saving: true,
 			}));
 			try {
 				await window.agent.setProvider({
-					id: 'custom',
+					id: CUSTOM_PROVIDER_ID,
 					name: provider.name,
 					baseUrl: provider.baseUrl,
 				});

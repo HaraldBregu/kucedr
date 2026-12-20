@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SignIn } from '@/components/app/SignIn';
 import { useAuth } from '@/contexts/AuthContext';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export function KeyCard({
 	providerId,
@@ -50,7 +51,7 @@ export function KeyCard({
 			if (signIn) await window.provider.login(providerId);
 			else {
 				const baseUrl =
-					providerId === 'custom'
+					providerId === CUSTOM_PROVIDER_ID
 						? (await window.provider.list('models')).find((item) => item.id === providerId)?.baseUrl
 						: undefined;
 				const saved = await window.provider.set({

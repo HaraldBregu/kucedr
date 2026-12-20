@@ -13,8 +13,8 @@ import { BrowserScreen } from './Screen';
 import { BrowserTabs } from './Tabs';
 import { BrowserToolbar } from './Toolbar';
 import { EditDialog } from '../../settings/pages/browser/EditDialog';
+import { IS_MAC } from '@/lib/platform';
 
-const IS_MAC = navigator.platform.startsWith('Mac');
 const IMPORT_OFFER_KEY = 'kucedr-browser-import-offer-shown';
 
 export function BrowserPane({

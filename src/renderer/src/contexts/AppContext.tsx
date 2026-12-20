@@ -249,6 +249,8 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		return window.app.onFontChanged(setFontState);
 	}, []);
 
+	useEffect(() => window.app.onLanguageChanged(setLanguageState), []);
+
 	const value = useMemo<AppContextValue>(
 		() => ({
 			language,

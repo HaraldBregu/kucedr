@@ -16,6 +16,8 @@ import { loadable } from '@/lib/loadable';
 import { BOT_HREF } from '@/lib/mention';
 import { skillSourceLabel } from '@/lib/skill-source';
 import { cn } from '@/lib/utils';
+import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
 
 const SETTINGS_PATHS = [
 	'/settings/general',
@@ -185,7 +187,7 @@ function PromptSlash({
 						group: 'Apps',
 						label: 'Browser',
 						icon: Globe,
-						run: () => window.dispatchEvent(new Event('kucedr:show-browser')),
+						run: () => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)),
 					},
 					...SETTINGS_NAVIGATION.filter((item) => SETTINGS_PATHS.includes(item.path)).map(
 						(item) => ({
@@ -195,7 +197,7 @@ function PromptSlash({
 							run: () => navigate(item.path),
 						})
 					),
-					...(navigator.platform.startsWith('Mac') ? [{
+					...(IS_MAC ? [{
 						group: 'Settings',
 						label: t('settings.application.sidebarTranslucency'),
 						icon: Layers,

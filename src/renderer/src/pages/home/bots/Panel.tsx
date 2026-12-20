@@ -30,6 +30,7 @@ import { Programs } from './Programs';
 import { useChatSelection } from './selection';
 import { newChat } from './start';
 import { describeStarter } from './starter';
+import { APP_EVENTS } from '@/lib/events';
 
 const MIN_WIDTH = 240;
 const NARROW_MIN_WIDTH = 200;
@@ -99,8 +100,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 	useEffect(() => {
 		const started = (event: Event): void =>
 			setPending((event as CustomEvent<{ botId: string; sessionId: string }>).detail);
-		window.addEventListener('kucedr:bot-chat', started);
-		return () => window.removeEventListener('kucedr:bot-chat', started);
+		window.addEventListener(APP_EVENTS.botChat, started);
+		return () => window.removeEventListener(APP_EVENTS.botChat, started);
 	}, []);
 
 	useEffect(() => {
@@ -108,8 +109,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 			setHidden(false);
 			localStorage.setItem('bot-panel-hidden', '0');
 		};
-		window.addEventListener('kucedr:bot-setup', show);
-		return () => window.removeEventListener('kucedr:bot-setup', show);
+		window.addEventListener(APP_EVENTS.botSetup, show);
+		return () => window.removeEventListener(APP_EVENTS.botSetup, show);
 	}, []);
 
 	if (!found) return null;
@@ -259,7 +260,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 			.then((id) => {
 				setSessionId(id);
 				setSessionTitle?.(bot.name, id);
-				window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+				window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 			})
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	const toggle = (

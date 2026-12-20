@@ -14,6 +14,7 @@ import { Provider } from '@/pages/home/context';
 import { Chat } from './Chat';
 import { Details } from './Details';
 import { List } from './List';
+import { IS_MAC } from '@/lib/platform';
 
 // The bots window: every bot on the left, the chat with the chosen one in the middle, a few details of it on the right.
 export function Window(): ReactElement {
@@ -21,7 +22,6 @@ export function Window(): ReactElement {
 	const [open, setOpen] = useState<{ bot: Bot; sessionId: string }>();
 	const sessionId = open?.sessionId;
 	const [mode, setMode] = useState<ChatMode>('chat');
-	const isMac = navigator.platform.startsWith('Mac');
 	const { isMaximized } = useWindowState();
 	const [details, setDetails] = useState(() => localStorage.getItem('bots-window-details') !== '0');
 	const saved = (bot: Bot): void => setOpen((current) => (current && current.bot.id === bot.id ? { ...current, bot } : current));
@@ -58,7 +58,7 @@ export function Window(): ReactElement {
 							open && details && 'min-[1000px]:rounded-r-xl'
 						)}
 					>
-						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', isMac && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
+						<header data-slot="navigationbar" className={cn('flex h-12 shrink-0 items-center gap-3 border-b border-border/60 pl-4', IS_MAC && 'pr-4')} style={{ WebkitAppRegion: 'drag' } as CSSProperties}>
 							{open && (
 								<>
 									<BotAvatarView avatar={open.bot.avatar} className="size-7 shrink-0" />
@@ -89,7 +89,7 @@ export function Window(): ReactElement {
 								</>
 							)}
 							{/* Windows and Linux have no native buttons on a frameless window. */}
-							{!isMac && (
+							{!IS_MAC && (
 								<div className={cn('h-full', !open && 'ml-auto')}>
 									<WindowControls isMaximized={isMaximized} />
 								</div>

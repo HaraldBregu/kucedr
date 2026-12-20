@@ -12,6 +12,7 @@ import { modelGroups } from './groups';
 import { savePick } from './pick/save';
 import { DEFAULT_CHAT_SESSION_ID } from '@/contexts/chat-session';
 import type { ProviderModel } from '@shared/model_types';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 export function Model({
 	onContext,
@@ -35,11 +36,11 @@ export function Model({
 	useEffect(() => {
 		let active = true;
 		setLocalContextWindow(undefined);
-		if (providerId === 'custom')
+		if (providerId === CUSTOM_PROVIDER_ID)
 			void window.agent
 				.getContextWindow()
 				.then((value) => {
-					if (active && value.modelId === modelId && value.providerId === 'custom')
+					if (active && value.modelId === modelId && value.providerId === CUSTOM_PROVIDER_ID)
 						setLocalContextWindow(value.contextWindow);
 				})
 				.catch(() => undefined);
@@ -57,7 +58,7 @@ export function Model({
 					workspace ? window.app.getWorkspaceModel() : Promise.all([window.agent.getProvider(), window.agent.getModelId(), !sessionId ? undefined : readPick(sessionId) ?? (sessionId === DEFAULT_CHAT_SESSION_ID ? undefined : window.agent.getSessionModel(sessionId))]).then(([provider, modelId, chosen]) => chosen ?? { providerId: provider?.id ?? '', modelId: modelId ?? '' }),
 					window.provider?.list('models').catch(() => []) ?? Promise.resolve([]),
 				]);
-				const custom = configuredProviders.find((provider) => provider.id === 'custom');
+				const custom = configuredProviders.find((provider) => provider.id === CUSTOM_PROVIDER_ID);
 				const groupIds = [
 					...new Set([
 						...providerIdsFor('llm'),
@@ -98,8 +99,8 @@ export function Model({
 
 	const changeModel = async (nextProviderId: string, nextModelId: string): Promise<void> => {
 		const provider =
-			nextProviderId === 'custom' && localProvider
-				? { id: 'custom', name: localProvider.name, baseUrl: localProvider.baseUrl }
+			nextProviderId === CUSTOM_PROVIDER_ID && localProvider
+				? { id: CUSTOM_PROVIDER_ID, name: localProvider.name, baseUrl: localProvider.baseUrl }
 				: providers().find((item) => item.id === nextProviderId);
 		if (!provider) return;
 		setSaving(true);
@@ -114,7 +115,7 @@ export function Model({
 			else {
 				if (!(await window.agent.setProvider(provider))) throw new Error('Provider was not saved');
 				if (!(await window.agent.setModelId(nextModelId))) throw new Error('Model was not saved');
-				if (nextProviderId !== 'custom') await window.agent.setModelOptions({});
+				if (nextProviderId !== CUSTOM_PROVIDER_ID) await window.agent.setModelOptions({});
 			}
 			setProviderId(nextProviderId);
 			setModelId(nextModelId);

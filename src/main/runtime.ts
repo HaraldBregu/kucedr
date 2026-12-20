@@ -1,4 +1,4 @@
-import { app, BrowserWindow, crashReporter, dialog, nativeTheme, shell } from 'electron';
+import { app, crashReporter, dialog, nativeTheme, shell } from 'electron';
 import { interruptRuns } from './runs';
 import { guardQuit } from './bots/guard';
 import { quitHold } from './quit/held';
@@ -207,9 +207,7 @@ const menuManager = new Menu({
 	onLanguageChange: (lng) => {
 		setStoredLanguage(lng as AppLanguage);
 		trayManager.updateLanguage(lng);
-		BrowserWindow.getAllWindows().forEach((win) => {
-			win.webContents.send('change-language', lng);
-		});
+		eventBus.broadcast(AppChannels.languageChanged, lng as AppLanguage);
 	},
 	onNewWindow: () => {
 		logger.info('Menu', 'Creating new launcher window');

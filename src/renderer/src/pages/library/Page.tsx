@@ -30,6 +30,7 @@ import { libraryFileIcon } from './icon';
 import { libraryParent } from './parent';
 import { LIBRARY_DRAG_TYPE } from './drag';
 import { sortLibraryFiles, type LibrarySort, type LibrarySortKey } from './sort';
+import { APP_EVENTS } from '@/lib/events';
 
 const FILE_BATCH_SIZE = 48;
 
@@ -217,7 +218,7 @@ const LibraryPage: React.FC = () => {
 		);
 		setSessionId(sessionId);
 		navigate('/home');
-		window.requestAnimationFrame(() => window.dispatchEvent(new Event('kucedr:focus-chat-input')));
+		window.requestAnimationFrame(() => window.dispatchEvent(new Event(APP_EVENTS.focusChatInput)));
 	}, [navigate, selectedFiles, setSessionId]);
 
 	const handleDownload = useCallback(async (): Promise<void> => {

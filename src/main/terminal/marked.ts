@@ -1,6 +1,6 @@
 import { closeSync, openSync, readdirSync, readSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
+import { codexHome } from '../shared/codex_home';
 
 const HEAD = 256 * 1024;
 
@@ -9,7 +9,7 @@ const HEAD = 256 * 1024;
 // with the instructions near the start, under the CODEX_HOME the program runs with (home), else the app's.
 // ponytail: reads the start of every session file until one matches; keep an index if there are thousands.
 export function marked(mark: string, home = process.env.CODEX_HOME): string | undefined {
-	const root = path.join(home ?? path.join(homedir(), '.codex'), 'sessions');
+	const root = path.join(codexHome(home), 'sessions');
 	try {
 		const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
 			.filter((file) => file.endsWith('.jsonl'))

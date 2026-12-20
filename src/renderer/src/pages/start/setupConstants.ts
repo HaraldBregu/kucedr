@@ -20,6 +20,7 @@ import type {
 	OnboardingStep,
 	SetupStep,
 } from './setupTypes';
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 
 type CatalogProvider = PublicProvider;
 
@@ -52,8 +53,8 @@ async function getAssistantLlmModelGroups(): Promise<ProviderModelGroup[]> {
 	]);
 	const saved = new Set(stored.filter((entry) => entry.saved).map((entry) => entry.id));
 	const localProvider =
-		providers().find((provider) => provider.id === 'custom') ??
-		({ id: 'custom', name: 'Custom model provider', baseUrl: '' } as PublicProvider);
+		providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID) ??
+		({ id: CUSTOM_PROVIDER_ID, name: 'Custom model provider', baseUrl: '' } as PublicProvider);
 	return [
 		...groups,
 		...keyless.filter((group) => group.models.length > 0),
@@ -259,8 +260,8 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 }
 
 export function getProviderCatalogItem(providerId: string): ProviderCatalogItem {
-	if (providerId === 'custom') {
-		const localProvider = providers().find((provider) => provider.id === 'custom');
+	if (providerId === CUSTOM_PROVIDER_ID) {
+		const localProvider = providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID);
 		return {
 			id: providerId,
 			name: localProvider?.name ?? 'Custom model provider',
@@ -297,7 +298,7 @@ export function getSelectedServiceModel(
 	);
 	const selectedModel = selectedProvider?.models.find((model) => model.id === serviceState.modelId);
 	if (
-		selectedProvider?.provider.id === 'custom' &&
+		selectedProvider?.provider.id === CUSTOM_PROVIDER_ID &&
 		selectedModel?.id === 'local' &&
 		serviceState.localModelId
 	) {

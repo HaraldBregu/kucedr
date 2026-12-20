@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { AppThemeData } from '@shared/app_types';
 import {
+	PLUGIN_SCRIPT_HEIGHT_MESSAGE,
 	PLUGIN_SCRIPT_MAX_HEIGHT,
 	PLUGIN_SCRIPT_MIN_HEIGHT,
 	type PluginScriptInfo,
@@ -25,7 +26,7 @@ export function PluginScriptFrame({
 		const onMessage = (event: MessageEvent): void => {
 			if (event.source !== frame.current?.contentWindow) return;
 			const { type, height: next } = (event.data ?? {}) as { type?: unknown; height?: unknown };
-			if (type === 'kucedr:script-height' && typeof next === 'number' && Number.isFinite(next)) {
+			if (type === PLUGIN_SCRIPT_HEIGHT_MESSAGE && typeof next === 'number' && Number.isFinite(next)) {
 				setHeight(Math.min(Math.max(Math.ceil(next), PLUGIN_SCRIPT_MIN_HEIGHT), PLUGIN_SCRIPT_MAX_HEIGHT));
 			}
 		};

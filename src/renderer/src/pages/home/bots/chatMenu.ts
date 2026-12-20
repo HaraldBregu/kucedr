@@ -3,6 +3,7 @@ import type { AgentSessionSummary } from '@shared/agent_types';
 import type { useConfirmation } from '@/components/ui/confirmation';
 import { html } from '@/lib/html';
 import { transcript } from '../transcript';
+import { APP_EVENTS } from '@/lib/events';
 
 // The context menu of a bot chat, shared by the main window's bot panel and the bots window.
 export function openBotChatMenu({
@@ -81,7 +82,7 @@ export function openBotChatMenu({
 					if (!confirmed) return;
 					void window.agent
 						.clearMessages(chat.id)
-						.then(() => window.dispatchEvent(new CustomEvent('kucedr:session-history-cleared', { detail: chat.id })))
+						.then(() => window.dispatchEvent(new CustomEvent(APP_EVENTS.sessionHistoryCleared, { detail: chat.id })))
 						.catch(fail('clear'));
 				});
 			if (action === 'compact')
@@ -95,7 +96,7 @@ export function openBotChatMenu({
 						.compactSession(chat.id)
 						.then((result) => {
 							if (result.status === 'compacted')
-								window.dispatchEvent(new CustomEvent('kucedr:session-compacted', { detail: chat.id }));
+								window.dispatchEvent(new CustomEvent(APP_EVENTS.sessionCompacted, { detail: chat.id }));
 						})
 						.catch(fail('compact'));
 				});

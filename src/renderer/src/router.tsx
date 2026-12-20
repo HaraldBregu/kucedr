@@ -35,6 +35,8 @@ import { StartupGate } from './auth/Gate';
 import { OpenRoute } from './OpenRoute';
 import { active } from './spaces/active';
 import { SpacesGate } from './spaces/Gate';
+import { APP_EVENTS } from '@/lib/events';
+import { IS_MAC } from '@/lib/platform';
 
 const MemoryPage = lazy(() => import('./pages/settings/pages/memory/Page'));
 const WorkspacePage = lazy(() => import('./pages/workspace/Page'));
@@ -210,7 +212,7 @@ function RootRouteComponent(): React.JSX.Element {
 				if (workspaceId !== active.id) return;
 				selectSession(sessionId);
 				navigate('/home');
-				window.dispatchEvent(new Event('kucedr:show-chat'));
+				window.dispatchEvent(new Event(APP_EVENTS.showChat));
 			}),
 		[navigate, selectSession]
 	);
@@ -232,7 +234,7 @@ function RootRouteComponent(): React.JSX.Element {
 					<div
 						className={cn(
 							'app-translucent-window flex h-screen flex-col overflow-hidden bg-background text-foreground',
-							hasSidebar && navigator.platform.startsWith('Mac') && 'app-sidebar-window'
+							hasSidebar && IS_MAC && 'app-sidebar-window'
 						)}
 					>
 						{!hasSidebar && location.pathname !== '/start' && (

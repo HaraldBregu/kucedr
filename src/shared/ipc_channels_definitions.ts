@@ -355,6 +355,7 @@ export const AppChannels = {
 	getWorkspaceReader: 'app:get-workspace-reader',
 	setLanguage: 'app:set-language',
 	getLanguage: 'app:get-language',
+	languageChanged: 'app:language-changed',
 	setTheme: 'app:set-theme',
 	getTheme: 'app:get-theme',
 	getThemeData: 'app:get-theme-data',

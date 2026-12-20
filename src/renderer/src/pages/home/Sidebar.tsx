@@ -37,6 +37,7 @@ import { Bots } from './bots/Bots';
 import { ChatIcon } from './bots/Kind';
 import { stored } from './stored';
 import { transcript } from './transcript';
+import { APP_EVENTS } from '@/lib/events';
 
 const SESSION_MIME = 'application/x-chat-session';
 
@@ -222,7 +223,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		void window.agent.compactSession(id)
 			.then((result) => {
 				if (result.status === 'compacted')
-					window.dispatchEvent(new CustomEvent('kucedr:session-compacted', { detail: id }));
+					window.dispatchEvent(new CustomEvent(APP_EVENTS.sessionCompacted, { detail: id }));
 			})
 			.catch(() => setActionError(t('settings.chatHistory.errors.compact')))
 			.finally(() => setCompactingSessionId(undefined));
@@ -347,7 +348,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setSessionId(id);
 		navigate('/home');
 		if (sessions.length === 0) setSessionTitle?.(t('navigationBar.newChat', 'New chat'));
-		window.dispatchEvent(new Event('kucedr:focus-chat-input'));
+		window.dispatchEvent(new Event(APP_EVENTS.focusChatInput));
 	};
 
 	const openResult = (result: AgentSessionSearchResult): void => {
@@ -355,8 +356,8 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 		setSessionId(result.id);
 		setSessionTitle?.(result.title.trim() || t('settings.chatHistory.untitled'), result.id);
 		navigate('/home');
-		window.dispatchEvent(new Event('kucedr:show-chat'));
-		window.dispatchEvent(new CustomEvent('kucedr:search-chat', { detail: { query: search.trim(), position: result.position } }));
+		window.dispatchEvent(new Event(APP_EVENTS.showChat));
+		window.dispatchEvent(new CustomEvent(APP_EVENTS.searchChat, { detail: { query: search.trim(), position: result.position } }));
 	};
 
 	const pinnedSessions = activeSessions.filter((session) => session.pinned);
@@ -620,7 +621,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 						if (!confirmed) return;
 						setActionError('');
 						void window.agent.clearMessages(session.id)
-							.then(() => window.dispatchEvent(new CustomEvent('kucedr:session-history-cleared', { detail: session.id })))
+							.then(() => window.dispatchEvent(new CustomEvent(APP_EVENTS.sessionHistoryCleared, { detail: session.id })))
 							.catch(() => setActionError(t('settings.chatHistory.errors.clear')));
 					});
 					if (action === 'compact') setPendingAction({ id: session.id, title });
@@ -684,7 +685,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							setSessionId(session.id);
 							setSessionTitle?.(title, session.id);
 							navigate('/home');
-							window.dispatchEvent(new Event('kucedr:show-chat'));
+							window.dispatchEvent(new Event(APP_EVENTS.showChat));
 						}}
 						onKeyDown={(event) => {
 							if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {

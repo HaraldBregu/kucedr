@@ -28,6 +28,7 @@ import { useOpenApp } from '@/hooks/app';
 import type { App } from '@shared/installed_app_types';
 import type { CatalogModel } from '@shared/model_types';
 import type { PluginInfo } from '@shared/plugin_types';
+import { APP_EVENTS } from '@/lib/events';
 
 const CATEGORIES = ['all', 'files', 'plugins', 'apps', 'models', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -422,9 +423,9 @@ export function CommandMenu({
 			} else if (shortcut === 'newChat' || shortcut === 'focusComposer' || shortcut === 'dictate') {
 				if (shortcut !== 'dictate') playSound('navigate');
 				const eventName = {
-					newChat: 'kucedr:new-chat',
-					focusComposer: 'kucedr:focus-composer',
-					dictate: 'kucedr:dictate',
+					newChat: APP_EVENTS.newChat,
+					focusComposer: APP_EVENTS.focusComposer,
+					dictate: APP_EVENTS.dictate,
 				}[shortcut];
 				if (location.pathname !== '/home') {
 					navigateTo('/home');

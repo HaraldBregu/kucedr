@@ -1,3 +1,4 @@
+import { platform } from '@/lib/platform';
 export type Command =
 	| 'copy'
 	| 'copyAndClear'
@@ -22,7 +23,6 @@ export type Command =
 
 export type Binding = { readonly send: string } | { readonly command: Command };
 
-const platform = navigator.platform.startsWith('Mac') ? 'mac' : navigator.platform.startsWith('Win') ? 'win' : 'linux';
 
 // The terminal's keybindings, keyed by the keys pressed with their modifiers in the order meta, ctrl, alt, shift.
 const sends: Record<string, string> =

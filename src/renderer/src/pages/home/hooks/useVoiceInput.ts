@@ -7,6 +7,7 @@ import { fileToSttAudioInput } from './stt';
 import { useInsertion } from './useInsertion';
 import { useSilence } from './useSilence';
 import type { useVoiceMode } from './useVoiceMode';
+import { APP_EVENTS } from '@/lib/events';
 
 // Dictation into the prompt: live, or recorded and then transcribed, as set in Settings.
 export function useVoiceInput({
@@ -177,10 +178,10 @@ export function useVoiceInput({
 		const cancel = (event: KeyboardEvent): void => {
 			if (event.key === 'Escape' && voiceMode === 'dictation') void cancelDictation();
 		};
-		window.addEventListener('kucedr:dictate', toggle);
+		window.addEventListener(APP_EVENTS.dictate, toggle);
 		window.addEventListener('keydown', cancel);
 		return () => {
-			window.removeEventListener('kucedr:dictate', toggle);
+			window.removeEventListener(APP_EVENTS.dictate, toggle);
 			window.removeEventListener('keydown', cancel);
 		};
 	});

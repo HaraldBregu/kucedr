@@ -49,6 +49,7 @@ import { CustomMcpCard } from '../mcp/components/CustomMcpCard';
 import { McpServerForm } from '../mcp/components/McpServerForm';
 import { useMcpServers } from '../mcp/hooks/useMcpServers';
 
+import { CUSTOM_PROVIDER_ID } from '@shared/providers/custom';
 type ProviderKind = Exclude<StoredProviderKind, 'channels'> | 'search';
 export type ProviderSetupSection = 'models' | 'search' | 'mcp' | 'databases';
 
@@ -150,7 +151,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						};
 					})
 				);
-				const custom = savedProviders.get('custom');
+				const custom = savedProviders.get(CUSTOM_PROVIDER_ID);
 				if (custom?.baseUrl) {
 					setCustomProvider({
 						apiKey: '',
@@ -287,7 +288,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			} else {
 				await window.provider.remove(providerId, kind);
 			}
-			if (providerId === 'custom') {
+			if (providerId === CUSTOM_PROVIDER_ID) {
 				setCustomProvider({
 					apiKey: '',
 					baseUrl: '',
@@ -318,10 +319,10 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		const apiKey = customProvider.apiKey.trim();
 		const baseUrl = customProvider.baseUrl.trim();
 		if ((!apiKey && !customProvider.saved) || !baseUrl) return;
-		setSavingProviderId('custom');
+		setSavingProviderId(CUSTOM_PROVIDER_ID);
 		setError(null);
 		try {
-			const saved = await window.provider.set({ id: 'custom', kind: 'models', apiKey, baseUrl });
+			const saved = await window.provider.set({ id: CUSTOM_PROVIDER_ID, kind: 'models', apiKey, baseUrl });
 			if (!saved) return;
 			setCustomProvider({
 				apiKey: '',
@@ -555,7 +556,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 	const renderCustomProviderCard = (): React.ReactElement => {
 		const connected = Boolean(customProvider.savedBaseUrl);
-		const saving = savingProviderId === 'custom';
+		const saving = savingProviderId === CUSTOM_PROVIDER_ID;
 		const canSave = Boolean(
 			(customProvider.apiKey.trim() || customProvider.saved) && customProvider.baseUrl.trim()
 		);
@@ -568,7 +569,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				<div className="w-full">
 					<div className={cn('flex min-h-8 items-center gap-3', customProvider.editing && 'pb-3')}>
 						<ProviderAvatar
-							providerId="custom"
+							providerId={CUSTOM_PROVIDER_ID}
 							name="Custom provider"
 							className="size-8 rounded-lg border-0 bg-muted/50 p-1"
 						/>
@@ -612,7 +613,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 										>
 											{t('settings.providers.localModels.edit')}
 										</DropdownMenuItem>
-										<DropdownMenuItem onSelect={() => void resetProviderEntry('custom', 'models')}>
+										<DropdownMenuItem onSelect={() => void resetProviderEntry(CUSTOM_PROVIDER_ID, 'models')}>
 											Reset
 										</DropdownMenuItem>
 									</DropdownMenuContent>

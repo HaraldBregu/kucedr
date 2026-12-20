@@ -15,6 +15,7 @@ jest.mock('../../../../../src/main/memory/settings', () => ({
 	prepareMemorySettings: () => '/home/test/.kucedr/memory',
 }));
 jest.mock('../../../../../src/main/memory/migrate', () => ({ migrateWorkspaceMemory: jest.fn() }));
+jest.mock('../../../../../src/main/agent/runner/run_model_output_limit', () => ({ modelOutputLimit: () => 4096 }));
 
 import fs from 'node:fs/promises';
 import Store from 'electron-store';

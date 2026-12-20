@@ -1,4 +1,5 @@
 import type { Tool } from '../types';
+import { TOOL_SEARCH_ID } from '../../../shared/agent_tools';
 import { toolCategoryRegistry, type ToolCategory } from '../tools/category';
 import { requiresExplicitRequest } from './explicit';
 
@@ -18,7 +19,7 @@ export function addToolsPrompt(
 	if (tools.length === 0) return prompt;
 
 	prompt += '\n\n## Tools';
-	if (loadedTools.some((tool) => tool.id === 'tool_search'))
+	if (loadedTools.some((tool) => tool.id === TOOL_SEARCH_ID))
 		prompt +=
 			'\nOnly tools whose definitions are attached to the request can be called. To use any other tool listed here, first call `tool_search` with its id as the query; it becomes callable on the next turn. Calling a tool that is not attached fails.';
 	prompt +=

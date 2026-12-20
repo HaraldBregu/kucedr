@@ -14,6 +14,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePageContext } from './hooks/use-page-context';
 import { MAX_SIDEBAR_WIDTH } from './context/state';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { IS_MAC } from '@/lib/platform';
 
 interface SplitProps extends Omit<React.ComponentProps<'div'>, 'children'> {
 	readonly children: ReactNode;
@@ -43,7 +44,7 @@ export function Split({
 		usePageContext();
 	const [resizing, setResizing] = useState(false);
 	const header = (
-		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', navigator.platform.startsWith('Mac') ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+		<header data-slot="sidebar-header" className={cn('flex h-12 shrink-0 items-center gap-2 pr-3', IS_MAC ? 'pl-20' : 'pl-3')} style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
 			{(isMobile || state.sidebarOpen) && <Toggle showTitle />}
 		</header>
 	);

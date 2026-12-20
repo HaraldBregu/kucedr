@@ -59,6 +59,7 @@ export interface PluginScriptSchema {
 /** Where a script runs: `UI` renders inside chats and documents, `STORAGE` syncs files with cloud storage, `VECTOR` mirrors the Knowledge index to a vector database, `PRE_TOOL_USE` and `POST_TOOL_USE` run before and after every agent tool call, `PRE_MODEL_TURN` and `POST_MODEL_TURN` before and after every agent model turn. */
 export const PLUGIN_SCRIPT_MIN_HEIGHT = 80;
 export const PLUGIN_SCRIPT_MAX_HEIGHT = 2000;
+export const PLUGIN_SCRIPT_HEIGHT_MESSAGE = 'kucedr:script-height';
 
 export const PLUGIN_SCRIPT_TYPES = [
 	'UI',

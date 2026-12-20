@@ -23,9 +23,10 @@ import {
 	SettingsRow,
 } from '../../components';
 import VpnRow from './Vpn';
+import { IS_MAC } from '@/lib/platform';
 
 const KINDS = ['bookmarks', 'history', 'settings', 'signIns'] as const;
-const PICKS_FILES_AND_FOLDERS_TOGETHER = navigator.platform.startsWith('Mac');
+const PICKS_FILES_AND_FOLDERS_TOGETHER = IS_MAC;
 
 export default function BrowserSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();

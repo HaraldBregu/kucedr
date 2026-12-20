@@ -47,6 +47,7 @@ import {
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import { loadProviders } from './models';
 import { pluginSettings } from './plugins/plugins_settings';
+import { CUSTOM_PROVIDER_ID } from '../shared/providers/custom';
 
 export type AppSettingsState = {
 	trayEnabled: boolean;
@@ -527,7 +528,7 @@ export function getResolvedProvider(providerId: string | undefined): ResolvedPro
 	if (!providerId) return undefined;
 	const provider = getProvider(providerId, 'models');
 	const catalogProvider = loadProviders().find((entry) => entry.id === providerId);
-	if (!catalogProvider && providerId !== 'custom') return undefined;
+	if (!catalogProvider && providerId !== CUSTOM_PROVIDER_ID) return undefined;
 	if (!provider && catalogProvider?.authentication !== 'none' && catalogProvider?.authentication !== 'account')
 		return undefined;
 	return {

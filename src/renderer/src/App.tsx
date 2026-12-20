@@ -9,6 +9,7 @@ import { useMouseNavigation } from './hooks/mouse';
 import { useZoom } from './hooks/zoom';
 import { LockGate } from './lock/Gate';
 import './index.css';
+import './palette';
 
 const App: React.FC = () => {
 	useEffect(() => initRecorderCapture(), []);

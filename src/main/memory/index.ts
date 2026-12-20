@@ -18,6 +18,7 @@ import { unseal } from '../vault/unseal';
 import { traceCall } from '../agent/session/trace';
 import { localProvider } from './local';
 import { sweepLeftovers } from './sweep';
+import { modelOutputLimit } from '../agent/runner/run_model_output_limit';
 
 export { memoryPath } from './path';
 
@@ -75,12 +76,7 @@ export function createMemory(workspace: Workspace): MemoryService {
 				provider,
 				model: config.modelId,
 				options: config.modelOptions,
-				maxTokens:
-					typeof config.modelOptions.max_output_tokens === 'number'
-						? config.modelOptions.max_output_tokens
-						: typeof config.modelOptions.max_tokens === 'number'
-							? config.modelOptions.max_tokens
-							: 4096,
+				maxTokens: modelOutputLimit(config.providerId, config.modelId, config.modelOptions),
 				signal,
 				streaming: false,
 				tools: [],

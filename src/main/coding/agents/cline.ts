@@ -18,6 +18,7 @@ import {
 import type { AgentModule, HostIO, SdkAdapter } from '../host/protocol';
 import { skillsExecutor } from '../skills/executor';
 
+import { packageVersion } from '../version';
 const READ_ONLY = ['read_files', 'search_codebase', 'skills'];
 const OAUTH: Record<string, string> = {
 	cline: 'Cline account',
@@ -160,7 +161,7 @@ const runCline: SdkAdapter = async (run, io) => {
 		providerId,
 		sessionId,
 		defaultSource: 'cli',
-		coreVersion: '0.2.0',
+		coreVersion: packageVersion('@cline/core') ?? 'unknown',
 		openAiCodex: { accessToken: token.apiKey, ...(token.accountId ? { accountId: token.accountId } : {}) },
 	});
 	const steering: string[] = [];
