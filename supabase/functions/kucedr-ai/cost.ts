@@ -1,0 +1,18 @@
+// USD per 1M units, from https://developers.openai.com/api/docs/pricing (2026-12-10).
+const TTS_PER_CHARACTER = 30;
+const STT = { input: 1.25, output: 5, minute: 0.003 };
+const IMAGE = { text: 5, image: 8, output: 30 };
+
+// deno-lint-ignore no-explicit-any
+export function cost(kind: string, usage: any, characters: number): number {
+	if (kind === 'tts') return (characters * TTS_PER_CHARACTER) / 1e6;
+	if (!usage) return 0;
+	if (kind === 'llm') return Number(usage.cost) || 0;
+	if (kind === 'stt') {
+		if (usage.type === 'duration') return ((Number(usage.seconds) || 0) / 60) * STT.minute;
+		return ((usage.input_tokens ?? 0) * STT.input + (usage.output_tokens ?? 0) * STT.output) / 1e6;
+	}
+	const details = usage.input_tokens_details ?? {};
+	const text = details.text_tokens ?? usage.input_tokens ?? 0;
+	return (text * IMAGE.text + (details.image_tokens ?? 0) * IMAGE.image + (usage.output_tokens ?? 0) * IMAGE.output) / 1e6;
+}
