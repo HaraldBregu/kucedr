@@ -277,7 +277,7 @@ export function Bots(): ReactElement {
 								</span>
 								<div className="grid min-w-0">
 									<p className="truncate text-sm font-medium text-sidebar-foreground">{t('bots.intro', 'Your AI teammate')}</p>
-									<p className="line-clamp-2 text-xs text-muted-foreground">{t('bots.emptyHint', 'Its own model and tools')}</p>
+									<p className="line-clamp-2 text-xs text-muted-foreground">{t('bots.emptyHint', 'With its own model and tools')}</p>
 								</div>
 							</div>
 							<Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setEditing(true)}>
