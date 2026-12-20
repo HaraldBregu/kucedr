@@ -5,6 +5,8 @@ import type { PublicProvider } from '@shared/provider_types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { SignIn } from '@/components/app/SignIn';
+import { useAuth } from '@/contexts/AuthContext';
 
 export function KeyCard({
 	providerId,
@@ -26,9 +28,22 @@ export function KeyCard({
 			.catch(() => undefined);
 	}, [providerId]);
 	const name = provider?.name ?? providerId;
-	const signIn = provider?.authentication === 'eulogin';
+	const account = provider?.authentication === 'account';
+	const signIn = account || provider?.authentication === 'eulogin';
+	const { state, localOnly } = useAuth();
+	const signedIn = state.status === 'signedIn' && !localOnly;
+	const [signInOpen, setSignInOpen] = useState(false);
+	useEffect(() => {
+		if (!signInOpen || !signedIn) return;
+		setSignInOpen(false);
+		onSaved();
+	}, [signInOpen, signedIn, onSaved]);
 
 	const save = async (): Promise<void> => {
+		if (account) {
+			setSignInOpen(true);
+			return;
+		}
 		setSaving(true);
 		setError(null);
 		try {
@@ -101,6 +116,7 @@ export function KeyCard({
 					</p>
 				)}
 			</CardContent>
+			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
 		</Card>
 	);
 }
