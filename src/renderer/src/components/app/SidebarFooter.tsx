@@ -158,6 +158,10 @@ export function AppSidebarFooter(): React.JSX.Element {
 												{t('settings.sidebar.usageUsed', {
 													percent: usage.monthlyTokens ? Math.round((usage.used / usage.monthlyTokens) * 100) : 0,
 												})}
+												{' · '}
+												{t('settings.sidebar.usageLeftPercent', {
+													percent: usage.monthlyTokens ? Math.round((usage.remaining / usage.monthlyTokens) * 100) : 0,
+												})}
 											</span>
 										) : null}
 									</div>

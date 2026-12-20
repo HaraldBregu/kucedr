@@ -334,7 +334,8 @@
 			"usage": "Kucedr usage",
 			"usageLeft": "{{remaining}} of {{total}} tokens left",
 			"usageResets": "Resets {{date}}",
-			"usageUsed": "{{percent}}% used"
+			"usageUsed": "{{percent}}% used",
+			"usageLeftPercent": "{{percent}}% left"
 		},
 		"overview": {
 			"backToSettings": "All settings",
