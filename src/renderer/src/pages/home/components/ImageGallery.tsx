@@ -45,7 +45,7 @@ export function ImageGallery({
 			</div>
 			<div className="relative min-w-0 basis-1/2">
 				<div
-					className="absolute -inset-y-1 -left-1 flex flex-col items-start gap-2 overflow-y-auto p-1"
+					className="absolute inset-y-0 -left-1 flex flex-col items-start gap-2 overflow-y-auto px-1"
 					aria-label="Choose generated image"
 				>
 					{paths.map((path, pathIndex) => (
