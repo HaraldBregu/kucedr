@@ -358,8 +358,10 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 		const connected = isConnected(provider, kind);
 		const keyless = provider.authentication === 'none';
 		const signsIn = provider.authentication === 'eulogin';
+		const account = provider.authentication === 'account';
 		const editing =
 			!signsIn &&
+			!account &&
 			((entry?.editing ?? false) || (loaded && !connected && !keyless && provider.supported));
 		const savingThisProvider = savingProviderId === provider.id;
 		const canSaveProvider =
