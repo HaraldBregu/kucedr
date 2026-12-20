@@ -168,7 +168,7 @@ function ToolInput({ input }: { readonly input: unknown }) {
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Input
 			</h4>
-			<div className="max-h-40 overflow-auto rounded-sm bg-muted/40 px-2 py-1.5 font-mono text-xs text-muted-foreground">
+			<div className="max-h-40 overflow-auto font-mono text-xs text-muted-foreground">
 				{Object.entries(input).map(([key, value]) => (
 					<div key={key} className="mb-0.5 break-words last:mb-0">
 						<span className="text-foreground/70">{key}:</span> <span>{formatValue(value)}</span>
@@ -207,7 +207,7 @@ function DelegationOutput({ output }: { readonly output: unknown }) {
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Subagent result
 			</h4>
-			<div className="space-y-1.5 rounded-sm bg-muted/40 px-2 py-1.5 text-xs text-muted-foreground">
+			<div className="space-y-1.5 text-xs text-muted-foreground">
 				<div className="flex flex-wrap gap-x-2 gap-y-0.5">
 					{Object.entries(statuses).map(([status, count]) => (
 						<span key={status}>
@@ -280,7 +280,7 @@ function ToolOutput({ output, type }: { readonly output: unknown; readonly type:
 			<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
 				Output
 			</h4>
-			<div className="max-h-60 overflow-auto rounded-sm bg-muted/40 px-2 py-1.5 font-mono text-xs text-muted-foreground">
+			<div className="max-h-60 overflow-auto font-mono text-xs text-muted-foreground">
 				<pre className="whitespace-pre-wrap">{formatValue(output)}</pre>
 			</div>
 		</div>
@@ -337,7 +337,7 @@ function Tool({
 						>
 							<div className="flex w-full min-w-0 items-center gap-2">
 								{!hideIcon && (
-									<span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-muted">
+									<span className="flex size-5 shrink-0 items-center justify-center">
 										{createElement(kindIcon, {
 											className: 'size-3.5 text-muted-foreground',
 											...(kindIcon === McpIcon ? { toolPart } : {}),
@@ -370,16 +370,18 @@ function Tool({
 					}
 				/>
 				<CollapsibleContent>
-					<div className="mb-1 mt-0.5 space-y-2 rounded-md border border-border/50 bg-muted/20 p-2">
+					<div className="mb-1 mt-0.5 space-y-2 rounded-md bg-muted/50 p-2.5">
 						<ToolInput input={input} />
-						<ToolOutput output={output} type={toolPart.type} />
+						{(state !== 'output-error' || formatValue(output) !== toolPart.errorText) && (
+							<ToolOutput output={output} type={toolPart.type} />
+						)}
 
 						{state === 'output-error' && toolPart.errorText && (
 							<div>
 								<h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-destructive/80">
 									Error
 								</h4>
-								<div className="rounded-sm bg-destructive/10 px-2 py-1.5 text-xs text-destructive">
+								<div className="text-xs text-destructive">
 									{toolPart.errorText}
 								</div>
 							</div>
