@@ -56,6 +56,8 @@
 					}
 				}
 			}
-		}
+		},
+		"documentationUrl": "https://openrouter.ai/mistralai/mistral-5-nano",
+		"documentationStatus": "verified"
 	}
 }

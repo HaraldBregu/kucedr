@@ -39,6 +39,15 @@
 					".png",
 					".webp"
 				]
+			},
+			{
+				"kind": "document",
+				"mimeTypes": [
+					"application/pdf"
+				],
+				"extensions": [
+					".pdf"
+				]
 			}
 		],
 		"inputs": {
@@ -57,6 +66,9 @@
 					}
 				}
 			}
-		}
+		},
+		"documentationUrl": "https://openrouter.ai/openai/gpt-6-luna",
+		"documentationStatus": "verified",
+		"documentPart": "file"
 	}
 }

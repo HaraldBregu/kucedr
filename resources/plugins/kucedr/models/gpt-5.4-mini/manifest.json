@@ -26,21 +26,50 @@
 			},
 			"strict": true
 		},
-		"promptAttachments": [{
-			"kind": "image",
-			"mimeTypes": ["image/jpeg", "image/png", "image/webp"],
-			"extensions": [".jpg", ".jpeg", ".png", ".webp"]
-		}],
+		"promptAttachments": [
+			{
+				"kind": "image",
+				"mimeTypes": [
+					"image/jpeg",
+					"image/png",
+					"image/webp"
+				],
+				"extensions": [
+					".jpg",
+					".jpeg",
+					".png",
+					".webp"
+				]
+			},
+			{
+				"kind": "document",
+				"mimeTypes": [
+					"application/pdf"
+				],
+				"extensions": [
+					".pdf"
+				]
+			}
+		],
 		"inputs": {
 			"reasoning": {
 				"type": "object",
 				"properties": {
 					"effort": {
 						"type": "string",
-						"enum": ["none", "low", "medium", "high", "xhigh"]
+						"enum": [
+							"none",
+							"low",
+							"medium",
+							"high",
+							"xhigh"
+						]
 					}
 				}
 			}
-		}
+		},
+		"documentationUrl": "https://openrouter.ai/openai/gpt-5.4-mini",
+		"documentationStatus": "verified",
+		"documentPart": "file"
 	}
 }

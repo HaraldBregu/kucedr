@@ -56,6 +56,8 @@
 					}
 				}
 			}
-		}
+		},
+		"documentationUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1214",
+		"documentationStatus": "verified"
 	}
 }
