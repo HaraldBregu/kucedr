@@ -8,17 +8,13 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 const CREDITS_PER_USD = 1_000_000;
 const OPENROUTER = { url: 'https://openrouter.ai/api/v1', key: 'OPENROUTER_API_KEY' };
 const OPENAI = { url: 'https://api.openai.com/v1', key: 'OPENAI_API_KEY' };
-const IMAGE = { kind: 'image', upstream: OPENAI, model: 'gpt-image-2.6-flare' };
+const IMAGE = { kind: 'image', upstream: OPENAI, models: ['gpt-image-2.6-flare'] };
 
-// The server picks the upstream model, so a client cannot spend credits on a pricier one.
-const ROUTES: Record<string, { kind: string; upstream: typeof OPENAI; model: string }> = {
-	'chat/completions': {
-		kind: 'llm',
-		upstream: OPENROUTER,
-		model: Deno.env.get('KUCEDR_LLM_MODEL') ?? 'openai/gpt-5.4-mini',
-	},
-	'audio/speech': { kind: 'tts', upstream: OPENAI, model: 'tts-1-hd' },
-	'audio/transcriptions': { kind: 'stt', upstream: OPENAI, model: 'gpt-4o-mini-transcribe' },
+// Only these models are served, so a client cannot spend credits on a pricier one.
+const ROUTES: Record<string, { kind: string; upstream: typeof OPENAI; models: string[] }> = {
+	'chat/completions': { kind: 'llm', upstream: OPENROUTER, models: ['openai/gpt-5.4-mini'] },
+	'audio/speech': { kind: 'tts', upstream: OPENAI, models: ['tts-1-hd'] },
+	'audio/transcriptions': { kind: 'stt', upstream: OPENAI, models: ['gpt-4o-mini-transcribe'] },
 	'images/generations': IMAGE,
 	'images/edits': IMAGE,
 };
