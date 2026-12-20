@@ -36,7 +36,7 @@ export default function PluginIcon({
 				<img
 					src={iconDark}
 					alt=""
-					className={cn('hidden shrink-0 object-contain dark:block', className)}
+					className={cn('hidden shrink-0 rounded-lg object-contain dark:block', className)}
 				/>
 			)}
 		</>
