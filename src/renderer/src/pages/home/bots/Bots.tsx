@@ -270,9 +270,9 @@ export function Bots(): ReactElement {
 								</p>
 							)}
 							<div className="flex items-center gap-2.5 pr-6">
-								<span className="flex shrink-0 -space-x-2">
+								<span className="flex shrink-0 -space-x-3">
 									{PREVIEWS.map((avatar, index) => (
-										<BotAvatarView key={index} avatar={avatar} className="size-7 border-2 border-sidebar" />
+										<BotAvatarView key={index} avatar={avatar} className="size-9 border-2 border-sidebar" />
 									))}
 								</span>
 								<div className="grid min-w-0">
