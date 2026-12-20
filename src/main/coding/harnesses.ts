@@ -17,6 +17,7 @@ export interface CodingAgent {
 	readonly apiKeyUrl?: string;
 	readonly default?: boolean;
 	readonly features?: CodingHarnessInfo['features'];
+	readonly ultraName?: string;
 }
 
 export interface CodingHarnessEntry {
@@ -59,6 +60,7 @@ const AGENTS: readonly CodingAgent[] = [
 		authentication: 'oauth2',
 		providers: ['anthropic'],
 		features: ['plan', 'goal', 'pdf'],
+		ultraName: 'Ultracode',
 	},
 	{
 		id: 'codex',
@@ -94,6 +96,7 @@ export function codingHarnesses(): CodingHarnessEntry[] {
 			...(agent.apiKeyUrl ? { apiKeyUrl: agent.apiKeyUrl } : {}),
 			...(agent.providers ? { providers: agent.providers } : {}),
 			...(agent.features ? { features: agent.features } : {}),
+			...(agent.ultraName ? { ultraName: agent.ultraName } : {}),
 		},
 		protocol: 'sdk',
 		agent,

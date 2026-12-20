@@ -32,7 +32,6 @@ import { readWorkspaces } from './workspaces/read';
 import { resolveWorkspace } from './workspaces/resolve';
 import { withinWorkspace } from './workspaces/within';
 import { EnvironmentManager } from './terminal/environment';
-import { app } from 'electron';
 import path from 'node:path';
 import { AgentsDaemon } from './daemon/client';
 import { userDataLocation } from './shared/user_data_location';
@@ -50,6 +49,7 @@ import { SupabaseAccountProvider } from './cloud/supabase/auth';
 import { createSupabaseClient } from './cloud/supabase/client';
 import { SupabaseCloudRepository } from './cloud/supabase/records';
 import { camera, microphone, screen } from './recorder';
+import { workerPath } from './shared/worker_path';
 
 export interface MainServices {
 	appState: AppState;
@@ -160,7 +160,7 @@ export function bootstrapServices(): BootstrapResult {
 		undefined,
 		botLaunch((session, program) => agentService.terminal(session, program)),
 		// ponytail: Windows keeps bot chats' programs in main, they end with the app.
-		process.platform === 'win32' ? undefined : new AgentsDaemon(path.join(userDataLocation(), 'agents'), path.resolve(app.getAppPath(), 'out/main/agents.js')),
+		process.platform === 'win32' ? undefined : new AgentsDaemon(path.join(userDataLocation(), 'agents'), workerPath('agents')),
 		botAdopt((session, program) => agentService.terminal(session, program))
 	);
 	void terminalManager.adopt();

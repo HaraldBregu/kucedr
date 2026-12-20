@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
-import path from 'node:path';
-import { app, utilityProcess } from 'electron';
+import { utilityProcess } from 'electron';
 import type { CodingAuthEvent, CodingCatalog, CodingCommand } from '../../../shared/coding_types';
 import { TELEMETRY_OPT_OUTS } from '../../agent/execution/optouts';
 import { requireUnrestrictedNetwork } from '../../privacy/state';
 import type { AgentCatalog, AgentLogin, FromHost, HostCall, HostRun, ToHost } from '../host/protocol';
 import type { CodingHarness, HarnessContext, HarnessOptions } from './types';
 import { killTree } from './tree';
+import { workerPath } from '../../shared/worker_path';
 
 interface Listener {
 	readonly signal?: AbortSignal;
@@ -136,7 +136,7 @@ export class SdkHarness implements CodingHarness {
 	private async host(message: HostRun | HostCall, { signal, context, auth, ask }: Listener): Promise<unknown> {
 		requireUnrestrictedNetwork();
 		await mkdir(this.options.directory, { recursive: true });
-		const child = utilityProcess.fork(path.resolve(app.getAppPath(), 'out/main/coder.js'), [], {
+		const child = utilityProcess.fork(workerPath('coder'), [], {
 			serviceName: `Kucedr ${this.options.name}`,
 			cwd: message.type === 'run' ? message.cwd : this.options.directory,
 			env: { ...(await this.options.environment()), ...TELEMETRY_OPT_OUTS },

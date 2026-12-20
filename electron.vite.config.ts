@@ -22,6 +22,7 @@ export default defineConfig({
 			'process.env.KUCEDR_NETWORK_CHECK': JSON.stringify(process.env.KUCEDR_NETWORK_CHECK === '1' ? '1' : ''),
 			__APP_VERSION__: JSON.stringify(pkg.version),
 			__APP_HOMEPAGE__: JSON.stringify(pkg.homepage),
+			__APP_MAIN__: JSON.stringify(pkg.main),
 		},
 		plugins: [
 			externalizeDepsPlugin(),

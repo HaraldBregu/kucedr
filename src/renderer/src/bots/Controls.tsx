@@ -105,7 +105,7 @@ export function Controls({
 						key: 'ultra',
 						on: Boolean(harness.ultra),
 						icon: Workflow,
-						label: harness.id === 'claude' ? t('bots.ultracode', 'Ultracode') : t('bots.ultra', 'Ultra'),
+						label: info?.ultraName ?? t('bots.ultra', 'Ultra'),
 						tip: t('bots.ultraTip', 'Split big work over many agents of its own'),
 						change: (on: boolean) => save({ ...harness, ultra: on }),
 					},

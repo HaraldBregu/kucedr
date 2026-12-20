@@ -1,7 +1,7 @@
-import path from 'node:path';
-import { app, utilityProcess, type UtilityProcess } from 'electron';
+import { utilityProcess, type UtilityProcess } from 'electron';
 import { DRIVER_ENV } from './env';
 import { releaseComputer } from './lease';
+import { workerPath } from '../shared/worker_path';
 
 let child: UtilityProcess | undefined;
 let next = 0;
@@ -20,7 +20,7 @@ export interface DriverReply {
 }
 
 function start(): UtilityProcess {
-	const started = utilityProcess.fork(path.resolve(app.getAppPath(), 'out/main/computer.js'), [], {
+	const started = utilityProcess.fork(workerPath('computer'), [], {
 		serviceName: 'Kucedr desktop driver',
 		env: { ...process.env, ...DRIVER_ENV },
 	});

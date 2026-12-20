@@ -24,5 +24,6 @@
   declare const __APP_VERSION__: string;                                                                                                                                                                             
   declare const __APP_AUTHOR__: string;                                                                                                                                                                              
   declare const __APP_HOMEPAGE__: string;
+  declare const __APP_MAIN__: string;
   declare const __APP_LINKS__: { help: string; terms: string; privacy: string; license: string; security: string; notices: string };
   declare const __APP_LICENSE__: string;                                                                                                                                                                             

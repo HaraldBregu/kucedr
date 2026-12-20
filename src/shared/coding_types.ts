@@ -68,6 +68,8 @@ export interface CodingHarnessInfo {
 	readonly version?: string;
 	/** What it has of a plan mode and of a goal it keeps working toward, set with /goal. */
 	readonly features?: readonly ('plan' | 'goal' | 'worktree' | 'retries' | 'pdf')[];
+	/** What the agent calls its ultra mode, when it has a name of its own. */
+	readonly ultraName?: string;
 }
 
 export interface CodingProvider {
