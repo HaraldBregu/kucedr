@@ -362,11 +362,18 @@ export function BotEdit({
 			canRun: Boolean(bot),
 			t,
 			onNew: newTask,
-			onRunAll: () => {
-				setError('');
-				for (const task of tasks)
-					if (bot && task.id) void window.bots.run(bot.id, task.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
-			},
+			onRunAll: () =>
+				void confirm({
+					title: t('bots.runAll', 'Run all now'),
+					description: t('bots.confirmRunAll', { count: tasks.length, defaultValue: 'Run all {{count}} background tasks now?' }),
+					confirmLabel: t('bots.run', 'Run'),
+					confirmVariant: 'default',
+				}).then((confirmed) => {
+					if (!confirmed) return;
+					setError('');
+					for (const task of tasks)
+						if (bot && task.id) void window.bots.run(bot.id, task.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+				}),
 			onDeleteAll: () =>
 				void confirm({
 					title: t('bots.removeAllTasks', 'Remove all tasks'),
@@ -904,12 +911,21 @@ export function BotEdit({
 							<BotRow
 								title={t('bots.runNow', 'Run now')}
 								onClick={() => {
-									if (!bot || !opened.id || run?.task === opened.id) return;
-									setError('');
-									setRun({ task: opened.id, since: Date.now() });
-									void window.bots.run(bot.id, opened.id).catch((reason: unknown) => {
-										setRun(undefined);
-										setError(reason instanceof Error ? reason.message : String(reason));
+									const id = opened.id;
+									if (!bot || !id || run?.task === id) return;
+									void confirm({
+										title: t('bots.runNow', 'Run now'),
+										description: t('bots.confirmRunTask', 'Run this background task now?'),
+										confirmLabel: t('bots.run', 'Run'),
+										confirmVariant: 'default',
+									}).then((confirmed) => {
+										if (!confirmed) return;
+										setError('');
+										setRun({ task: id, since: Date.now() });
+										void window.bots.run(bot.id, id).catch((reason: unknown) => {
+											setRun(undefined);
+											setError(reason instanceof Error ? reason.message : String(reason));
+										});
 									});
 								}}
 							>
