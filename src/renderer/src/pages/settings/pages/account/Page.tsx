@@ -37,11 +37,7 @@ const AccountPage: React.FC = () => {
 					) : undefined
 				}
 			/>
-			<Dialog open={signInOpen && !signedIn} onOpenChange={setSignInOpen}>
-				<DialogContent>
-					<AuthStep embedded />
-				</DialogContent>
-			</Dialog>
+			<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
 			<section className="my-2 flex flex-col gap-4">
 				<ActivityHeader range={activityRange} onRangeChange={setActivityRange} />
 				<Activity range={activityRange} />
