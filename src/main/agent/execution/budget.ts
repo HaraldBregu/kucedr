@@ -56,6 +56,15 @@ export class ExecutionBudget {
 		return undefined;
 	}
 
+	// Images are not capped per run; video, sound and other paid calls are.
+	private paid(tool: Tool | undefined, input: Record<string, unknown>): number {
+		if (tool?.id === 'media' && input.kind === 'image') return 0;
+		const capability =
+			typeof tool?.capability === 'function' ? tool.capability(input) : tool?.capability;
+		if (!capability?.effects.includes('paid')) return 0;
+		return typeof input.count === 'number' ? input.count : 1;
+	}
+
 	allowSynthesis(): void {
 		this.exhausted = false;
 		this.synthesisOnly = true;
