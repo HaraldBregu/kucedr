@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
+import { MessageSquare, ScrollText, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ScriptRun } from '@shared/run_types';
 import { formatDuration } from '@/components/prompt-kit/duration';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ActivityStatus } from './ActivityStatus';
+import { ActivityRow } from './ActivityRow';
+import { ActivitySection } from './ActivitySection';
 
 export function ActivityRuns({
 	runs,
@@ -29,72 +30,65 @@ export function ActivityRuns({
 
 	if (runs.length === 0) return null;
 	return (
-		<>
+		<ActivitySection title={t('activity.sections.runs')}>
 			{runs.map((run) => {
 				const status = run.state === 'done' ? 'idle' : run.state === 'interrupted' ? 'cancelled' : run.state;
 				return (
-					<div key={run.id} className="flex min-w-0 gap-3 rounded-lg border bg-card px-3 py-3 text-sm">
-						<div className="pt-0.5">
-							<ActivityStatus status={status} />
-						</div>
-						<div className="flex min-w-0 flex-1 flex-col gap-1.5">
-							<p className="line-clamp-2 font-mono text-xs break-all">{run.command}</p>
-							<div className="flex flex-wrap items-center gap-1.5 text-xs">
-								<Badge variant={run.state === 'failed' ? 'destructive' : 'outline'}>
-									{t(`activity.status.${status}`)}
-								</Badge>
-								<span className="text-muted-foreground">
-									{run.exitCode !== undefined ? t('activity.runs.exit', { code: run.exitCode }) : run.signal}
-								</span>
-							</div>
-							<p className="truncate text-xs text-muted-foreground" title={run.workdir}>
-								{run.workdir}
-							</p>
-							<p className="text-xs text-muted-foreground">
-								{[
-									t('activity.started', { time: new Date(run.startedAt).toLocaleString() }),
-									run.endedAt
-										? t('activity.runs.took', {
-												duration: formatDuration(Date.parse(run.endedAt) - Date.parse(run.startedAt)),
-											})
-										: '',
-								]
-									.filter(Boolean)
-									.join(' · ')}
-							</p>
-							{shown === run.id && (
-								<pre className="max-h-60 overflow-auto rounded-md bg-muted/50 px-2.5 py-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
-									{log || t('activity.runs.noOutput')}
-								</pre>
-							)}
-							<div className="mt-1 flex gap-2">
+					<ActivityRow
+						key={run.id}
+						status={status}
+						title={run.command}
+						mono
+						time={run.startedAt}
+						meta={[
+							run.exitCode !== undefined ? t('activity.runs.exit', { code: run.exitCode }) : run.signal,
+							run.endedAt
+								? t('activity.runs.took', {
+										duration: formatDuration(Date.parse(run.endedAt) - Date.parse(run.startedAt)),
+									})
+								: '',
+						]
+							.filter(Boolean)
+							.join(' · ')}
+						actions={
+							<>
 								<Button
 									type="button"
-									variant="outline"
-									size="sm"
+									variant="ghost"
+									size="icon-xs"
+									aria-label={t('activity.runs.log')}
 									aria-expanded={shown === run.id}
 									onClick={() => {
 										setLog('');
 										setShown(shown === run.id ? undefined : run.id);
 									}}
 								>
-									{t('activity.runs.log')}
+									<ScrollText />
 								</Button>
 								{run.source !== 'child' && (
-									<Button type="button" variant="outline" size="sm" onClick={() => onOpenChat(run)}>
-										{t('activity.openChat')}
+									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.openChat')} onClick={() => onOpenChat(run)}>
+										<MessageSquare />
 									</Button>
 								)}
 								{run.state === 'running' && (
-									<Button type="button" variant="outline" size="sm" onClick={() => void window.scripts.stopRun(run.id)}>
-										{t('activity.stop')}
+									<Button type="button" variant="ghost" size="icon-xs" aria-label={t('activity.stop')} onClick={() => void window.scripts.stopRun(run.id)}>
+										<Square />
 									</Button>
 								)}
-							</div>
-						</div>
-					</div>
+							</>
+						}
+					>
+						<p className="truncate text-xs text-muted-foreground/80" title={run.workdir}>
+							{run.workdir}
+						</p>
+						{shown === run.id && (
+							<pre className="mt-1 max-h-60 overflow-auto rounded-md bg-muted/50 px-2.5 py-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">
+								{log || t('activity.runs.noOutput')}
+							</pre>
+						)}
+					</ActivityRow>
 				);
 			})}
-		</>
+		</ActivitySection>
 	);
 }
