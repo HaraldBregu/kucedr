@@ -1,6 +1,6 @@
 {
 	"id": "deepseek/deepseek-v4.1-flash-1214",
-	"name": "DeepSeek V4.1 Flash",
+	"name": "DeepSeek V4.1 Flash 1214",
 	"type": "large-language-model",
 	"authentication": "account",
 	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
