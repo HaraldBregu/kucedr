@@ -23,6 +23,7 @@ export interface SkillSourceInfo {
 
 /** Where a skill can load: Kucedr's own agent and the coding harnesses. */
 export const SKILL_HARNESSES = ['kucedr', 'claude', 'codex', 'cline', 'pi', 'droid', 'opencode'] as const;
+export const OWN_SKILL_HARNESS = SKILL_HARNESSES[0];
 
 export interface SkillManifest {
 	name: string;

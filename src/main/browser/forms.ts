@@ -5,6 +5,7 @@ import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
+import { BROWSER_FILES } from './stores';
 
 // Values typed into ordinary form fields, by site origin and field name, newest first.
 type Forms = Record<string, Record<string, string[]>>;
@@ -16,7 +17,7 @@ const SITES = 500;
 const cache = new Map<string, Forms>();
 
 function load(): { file: string; forms: Forms } {
-	const file = path.join(currentWorkspace().browser, 'forms.json');
+	const file = path.join(currentWorkspace().browser, BROWSER_FILES.forms);
 	let forms = cache.get(file);
 	if (!forms) {
 		try {

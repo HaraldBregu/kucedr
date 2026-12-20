@@ -1,6 +1,5 @@
-import path from 'node:path';
 import { openStore } from '../shared/open_store';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
 interface AccountBindingStore {
 	userId?: string;
@@ -9,7 +8,7 @@ interface AccountBindingStore {
 export class DeviceAccountBinding {
 	private readonly store = openStore<AccountBindingStore>({
 		name: 'account',
-		cwd: path.resolve(userDataLocation(), 'settings'),
+		cwd: settingsLocation(),
 		accessPropertiesByDotNotation: false,
 	});
 

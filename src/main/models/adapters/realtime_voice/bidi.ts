@@ -11,6 +11,7 @@ import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from './realtime_voice_types';
+import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
 
 interface BidiMessage {
 	setupComplete?: object;
@@ -89,7 +90,7 @@ export function createBidiVoiceAdapter(
 				const timer = setTimeout(() => {
 					reject(new Error(`${provider.name} voice connection timed out.`));
 					void stop();
-				}, 15000);
+				}, REALTIME_CONNECT_TIMEOUT_MS);
 				timer.unref?.();
 				signal?.addEventListener('abort', abort, { once: true });
 				socket.on('open', () => {

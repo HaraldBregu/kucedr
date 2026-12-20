@@ -45,7 +45,11 @@ export interface ScreenCapturePermissionSettings {
 
 export type SystemPreferencePaneId = 'Accessibility' | 'ScreenCapture' | 'Camera' | 'Microphone';
 
-export type AppLanguage = 'en' | 'it';
+export const APP_LANGUAGES = ['en', 'it'] as const;
+
+export type AppLanguage = (typeof APP_LANGUAGES)[number];
+
+export const APP_LANGUAGE_NAMES: Record<AppLanguage, string> = { en: 'English', it: 'Italiano' };
 
 export const READER_THEMES = ['system', 'white', 'warm', 'sepia', 'dark', 'black'] as const;
 
@@ -77,6 +81,25 @@ export type AppTheme = 'light' | 'dark' | 'system';
 export const UPDATE_CHANNELS = ['stable', 'beta', 'off'] as const;
 
 export type UpdateChannel = (typeof UPDATE_CHANNELS)[number];
+
+// What the app looks like before the user picks anything; main stores these and the renderer paints them first.
+export const APP_SETTING_DEFAULTS: {
+	readonly language: AppLanguage;
+	readonly theme: AppTheme;
+	readonly chatTextSize: ChatTextSize;
+	readonly font: AppFont;
+	readonly updateChannel: UpdateChannel;
+	readonly soundFeedbackEnabled: boolean;
+	readonly chatOutline: boolean;
+} = {
+	language: 'en',
+	theme: 'dark',
+	chatTextSize: 'medium',
+	font: 'inter',
+	updateChannel: 'stable',
+	soundFeedbackEnabled: false,
+	chatOutline: true,
+};
 
 export type AppThemeColors = Record<string, string>;
 

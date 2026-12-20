@@ -1,6 +1,7 @@
 export const DEFAULT_WORKSPACE = 'default';
 export const DEFAULT_WORKSPACE_NAME = 'Personal';
 export const WORKSPACE_PRESETS = 10;
+export const WORKSPACE_NAME_MAX = 64;
 export const WORKSPACE_SHAPES = ['circle', 'rounded', 'square', 'hexagon', 'none'] as const;
 export type WorkspaceShape = (typeof WORKSPACE_SHAPES)[number];
 

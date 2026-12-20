@@ -6,6 +6,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { aside } from './aside';
 import { library } from './library';
 import { writeFileAtomic } from './write';
+import { BROWSER_FILES } from './stores';
 
 export const HISTORY_LIMIT = 5_000;
 const DELAY_MS = 2_000;
@@ -23,7 +24,7 @@ const timers = new Map<string, NodeJS.Timeout>();
 const slow = new Set<string>();
 
 export function history(next?: Visit[], now = false): Visit[] {
-	const file = path.join(currentWorkspace().browser, 'history.json');
+	const file = path.join(currentWorkspace().browser, BROWSER_FILES.history);
 	const write = (): void => {
 		clearTimeout(timers.get(file));
 		timers.delete(file);

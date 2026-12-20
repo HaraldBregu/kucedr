@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { BROWSER_ROUTES, type BrowserRoute } from '@shared/browser';
 import { useSpaces } from '@/spaces/context';
-import { DEFAULT_WORKSPACE, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
+import { DEFAULT_WORKSPACE, WORKSPACE_NAME_MAX, WORKSPACE_SHAPES, type WorkspaceContents, type WorkspaceShape } from '@shared/workspaces_types';
 import type { BundleCheck, CaseInfo } from '@shared/case';
 import {
 	SettingsEmptyState,
@@ -127,7 +127,7 @@ const WorkspaceDetailsPage: React.FC = () => {
 							>
 								<Input
 									value={name}
-									maxLength={64}
+									maxLength={WORKSPACE_NAME_MAX}
 									aria-label={t('spaces.name')}
 									className="h-8 w-56"
 									onChange={(event) => setName(event.target.value)}

@@ -6,6 +6,7 @@ import {
 	BOT_DESCRIPTION_MAX,
 	BOT_DETAIL_MAX,
 	BOT_NAME_MAX,
+	BOT_PICTURE,
 	BOT_PICTURE_MAX,
 	BOT_TASK_MAX,
 } from '../../../../shared/bot';
@@ -27,6 +28,7 @@ import { sendToWorkspace } from '../../../workspaces/send';
 import { executionScope } from '../../execution/scope';
 import { createSkillRegistrySnapshot } from '../../skills';
 import { triggerSchema } from './trigger';
+import { OWN_SKILL_HARNESS } from '../../../../shared/skills_types';
 
 const DEFAULT_OFF = ['search_web', 'fetch_web_page', 'use_web_browser', 'use_computer', 'knowledge'];
 
@@ -144,12 +146,12 @@ export async function manage(
 			throw new Error(`${action}: there is no avatar picture named "${image}".`);
 	};
 	const checkPicture = (picture: string | undefined): void => {
-		if (picture && (!path.isAbsolute(picture) || !/\.(png|jpe?g|gif|webp|avif)$/i.test(picture) || !existsSync(picture)))
+		if (picture && (!path.isAbsolute(picture) || !BOT_PICTURE.test(picture) || !existsSync(picture)))
 			throw new Error(`${action}: picture must be the absolute path of an existing png, jpg, gif, webp or avif file.`);
 	};
 	const checkSkills = (skills: readonly string[] | undefined): void => {
 		if (!skills?.length) return;
-		const known = createSkillRegistrySnapshot('kucedr').skills.map((skill) => skill.name);
+		const known = createSkillRegistrySnapshot(OWN_SKILL_HARNESS).skills.map((skill) => skill.name);
 		const unknown = skills.filter((name) => !known.includes(name));
 		if (unknown.length) throw new Error(`${action}: no skill is named ${unknown.map((name) => `"${name}"`).join(', ')}. Use skill action list.`);
 	};

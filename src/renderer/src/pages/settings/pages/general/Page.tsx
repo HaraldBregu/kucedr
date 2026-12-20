@@ -22,10 +22,12 @@ import {
 	ListTree,
 	ZoomIn,
 } from 'lucide-react';
-import { WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
+import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../../../../../../shared/window_size';
 import type { PluginTheme } from '@shared/plugin_types';
 import {
 	APP_FONTS,
+	APP_LANGUAGES,
+	APP_SETTING_DEFAULTS,
 	UPDATE_CHANNELS,
 	ZOOM_FACTORS,
 	type AppFont,
@@ -58,10 +60,7 @@ interface LanguageOption {
 	readonly labelKey: string;
 }
 
-const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
-	{ value: 'en', labelKey: 'settings.language.en' },
-	{ value: 'it', labelKey: 'settings.language.it' },
-] as const;
+const LANGUAGE_OPTIONS: readonly LanguageOption[] = APP_LANGUAGES.map((value) => ({ value, labelKey: `settings.language.${value}` }));
 
 const LEGAL_LINKS = [
 	{ url: __APP_LINKS__.terms, titleKey: 'settings.application.termsOfService', icon: FileText },
@@ -94,8 +93,8 @@ const GeneralPage: React.FC = () => {
 	const [trayEnabled, setTrayEnabled] = useState(true);
 	const [keepAwake, setKeepAwake] = useState(false);
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>('stable');
-	const [windowSize, setWindowSize] = useState<WindowSize>('1200x800');
+	const [updateChannel, setUpdateChannel] = useState<UpdateChannel>(APP_SETTING_DEFAULTS.updateChannel);
+	const [windowSize, setWindowSize] = useState<WindowSize>(DEFAULT_WINDOW_SIZE);
 	const [zoomFactor, setZoomFactor] = useState<ZoomFactor>(1);
 	const [sidebarTranslucency, setSidebarTranslucency] = useState<boolean | null>(null);
 	const activeTheme = themes.find(

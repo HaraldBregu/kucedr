@@ -14,8 +14,8 @@ import {
 	SettingsSection,
 } from '../../../components';
 import { EditDialog } from '../EditDialog';
+import { UNDO_MS } from '../undo';
 
-const UNDO_MS = 6000;
 
 function site(url: string): string {
 	try {

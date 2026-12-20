@@ -3,6 +3,7 @@ import { paneTabs } from '../agent/tools/web/browser/pane';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
 import { isAnonymous } from '../agent/session/session_is_anonymous';
+import { BROWSER_FILES } from './stores';
 
 const ENTRY_LIMIT = 50;
 const TAB_LIMIT = 100;
@@ -58,7 +59,7 @@ export function saveTabs(final = false): void {
 			const tabs = JSON.stringify(list.slice(0, TAB_LIMIT));
 			if (tabs === last.get(directory)) continue;
 			last.set(directory, tabs);
-			writeFileAtomic(path.join(directory, 'tabs.json'), seal(`{"saved":${Date.now()},"tabs":${tabs}}`));
+			writeFileAtomic(path.join(directory, BROWSER_FILES.tabs), seal(`{"saved":${Date.now()},"tabs":${tabs}}`));
 		}
 	};
 	if (final) {

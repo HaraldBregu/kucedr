@@ -19,8 +19,8 @@ import { acting, pane, type BrowserTab } from './pane';
 import { settle } from './settle';
 import { shown } from './shown';
 import { SNAPSHOT_SCRIPT } from './snapshot';
+import { SNAPSHOT_MAX_TEXT } from './limits';
 
-const SNAPSHOT_MAX_TEXT = 4_000;
 const FILLED = 'Captures are blocked on this page because a saved password was filled here. Reload the page or open another one first.';
 
 export interface BrowserRun extends Omit<BrowserAct, 'kind'> {

@@ -1,8 +1,8 @@
 import type { PromptAttachment } from './types';
 import { scoped } from '@/spaces/scoped';
 import { DRAFT_STORAGE_KEY } from './read';
+import { MAX_DRAFTS } from '../draft/save';
 
-const MAX_DRAFTS = 20;
 
 export function saveDraftAttachments(
 	sessionId: string,

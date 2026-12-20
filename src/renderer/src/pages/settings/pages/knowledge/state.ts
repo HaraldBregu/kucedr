@@ -7,8 +7,9 @@ import type { VectorDatabaseService } from '@shared/database_types';
 import type { RagMatch } from '../../../../../../main/agent/knowledge/rag';
 import { modelsFor } from '@/lib/providers';
 import { getErrorMessage } from '../../../start/setupConstants';
+import { VALUE_SEPARATOR } from '@/lib/separator';
 
-export const VALUE_SEPARATOR = '\u001F';
+export { VALUE_SEPARATOR };
 export const LOCAL_DATABASE_VALUE = `${LOCAL_RAG_DATABASE_PROVIDER_ID}${VALUE_SEPARATOR}${LOCAL_RAG_DATABASE_ID}`;
 export type KnowledgeState = ReturnType<typeof useKnowledge>;
 

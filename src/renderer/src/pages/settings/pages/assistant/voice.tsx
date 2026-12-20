@@ -12,6 +12,7 @@ import {
 	type ModelConfigurationState,
 } from '../../components/model-configuration-state';
 import type { ProviderModelGroup } from '../../../start/setupTypes';
+import { VALUE_SEPARATOR } from '@/lib/separator';
 
 interface VoiceConfigurationProps {
 	readonly selectDefaultModel?: boolean;
@@ -65,7 +66,7 @@ export default function VoiceConfiguration({
 			(setup) => {
 				if (!mounted) return;
 				const allowed = new Set(
-					setup.supportedModels.map(({ providerId, modelId }) => `${providerId}\u001F${modelId}`)
+					setup.supportedModels.map(({ providerId, modelId }) => `${providerId}${VALUE_SEPARATOR}${modelId}`)
 				);
 				const modelGroups = setup.supportedModels.reduce<ProviderModelGroup[]>((groups, ref) => {
 					const provider = providers().find((entry) => entry.id === ref.providerId);
@@ -81,7 +82,7 @@ export default function VoiceConfiguration({
 				const configuredGroup = modelGroups.find((entry) => entry.provider.id === setup.providerId);
 				const configuredModel = configuredGroup?.models.find((entry) => entry.id === setup.modelId);
 				const catalogDefault = modelsFor('realtime-voice').find(
-					(entry) => entry.default && allowed.has(`${entry.provider.id}\u001F${entry.id}`)
+					(entry) => entry.default && allowed.has(`${entry.provider.id}${VALUE_SEPARATOR}${entry.id}`)
 				);
 				const defaultGroup = modelGroups.find(
 					(entry) => entry.provider.id === catalogDefault?.provider.id

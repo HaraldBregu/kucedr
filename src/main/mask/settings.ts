@@ -3,11 +3,11 @@ import os from 'node:os';
 import path from 'node:path';
 import type { MaskSettings } from '../../shared/mask';
 import { writeFileAtomic } from '../browser/write';
-import { userDataLocation } from '../shared/user_data_location';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
+import { settingsLocation } from '../shared/settings_location';
 
-const file = path.join(userDataLocation(), 'settings', 'mask.json');
+export const maskFile = path.join(settingsLocation(), 'mask.json');
 const MAX_TERM = 200;
 
 let settings: MaskSettings | undefined;
@@ -20,7 +20,7 @@ export function getMask(): MaskSettings {
 	if (settings) return settings;
 	settings = { personal: true, terms: [os.homedir()] };
 	try {
-		const saved = JSON.parse(readSealed(file)) as Partial<MaskSettings>;
+		const saved = JSON.parse(readSealed(maskFile)) as Partial<MaskSettings>;
 		settings = {
 			personal: saved.personal !== false,
 			terms: Array.isArray(saved.terms) ? saved.terms.filter((term) => typeof term === 'string') : [],
@@ -41,7 +41,7 @@ export function setMask(next: MaskSettings): MaskSettings {
 	if (terms.some((term) => !term || term.length > MAX_TERM))
 		throw new Error(`Enter a term of 1 to ${MAX_TERM} characters.`);
 	settings = { personal: next.personal, terms };
-	mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-	writeFileAtomic(file, seal(JSON.stringify(settings)));
+	mkdirSync(path.dirname(maskFile), { recursive: true, mode: 0o700 });
+	writeFileAtomic(maskFile, seal(JSON.stringify(settings)));
 	return settings;
 }

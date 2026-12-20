@@ -21,6 +21,7 @@ import { run } from './browser/run';
 import { secret } from './browser/secret';
 import { browserSession, browserSessions, type BrowserSession } from './browser/session';
 import { SNAPSHOT_SCRIPT } from './browser/snapshot';
+import { BROWSER_TIMEOUT_MS as DEFAULT_TIMEOUT_MS, CONSOLE_BUFFER_MAX, SNAPSHOT_MAX_TEXT } from './browser/limits';
 
 const ACTIONS = [
 	'status',
@@ -53,9 +54,6 @@ const ACT_KINDS = [
 	'scroll',
 ] as const;
 
-const SNAPSHOT_MAX_TEXT = 4_000;
-const CONSOLE_BUFFER_MAX = 100;
-const DEFAULT_TIMEOUT_MS = 15_000;
 const DISABLED_FEATURES = [
 	'AvoidUnnecessaryBeforeUnloadCheckSync',
 	'DestroyProfileOnBrowserClose',

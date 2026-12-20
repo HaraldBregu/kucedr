@@ -16,7 +16,7 @@ import type {
 	AgentUserInputScope,
 	ModelReasoningEffort,
 } from '../shared/agent_types';
-import { MODEL_REASONING_EFFORTS } from '../shared/agent_types';
+import { CHAT_TITLE_MAX, MAIN_AGENT_ID, MODEL_REASONING_EFFORTS } from '../shared/agent_types';
 import { normalizeAgentInputFiles } from '../shared/agent_files';
 import type { RagIndexResult, RagMatch } from '../main/agent/knowledge/rag';
 import type { RagConfiguration } from '../shared/rag_types';
@@ -80,7 +80,7 @@ function sendAgent(
 	let finished = false;
 	const deliverEvent = (event: AgentResponseEvent): void => {
 		if (event.runId !== runId) return;
-		if (event.type === 'run_finished' && event.agentId === 'main') {
+		if (event.type === 'run_finished' && event.agentId === MAIN_AGENT_ID) {
 			if (finished) return;
 			finished = true;
 		}
@@ -166,8 +166,8 @@ export const agent: AgentApi = {
 		const normalizedSessionId = optionalTrimmedString(sessionId);
 		const normalizedTitle = optionalTrimmedString(title);
 		if (!normalizedSessionId) throw new Error('Invalid assistant session id.');
-		if (!normalizedTitle || normalizedTitle.length > 120)
-			throw new Error('Chat title must be between 1 and 120 characters.');
+		if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
+			throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
 		return typedInvokeUnwrap(AgentChannels.renameSession, normalizedSessionId, normalizedTitle);
 	},
 	pinSession: (sessionId: string, pinned: boolean): Promise<void> => {

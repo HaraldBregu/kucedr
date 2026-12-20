@@ -55,6 +55,5 @@ export async function catchUp(
 		});
 			count += 1;
 		}
-		if (changes.length < 100) return count;
 	}
 }

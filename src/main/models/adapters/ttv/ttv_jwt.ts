@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
+import { accessKeyToken } from '../jwt';
 import { VideoProviderAuthError, VideoProviderRequestError } from './ttv_errors';
-import { fetchVideoAsBase64, poll, requestJson } from './ttv_shared';
+import { fetchVideoAsBase64, poll, requestJson, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS } from './ttv_shared';
 import type { VideoAdapter, VideoProviderSpec } from './ttv_types';
 
 type JwtTask = {
@@ -21,17 +21,8 @@ export function createJwtVideoAdapter(spec: VideoProviderSpec): VideoAdapter {
 	}
 	const baseURL = spec.baseURL;
 	const buildHeaders = (): Record<string, string> => {
-		const now = Math.floor(Date.now() / 1000);
-		const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-		const payload = Buffer.from(
-			JSON.stringify({ iss: accessKey, exp: now + 1800, nbf: now - 5 })
-		).toString('base64url');
-		const signature = crypto
-			.createHmac('sha256', secretKey)
-			.update(`${header}.${payload}`)
-			.digest('base64url');
 		return {
-			Authorization: `Bearer ${header}.${payload}.${signature}`,
+			Authorization: `Bearer ${accessKeyToken(accessKey, secretKey)}`,
 			'Content-Type': 'application/json',
 		};
 	};
@@ -58,7 +49,7 @@ export function createJwtVideoAdapter(spec: VideoProviderSpec): VideoAdapter {
 				throw new VideoProviderRequestError(`${spec.name}: generation was not accepted.`);
 			}
 
-			const videoUrl = await poll(spec.name, 120, 5000, request.signal, async () => {
+			const videoUrl = await poll(spec.name, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS, request.signal, async () => {
 				const task = await requestJson<JwtTask>(spec.name, `${baseURL}${path}/${taskId}`, {
 					headers: buildHeaders(),
 					signal: request.signal,

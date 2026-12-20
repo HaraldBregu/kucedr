@@ -1,7 +1,7 @@
 import { scoped } from '@/spaces/scoped';
 import { DRAFTS_STORAGE_KEY, drafts } from './all';
 
-const MAX_DRAFTS = 20;
+export const MAX_DRAFTS = 20;
 const MAX_DRAFT_LENGTH = 50_000;
 const MAX_DRAFT_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 

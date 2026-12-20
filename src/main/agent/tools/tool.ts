@@ -8,14 +8,17 @@ function toJsonSchema(schema: z.ZodType): JSONSchema {
 	return jsonSchema;
 }
 
+const TOOL_TIMEOUT_MS = 10 * 60_000;
+const TOOL_MAX_OUTPUT_BYTES = 200_000;
+
 export function tool<T extends z.ZodType>({
 	id,
 	category,
 	name,
 	description,
 	inputExamples,
-	timeoutMs = 10 * 60_000,
-	maxOutputBytes = 200_000,
+	timeoutMs = TOOL_TIMEOUT_MS,
+	maxOutputBytes = TOOL_MAX_OUTPUT_BYTES,
 	readOnly,
 	capability,
 	access,
@@ -54,8 +57,8 @@ export function jsonTool({
 	name,
 	description,
 	inputExamples,
-	timeoutMs = 10 * 60_000,
-	maxOutputBytes = 200_000,
+	timeoutMs = TOOL_TIMEOUT_MS,
+	maxOutputBytes = TOOL_MAX_OUTPUT_BYTES,
 	readOnly,
 	capability,
 	policy,

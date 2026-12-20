@@ -1,6 +1,5 @@
 import { rmSync } from 'node:fs';
-import path from 'node:path';
-import { userDataLocation } from '../shared/user_data_location';
+import { launchFile } from './launch';
 import { hits, hooks, runners } from '../tasks/tasks_hook_state';
 
 // What ends a bot chat's launch once its program is gone: its hooks, the files with its token and its prompt, then closed with
@@ -10,8 +9,8 @@ export function endLaunch(id: string, closed: (code?: number) => void): (code?: 
 		hooks.delete(id);
 		runners.delete(id);
 		hits.delete(id);
-		rmSync(path.join(userDataLocation(), 'terminal', `${id}.header`), { force: true });
-		rmSync(path.join(userDataLocation(), 'terminal', `${id}.md`), { force: true });
+		rmSync(launchFile(id, 'header'), { force: true });
+		rmSync(launchFile(id, 'md'), { force: true });
 		closed(code);
 	};
 }

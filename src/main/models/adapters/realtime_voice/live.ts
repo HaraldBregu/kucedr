@@ -13,10 +13,10 @@ import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from './realtime_voice_types';
+import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
 import { realtimeVoiceSocketUrl } from './endpoint';
 import { realtimeVoiceName } from './voice';
 
-const CONNECT_TIMEOUT_MS = 15_000;
 const TURN_PAUSE_MS = 1_200;
 
 interface LiveSocket {
@@ -39,7 +39,7 @@ export class LiveVoiceAdapter implements RealtimeVoiceAdapter {
 		private readonly provider: RealtimeVoiceProviderSpec,
 		private readonly model: RealtimeVoiceModelSpec,
 		private readonly socketFactory: LiveSocketFactory = createLiveSocket,
-		private readonly connectTimeoutMs = CONNECT_TIMEOUT_MS
+		private readonly connectTimeoutMs = REALTIME_CONNECT_TIMEOUT_MS
 	) {}
 
 	async connect(

@@ -48,7 +48,7 @@ import type {
 	WorkspaceChangeEvent,
 	WorkspaceTreeEntry,
 } from '../../shared/agent_types';
-import { MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
+import { CHAT_TITLE_MAX, MODEL_REASONING_EFFORTS } from '../../shared/agent_types';
 import {
 	AGENT_TOOL_PROFILE_IDS,
 	isAgentToolConfigurable,
@@ -685,8 +685,8 @@ export class AgentIpc implements IpcModule<AgentIpcDeps> {
 				mainAccess,
 				(sessionId: unknown, title: unknown): Promise<void> => {
 					const normalizedTitle = optionalTrimmedString(title);
-					if (!normalizedTitle || normalizedTitle.length > 120)
-						throw new Error('Chat title must be between 1 and 120 characters.');
+					if (!normalizedTitle || normalizedTitle.length > CHAT_TITLE_MAX)
+						throw new Error(`Chat title must be between 1 and ${CHAT_TITLE_MAX} characters.`);
 					return agent.renameSession(requireUuidSessionId(sessionId), normalizedTitle);
 				},
 				AgentChannels.renameSession

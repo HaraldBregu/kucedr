@@ -6,7 +6,6 @@ import type { Bot } from '../../shared/bot';
 import type { TerminalProgram } from '../../shared/terminal';
 import { hookRun } from '../tasks/tasks_hook_run';
 import { serveHooks } from '../tasks/tasks_hook_serve';
-import { userDataLocation } from '../shared/user_data_location';
 import { currentWorkspace } from '../workspaces/current';
 import { endLaunch } from './end';
 import { handed } from './handed';
@@ -16,7 +15,8 @@ import { marked } from './marked';
 import { opencodePlugin } from './opencode';
 import { piExtension } from './pi';
 import { saved } from './saved';
-import { hookUrl } from '../../shared/hook';
+import { hookUrl, TERMINAL_HOOK_PREFIX } from '../../shared/hook';
+import { launchFile } from './launch';
 
 // environment: the one the program runs with; env: added to it. dispose takes the program's exit code when it exited by
 // itself, -1 when a signal ended it. launch: what its turns are heard by, kept with a program the agents daemon runs.
@@ -99,9 +99,9 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 	return async (program, session, environment): ReturnType<BotLaunch> => {
 		const bot = await terminal(session, program);
 		if (!bot) return undefined;
-		const id = `terminal-${randomUUID()}`;
+		const id = `${TERMINAL_HOOK_PREFIX}${randomUUID()}`;
 		// curl reads the token from a file only this user can read, so it is on no command line and in no environment.
-		const header = path.join(userDataLocation(), 'terminal', `${id}.header`);
+		const header = launchFile(id, 'header');
 		const dispose = endLaunch(id, bot.closed);
 		try {
 			const { modelId, effort, toolMode, plan } = bot.harness ?? {};
@@ -174,7 +174,7 @@ export function botLaunch(terminal: BotTerminalOf): BotLaunch {
 			if (program === 'opencode') {
 				const plugin = pathToFileURL(opencodePlugin()).href;
 				// OpenCode reads the bot's prompt as instructions before every request, from a file only this user can read.
-				const instructions = path.join(userDataLocation(), 'terminal', `${id}.md`);
+				const instructions = launchFile(id, 'md');
 				writeFileSync(instructions, bot.prompt, { mode: 0o600 });
 				const agent = plan ? 'plan' : 'build';
 				return {

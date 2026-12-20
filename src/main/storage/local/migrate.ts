@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { userDataLocation } from '../../shared/user_data_location';
 import { storageLocation } from './paths';
+import { settingsLocation } from '../../shared/settings_location';
 
 export async function migrateLegacyStorageSettings(database: DatabaseSync): Promise<void> {
 	const migrated = database.prepare(`SELECT 1 FROM migration_state
 		WHERE name = 'legacy-storage-settings'`).get();
 	if (migrated) return;
-	const oldSource = path.join(userDataLocation(), 'settings', 'app.json');
+	const oldSource = path.join(settingsLocation(), 'app.json');
 	let source = path.join(storageLocation(), 'settings.json');
 	let contents: string;
 	try {

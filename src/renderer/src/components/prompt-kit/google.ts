@@ -1,8 +1,10 @@
+import { DRIVE_MCP_ID } from '@shared/drive_types';
+
 const SERVICES: Record<string, { name: string }> = {
 	gmail: { name: 'Gmail' },
 	'gmail-smtp': { name: 'Gmail' },
 	'google-calendar': { name: 'Google Calendar' },
-	'google-drive': { name: 'Google Drive' },
+	[DRIVE_MCP_ID]: { name: 'Google Drive' },
 	'google-contacts': { name: 'Google Contacts' },
 };
 

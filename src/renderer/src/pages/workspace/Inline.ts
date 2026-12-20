@@ -1,15 +1,9 @@
 import { workspaceFileType } from '@shared/workspace';
+import { toBase64 } from '@shared/base64';
 
 const IMAGE = /!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?((?:\s+"[^"]*")?)\s*\)/g;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 10 * 1024 * 1024;
-
-function toBase64(bytes: Uint8Array): string {
-	let binary = '';
-	for (let index = 0; index < bytes.length; index += 0x8000)
-		binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-	return btoa(binary);
-}
 
 export async function inlineImages(documentPath: string, markdown: string): Promise<string> {
 	const base = new URL('http://workspace/');

@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AgentToolUse } from '../../../shared/agent_tools';
-import { userDataLocation } from '../../shared/user_data_location';
 import { unsealLine } from '../../vault/unseal_line';
+import { settingsLocation } from '../../shared/settings_location';
 
 export const usesFile = (): string =>
-	path.join(userDataLocation(), 'settings', 'permission-uses.jsonl');
+	path.join(settingsLocation(), 'permission-uses.jsonl');
 
 export function readUses(limit = 100): AgentToolUse[] {
 	let content: string;

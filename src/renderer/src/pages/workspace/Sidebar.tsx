@@ -16,6 +16,7 @@ import { Spaces } from '../home/Spaces';
 import { useCollision } from './Collision';
 import { WorkspaceTree, type WorkspaceAction } from './Tree';
 import { IS_MAC } from '@/lib/platform';
+import { workspacePathDrag } from './drag';
 
 interface WorkspaceSidebarProps {
 	readonly onFileSelect: (file: WorkspaceTreeEntry) => void;
@@ -425,9 +426,9 @@ export function WorkspaceSidebar({ onFileSelect, onFilesLoaded, onEntryRenamed, 
 				event.preventDefault();
 				showEntryMenu();
 			}} onDragOver={(event) => {
-				if (event.dataTransfer.types.includes('application/x-workspace-path') || event.dataTransfer.types.includes('Files')) event.preventDefault();
+				if (event.dataTransfer.types.includes(workspacePathDrag) || event.dataTransfer.types.includes('Files')) event.preventDefault();
 			}} onDrop={(event) => {
-				const source = event.dataTransfer.getData('application/x-workspace-path');
+				const source = event.dataTransfer.getData(workspacePathDrag);
 				const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
 				if (!source && files.length === 0) return;
 				event.preventDefault();

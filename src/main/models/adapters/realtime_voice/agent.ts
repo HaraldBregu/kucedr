@@ -13,6 +13,7 @@ import type {
 	RealtimeVoiceModelSpec,
 	RealtimeVoiceProviderSpec,
 } from './realtime_voice_types';
+import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
 
 const KEEP_ALIVE_MS = 8000;
 // ponytail: managed think providers cap the prompt at 25,000 characters
@@ -95,7 +96,7 @@ export function createAgentVoiceAdapter(
 				const timer = setTimeout(() => {
 					reject(new Error(`${provider.name} voice connection timed out.`));
 					void stop();
-				}, 15000);
+				}, REALTIME_CONNECT_TIMEOUT_MS);
 				timer.unref?.();
 				signal?.addEventListener('abort', abort, { once: true });
 				socket.on('message', (data, isBinary) => {

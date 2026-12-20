@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
 export function workspacesFile(): string {
-	return path.join(userDataLocation(), 'settings', 'workspaces.json');
+	return path.join(settingsLocation(), 'workspaces.json');
 }

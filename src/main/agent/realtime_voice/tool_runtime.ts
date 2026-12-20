@@ -14,9 +14,8 @@ import { parseToolArgs } from '../../shared/parse_tool_args';
 import type { RealtimeVoiceConversation } from './conversation';
 import { voiceBrowsing } from './browsing';
 import { CONFIRM_TOOL_ID } from './confirm';
+import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from '../runner/run_tool_limits';
 
-const MAX_TOOL_CALLS = 100;
-const MAX_TOOL_OUTPUT_BYTES = 2_000_000;
 const MAX_WEB_TOOL_CALLS = 8;
 const WEB_TOOLS = new Set(['search_web', 'fetch_web_page', 'use_web_browser']);
 

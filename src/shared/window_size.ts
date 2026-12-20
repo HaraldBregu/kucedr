@@ -7,3 +7,5 @@ export const WINDOW_SIZES = {
 } as const;
 
 export type WindowSize = keyof typeof WINDOW_SIZES;
+
+export const DEFAULT_WINDOW_SIZE: WindowSize = '1200x800';

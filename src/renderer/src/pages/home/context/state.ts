@@ -93,8 +93,10 @@ export interface AgentChatState {
 	readonly pendingTurnOutputTokens?: number;
 }
 
+export const WELCOME_MESSAGE_ID = 'agent-welcome';
+
 export const welcomeMessage: AgentMessage = {
-	id: 'agent-welcome',
+	id: WELCOME_MESSAGE_ID,
 	role: 'agent',
 	type: 'agent',
 	content:

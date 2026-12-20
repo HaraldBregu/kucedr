@@ -2,10 +2,10 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { BROWSER_ROUTES, type BrowserRoute } from '../../shared/browser';
 import { writeFileAtomic } from '../browser/write';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
 // The route a workspace's new browser tabs take unless one is chosen, by workspace id.
-const file = (): string => path.join(userDataLocation(), 'settings', 'routes.json');
+const file = (): string => path.join(settingsLocation(), 'routes.json');
 
 function read(): Record<string, BrowserRoute> {
 	try {

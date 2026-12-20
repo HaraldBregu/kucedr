@@ -1,5 +1,4 @@
 import { statSync } from 'node:fs';
-import path from 'node:path';
 import type Store from 'electron-store';
 import { openStore } from '../shared/open_store';
 import type { AgentMediaModelSettings } from '../../shared/agent_types';
@@ -15,10 +14,10 @@ import {
 	type AgentToolProfileId,
 	type AgentToolReference,
 } from '../../shared/agent_tools';
-import { userDataLocation } from '../shared/user_data_location';
 import { getMcpToolPermission } from '../mcp/mcp_tool_permission';
 import { deserializeTaskStore, serializeTaskStore } from './agent_profile_tasks_storage';
 import { live } from './permissions/live';
+import { settingsLocation } from '../shared/settings_location';
 
 type AgentProfileStore = {
 	llm?: AgentMediaModelSettings;
@@ -44,7 +43,7 @@ const DEFAULT_TOOL: AgentToolConfiguration = { permission: 'allow' };
 const DEFAULT_TOOL_SETTINGS: Record<string, AgentToolConfiguration> = {
 	memory: { permission: 'ask' },
 };
-const settingsDirectory = path.resolve(userDataLocation(), 'settings');
+const settingsDirectory = settingsLocation();
 const SHARED_PROFILE_IDS = new Set<AgentToolProfileId>(['chat', 'voice', 'tasks']);
 const profileStoreName = (profileId: AgentToolProfileId): string =>
 	SHARED_PROFILE_IDS.has(profileId) ? profileId : `${profileId}-agent`;

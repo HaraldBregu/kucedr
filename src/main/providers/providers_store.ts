@@ -17,6 +17,7 @@ import { openProvider } from './open';
 import { persistedProviders } from './persisted';
 import { restrictProviderPermissions } from './restrict';
 import { sealProvider } from './seal';
+import { settingsLocation } from '../shared/settings_location';
 
 const defaults: ProvidersStoreState = {
 	models: [],
@@ -152,7 +153,7 @@ function migrateStorageProviders(): void {
 			// Ignore an unreadable store and fall through to legacy migration.
 		}
 	}
-	const legacyPath = path.resolve(userDataLocation(), 'settings', 'storage.json');
+	const legacyPath = path.join(settingsLocation(), 'storage.json');
 	if (
 		!existsSync(legacyPath) ||
 		providersStore.get('storage').length > 0 ||
@@ -189,7 +190,7 @@ function migrateStorageProviders(): void {
 }
 
 function migrateLegacyProviders(): void {
-	const legacyPath = path.resolve(userDataLocation(), 'settings', 'provider-vault.json');
+	const legacyPath = path.join(settingsLocation(), 'provider-vault.json');
 	if (!existsSync(legacyPath) || !safeStorage.isEncryptionAvailable()) return;
 	try {
 		const legacy = JSON.parse(readFileSync(legacyPath, 'utf8')) as Record<string, unknown>;

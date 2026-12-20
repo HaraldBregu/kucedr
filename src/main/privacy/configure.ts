@@ -1,6 +1,7 @@
 import { app, session } from 'electron';
 import { connect } from 'node:net';
 import { getPrivacyRoute, isPrivacyEnabled, setPrivacyStatus } from './state';
+import { CLOSED_PROXY } from './closed';
 import { APP_SESSION_PARTITION } from '../protocol';
 
 export async function configurePrivacy(): Promise<void> {
@@ -9,7 +10,7 @@ export async function configurePrivacy(): Promise<void> {
 	const route = getPrivacyRoute();
 	const config = {
 		mode: 'fixed_servers' as const,
-		proxyRules: route ?? 'socks5://127.0.0.1:1',
+		proxyRules: route ?? CLOSED_PROXY,
 		proxyBypassRules: '<-loopback>',
 	};
 	const sessions = [session.defaultSession, session.fromPartition(APP_SESSION_PARTITION)];

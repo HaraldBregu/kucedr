@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { CircleAlert, MoreVertical, PanelRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
-import type { AgentSessionSummary } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import type { TerminalProgram } from '@shared/terminal';
 import { SPLIT_ITEM_CLASS } from '@/components/app/base/page';
@@ -167,7 +167,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				<li key={item.id} className="flex min-w-0 items-center">
 					<Input
 						autoFocus
-						maxLength={120}
+						maxLength={CHAT_TITLE_MAX}
 						defaultValue={title}
 						aria-label={t('common.rename', 'Rename')}
 						className="h-7 min-w-0 flex-1 border-0 bg-transparent shadow-none outline-none focus-visible:outline-none! ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"

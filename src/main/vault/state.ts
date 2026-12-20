@@ -5,11 +5,11 @@ import { safeStorage } from 'electron';
 import type { VaultState } from '../../shared/vault';
 import { writeFileAtomic } from '../browser/write';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
-import { userDataLocation } from '../shared/user_data_location';
 import { convertVault } from './convert';
 import { vaultKey } from './key';
+import { settingsLocation } from '../shared/settings_location';
 
-const file = path.join(userDataLocation(), 'settings', 'vault.json');
+const file = path.join(settingsLocation(), 'vault.json');
 
 let enabled = false;
 let key: string | undefined;

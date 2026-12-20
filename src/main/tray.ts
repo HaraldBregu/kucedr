@@ -2,6 +2,7 @@ import { Tray as ElectronTray, Menu, nativeImage } from 'electron';
 import path from 'node:path';
 
 import { loadTranslations } from './i18n';
+import { APP_SETTING_DEFAULTS } from '../shared/app_types';
 import { resourceRoot } from './shared/resource_root';
 
 interface TrayManagerCallbacks {
@@ -25,7 +26,7 @@ export interface MicrophoneInput {
 export class Tray {
 	private tray: ElectronTray | null = null;
 	private contextMenu: Menu | null = null;
-	private currentLanguage = 'en';
+	private currentLanguage: string = APP_SETTING_DEFAULTS.language;
 	private callbacks: TrayManagerCallbacks;
 	private microphoneInputs: readonly MicrophoneInput[] = [];
 

@@ -5,9 +5,9 @@ import path from 'node:path';
 import { systemPreferences } from 'electron';
 import { LOCK_IDLE_MINUTES, type LockState, type LockUpdate } from '../../shared/lock';
 import { writeFileAtomic } from '../browser/write';
-import { userDataLocation } from '../shared/user_data_location';
 import { resetAvailable } from './available';
 import { helloAvailable } from './hello';
+import { settingsLocation } from '../shared/settings_location';
 
 interface Config {
 	readonly enabled: boolean;
@@ -18,7 +18,7 @@ interface Config {
 	readonly idleMinutes: number;
 }
 
-const file = path.join(userDataLocation(), 'settings', 'lock.json');
+const file = path.join(settingsLocation(), 'lock.json');
 const events = new EventEmitter();
 
 let config: Config = { enabled: false, salt: '', hash: '', touchId: false, hello: false, idleMinutes: 15 };

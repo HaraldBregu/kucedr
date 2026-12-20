@@ -1,6 +1,7 @@
 import { AGENT_TEXT_ATTACHMENT_EXTENSIONS } from '../../../shared/agent_files';
 import type { AgentPromptInputCapabilities } from '../../../shared/agent_types';
 import type { PromptAttachmentRule } from '../../../shared/model_types';
+import { codingHarnesses } from '../../coding/harnesses';
 
 // ponytail: the limits are Anthropic's, the tightest of the providers the agents run on
 const IMAGE: PromptAttachmentRule = {
@@ -11,9 +12,10 @@ const IMAGE: PromptAttachmentRule = {
 };
 const PDF: PromptAttachmentRule = { kind: 'document', mimeTypes: ['application/pdf'], extensions: ['.pdf'], maxBytes: 32 * 1024 * 1024 };
 
-// What a coding agent takes with its prompt: every agent takes text files and images, and Claude PDFs as well.
+// What a coding agent takes with its prompt: every agent takes text files and images, and the ones with the pdf feature PDFs as well.
 export function harnessPromptCapabilities(id: string): AgentPromptInputCapabilities {
-	const rules = id === 'claude' ? [IMAGE, PDF] : [IMAGE];
+	const pdf = codingHarnesses().find((harness) => harness.info.id === id)?.info.features?.includes('pdf');
+	const rules = pdf ? [IMAGE, PDF] : [IMAGE];
 	return {
 		rules,
 		accept: [...AGENT_TEXT_ATTACHMENT_EXTENSIONS, ...rules.flatMap((rule) => [...rule.mimeTypes, ...rule.extensions])].join(','),

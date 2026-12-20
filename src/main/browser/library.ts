@@ -7,6 +7,7 @@ import { currentWorkspace } from '../workspaces/current';
 import { aside } from './aside';
 import type { Visit } from './history';
 import { writeFileAtomic } from './write';
+import { BROWSER_FILES } from './stores';
 
 export const DEFAULT_SEARCH = 'https://duckduckgo.com/?q=%s';
 
@@ -22,7 +23,7 @@ const cache = new Map<string, Library>();
 
 export function library(next?: Library): Library {
 	const directory = currentWorkspace().browser;
-	const file = path.join(directory, 'library.json');
+	const file = path.join(directory, BROWSER_FILES.library);
 	if (next) {
 		if (existsSync(file)) copyFileSync(file, `${file}.bak`);
 		writeFileAtomic(file, seal(JSON.stringify({ bookmarks: next.bookmarks, folders: next.folders, search: next.search })));
@@ -33,7 +34,7 @@ export function library(next?: Library): Library {
 		const empty: Library = { bookmarks: [], search: DEFAULT_SEARCH };
 		const parse = (name: string): Library => {
 			const { history, ...saved } = JSON.parse(readSealed(name)) as Library & { history?: Visit[] };
-			const moved = path.join(directory, 'history.json');
+			const moved = path.join(directory, BROWSER_FILES.history);
 			if (history && !existsSync(moved)) writeFileAtomic(moved, seal(JSON.stringify(history)));
 			return { ...empty, ...saved };
 		};

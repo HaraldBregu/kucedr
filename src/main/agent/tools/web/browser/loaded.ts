@@ -1,8 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type { BrowserTab } from './pane';
-
-const LOAD_WAIT_MS = 15_000;
-const TOR_LOAD_WAIT_MS = 60_000;
+import { BROWSER_TIMEOUT_MS as LOAD_WAIT_MS, TOR_TIMEOUT_MS as TOR_LOAD_WAIT_MS } from './limits';
 
 export async function loaded(tab: BrowserTab, signal?: AbortSignal): Promise<void> {
 	const contents = tab.view.webContents;

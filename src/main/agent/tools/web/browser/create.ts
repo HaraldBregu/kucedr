@@ -24,8 +24,8 @@ import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
+import { CONSOLE_BUFFER_MAX } from './limits';
 
-const CONSOLE_BUFFER_MAX = 100;
 const TABS_MAX = 50;
 let disposable = 0;
 

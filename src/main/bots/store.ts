@@ -1,8 +1,7 @@
-import path from 'node:path';
 import type Store from 'electron-store';
 import type { Bot } from '../../shared/bot';
 import { openStore } from '../shared/open_store';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
 let store: Store<{ bots: Bot[]; left: { bot: string; session: string }[] }> | undefined;
 
@@ -11,7 +10,7 @@ export function botStore(): Store<{ bots: Bot[]; left: { bot: string; session: s
 	if (store) return store;
 	store = openStore<{ bots: Bot[]; left: { bot: string; session: string }[] }>({
 		name: 'bots',
-		cwd: path.resolve(userDataLocation(), 'settings'),
+		cwd: settingsLocation(),
 		defaults: { bots: [], left: [] },
 	});
 	// Bots saved before what they do was kept as description kept it as prompt; the prompt wins over a short description saved beside it.

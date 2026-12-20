@@ -12,16 +12,15 @@ import {
 	providersStore,
 	providersStorePath,
 } from '../providers/providers_store';
-import { userDataLocation } from '../shared/user_data_location';
 import { workspacesFile } from '../workspaces/file';
+import { settingsLocation } from '../shared/settings_location';
 
 // Shorter values match ordinary text too often to be told apart from a key.
 const MIN_LENGTH = 16;
 const MCP_TOKENS = ['token', 'client_secret', 'refresh_token', 'tokens'] as const;
 const ACCOUNT_TOKENS = ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token'] as const;
 
-const data = userDataLocation();
-const account = path.join(data, 'settings', 'account.json');
+const account = path.join(settingsLocation(), 'account.json');
 const FILES = [providersStorePath, mcpStorePath, pluginsStore.path, vectorKeysPath, coderCredentialsPath, account, workspacesFile()];
 
 let cache: { at: number; stamp: string; values: string[] } | undefined;

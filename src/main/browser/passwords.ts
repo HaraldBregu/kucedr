@@ -12,6 +12,7 @@ import { isVaultEnabled } from '../vault/state';
 import { currentWorkspace } from '../workspaces/current';
 import { readLogins } from './csv';
 import { writeFileAtomic } from './write';
+import { BROWSER_FILES } from './stores';
 
 export interface LoginListing {
 	readonly id: string;
@@ -48,7 +49,7 @@ const cache = new Map<string, { store: Store | undefined; broken: boolean }>();
 const storeKeys = new Map<string, Buffer>();
 
 function file(): string {
-	return path.join(currentWorkspace().browser, 'passwords.json');
+	return path.join(currentWorkspace().browser, BROWSER_FILES.passwords);
 }
 
 function parse(url: string): URL | undefined {

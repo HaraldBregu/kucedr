@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { BrowserTab } from './pane';
+import { BROWSER_TIMEOUT_MS as DEFAULT_TIMEOUT_MS } from './limits';
 
-const DEFAULT_TIMEOUT_MS = 15_000;
 
 // ponytail: top document only, like the snapshot script; frames need a per-frame lookup
 export async function locate(

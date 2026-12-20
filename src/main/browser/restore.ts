@@ -6,10 +6,11 @@ import { pane, paneEvents } from '../agent/tools/web/browser/pane';
 import { currentWorkspace } from '../workspaces/current';
 import { aside } from './aside';
 import { getReopenTabs } from '../settings_store';
+import { BROWSER_FILES } from './stores';
 
 export function restoreTabs(): void {
 	if (!getReopenTabs()) return;
-	const file = path.join(currentWorkspace().browser, 'tabs.json');
+	const file = path.join(currentWorkspace().browser, BROWSER_FILES.tabs);
 	try {
 		const saved = JSON.parse(readSealed(file)) as {
 			tabs: {

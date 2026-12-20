@@ -3,8 +3,8 @@ import path from 'node:path';
 import { safeStorage } from 'electron';
 import type Store from 'electron-store';
 import { openStore } from '../shared/open_store';
-import { userDataLocation } from '../shared/user_data_location';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
+import { settingsLocation } from '../shared/settings_location';
 
 interface AuthSessionState {
 	values: Record<string, string>;
@@ -24,7 +24,7 @@ export class AuthSessionStorage implements AuthStorage {
 	constructor(
 		private readonly store: Store<AuthSessionState> = openStore<AuthSessionState>({
 			name: 'account',
-			cwd: path.resolve(userDataLocation(), 'settings'),
+			cwd: settingsLocation(),
 			accessPropertiesByDotNotation: false,
 			defaults: { values: {} },
 		})

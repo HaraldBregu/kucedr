@@ -13,6 +13,7 @@ import { validateSkill } from './skills_validate';
 import { pluginDirs } from '../../plugins/plugins_dirs';
 import { externalSources } from './skills_sources';
 import { SKILL_FILE } from './skills_limits';
+import { skillLoads } from '../../../shared/skill_loads';
 
 export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnapshot {
 	const skills: SkillInfo[] = [];
@@ -66,7 +67,7 @@ export function createSkillRegistrySnapshot(harness?: string): SkillRegistrySnap
 				continue;
 			}
 			const { harnesses } = skill.manifest;
-			if (harness && harnesses && !harnesses.includes('all') && !harnesses.includes(harness)) continue;
+			if (harness && !skillLoads(harnesses, harness)) continue;
 			// A foreign skill keeps its own id, so a name shared with a local one stays visible from both sources.
 			const existing = skills.find(
 				(candidate) =>

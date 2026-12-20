@@ -9,12 +9,13 @@ import type { McpRecord, McpStoreSchema } from './mcp_types';
 import { restrictSettingsFile } from '../shared/restrict_settings_file';
 import { isSafeStorageAvailable } from '../shared/safe_storage';
 import { safeStorage } from 'electron';
+import { settingsLocation } from '../shared/settings_location';
 
 type LegacyProvidersState = {
 	mcp_servers?: unknown;
 };
 
-const legacySettingsDirectory = path.resolve(userDataLocation(), 'settings');
+const legacySettingsDirectory = settingsLocation();
 const mcpDirectory = path.resolve(userDataLocation(), 'mcp');
 
 const legacyStore = openStore<LegacyProvidersState>({

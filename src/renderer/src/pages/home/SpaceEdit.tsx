@@ -11,7 +11,7 @@ import {
 	DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { WorkspaceInfo } from '@shared/workspaces_types';
+import { WORKSPACE_NAME_MAX, type WorkspaceInfo } from '@shared/workspaces_types';
 
 interface SpaceEditProps {
 	readonly workspace: WorkspaceInfo;
@@ -54,7 +54,7 @@ export function SpaceEdit({ workspace, onClose }: SpaceEditProps): ReactElement 
 				>
 					<Input
 						value={name}
-						maxLength={64}
+						maxLength={WORKSPACE_NAME_MAX}
 						aria-label={t('spaces.name')}
 						onChange={(event) => setName(event.target.value)}
 					/>

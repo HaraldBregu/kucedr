@@ -1,4 +1,5 @@
 import type { VpnLocation, VpnProvider, VpnState } from '../../shared/vpn';
+import { CLOSED_PROXY } from '../privacy/closed';
 
 const LOCATIONS: readonly VpnLocation[] = [
 	{ id: 'fake-de', name: 'Fake Germany' },
@@ -7,7 +8,7 @@ const LOCATIONS: readonly VpnLocation[] = [
 
 // For tests and development only. Opens no socket and calls no service; the proxy address it
 // reports is never contacted unless a test points one there.
-export function createFakeVpnProvider(proxy = 'socks5://127.0.0.1:1'): VpnProvider & {
+export function createFakeVpnProvider(proxy = CLOSED_PROXY): VpnProvider & {
 	drop(reason: string): void;
 } {
 	let current: VpnState = { status: 'disconnected' };

@@ -52,6 +52,9 @@ export async function fetchVideoAsBase64(
 	};
 }
 
+export const VIDEO_POLL_ATTEMPTS = 120;
+export const VIDEO_POLL_INTERVAL_MS = 5000;
+
 export async function poll<T>(
 	providerName: string,
 	attempts: number,

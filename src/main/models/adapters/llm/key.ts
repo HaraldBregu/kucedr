@@ -1,13 +1,13 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { userDataLocation } from '../../../shared/user_data_location';
+import { settingsLocation } from '../../../shared/settings_location';
 
 let secret: Buffer | undefined;
 
 function machineSecret(): Buffer {
 	if (secret) return secret;
-	const file = path.join(userDataLocation(), 'settings', 'cache_key');
+	const file = path.join(settingsLocation(), 'cache_key');
 	try {
 		secret = readFileSync(file);
 	} catch {

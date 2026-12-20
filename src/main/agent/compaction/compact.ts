@@ -9,7 +9,7 @@ import type { AgentCompactSessionResult } from '../../../shared/agent_types';
 import type { KeyedLimiter } from '../limiter';
 import { retainedUser } from './retained';
 import { summarize } from './summarize';
-import { SESSION_MESSAGES_FILE } from '../session/session_types';
+import { SESSION_MESSAGES_BACKUP_FILE, SESSION_MESSAGES_FILE } from '../session/session_types';
 
 export async function compactConversation(
 	config: Config,
@@ -34,7 +34,7 @@ export async function compactConversation(
 	const folder = sessionFolderName(resolvedSessionId);
 	writeMessagesFile(
 		sessionPath(root, folder, SESSION_MESSAGES_FILE),
-		sessionPath(root, folder, 'messages.json.bak'),
+		sessionPath(root, folder, SESSION_MESSAGES_BACKUP_FILE),
 		`${JSON.stringify(next, null, '\t')}\n`
 	);
 	storeTitle(root, resolvedSessionId, next);

@@ -2,6 +2,7 @@ import { getMicrophoneConstraints } from '@/lib/microphone/constraints';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SttRealtimeEvent } from '@shared/stt_transcription';
 import { dictationLanguage } from './language';
+import { AUDIO_BUFFER_SIZE, CLOCK_INTERVAL_MS, pcm16ToBase64, resampleToPcm16, stopStream } from './audio';
 
 export type RealtimeDictationStatus =
 	| 'idle'
@@ -11,8 +12,6 @@ export type RealtimeDictationStatus =
 	| 'finishing'
 	| 'error';
 
-const AUDIO_BUFFER_SIZE = 4096;
-const CLOCK_INTERVAL_MS = 250;
 
 function canCaptureAudio(): boolean {
 	return Boolean(
@@ -48,49 +47,8 @@ function dictationErrorMessage(error: unknown): string {
 	return 'Live dictation failed.';
 }
 
-function stopStream(stream: MediaStream | null): void {
-	stream?.getTracks().forEach((track) => track.stop());
-}
 
-function resampleToPcm16(input: Float32Array, inputRate: number, outputRate: number): Int16Array {
-	if (input.length === 0) return new Int16Array();
-	const ratio = inputRate / outputRate;
-	const outputLength = Math.max(1, Math.floor(input.length / ratio));
-	const output = new Int16Array(outputLength);
-	let inputOffset = 0;
 
-	for (let outputOffset = 0; outputOffset < outputLength; outputOffset += 1) {
-		const nextInputOffset = Math.min(
-			input.length,
-			Math.round((outputOffset + 1) * ratio)
-		);
-		let sum = 0;
-		let count = 0;
-
-		for (; inputOffset < nextInputOffset; inputOffset += 1) {
-			sum += input[inputOffset] ?? 0;
-			count += 1;
-		}
-
-		const sample = Math.max(-1, Math.min(1, count > 0 ? sum / count : 0));
-		output[outputOffset] = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
-	}
-
-	return output;
-}
-
-function pcm16ToBase64(pcm: Int16Array): string {
-	const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
-	let binary = '';
-	const chunkSize = 0x8000;
-
-	for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-		const chunk = bytes.subarray(offset, offset + chunkSize);
-		binary += String.fromCharCode(...chunk);
-	}
-
-	return btoa(binary);
-}
 
 function preferredLanguage(): string | undefined {
 	const language = (dictationLanguage() ?? navigator.language)?.trim();

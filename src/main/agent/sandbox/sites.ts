@@ -2,9 +2,9 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SITE_HOST, type CommandSites } from '../../../shared/sites';
 import { writeFileAtomic } from '../../browser/write';
-import { userDataLocation } from '../../shared/user_data_location';
+import { settingsLocation } from '../../shared/settings_location';
 
-const file = path.join(userDataLocation(), 'settings', 'sites.json');
+const file = path.join(settingsLocation(), 'sites.json');
 
 let sites: CommandSites = { strict: false, hosts: [] };
 try {

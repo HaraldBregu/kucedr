@@ -1,6 +1,8 @@
 import type { Tool } from '../../../agent/types';
 import type { CatalogModel } from '../../../../shared/model_types';
 
+export const REALTIME_CONNECT_TIMEOUT_MS = 15_000;
+
 export interface RealtimeVoiceProviderSpec {
 	id: string;
 	name: string;

@@ -2,9 +2,9 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { CHAT_RETENTION_DAYS } from '../../shared/data_types';
 import { writeFileAtomic } from '../browser/write';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
-const file = path.join(userDataLocation(), 'settings', 'retention.json');
+const file = path.join(settingsLocation(), 'retention.json');
 
 export function getChatRetention(): number {
 	try {

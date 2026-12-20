@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { BotMessage, MessagingStatus } from '../../shared/messaging';
+import { MESSAGE_KINDS, type BotMessage, type MessagingStatus } from '../../shared/messaging';
 import { allow } from './allow';
 import { redact } from './redact';
 import type { MessagingDeps } from './types';
@@ -15,7 +15,7 @@ const WINDOW_MS = 60_000;
 const incoming = z.object({
 	id: z.string().min(1).max(64),
 	threadId: z.string().min(1).max(128),
-	kind: z.enum(['task', 'ack', 'reply', 'question', 'error']),
+	kind: z.enum(MESSAGE_KINDS),
 	from: z.string().uuid(),
 	bot: z.string().max(64).optional(),
 	fromBot: z.string().max(60).optional(),

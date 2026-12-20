@@ -58,7 +58,7 @@ const AGENTS: readonly CodingAgent[] = [
 		command: 'claude',
 		authentication: 'oauth2',
 		providers: ['anthropic'],
-		features: ['plan', 'goal'],
+		features: ['plan', 'goal', 'pdf'],
 	},
 	{
 		id: 'codex',

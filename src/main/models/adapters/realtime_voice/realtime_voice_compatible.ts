@@ -15,8 +15,8 @@ import type {
 	RealtimeVoiceSocket,
 	RealtimeVoiceSocketFactory,
 } from './realtime_voice_types';
+import { REALTIME_CONNECT_TIMEOUT_MS } from './realtime_voice_types';
 
-const CONNECT_TIMEOUT_MS = 15_000;
 
 export interface CompatibleRealtimeVoiceProfile {
 	readonly provider: RealtimeVoiceProviderSpec;
@@ -29,7 +29,7 @@ export interface CompatibleRealtimeVoiceProfile {
 export class CompatibleRealtimeVoiceAdapter implements RealtimeVoiceAdapter {
 	constructor(
 		private readonly profile: CompatibleRealtimeVoiceProfile,
-		private readonly connectTimeoutMs = CONNECT_TIMEOUT_MS
+		private readonly connectTimeoutMs = REALTIME_CONNECT_TIMEOUT_MS
 	) {}
 
 	async connect(

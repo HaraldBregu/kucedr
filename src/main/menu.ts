@@ -7,6 +7,9 @@ import { paneTabs } from './agent/tools/web/browser/pane';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
 	APP_FONTS,
+	APP_LANGUAGE_NAMES,
+	APP_LANGUAGES,
+	APP_SETTING_DEFAULTS,
 	CHAT_TEXT_SIZES,
 	ZOOM_FACTORS,
 	getShortcutAccelerator,
@@ -43,7 +46,7 @@ interface MenuManagerCallbacks {
 }
 
 export class Menu {
-	private currentLanguage = 'en';
+	private currentLanguage: string = APP_SETTING_DEFAULTS.language;
 	private callbacks: MenuManagerCallbacks;
 	constructor(callbacks: MenuManagerCallbacks) {
 		this.callbacks = callbacks;
@@ -67,6 +70,12 @@ export class Menu {
 			this.buildMenu();
 			this.callbacks.onLanguageChange(lng);
 		};
+		const languageItems = APP_LANGUAGES.map((language) => ({
+			label: APP_LANGUAGE_NAMES[language],
+			type: 'radio' as const,
+			checked: this.currentLanguage === language,
+			click: (): void => switchLanguage(language),
+		}));
 		const switchTray = (): void => {
 			this.callbacks.onTrayEnabledChange?.(!(this.callbacks.getTrayEnabled?.() ?? true));
 			this.buildMenu();
@@ -238,7 +247,7 @@ export class Menu {
 							...(['system', 'light', 'dark'] as const).map((theme) => ({
 								label: m[`${theme}Theme`],
 								type: 'radio' as const,
-								checked: (this.callbacks.getTheme?.() ?? 'system') === theme,
+								checked: (this.callbacks.getTheme?.() ?? APP_SETTING_DEFAULTS.theme) === theme,
 								click: (): void => switchTheme(theme),
 							})),
 						],
@@ -249,7 +258,7 @@ export class Menu {
 							id: `font-${font}`,
 							label: m[`font-${font}`],
 							type: 'radio' as const,
-							checked: (this.callbacks.getFont?.() ?? 'inter') === font,
+							checked: (this.callbacks.getFont?.() ?? APP_SETTING_DEFAULTS.font) === font,
 							click: (): void => this.callbacks.onFontChange?.(font),
 						})),
 					},
@@ -259,7 +268,7 @@ export class Menu {
 							id: `chat-text-size-${size}`,
 							label: m[`chatTextSize-${size}`],
 							type: 'radio' as const,
-							checked: (this.callbacks.getChatTextSize?.() ?? 'medium') === size,
+							checked: (this.callbacks.getChatTextSize?.() ?? APP_SETTING_DEFAULTS.chatTextSize) === size,
 							click: (): void => this.callbacks.onChatTextSizeChange?.(size),
 						})),
 					},
@@ -281,20 +290,7 @@ export class Menu {
 					},
 					{
 						label: m.language,
-						submenu: [
-							{
-								label: 'English',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'en',
-								click: (): void => switchLanguage('en'),
-							},
-							{
-								label: 'Italiano',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'it',
-								click: (): void => switchLanguage('it'),
-							},
-						],
+						submenu: languageItems,
 					},
 				],
 			},
@@ -322,20 +318,7 @@ export class Menu {
 				submenu: [
 					{
 						label: m.language,
-						submenu: [
-							{
-								label: 'English',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'en',
-								click: (): void => switchLanguage('en'),
-							},
-							{
-								label: 'Italiano',
-								type: 'radio' as const,
-								checked: this.currentLanguage === 'it',
-								click: (): void => switchLanguage('it'),
-							},
-						],
+						submenu: languageItems,
 					},
 					{ type: 'separator' as const },
 					{

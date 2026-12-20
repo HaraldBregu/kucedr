@@ -53,7 +53,7 @@ import { filterProfileTools, filterTools } from './run_tools';
 import { isAgentToolAllowedForProfile } from '../../../shared/agent_tools';
 import { pinnedSkillIds } from './run_skill_ids';
 import { createSkillRegistrySnapshot, inspectSkill } from '../skills';
-import type { SkillLoadResult } from '../../../shared/skills_types';
+import { OWN_SKILL_HARNESS, type SkillLoadResult } from '../../../shared/skills_types';
 import type { KeyedLimiter } from '../limiter';
 import type { KeyedMutex } from '../mutex';
 import type { ExecSandbox } from '../sandbox';
@@ -67,6 +67,7 @@ import { ExecutionBudget, ModelCallRefused } from '../execution/budget';
 import { skipToolCalls } from './skip';
 import { startsBackgroundRecorder } from './recorder';
 import { createToolSearch, TOOL_SEARCH_ID, type ToolSearch } from './run_discovery';
+import { MAX_TOOL_CALLS, MAX_TOOL_OUTPUT_BYTES } from './run_tool_limits';
 import { memoryTool } from '../tools/memory/memory';
 import { pluginTool } from '../tools/plugins/plugin';
 import type { BotJobs } from '../tools/bots/delegate';
@@ -107,8 +108,6 @@ export interface StreamOptions {
 	compactionFailed?: Set<string>;
 }
 
-const MAX_TOOL_CALLS = 100;
-const MAX_TOOL_OUTPUT_BYTES = 2_000_000;
 const MAX_PAID_TOOL_CALLS = 3;
 const PERSONAL_TOOL_IDS = new Set(['profile', 'memory']);
 export async function* stream(
@@ -245,7 +244,7 @@ async function* loop(
 	const skillLoadingEnabled = toolIdEnabled('skill');
 	const searchEnabled = toolIdEnabled(TOOL_SEARCH_ID);
 	const fullSnapshot = skillLoadingEnabled
-		? createSkillRegistrySnapshot('kucedr')
+		? createSkillRegistrySnapshot(OWN_SKILL_HARNESS)
 		: { skills: [], invalid: [], diagnostics: [] };
 	const skillSnapshot = input.botSkills
 		? { ...fullSnapshot, skills: fullSnapshot.skills.filter((skill) => input.botSkills!.includes(skill.name)) }

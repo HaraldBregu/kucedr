@@ -1,5 +1,5 @@
 import { VideoProviderAuthError, VideoProviderRequestError } from './ttv_errors';
-import { fetchVideoAsBase64, poll, requestJson } from './ttv_shared';
+import { fetchVideoAsBase64, poll, requestJson, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS } from './ttv_shared';
 import type { VideoAdapter, VideoProviderSpec } from './ttv_types';
 
 export function createAsyncVideoAdapter(provider: VideoProviderSpec): VideoAdapter {
@@ -28,7 +28,7 @@ export function createAsyncVideoAdapter(provider: VideoProviderSpec): VideoAdapt
 			);
 			if (!task.id)
 				throw new VideoProviderRequestError(`${provider.name}: generation was not accepted.`);
-			const url = await poll(provider.name, 120, 5000, request.signal, async () => {
+			const url = await poll(provider.name, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS, request.signal, async () => {
 				const result = await requestJson<{
 					task_status?: string;
 					video_result?: { url?: string }[];

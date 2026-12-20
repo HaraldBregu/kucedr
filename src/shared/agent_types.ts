@@ -9,6 +9,9 @@ export interface AgentRunBudget {
 	tokens?: number;
 }
 
+export const CHAT_TITLE_MAX = 120;
+export const MAIN_AGENT_ID = 'main';
+
 export const RUN_BUDGET_QUESTION_ID = 'run-budget';
 export const RUN_BUDGET_TOOL_PREFIX = 'run-budget:';
 

@@ -1,5 +1,6 @@
 // A message between bots: a task handed over, the word that it arrived, and what comes back for it.
-export type MessageKind = 'task' | 'ack' | 'reply' | 'question' | 'error';
+export const MESSAGE_KINDS = ['task', 'ack', 'reply', 'question', 'error'] as const;
+export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
 // What travels through the relay. Nothing of it is stored on the way.
 export interface BotMessage {

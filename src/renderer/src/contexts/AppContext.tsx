@@ -8,18 +8,18 @@ import React, {
 	useState,
 	type ReactNode,
 } from 'react';
-import i18n from '../i18n';
+import i18n, { getInitialLanguage, LANGUAGE_STORAGE_KEY } from '../i18n';
 import { configureSounds } from '@/lib/sounds/configure';
 import { playSound } from '@/lib/sounds/play';
 import { useAppTheme } from '@/components/app/navigationbar/hooks/useAppTheme';
 import {
+	APP_SETTING_DEFAULTS,
 	type AppFont,
 	type AppLanguage,
 	type AppTheme,
 	type ChatTextSize,
 } from '../../../shared/app_types';
 
-const LANGUAGE_STORAGE_KEY = 'app-language';
 const THEME_STORAGE_KEY = 'app-theme';
 const CHAT_TEXT_SIZE_STORAGE_KEY = 'chat-text-size';
 const FONT_STORAGE_KEY = 'app-font';
@@ -65,16 +65,6 @@ interface AppProviderProps {
 	};
 }
 
-function readPersistedLanguage(): AppLanguage {
-	try {
-		const stored = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-		if (stored === 'en' || stored === 'it') return stored;
-	} catch {
-		/* empty */
-	}
-	return 'en';
-}
-
 function readPersistedTheme(): AppTheme {
 	try {
 		const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -82,7 +72,7 @@ function readPersistedTheme(): AppTheme {
 	} catch {
 		/* empty */
 	}
-	return 'dark';
+	return APP_SETTING_DEFAULTS.theme;
 }
 
 function readPersistedChatTextSize(): ChatTextSize {
@@ -92,7 +82,7 @@ function readPersistedChatTextSize(): ChatTextSize {
 	} catch {
 		/* empty */
 	}
-	return 'medium';
+	return APP_SETTING_DEFAULTS.chatTextSize;
 }
 
 function readPersistedFont(): AppFont {
@@ -102,7 +92,7 @@ function readPersistedFont(): AppFont {
 	} catch {
 		/* empty */
 	}
-	return 'inter';
+	return APP_SETTING_DEFAULTS.font;
 }
 
 function applyTheme(theme: AppTheme): void {
@@ -116,16 +106,16 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export function AppProvider({ children, initialState }: AppProviderProps): React.JSX.Element {
 	useAppTheme();
-	const [soundFeedbackEnabled, setSoundFeedbackEnabledState] = useState(false);
+	const [soundFeedbackEnabled, setSoundFeedbackEnabledState] = useState(APP_SETTING_DEFAULTS.soundFeedbackEnabled);
 	const soundPreferenceVersion = useRef(0);
 	const [language, setLanguageState] = useState<AppLanguage>(
-		initialState?.language ?? readPersistedLanguage()
+		initialState?.language ?? getInitialLanguage()
 	);
 	const [theme, setThemeState] = useState<AppTheme>(
 		initialState?.theme ?? readPersistedTheme()
 	);
 	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
-	const [chatOutline, setChatOutlineState] = useState(true);
+	const [chatOutline, setChatOutlineState] = useState(APP_SETTING_DEFAULTS.chatOutline);
 	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);
@@ -158,7 +148,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		void window.app.setFont(next);
 	}, []);
 	const resetState = useCallback(() => {
-		setLanguageState(readPersistedLanguage());
+		setLanguageState(getInitialLanguage());
 		setThemeState(readPersistedTheme());
 	}, []);
 

@@ -1,6 +1,5 @@
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
 import { withinWorkspace } from './workspaces/within';
-import path from 'node:path';
 import { z } from 'zod';
 import { openStore } from './shared/open_store';
 import type { ModelPriceOverride } from '../shared/model_types';
@@ -10,7 +9,6 @@ import type {
 	StoredProvider,
 	StoredProviderKind,
 } from '../shared/provider_types';
-import { userDataLocation } from './shared/user_data_location';
 import { accountToken } from './cloud/token';
 import { migrateStorageSettings } from './backup/store';
 import { migrateMcpStoreFromProviders } from './mcp/mcp_store_state';
@@ -29,6 +27,7 @@ import {
 	CHAT_TEXT_SIZES,
 	type ChatTextSize,
 	APP_FONTS,
+	APP_SETTING_DEFAULTS,
 	type AppFont,
 	ZOOM_FACTORS,
 	type ZoomFactor,
@@ -44,10 +43,11 @@ import {
 	ragConfigurationExisted,
 	saveRagConfiguration,
 } from './agent/knowledge/rag/rag_store';
-import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
+import { DEFAULT_WINDOW_SIZE, WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import { loadProviders } from './models';
 import { pluginSettings } from './plugins/plugins_settings';
 import { CUSTOM_PROVIDER_ID } from '../shared/providers/custom';
+import { settingsLocation } from './shared/settings_location';
 
 export type AppSettingsState = {
 	trayEnabled: boolean;
@@ -83,29 +83,23 @@ export type AppSettingsState = {
 const APP_SETTINGS_STORE_NAME = 'app';
 
 const DEFAULT_APP_SETTINGS: AppSettingsState = {
+	...APP_SETTING_DEFAULTS,
 	trayEnabled: true,
 	lastWorkspace: '',
 	keepAwake: false,
-	soundFeedbackEnabled: false,
 	notificationsEnabled: true,
-	chatOutline: true,
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
 	agentMessaging: false,
 	keepLess: false,
-	updateChannel: 'stable',
 	updatesAsked: false,
-	chatTextSize: 'medium',
-	font: 'inter',
 	zoomFactor: 1,
 	workspaceWideContent: false,
 	sidebarTranslucency: false,
 	workspaceReader: { theme: 'system', font: 'system', headingFont: 'body', size: 13 },
-	language: 'en',
-	theme: 'dark',
 	selectedTheme: null,
-	windowSize: '1200x800',
+	windowSize: DEFAULT_WINDOW_SIZE,
 	windowBounds: null,
 	windowMaximized: false,
 	microphoneInputId: 'default',
@@ -113,7 +107,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	priceOverrides: {},
 };
 
-const settingsDirectory = path.resolve(userDataLocation(), 'settings');
+const settingsDirectory = settingsLocation();
 
 const store = openStore<AppSettingsState>({
 	name: APP_SETTINGS_STORE_NAME,
@@ -281,7 +275,7 @@ export function setKeepLess(enabled: boolean): boolean {
 
 export function getUpdateChannel(): UpdateChannel {
 	const channel = store.get('updateChannel');
-	return UPDATE_CHANNELS.includes(channel) ? channel : 'stable';
+	return UPDATE_CHANNELS.includes(channel) ? channel : DEFAULT_APP_SETTINGS.updateChannel;
 }
 
 export function setUpdateChannel(channel: UpdateChannel): void {
@@ -296,7 +290,7 @@ export function getUpdatesAsked(): boolean {
 
 export function getChatTextSize(): ChatTextSize {
 	const size = store.get('chatTextSize');
-	return CHAT_TEXT_SIZES.includes(size) ? size : 'medium';
+	return CHAT_TEXT_SIZES.includes(size) ? size : DEFAULT_APP_SETTINGS.chatTextSize;
 }
 
 export function setChatTextSize(size: ChatTextSize): void {
@@ -306,7 +300,7 @@ export function setChatTextSize(size: ChatTextSize): void {
 
 export function getFont(): AppFont {
 	const font = store.get('font');
-	return APP_FONTS.includes(font) ? font : 'inter';
+	return APP_FONTS.includes(font) ? font : DEFAULT_APP_SETTINGS.font;
 }
 
 export function setFont(font: AppFont): void {
@@ -369,7 +363,7 @@ export function setTheme(theme: AppTheme): void {
 
 export function getWindowSize(): WindowSize {
 	const size = store.get('windowSize');
-	return Object.hasOwn(WINDOW_SIZES, size) ? size : '1200x800';
+	return Object.hasOwn(WINDOW_SIZES, size) ? size : DEFAULT_WINDOW_SIZE;
 }
 
 export function setWindowSize(size: WindowSize): void {

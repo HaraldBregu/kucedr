@@ -8,15 +8,14 @@ import {
 	type RealtimeVoiceState,
 	type RealtimeVoiceToolEvent,
 } from '@shared/realtime_voice';
-import { canCaptureAudio, dictationErrorMessage, ensureAppMicrophoneAccess } from './audio';
+import { CLOCK_INTERVAL_MS, canCaptureAudio, dictationErrorMessage, ensureAppMicrophoneAccess } from './audio';
 import { usePcmCapture } from './usePcmCapture';
 import { usePcmPlayback } from './usePcmPlayback';
+import { MAIN_AGENT_ID as HOME_AGENT_ID } from '@shared/agent_types';
 
 export type RealtimeVoiceUiStatus = 'idle' | 'checking-permission' | RealtimeVoiceState | 'error';
 
-const CLOCK_INTERVAL_MS = 250;
 const EARLY_AUDIO_LIMIT = REALTIME_VOICE_MAX_AUDIO_BASE64_LENGTH / 2;
-const HOME_AGENT_ID = 'main';
 const NOOP_CHAT_DISPATCH = (): void => undefined;
 
 function isToolEvent(event: RealtimeVoiceEvent): event is RealtimeVoiceToolEvent {

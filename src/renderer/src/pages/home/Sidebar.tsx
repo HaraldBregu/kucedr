@@ -26,7 +26,7 @@ import type { AgentSessionSummary } from '@/lib/compat';
 import { html } from '@/lib/html';
 import { cn } from '@/lib/utils';
 import { playSound } from '@/lib/sounds/play';
-import type { AgentSessionSearchResult } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type AgentSessionSearchResult } from '@shared/agent_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
 import type { OpenExtension } from './components/ExtensionPage';
 import { scoped } from '@/spaces/scoped';
@@ -635,7 +635,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 				{editingSessionId === session.id ? (
 					<Input
 						autoFocus
-						maxLength={120}
+						maxLength={CHAT_TITLE_MAX}
 						value={editingTitle}
 						onChange={(event) => setEditingTitle(event.target.value)}
 						onKeyDown={(event) => {

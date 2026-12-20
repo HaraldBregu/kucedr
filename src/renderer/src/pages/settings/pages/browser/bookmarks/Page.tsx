@@ -15,8 +15,8 @@ import {
 	SettingsRow,
 } from '../../../components';
 import { EditDialog } from '../EditDialog';
+import { UNDO_MS } from '../undo';
 
-const UNDO_MS = 6000;
 // The top level, as a select value (an empty value is not allowed there).
 const TOP = '/';
 

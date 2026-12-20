@@ -10,6 +10,7 @@ import { SettingsField } from '@pages/settings/components';
 import { getProviderCatalogItem } from '@pages/start/setupConstants';
 import { cn } from '@/lib/utils';
 import type { ModelReasoningEffort } from '@shared/agent_types';
+import { VALUE_SEPARATOR } from '@/lib/separator';
 
 export interface ModelProviderGroup {
 	readonly id: string;
@@ -52,7 +53,6 @@ export function toModelProviderGroups(
 	}));
 }
 
-const VALUE_SEPARATOR = '\u001F';
 
 function providerName(group: ModelProviderGroup): string {
 	return group.name ?? getProviderCatalogItem(group.id).name;

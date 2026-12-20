@@ -5,6 +5,7 @@ import {
 	BOT_DESCRIPTION_MAX,
 	BOT_DETAIL_MAX,
 	BOT_NAME_MAX,
+	BOT_PICTURE,
 	type Bot,
 	type BotAvatar,
 	type BotInput,
@@ -59,7 +60,6 @@ const DEFAULT_OFF = BOT_TOOL_GROUPS.filter((group) => group.titleKey !== 'core')
 	.filter((id) => !only(id))
 	.filter((id) => !BOT_SPLITS.some((split) => split.id === id && split.of === 'bot'));
 
-const PICTURE = /\.(png|jpe?g|gif|webp|avif)$/i;
 
 const randomAvatar = (): BotAvatar => {
 	const styles = avatarStyles();
@@ -252,7 +252,7 @@ export function BotEdit({
 		void window.library
 			.select()
 			.then((files) => {
-				const file = files?.find((entry) => PICTURE.test(entry.name))?.path;
+				const file = files?.find((entry) => BOT_PICTURE.test(entry.name))?.path;
 				if (file) pick({ ...(avatar ?? randomAvatar()), file });
 			})
 			.catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
@@ -546,7 +546,7 @@ export function BotEdit({
 										if (open)
 											void window.library
 												.list()
-												.then((files) => setPictures(files.filter((file) => file.kind !== 'folder' && PICTURE.test(file.name))))
+												.then((files) => setPictures(files.filter((file) => file.kind !== 'folder' && BOT_PICTURE.test(file.name))))
 												.catch(() => setPictures([]));
 									}}
 									onValueChange={(file) => file && pick({ ...(avatar ?? randomAvatar()), file })}

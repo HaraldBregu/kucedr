@@ -102,8 +102,8 @@ import { useVoiceInput } from './hooks/useVoiceInput';
 import { useLatest } from './hooks/useLatest';
 import { useVoiceMode } from './hooks/useVoiceMode';
 import { APP_EVENTS } from '@/lib/events';
+import { workspaceFileType } from '@shared/workspace';
 
-const IMAGE = /\.(png|jpe?g|gif|webp|bmp|svg|ico|avif)$/i;
 const LibraryPage = lazy(() => import('@/pages/library/Page'));
 const StableHomeSidebar = memo(HomeSidebar);
 const StableModel = memo(Model);
@@ -522,11 +522,11 @@ function PageContent(): ReactElement {
 	);
 
 	const [viewerIndex, setViewerIndex] = useState<number | null>(null);
-	const images = useMemo(() => links.flatMap((link) => (link.kind === 'asset' && IMAGE.test(link.name) ? [{ src: libraryFileUrl(link.path), alt: link.name }] : [])), [links]);
+	const images = useMemo(() => links.flatMap((link) => (link.kind === 'asset' && workspaceFileType(link.name).kind === 'image' ? [{ src: libraryFileUrl(link.path), alt: link.name }] : [])), [links]);
 	const openLink = (link: ChatLink): void => {
 		setSourcesPopover(false);
 		if (link.kind === 'asset') {
-			if (IMAGE.test(link.name)) setViewerIndex(images.findIndex((image) => image.alt === link.name && image.src === libraryFileUrl(link.path)));
+			if (workspaceFileType(link.name).kind === 'image') setViewerIndex(images.findIndex((image) => image.alt === link.name && image.src === libraryFileUrl(link.path)));
 			else void window.app.openVideo(link.path).catch(() => undefined);
 		} else if (link.kind === 'web') {
 			setBrowserHidden(false);

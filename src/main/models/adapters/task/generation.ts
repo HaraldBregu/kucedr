@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import { accessKeyToken } from '../jwt';
 
 type Task = {
 	id?: string;
@@ -28,18 +28,7 @@ export async function generateTaskMedia(
 	const baseURL = provider.baseURL;
 	const [accessKey, secretKey] = provider.apiKey.split(':');
 	let token = provider.apiKey;
-	if (secretKey) {
-		const now = Math.floor(Date.now() / 1000);
-		const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
-		const payload = Buffer.from(
-			JSON.stringify({ iss: accessKey, exp: now + 1800, nbf: now - 5 })
-		).toString('base64url');
-		const signature = crypto
-			.createHmac('sha256', secretKey)
-			.update(`${header}.${payload}`)
-			.digest('base64url');
-		token = `${header}.${payload}.${signature}`;
-	}
+	if (secretKey) token = accessKeyToken(accessKey, secretKey);
 	const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 	let response = await fetch(`${baseURL}${path}`, {
 		method: 'POST',

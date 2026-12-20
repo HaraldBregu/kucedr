@@ -1,5 +1,5 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
-import { fetchImageAsBase64, poll, requestJson } from './tti_shared';
+import { fetchImageAsBase64, poll, requestJson, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
 
 type SubmitResponse = { id?: string; polling_url?: string };
@@ -36,7 +36,7 @@ export function createPollingImageAdapter(
 				submitted.polling_url ??
 				`${baseURL}/get_result?id=${encodeURIComponent(submitted.id ?? '')}`;
 
-			const sample = await poll(spec.name, 120, 2000, async () => {
+			const sample = await poll(spec.name, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS, async () => {
 				const result = await requestJson<ResultResponse>(spec.name, pollingUrl, {
 					headers: { 'x-key': spec.apiKey },
 					signal: request.signal,

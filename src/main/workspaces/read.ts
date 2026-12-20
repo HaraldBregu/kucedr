@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { WORKSPACE_PRESETS, WORKSPACE_SHAPES, type WorkspaceRecord } from '../../shared/workspaces_types';
+import { WORKSPACE_NAME_MAX, WORKSPACE_PRESETS, WORKSPACE_SHAPES, type WorkspaceRecord } from '../../shared/workspaces_types';
 import { aside } from '../browser/aside';
 import { workspacesFile } from './file';
 
 const record = z.object({
 	id: z.string().uuid(),
-	name: z.string().trim().min(1).max(64),
+	name: z.string().trim().min(1).max(WORKSPACE_NAME_MAX),
 	folder: z.string().refine((folder) => path.isAbsolute(folder)),
 	image: z.string().optional(),
 	preset: z.number().int().min(0).max(WORKSPACE_PRESETS - 1).optional().catch(undefined),

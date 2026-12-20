@@ -9,6 +9,7 @@ import type { Message, MessageContentBlock, ToolCall } from '../types';
 
 export const SESSION_RUN_FILE = 'run.jsonl';
 export const SESSION_MESSAGES_FILE = 'messages.json';
+export const SESSION_MESSAGES_BACKUP_FILE = `${SESSION_MESSAGES_FILE}.bak`;
 export const SESSION_INFO_FILE = 'info.json';
 
 export const DEFAULT_CATEGORY: SessionCategory = 'main';

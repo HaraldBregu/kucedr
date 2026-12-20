@@ -175,7 +175,7 @@ function createRealtimeConnection(
 							type: 'transcription',
 							audio: {
 								input: {
-									format: { type: 'audio/pcm', rate: 24000 },
+									format: { type: 'audio/pcm', rate: request.sampleRate },
 									transcription: {
 										model: request.modelId,
 										...(request.language ? { languages: [request.language] } : {}),

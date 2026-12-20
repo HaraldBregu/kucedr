@@ -1,3 +1,7 @@
+export const DRIVE_MCP_ID = 'google-drive';
+export const DRIVE_MCP_URL = 'https://drivemcp.googleapis.com/mcp/v1';
+export const DRIVE_PLUGIN_ID = 'google';
+
 export interface DriveFile {
 	id: string;
 	name: string;

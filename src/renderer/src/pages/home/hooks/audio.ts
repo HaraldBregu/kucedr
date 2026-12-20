@@ -1,4 +1,8 @@
 import type { MicrophonePermissionSettings } from '@shared/app_types';
+import { toBase64 } from '@shared/base64';
+
+export const AUDIO_BUFFER_SIZE = 4096;
+export const CLOCK_INTERVAL_MS = 250;
 
 // ─── shared ──────────────────────────────────────────────────────────────────
 
@@ -98,16 +102,7 @@ export function resampleToPcm16(
 }
 
 export function pcm16ToBase64(pcm: Int16Array): string {
-	const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength);
-	let binary = '';
-	const chunkSize = 0x8000;
-
-	for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-		const chunk = bytes.subarray(offset, offset + chunkSize);
-		binary += String.fromCharCode(...chunk);
-	}
-
-	return btoa(binary);
+	return toBase64(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
 }
 
 export function base64ToPcm16(value: string): Int16Array {

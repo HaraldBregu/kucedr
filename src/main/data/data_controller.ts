@@ -23,6 +23,7 @@ import { isLocalRagDatabase } from '../../shared/rag_database';
 import { ragJob } from '../agent/knowledge/rag/job';
 import { userDataLocation } from '../shared/user_data_location';
 import { readStorageUsage } from './storage_usage';
+import { settingsLocation } from '../shared/settings_location';
 
 interface AgentDataPort {
 	memory?: Pick<MemoryService, 'clear'>;
@@ -128,7 +129,7 @@ export class DataController {
 			store.close();
 		}
 		await archive.addTree(
-			path.join(userDataLocation(), 'settings'),
+			settingsLocation(),
 			'settings',
 			// The vault key stays on the machine: it never leaves in an export.
 			(name) => name === 'vault.json'

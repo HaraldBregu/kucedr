@@ -1,5 +1,5 @@
 import { VideoProviderAuthError, VideoProviderRequestError } from './ttv_errors';
-import { fetchVideoAsBase64, poll, requestJson } from './ttv_shared';
+import { fetchVideoAsBase64, poll, requestJson, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS } from './ttv_shared';
 import type { VideoAdapter, VideoProviderSpec } from './ttv_types';
 
 const API_VERSION = '2024-11-06';
@@ -38,7 +38,7 @@ export function createVersionedVideoAdapter(spec: VideoProviderSpec): VideoAdapt
 				throw new VideoProviderRequestError(`${spec.name}: generation was not accepted.`);
 			}
 
-			const videoUrl = await poll(spec.name, 120, 5000, request.signal, async () => {
+			const videoUrl = await poll(spec.name, VIDEO_POLL_ATTEMPTS, VIDEO_POLL_INTERVAL_MS, request.signal, async () => {
 				const status = await requestJson<VersionedTask>(spec.name, `${baseURL}/tasks/${task.id}`, {
 					headers,
 					signal: request.signal,

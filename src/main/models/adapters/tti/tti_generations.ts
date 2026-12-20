@@ -1,5 +1,5 @@
 import { ImageProviderAuthError, ImageProviderRequestError } from './tti_errors';
-import { fetchImageAsBase64, poll, requestJson } from './tti_shared';
+import { fetchImageAsBase64, poll, requestJson, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS } from './tti_shared';
 import type { ImageAdapter, ImageProviderSpec } from './tti_types';
 
 type Generation = {
@@ -30,7 +30,7 @@ export function createGenerationsImageAdapter(spec: ImageProviderSpec): ImageAda
 				throw new ImageProviderRequestError(`${spec.name}: generation was not accepted.`);
 			}
 
-			const imageUrl = await poll(spec.name, 120, 2000, async () => {
+			const imageUrl = await poll(spec.name, IMAGE_POLL_ATTEMPTS, IMAGE_POLL_INTERVAL_MS, async () => {
 				const generation = await requestJson<Generation>(
 					spec.name,
 					`${baseURL}/generations/${submitted.id}`,

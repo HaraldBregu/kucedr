@@ -16,7 +16,7 @@ import path from 'node:path';
 import { resolveWorkspaceFile } from './ipc/workspace';
 import { rangeResponse } from './range';
 import { DEFAULT_WORKSPACE } from '../shared/workspaces_types';
-import { APP_RESOURCE_SCHEME, LOCAL_RESOURCE_SCHEME } from '../shared/schemes';
+import { APP_RESOURCE_SCHEME, LOCAL_AGENT_HOST, LOCAL_FILE_HOST, LOCAL_RESOURCE_SCHEME } from '../shared/schemes';
 import { resolveWorkspace } from './workspaces/resolve';
 import type { LoggerService } from './shared';
 import type { AppRegistry } from './apps/app_registry';
@@ -78,11 +78,11 @@ export function registerLocalResourceProtocolHandler(logger: Pick<LoggerService,
 		async (request: Request): Promise<Response> => {
 			try {
 				const url = new URL(request.url);
-				if (url.host !== 'agent' && (url.host !== 'file' || !allowAbsolutePaths)) {
+				if (url.host !== LOCAL_AGENT_HOST && (url.host !== LOCAL_FILE_HOST || !allowAbsolutePaths)) {
 					return new Response(null, { status: 403 });
 				}
 				let pathname = decodeURIComponent(url.pathname);
-				if (url.host === 'agent') {
+				if (url.host === LOCAL_AGENT_HOST) {
 					const workspace = resolveWorkspace(
 						(allowAbsolutePaths && url.searchParams.get('workspace')) || DEFAULT_WORKSPACE
 					);

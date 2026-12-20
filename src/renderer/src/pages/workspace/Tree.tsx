@@ -3,6 +3,7 @@ import { File, Folder, FolderOpen } from 'lucide-react';
 import type { WorkspaceTreeEntry } from '@shared/agent_types';
 import { WorkspaceRenameInput } from './RenameInput';
 import { fileIcon } from './icon';
+import { workspacePathDrag } from './drag';
 
 export interface WorkspaceAction {
 	readonly kind: 'create-file' | 'create-folder';
@@ -77,9 +78,9 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 						<summary draggable data-path={entry.path} onPointerDown={() => { pressedAt = performance.now(); }} className="group/row flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-sidebar-foreground/70 hover:bg-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[drop-target]:bg-sidebar-accent data-[drop-target]:ring-2 data-[drop-target]:ring-sidebar-ring" onDragStart={(event) => {
 							event.stopPropagation();
 							if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
-							event.dataTransfer.setData('application/x-workspace-path', entry.path);
+							event.dataTransfer.setData(workspacePathDrag, entry.path);
 						}} onDragOver={(event) => {
-							if (!event.dataTransfer.types.includes('application/x-workspace-path') && !event.dataTransfer.types.includes('Files')) return;
+							if (!event.dataTransfer.types.includes(workspacePathDrag) && !event.dataTransfer.types.includes('Files')) return;
 							event.preventDefault();
 							event.stopPropagation();
 							event.currentTarget.dataset.dropTarget = '';
@@ -87,7 +88,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							delete event.currentTarget.dataset.dropTarget;
 						}} onDrop={(event) => {
 							delete event.currentTarget.dataset.dropTarget;
-							const source = event.dataTransfer.getData('application/x-workspace-path');
+							const source = event.dataTransfer.getData(workspacePathDrag);
 							const files = Array.from(event.dataTransfer.files, (file) => window.app.getPathForFile(file)).filter(Boolean);
 							if (!source && files.length === 0) return;
 							event.preventDefault();
@@ -125,7 +126,7 @@ export function WorkspaceTree({ entries, parentPath = '', creating, onCreate, on
 							onPointerDown={() => { pressedAt = performance.now(); }}
 							onDragStart={(event) => {
 								if (performance.now() - pressedAt < dragHoldMs) return event.preventDefault();
-								event.dataTransfer.setData('application/x-workspace-path', dragPaths(entry));
+								event.dataTransfer.setData(workspacePathDrag, dragPaths(entry));
 							}}
 							onClick={(event) => {
 								if (onSelect(entry, event)) onFileSelect(entry);

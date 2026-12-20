@@ -6,12 +6,13 @@ import { VaultError } from '../vault/error';
 import { readSealed } from '../vault/read';
 import { seal } from '../vault/seal';
 import { writeFileAtomic } from './write';
+import { BROWSER_FILES } from './stores';
 
 // Names, emails, phone numbers and postal addresses the user saved for filling forms, per workspace.
 const cache = new Map<string, BrowserAddress[]>();
 
 function load(): { file: string; addresses: BrowserAddress[] } {
-	const file = path.join(currentWorkspace().browser, 'addresses.json');
+	const file = path.join(currentWorkspace().browser, BROWSER_FILES.addresses);
 	let addresses = cache.get(file);
 	if (!addresses) {
 		try {

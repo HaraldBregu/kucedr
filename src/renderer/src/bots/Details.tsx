@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent, type ReactElement } from 'react';
 import { MoreVertical, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { AgentSessionSummary } from '@shared/agent_types';
+import { CHAT_TITLE_MAX, type AgentSessionSummary } from '@shared/agent_types';
 import type { Bot } from '@shared/bot';
 import type { CodingHarnessInfo } from '@shared/coding_types';
 import { DEFAULT_WORKSPACE } from '@shared/workspaces_types';
@@ -236,7 +236,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 									<div className="flex min-h-8 min-w-0 flex-1 items-center border-b border-border/60 py-1.5">
 										<Input
 											autoFocus
-											maxLength={120}
+											maxLength={CHAT_TITLE_MAX}
 											defaultValue={title}
 											onFocus={(event) => event.currentTarget.select()}
 											onKeyDown={(event) => {

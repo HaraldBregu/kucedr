@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { userDataLocation } from '../shared/user_data_location';
+import { settingsLocation } from '../shared/settings_location';
 
 export function pickedStore(): string {
-	return path.join(userDataLocation(), 'settings', 'picked-files.json');
+	return path.join(settingsLocation(), 'picked-files.json');
 }

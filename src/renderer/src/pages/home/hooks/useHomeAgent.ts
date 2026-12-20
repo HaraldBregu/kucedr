@@ -26,12 +26,12 @@ import { modelEfforts } from '@shared/effort';
 import { resolveModelMetadata } from '@shared/metadata';
 import { active } from '@/spaces/active';
 import { APP_EVENTS } from '@/lib/events';
+import { MAIN_AGENT_ID as HOME_AGENT_ID } from '@shared/agent_types';
 
 type WindowWithOptionalAgent = Window & {
 	agent?: Window['agent'];
 };
 
-const HOME_AGENT_ID = 'main';
 const DRAFT_DELAY_MS = 400;
 
 function getAgentApi(): Window['agent'] | undefined {
