@@ -99,7 +99,7 @@ export function EditDialog({
 						</SettingsField>
 					))}
 					{error ? <SettingsNotice variant="destructive">{error}</SettingsNotice> : null}
-					<DialogFooter className="border-0 bg-transparent p-0">
+					<DialogFooter>
 						<Button type="button" variant="outline" onClick={onClose}>
 							{t('common.cancel')}
 						</Button>
