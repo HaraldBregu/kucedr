@@ -114,7 +114,7 @@ import { promptMemory } from '../memory/prompt';
 import { sessionTerminal } from './session/session_terminal';
 import { setSessionTerminal } from './session/session_set_terminal';
 import type { BotTerminal, BotTerminals, TerminalTurn } from '../terminal/bot';
-import { terminalPrograms, type TerminalProgram } from '../../shared/terminal';
+import { ENDS_ON_EXIT, READS_OWN_MEMORY, terminalPrograms, type TerminalProgram } from '../../shared/terminal';
 import { botNotes } from '../bots/notes';
 import { noted } from '../bots/noted';
 import { noteSession } from '../bots/handoff';
@@ -300,7 +300,7 @@ export class Agent {
 				`Your name is ${bot.name}.${bot.description ? `\n\n${bot.description}` : ''}\n\n${botSituation(sessionId, callers, trigger, false)}`,
 				remembered,
 				`## Notes\nEvery session of this bot shares the notes folder ${notes}, whichever coding agent runs it. MEMORY.md there is your index: one short line per note, longer notes in other files of that folder. Read it when it is relevant and keep it up to date with what a later session needs: decisions, progress, open work and where things are. sessions.md there is the app's: one line per session, with where its agent keeps it. Do not edit it.`,
-				noted(notes, sessionId, program !== 'claude'),
+				noted(notes, sessionId, !READS_OWN_MEMORY.has(program)),
 			]
 				.filter(Boolean)
 				.join('\n\n'),
@@ -356,10 +356,10 @@ export class Agent {
 				this.stoppedTerminals.delete(sessionId);
 				// A deleted chat left the bots' terminal chats already and is not noted again.
 				if (this.botTerminals.delete(sessionId) && last) note(last, true);
-				// Cline tells no turn's end, so the end of its program, once started and unless it exited with an error, is the end
-				// of the work.
-				if (program === 'cline' && this.terminalWork.get(sessionId)?.started && !code) this.endTerminalWork(sessionId, 'The Cline session ended; its work is in its terminal.');
-				else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
+				if (ENDS_ON_EXIT.has(program) && this.terminalWork.get(sessionId)?.started && !code) {
+					const name = codingHarnesses().find((entry) => entry.info.id === program)?.info.name ?? program;
+					this.endTerminalWork(sessionId, `The ${name} session ended; its work is in its terminal.`);
+				} else this.endTerminalWork(sessionId, undefined, 'The terminal closed before the agent finished.');
 			},
 		};
 	}
