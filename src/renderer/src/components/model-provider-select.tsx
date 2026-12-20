@@ -198,7 +198,7 @@ export function ModelProviderSelect({
 										className="flex h-9 min-w-9 shrink-0 items-center justify-center gap-2 rounded-lg px-2.5 text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground focus-visible:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground"
 									>
 										{icon ?? (!active && <span className="text-xs font-medium">{providerName(group).slice(0, 2).toUpperCase()}</span>)}
-										{active && <span className="max-w-40 truncate text-sm font-medium">{providerName(group)}</span>}
+										{active && <span className="whitespace-nowrap text-sm font-medium">{providerName(group)}</span>}
 									</TooltipTrigger>
 									<TooltipContent side="bottom">{providerName(group)}</TooltipContent>
 								</Tooltip>
