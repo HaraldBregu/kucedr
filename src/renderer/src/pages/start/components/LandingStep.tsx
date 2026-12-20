@@ -8,6 +8,10 @@ export function LandingStep(): React.JSX.Element {
 				<br />
 				Unlimited tools.
 			</h1>
+			<p className="mt-4 max-w-md text-balance text-sm text-muted-foreground">
+				Choose what Kucedr can access on your computer. Schedule recurring work and extend your
+				assistant with AI models, skills and apps.
+			</p>
 		</div>
 	);
 }
