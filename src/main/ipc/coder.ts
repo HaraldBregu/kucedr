@@ -1,5 +1,5 @@
 import { BrowserWindow, Notification } from 'electron';
-import { CodingChannels, WindowChannels } from '../../shared/ipc_channels_definitions';
+import { AgentChannels, CodingChannels, WindowChannels } from '../../shared/ipc_channels_definitions';
 import { isCodingSettings } from '../../shared/coding_types';
 import type { Coding } from '../coding';
 import type { CodingSessions } from '../coding/background';
@@ -128,6 +128,8 @@ export class CoderIpc implements IpcModule<CodingIpcDependencies> {
 		});
 		sessions.onChange = () => eventBus.broadcastToWindows(CodingChannels.activityChanged, null);
 		sessions.onApproval = (approval) => {
+			// A bot chat on a coding agent lists what it waits for.
+			eventBus.broadcastToWindows(AgentChannels.sessionsChanged);
 			if (!getNotificationsEnabled() || !Notification.isSupported()) return;
 			if (BrowserWindow.getFocusedWindow()) return;
 			const notification = new Notification({

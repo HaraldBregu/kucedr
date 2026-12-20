@@ -302,6 +302,8 @@ export interface AgentSessionSummary {
 	delegatedBy?: string;
 	// The coding agent's program a bot's terminal chat runs.
 	program?: import('./terminal').TerminalProgram;
+	// What the chat waits on the user for: a permission or a question of its coding agent, or of a bot it handed work to.
+	needs?: string;
 }
 
 export interface AgentRunInsights {

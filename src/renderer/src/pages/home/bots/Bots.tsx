@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { AppWindow, Check, ChevronRight, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { AppWindow, Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -42,6 +42,8 @@ export function Bots(): ReactElement {
 	const sidebar = useContext(SidebarContext);
 	const [bots, setBots] = useState<Bot[]>([]);
 	const [chats, setChats] = useState<Record<string, AgentSessionSummary[]>>({});
+	// The first chat of each bot, its background ones too, that waits for the user.
+	const [needs, setNeeds] = useState<Record<string, AgentSessionSummary | undefined>>({});
 	const [editing, setEditing] = useState(false);
 	const [copying, setCopying] = useState<Bot>();
 	const [error, setError] = useState('');
@@ -64,8 +66,10 @@ export function Bots(): ReactElement {
 				setLoaded(true);
 				setError('');
 				// Only the chats the user has with the bot; its background work shows in the bot's history.
-				const entries = await Promise.all(list.map(async (bot) => [bot.id, (await window.bots.sessions(bot.id)).filter((chat) => !chat.delegatedBy)] as const));
+				const all = await Promise.all(list.map(async (bot) => [bot.id, await window.bots.sessions(bot.id)] as const));
+				const entries = all.map(([id, items]) => [id, items.filter((chat) => !chat.delegatedBy)] as const);
 				setChats(Object.fromEntries(entries));
+				setNeeds(Object.fromEntries(all.map(([id, items]) => [id, items.find((chat) => chat.needs)])));
 				// The open chat keeps its title, also after switching workspace and back.
 				const chat = entries.flatMap(([, list]) => list).find((item) => item.id === sessionId);
 				if (chat?.title?.trim()) titleRef.current?.(chat.title.trim(), chat.id);
@@ -101,8 +105,9 @@ export function Bots(): ReactElement {
 			.catch(() => setError(t('bots.errors.start', 'The chat could not be started.')));
 	};
 
+	// A bot that waits for the user opens the chat it waits in.
 	const openBot = (bot: Bot): void => {
-		const chat = chats[bot.id]?.[0];
+		const chat = needs[bot.id] ?? chats[bot.id]?.[0];
 		if (chat) show(chat.id, chat.title?.trim() || t('settings.chatHistory.untitled', 'Untitled'));
 		else startChat(bot);
 	};
@@ -281,6 +286,7 @@ export function Bots(): ReactElement {
 						const count = running(bot, list);
 						const working = count > 0;
 						const failure = working ? undefined : bot.runs?.[0]?.error;
+						const waiting = needs[bot.id];
 						const scheduled = bot.tasks?.flatMap((task) => (task.trigger?.kind === 'schedule' ? [task.trigger.cron] : []))[0];
 						return (
 							<li key={bot.id}>
@@ -312,7 +318,12 @@ export function Bots(): ReactElement {
 												)}
 											</span>
 											{/* What the bot is doing, how its last own run ended, its detail, its latest chat, or when it runs next. */}
-											{working ? (
+											{waiting ? (
+												<span className="flex min-w-0 items-center gap-1 text-sm text-amber-500" title={waiting.needs}>
+													<CircleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+													<span className="truncate">{t('bots.needsYou', 'Needs you')}</span>
+												</span>
+											) : working ? (
 												<TextShimmer
 													duration={2}
 													className="truncate text-sm"

@@ -125,6 +125,7 @@ import { pendingBots } from '../bots/pending';
 import { botRegistry } from '../bots/registry';
 import { remoteSession } from '../bots/remote';
 import { UNTRUSTED_TAG } from './runner/untrusted';
+import { botNeeds } from '../bots/needs';
 import { markBot } from '../bots/status';
 import { closeInterrupted } from '../bots/interrupted';
 import { resumeBots } from '../bots/resume';
@@ -312,6 +313,7 @@ export class Agent {
 			ended: async (turn) => {
 				// What the turn ends is settled at once, before any wait lets a stop, a close or a deletion of the chat come
 				// between; a deleted chat keeps nothing more.
+				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 				if (!this.botTerminals.has(sessionId) || this.stoppedTerminals.has(sessionId)) return;
 				const { asked, reply, startedAt, resume: own, error } = turn;
 				last = { ...turn, ...((own ?? resume) ? { resume: own ?? resume } : {}) };
@@ -345,9 +347,12 @@ export class Agent {
 			},
 			// The user opens the chat to answer a program that waits while no window shows it.
 			asking: (text) => {
+				botNeeds.set(sessionId, text.slice(0, 200));
+				sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 				if (!this.terminals?.watched(sessionId)) notifyMessage('asking', { bot: bot.name, text: text.slice(0, 200) });
 			},
 			closed: (code) => {
+				if (botNeeds.delete(sessionId)) sendToWorkspace(workspace.id, AgentChannels.sessionsChanged);
 				this.stoppedTerminals.delete(sessionId);
 				// A deleted chat left the bots' terminal chats already and is not noted again.
 				if (this.botTerminals.delete(sessionId) && last) note(last, true);
@@ -1490,10 +1495,16 @@ export class Agent {
 				...(delegatedBy ? { delegatedBy } : {}),
 			});
 		}
-		return [...byId.values()].sort(
-			(left, right) =>
-				(right.lastMessageAtMs ?? right.createdAtMs) - (left.lastMessageAtMs ?? left.createdAtMs)
-		);
+		const approvals = this.coding?.activity().approvals ?? [];
+		return [...byId.values()]
+			.map((session) => {
+				const needs =
+					botNeeds.get(session.id) ??
+					[...this.botJobs.values()].find((job) => job.callerSession === session.id && job.open?.length)?.open?.[0]?.text ??
+					approvals.filter((approval) => approval.session === session.id).map((approval) => `${approval.toolName}: ${approval.summary}`)[0];
+				return needs ? { ...session, needs } : session;
+			})
+			.sort((left, right) => (right.lastMessageAtMs ?? right.createdAtMs) - (left.lastMessageAtMs ?? left.createdAtMs));
 	}
 
 	renameSession(sessionId: string, title: string): Promise<void> {

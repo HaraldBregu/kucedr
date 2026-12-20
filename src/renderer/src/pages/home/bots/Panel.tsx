@@ -6,7 +6,7 @@ import {
 	type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { MoreVertical, PanelRight, Plus } from 'lucide-react';
+import { CircleAlert, MoreVertical, PanelRight, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
@@ -215,7 +215,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 						menu();
 					}}
 				>
-					<ChatIcon chat={item} program={program} agents={agents} />
+					{item.needs ? <CircleAlert className="text-amber-500" aria-hidden="true" /> : <ChatIcon chat={item} program={program} agents={agents} />}
 					{item.runStatus ? (
 						<TextShimmer
 							duration={2}
@@ -227,7 +227,11 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 					) : (
 						<span className="truncate">{title}</span>
 					)}
-					{item.delegatedBy && (
+					{item.needs ? (
+						<span className="ml-auto min-w-0 pl-2 text-xs text-amber-500" title={item.needs}>
+							{item.needs}
+						</span>
+					) : item.delegatedBy && (
 						<span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
 							{describeStarter(item.delegatedBy, bots, t)}
 						</span>
@@ -246,6 +250,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 			</li>
 		);
 	};
+	// The chats that wait for the user, background ones too, first.
+	const waiting = chats.filter((item) => item.needs);
 	const sessionsTitle = terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats');
 	// Starts a new chat with the bot, a terminal session on program for a terminal bot, and opens it.
 	const start = (program?: TerminalProgram): void =>
@@ -336,7 +342,13 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				}}
 				toolbar={toggle}
 				top={
-					(chats.length > 0 || terminal) && (
+					<>
+					{waiting.length > 0 && (
+						<BotSection id="needs" bare title={t('bots.needsYou', 'Needs you')}>
+							<ul className="flex min-w-0 flex-col gap-1">{waiting.map(chat)}</ul>
+						</BotSection>
+					)}
+					{(chats.length > 0 || terminal) && (
 						<BotSection
 							id="chats"
 							bare
@@ -380,7 +392,8 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 									<ul className="flex min-w-0 flex-col gap-1">{chats.map(chat)}</ul>
 								</nav>
 						</BotSection>
-					)
+					)}
+					</>
 				}
 			/>
 		</aside>
