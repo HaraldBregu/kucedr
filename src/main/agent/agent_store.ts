@@ -107,7 +107,7 @@ export function setProviderId(providerId: string): void {
 	setChatModel({ providerId });
 }
 export function getModelId(): string | undefined {
-	return chatModel().modelId || undefined;
+	return usedChatModel().modelId || undefined;
 }
 export function setModelId(modelId: string): void {
 	setChatModel({ modelId });
