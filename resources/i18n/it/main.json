@@ -12,7 +12,7 @@
 		"steps": {
 			"modelProvider": { "title": "Connetti un modello", "description": "Aggiungi una chiave API per almeno un provider di modelli di chat, oppure avvia un modello locale. Potrai aggiungerne altri in Impostazioni." },
 			"chat": { "title": "Configura la chat", "description": "Scegli il modello di chat. Gli agenti di coding sono facoltativi." },
-			"extras": { "title": "Aggiungi un provider di modelli", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." }
+			"extras": { "title": "Installa i plugin", "description": "Installa almeno un provider di modelli, come OpenAI, Anthropic o Ollama, per iniziare a chattare. Gli altri plugin sono facoltativi; potrai aggiungerli più tardi nelle Impostazioni." }
 		},
 		"plugins": { "progress": "{{received}} di {{total}}", "browse": "Sfoglia i plugin", "installed": "Installato", "offline": "Impossibile caricare i plugin. Controlla la connessione e riprova.", "failed": "Installazione non riuscita: {{message}}" },
 		"coding": "Agenti di coding per i bot",
