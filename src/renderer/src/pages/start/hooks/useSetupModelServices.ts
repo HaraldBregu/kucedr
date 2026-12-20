@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
 	createInitialModelServiceState,
 	getErrorMessage,
@@ -43,6 +44,7 @@ export async function loadModelServiceState(
 }
 
 export function useSetupModelServices(state: SetupState, dispatch: Dispatch<SetupAction>) {
+	const { t } = useTranslation();
 	const { step, serviceStates, savingConfig } = state;
 	const modelsLoadedRef = useRef(false);
 
@@ -77,7 +79,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 				dispatch({ type: 'LOAD_SERVICE_STATES', states: createInitialModelServiceState() });
 				dispatch({
 					type: 'SET_ERROR',
-					message: getErrorMessage(error, 'Could not load models.'),
+					message: getErrorMessage(error, t('start.errors.loadModels')),
 				});
 			} finally {
 				if (!cancelled) {
@@ -90,7 +92,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		return () => {
 			cancelled = true;
 		};
-	}, [step, dispatch]);
+	}, [step, dispatch, t]);
 
 	async function handleServiceChange(
 		serviceId: ModelServiceId,
@@ -122,12 +124,12 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 		dispatch({ type: 'SET_SAVING_CONFIG', saving: true });
 		try {
 			const saved = await service.saveSelection(selected.provider, selected.model);
-			if (!saved) throw new Error(`Could not save the selected ${service.title} model.`);
+			if (!saved) throw new Error(t('start.errors.saveModels'));
 		} catch (error) {
 			console.error('[useSetupModelServices] Failed to save model service config:', error);
 			dispatch({
 				type: 'SET_ERROR',
-				message: getErrorMessage(error, `Could not save the selected ${service.title} model.`),
+				message: getErrorMessage(error, t('start.errors.saveModels')),
 			});
 		} finally {
 			dispatch({ type: 'SET_SAVING_CONFIG', saving: false });
@@ -145,7 +147,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 				if (!selected) continue;
 				const saved = await service.saveSelection(selected.provider, selected.model);
 				if (!saved) {
-					throw new Error(`Could not save the selected ${service.title} model.`);
+					throw new Error(t('start.errors.saveModels'));
 				}
 			}
 			return true;
@@ -153,7 +155,7 @@ export function useSetupModelServices(state: SetupState, dispatch: Dispatch<Setu
 			console.error('[useSetupModelServices] Failed to save model service config:', error);
 			dispatch({
 				type: 'SET_ERROR',
-				message: getErrorMessage(error, 'Could not save your model selections.'),
+				message: getErrorMessage(error, t('start.errors.saveModels')),
 			});
 			return false;
 		} finally {

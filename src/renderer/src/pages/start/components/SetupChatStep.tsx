@@ -54,7 +54,7 @@ export function SetupChatStep({
 		<div className="mx-auto flex min-h-full w-full min-w-0 max-w-2xl flex-col py-8">
 			<SetupStepHeader title={t(STEP_COPY.chat.title)} description={t(STEP_COPY.chat.description)} />
 			<div className="mt-6 grid min-w-0 gap-4">
-				<section aria-label="Chat Assistant" className="min-w-0">
+				<section aria-label={t('start.chatModel.section')} className="min-w-0">
 					<Card size="sm" className="gap-0! p-0!">
 						<CardContent className="p-0!">
 							<SetupService

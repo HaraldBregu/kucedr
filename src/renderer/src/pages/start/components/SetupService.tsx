@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { BrainCircuit, ImageIcon, Mic, Music, Video, Volume2 } from 'lucide-react';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { ModelProviderSelect, toModelProviderGroups } from '@/components/model-provider-select';
@@ -44,8 +45,11 @@ export function SetupService({
 	disabled,
 	onChange,
 }: SetupServiceProps): React.JSX.Element {
+	const { t } = useTranslation();
 	const Icon = ICONS[service.id];
-	const title = service.id === 'assistant' ? 'Chat model' : service.title;
+	const title = service.id === 'assistant' ? t('start.chatModel.title') : service.title;
+	const description =
+		service.id === 'assistant' ? t('start.chatModel.description') : service.description;
 	const modelId =
 		service.id === 'assistant' && state.providerId === CUSTOM_PROVIDER_ID
 			? (state.localModelId ?? state.modelId)
@@ -63,7 +67,7 @@ export function SetupService({
 			<ItemContent className="min-w-0 flex-col items-start gap-0.5">
 				<ItemTitle className="min-w-0 max-w-full truncate text-sm leading-tight">{title}</ItemTitle>
 				<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
-					{service.description}
+					{description}
 				</p>
 			</ItemContent>
 			<ItemActions className="ml-auto flex-none justify-end">
@@ -76,7 +80,7 @@ export function SetupService({
 					modelId={modelId}
 					disabled={disabled || state.modelGroups.length === 0}
 					showFieldLabel={false}
-					labels={{ label: title, placeholder: 'Select a model' }}
+					labels={{ label: title, placeholder: t('start.chatModel.placeholder') }}
 					onChange={(providerId, selectedModelId) =>
 						onChange(service.id, providerId, selectedModelId)
 					}

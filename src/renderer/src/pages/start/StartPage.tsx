@@ -77,7 +77,7 @@ const StartPage: React.FC = () => {
 					dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 					dispatch({
 						type: 'SET_ERROR',
-						message: 'Save an API key for a chat model provider, or start a local model, to continue.',
+						message: t('start.errors.needModel'),
 					});
 				}
 			})
@@ -85,7 +85,7 @@ const StartPage: React.FC = () => {
 				dispatch({ type: 'SET_LOADING_MODELS', loading: false });
 				dispatch({
 					type: 'SET_ERROR',
-					message: getErrorMessage(error, 'Could not check saved provider access.'),
+					message: getErrorMessage(error, t('start.errors.checkAccess')),
 				});
 			});
 	}
@@ -97,7 +97,7 @@ const StartPage: React.FC = () => {
 			if (!complete) {
 				dispatch({
 					type: 'SET_ERROR',
-					message: 'Your assistant configuration could not be verified.',
+					message: t('start.errors.notVerified'),
 				});
 			}
 		});
@@ -150,11 +150,11 @@ const StartPage: React.FC = () => {
 				style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
 			>
 				<div className="my-auto flex flex-col items-center">
-					<span className="landing-logo size-24 shrink-0 bg-white" role="img" aria-label="Kucedr logo" />
+					<span className="landing-logo size-24 shrink-0 bg-white" role="img" aria-label={t('start.brand.logo')} />
 					<p className="mt-6 font-heading text-3xl font-black tracking-tight">Kucedr</p>
-					<p className="mt-2 text-balance text-base text-white/80">The AI agent you own.</p>
+					<p className="mt-2 text-balance text-base text-white/80">{t('start.brand.tagline')}</p>
 				</div>
-				<p className="text-xs text-white/70">Version {__APP_VERSION__}</p>
+				<p className="text-xs text-white/70">{t('start.brand.version', { version: __APP_VERSION__ })}</p>
 			</aside>
 			<section className="flex min-h-0 flex-col">
 				<header
@@ -191,12 +191,12 @@ const StartPage: React.FC = () => {
 							onClick={start}
 						>
 							{loading ? <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" /> : null}
-							{loading ? 'Checking your session…' : 'Get started'}
+							{loading ? t('start.checkingSession') : t('start.getStarted')}
 						</Button>
 					) : null}
 					{phase === 'auth' && authState.status !== 'recovery' ? (
 						<Button type="button" variant="ghost" size="sm" onClick={skipSignIn}>
-							Skip
+							{t('start.skip')}
 						</Button>
 					) : null}
 					{phase === 'setup' ? (

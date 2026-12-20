@@ -99,7 +99,10 @@ export function SetupPluginsStep({
 	const progressLabel = (id: string): string => {
 		if (progress?.id !== id) return t('settings.integrations.installed.installing');
 		return progress.total
-			? `${formatFileSize(progress.received)} of ${formatFileSize(progress.total)}`
+			? t('start.plugins.progress', {
+				received: formatFileSize(progress.received),
+				total: formatFileSize(progress.total),
+			})
 			: formatFileSize(progress.received);
 	};
 

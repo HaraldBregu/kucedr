@@ -36,7 +36,7 @@ export function SetupStepProgress({ currentStep }: SetupStepProgressProps): Reac
 				aria-live="polite"
 			>
 				<span className="font-medium text-foreground">{t(currentStepName)}</span>
-				{` · ${currentIndex + 1} of ${ONBOARDING_STEPS.length}`}
+				{` · ${t('start.stepCount', { current: currentIndex + 1, total: ONBOARDING_STEPS.length })}`}
 			</p>
 		</div>
 	);

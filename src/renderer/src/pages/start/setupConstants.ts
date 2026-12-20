@@ -1,3 +1,4 @@
+import i18next from 'i18next';
 import { getProviderApiConfigurationUrl } from '../../../../shared';
 import {
 	liveProviderModels,
@@ -54,13 +55,13 @@ async function getAssistantLlmModelGroups(): Promise<ProviderModelGroup[]> {
 	const saved = new Set(stored.filter((entry) => entry.saved).map((entry) => entry.id));
 	const localProvider =
 		providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID) ??
-		({ id: CUSTOM_PROVIDER_ID, name: 'Custom model provider', baseUrl: '' } as PublicProvider);
+		({ id: CUSTOM_PROVIDER_ID, name: i18next.t('settings.providers.customModelProvider'), baseUrl: '' } as PublicProvider);
 	return [
 		...groups,
 		...keyless.filter((group) => group.models.length > 0),
 		{
 			provider: localProvider,
-			models: [{ id: 'local', name: 'Local model' }],
+			models: [{ id: 'local', name: i18next.t('settings.providers.localModel') }],
 		},
 	].filter((group) => group.provider.authentication === 'none' || saved.has(group.provider.id));
 }
@@ -244,7 +245,7 @@ export function actionableSearchCatalog(): readonly ProviderCatalogItem[] {
 			webSearches()
 				.filter((entry) => entry.provider.id === provider.id)
 				.map((entry) => entry.name)
-				.join(' - ') || 'Web search',
+				.join(' - ') || i18next.t('settings.providers.webSearch'),
 		supported: true,
 		apiConfigurationUrl: getProviderApiConfigurationUrl(provider),
 		iconDarkUrl: provider.iconDarkUrl,
@@ -264,8 +265,8 @@ export function getProviderCatalogItem(providerId: string): ProviderCatalogItem 
 		const localProvider = providers().find((provider) => provider.id === CUSTOM_PROVIDER_ID);
 		return {
 			id: providerId,
-			name: localProvider?.name ?? 'Custom model provider',
-			capabilities: 'Custom models',
+			name: localProvider?.name ?? i18next.t('settings.providers.customModelProvider'),
+			capabilities: i18next.t('settings.providers.customModels'),
 			supported: true,
 		};
 	}

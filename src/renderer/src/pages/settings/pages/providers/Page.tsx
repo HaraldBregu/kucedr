@@ -164,7 +164,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			})
 			.catch((err) => {
 				if (cancelled) return;
-				setError(getErrorMessage(err, 'Could not check saved provider access.'));
+				setError(getErrorMessage(err, t('settings.providers.errors.checkAccess')));
 			})
 			.finally(() => {
 				if (!cancelled) setLoaded(true);
@@ -174,14 +174,14 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				if (!cancelled) setSearchSettings(settings);
 			},
 			(err) => {
-				if (!cancelled) setError(getErrorMessage(err, 'Could not load search providers.'));
+				if (!cancelled) setError(getErrorMessage(err, t('settings.providers.errors.loadSearch')));
 			}
 		);
 
 		return () => {
 			cancelled = true;
 		};
-	}, [section]);
+	}, [section, t]);
 
 	const updateProviderEntry = (providerId: string, patch: Partial<ProviderSetupEntry>): void => {
 		setProviderEntries((currentEntries) => {
@@ -239,7 +239,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				...(setting ? { baseUrl, savedBaseUrl: baseUrl } : {}),
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveKey')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -252,7 +252,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 			await window.provider.login(providerId);
 			updateProviderEntry(providerId, { apiKeySaved: true });
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not sign in.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.signIn')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -273,7 +273,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				editing: false,
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save search provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveSearchKey')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -309,7 +309,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				});
 			}
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not reset provider API key.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.resetKey')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -332,7 +332,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				editing: false,
 			});
 		} catch (err) {
-			setError(getErrorMessage(err, 'Could not save custom model provider.'));
+			setError(getErrorMessage(err, t('settings.providers.errors.saveCustom')));
 		} finally {
 			setSavingProviderId(null);
 		}
@@ -501,7 +501,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						</>
 					) : !provider.supported ? (
 						<Button type="button" variant="ghost" size="sm" disabled>
-							Soon
+							{t('settings.providers.soon')}
 						</Button>
 					) : !connected ? (
 						signsIn ? (
@@ -526,7 +526,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									variant="ghost"
 									size="icon-sm"
 									disabled={savingThisProvider}
-									aria-label={`Options for ${provider.name}`}
+									aria-label={t('settings.providers.options', { name: provider.name })}
 								>
 									<MoreHorizontal className="size-4" />
 								</Button>
@@ -534,17 +534,17 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 							<DropdownMenuContent align="end">
 								{signsIn ? (
 									<DropdownMenuItem onSelect={() => void signIn(provider.id)}>
-										Sign in again
+										{t('settings.providers.signInAgain')}
 									</DropdownMenuItem>
 								) : (
 									<DropdownMenuItem
 										onSelect={() => updateProviderEntry(provider.id, { editing: true, apiKey: '' })}
 									>
-										Edit API key
+										{t('settings.providers.editApiKey')}
 									</DropdownMenuItem>
 								)}
 								<DropdownMenuItem onSelect={() => void resetProviderEntry(provider.id, kind)}>
-									Reset
+									{t('settings.providers.reset')}
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
@@ -570,12 +570,12 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 					<div className={cn('flex min-h-8 items-center gap-3', customProvider.editing && 'pb-3')}>
 						<ProviderAvatar
 							providerId={CUSTOM_PROVIDER_ID}
-							name="Custom provider"
+							name={t('settings.providers.customProvider')}
 							className="size-8 rounded-lg border-0 bg-muted/50 p-1"
 						/>
 						<ItemContent className="min-w-0 flex-1 flex-col items-start gap-0.5">
 							<ItemTitle className="min-w-0 max-w-full truncate text-sm font-medium leading-tight">
-								<h3>Custom provider</h3>
+								<h3>{t('settings.providers.customProvider')}</h3>
 							</ItemTitle>
 							<p className="max-w-full truncate text-xs leading-tight text-muted-foreground">
 								{t(
@@ -600,7 +600,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 											variant="ghost"
 											size="icon-sm"
 											disabled={saving}
-											aria-label="Options for custom provider"
+											aria-label={t('settings.providers.options', { name: t('settings.providers.customProvider') })}
 										>
 											<MoreHorizontal className="size-4" />
 										</Button>
@@ -614,7 +614,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 											{t('settings.providers.localModels.edit')}
 										</DropdownMenuItem>
 										<DropdownMenuItem onSelect={() => void resetProviderEntry(CUSTOM_PROVIDER_ID, 'models')}>
-											Reset
+											{t('settings.providers.reset')}
 										</DropdownMenuItem>
 									</DropdownMenuContent>
 								</DropdownMenu>
@@ -652,7 +652,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 									autoComplete="off"
 									className="h-8"
 									disabled={saving}
-									placeholder={customProvider.saved ? '************' : 'API key'}
+									placeholder={customProvider.saved ? '************' : t('settings.providers.localModels.token')}
 									spellCheck={false}
 									type="password"
 									value={customProvider.apiKey}
@@ -785,7 +785,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 			{(section === undefined || section === 'search') &&
 				(!embedded || searchCatalog.length > 0) && (
-					<SettingsSection title="Search">
+					<SettingsSection title={t('settings.providers.search')}>
 						<div className="-mx-4 grid grid-cols-1 gap-y-3 pb-4">
 							{searchCatalog.map((provider) => renderProviderCard(provider, 'search'))}
 						</div>
@@ -793,7 +793,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 				)}
 
 			{(section === undefined || section === 'mcp') && mcpCatalog.length > 0 && (
-				<SettingsSection title="Default MCP">
+				<SettingsSection title={t('settings.providers.defaultMcp')}>
 					<div className="space-y-3 pb-4">
 						{mcpCatalog.map((service) => (
 							<McpCard key={`${service.provider.id}-${service.id}`} service={service} />
@@ -804,7 +804,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 
 			{section === 'mcp' && (
 				<SettingsSection
-					title="Custom MCP"
+					title={t('settings.providers.customMcp')}
 					action={
 						<Button
 							variant="outline"
@@ -813,7 +813,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 							onClick={() => setAddingCustomMcp(true)}
 						>
 							<Plus className="size-3.5" />
-							Add custom server
+							{t('settings.providers.addCustomServer')}
 						</Button>
 					}
 				>
@@ -828,7 +828,7 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 						)}
 						{!addingCustomMcp && customMcpServers.length === 0 && (
 							<div className="px-0.5 text-13 text-muted-foreground">
-								No custom MCP servers configured.
+								{t('settings.providers.noCustomMcp')}
 							</div>
 						)}
 						{customMcpServers.map(([id, entry]) => (

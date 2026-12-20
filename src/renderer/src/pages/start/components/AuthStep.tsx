@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, LoaderCircle, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import { cn } from '@/lib/utils';
 type Mode = 'signIn' | 'signUp' | 'forgot';
 
 export function AuthStep({ embedded = false }: { readonly embedded?: boolean }): React.JSX.Element {
+	const { t } = useTranslation();
 	const { state } = useAuth();
 	const [mode, setMode] = useState<Mode>('signIn');
 	const [email, setEmail] = useState('');
@@ -27,19 +29,19 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 	const recovery = state.status === 'recovery';
 	const showConfirmation = state.status === 'confirmationRequired' && !dismissedConfirmation;
 	const title = recovery
-		? 'Choose a new password'
+		? t('start.auth.titleRecovery')
 		: mode === 'signUp'
-			? 'Create your Kucedr account'
+			? t('start.auth.titleSignUp')
 			: mode === 'forgot'
-				? 'Reset your password'
-				: 'Sign in to Kucedr';
+				? t('start.auth.titleForgot')
+				: t('start.auth.titleSignIn');
 	const description = recovery
-		? 'Your recovery link is valid. Set a new password to continue.'
+		? t('start.auth.descriptionRecovery')
 		: mode === 'signUp'
-			? 'Optional. You can skip this and create an account later from Settings › Account.'
+			? t('start.auth.descriptionSignUp')
 			: mode === 'forgot'
-				? 'We will email you a secure recovery link.'
-				: 'Optional. You can skip this and sign in later from Settings › Account.';
+				? t('start.auth.descriptionForgot')
+				: t('start.auth.descriptionSignIn');
 
 	const switchMode = (next: Mode): void => {
 		setMode(next);
@@ -53,7 +55,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 		event.preventDefault();
 		setError('');
 		if ((mode === 'signUp' || recovery) && password !== confirmation) {
-			setError('The passwords do not match.');
+			setError(t('start.auth.mismatch'));
 			return;
 		}
 		setBusy(true);
@@ -67,7 +69,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 				setForgotSent(true);
 			} else await window.auth.signIn({ email, password });
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : 'Authentication failed.');
+			setError(cause instanceof Error ? cause.message : t('start.auth.failed'));
 		} finally {
 			setBusy(false);
 		}
@@ -79,7 +81,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 		try {
 			await window.auth.signInWithGoogle();
 		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : 'Google sign-in failed.');
+			setError(cause instanceof Error ? cause.message : t('start.auth.googleFailed'));
 		} finally {
 			setGoogleBusy(false);
 		}
@@ -95,11 +97,9 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 			<div className={frame}>
 				<Card className={cn('w-full max-w-sm', card)}>
 					<CardHeader>
-						<h1 className="text-3xl font-medium leading-snug">
-							Kucedr account services are unavailable
-						</h1>
+						<h1 className="text-3xl font-medium leading-snug">{t('start.auth.unavailableTitle')}</h1>
 						<CardDescription>
-							Sign-in is not available right now. You can continue using Kucedr on this device.
+							{t('start.auth.unavailableDescription')}
 						</CardDescription>
 					</CardHeader>
 				</Card>
@@ -115,9 +115,9 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 						<div className="mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
 							<Mail className="size-5" aria-hidden="true" />
 						</div>
-						<h1 className="text-3xl font-medium leading-snug">Check your email</h1>
+						<h1 className="text-3xl font-medium leading-snug">{t('start.auth.checkEmail')}</h1>
 						<CardDescription>
-							We sent a confirmation link to {state.email ?? 'your email address'}.
+							{t('start.auth.confirmationSent', { email: state.email ?? t('start.auth.yourEmail') })}
 						</CardDescription>
 					</CardHeader>
 					<CardContent className="flex flex-col gap-2">
@@ -130,13 +130,13 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 								void window.auth
 									.resendConfirmation(state.email ?? email)
 									.catch((cause) =>
-										setError(cause instanceof Error ? cause.message : 'Could not resend email.')
+										setError(cause instanceof Error ? cause.message : t('start.auth.resendFailed'))
 									)
 									.finally(() => setBusy(false));
 							}}
 						>
 							{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
-							Resend confirmation
+							{t('start.auth.resend')}
 						</Button>
 						<Button
 							type="button"
@@ -146,7 +146,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 								switchMode('signIn');
 							}}
 						>
-							Back to sign in
+							{t('start.auth.backToSignIn')}
 						</Button>
 						{visibleError ? (
 							<p className="text-xs text-destructive" role="alert">
@@ -173,14 +173,14 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 						{forgotSent ? (
 							<div className="flex flex-col gap-4 text-center" role="status" aria-live="polite">
 								<CheckCircle2 className="mx-auto size-8 text-primary" aria-hidden="true" />
-								<p className="text-sm">Check your email for a recovery link.</p>
+								<p className="text-sm">{t('start.auth.recoverySent')}</p>
 								<Button
 									type="button"
 									variant="outline"
 									className="w-full"
 									onClick={() => switchMode('signIn')}
 								>
-									Back to sign in
+									{t('start.auth.backToSignIn')}
 								</Button>
 							</div>
 						) : (
@@ -197,23 +197,23 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 												onClick={() => void signInWithGoogle()}
 											>
 												{googleBusy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-												{mode === 'signUp' ? 'Sign up with Google' : 'Sign in with Google'}
+												{mode === 'signUp' ? t('start.auth.googleSignUp') : t('start.auth.googleSignIn')}
 											</Button>
 											<div className="-my-1 flex h-5 items-center gap-2 text-xs text-muted-foreground">
 												<span className="h-px flex-1 bg-border" />
-												Or continue with
+												{t('start.auth.orContinue')}
 												<span className="h-px flex-1 bg-border" />
 											</div>
 										</>
 									) : null}
 									{!recovery ? (
 										<Field>
-											<Label htmlFor="auth-email">Email</Label>
+											<Label htmlFor="auth-email">{t('start.auth.email')}</Label>
 											<Input
 												id="auth-email"
 												type="email"
 												autoComplete="email"
-												placeholder="you@example.com"
+												placeholder={t('start.auth.emailPlaceholder')}
 												autoFocus
 												required
 												value={email}
@@ -226,7 +226,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 										<Field>
 											<div className="flex items-center justify-between">
 												<Label htmlFor="auth-password">
-													{recovery ? 'New password' : 'Password'}
+													{recovery ? t('start.auth.newPassword') : t('start.auth.password')}
 												</Label>
 												{mode === 'signIn' && !recovery ? (
 													<Button
@@ -236,7 +236,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 														className="h-auto px-0"
 														onClick={() => switchMode('forgot')}
 													>
-														Forgot password?
+														{t('start.auth.forgotPassword')}
 													</Button>
 												) : null}
 											</div>
@@ -258,7 +258,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 													variant="ghost"
 													size="icon"
 													className="absolute right-1 top-1 size-8"
-													aria-label={showPassword ? 'Hide password' : 'Show password'}
+													aria-label={showPassword ? t('start.auth.hidePassword') : t('start.auth.showPassword')}
 													onClick={() => setShowPassword((visible) => !visible)}
 												>
 													{showPassword ? <EyeOff /> : <Eye />}
@@ -268,7 +268,7 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 									) : null}
 									{mode === 'signUp' || recovery ? (
 										<Field>
-											<Label htmlFor="auth-confirmation">Confirm password</Label>
+											<Label htmlFor="auth-confirmation">{t('start.auth.confirmPassword')}</Label>
 											<Input
 												id="auth-confirmation"
 												type={showPassword ? 'text' : 'password'}
@@ -293,20 +293,20 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 									<Button type="submit" size="lg" className="w-full" disabled={disabled}>
 										{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : null}
 										{recovery
-											? 'Update password'
+											? t('start.auth.updatePassword')
 											: mode === 'signUp'
-												? 'Create account'
+												? t('start.auth.createAccount')
 												: mode === 'forgot'
-													? 'Send recovery link'
-													: 'Sign in'}
+													? t('start.auth.sendRecovery')
+													: t('start.auth.signIn')}
 									</Button>
 									{!recovery ? (
 										<p className="text-muted-foreground text-center text-sm leading-normal">
 											{mode === 'signUp'
-												? 'Already have an account? '
+												? `${t('start.auth.haveAccount')} `
 												: mode === 'forgot'
 													? ''
-													: "Don't have an account? "}
+													: `${t('start.auth.noAccount')} `}
 											<Button
 												type="button"
 												variant="link"
@@ -319,10 +319,10 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 												}
 											>
 												{mode === 'signUp'
-													? 'Sign in'
+													? t('start.auth.signIn')
 													: mode === 'forgot'
-														? 'Back to sign in'
-														: 'Create an account'}
+														? t('start.auth.backToSignIn')
+														: t('start.auth.createAnAccount')}
 											</Button>
 										</p>
 									) : null}
@@ -331,22 +331,20 @@ export function AuthStep({ embedded = false }: { readonly embedded?: boolean }):
 						)}
 						{state.persistence === 'memory' ? (
 							<p className="mt-3 text-center text-xs leading-4 text-muted-foreground">
-								Your session will not persist after restart.
+								{t('start.auth.notPersisted')}
 							</p>
 						) : null}
 					</CardContent>
 				</Card>
 				{!recovery && mode !== 'forgot' ? (
 					<p className="text-muted-foreground px-6 text-center text-sm leading-normal">
-						By continuing, you agree to our{' '}
-						<a href={__APP_LINKS__.terms} onClick={handleExternalLinkClick}>
-							Terms of Service
-						</a>{' '}
-						and{' '}
-						<a href={__APP_LINKS__.privacy} onClick={handleExternalLinkClick}>
-							Privacy Policy
-						</a>
-						.
+						<Trans
+							i18nKey="start.auth.legal"
+							components={{
+								terms: <a href={__APP_LINKS__.terms} onClick={handleExternalLinkClick} />,
+								privacy: <a href={__APP_LINKS__.privacy} onClick={handleExternalLinkClick} />,
+							}}
+						/>
 					</p>
 				) : null}
 			</div>
