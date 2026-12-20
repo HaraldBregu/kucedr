@@ -1,6 +1,6 @@
 {
-	"id": "voice",
-	"name": "Kucedr Voice",
+	"id": "tts-1-hd",
+	"name": "TTS-1 HD",
 	"type": "text-to-speech-model",
 	"authentication": "account",
 	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",

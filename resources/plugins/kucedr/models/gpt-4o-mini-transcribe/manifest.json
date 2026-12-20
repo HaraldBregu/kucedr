@@ -1,6 +1,6 @@
 {
-	"id": "transcribe",
-	"name": "Kucedr Transcribe",
+	"id": "gpt-4o-mini-transcribe",
+	"name": "GPT-4o Mini Transcribe",
 	"type": "speech-to-text-model",
 	"apiTypes": ["batch"],
 	"authentication": "account",

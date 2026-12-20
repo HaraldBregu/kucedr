@@ -1,6 +1,6 @@
 {
-	"id": "image",
-	"name": "Kucedr Image",
+	"id": "gpt-image-2.6-flare",
+	"name": "GPT Image 2.6 Flare",
 	"type": "text-to-image-model",
 	"authentication": "account",
 	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
