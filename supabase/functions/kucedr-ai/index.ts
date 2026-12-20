@@ -58,6 +58,8 @@ Deno.serve(async (request) => {
 			headers['content-type'] = 'application/json';
 			body = JSON.stringify(input);
 		}
+		if (typeof model !== 'string' || !route.models.includes(model))
+			return json({ error: 'This model is not available on Kucedr' }, 400);
 
 		const upstream = await fetch(`${route.upstream.url}/${path}`, { method: 'POST', headers, body });
 		const responseHeaders = { 'content-type': upstream.headers.get('content-type') ?? 'application/json' };
