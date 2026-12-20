@@ -41,6 +41,7 @@ import { botLaunch } from './terminal/bot';
 import { PtyManager } from './terminal/manager';
 import { ShellDetector } from './terminal/shell';
 import { AuthService } from './cloud/service';
+import { setAccountToken } from './cloud/token';
 import { CloudService } from './cloud/data';
 import { loadCloudConfig } from './cloud/config';
 import { AuthSessionStorage } from './cloud/session';
