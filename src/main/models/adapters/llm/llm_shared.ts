@@ -486,6 +486,12 @@ function toChatUserContent(
 		if (!documentPart) {
 			throw new Error(`${block.name}: this chat adapter does not support document attachments.`);
 		}
+		if (documentPart === 'file') {
+			return {
+				type: 'file',
+				file: { filename: block.name, file_data: toDataUrl(block.mimeType, block.base64) },
+			};
+		}
 		return {
 			type: documentPart,
 			[documentPart]: { url: toDataUrl(block.mimeType, block.base64) },
