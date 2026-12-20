@@ -50,6 +50,7 @@ export function Bots(): ReactElement {
 	const [error, setError] = useState('');
 	const [loaded, setLoaded] = useState(false);
 	const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bots-collapsed') === '1');
+	const [dismissed, setDismissed] = useState(() => localStorage.getItem('bots-intro-dismissed') === '1');
 	// Undefined while the search field is closed.
 	const [query, setQuery] = useState<string>();
 	const [sort, setSort] = useState(() => localStorage.getItem('bots-sort') ?? 'created');
