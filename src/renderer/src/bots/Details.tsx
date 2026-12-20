@@ -17,7 +17,7 @@ import { ago } from '@/pages/home/bots/ago';
 import { openBotChatMenu } from '@/pages/home/bots/chatMenu';
 import { discardBotChats } from '@/pages/home/bots/discard';
 import { openBotListMenu } from '@/pages/home/bots/listMenu';
-import { ProgramIcon } from '@/pages/home/bots/Icon';
+import { ChatIcon } from '@/pages/home/bots/Kind';
 import { Programs } from '@/pages/home/bots/Programs';
 import { useChatSelection } from '@/pages/home/bots/selection';
 import { newChat } from '@/pages/home/bots/start';
@@ -277,7 +277,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 									}}
 									title={
 										<span className="flex min-w-0 items-center gap-2">
-											{program && <ProgramIcon program={program} agents={agents} />}
+											<ChatIcon chat={chat} program={program} agents={agents} />
 											{/* A chat at work shimmers, as in the main window's sidebar. */}
 											{chat.runStatus ? (
 												<TextShimmer

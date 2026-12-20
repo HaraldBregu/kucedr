@@ -25,7 +25,7 @@ import { BotSection } from './Section';
 import { openBotChatMenu } from './chatMenu';
 import { discardBotChats } from './discard';
 import { openBotListMenu } from './listMenu';
-import { ProgramIcon } from './Icon';
+import { ChatIcon } from './Kind';
 import { Programs } from './Programs';
 import { useChatSelection } from './selection';
 import { newChat } from './start';
@@ -215,7 +215,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 						menu();
 					}}
 				>
-					{program && <ProgramIcon program={program} agents={agents} />}
+					<ChatIcon chat={item} program={program} agents={agents} />
 					{item.runStatus ? (
 						<TextShimmer
 							duration={2}

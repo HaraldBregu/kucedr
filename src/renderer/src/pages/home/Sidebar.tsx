@@ -34,6 +34,7 @@ import { useSpaces } from '@/spaces/context';
 import { ChatFinder } from './Finder';
 import { Spaces } from './Spaces';
 import { Bots } from './bots/Bots';
+import { ChatIcon } from './bots/Kind';
 import { stored } from './stored';
 import { transcript } from './transcript';
 
@@ -700,6 +701,7 @@ export function HomeSidebar({ refreshKey, openExtension }: HomeSidebarProps): Re
 							openMenu();
 						}}
 					>
+						<ChatIcon chat={session} program={session.program} />
 					{session.runStatus || isCompacting ? (
 							<TextShimmer
 								duration={2}
