@@ -65,6 +65,7 @@ export async function installPlugin(
 		}
 		refreshPlugins();
 		enablePluginMcpServers(destination);
+		refreshPluginMcpServers(destination);
 		const installed = listPlugins().find((plugin) => plugin.id === manifest.id);
 		if (!installed) throw new Error('The plugin could not be read after installation.');
 		return installed;
