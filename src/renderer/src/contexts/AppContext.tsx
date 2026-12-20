@@ -125,7 +125,7 @@ export function AppProvider({ children, initialState }: AppProviderProps): React
 		initialState?.theme ?? readPersistedTheme()
 	);
 	const [chatTextSize, setChatTextSizeState] = useState<ChatTextSize>(readPersistedChatTextSize);
-	const [chatOutline, setChatOutlineState] = useState(false);
+	const [chatOutline, setChatOutlineState] = useState(true);
 	const [font, setFontState] = useState<AppFont>(readPersistedFont);
 
 	// localStorage is the synchronous paint cache (avoids a theme/language flash);

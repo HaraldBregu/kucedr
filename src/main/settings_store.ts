@@ -86,7 +86,7 @@ const DEFAULT_APP_SETTINGS: AppSettingsState = {
 	keepAwake: false,
 	soundFeedbackEnabled: false,
 	notificationsEnabled: true,
-	chatOutline: false,
+	chatOutline: true,
 	agentCursor: true,
 	reopenTabs: true,
 	computerUse: false,
