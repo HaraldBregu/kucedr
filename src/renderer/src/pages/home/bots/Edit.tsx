@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Bot as BotIcon, ChevronRight, Cpu, Folder, ImageUp, Library, ListTodo, Loader2, Mic, Network, Pencil, Play, Plus, Puzzle, Shield, Sparkles, Wrench, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar, BotInput, BotTaskInput } from '@shared/bot';
@@ -36,6 +36,7 @@ import { BotMemory } from './Memory';
 import { BotRow } from './Row';
 import { BotSection } from './Section';
 import { BotTaskRow } from './Task';
+import { openTasksMenu } from './tasksMenu';
 
 // A tool only bots have, kept in tools rather than toolsOff.
 const only = (id: string): boolean => BOT_TOOL_IDS.includes(id);
@@ -350,15 +351,36 @@ export function BotEdit({
 			{t('bots.addTaskConfirm', 'Add task')}
 		</Button>
 	);
+	const newTask = (): void => {
+		setDraft({ id: crypto.randomUUID(), text: '' });
+		if (inline) setPage('task');
+	};
+	const tasksMenu = (event: MouseEvent): void => {
+		event.preventDefault();
+		openTasksMenu({
+			count: tasks.length,
+			canRun: Boolean(bot),
+			t,
+			onNew: newTask,
+			onRunAll: () => {
+				setError('');
+				for (const task of tasks)
+					if (bot && task.id) void window.bots.run(bot.id, task.id).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)));
+			},
+			onDeleteAll: () =>
+				void confirm({
+					title: t('bots.removeAllTasks', 'Remove all tasks'),
+					description: t('bots.confirmRemoveAllTasks', { count: tasks.length, defaultValue: 'Remove all {{count}} background tasks? They will no longer run.' }),
+					confirmLabel: t('common.remove', 'Remove'),
+				}).then((confirmed) => {
+					if (!confirmed) return;
+					setTasks([]);
+					touch();
+				}),
+		});
+	};
 	const addRow = (
-		<BotRow
-			icon={tasks.length ? undefined : ListTodo}
-			title={t('bots.addTask', 'Add a background task')}
-			onClick={() => {
-				setDraft({ id: crypto.randomUUID(), text: '' });
-				if (inline) setPage('task');
-			}}
-		>
+		<BotRow icon={tasks.length ? undefined : ListTodo} title={t('bots.addTask', 'Add a background task')} onClick={newTask}>
 			{tasks.length ? <Plus className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
 		</BotRow>
 	);
@@ -762,7 +784,7 @@ export function BotEdit({
 				)}
 			</div>
 			{tasks.length ? (
-				<BotSection title={t('bots.backgroundTasks', 'Background tasks')}>
+				<BotSection id="tasks" onContextMenu={tasksMenu} title={t('bots.backgroundTasks', 'Background tasks')}>
 					<div className="border-b border-border/60">
 						{tasks.map((task) => (
 							<BotTaskRow
@@ -941,6 +963,7 @@ export function BotEdit({
 					<DialogClose render={<Button variant="outline">{t('common.cancel', 'Cancel')}</Button>} />
 					{submit}
 				</DialogFooter>
+				{dialog}
 			</DialogContent>
 		</Dialog>
 	);

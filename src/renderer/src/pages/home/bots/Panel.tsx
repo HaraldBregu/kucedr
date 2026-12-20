@@ -338,6 +338,7 @@ export function BotPanel({ botId }: { readonly botId?: string }): ReactElement |
 				top={
 					(chats.length > 0 || terminal) && (
 						<BotSection
+							id="chats"
 							bare
 							onContextMenu={(event) => {
 								event.preventDefault();

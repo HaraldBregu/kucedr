@@ -182,6 +182,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					<Folder bot={bot} onSaved={onSaved} />
 				</div>
 				<BotSection
+					id="chats"
 					dense
 					onContextMenu={openListMenu}
 					title={terminal ? t('bots.terminalSessions', 'Terminal sessions') : t('bots.chatList', 'Chats')}
@@ -320,7 +321,7 @@ export function Details({ bot, onSaved }: { readonly bot: Bot; readonly onSaved:
 					)}
 				</BotSection>
 				{bot.tasks && bot.tasks.length > 0 && (
-					<BotSection dense title={t('bots.backgroundTasks', 'Background tasks')}>
+					<BotSection id="tasks" dense title={t('bots.backgroundTasks', 'Background tasks')}>
 						{/* ponytail: no bot list here, so a task started by another bot reads "another bot", not its name */}
 						{bot.tasks.map((task) => (
 							<BotRow dense key={task.id} title={<span className="line-clamp-2">{task.text}</span>} hint={describeTrigger(task.trigger, [], t)} />

@@ -3,10 +3,14 @@ import { ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-// A titled card of bot settings rows; the title folds it away. Dense: no card and no side padding, for the bots window sidebar.
-export function BotSection({ title, action, dense, bare, onContextMenu, children }: { readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
+// A titled card of bot settings rows; the title folds it away, remembered by id. Dense: no card and no side padding, for the bots window sidebar.
+export function BotSection({ id, title, action, dense, bare, onContextMenu, children }: { readonly id: string; readonly title: ReactNode; readonly action?: ReactNode; readonly dense?: boolean; readonly bare?: boolean; readonly onContextMenu?: (event: MouseEvent) => void; readonly children: ReactNode }): ReactElement {
 	return (
-		<Collapsible defaultOpen render={<section className="flex flex-col" />}>
+		<Collapsible
+			defaultOpen={localStorage.getItem(`bot-section-${id}`) !== '0'}
+			onOpenChange={(open) => localStorage.setItem(`bot-section-${id}`, open ? '1' : '0')}
+			render={<section className="flex flex-col" />}
+		>
 			{/* ponytail: not a native button, so the form's disabled fieldset does not stop folding. */}
 			<CollapsibleTrigger
 				nativeButton={false}
