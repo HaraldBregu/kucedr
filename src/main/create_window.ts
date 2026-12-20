@@ -287,26 +287,6 @@ export class Main {
 		return this.createLauncherWindow({ workspaceId });
 	}
 
-	createWindowForFile(filePath: string): BrowserWindow {
-		const win = this.windowFactory.create(this.createWindowOptions({ x: 9, y: 9 }));
-		win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
-		this.appWindows.add(win);
-
-		this.windowContextManager.create(win);
-		attachWindowHandlers(win);
-		this.trackWindowVisibility(win);
-		attachRouteNavigation(win);
-		reloadAfterCrash(win, () => this.appState.isQuitting);
-
-		win.once('ready-to-show', () => {
-			win.setBackgroundColor(TRANSPARENT_WINDOW_BACKGROUND);
-			win.show();
-			win.webContents.send('file-opened', filePath);
-		});
-
-		return win;
-	}
-
 	getWindow(): BrowserWindow | null {
 		return this.window;
 	}

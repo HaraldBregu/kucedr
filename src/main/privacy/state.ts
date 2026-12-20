@@ -4,7 +4,9 @@ import { connections } from '../browser/connections';
 
 const events = new EventEmitter();
 
-const enabled = false;
+// Privacy Mode is unavailable since 2026-12-04 (cf5d721909): no setting turns it on, and setPrivacy refuses.
+const PRIVACY_MODE_AVAILABLE = false;
+const enabled = PRIVACY_MODE_AVAILABLE;
 const active = enabled;
 const route = active ? connections().proxy : '';
 const proxyPort = /^socks5:\/\/127\.0\.0\.1:([1-9]\d{0,4})$/.exec(route)?.[1];

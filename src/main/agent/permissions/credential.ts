@@ -1,5 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
+import { codexHome } from '../../shared/codex_home';
+import { opencodeData } from '../../shared/opencode_data';
 import { realPath } from '../../shared/real_path';
 
 export function credentialRoots(): string[] {
@@ -12,7 +14,6 @@ export function credentialRoots(): string[] {
 			['.pgpass'],
 			['.cargo', 'credentials'],
 			['.cargo', 'credentials.toml'],
-			['.codex', 'auth.json'],
 			['.config', 'gcloud'],
 			['.azure'],
 			['.bash_history'],
@@ -25,6 +26,8 @@ export function credentialRoots(): string[] {
 			['.psql_history'],
 			['.mysql_history'],
 		].map((segments) => path.join(home, ...segments)),
+		path.join(codexHome(), 'auth.json'),
+		path.join(opencodeData(), 'auth.json'),
 		...(process.env.APPDATA
 			? [
 					path.join(process.env.APPDATA, 'gcloud'),

@@ -1,11 +1,10 @@
 import type { MaskSettings } from '../../shared/mask';
 import { ASSIGNED_SECRET, AWS_SECRET, KEY, TOKEN, URL_PASSWORD } from '../agent/knowledge/secrets';
 import { storedSecrets } from '../shield/secrets';
-import { fiscal } from './fiscal';
 import { iban } from './iban';
 import { keys } from './keys';
 import { luhn } from './luhn';
-import { vat } from './vat';
+import { ITALIAN } from './italian';
 
 const PUTTY_KEY =
 	/PuTTY-User-Key-File-\d+:(?:(?!PuTTY-User-Key-File-)[\s\S])*?Private-(?:MAC|Hash): *[0-9a-fA-F]+|Private-Lines: \d+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]{20,})+(?:(?:\s|\\[nr])+[A-Za-z0-9+/=]+(?=(?:\s|\\[nr])+Private-(?:MAC|Hash):))?/g;
@@ -20,10 +19,8 @@ const MIN_REMEMBERED = 8;
 const seen = new Set<string>();
 let again: RegExp | undefined;
 
-// ponytail: IP addresses are left out (they collide with version numbers). A local phone is an
-// Italian number: 10 digits starting with 3, or 8 to 11 starting with 0, so a date written
-// 01122026 is hidden too. A partita IVA needs its label, since one bare number in ten passes
-// the check.
+// ponytail: IP addresses are left out (they collide with version numbers). Local formats come
+// from one table per country; Italy's is the only one so far.
 const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) => boolean]> = [
 	['EMAIL', /(?<![\w.%+-])[\w.%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g],
 	[
@@ -33,16 +30,7 @@ const PERSONAL: Array<[kind: string, pattern: RegExp, valid?: (value: string) =>
 	],
 	['IBAN', /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?\d{1,3})?\b/g, iban],
 	['CARD', /\b(?=4|5[1-5]|2[2-7]|3[47]|6)(?:\d[ -]?){12,18}\d\b/g, luhn],
-	['TAX_ID', /\b[A-Z]{6}[0-9LMNP-V]{2}[A-EHLMPR-T][0-9LMNP-V]{2}[A-Z][0-9LMNP-V]{3}[A-Z]\b/gi, fiscal],
-	['TAX_ID', /\b(?:P\.? ?IVA|Partita IVA|VAT)\b[^\d\n]{0,20}?(\d{11})\b/gi, vat],
-	[
-		'PHONE',
-		/(?<![\w-]|\d\.|\b\d{1,2}\/|\+\d{0,3}[ .-]?)(?:0039[ .-]?)?(?:3[1-9]\d|0[1-9]\d{0,2}|\(0[1-9]\d{0,2}\))[ ./-]?\d{3,8}(?:[ .-]\d{2,4}){0,2}(?![\w-]|\.\d)/g,
-		(value) => {
-			const digits = value.replace(/\D/g, '').replace(/^0039/, '');
-			return digits.startsWith('3') ? digits.length === 10 : digits.length >= 8 && digits.length <= 11;
-		},
-	],
+	...ITALIAN,
 ];
 
 // The sensitive values in the text, each with its kind: stored keys and tokens, private keys,

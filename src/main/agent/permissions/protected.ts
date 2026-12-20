@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DEFAULT_WORKSPACE } from '../../../shared/workspaces_types';
 import { realPath } from '../../shared/real_path';
+import { CODER_SHARED, secretStores } from '../../shared/secret_stores';
 import { userDataLocation } from '../../shared/user_data_location';
 import { currentWorkspace } from '../../workspaces/current';
 import { readWorkspaces } from '../../workspaces/read';
@@ -27,7 +28,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 	}
 	const coder = path.join(data, 'coder');
 	const homes = (existsSync(coder) ? readdirSync(coder) : [])
-		.filter((name) => !['sessions', 'workspaces', 'projects.json', 'settings.json'].includes(name))
+		.filter((name) => !CODER_SHARED.includes(name))
 		.map((name) => path.join(coder, name));
 	const system =
 		process.platform === 'darwin'
@@ -60,18 +61,7 @@ export function protectedRoots(): { read: string[]; write: string[]; writable: s
 		base.memory,
 		base.rag,
 		...(workspace.case ? [base.library] : []),
-		...[
-			['providers'],
-			['mcp'],
-			['credentials'],
-			['browser'],
-			['agent-browser'],
-			['settings'],
-			['logs'],
-			['logs', 'runs'],
-			['coder', 'credentials.json'],
-			['plugins', 'settings.json'],
-		].map((segments) => path.join(data, ...segments)),
+		...secretStores(),
 		...homes,
 	];
 	const write = [
