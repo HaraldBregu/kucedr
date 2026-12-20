@@ -104,6 +104,9 @@ const ProvidersPage: React.FC<ProvidersPageProps> = ({ embedded = false, section
 	const [enabledDatabaseIds, setEnabledDatabaseIds] = useState<readonly string[]>([]);
 	const [addingCustomMcp, setAddingCustomMcp] = useState(false);
 	const { servers: mcpServers, load: loadMcpServers } = useMcpServers();
+	const { state: authState, localOnly } = useAuth();
+	const signedIn = authState.status === 'signedIn' && !localOnly;
+	const [signInOpen, setSignInOpen] = useState(false);
 
 	useEffect(() => {
 		let cancelled = false;
