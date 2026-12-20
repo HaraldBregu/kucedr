@@ -444,7 +444,7 @@ function PromptInput({
 								height:
 									detached || transition.duration === 0 || contentHeight === undefined
 										? 'auto'
-										: contentHeight + 2,
+										: contentHeight,
 								borderRadius: detached ? 24 : isConversationMode || !isPromptExpanded ? 28 : 12,
 							}}
 							transition={transition}
@@ -452,8 +452,8 @@ function PromptInput({
 							data-expanded={isPromptExpanded}
 							data-voice-mode={voiceMode ?? undefined}
 							className={cn(
-								'relative cursor-text border border-border/60 bg-card text-foreground shadow-sm shadow-foreground/5 focus-within:ring-1 focus-within:ring-ring/25',
-								detached && 'border-transparent bg-transparent shadow-none focus-within:ring-0',
+								'relative cursor-text bg-card text-foreground shadow-sm shadow-foreground/5 focus-within:ring-1 focus-within:ring-ring/25',
+								detached && 'bg-transparent shadow-none focus-within:ring-0',
 								detached
 									? 'rounded-[24px]'
 									: isConversationMode
@@ -636,7 +636,7 @@ function PromptInput({
 					<div
 						onClick={handleClick}
 						className={cn(
-							'border-input bg-background cursor-text rounded-2xl border px-3 py-1.5 shadow-xs',
+							'bg-background cursor-text rounded-2xl px-3 py-1.5 shadow-xs',
 							disabled && 'cursor-not-allowed opacity-60',
 							className
 						)}
