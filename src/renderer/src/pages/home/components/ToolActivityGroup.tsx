@@ -128,9 +128,9 @@ export function ToolActivityGroup({
 					<Button
 						type="button"
 						variant="ghost"
-						className="h-auto w-fit justify-start gap-2 rounded-[10px] bg-transparent! py-1.5 pl-0.5 pr-2.5 text-13 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+						className="h-auto w-fit justify-start gap-2 rounded-[10px] bg-transparent! py-1.5 pl-0 pr-2.5 text-13 font-normal text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
 					>
-						<CircleCheck className="size-4 shrink-0" />
+						<CircleCheck className="-ml-[3px] size-4.5 shrink-0" />
 						<span>
 							Finished in <span className="font-semibold text-foreground">{elapsedLabel(totalMs)}</span>
 						</span>
