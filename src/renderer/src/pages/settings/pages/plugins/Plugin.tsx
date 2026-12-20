@@ -36,6 +36,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { SettingsItemMedia } from '../../components/item-media';
+import { SignIn } from '@/components/app/SignIn';
+import { useAuth } from '@/contexts/AuthContext';
 import {
 	SettingsEmptyState,
 	SettingsLoadingRows,
@@ -87,6 +89,10 @@ export default function PluginPage(): React.JSX.Element {
 	const [editingSetting, setEditingSetting] = useState<string | null>(null);
 	const [savedSettings, setSavedSettings] = useState<string[]>([]);
 	const [signIn, setSignIn] = useState<{ id: string; saved: boolean } | null>(null);
+	const [account, setAccount] = useState(false);
+	const [signInOpen, setSignInOpen] = useState(false);
+	const { state: authState, localOnly } = useAuth();
+	const signedIn = authState.status === 'signedIn' && !localOnly;
 	const modelFilter = useSettingsFilter(contents?.models ?? [], {
 		text: (model) => `${model.name} ${model.id}`,
 		category: (model) => model.type,
@@ -131,6 +137,11 @@ export default function PluginPage(): React.JSX.Element {
 		setSavedSettings(values);
 		const login = modelProviders.find(
 			(provider) => provider.plugin?.id === pluginId && provider.authentication === 'eulogin'
+		);
+		setAccount(
+			modelProviders.some(
+				(provider) => provider.plugin?.id === pluginId && provider.authentication === 'account'
+			)
 		);
 		setSignIn(
 			login
@@ -492,7 +503,21 @@ export default function PluginPage(): React.JSX.Element {
 			</header>
 			<div className="flex flex-col gap-8 pb-8">
 				<SettingsSection title={t('settings.modelServices.configuration')}>
-					{signIn ? (
+					{account ? (
+						<SettingsPanel>
+							<SettingsRow
+								title="Kucedr account"
+								description={t(signedIn ? 'settings.providers.configured' : 'settings.providers.notConfigured')}
+							>
+								{!signedIn && (
+									<Button type="button" variant="ghost" size="sm" onClick={() => setSignInOpen(true)}>
+										{t('settings.providers.accountSignIn')}
+									</Button>
+								)}
+							</SettingsRow>
+							<SignIn open={signInOpen && !signedIn} onOpenChange={setSignInOpen} />
+						</SettingsPanel>
+					) : signIn ? (
 						<SettingsPanel>
 							<Item
 								variant="ghost"

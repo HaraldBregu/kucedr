@@ -1,0 +1,21 @@
+{
+	"id": "chat",
+	"name": "Kucedr Chat",
+	"type": "large-language-model",
+	"authentication": "account",
+	"url": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai",
+	"default": true,
+	"location": "remote",
+	"metadata": {
+		"protocol": "chat-completions",
+		"costUsdPath": "usage.cost",
+		"gateway": true,
+		"contextWindow": 400000,
+		"promptAttachments": [{
+			"kind": "image",
+			"mimeTypes": ["image/jpeg", "image/png", "image/webp"],
+			"extensions": [".jpg", ".jpeg", ".png", ".webp"]
+		}]
+	}
+}

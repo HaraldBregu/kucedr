@@ -16,7 +16,7 @@ const MODEL_SERVICE_TYPES = [
 	'coding-agent-model',
 ] as const;
 
-const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'eulogin', 'none'] as const;
+const AUTHENTICATION_TYPES = ['api-key', 'oauth2', 'eulogin', 'account', 'none'] as const;
 const MODEL_LOCATIONS = ['remote', 'local'] as const;
 
 const PROMPT_MODEL_SERVICE_TYPES = ['large-language-model', 'research-chat-model'] as const;

@@ -1,6 +1,8 @@
 import type { AuthCredentials, SignUpInput } from '../../shared/auth_types';
 import { AuthChannels } from '../../shared/ipc_channels_definitions';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthService } from '../cloud/service';
+import { accountUsage } from '../cloud/supabase/usage';
 import type { AppRegistry } from '../apps/app_registry';
 import type { EventBus } from '../event_bus';
 import { openExternal } from '../handoff';
@@ -12,6 +14,7 @@ import { TrustedRenderer } from './core/trusted';
 
 export interface AuthIpcDeps {
 	auth: AuthService;
+	client?: SupabaseClient;
 	windows: WindowContextManager;
 	apps: AppRegistry;
 }
@@ -19,7 +22,7 @@ export interface AuthIpcDeps {
 export class AuthIpc implements IpcModule<AuthIpcDeps> {
 	readonly name = 'auth';
 
-	register({ auth, windows, apps }: AuthIpcDeps, _eventBus: EventBus): void {
+	register({ auth, client, windows, apps }: AuthIpcDeps, _eventBus: EventBus): void {
 		const trusted = new TrustedRenderer(windows, apps);
 		auth.onStateChanged((state) => trusted.broadcast(AuthChannels.stateChanged, state));
 		registerQueryWithEvent(AuthChannels.getState, (event) => {
@@ -54,6 +57,10 @@ export class AuthIpc implements IpcModule<AuthIpcDeps> {
 		registerCommandWithEvent(AuthChannels.signOut, (event) => {
 			trusted.assert(event);
 			return auth.signOut();
+		});
+		registerQueryWithEvent(AuthChannels.usage, (event) => {
+			trusted.assert(event);
+			return client && auth.getSignedInUserId() ? accountUsage(client) : null;
 		});
 	}
 

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import type { AccountUsage } from '@shared/auth_types';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +23,14 @@ const AccountPage: React.FC = () => {
 	const [error, setError] = useState('');
 	const [activityRange, setActivityRange] = useState<ActivityRange>('untilToday');
 	const signedIn = state.status === 'signedIn' && !localOnly;
+	const [usage, setUsage] = useState<AccountUsage | null>(null);
+	useEffect(() => {
+		if (!signedIn) return setUsage(null);
+		void window.auth
+			.usage()
+			.then(setUsage)
+			.catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load usage.'));
+	}, [signedIn]);
 
 	return (
 		<SettingsPageShell>
@@ -61,6 +70,36 @@ const AccountPage: React.FC = () => {
 							</SettingsRow>
 						</SettingsPanel>
 					</SettingsSection>
+					{usage ? (
+						<SettingsSection title="Plan & usage">
+							<SettingsPanel>
+								<SettingsRow title="Monthly tokens">
+									<SettingsValue>{usage.monthlyTokens.toLocaleString()}</SettingsValue>
+								</SettingsRow>
+								<SettingsRow title="Used this month">
+									<SettingsValue>{usage.used.toLocaleString()}</SettingsValue>
+								</SettingsRow>
+								<SettingsRow title="Remaining">
+									<SettingsValue>{usage.remaining.toLocaleString()}</SettingsValue>
+								</SettingsRow>
+								<SettingsRow title="Resets">
+									<SettingsValue>{new Date(usage.periodEnd).toLocaleDateString()}</SettingsValue>
+								</SettingsRow>
+								{(
+									[
+										['Chat', usage.byKind.llm],
+										['Voice', usage.byKind.tts],
+										['Transcription', usage.byKind.stt],
+										['Images', usage.byKind.image],
+									] as const
+								).map(([title, used]) => (
+									<SettingsRow key={title} title={title}>
+										<SettingsValue>{used.toLocaleString()}</SettingsValue>
+									</SettingsRow>
+								))}
+							</SettingsPanel>
+						</SettingsSection>
+					) : null}
 					<SettingsSection title="Session">
 						<SettingsPanel>
 							<SettingsRow

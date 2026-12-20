@@ -402,6 +402,7 @@ export const AuthChannels = {
 	requestPasswordReset: 'auth:password:reset-request',
 	updatePassword: 'auth:password:update',
 	signOut: 'auth:sign-out',
+	usage: 'auth:usage',
 	stateChanged: 'auth:state:changed',
 } as const;
 

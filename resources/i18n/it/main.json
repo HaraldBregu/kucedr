@@ -1988,6 +1988,7 @@
 			"notConfigured": "Non configurato",
 			"keyless": "Nessuna chiave API necessaria",
 			"euLogin": "Accedi con EU Login",
+			"accountSignIn": "Accedi a Kucedr",
 			"emptyModelsTitle": "Nessun provider di modelli installato",
 			"emptyModelsDescription": "Torna indietro e installa un plugin di provider di modelli, come OpenAI, Anthropic o Ollama.",
 			"localModels": {

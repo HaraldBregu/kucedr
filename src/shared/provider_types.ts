@@ -1,7 +1,7 @@
 import type { ModelCapability, ModelMetadata, ProviderModel } from './model_types';
 import type { PluginScriptSchema, PluginSource } from './plugin_types';
 
-export type AuthenticationType = 'api-key' | 'oauth2' | 'eulogin' | 'none';
+export type AuthenticationType = 'api-key' | 'oauth2' | 'eulogin' | 'account' | 'none';
 export type StorageAuthenticationType = 's3-access-key';
 export type ModelLocation = 'remote' | 'local';
 

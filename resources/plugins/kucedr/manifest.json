@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 5,
+	"id": "kucedr",
+	"title": "Kucedr",
+	"version": "1.0.0",
+	"description": "Chat, voice, transcription and image models included with your Kucedr account.",
+	"categories": [
+		"LLM",
+		"TTS",
+		"STT",
+		"IMAGE"
+	],
+	"author": "Harald Bregu",
+	"website": "https://kucedr.com",
+	"icon": "icon.svg",
+	"order": 0,
+	"authentication": "account",
+	"baseUrl": "https://avlnxreqkzszsznjhphr.supabase.co/functions/v1/kucedr-ai"
+}

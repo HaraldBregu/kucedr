@@ -11,5 +11,6 @@ export const auth: AuthApi = {
 	requestPasswordReset: (email) => typedInvokeUnwrap(AuthChannels.requestPasswordReset, email),
 	updatePassword: (password) => typedInvokeUnwrap(AuthChannels.updatePassword, password),
 	signOut: () => typedInvokeUnwrap(AuthChannels.signOut),
+	usage: () => typedInvokeUnwrap(AuthChannels.usage),
 	onStateChanged: (callback) => typedOn(AuthChannels.stateChanged, callback),
 };

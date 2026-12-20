@@ -31,6 +31,15 @@ export interface SignUpInput extends AuthCredentials {
 	displayName?: string;
 }
 
+export interface AccountUsage {
+	monthlyTokens: number;
+	used: number;
+	remaining: number;
+	periodStart: string;
+	periodEnd: string;
+	byKind: { llm: number; tts: number; stt: number; image: number };
+}
+
 export interface AuthApi {
 	getState: () => Promise<AuthState>;
 	signIn: (credentials: AuthCredentials) => Promise<AuthState>;
@@ -40,5 +49,6 @@ export interface AuthApi {
 	requestPasswordReset: (email: string) => Promise<void>;
 	updatePassword: (password: string) => Promise<AuthState>;
 	signOut: () => Promise<AuthState>;
+	usage: () => Promise<AccountUsage | null>;
 	onStateChanged: (callback: (state: AuthState) => void) => () => void;
 }

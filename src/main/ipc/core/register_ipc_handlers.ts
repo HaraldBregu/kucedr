@@ -61,6 +61,7 @@ export function registerIpcHandlers(
 		windowContextManager,
 		authService,
 		cloudService,
+		cloudClient,
 	} = services;
 
 	const safeRegister = (name: string, register: () => void): void => {
@@ -85,7 +86,7 @@ export function registerIpcHandlers(
 	);
 	safeRegister('auth', () =>
 		new AuthIpc().register(
-			{ auth: authService, windows: windowContextManager, apps: appRegistry },
+			{ auth: authService, client: cloudClient, windows: windowContextManager, apps: appRegistry },
 			eventBus
 		)
 	);
