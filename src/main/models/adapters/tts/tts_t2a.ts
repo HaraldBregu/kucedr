@@ -5,8 +5,6 @@ import type { SpeechAdapter, SpeechAdapterRequest, SpeechProviderSpec } from './
 import type { SpeechSynthesisResult } from '../../../../shared/speech_types';
 
 const MINIMAX_TTS_PATH = 't2a_v2';
-// MiniMax refuses a request without a voice; this one serves when the model names no default.
-const MINIMAX_DEFAULT_VOICE_ID = 'English_expressive_narrator';
 const MINIMAX_AUDIO_TYPES: Readonly<Record<string, string>> = {
 	mp3: 'audio/mpeg',
 	wav: 'audio/wav',
@@ -52,7 +50,9 @@ export function createT2aSpeechAdapter(provider: SpeechProviderSpec): SpeechAdap
 					? voiceSetting.voice_id
 					: typeof optionVoiceId === 'string'
 						? optionVoiceId
-						: String(inputDefault(request.metadata, ['voice_setting', 'voice_id']) ?? MINIMAX_DEFAULT_VOICE_ID));
+						: inputDefault(request.metadata, ['voice_setting', 'voice_id']));
+			if (typeof voiceId !== 'string' || !voiceId)
+				throw new SpeechProviderRequestError(`${provider.name}: set a Voice ID in the model's settings.`);
 			const audioFormat = typeof audioSetting.format === 'string' ? audioSetting.format : 'mp3';
 			const response = await fetch(new URL(MINIMAX_TTS_PATH, `${provider.baseURL}/`), {
 				method: 'POST',
