@@ -6,6 +6,7 @@ import type { PluginInfo } from '../../shared/plugin_types';
 import { isAppId } from '../apps/app_id';
 import { pluginApps } from '../apps/app_plugins';
 import { enablePluginMcpServers } from '../mcp/mcp_plugin_enable';
+import { refreshPluginMcpServers } from '../mcp/mcp_plugin_refresh';
 import { approvedCapabilities, approveCapabilities } from './plugins_capabilities';
 import { listPlugins } from './plugins_list';
 import { readPlugin } from './plugins_read';
