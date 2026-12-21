@@ -657,7 +657,8 @@ async function* loop(
 			const history = withSkillContext(modelHistory(), session.runContext.loadedSkills);
 			const turn = yield* runModelTurn(
 				input,
-				provider,
+				// Read again each turn: an account provider's key is a sign-in token that is refreshed during a long run.
+				getResolvedProvider(provider.id) ?? provider,
 				modelId,
 				builtPrompt,
 				history,
