@@ -5,7 +5,7 @@ import { Radio } from 'lucide-react';
 import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Picker, type PickerGroup } from '@/components/picker';
+import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -19,7 +19,7 @@ import {
 import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
 
 // The main chat's tools a channel may have, by group.
-const TOOLS: PickerGroup[] = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
+const TOOLS = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
 	title: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
 	icon: group.icon,
 	items: [...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools]
@@ -202,25 +202,52 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 				);
 			})}
 			{state ? (
-				<SettingsSection
-					title={t('settings.channels.tools')}
-					description={t('settings.channels.toolsDescription')}
-					action={
-						<Picker
-							label={t('settings.channels.tools')}
-							groups={TOOLS}
-							selected={state.tools}
-							onToggle={(ids, on) =>
+				<SettingsSection title={t('settings.channels.tools')} description={t('settings.channels.toolsDescription')}>
+					<SettingsPanel>
+						{TOOLS.map((group) => {
+							const ids = group.items.map((item) => item.id);
+							const toggle = (picked: readonly string[], on: boolean): void =>
 								run(() =>
 									window.app.channelsTools(
-										on ? [...new Set([...state.tools, ...ids])] : state.tools.filter((id) => !ids.includes(id))
+										on ? [...new Set([...state.tools, ...picked])] : state.tools.filter((id) => !picked.includes(id))
 									)
-								)
-							}
-						/>
-					}
-				>
-					{null}
+								);
+							return (
+								<div key={group.title} className="border-b border-border/60 pb-3 last:border-b-0">
+									<SettingsRow
+										icon={group.icon}
+										title={group.title}
+										className="after:hidden"
+										actionClassName="w-auto justify-end"
+										actions={
+											<Switch
+												aria-label={group.title}
+												checked={ids.every((id) => state.tools.includes(id))}
+												onCheckedChange={(on) => toggle(ids, on)}
+											/>
+										}
+									/>
+									<div className="grid gap-2 px-4 sm:grid-cols-2">
+										{group.items.map((tool) => (
+											<Item key={tool.id} className="flex-nowrap rounded-lg border border-border/60">
+												<ItemContent className="min-w-0 flex-col items-start gap-0.5">
+													<ItemTitle>{tool.label}</ItemTitle>
+													<p className="line-clamp-2 text-xs text-muted-foreground">{tool.description}</p>
+												</ItemContent>
+												<ItemActions className="flex-none">
+													<Switch
+														aria-label={tool.label}
+														checked={state.tools.includes(tool.id)}
+														onCheckedChange={(on) => toggle([tool.id], on)}
+													/>
+												</ItemActions>
+											</Item>
+										))}
+									</div>
+								</div>
+							);
+						})}
+					</SettingsPanel>
 				</SettingsSection>
 			) : null}
 		</SettingsPageShell>
