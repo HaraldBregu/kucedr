@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { runToolCall } from '../../../../../src/main/agent/runner/run_tool_call';
 import { jsonTool } from '../../../../../src/main/agent/tools/tool';
 import type { ToolCall } from '../../../../../src/main/agent/types';
@@ -273,7 +274,7 @@ describe('runToolCall', () => {
 		});
 
 		it('still allows reads inside it', async () => {
-			setPermissions({ ...getPermissions(), read: { allow: [{ root: '/project', recursive: true }], deny: [] } });
+			setPermissions({ ...getPermissions(), read: { allow: [{ root: path.resolve('/project'), recursive: true }], deny: [] } });
 			try {
 				const run = jest.fn().mockResolvedValue('content');
 				const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
