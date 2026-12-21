@@ -561,7 +561,7 @@ export function Bots(): ReactElement {
 				</p>
 			)}
 			<CollapsibleContent>
-				{query !== undefined && (
+				{query !== undefined && bots.length > 3 && (
 					<div className="relative mb-1 group-data-[collapsible=icon]:hidden">
 						<Search className="pointer-events-none absolute top-1/2 left-2.5 z-10 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
 						<Input
