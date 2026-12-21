@@ -8,6 +8,7 @@ import { saveMedia } from '../../../shared/media';
 import { tool } from '../tool';
 import { modelOptions } from './options';
 import { inlineFiles } from './inline';
+import { localFiles } from './local';
 import { mediaAccess } from '../../permissions/media_access';
 import { mediaCost } from './cost';
 
