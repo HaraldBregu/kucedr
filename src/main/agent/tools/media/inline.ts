@@ -18,16 +18,9 @@ const MIME_TYPES: Record<string, string> = {
 
 export async function inlineFiles(value: unknown, key?: string): Promise<unknown> {
 	if (key === 'url' && typeof value === 'string' && !/^(https?|data):/i.test(value)) {
-		const filePath = realPath(resolveUserPath(value, currentWorkspace().files));
-		const mimeType = MIME_TYPES[path.extname(filePath).toLowerCase()];
+		const mimeType = MIME_TYPES[path.extname(value).toLowerCase()];
 		if (!mimeType) throw new Error(`Unsupported media file type: ${value}`);
-		const permission = resolvePermission({
-			access: { read: [filePath] },
-			permissions: getPermissions(),
-			interactive: executionScope.getStore()?.interactive === true,
-		});
-		if (permission.mode !== 'allow') throw new Error(`Reading ${value} is not permitted.`);
-		return `data:${mimeType};base64,${(await readFileBounded(filePath, MAX_INLINE_BYTES)).toString('base64')}`;
+		return `data:${mimeType};base64,${(await readFileBounded(authorizeFilePath(value), MAX_INLINE_BYTES)).toString('base64')}`;
 	}
 	if (Array.isArray(value)) return Promise.all(value.map((item) => inlineFiles(item)));
 	if (value && typeof value === 'object') {
