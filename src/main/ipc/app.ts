@@ -495,7 +495,7 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.getActivity,
-			wrapSimpleHandler(() => logger.getActivity(), AppChannels.getActivity)
+			wrapTrustedHandler(() => logger.getActivity(), AppChannels.getActivity)
 		);
 
 		ipcMain.handle(
@@ -507,28 +507,28 @@ export class AppIpc implements IpcModule {
 
 		ipcMain.handle(
 			AppChannels.models,
-			wrapSimpleHandler(() => {
+			wrapTrustedHandler(() => {
 				return [...loadModels()];
 			}, AppChannels.models)
 		);
 
 		ipcMain.handle(
 			AppChannels.vectorDatabases,
-			wrapSimpleHandler(() => {
+			wrapTrustedHandler(() => {
 				return [...loadVectorDatabases()];
 			}, AppChannels.vectorDatabases)
 		);
 
 		ipcMain.handle(
 			AppChannels.storages,
-			wrapSimpleHandler(() => {
+			wrapTrustedHandler(() => {
 				return [...loadStorages()];
 			}, AppChannels.storages)
 		);
 
 		ipcMain.handle(
 			AppChannels.mcps,
-			wrapSimpleHandler(() => {
+			wrapTrustedHandler(() => {
 				return [...loadMcps()];
 			}, AppChannels.mcps)
 		);
