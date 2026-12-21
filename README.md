@@ -84,6 +84,13 @@ Choose a package for your operating system from [GitHub Releases](https://github
 After launch, configure a model provider and select an assistant model. You can continue local-only
 without an account; provider usage may require your own credentials and incur charges.
 
+The builds are not code-signed yet, so the system warns on first launch:
+
+- **macOS:** open the app once, then choose **Open Anyway** in System Settings › Privacy & Security.
+  Or run `xattr -cr /Applications/Kucedr.app` in Terminal.
+- **Windows:** in the SmartScreen dialog, choose **More info**, then **Run anyway**.
+- **Linux:** make the AppImage executable with `chmod +x Kucedr-*.AppImage`.
+
 ### Run from source
 
 Requirements: Node.js 22.19+ and npm 11.5.1+.
