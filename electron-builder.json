@@ -10,7 +10,8 @@
 		"!resources/sounds/**",
 		"!resources/svgs/**",
 		"!node_modules/@sap/**",
-		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+		"!node_modules/@anthropic-ai/claude-agent-sdk-*/**",
+		"!**/*.map"
 	],
 	"icon": "./resources/icons/win/icon.ico",
 	"fileAssociations": [
@@ -249,8 +250,8 @@
 		"artifactName": "${productName}-${version}.${ext}",
 		"displayLanguageSelector": true,
 		"runAfterFinish": false,
-		"language": "1040",
-		"installerLanguages": ["it-IT", "en-US", "es-ES", "fr-FR", "de-DE"]
+		"language": "1033",
+		"installerLanguages": ["en-US", "it-IT"]
 	},
 	"portable": {
 		"artifactName": "${productName}-Portable-${version}-${arch}.${ext}",
