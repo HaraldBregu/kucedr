@@ -1,9 +1,9 @@
 import { running } from './running';
 
-/** Sends text to a conversation, split at line ends into pieces the chat app accepts. */
-export function deliver(id: string, conversation: string, text: string): void {
+/** Sends text to a conversation, split at line ends into pieces the chat app accepts; false when the channel is not running. */
+export function deliver(id: string, conversation: string, text: string): boolean {
 	const channel = running.get(id);
-	if (!channel?.post) return;
+	if (!channel?.post) return false;
 	let rest = text.trim();
 	while (rest) {
 		const cut = rest.length <= channel.limit ? rest.length : rest.lastIndexOf('\n', channel.limit);
