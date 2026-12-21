@@ -24,17 +24,16 @@ const PERSONAL = ['Desktop', 'Documents', 'Downloads', 'Movies', 'Music', 'Pictu
 export function toolFolders(): string[] {
 	const home = os.homedir();
 	const data = userDataLocation();
+	const personal = (folder: string): boolean =>
+		folder === home || PERSONAL.some((name) => folder === path.join(home, name));
 	const programs = (process.env.PATH ?? '')
 		.split(path.delimiter)
 		.filter((entry) => path.isAbsolute(entry))
 		.map((entry) => path.resolve(entry))
-		.filter((folder) => folder !== home && isPathWithin(home, folder))
-		.flatMap((folder) => {
-			const parent = path.dirname(folder);
-			const toolchain =
-				path.basename(folder) === 'bin' && parent !== home && !PERSONAL.some((name) => parent === path.join(home, name));
-			return toolchain ? [folder, parent] : [folder];
-		});
+		.filter((folder) => !personal(folder) && isPathWithin(home, folder))
+		.flatMap((folder) =>
+			path.basename(folder) === 'bin' && !personal(path.dirname(folder)) ? [folder, path.dirname(folder)] : [folder]
+		);
 	return [
 		...TOOLCHAIN.map((name) => path.join(home, name)),
 		...(process.platform === 'darwin' ? LIBRARY.map((name) => path.join(home, 'Library', name)) : []),
