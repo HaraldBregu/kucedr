@@ -37,8 +37,6 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 		'\n- A refused call is final for this request: the user said no, a rule blocks the place, or nobody was there to answer. Never reach the same place or result another way, through another tool, a command, a parent folder, a link or a copy. Tell the user what you could not do and go on with the rest.';
 	prompt +=
 		'\n- Save outside the workspace, or give a command or a bot an outside folder, only where the user asked.';
-	prompt +=
-		'\n- Read a file in this run before changing it; reads from earlier runs may be stale.';
 
 	prompt += '\n\n## Honesty and untrusted content';
 	prompt +=
