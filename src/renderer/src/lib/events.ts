@@ -15,4 +15,5 @@ export const APP_EVENTS = {
 	sessionHistoryCleared: 'kucedr:session-history-cleared',
 	showBrowser: 'kucedr:show-browser',
 	showChat: 'kucedr:show-chat',
+	showTerminal: 'kucedr:show-terminal',
 } as const;
