@@ -12,6 +12,7 @@ export function createNotifier(deps: {
 }): {
 	run: (signal: RunSignal) => void;
 	view: (windowId: number, sessionId: string | null, workspaceId: string) => void;
+	clear: (sessionId: string) => void;
 } {
 	const views = new Map<number, { sessionId: string | null; workspaceId: string }>();
 	const shown = new Map<string, Notification>();
@@ -24,6 +25,7 @@ export function createNotifier(deps: {
 		if (view?.sessionId) clear(deps.resolve(view.sessionId, view.workspaceId));
 	});
 	return {
+		clear,
 		view(windowId, sessionId, workspaceId) {
 			views.set(windowId, { sessionId, workspaceId });
 			if (sessionId && BrowserWindow.fromId(windowId)?.isFocused())

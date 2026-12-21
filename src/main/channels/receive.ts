@@ -47,7 +47,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		linkCodes.delete(channelId);
 		channelRecord(channelId, (next) => {
 			next.seen = [...next.seen, messageId].slice(-200);
-			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString() };
+			next.links[sender.id] = { name: sender.name?.trim() || sender.id, since: new Date(now).toISOString(), conversation: conversation.id };
 		});
 		channelsChanged();
 		io.send(conversation.id, `Linked. ${HELLO}`);
@@ -94,7 +94,7 @@ export async function receive(channelId: string, raw: unknown, io: ChannelIo, no
 		next.sessions[conversation.id] = sessionId;
 	});
 	try {
-		await io.run(sessionId, text);
+		if ((await io.run(sessionId, text)) === '') io.send(conversation.id, 'The run ended without an answer.');
 	} catch (error) {
 		io.send(conversation.id, `Could not answer: ${error instanceof Error ? error.message : String(error)}`);
 	}

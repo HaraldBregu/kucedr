@@ -4,8 +4,8 @@ import { settingsLocation } from '../shared/settings_location';
 
 export interface ChannelRecord {
 	enabled: boolean;
-	// Who may write: sender id to the name it had when it was linked.
-	links: Record<string, { name: string; since: string }>;
+	// Who may write: sender id to the name it had when it was linked, and the conversation it wrote the code in.
+	links: Record<string, { name: string; since: string; conversation?: string }>;
 	// The chat of the main agent each conversation writes into, and the chats /new ended, each with its conversation.
 	sessions: Record<string, string>;
 	ended?: Record<string, string>;
