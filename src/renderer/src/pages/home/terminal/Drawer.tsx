@@ -52,6 +52,8 @@ export function Drawer({
 	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
 	const [names, setNames] = useState<Record<string, number>>(saved?.names ?? {});
 	const [titles, setTitles] = useState<Record<string, string>>(saved?.titles ?? {});
+	// The pane last clicked in the list or focused in its terminal, which the list marks.
+	const [selected, setSelected] = useState<string>();
 	// The pane being renamed in place.
 	const [renaming, setRenaming] = useState<string>();
 	useEffect(() => {
@@ -80,7 +82,9 @@ export function Drawer({
 		const id = crypto.randomUUID();
 		setGroups((current) => [...current, id]);
 		setActive(id);
+		setSelected(id);
 	};
+	const marked = selected && (panes[active] ?? [active]).includes(selected) ? selected : active;
 	// Ends panes' shells; a pane taken from the page otherwise leaves its shell running.
 	const end = (ids: string[]): void => ids.forEach((id) => shown.get(id)?.close(true));
 	const close = (group: string): void => {
@@ -113,6 +117,7 @@ export function Drawer({
 		setLayouts((current) => ({ ...current, [key]: id === group ? rest : id }));
 		setGroups((current) => current.flatMap((item) => (item === group ? [item, key] : [item])));
 		setActive(id);
+		setSelected(id);
 		setFocusing({ id });
 	};
 	const menu = (group: string, id: string): void => {
@@ -136,7 +141,14 @@ export function Drawer({
 		<Group orientation="horizontal" defaultLayout={listLayout.defaultLayout} onLayoutChanged={listLayout.onLayoutChanged}>
 			<Panel id="terminal-panes" minSize={200} className="flex min-h-0 min-w-0">
 			{groups.map((group) => (
-				<div key={group} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}>
+				<div
+					key={group}
+					className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}
+					onFocus={(event) => {
+						const pane = (event.target as HTMLElement).closest('[data-pane]')?.getAttribute('data-pane');
+						if (pane) setSelected(pane);
+					}}
+				>
 					<Terminal session={group} cwd={cwd} saved={layouts[group]} onPanes={(ids, change, layout) => report(group, ids, change, layout)} />
 				</div>
 			))}
@@ -171,8 +183,9 @@ export function Drawer({
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-sidebar-foreground/70 hover:text-sidebar-foreground',
-									group === active && 'font-medium text-sidebar-foreground'
+									'group/row relative flex h-[22px] items-center gap-1 pr-1 text-[13px] text-sidebar-foreground/50 hover:text-sidebar-foreground',
+									id === marked &&
+										'font-medium text-sidebar-foreground before:absolute before:inset-y-1 before:left-0 before:w-0.5 before:rounded-full before:bg-sidebar-foreground'
 								)}
 								onMouseDown={(event) => event.button === 1 && event.preventDefault()}
 								onAuxClick={(event) => event.button === 1 && kill(group, id)}
@@ -210,6 +223,7 @@ export function Drawer({
 									className="flex min-w-0 flex-1 items-center gap-1 pl-1.5 text-left"
 									onClick={() => {
 										setActive(group);
+										setSelected(id);
 										setFocusing({ id });
 									}}
 								>
