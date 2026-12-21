@@ -78,7 +78,10 @@ export function mediaTool(trace?: (event: RuntimeEvent) => void): Tool {
 				),
 			...optionFields,
 		}),
-		access: ({ directory }) => mediaAccess(directory),
+		access: ({ kind, directory, ...rest }) => ({
+			...mediaAccess(directory),
+			read: localFiles((rest as Record<string, unknown>)[kind]),
+		}),
 		execute: async ({ kind, prompt, count, directory, ...rest }, signal) => {
 			const options = (await inlineFiles(
 				((rest as Record<string, unknown>)[kind] as Record<string, unknown> | undefined) ?? {}
