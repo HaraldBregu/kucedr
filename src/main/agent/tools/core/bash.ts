@@ -153,7 +153,7 @@ async function runExec(
 					cwd,
 					commandId,
 					abortSignal,
-					approvedRoots
+					approved
 				)
 			: undefined;
 	const spawnCommand = wrapped?.command ?? (pty ? ptyCommand : command);
