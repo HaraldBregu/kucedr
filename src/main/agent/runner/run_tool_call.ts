@@ -360,7 +360,8 @@ export async function* runToolCall(
 		let resolution = checkPermission();
 		if (!capability) resolution = { ...resolution, mode: 'deny', persistable: false };
 		const mcpPolicy = tool.policy?.kind === 'mcp' && !hardApproval ? tool.policy : undefined;
-		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed);
+		const lasting = main.name === 'bot' && (toolAccess.exec?.length ?? 0) > 0;
+		const persistable = resolution.persistable || Boolean(mcpPolicy) || Boolean(plugged?.changed) || lasting;
 		const spoken =
 			security.toolProfile === 'voice' &&
 			usedScope === 'write' &&
@@ -410,11 +411,13 @@ export async function* runToolCall(
 				const approvalId = crypto.randomUUID();
 				const fingerprint = inputFingerprint(canonicalInput);
 				const expiresAtMs = Date.now() + 120_000;
-				const allowOnce = !(
-					process.platform === 'win32' &&
-					resolution.grants.some((grant) => grant.kind === 'exec') &&
-					resolution.reason === 'outside_trusted_location'
-				);
+				const allowOnce =
+					!lasting &&
+					!(
+						process.platform === 'win32' &&
+						resolution.grants.some((grant) => grant.kind === 'exec') &&
+						resolution.reason === 'outside_trusted_location'
+					);
 				yield {
 					type: 'tool_permission_request',
 					approvalId,

@@ -4,7 +4,7 @@ import { hasCreatedFile, hasToolPermission } from '../context';
 import { isBroadTarget } from './broad';
 import { isConfigTarget } from './config_target';
 import { isCredentialTarget } from './credential_target';
-import { isDirect } from './direct';
+import { isRedirected } from './redirected';
 import { isProtectedTarget } from './protected_target';
 import { ruleMatches } from './rule_matches';
 import { isSkillTarget } from './skill_target';
@@ -55,13 +55,14 @@ export function resolvePermission({
 		)
 	)
 		return denied;
+	const writable = permissions.exec.allow.map((rule) => rule.root);
 	const grants: PermissionGrant[] = [
 		...new Map(
 			entries
 				.filter(
 					({ kind, target, own }) =>
 						!own &&
-						!permissions[kind].allow.some((rule) => isDirect(rule.root) && ruleMatches(rule, target)) &&
+						!permissions[kind].allow.some((rule) => !isRedirected(rule.root, writable) && ruleMatches(rule, target)) &&
 						!(
 							kind === 'read' &&
 							(isSkillTarget(target) ||

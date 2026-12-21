@@ -18,7 +18,6 @@ import { isAgentToolConfigurable } from '../../shared/agent_tools';
 import { agentLocation } from '../shared/agent_location';
 import { DEFAULT_WORKSPACE } from '../../shared/workspaces_types';
 import { currentWorkspace } from '../workspaces/current';
-import { realPath } from '../shared/real_path';
 import { resolveWorkspace } from '../workspaces/resolve';
 import { getResolvedProvider } from '../settings_store';
 import { chatOverride } from './override';
@@ -216,7 +215,7 @@ export function getToolConfiguration(
 
 export function getPermissions(): PermissionsSchema {
 	const workspace = currentWorkspace();
-	const workspaceRule: PermissionRule = { root: realPath(workspace.files), recursive: true };
+	const workspaceRule: PermissionRule = { root: path.resolve(workspace.files), recursive: true };
 	return withDefaultPermissions(
 		withoutDefaultPermissions(
 			normalizePermissionsSchema(storedPermissions(workspace)).permissions,
@@ -228,20 +227,10 @@ export function getPermissions(): PermissionsSchema {
 }
 export function setPermissions(permissions: PermissionsSchema): PermissionsSchema {
 	const workspace = currentWorkspace();
-	const previous = normalizePermissionsSchema(storedPermissions(workspace)).permissions;
-	const next = normalizePermissionsSchema(permissions).permissions;
-	const kept = (kind: PermissionKind, rule: PermissionRule): PermissionRule =>
-		previous[kind].allow.some((entry) => entry.root === rule.root && entry.recursive === rule.recursive)
-			? rule
-			: { ...rule, root: realPath(rule.root) };
-	const stored = withoutDefaultPermissions(
-		{
-			read: { ...next.read, allow: next.read.allow.map((rule) => kept('read', rule)) },
-			write: { ...next.write, allow: next.write.allow.map((rule) => kept('write', rule)) },
-			exec: { ...next.exec, allow: next.exec.allow.map((rule) => kept('exec', rule)) },
-		},
-		{ root: realPath(workspace.files), recursive: true }
-	);
+	const stored = withoutDefaultPermissions(normalizePermissionsSchema(permissions).permissions, {
+		root: path.resolve(workspace.files),
+		recursive: true,
+	});
 	if (workspace.id === DEFAULT_WORKSPACE) {
 		const { droppedRules: _droppedRules, ...document } = getAgentProfileDocument('chat');
 		setAgentProfileDocument('chat', { ...document, permissions: stored });
@@ -268,7 +257,7 @@ export function addPermissionRule(
 				...permissions,
 				[kind]: { ...permissions[kind], [bucket]: [...permissions[kind][bucket], { ...rule }] },
 			},
-			{ root: realPath(workspace.files), recursive: true }
+			{ root: path.resolve(workspace.files), recursive: true }
 		)
 	);
 }

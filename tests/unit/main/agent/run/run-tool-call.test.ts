@@ -4,6 +4,7 @@ import type { ToolCall } from '../../../../../src/main/agent/types';
 import { requestUserInputTool } from '../../../../../src/main/agent/tools/system/ask';
 import { applicationTool } from '../../../../../src/main/agent/tools/application/application';
 import { respondUserInput } from '../../../../../src/main/agent/user_input/user_input_pending';
+import { getPermissions, resetPermissions, setPermissions } from '../../../../../src/main/agent/agent_store';
 
 describe('runToolCall', () => {
 	it('propagates cancellation to the tool and stops waiting', async () => {
@@ -272,11 +273,16 @@ describe('runToolCall', () => {
 		});
 
 		it('still allows reads inside it', async () => {
-			const run = jest.fn().mockResolvedValue('content');
-			const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
-			await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
-			expect(run).toHaveBeenCalled();
-			expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+			setPermissions({ ...getPermissions(), read: { allow: [{ root: '/project', recursive: true }], deny: [] } });
+			try {
+				const run = jest.fn().mockResolvedValue('content');
+				const call: ToolCall = { id: 'read-held', name: 'read', args: {} };
+				await drain(runToolCall(fileTool('read', { read: ['/project/src/a.ts'] }, run), call, undefined, undefined, { runId: 'run', windowId: 1, coding }));
+				expect(run).toHaveBeenCalled();
+				expect(call.result).toMatchObject({ content: 'content', isError: undefined });
+			} finally {
+				resetPermissions();
+			}
 		});
 
 		it('asks before bash runs inside it, without offering a standing grant', async () => {

@@ -29,7 +29,7 @@ import { isPathWithin } from './permissions/permissions_path';
 import { protectedRoots } from './permissions/protected';
 import type { PermissionGrant } from './permissions/permission_resolution';
 import { skillRoots } from './permissions/skills';
-import { isDirect } from './permissions/direct';
+import { isRedirected } from './permissions/redirected';
 import { readPolicy } from './sandbox/policy';
 import { toolFolders } from './sandbox/tools';
 
@@ -265,7 +265,8 @@ export class ExecSandbox {
 		await fs.mkdir(this.readOnlyDirectory, { recursive: true });
 		const permissions = getPermissions();
 		const roots = (rules: PermissionRule[]): string[] => rules.map((rule) => rule.root);
-		const execAllow = permissions.exec.allow.filter((rule) => isDirect(rule.root));
+		const intact = (rule: PermissionRule): boolean => !isRedirected(rule.root, roots(permissions.exec.allow));
+		const execAllow = permissions.exec.allow.filter(intact);
 		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		const explicitReadDenies = roots([...permissions.exec.deny, ...permissions.read.deny]);
 		const explicitWriteDenies = roots([...permissions.exec.deny, ...permissions.write.deny]);
@@ -298,7 +299,7 @@ export class ExecSandbox {
 				: readPolicy(
 						[...denyRead, currentWorkspace().sessions],
 						[
-							...roots(permissions.read.allow.filter((rule) => isDirect(rule.root))),
+							...roots(permissions.read.allow.filter(intact)),
 							...roots(execAllow),
 							...approved.map((grant) => grant.root),
 							...skillRoots(),

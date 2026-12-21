@@ -1,5 +1,6 @@
 import { isBroadTarget } from '../agent/permissions/broad';
-import { isDirect } from '../agent/permissions/direct';
+import { getPermissions } from '../agent/agent_store';
+import { isRedirected } from '../agent/permissions/redirected';
 import { samePathOrWithin } from '../agent/permissions/same_path_or_within';
 import { currentWorkspace } from '../workspaces/current';
 import { readWorkspaces } from '../workspaces/read';
@@ -8,8 +9,8 @@ import { readWorkspaces } from '../workspaces/read';
 // not the home folder or one above it, not Kucedr's own data and not another workspace's folder. Run in the bot's workspace.
 export function checkFolder(folder: string): void {
 	const { id } = currentWorkspace();
-	if (!isDirect(folder))
-		throw new Error(`A bot cannot work in ${folder}: it is a link or lies under one, so it could point anywhere. Pick the folder itself in the bot's settings.`);
+	if (isRedirected(folder, getPermissions().exec.allow.map((rule) => rule.root)))
+		throw new Error(`A bot cannot work in ${folder}: it is reached through a link that commands could have made, so it could point anywhere. Pick the folder itself in the bot's settings.`);
 	if (
 		isBroadTarget(folder) ||
 		readWorkspaces().some((record) => record.id !== id && (samePathOrWithin(folder, record.folder) || samePathOrWithin(record.folder, folder)))

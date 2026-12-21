@@ -172,14 +172,14 @@ it.each(['create', 'update'])('allows direct task %s requests without approval',
 });
 
 
-it('reads outside files and runs sandboxed commands from outside without approval', async () => {
+it('asks before reading outside files or running a command from an outside folder', async () => {
 	const target = path.join(userDataLocation(), 'outside-read.txt');
 	fs.writeFileSync(target, 'outside content');
-	expect((await execute(readTool, { path: target })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow', output: 'outside content' });
+	expect((await execute(readTool, { path: target })).at(-1)).toMatchObject({ type: 'tool_permission_request', reason: 'outside_trusted_location' });
 	const run = jest.fn().mockResolvedValue('done');
 	const bash = { ...jsonTool({ id: 'bash', name: 'bash', description: 'bash', schema: {}, execute: run }), access: bashAccess };
-	expect((await execute(bash, { command: 'cat outside-read.txt', workdir: '..' })).at(-1)).toMatchObject({ type: 'tool_call_end', permissionOutcome: 'allow' });
-	expect(run).toHaveBeenCalledTimes(1);
+	expect((await execute(bash, { command: 'cat outside-read.txt', workdir: '..' })).at(-1)).toMatchObject({ type: 'tool_permission_request', reason: 'outside_trusted_location' });
+	expect(run).not.toHaveBeenCalled();
 });
 
 it.each(['approve', 'approve_always', 'reject'] as const)('records %s for an outside overwrite and reuses only a saved grant', async (decision) => {
