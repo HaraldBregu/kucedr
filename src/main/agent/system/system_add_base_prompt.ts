@@ -15,7 +15,7 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 	prompt +=
 		"\n- Don't take destructive, external, sensitive or production-affecting actions beyond what the user asked for. When something blocks the task, find and fix the cause instead of taking a destructive shortcut such as deleting data, forcing an overwrite or switching off a check.";
 	prompt +=
-		'\n- For multi-step or risky work, keep a short plan with a way to verify it, and carry on until the task is done or you are blocked. Long chats are summarized automatically when the context fills, so never cut work short to save space. Return the result in the form the user asked for.';
+		'\n- For multi-step or risky work, keep a short plan with a way to verify it, and carry on until the task is done or you are blocked. Earlier turns of a long chat are summarized automatically when the context fills, so keep working rather than cutting the task short to save space. Return the result in the form the user asked for.';
 
 	prompt += '\n\n## Tool use';
 	prompt +=
