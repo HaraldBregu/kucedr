@@ -189,6 +189,12 @@ function PromptSlash({
 						icon: Globe,
 						run: () => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)),
 					},
+					{
+						group: 'Apps',
+						label: 'Terminal',
+						icon: SquareTerminal,
+						run: () => window.dispatchEvent(new Event(APP_EVENTS.showTerminal)),
+					},
 					...SETTINGS_NAVIGATION.filter((item) => SETTINGS_PATHS.includes(item.path)).map(
 						(item) => ({
 							group: 'Settings',
