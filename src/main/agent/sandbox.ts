@@ -66,17 +66,18 @@ export class ExecSandbox {
 		cwd: string,
 		commandId: string,
 		signal?: AbortSignal,
-		approvedRoots: readonly string[] = [],
+		approved: readonly PermissionGrant[] = [],
 		readOnly = false
 	): Promise<SandboxedCommand> {
 		if (readOnly) return this.wrapReadOnly(command, commandId);
 		await this.ensureReady();
+		const approvedRoots = approved.filter((grant) => grant.kind === 'exec').map((grant) => grant.root);
 		if (process.platform === 'win32' && approvedRoots.length > 0) {
 			throw new Error(
 				'One-time access to an outside location is unavailable on Windows. Trust the location to continue.'
 			);
 		}
-		const { config } = await this.configuration(approvedRoots);
+		const { config } = await this.configuration(approved);
 		const customConfig = process.platform !== 'win32' || approvedRoots.length > 0
 			? {
 					filesystem: {
