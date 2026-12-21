@@ -21,7 +21,7 @@ export function Layout(): React.JSX.Element {
 				navigate(background);
 			}}
 		>
-			<DialogContent ref={popup} className="flex h-[calc(100%-4rem)] w-[calc(100%-4rem)] max-w-6xl gap-0 overflow-hidden p-0 sm:max-w-6xl">
+			<DialogContent ref={popup} className="flex h-[calc(100%-8rem)] w-[calc(100%-8rem)] max-w-5xl gap-0 overflow-hidden p-0 sm:max-w-5xl">
 				<DialogTitle className="sr-only">{t('settings.title')}</DialogTitle>
 				<PageContainer className="w-full flex-row bg-muted/20">
 					<aside className="flex w-64 shrink-0 flex-col border-r border-sidebar-border/60 bg-sidebar pt-3 text-sidebar-foreground">
