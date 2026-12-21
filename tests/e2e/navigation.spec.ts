@@ -42,7 +42,7 @@ const routes = [
 	'/workspace',
 	'/settings',
 	'/settings/general',
-	'/settings/library',
+	'/library',
 	'/settings/storage',
 	'/settings/general/media/microphone',
 	'/settings/plugins',
@@ -182,21 +182,21 @@ test('the navbar opens Search and Workspace keeps its sidebar footer', async () 
 	const workspaceSidebar = page.locator('[data-slot="workspace-sidebar"]');
 	const sidebarFooter = workspaceSidebar.locator('[data-slot="sidebar-footer"]');
 	const accountMenuButton = sidebarFooter.getByRole('button', { name: /account menu/i });
-	const footerVoiceButton = sidebarFooter.getByRole('button', { name: 'Voice' });
+	const footerSettingsButton = sidebarFooter.getByRole('button', { name: 'Settings', exact: true });
 	await expect(sidebarFooter).toBeVisible();
-	await expect(footerVoiceButton).toBeVisible();
+	await expect(footerSettingsButton).toBeVisible();
 	await expect(sidebarFooter.locator('.lucide-more-vertical')).toHaveCount(0);
 	await accountMenuButton.hover();
 	await page.waitForTimeout(200);
 	const itemHoverColor = await accountMenuButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	await footerVoiceButton.hover();
+	await footerSettingsButton.hover();
 	await page.waitForTimeout(200);
-	const voiceHoverColor = await footerVoiceButton.evaluate(
+	const settingsHoverColor = await footerSettingsButton.evaluate(
 		(element) => getComputedStyle(element).backgroundColor
 	);
-	expect(voiceHoverColor).not.toBe(itemHoverColor);
+	expect(settingsHoverColor).not.toBe(itemHoverColor);
 	await accountMenuButton.click();
 	await expect(page.getByRole('menu')).toBeVisible();
 	await page.keyboard.press('Escape');

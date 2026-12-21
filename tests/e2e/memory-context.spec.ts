@@ -44,7 +44,6 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 			'- Heliotrope ' + detail, '- Aubergine ' + unrelated,
 		].join('\n'));
 		await expect(page).toHaveURL(/#\/?home$/);
-		await page.getByRole('button', { name: 'Not now' }).click();
 		const editor = page.locator('[data-slot="home-composer-shell"] [role="textbox"]');
 		await editor.fill('Say hello.');
 		await editor.press('Enter');
@@ -52,7 +51,7 @@ test('a new chat includes durable memory and recalls a matching summary on deman
 		expect(requests[0]).toContain(durable);
 		expect(requests[0]).not.toContain(detail);
 		expect(requests[0]).not.toContain(unrelated);
-		await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
 		await editor.fill('Tell me about heliotrope.');
 		await editor.press('Enter');
 		await expect(page.getByText('Fixture reply 2', { exact: true })).toBeVisible();

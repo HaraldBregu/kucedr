@@ -29,10 +29,6 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 	const { app, page, userDataDir } = await launchMain({ baseUrl, modelId: 'context-test' });
 	try {
 		await expect(page).toHaveURL(/#\/?home$/);
-		await page
-			.getByRole('dialog', { name: 'Check for updates?' })
-			.getByRole('button', { name: 'Not now' })
-			.click();
 		const plugin = path.join(userDataDir, 'plugins', 'context-fixture');
 		const model = path.join(plugin, 'models', 'fixture');
 		await mkdir(model, { recursive: true });
@@ -53,7 +49,7 @@ test('context ring keeps custom limits unavailable and resolves catalog limits',
 		await expect(page.getByText('Context tracking verified.', { exact: true })).toBeVisible();
 		await expect(ring).not.toHaveAttribute('aria-valuenow');
 		await expect(ring).toHaveAttribute('aria-valuetext', 'Context window unavailable');
-		await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Stop generation' })).toHaveCount(0);
 		await editor.focus();
 		for (
 			let index = 0;

@@ -8,7 +8,6 @@ test('restored chat displays library media and custom destinations with working 
 	test.setTimeout(90_000);
 	const { app, page, userDataDir } = await launchMain();
 	try {
-		await page.getByRole('button', { name: 'Not now' }).click();
 		const library = path.join(userDataDir, 'library');
 		const custom = path.join(userDataDir, 'Chosen #à');
 		await mkdir(library, { recursive: true });

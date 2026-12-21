@@ -19,7 +19,6 @@ test('reopening a selected model keeps the search field fully visible', async ({
 		const trigger = page.getByRole('button', { name: 'LLM Model', exact: true });
 		await trigger.click();
 		await page.getByRole('menuitemradio').last().click();
-		await trigger.click();
 		for (const width of [1100, 390]) {
 			await app.evaluate(({ BrowserWindow }, nextWidth) => {
 				const win = BrowserWindow.getAllWindows()[0];
@@ -27,7 +26,7 @@ test('reopening a selected model keeps the search field fully visible', async ({
 				win.setSize(nextWidth, 750);
 			}, width);
 			await trigger.click();
-			const dialog = page.getByRole('dialog');
+			const dialog = page.getByRole('dialog').filter({ has: page.getByRole('menu', { name: 'LLM Model' }) });
 			await expect.poll(() => dialog.getByRole('menu').evaluate((menu) => menu.scrollTop)).toBeGreaterThan(0);
 			await expect.poll(() => dialog.evaluate((content) => getComputedStyle(content).opacity)).toBe('1');
 			const search = dialog.getByRole('textbox');
@@ -44,7 +43,10 @@ test('reopening a selected model keeps the search field fully visible', async ({
 				const searchBounds = input.getBoundingClientRect();
 				const menuBounds = menu.getBoundingClientRect();
 				const selectedBounds = selected.getBoundingClientRect();
-				return searchBounds.top >= bounds.top && searchBounds.bottom <= menuBounds.top && selectedBounds.top >= menuBounds.top - 1 && selectedBounds.bottom <= menuBounds.bottom + 1;
+				const searchVisible = content.dataset.side === 'top'
+					? searchBounds.top >= menuBounds.bottom && searchBounds.bottom <= bounds.bottom
+					: searchBounds.top >= bounds.top && searchBounds.bottom <= menuBounds.top;
+				return searchVisible && selectedBounds.top >= menuBounds.top - 1 && selectedBounds.bottom <= menuBounds.bottom + 1;
 			})).toBe(true);
 			await trigger.click();
 			await expect(dialog).toBeHidden();
