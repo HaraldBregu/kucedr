@@ -3,9 +3,7 @@ import path from 'node:path';
 import { userDataLocation } from '../../shared/user_data_location';
 import { isPathWithin } from '../permissions/permissions_path';
 
-// The folders and files in the home folder that programs need to start and build: shells, version managers,
-// package caches and toolchains. Every other place in the home folder stays closed until the user opens it.
-const HOME = [
+const TOOLCHAIN = [
 	'.profile', '.bashrc', '.bash_profile', '.bash_login', '.zshenv', '.zprofile', '.zshrc', '.zlogin', '.inputrc',
 	'.gitconfig', '.gitignore', '.gitignore_global', '.gitattributes', '.editorconfig', '.terminfo', '.vimrc', '.vim',
 	'.cache', '.nvm', '.volta', '.fnm', '.bun', '.deno', '.npm', '.npm-global', '.yarn', '.yarnrc', '.pnpm-store',
@@ -26,7 +24,7 @@ export function toolFolders(): string[] {
 	const home = os.homedir();
 	const data = userDataLocation();
 	return [
-		...HOME.map((name) => path.join(home, name)),
+		...TOOLCHAIN.map((name) => path.join(home, name)),
 		...(process.platform === 'darwin' ? LIBRARY.map((name) => path.join(home, 'Library', name)) : []),
 		...(isPathWithin(home, data) ? [data] : []),
 	];

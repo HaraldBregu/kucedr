@@ -7,7 +7,7 @@ export function personalFolders(): string[] {
 		process.platform === 'darwin'
 			? [home, '/Volumes']
 			: process.platform === 'linux'
-				? [home, path.join(home, '.local', 'share', 'Trash'), '/media', '/mnt', '/run/media']
+				? [home, '/media', '/mnt', '/run/media']
 				: [];
 	return folders.filter((folder) => path.dirname(folder) !== folder);
 }
