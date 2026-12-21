@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Radio } from 'lucide-react';
-import type { ChannelInfo, ChannelsState } from '@shared/channel';
+import { LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,7 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 	const [error, setError] = useState('');
 	const [drafts, setDrafts] = useState<Record<string, string>>({});
 	const [editing, setEditing] = useState<string[]>([]);
-	const [codes, setCodes] = useState<Record<string, string>>({});
+	const [codes, setCodes] = useState<Record<string, { code: string; links: number } | undefined>>({});
 	useEffect(() => {
 		const load = (): void => void window.app.channelsState().then(setState);
 		load();
@@ -69,6 +69,9 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 			) : null}
 			{state?.channels.map((channel) => {
 				const ready = channel.settings.every((setting) => setting.set || !setting.required);
+				const account = channel.account ?? channel.title;
+				const shown = codes[channel.id];
+				const code = shown && channel.links.length <= shown.links ? shown.code : undefined;
 				return (
 					<SettingsSection
 						key={channel.id}
@@ -150,9 +153,13 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 							<SettingsRow
 								title={t('settings.channels.link')}
 								description={
-									codes[channel.id]
-										? t('settings.channels.code', { code: codes[channel.id], account: channel.account ?? channel.title })
-										: t('settings.channels.linkDescription')
+									channel.state !== 'ready'
+										? t('settings.channels.linkOff')
+										: code
+											? t('settings.channels.code', { code, account })
+											: channel.links.length
+												? t('settings.channels.linkMore', { account })
+												: t('settings.channels.linkDescription', { account })
 								}
 								actionClassName="w-auto justify-end"
 								actions={
@@ -162,8 +169,12 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 										disabled={channel.state !== 'ready'}
 										onClick={() =>
 											run(async () => {
-												const code = await window.app.channelsCode(channel.id);
-												setCodes((current) => ({ ...current, [channel.id]: code }));
+												const next = { code: await window.app.channelsCode(channel.id), links: channel.links.length };
+												setCodes((current) => ({ ...current, [channel.id]: next }));
+												setTimeout(
+													() => setCodes((current) => (current[channel.id] === next ? { ...current, [channel.id]: undefined } : current)),
+													LINK_CODE_MS
+												);
 											})
 										}
 									>

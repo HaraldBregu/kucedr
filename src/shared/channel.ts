@@ -1,3 +1,6 @@
+/** How long a link code works. */
+export const LINK_CODE_MS = 10 * 60_000;
+
 /** A sender allowed to write through a channel. */
 export interface ChannelLink {
 	readonly sender: string;
