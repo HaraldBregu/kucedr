@@ -1,3 +1,4 @@
+import { appPage } from './page';
 import { BrowserWindow, ipcMain } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import type { EventBus } from '../../../../src/main/event_bus';
@@ -16,7 +17,7 @@ jest.mock('../../../../src/main/coding/agents/installed', () => ({
 }));
 
 function createEvent(): IpcMainInvokeEvent {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	return {
 		sender: { id: 7, mainFrame },
 		senderFrame: mainFrame,

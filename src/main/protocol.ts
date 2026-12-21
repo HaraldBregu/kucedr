@@ -410,6 +410,23 @@ export function isTrustedAppRendererUrl(url?: string): boolean {
 	}
 }
 
+// The app's own renderer pages: the main, app and bots windows.
+export function isAppRendererPage(url?: string): boolean {
+	if (!url) return false;
+	const devOrigin = rendererDevOrigin();
+	try {
+		const parsed = new URL(url);
+		if (devOrigin && parsed.origin === devOrigin) return true;
+		if (parsed.protocol !== 'file:') return false;
+		const page = path.resolve(fileURLToPath(parsed));
+		return ['index.html', 'app.html', 'bots.html'].some(
+			(html) => page === path.resolve(app.getAppPath(), 'out/renderer', html)
+		);
+	} catch {
+		return false;
+	}
+}
+
 function isAppWindowWebContents(
 	webContents: Electron.WebContents | null,
 	appRegistry: AppRegistry

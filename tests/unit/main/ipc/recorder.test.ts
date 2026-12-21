@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const microphone = { complete: jest.fn() };
 const camera = { complete: jest.fn() };
 const screen = { complete: jest.fn() };
@@ -14,7 +15,7 @@ describe('recorder IPC', () => {
 	});
 
 	it('exposes only capture completion and rejects app views', async () => {
-		const mainFrame = {};
+		const mainFrame = { ...appPage };
 		const mainSender = { id: 21, mainFrame };
 		const appFrame = {};
 		const appSender = { id: 22, mainFrame: appFrame };

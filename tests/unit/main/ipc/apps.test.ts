@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const listApps = jest.fn(() => []);
 const loadApp = jest.fn();
 const importApps = jest.fn();
@@ -47,7 +48,7 @@ beforeEach(() => {
 
 const appRegistry = { has: jest.fn(() => false), revoke: jest.fn() };
 const windows = { has: jest.fn(() => true) };
-const mainFrame = {};
+const mainFrame = { ...appPage };
 const sender = { mainFrame };
 const event = { sender, senderFrame: mainFrame };
 const owner = { id: 1, webContents: sender };

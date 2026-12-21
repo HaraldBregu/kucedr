@@ -1,3 +1,4 @@
+import { appPage } from './page';
 import { BrowserWindow, ipcMain } from 'electron';
 import { CodingIpc } from '../../../../src/main/ipc/coding';
 import { CodingChannels } from '../../../../src/shared/ipc_channels_definitions';
@@ -58,7 +59,7 @@ it('allows configuration and authentication from the host and Coding app only', 
 		disconnect: jest.fn().mockResolvedValue(undefined),
 	} as unknown as Coding;
 	const appRegistry = { has: jest.fn().mockReturnValue(false) };
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = {
 		id: 8,
 		mainFrame,

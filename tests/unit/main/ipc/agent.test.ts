@@ -1,3 +1,4 @@
+import { appPage } from './page';
 import { BrowserWindow, ipcMain } from 'electron';
 import { AgentIpc, normalizeAgentSendRuntimeOptions } from '../../../../src/main/ipc/agent';
 import { AgentChannels } from '../../../../src/shared/ipc_channels_definitions';
@@ -33,7 +34,7 @@ describe('AgentIpc run ownership', () => {
 		} as unknown as Agent;
 		const eventBus = { sendTo: jest.fn() } as unknown as EventBus;
 		const logger = { info: jest.fn() } as unknown as LoggerService;
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
@@ -95,7 +96,7 @@ describe('AgentIpc run ownership', () => {
 		const reset = jest.spyOn(permissionsApi, 'resetPermissions').mockReturnValue(policy);
 		const present = jest.spyOn(permissionsApi, 'permissionsView').mockReturnValue(view);
 		const invalidate = jest.fn().mockResolvedValue(undefined);
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
@@ -143,7 +144,7 @@ describe('AgentIpc run ownership', () => {
 	it('lists every session type when requested', async () => {
 		const listSessions = jest.fn().mockReturnValue([]);
 		const agent = { listSessions, config: { location: '/agent' } } as unknown as Agent;
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
@@ -170,7 +171,7 @@ describe('AgentIpc run ownership', () => {
 			removedMessages: 12,
 		});
 		const agent = { compactSession, config: { location: '/agent' } } as unknown as Agent;
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
@@ -211,7 +212,7 @@ describe('AgentIpc run ownership', () => {
 			([channel]) => channel === AgentChannels.cancel
 		)?.[1];
 
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		await expect(
 			cancelHandler({ sender, senderFrame: sender.mainFrame }, 'run-1')
 		).resolves.toMatchObject({ success: false });
@@ -220,7 +221,7 @@ describe('AgentIpc run ownership', () => {
 
 	it('rejects assistant execution and policy changes from app views', async () => {
 		const send = jest.fn();
-		const sender = { id: 22, mainFrame: {} };
+		const sender = { id: 22, mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(
@@ -268,7 +269,7 @@ describe('AgentIpc run ownership', () => {
 			.spyOn(ragStatus, 'getRagStatus')
 			.mockReturnValue({ running: true, outcome: 'running' } as never);
 		const cancel = jest.spyOn(ragCancel, 'cancelRagIndexing').mockImplementation(() => undefined);
-		const sender = { mainFrame: {} };
+		const sender = { mainFrame: { ...appPage } };
 		const event = { sender, senderFrame: sender.mainFrame };
 		(BrowserWindow.fromWebContents as jest.Mock).mockReturnValue({ id: 7, webContents: sender });
 		new AgentIpc().register(

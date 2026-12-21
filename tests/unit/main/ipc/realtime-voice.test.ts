@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 
 jest.mock('../../../../src/main/ipc/core/gateway', () => ({ registerCommandWithEvent }));
@@ -25,7 +26,7 @@ beforeEach(() => {
 
 it('routes realtime voice lifecycle commands through the invoking window owner', async () => {
 	const voice = voiceManager();
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { mainFrame };
 	const dependencies = {
 		voice: voice as never,
@@ -51,7 +52,7 @@ it('routes realtime voice lifecycle commands through the invoking window owner',
 
 it('rejects realtime voice commands from app views', () => {
 	const voice = voiceManager();
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { mainFrame };
 	const dependencies = {
 		voice: voice as never,

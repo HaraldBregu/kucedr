@@ -2,6 +2,7 @@ import { BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import type { InvokeChannelMap } from '../../../shared/ipc_channels_types';
 import type { AppRegistry } from '../../apps/app_registry';
 import type { WindowContextManager } from '../../window_context';
+import { isAppRendererPage } from '../../protocol';
 import { workspaceScope } from '../../workspaces/scope';
 import { senderWorkspace } from '../../workspaces/sender';
 import { registerCommandWithEvent, registerQueryWithEvent } from './gateway';
@@ -15,6 +16,9 @@ export class TrustedRenderer {
 	assert(event: IpcMainInvokeEvent): BrowserWindow {
 		if (!event.senderFrame || event.senderFrame !== event.sender.mainFrame) {
 			throw new Error('Privileged IPC is restricted to the main frame.');
+		}
+		if (!isAppRendererPage(event.senderFrame.url)) {
+			throw new Error('Privileged IPC is restricted to the app pages.');
 		}
 		if (this.apps.has(event.sender)) {
 			throw new Error('Privileged IPC is unavailable to app views.');

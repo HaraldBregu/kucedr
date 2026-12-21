@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const testMcpServer = jest.fn();
 
 jest.mock('../../../../src/main/mcp', () => ({
@@ -41,7 +42,7 @@ beforeEach(() => {
 
 describe('MCP IPC', () => {
 	it('rejects app views before testing a server', async () => {
-		const mainFrame = {};
+		const mainFrame = { ...appPage };
 		const mainSender = { id: 21, mainFrame };
 		const appFrame = {};
 		const appSender = { id: 22, mainFrame: appFrame };
@@ -76,7 +77,7 @@ it.each(['exchange', 'refresh', 'discovery failure', 'browser failure', 'port bu
 	'owns and cleans up the generic OAuth callback on %s',
 	async (scenario) => {
 		jest.clearAllMocks();
-		const mainFrame = {};
+		const mainFrame = { ...appPage };
 		const sender = { id: 21, mainFrame };
 		jest
 			.mocked(BrowserWindow.fromWebContents)
@@ -143,7 +144,7 @@ it.each(['exchange', 'refresh', 'discovery failure', 'browser failure', 'port bu
 );
 
 it('reads cached tool names without reconnecting', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)
@@ -179,7 +180,7 @@ it('reads cached tool names without reconnecting', async () => {
 
 it('cancels a pending OAuth callback before retrying', async () => {
 	jest.clearAllMocks();
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)
@@ -231,7 +232,7 @@ it('cancels a pending OAuth callback before retrying', async () => {
 });
 
 it('invalidates a rejected token before forced chat authorization', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest.mocked(BrowserWindow.fromWebContents).mockReturnValue({ id: 1, webContents: sender } as never);
 	new McpIpc().register(
@@ -257,7 +258,7 @@ it('invalidates a rejected token before forced chat authorization', async () => 
 });
 
 it('reports whether OAuth credentials exist without returning them', async () => {
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { id: 21, mainFrame };
 	jest
 		.mocked(BrowserWindow.fromWebContents)

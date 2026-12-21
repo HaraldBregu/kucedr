@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const getStorageSettings = jest.fn();
@@ -49,7 +50,7 @@ const storageOperations = {
 	restore: jest.fn(),
 };
 const authService = { getSignedInUserId: jest.fn() };
-const mainFrame = {};
+const mainFrame = { ...appPage };
 const sender = { id: 1, mainFrame };
 const event = { sender, senderFrame: mainFrame };
 

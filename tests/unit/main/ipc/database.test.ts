@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const getDatabaseConfiguration = jest.fn();
@@ -20,7 +21,7 @@ import { DatabaseChannels } from '../../../../src/shared/ipc_channels_definition
 
 const apps = { has: jest.fn() };
 const windows = { has: jest.fn() };
-const mainFrame = {};
+const mainFrame = { ...appPage };
 const sender = { id: 1, mainFrame };
 const event = { sender, senderFrame: mainFrame };
 

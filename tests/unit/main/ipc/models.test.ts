@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 const getModelId = jest.fn();
@@ -69,7 +70,7 @@ function query(channel: string): (...args: unknown[]) => unknown {
 beforeEach(() => {
 	jest.clearAllMocks();
 	appHas.mockReturnValue(false);
-	const mainFrame = {};
+	const mainFrame = { ...appPage };
 	const sender = { mainFrame };
 	event = { sender, senderFrame: mainFrame };
 	jest

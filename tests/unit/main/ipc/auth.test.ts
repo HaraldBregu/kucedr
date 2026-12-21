@@ -1,3 +1,4 @@
+import { appPage } from './page';
 const registerCommandWithEvent = jest.fn();
 const registerQueryWithEvent = jest.fn();
 
@@ -28,7 +29,7 @@ const auth = {
 };
 const windows = { has: jest.fn(() => true) };
 const apps = { has: jest.fn(() => false) };
-const sender = { id: 1, mainFrame: {} };
+const sender = { id: 1, mainFrame: { ...appPage } };
 const event = { sender, senderFrame: sender.mainFrame };
 
 function query(channel: string): (...args: unknown[]) => unknown {
