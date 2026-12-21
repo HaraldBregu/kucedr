@@ -50,6 +50,10 @@ jest.mock('../../../src/renderer/src/lib/providers', () => ({
 	providers: () => [],
 }));
 
+jest.mock('../../../src/renderer/src/contexts/AuthContext', () => ({
+	useAuth: () => ({ state: { status: 'signedOut' }, localOnly: false }),
+}));
+
 const qwenBaseUrl = {
 	title: 'Workspace URL',
 	pattern: '^https://[^/]+\\.(ap-southeast-1|cn-beijing|cn-hongkong)\\.maas\\.aliyuncs\\.com/',
