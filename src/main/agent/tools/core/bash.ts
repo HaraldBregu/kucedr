@@ -12,7 +12,7 @@ import { tool } from '../tool';
 import { MAX_WAIT_MS, registry, type ProcessSession } from './process';
 import type { ExecSandbox } from '../../sandbox';
 import type { ExecutionMode } from '../../../../shared/sandbox';
-import { approvedExecRoots } from '../../permissions/approved_exec_roots';
+import { approvedGrants } from '../../permissions/approved';
 import { resolveExecRoots } from '../../permissions/resolve_exec_roots';
 import { namedCredentials } from '../../permissions/named';
 import { requireUnrestrictedNetwork } from '../../../privacy/state';
