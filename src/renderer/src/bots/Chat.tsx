@@ -124,7 +124,7 @@ export function Chat({ bot, onSaved }: { readonly bot: Bot; readonly onSaved: (b
 						voiceMediaStream={speech.stream}
 						voiceAnalyser={null}
 						voiceStatus={speech.status}
-						voiceWaveformActive={true}
+						voiceWaveformActive={!speech.busy && !speech.muted}
 						onVoiceMutedChange={speech.setMuted}
 						onVoiceCancel={() => void speech.cancel()}
 						onVoiceConfirm={() => void speech.confirm()}

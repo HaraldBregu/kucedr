@@ -6,14 +6,11 @@ import { TypingLoader } from './loader';
 import { PromptInputControls } from './controls';
 import { PromptInputField } from './composer-field';
 import { cn } from '@/lib/utils';
-import { Check, Mic, MicOff, X } from 'lucide-react';
+import { Check, LoaderCircle, Mic, MicOff, X } from 'lucide-react';
 import { resize } from 'motion';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import React, { Suspense, createContext, lazy, useContext, useLayoutEffect, useRef, useState } from 'react';
-
-const BarWaveAnimation = lazy(async () => ({
-	default: (await import('./bar-wave-animation')).BarWaveAnimation,
-}));
+import React, { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { BarWaveAnimation } from './bar-wave-animation';
 
 type PromptInputContextType = {
 	isLoading: boolean;
@@ -137,37 +134,6 @@ function usePromptInputExpansion({
 	return isExpanded;
 }
 
-function PromptInputVoiceWaveform({
-	muted,
-	mediaStream,
-	analyser,
-	active,
-}: {
-	muted: boolean;
-	mediaStream?: MediaStream | null;
-	analyser?: AnalyserNode | null;
-	active?: boolean;
-}) {
-	return (
-		<div
-			className={cn(
-				'min-w-0 overflow-hidden rounded-full bg-muted/70 shadow-inner',
-				muted && 'bg-muted/50'
-			)}
-			aria-hidden="true"
-		>
-			<Suspense fallback={null}>
-				<BarWaveAnimation
-					active={active ?? !muted}
-					height={28}
-					mediaStream={mediaStream}
-					analyser={analyser}
-				/>
-			</Suspense>
-		</div>
-	);
-}
-
 function formatVoiceDuration(elapsedMs: number) {
 	const totalSeconds = Math.max(0, Math.floor(elapsedMs / 1000));
 	const minutes = Math.floor(totalSeconds / 60);
@@ -208,6 +174,7 @@ function PromptInputVoicePanel({
 	const transition = usePromptInputTransition();
 	const [localMuted, setLocalMuted] = useState(false);
 	const isDictation = mode === 'dictation';
+	const recording = waveformActive ?? Boolean(mediaStream || analyser);
 	const isMuted = !isDictation && (muted ?? localMuted);
 
 	const handleButtonClick = (event: React.MouseEvent<HTMLButtonElement>, action?: () => void) => {
@@ -236,14 +203,15 @@ function PromptInputVoicePanel({
 					</div>
 				</PromptInputContext.Provider>
 			) : null}
-			{isDictation ? (
-				<div
-					className="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive"
-					aria-hidden="true"
-				>
-					<span className="block size-2.5 rounded-full bg-current" />
+			{isDictation && (
+				<div className="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+					{recording ? (
+						<span className="size-2 rounded-full bg-destructive ring-4 ring-destructive/10" />
+					) : (
+						<LoaderCircle className="size-4 text-muted-foreground motion-safe:animate-spin" />
+					)}
 				</div>
-			) : null}
+			)}
 			<div className="flex min-w-0 flex-1 items-center gap-2">
 				{status ? (
 					<span
@@ -251,21 +219,19 @@ function PromptInputVoicePanel({
 						aria-live="polite"
 						className={cn(
 							'truncate text-xs font-medium text-muted-foreground',
-							isDictation ? 'w-24 shrink-0' : 'min-w-0 flex-1'
+							isDictation ? 'min-w-0 max-w-24 shrink text-foreground' : 'min-w-0 flex-1'
 						)}
 					>
 						{status}
 					</span>
 				) : null}
 				{isDictation ? (
-					<div className="min-w-20 flex-1">
-						<PromptInputVoiceWaveform
-							muted={isMuted}
-							mediaStream={mediaStream}
-							analyser={analyser}
-							active={waveformActive}
-						/>
-					</div>
+					<BarWaveAnimation
+						className={cn('min-w-0 flex-1 basis-12 [mask-image:linear-gradient(to_right,transparent,black_12%)]', recording ? 'text-foreground/85' : 'text-muted-foreground/40')}
+						mediaStream={mediaStream}
+						analyser={analyser}
+						active={recording}
+					/>
 				) : null}
 				{elapsedMs !== undefined ? (
 					<span className="w-10 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground">

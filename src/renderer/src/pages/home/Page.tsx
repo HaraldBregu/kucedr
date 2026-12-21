@@ -551,7 +551,7 @@ function PageContent(): ReactElement {
 						voiceMediaStream={activeVoiceStream}
 						voiceAnalyser={null}
 						voiceStatus={voiceStatus}
-						voiceWaveformActive={true}
+						voiceWaveformActive={!voiceBusy && !activeVoiceMuted}
 						onVoiceMutedChange={activeVoiceSetMuted}
 						onVoiceCancel={() => void cancelDictation()}
 						onVoiceConfirm={() => void confirmDictation()}
