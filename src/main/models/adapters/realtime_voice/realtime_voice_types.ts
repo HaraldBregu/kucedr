@@ -9,7 +9,7 @@ export interface RealtimeVoiceProviderSpec {
 	apiKey: string;
 }
 
-export type RealtimeVoiceModelSpec = Pick<CatalogModel, 'id' | 'name' | 'url' | 'metadata'>;
+export type RealtimeVoiceModelSpec = Pick<CatalogModel, 'id' | 'name' | 'url' | 'metadata' | 'authentication'>;
 
 export interface RealtimeVoiceHistoryMessage {
 	readonly role: 'user' | 'assistant';
@@ -105,6 +105,7 @@ export type RealtimeVoiceServerEvent =
 			response?: {
 				id: string;
 				status?: string;
+				usage?: unknown;
 				status_details?: {
 					error?: { message?: string };
 					reason?: string;
@@ -169,4 +170,4 @@ export interface RealtimeVoiceSocket {
 export type RealtimeVoiceSocketFactory = (
 	provider: RealtimeVoiceProviderSpec,
 	model: RealtimeVoiceModelSpec
-) => RealtimeVoiceSocket;
+) => RealtimeVoiceSocket | Promise<RealtimeVoiceSocket>;

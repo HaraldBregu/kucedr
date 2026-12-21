@@ -1,3 +1,4 @@
+import { createAccountRealtimeSocket } from './account';
 import { createRealtimeSocket } from './client';
 import { CompatibleRealtimeVoiceAdapter } from './realtime_voice_compatible';
 import type {
@@ -17,7 +18,9 @@ export class RealtimeSessionVoiceAdapter implements RealtimeVoiceAdapter {
 	constructor(
 		provider: RealtimeVoiceProviderSpec,
 		model: RealtimeVoiceModelSpec,
-		socketFactory: RealtimeVoiceSocketFactory = createRealtimeSocket,
+		socketFactory: RealtimeVoiceSocketFactory = model.authentication === 'account'
+			? createAccountRealtimeSocket
+			: createRealtimeSocket,
 		connectTimeoutMs?: number
 	) {
 		this.compatible = new CompatibleRealtimeVoiceAdapter(
