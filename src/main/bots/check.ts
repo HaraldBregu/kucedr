@@ -14,6 +14,7 @@ import { botIds } from '../../shared/bot_ids';
 import { CODING_THINKING_LEVELS } from '../../shared/coding_types';
 import { terminalPrograms } from '../../shared/terminal';
 import { codingHarnesses } from '../coding/harnesses';
+import { realPath } from '../shared/real_path';
 import { checkFolder } from './folder';
 import { checkTask } from './task';
 
