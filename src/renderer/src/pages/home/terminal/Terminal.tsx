@@ -19,12 +19,15 @@ export function Terminal({
 	cwd,
 	session,
 	bot,
+	onPanes,
 }: {
 	readonly program?: TerminalProgram;
 	readonly cwd?: string;
 	readonly session: string;
 	// The bot's id, which a split starts a session of.
 	readonly bot?: string;
+	// Told the panes' ids, in order, whenever they change.
+	readonly onPanes?: (ids: string[]) => void;
 }): ReactElement {
 	const [panes, setPanes] = useState<Layout>(session);
 	const [over, setOver] = useState<string>();
