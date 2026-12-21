@@ -44,14 +44,14 @@ export function BrowserTabs({
 	const crowded = tabs.length > 5;
 
 	return (
-		<div className="flex h-10 shrink-0 items-end gap-0.5 bg-muted px-2 pt-1.5" style={DRAG}>
+		<div className="flex h-12 shrink-0 items-center gap-1 bg-muted px-2" style={DRAG}>
 			<div
 				ref={list}
 				role="tablist"
 				aria-label="Browser tabs"
 				style={NO_DRAG}
 				className={cn(
-					'flex min-w-0 items-end overflow-x-auto transition-[padding] [scrollbar-width:none]',
+					'flex min-w-0 items-center gap-1 overflow-x-auto transition-[padding] [scrollbar-width:none]',
 					drop === tabs.length && 'pr-12'
 				)}
 				onWheel={(event) => {
@@ -100,11 +100,11 @@ export function BrowserTabs({
 							}}
 							onDragEnd={() => setDrop(null)}
 							className={cn(
-								'group/tab relative flex h-8.5 w-52 min-w-28 shrink items-center rounded-t-lg text-xs transition-[margin]',
+								'group/tab flex h-8 w-52 min-w-28 shrink items-center rounded-md border border-transparent text-xs transition-[margin]',
 								drop === at && 'ml-12',
 								selected
-									? 'bg-background text-foreground'
-									: 'text-muted-foreground after:absolute after:right-0 after:top-2 after:h-4 after:w-px after:bg-border hover:bg-background/50 hover:text-foreground'
+									? 'border-border bg-background text-foreground dark:border-transparent dark:bg-accent'
+									: 'bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground'
 							)}
 						>
 							<button
@@ -115,7 +115,7 @@ export function BrowserTabs({
 									.map((shortcut) => shortcut.tiptapKey.replace('Mod-', `${IS_MAC ? 'Meta' : 'Control'}+`).replaceAll('-', '+'))
 									.join(' ')}
 								title={look ? `${label} (${t('browserPane.routeTab', { route: t(look.label) })})` : label}
-								className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-t-lg pl-3 pr-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+								className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-3 pr-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 								onClick={() => onSelect(tab.targetId)}
 								onAuxClick={(event) => {
 									if (event.button === 1) onClose(tab.targetId);
@@ -171,7 +171,7 @@ export function BrowserTabs({
 				aria-label="New tab"
 				title="New tab"
 				style={NO_DRAG}
-				className="mb-1.5 size-6 shrink-0 rounded-full"
+				className="size-6 shrink-0 rounded-full"
 				onClick={() => onNew()}
 			>
 				<Plus />
@@ -184,7 +184,7 @@ export function BrowserTabs({
 				aria-haspopup="menu"
 				title={t('browserPane.newRouted')}
 				style={NO_DRAG}
-				className="mb-1.5 size-6 shrink-0 rounded-full"
+				className="size-6 shrink-0 rounded-full"
 				onClick={() =>
 					void window.win
 						.showContextMenu([
@@ -209,7 +209,7 @@ export function BrowserTabs({
 					aria-label="All tabs"
 					title="All tabs"
 					style={NO_DRAG}
-					className="mb-1.5 ml-auto size-6 shrink-0 rounded-full"
+					className="ml-auto size-6 shrink-0 rounded-full"
 					onClick={() =>
 						void window.win
 							.showContextMenu(
