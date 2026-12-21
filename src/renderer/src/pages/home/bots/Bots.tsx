@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AppWindow, Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronRight, CircleAlert, LoaderCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Bot, BotAvatar } from '@shared/bot';
 import type { AgentSessionSummary } from '@shared/agent_types';
