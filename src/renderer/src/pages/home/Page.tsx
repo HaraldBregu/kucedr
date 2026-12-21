@@ -92,7 +92,6 @@ import { ExtensionPage, type OpenExtension } from './components/ExtensionPage';
 import { Model } from './Model';
 import { Usage } from './Usage';
 import { Announcer } from './Announcer';
-import { UpdatesOffer } from './Updates';
 import { EncryptedNotice } from './Encrypted';
 import { Microphone } from './Microphone';
 import { AttachmentButton } from './attachments/Button';
@@ -669,7 +668,6 @@ function PageContent(): ReactElement {
 					className="@container/chat relative isolate flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
 				>
 					<Announcer key={chatSessionId} message={lastMessage} loading={agent.isLoading} />
-					<UpdatesOffer />
 					<EncryptedNotice />
 					{(!showEmptyConversation || (browserAlive && !browserOpen) || chatSessionId !== DEFAULT_CHAT_SESSION_ID) && (
 						<div className="absolute right-2 top-3 z-40 flex items-start gap-1 sm:right-3">

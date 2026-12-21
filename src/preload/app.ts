@@ -106,7 +106,6 @@ export const app: AppApi = {
 	},
 	setUpdateChannel: (channel) => typedInvokeUnwrap(AppChannels.setUpdateChannel, channel),
 	getUpdateChannel: () => typedInvokeUnwrap(AppChannels.getUpdateChannel),
-	getUpdatesAsked: () => typedInvokeUnwrap(AppChannels.getUpdatesAsked),
 	setKeepAwake: (enabled: boolean): Promise<void> => {
 		return typedInvokeUnwrap(AppChannels.setKeepAwake, enabled);
 	},
