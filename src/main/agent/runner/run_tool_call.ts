@@ -9,7 +9,7 @@ import {
 	type PermissionMode,
 	type ToolAccess,
 } from '../permissions';
-import { approvedExecRoots } from '../permissions/approved_exec_roots';
+import { approvedGrants } from '../permissions/approved';
 import { inputFingerprint } from '../permissions/input_fingerprint';
 import { recordUse } from '../permissions/record';
 import { capabilityScope } from '../permissions/scope';
