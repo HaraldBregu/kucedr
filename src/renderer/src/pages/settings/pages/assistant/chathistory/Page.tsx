@@ -141,7 +141,7 @@ const ChatHistoryPage: React.FC<ChatHistoryPageProps> = ({ category }) => {
 				description={
 					session.delegatedBy
 						? `${t('settings.chatHistory.botTask', 'Bot task')} · ${formatSessionDate(session.createdAtMs)}`
-						: formatSessionDate(session.createdAtMs)
+						: [session.channel, formatSessionDate(session.createdAtMs)].filter(Boolean).join(' · ')
 				}
 				className="grid-cols-[minmax(0,1fr)_auto]"
 				actionClassName="w-auto justify-end"
