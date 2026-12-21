@@ -5,7 +5,7 @@ import { isPathWithin } from '../permissions/permissions_path';
 export function around(root: string, writable: readonly string[]): string[] {
 	const inside = writable.filter((folder) => folder !== root && isPathWithin(root, folder));
 	if (inside.length === 0) return [root];
-	let names: string[] = [];
+	let names: string[];
 	try {
 		names = readdirSync(root);
 	} catch {
