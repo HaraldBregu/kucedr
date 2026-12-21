@@ -3231,6 +3231,7 @@
 			"compaction": "Compattazione",
 			"subagent": "Sottoagente",
 			"memory": "Memoria",
+			"media": "Media",
 			"tool": "Strumento",
 			"duration": "Durata {{time}}",
 			"error": "Impossibile caricare i dettagli.",
