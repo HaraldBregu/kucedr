@@ -127,7 +127,7 @@
 	"devDependencies": {
 		"@base-ui/react": "^1.8.0",
 		"@codemirror/commands": "^6.11.1",
-		"@codemirror/lang-markdown": "^6.5.2",
+		"@codemirror/lang-markdown": "^6.5.3",
 		"@codemirror/language": "^6.12.4",
 		"@codemirror/language-data": "^6.5.2",
 		"@codemirror/search": "^6.7.2",
