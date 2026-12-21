@@ -207,7 +207,7 @@
 			"linked": "Id {{id}}, collegato il {{date}}.",
 			"unlink": "Scollega",
 			"tools": "Strumenti",
-			"toolsDescription": "Una sola selezione per tutti i canali. In una chat che arriva da un canale l'assistente ha solo questi strumenti, eseguiti senza chiedere. Senza strumenti selezionati può solo parlare.",
+			"toolsDescription": "Una sola selezione per tutti i canali. In una chat che arriva da un canale l'assistente ha solo questi strumenti, eseguiti senza chiedere. Con Bot può anche creare, modificare ed eliminare i tuoi bot, che lavorano con strumenti propri. Senza strumenti selezionati può solo parlare.",
 			"chooseTools": "Aggiungi strumenti",
 			"noTools": "Nessuno strumento corrisponde."
 		},
