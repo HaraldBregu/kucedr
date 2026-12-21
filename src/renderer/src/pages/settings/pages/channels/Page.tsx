@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Radio } from 'lucide-react';
+import { Radio, X } from 'lucide-react';
 import { CHANNEL_TOOLS, LINK_CODE_MS, type ChannelInfo, type ChannelsState } from '@shared/channel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -204,49 +205,44 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 			{state ? (
 				<SettingsSection title={t('settings.channels.tools')} description={t('settings.channels.toolsDescription')}>
 					<SettingsPanel>
-						{TOOLS.map((group) => {
-							const ids = group.items.map((item) => item.id);
-							const toggle = (picked: readonly string[], on: boolean): void =>
-								run(() =>
-									window.app.channelsTools(
-										on ? [...new Set([...state.tools, ...picked])] : state.tools.filter((id) => !picked.includes(id))
-									)
-								);
-							return (
-								<div key={group.title} className="border-b border-border/60 pb-3 last:border-b-0">
-									<SettingsRow
-										icon={group.icon}
-										title={group.title}
-										className="after:hidden"
-										actionClassName="w-auto justify-end"
-										actions={
-											<Switch
-												aria-label={group.title}
-												checked={ids.every((id) => state.tools.includes(id))}
-												onCheckedChange={(on) => toggle(ids, on)}
-											/>
-										}
-									/>
-									<div className="grid gap-2 px-4 sm:grid-cols-2">
-										{group.items.map((tool) => (
-											<Item key={tool.id} className="flex-nowrap rounded-lg border border-border/60">
-												<ItemContent className="min-w-0 flex-col items-start gap-0.5">
-													<ItemTitle>{tool.label}</ItemTitle>
-													<p className="line-clamp-2 text-xs text-muted-foreground">{tool.description}</p>
-												</ItemContent>
-												<ItemActions className="flex-none">
-													<Switch
-														aria-label={tool.label}
-														checked={state.tools.includes(tool.id)}
-														onCheckedChange={(on) => toggle([tool.id], on)}
-													/>
-												</ItemActions>
-											</Item>
-										))}
-									</div>
-								</div>
-							);
-						})}
+						<div className="flex flex-wrap items-center gap-1.5 px-4 py-3">
+							{TOOLS.flatMap((group) => group.items)
+								.filter((tool) => state.tools.includes(tool.id))
+								.map((tool) => (
+									<Badge key={tool.id} variant="secondary" className="h-6 pr-1" title={tool.description}>
+										{tool.label}
+										<button
+											type="button"
+											aria-label={t('settings.channels.removeTool', { name: tool.label })}
+											className="rounded-full p-0.5 hover:bg-muted-foreground/20"
+											onClick={() => run(() => window.app.channelsTools(state.tools.filter((id) => id !== tool.id)))}
+										>
+											<X />
+										</button>
+									</Badge>
+								))}
+							<Select
+								multiple
+								value={state.tools.filter((id) => CHANNEL_TOOLS.includes(id))}
+								onValueChange={(tools) => run(() => window.app.channelsTools(tools))}
+							>
+								<SelectTrigger size="sm" aria-label={t('settings.channels.chooseTools')}>
+									{t('settings.channels.chooseTools')}
+								</SelectTrigger>
+								<SelectContent alignItemWithTrigger={false} align="start" className="w-64">
+									{TOOLS.map((group) => (
+										<SelectGroup key={group.title}>
+											<SelectLabel>{group.title}</SelectLabel>
+											{group.items.map((tool) => (
+												<SelectItem key={tool.id} value={tool.id}>
+													{tool.label}
+												</SelectItem>
+											))}
+										</SelectGroup>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
 					</SettingsPanel>
 				</SettingsSection>
 			) : null}
