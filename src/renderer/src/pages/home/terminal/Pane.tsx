@@ -67,7 +67,7 @@ export function Pane({
 	};
 
 	return (
-		<div className="group/pane relative flex min-h-0 min-w-0 flex-1 flex-col bg-white dark:bg-black">
+		<div className="group/pane relative flex min-h-0 min-w-0 flex-1 flex-col">
 			<div ref={host} className="min-h-0 flex-1 px-3 py-2" />
 			{finding ? (
 				<Find live={finding} />

@@ -10,7 +10,6 @@ import {
 	useState,
 	type ReactElement,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { resize } from 'motion/react';
 import {
 	Bot,
@@ -64,7 +63,8 @@ import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { Harness } from './Harness';
-import { Drawer } from './terminal/Drawer';
+import { holder } from './terminal/holder';
+import { useShells } from './terminal/context';
 import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
@@ -246,20 +246,16 @@ function PageContent(): ReactElement {
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
 	}, [browserAlive, chatSessionId]);
-	const spaces = useSpaces();
-	const shellFolder = spaces.workspaces.find((space) => space.id === spaces.current)?.folder;
-	const [shellOpen, setShellOpen] = useState(false);
+	const { current: space } = useSpaces();
+	const { open: shellOpen, setOpen: setShellOpen, start: startShell } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
-	// The drawer stays mounted from its first opening, in a holder that its panel takes in while shown, so its terminals
-	// keep running and keep what they showed while it is closed.
-	const [shellUsed, setShellUsed] = useState(false);
-	if (shellShown && !shellUsed) setShellUsed(true);
-	const [shellHolder] = useState(() => {
-		const holder = document.createElement('div');
-		holder.className = 'flex min-h-0 min-w-0 flex-1';
-		return holder;
-	});
+	// The workspace's drawer runs in its holder, which the terminal panel takes in while shown; closed, or in another
+	// workspace, its terminals run on and keep what they showed.
+	const shellHolder = holder(space);
+	useEffect(() => {
+		if (shellShown) startShell();
+	}, [shellShown, startShell]);
 	const holdShell = useCallback(
 		(node: HTMLDivElement | null): void => {
 			node?.appendChild(shellHolder);
@@ -287,7 +283,7 @@ function PageContent(): ReactElement {
 			window.removeEventListener(APP_EVENTS.toggleTerminal, toggle);
 			window.removeEventListener('keydown', key, true);
 		};
-	}, []);
+	}, [setShellOpen]);
 	const [modelContext, setModelContext] = useState<{ providerId: string; modelId: string; contextWindow?: number }>();
 	const files = useAttachments({ sessionId: chatSessionId, harnessId: agent.harness?.id, model: modelContext });
 	const { attachments, error: attachmentError, setError: setAttachmentError, accept: filesAccept, add: addFiles, addLibrary: addLibraryFiles, remove: removeAttachment } = files;
@@ -311,7 +307,7 @@ function PageContent(): ReactElement {
 		if (!(location.state as { terminal?: boolean } | null)?.terminal) return;
 		setShellOpen(true);
 		navigate(location.pathname, { replace: true, state: null });
-	}, [location.state, location.pathname, navigate]);
+	}, [location.state, location.pathname, navigate, setShellOpen]);
 	const libraryOpen = location.pathname === '/library';
 	const [openExtension, setOpenExtension] = useState<OpenExtension | null>(
 		(location.state as { openExtension?: OpenExtension } | null)?.openExtension ?? null
@@ -815,17 +811,6 @@ function PageContent(): ReactElement {
 				</>
 			) : null}
 			</Group>
-			{shellUsed &&
-				createPortal(
-					<Drawer
-						cwd={shellFolder}
-						onEmpty={() => {
-							setShellOpen(false);
-							setShellUsed(false);
-						}}
-					/>,
-					shellHolder
-				)}
 			<LibraryPicker
 				open={libraryPickerOpen}
 				onOpenChange={setLibraryPickerOpen}

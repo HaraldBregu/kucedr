@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Columns2, Plus, SquareTerminal, Trash2 } from 'lucide-react';
+import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IS_MAC } from '@/lib/platform';
@@ -15,6 +16,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	const [groups, setGroups] = useState<string[]>(() => [crypto.randomUUID()]);
 	const [active, setActive] = useState(groups[0]);
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
+	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
 	const [names, setNames] = useState<Record<string, number>>({});
 	// The pane a click in the list asked for, focused once its terminal shows.
 	const [focusing, setFocusing] = useState<{ readonly id: string }>();
@@ -54,13 +56,19 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	};
 
 	return (
-		<div className="flex min-h-0 min-w-0 flex-1">
+		<Group orientation="horizontal" defaultLayout={listLayout.defaultLayout} onLayoutChanged={listLayout.onLayoutChanged}>
+			<Panel id="terminal-panes" minSize={200} className="flex min-h-0 min-w-0">
 			{groups.map((group) => (
 				<div key={group} className={cn('flex min-h-0 min-w-0 flex-1 flex-col', group !== active && 'hidden')}>
 					<Terminal session={group} cwd={cwd} onPanes={(ids, change) => report(group, ids, change)} />
 				</div>
 			))}
-			<div className="flex w-52 shrink-0 flex-col border-l bg-white select-none text-black dark:bg-black dark:text-white">
+			</Panel>
+			<Separator
+				aria-label="Resize terminal list"
+				className="relative w-px shrink-0 bg-border outline-none after:absolute after:inset-y-0 after:-left-1 after:w-2 hover:bg-ring focus-visible:bg-ring"
+			/>
+			<Panel id="terminal-list" defaultSize={208} minSize={120} maxSize={480} className="flex min-h-0 min-w-0 flex-col bg-background text-foreground select-none">
 				<div className="flex items-center justify-end p-1">
 					<Button type="button" variant="ghost" size="icon-xs" title="New Terminal" aria-label="New Terminal" onClick={add}>
 						<Plus />
@@ -72,9 +80,11 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-black/75 hover:text-black dark:text-white/75 dark:hover:text-white',
-									group === active && 'text-black dark:text-white'
+									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-foreground/75 hover:text-foreground',
+									group === active && 'text-foreground'
 								)}
+								onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+								onAuxClick={(event) => event.button === 1 && kill(group, id)}
 							>
 								<button
 									type="button"
@@ -116,7 +126,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 						))
 					)}
 				</div>
-			</div>
-		</div>
+			</Panel>
+		</Group>
 	);
 }

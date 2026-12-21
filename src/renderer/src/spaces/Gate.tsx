@@ -4,6 +4,7 @@ import { DEFAULT_WORKSPACE, type WorkspacesState } from '@shared/workspaces_type
 import { active } from './active';
 import { SpacesContext } from './context';
 import { scoped } from './scoped';
+import { Shells } from '@/pages/home/terminal/Shells';
 
 export function SpacesGate({ children }: { readonly children: ReactNode }): ReactElement | null {
 	const navigate = useNavigate();
@@ -36,7 +37,9 @@ export function SpacesGate({ children }: { readonly children: ReactNode }): Reac
 	if (!state) return null;
 	return (
 		<SpacesContext.Provider value={{ ...state, select }}>
-			<Fragment key={state.current}>{children}</Fragment>
+			<Shells>
+				<Fragment key={state.current}>{children}</Fragment>
+			</Shells>
 		</SpacesContext.Provider>
 	);
 }

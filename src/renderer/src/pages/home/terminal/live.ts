@@ -24,7 +24,7 @@ export interface Live {
 }
 
 // The terminal shown for each chat in this window; a newer one for a chat takes over its view from one still being closed.
-const shown = new Map<string, Live>();
+export const shown = new Map<string, Live>();
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
 // the window stops showing it or closes, and a window that opens it while it runs draws what it printed so far, or starts it
@@ -45,18 +45,19 @@ export function liveTerminal(
 	const element = document.createElement('div');
 	element.className = 'h-full w-full';
 	host.appendChild(element);
-	const dark = (): boolean => document.documentElement.classList.contains('dark');
+	const themed = (): ReturnType<typeof theme> =>
+		theme(getComputedStyle(host).color, document.documentElement.classList.contains('dark'));
 	const term = new XTerm({
 		fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
 		fontSize: 13,
 		cursorStyle: 'block',
 		allowTransparency: true,
-		theme: theme(dark()),
+		theme: themed(),
 	});
-	const themed = new MutationObserver(() => {
-		term.options.theme = theme(dark());
+	const retheme = new MutationObserver(() => {
+		term.options.theme = themed();
 	});
-	themed.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+	retheme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	const fit = new FitAddon();
 	const finder = new SearchAddon();
 	term.loadAddon(fit);
@@ -231,7 +232,7 @@ export function liveTerminal(
 		if (shown.get(start.session) === live) shown.delete(start.session);
 		clearTimeout(settle);
 		observer.disconnect();
-		themed.disconnect();
+		retheme.disconnect();
 		input.dispose();
 		resize.dispose();
 		offData();

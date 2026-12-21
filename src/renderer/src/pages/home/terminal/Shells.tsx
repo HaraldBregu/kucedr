@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSpaces } from '@/spaces/context';
 import { Drawer } from './Drawer';
 import { holder } from './holder';
-import { ShellsContext } from './shells';
+import { ShellsContext } from './context';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
 // each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown.
