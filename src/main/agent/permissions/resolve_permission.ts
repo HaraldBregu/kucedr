@@ -55,18 +55,19 @@ export function resolvePermission({
 		)
 	)
 		return denied;
+	// Only the user opens a place outside the trusted folders: a read there asks like a write, in any run.
+	// Skills are the app's own; a file beside one read earlier in the run was already allowed.
 	const grants: PermissionGrant[] = [
 		...new Map(
 			entries
 				.filter(
-					({ kind, target }) =>
-						!access.managed &&
+					({ kind, target, own }) =>
+						!own &&
 						!permissions[kind].allow.some((rule) => ruleMatches(rule, target)) &&
 						!(
 							kind === 'read' &&
-							(interactive ||
-								isSkillTarget(target) ||
-								hasToolPermission(context, path.dirname(target)))
+							(isSkillTarget(target) ||
+								(!access.folders && hasToolPermission(context, path.dirname(target))))
 						) &&
 						!(kind === 'write' && hasCreatedFile(context, target))
 				)
