@@ -28,7 +28,7 @@ export function Layout(): React.JSX.Element {
 						<SettingsSidebar />
 					</aside>
 					<div className="flex min-w-0 flex-1 flex-col bg-background">
-						<header className="flex h-12 shrink-0 items-center border-b border-sidebar-border/60 pl-4 pr-12">
+						<header className="flex h-14 shrink-0 items-center border-b border-sidebar-border/60 pl-6 pr-14">
 							<SettingsBreadcrumb />
 						</header>
 						<div data-slot="settings-workspace" className="min-h-0 flex-1 overflow-y-auto">
