@@ -468,7 +468,7 @@ export function Bots(): ReactElement {
 							...(bots.length > 1
 								? [
 										{ type: 'separator' as const },
-										{ id: 'search', label: t('common.search', 'Search') },
+										...(bots.length > 3 ? [{ id: 'search', label: t('common.search', 'Search') }] : []),
 										{ id: 'fold', label: folded ? t('bots.expand', 'Expand') : t('bots.collapse', 'Collapse') },
 									]
 								: []),
