@@ -32,7 +32,7 @@ export function Layout(): React.JSX.Element {
 							<SettingsBreadcrumb />
 						</header>
 						<div data-slot="settings-workspace" className="min-h-0 flex-1 overflow-y-auto">
-							<div className="pb-6 pt-6">
+							<div className="px-4 pb-10 pt-10">
 								<Outlet />
 							</div>
 						</div>
