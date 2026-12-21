@@ -369,18 +369,28 @@ export async function* runToolCall(
 		// One of the user's own bots runs a call that asks only because its tool is set to ask, the call itself being allowed: in the
 		// background, where nobody can answer, and in a chat for a tool not on its own ask-first list. A call that asks for what it
 		// touches (a key file, a place outside the trusted folders, the host, a new site, an approval, a plugin's new rights) still
-		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it.
+		// asks in a chat and is refused in the background. A chat that came from a channel asks for nothing: its tools were selected for it,
+		// but nobody there can open a place outside the trusted folders, a key file or the host, so such a call is refused.
+		const touches = (): boolean =>
+			resolvePermission({
+				access: declaredAccess(),
+				permissions: getPermissions(),
+				setting: 'allow',
+				interactive: true,
+				context,
+			}).mode !== 'allow';
 		const unasked = (mode: PermissionMode): PermissionMode =>
 			mode === 'ask' &&
 			!plugged?.changed &&
-			(security.granted ||
+			((security.granted && !touches()) ||
 				(security.fullAccess &&
 					(!botAsks || security.windowId === undefined) &&
 					checkPermission('allow').mode === 'allow'))
 				? 'allow'
 				: mode;
 		let permission = unasked(resolution.mode);
-		const nobodyToAsk = security.botAsk !== undefined && security.windowId === undefined && permission === 'ask';
+		const nobodyToAsk =
+			(security.botAsk !== undefined || security.granted === true) && security.windowId === undefined && permission === 'ask';
 		if (nobodyToAsk) permission = 'deny';
 
 		const timed =
