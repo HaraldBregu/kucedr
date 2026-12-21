@@ -1291,7 +1291,7 @@ export class Agent {
 								request.sessionId,
 								chain?.length
 									? !this.botJobs.get(request.sessionId)?.reported && this.botJobs.get(request.sessionId)?.user !== false
-									: options.windowId !== undefined && !options.internal
+									: (options.windowId !== undefined || channel) && !options.internal
 							),
 						}
 					: {}),
