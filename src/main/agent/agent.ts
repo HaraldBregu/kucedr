@@ -1184,7 +1184,6 @@ export class Agent {
 								: 'child',
 					sessionId: request.sessionId,
 					runId: request.id,
-					...(channel ? { channel: true } : {}),
 				},
 				agentId: request.agentId,
 				toolProfile,
