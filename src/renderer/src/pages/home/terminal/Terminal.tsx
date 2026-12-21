@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { TerminalProgram } from '@shared/terminal';
 import { cn } from '@/lib/utils';
 import { dividers } from './dividers';
