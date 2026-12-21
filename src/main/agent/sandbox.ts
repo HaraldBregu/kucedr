@@ -303,7 +303,8 @@ export class ExecSandbox {
 							...approved.map((grant) => grant.root),
 							...skillRoots(),
 						],
-						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])]
+						[temporary, ...toolFolders(), ...(process.platform === 'linux' ? [seccompPath] : [])],
+						[...roots(execAllow), temporary, ...approvedRoots]
 					);
 		const config: SandboxRuntimeConfig = {
 			network: {
