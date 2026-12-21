@@ -181,8 +181,8 @@ browser keeps its own description in `background.ts`.
 
 - **Uploading files to a page** (a file field). It needs a read permission check on the chosen
   file and a file chooser handler; a later item.
-- **Downloads.** They are cancelled today (`create.ts`) and wait for the
-  [Network shield](roadmap/SHIELD.md).
+- **Downloads.** One the agent starts waits for the user's answer in the pane, as in the
+  [Network shield](roadmap/SHIELD.md) (13.11).
 - **An approval for every click.** The agent acts only on request, the user watches it, and Stop is
   one click away. Approvals stay as they are: `evaluate` counts as `execute`
   (`agent/execution/capability.ts`).

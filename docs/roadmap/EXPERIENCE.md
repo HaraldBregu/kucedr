@@ -135,7 +135,9 @@ Built 2026-11-26. Settings › Keyboard shortcuts lists app, chat, workspace edi
 shortcuts from `SHORTCUTS` in `src/shared/app_types.ts`; Help and the command menu open the page.
 That registry also supplies app shortcut dispatch, native menu accelerators (including both zoom-in
 keys), browser tab bindings and workspace toolbar labels. The previously intercepted no-op
-shortcuts were removed; ⌘D/Ctrl+D now opens chat history. Rebinding is not included. No dedicated
+shortcuts were removed; ⌘D/Ctrl+D now opens chat history. Since 2026-12-21 the browser entries
+cover the usual browser keys. They work while the browser pane or its page has the keyboard, where
+⌘F/Ctrl+F finds in the page and ⌘D/Ctrl+D bookmarks it. Rebinding is not included. No dedicated
 automated accessibility check was added for this page.
 
 ### 3.11 Agent cursor in the browser pane

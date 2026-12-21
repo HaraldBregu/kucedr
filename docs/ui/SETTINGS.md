@@ -51,7 +51,8 @@ Settings route-search item, and `Cmd+,` shortcut also open Settings directly.
 ## Route search and deep pages
 
 The title-bar search button and `Cmd/Ctrl+F` should open **Search routes and settings** while Home
-or Settings is active. The initial list shows the main routes; after at least two characters, the
+or Settings is active; with the keyboard in the browser pane, `Cmd/Ctrl+F` finds in the page. The
+initial list shows the main routes; after at least two characters, the
 search also matches individual settings by label, description, and keywords.
 
 - `Cmd+,` should navigate directly to Settings on macOS.

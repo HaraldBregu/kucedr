@@ -150,7 +150,7 @@ Home sends each prompt at the reasoning effort the user saved for the model in t
 | Processes  | List, poll, page through logs, write text, submit text, paste, send special keys, kill, clear, or remove retained long-running process sessions.                                                                    |
 | Web search | Query the selected Brave or Tavily engine for 1–20 results using its API key from Settings. `BRAVE_API_KEY` and `TAVILY_API_KEY` remain available as environment fallbacks.                                         |
 | Web fetch  | Fetch public HTTP(S) pages or JSON, follow up to three redirects, convert HTML to plain text, and truncate long output. Private, loopback, and link-local targets are blocked.                                      |
-| Browser    | Start or stop a persistent visible Chrome profile; manage tabs; navigate; take DOM/text snapshots, screenshots, or PDFs; read console output; and click, type, press, hover, drag, select, fill, wait, or evaluate. |
+| Browser    | Drive the browser pane beside the chat: manage tabs; navigate; take DOM/text snapshots, screenshots, PDFs, or page archives; read console output; and click, type, press, hover, drag, select, fill, scroll, wait, or evaluate. |
 | Media      | Generate an image, video, music track, or sound effect with the configured service and save agent-created output in `~/.kucedr/library` by default.                                                                 |
 | Skills     | Load an enabled skill's `SKILL.md` instructions and return its directory path to the current run.                                                                                                                   |
 | MCP        | Load enabled server tools dynamically as `mcp__<server>__<tool>`.                                                                                                                                                   |
@@ -416,7 +416,7 @@ See [Settings UI](ui/SETTINGS.md) for the canonical navigation, persistence, and
 - **Storage** selects a configured storage provider, folders, schedules, backup, and restore.
   Provider credentials are configured under **Providers → Storage**.
 - Deep pages use breadcrumbs.
-- `Cmd/Ctrl+F` opens a route and setting search palette.
+- `Cmd/Ctrl+F` opens a route and setting search palette, except with the keyboard in the browser pane.
 - Unknown routes show a 404 recovery view; route failures show retry, restart, or Home actions.
 - Page transitions respect the operating system's reduced-motion preference.
 - **Providers → Search** stores Brave or Tavily credentials, while Assistant selects the active
@@ -469,10 +469,17 @@ There are no bundled app source folders in this checkout. The built-in Workspace
 - The primary launcher is a transparent, frameless 440×600 window that closes to the tray.
 - macOS uses vibrancy and native traffic-light controls; Windows and Linux use custom window controls.
 - The tray toggles visibility and provides localized Show/Hide and Quit actions.
-- Native menus include New Window, standard editing commands, reload, window controls, English/Italian selection, developer console, and refresh. On Windows and Linux the Quit item uses Ctrl+Q.
+- Native menus include New Window, standard editing commands, the browser pane's commands, reload, window controls, English/Italian selection, developer console, and refresh. On Windows and Linux the Quit item uses Ctrl+Q.
 - Quitting while bots work asks whether to keep them running, hidden until they are done, to stop them, or to cancel. What bots do on a coding agent or in a terminal also survives a crash of the app; see [Agents daemon](TERMINAL.md#agents-daemon).
 - The app can open additional launcher windows.
 - Workspaces: the default workspace plus any folder the user picks, each with its own files, chats, Library, memory, knowledge, browser data, tasks and file rules. Each window shows one workspace; the switcher in the Home sidebar creates, switches, edits and opens a workspace in a new window. See [Multiple workspaces](WORKSPACES.md).
+
+### Browser pane
+
+- A browser beside the chat, shared by the user and the assistant. See [Browser](roadmap/BROWSER.md) for its import, passwords, history and restore, and [Browser routes](BROWSER_ROUTES.md) for private, Tor, proxy and VPN tabs.
+- Tabs can be dragged, pinned, muted, duplicated, closed together and reopened. A new tab shows the most visited sites and bookmarks.
+- Pages have find, zoom, print, save as one MHTML file, full screen, developer tools and right-click menus. Settings → Shortcuts lists the keys.
+- Several downloads run at once, each after the user agrees, and a sign-in window opens for sites that ask for a name and password.
 
 ## 7. Privacy, storage, and security
 
@@ -487,7 +494,7 @@ Kucedr stores configuration and working data below Electron's application-data d
 | Agent       | Active model, policy, MCP definitions and OAuth state, skills, schedules, workspace Markdown, sessions, and media library. |
 | Services    | Independent text, transcription, voice, image, video, and audio selections.                                                                 |
 | Media       | Generated images, video, audio, recordings, browser screenshots, and browser PDFs in `~/.kucedr/library` by default.                         |
-| Browser     | Persistent agent-browser profile.                                                                                                           |
+| Browser     | Per workspace: site data of direct tabs, open tabs, bookmarks, history, saved passwords, and form entries.                                  |
 | Storage     | Local folder selections and cloud-backup schedule.                                                                                          |
 | Diagnostics | Local rotating logs and crash dumps. Crash dumps are not uploaded by the current configuration.                                             |
 

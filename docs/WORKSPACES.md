@@ -153,7 +153,7 @@ the run does reads that value:
   share a namespace.
 - **Browser:** tabs carry their workspace and are created in its partition. Popups inherit it. Tab
   listing, `targetId` lookups and "the tab on screen" only match the run's workspace. History,
-  passwords, bookmarks and saved tabs are kept per workspace.
+  passwords, bookmarks, saved tabs and the closed tabs that can be reopened are kept per workspace.
 - **Permissions and sandbox:** rules and protected folders are read for the run's workspace, before
   and after an approval wait.
 - **Deferred session operations** (edit, clear, delete, rename, pin) capture the workspace before

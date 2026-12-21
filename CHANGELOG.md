@@ -11,10 +11,19 @@ All notable changes to this project are documented in this file.
 - What a terminal bot finished while Kucedr was closed is in its chat at the next start.
 - A bot that waits for your answer in its chat shows under Needs you, as one that waits for a permission does.
 - Whatever a bot had open goes on at the next start, however Kucedr or the computer went down: its chats, its own tasks, tasks that waited for their turn, and tasks one bot handed to another, whose result still reaches the chat that asked. Work that is interrupted three times in a row within minutes is not started again, and a terminal bot's work that a restart of the computer cut off is kept as failed.
+- The browser pane works like a full browser: find in page with a count of the matches, page zoom from 25% to 500%, printing, saving a page as one file, full-screen video, developer tools, and a sign-in window for sites that ask for a name and password. The menu button in its toolbar and a Browser menu in the menu bar hold them, together with bookmarks and history.
+- Browser tabs can be pinned, muted, duplicated and closed together from a right-click menu. A closed tab can be reopened with its back and forward pages until the app quits. Pinned tabs come first and come back after a restart. Private, Tor, proxy and VPN tabs cannot be reopened once closed.
+- Right-click in a browser page opens a menu for links, images, video, selected text, text fields or the page itself: open in a new or private tab, copy, download, search the web for the selection, back, forward, reload, save, print and inspect. Right-click on Back or Forward lists the pages to go to. Mail links open your mail app.
+- The usual browser shortcuts work while the browser has the keyboard, such as those for a new tab, closing and reopening tabs, moving between them, the address, find, reload, zoom, bookmark, print and save. Settings › Shortcuts lists them.
+- A new browser tab shows your most visited sites and your bookmarks. A page that cannot be loaded says why and has a Try again button.
+- Several browser downloads can run at once, each with its progress. One that breaks off can be tried again, and a toolbar button lists the downloads made since the app started.
 
 ### Changed
 
 - Quit anyway, in the question Kucedr asks when you quit while bots work, stops every working bot, terminal bots too. Keep running stays hidden until the chat that waits for a bot's result has taken it in.
+- Browser tabs are rounded rectangles with space above and below them. A tab a page opens sits next to that page's tab, and Cmd/Ctrl-click or a middle click on a link opens it in the background.
+- With the keyboard in the browser, Cmd/Ctrl+F finds in the page and Cmd/Ctrl+D bookmarks it. Elsewhere they still open Search and Chat history.
+- Clear history also forgets the closed browser tabs.
 - Chats from a chat app no longer show in the chat list, in its search or in the recent chats. Settings › Chat history lists them with the chat app's name. An answer sent to the chat app no longer raises a desktop notification too. Chats ended with /new in 1.3.0 stay in the list, since nothing recorded where they came from.
 - When a bot's or a task's report wakes a chat from a chat app, what needs your approval in the app is refused there, as in the app's own chats: sending work to another person's bot, and running or deleting a scheduled task.
 
@@ -28,6 +37,8 @@ All notable changes to this project are documented in this file.
 - A key saved in Kucedr that turns up in an answer reaches a chat app as stars, as it does the app's own windows.
 - A phone you unlink no longer gets the answers of work it started before.
 - The chat app is told when an answer was cut short, or when a message got none.
+- A browser tab keeps its site's icon when you follow a link within the site.
+- Copy buttons on web pages work after a click; the browser pane refused them.
 
 ## [1.3.0] - 2026-12-21
 

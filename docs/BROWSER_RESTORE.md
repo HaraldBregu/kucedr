@@ -225,8 +225,8 @@ Changed: `agent/tools/web/browser/create.ts` (call `visit` from the navigation e
 ### How it is built
 
 - **A place in the strip, kept in main.** The tab gets a `position` number, separate from `order`.
-  A new tab is placed at the end; a tab a page opens (`setWindowOpenHandler` in `create.ts`) is
-  placed at the end too, as today. `tabs()` returns tabs sorted by `position`.
+  A new tab is placed at the end; a tab a page opens is placed next to that page's tab
+  (`spawn.ts`). `strip()` returns the pinned tabs first, then the others, sorted by `position`.
 - **One new pane command.** `BrowserPaneCommand` (`src/shared/browser.ts`) gains `move` with the
   target tab and the index to land at. `command.ts` renumbers positions and emits `change`, which
   every window already listens to, so all windows show the new order. `ipc/browser.ts` checks the
@@ -237,7 +237,7 @@ Changed: `agent/tools/web/browser/create.ts` (call `visit` from the navigation e
   strip already sits in a `no-drag` area inside the window's drag region, so dragging a tab does
   not move the window.
 - **Saved with the tabs.** `tabs.json` (23.17) stores the tabs in strip order, so a restart keeps
-  the order without a new field.
+  the order without a new field; a pinned tab adds `pinned`.
 
 ### Kept out
 
@@ -255,7 +255,9 @@ Changed: `agent/tools/web/browser/pane.ts` (the `position` field), `create.ts` (
 - Nothing new is sent off the machine; all three files stay in `~/.kucedr/browser`, which the agent
   cannot read.
 - No new dependencies.
-- Private and Tor tabs, when they exist, are never recorded or restored.
+- Private and Tor tabs, when they exist, are never recorded or restored, and closing one keeps
+  nothing for Reopen closed tab. That list holds the addresses and titles of the last 25 closed
+  direct tabs, in memory only, and Clear history empties it.
 - Encrypted data at rest ([Privacy](roadmap/PRIVACY.md), 1.3) covers `tabs.json` and
   `history.json` when it is built.
 - With separate workspaces ([Multiple workspaces](roadmap/WORKSPACES.md), 10.3), the whole

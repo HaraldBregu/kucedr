@@ -324,8 +324,8 @@ mcp-builder and plugin-creator skills still write there directly.
 Ten browser rows were fixed on 2026-12-17, each checked with a driver or a bare Electron run outside
 the app and none run in the app: the medium rows 26.16, 26.50 and 26.98 and the low rows 26.21,
 26.31, 26.32, 26.53, 26.122, 26.123 and 26.141. 26.50 marks a deleted workspace's partition folder
-and removes it at the next start; folders orphaned before that stay. 26.98 leaves one case open: a
-large download whose bar is dismissed before its hash is done gets no hash or log entry.
+and removes it at the next start; folders orphaned before that stay. The case 26.98 left open, a
+large download whose bar is dismissed before its hash is done, was fixed on 2026-12-21.
 
 Fifteen rows were found in the re-check, in the work done after the audit. Most of them sit in
 uncommitted changes (the start and main windows, setup, and the provider plugins moved to the
