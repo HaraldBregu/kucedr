@@ -1199,7 +1199,7 @@ export class Agent {
 				...(bot ? { botAsk: botIds(bot.toolsAsk) } : {}),
 				...(bot ? { botMcp: bot.mcp ?? [] } : {}),
 				...(bot && remote ? { botRemote: true } : {}),
-				...(channel ? { granted: true } : {}),
+				...(channel && !options.internal ? { granted: true } : {}),
 				...(files.length ? { files } : {}),
 				...(options.internal
 					? {
