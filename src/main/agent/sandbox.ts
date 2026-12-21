@@ -309,8 +309,7 @@ export class ExecSandbox {
 				allowAllUnixSockets: false,
 			},
 			filesystem: {
-				denyRead: [...personal, ...denyRead],
-				allowRead,
+				...reads,
 				allowWrite,
 				denyWrite,
 			},
