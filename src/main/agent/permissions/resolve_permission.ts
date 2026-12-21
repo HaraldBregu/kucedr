@@ -4,6 +4,7 @@ import { hasCreatedFile, hasToolPermission } from '../context';
 import { isBroadTarget } from './broad';
 import { isConfigTarget } from './config_target';
 import { isCredentialTarget } from './credential_target';
+import { isDirect } from './direct';
 import { isProtectedTarget } from './protected_target';
 import { ruleMatches } from './rule_matches';
 import { isSkillTarget } from './skill_target';
