@@ -28,6 +28,7 @@ import { packageVersion } from './version';
 import { pluginIcon } from '../plugins/plugins_icon';
 import { resourceRoot } from '../shared/resource_root';
 import { getProvider, listProviders } from '../settings_store';
+import { loadProviders } from '../models';
 import { HARNESS_PROTOCOLS } from './harness/protocols';
 import type { HostSkill } from './host/protocol';
 import { offeredSkills } from './skills/offered';
@@ -106,14 +107,16 @@ export class Coder {
 		if (typeof value !== 'string') throw new Error('Invalid Coder API key.');
 		this.credentials.set(this.entry(this.getSettings(runtime).runtime).credentialKey, value);
 	}
-	// Providers with a key in Settings > Providers. Only their names leave the main process.
+	// Providers with a key in Settings > Providers. Only their names leave the main process. A Kucedr account's sign-in token
+	// is no API key for another vendor, so account providers are left out.
 	savedKeys(): CodingAccount[] {
+		const accounts = new Set(loadProviders().filter((entry) => entry.authentication === 'account').map((entry) => entry.id));
 		return listProviders('models')
-			.filter((provider) => provider.apiKey)
+			.filter((provider) => provider.apiKey && !accounts.has(provider.id))
 			.map((provider) => ({ id: provider.id, name: provider.name }));
 	}
 	private savedKey(provider: string): string {
-		const key = getProvider(provider)?.apiKey;
+		const key = this.savedKeys().some((entry) => entry.id === provider) ? getProvider(provider)?.apiKey : undefined;
 		if (!key) throw new Error(`No API key is saved for ${provider} in Settings > Providers.`);
 		return key;
 	}
