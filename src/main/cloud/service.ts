@@ -135,7 +135,8 @@ export class AuthService {
 	}
 
 	async signOut(): Promise<AuthState> {
-		if (this.provider) await this.provider.signOut();
+		// A local sign-out always clears this device; only the server-side revoke can fail, for example offline.
+		await this.provider?.signOut().catch(() => undefined);
 		this.binding?.clear();
 		this.applySession('session', null);
 		return this.getState();
