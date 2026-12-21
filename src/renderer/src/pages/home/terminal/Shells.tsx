@@ -10,14 +10,15 @@ import { ShellsContext } from './context';
 
 // The terminal drawers of the window, one per workspace that started one, kept above the pages a workspace switch remounts:
 // each runs in its workspace's holder and folder, so its terminals live on while another workspace is shown. Which drawers
-// are open is kept, so a reloaded window opens them again.
+// are open, and whether they fill the page, is kept, so a reloaded or restarted app opens them again.
 // ponytail: a removed workspace's drawer runs until the window closes.
 export function Shells({ children }: { readonly children: ReactNode }): ReactElement {
 	const { current, workspaces } = useSpaces();
 	const [open, setOpenAll] = useState(() => stored<Record<string, boolean>>('terminal-open', {}, DEFAULT_WORKSPACE));
 	useEffect(() => localStorage.setItem(scoped('terminal-open', DEFAULT_WORKSPACE), JSON.stringify(open)), [open]);
 	const [started, setStarted] = useState<string[]>([]);
-	const [full, setFull] = useState(false);
+	const [full, setFull] = useState(() => stored('terminal-full', false, DEFAULT_WORKSPACE));
+	useEffect(() => localStorage.setItem(scoped('terminal-full', DEFAULT_WORKSPACE), JSON.stringify(full)), [full]);
 	const setOpen = useCallback(
 		(next: boolean | ((open: boolean) => boolean)): void =>
 			setOpenAll((all) => ({ ...all, [current]: typeof next === 'function' ? next(Boolean(all[current])) : next })),

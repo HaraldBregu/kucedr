@@ -60,7 +60,8 @@ export class PtyManager {
 		private readonly environmentManager: EnvironmentManager,
 		private readonly spawnPty?: PtySpawn,
 		private readonly launch?: BotLaunch,
-		// Bot chats' programs run in the agents daemon, so they go on when the app quits; without it they run in main.
+		// Bot chats' programs, and shells started with a session, run in the agents daemon, so they go on when the app quits;
+		// without it they run in main.
 		private readonly daemon?: AgentsDaemon,
 		private readonly adoptLaunch?: BotAdopt
 	) {}
@@ -206,7 +207,7 @@ export class PtyManager {
 		const bot = request.program && request.session ? await this.launch?.(request.program, request.session, environment) : undefined;
 		const detectedShell = program ? { executable: program, args: bot?.args ?? [] } : shell;
 		const createdAt = Date.now();
-		const daemon = request.program && request.session
+		const daemon = request.session
 			? await this.daemon?.connect().then(
 					() => this.daemon,
 					(error: unknown) => void this.logger.warn('PtyManager', 'The agents daemon is not available', error)
@@ -445,7 +446,7 @@ export class PtyManager {
 	}
 
 	// A window that closed, reloaded or crashed: the shells it started end with it; a bot chat's program, and a shell started
-	// with a session, run on in main.
+	// with a session, run on.
 	private leave(ownerId: number): void {
 		for (const session of [...this.sessions.values()]) {
 			const viewer = this.viewer(session, ownerId);

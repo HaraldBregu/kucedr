@@ -21,7 +21,7 @@ interface Saved {
 // The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
 // terminal's split panes bracketed together, each with its Split and Kill. Each terminal is a shell in cwd; those not shown
 // keep running. Killing the last one calls onEmpty. The terminals, their panes and names are kept for the workspace, so a
-// reloaded window lays them out again and shows the shells, which ran on in main.
+// reloaded window, or the app started again, lays them out again and shows the shells, which ran on.
 // ponytail: panes are named Terminal 1, 2… in the order they opened; the shell's own title when one is wanted.
 export function Drawer({
 	workspace,
@@ -131,8 +131,8 @@ export function Drawer({
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-foreground/75 hover:text-foreground',
-									group === active && 'text-foreground'
+									'group/row flex h-[22px] items-center gap-1 pr-1 text-[13px] text-muted-foreground/70 hover:text-foreground',
+									group === active && 'text-chart-2 hover:text-chart-2'
 								)}
 								onMouseDown={(event) => event.button === 1 && event.preventDefault()}
 								onAuxClick={(event) => event.button === 1 && kill(group, id)}
