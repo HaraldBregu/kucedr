@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import type { SessionCategory } from './session_types';
+import { sessionChannel } from './session_channel';
 import { sessionPath } from './session_session_path';
 import { sessionType } from './session_session_type';
 import { sessionWorkspace } from './session_session_workspace';
