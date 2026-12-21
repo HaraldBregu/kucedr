@@ -491,8 +491,10 @@ export async function* runToolCall(
 		if (permission === 'deny') {
 			emitLimited('tool.denied', actor, { tool: tool.id });
 			output = nobodyToAsk
-				? `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
-				: `Error: permission denied for '${toolCall.name}'`;
+				? security.granted
+					? `Error: '${toolCall.name}' needs the user's approval${resolution.approvalTargets.length ? ` for ${resolution.approvalTargets.join(', ')}` : ''}, which cannot be given from a chat app. Go on without it, or tell the user they can trust that place in Kucedr's Settings or ask from the app.`
+					: `Error: '${toolCall.name}' needs the user's approval and nobody can give it in this task. Go on without it, or report back that it is needed.`
+				: `Error: permission denied for '${toolCall.name}'. Do not reach the same place or result another way; tell the user what was not done.`;
 			isError = true;
 		} else if (exhausted()) {
 			output = budgetError;
