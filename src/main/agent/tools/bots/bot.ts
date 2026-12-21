@@ -63,16 +63,21 @@ export function botTool(jobs: BotJobs, chain: readonly string[], coding?: Pick<C
 			),
 		execute: async ({ action, name, query, text, session, allow, answers, bots, updates, properties, names }) => {
 			if (action === 'create' || action === 'update' || action === 'delete') {
-				// A bot is saved only on a coding agent that is signed in and a model that agent has.
+				// A bot on a coding agent that is not signed in runs in its terminal, where the user signs in with the agent's own program.
 				// One bot in properties stands for a list of one.
 				const made = bots ?? (action === 'create' && properties ? [properties] : []);
 				const edits = updates ?? (action === 'update' && name ? [{ name, properties: properties ?? {} }] : []);
 				const picked = [...made, ...edits.map((edit) => edit.properties)].flatMap((item) => (item.harness ? [item.harness] : []));
 				const known = picked.length ? await harnesses(coding) : [];
-				for (const { id, modelId } of picked) {
+				for (const harness of picked) {
+					const { id, modelId } = harness;
 					const found = known.find((item) => item.id === id);
-					if (!found)
-						throw new Error(`${action}: no signed-in coding agent has the id "${id}". Signed in: ${known.map((item) => item.id).join(', ') || 'none'}.`);
+					if (!found) {
+						const all = codingHarnesses().map((entry) => entry.info.id);
+						if (!all.includes(id)) throw new Error(`${action}: no coding agent has the id "${id}". Coding agents: ${all.join(', ')}.`);
+						harness.terminal = true;
+						continue;
+					}
 					if (modelId && !found.models.some((model) => model.id === modelId))
 						throw new Error(`${action}: ${found.name} has no model "${modelId}". Its models: ${found.models.map((model) => model.id).join(', ') || 'none'}.`);
 				}
