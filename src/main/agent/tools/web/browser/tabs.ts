@@ -1,16 +1,19 @@
 import type { BrowserPaneState, BrowserPaneTab } from '../../../../../shared/browser';
-import { workspaceTabs } from './local';
+import { currentWorkspace } from '../../../../workspaces/current';
+import { closedTabs } from './closed';
 import { dismissed } from './dismissed';
-import { acting } from './pane';
+import { acting, paneDownloads, paneTabs } from './pane';
 import { signin } from './signin';
+import { strip } from './strip';
 
 function hostname(url: string): string {
 	return URL.canParse(url) ? new URL(url).hostname : '';
 }
 
 export function tabs(): BrowserPaneState {
+	const { id } = currentWorkspace();
 	const list: BrowserPaneTab[] = [];
-	for (const tab of workspaceTabs().sort((a, b) => a.position - b.position)) {
+	for (const tab of strip()) {
 		const contents = tab.view.webContents;
 		if (tab.chat === undefined || contents.isDestroyed()) continue;
 		const pending = tab.pending?.entries[tab.pending.index];
@@ -24,13 +27,16 @@ export function tabs(): BrowserPaneState {
 			back: contents.navigationHistory.canGoBack(),
 			forward: contents.navigationHistory.canGoForward(),
 			route: tab.route,
+			...(tab.pinned ? { pinned: true } : {}),
+			...(contents.isCurrentlyAudible() ? { audible: true } : {}),
+			...(contents.isAudioMuted() ? { muted: true } : {}),
+			...(contents.getZoomFactor() === 1 ? {} : { zoom: contents.getZoomFactor() }),
+			...(tab.found ? { found: tab.found } : {}),
+			...(tab.login ? { login: tab.login.origin } : {}),
 			...(tab.error ? { error: tab.error } : {}),
 			...(tab.blocked.length ? { blocked: [...tab.blocked] } : {}),
 			...(tab.trackers ? { trackers: tab.trackers } : {}),
 			...(tab.danger ? { danger: tab.danger } : {}),
-			...(tab.download
-				? { download: { file: tab.download.file, site: tab.download.site, state: tab.download.state, ...(tab.download.sha256 ? { sha256: tab.download.sha256 } : {}) } }
-				: {}),
 			...(tab.permission ? { permission: { site: tab.permission.site, kinds: [...tab.permission.kinds] } } : {}),
 			...(tab.icon ? { icon: tab.icon } : {}),
 			...(tab.route !== 'direct'
@@ -45,5 +51,18 @@ export function tabs(): BrowserPaneState {
 				: {}),
 		});
 	}
-	return { tabs: list, acting: [...acting.keys()] };
+	return {
+		tabs: list,
+		acting: [...acting.keys()],
+		downloads: paneDownloads
+			.filter((item) => item.workspace.id === id && (item.route === 'direct' || paneTabs.has(item.targetId)))
+			.map(({ item, workspace: _workspace, route: _route, path: _path, received: _received, ...download }) => ({
+				...download,
+				...(download.state === 'saving' && item.getTotalBytes() > 0
+					? { progress: item.getReceivedBytes() / item.getTotalBytes() }
+					: {}),
+				...(download.state === 'failed' && item.canResume() ? { retry: true } : {}),
+			})),
+		reopen: closedTabs.some((closed) => closed.workspace === id),
+	};
 }

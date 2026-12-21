@@ -243,6 +243,7 @@
 			"groups": { "app": "Application", "chat": "Chat", "workspace": "Workspace editor", "browser": "Browser" },
 			"keys": {
 				"commandMenu": "Open command menu", "settings": "Open settings", "newChat": "Start a new chat", "focusComposer": "Focus chat composer", "dictate": "Start or stop dictation", "chatHistory": "Open chat history", "newWindow": "Open a new window", "lockNow": "Lock the app", "zoomReset": "Reset zoom", "zoomIn": "Zoom in", "zoomOut": "Zoom out", "back": "Go back", "forward": "Go forward",
+				"browserNewTab": "New tab", "browserCloseTab": "Close tab", "browserReopenTab": "Reopen closed tab", "browserNextTab": "Next tab", "browserPreviousTab": "Previous tab", "browserSelectTab": "Go to a tab by its place (9 is the last)", "browserAddress": "Go to the address bar", "browserReload": "Reload", "browserHardReload": "Reload without the cache", "browserInspect": "Developer tools", "browserFind": "Find in page", "browserFindNext": "Next match", "browserFindPrevious": "Previous match", "browserBookmark": "Bookmark this page", "browserSave": "Save page as…", "browserPrint": "Print…", "browserZoomIn": "Zoom in", "browserZoomOut": "Zoom out", "browserZoomReset": "Actual size",
 				"editorUndo": "Undo", "editorRedo": "Redo", "editorHeading1": "Heading 1", "editorHeading2": "Heading 2", "editorHeading3": "Heading 3", "editorBold": "Bold", "editorItalic": "Italic", "editorUnderline": "Underline", "editorStrikethrough": "Strikethrough", "editorInlineCode": "Inline code", "editorClearFormatting": "Clear formatting", "editorBulletedList": "Bulleted list", "editorNumberedList": "Numbered list", "editorTaskList": "Task list", "editorQuote": "Block quote", "editorCodeBlock": "Code block", "editorSave": "Save file", "editorLink": "Insert link", "editorInsertFile": "Insert file", "browserMoveTabLeft": "Move tab left", "browserMoveTabRight": "Move tab right"
 			}
 		},
@@ -3308,6 +3309,48 @@
 		"busy": "The assistant is using this tab. Stop it to continue."
 	},
 	"browserPane": {
+		"tab": {
+			"duplicate": "Duplicate tab",
+			"pin": "Pin tab",
+			"unpin": "Unpin tab",
+			"mute": "Mute tab",
+			"unmute": "Unmute tab",
+			"closeOthers": "Close other tabs",
+			"closeAfter": "Close tabs to the right"
+		},
+		"menu": {
+			"title": "Browser menu",
+			"allBookmarks": "All bookmarks…",
+			"importBookmarks": "Import from another browser…",
+			"allHistory": "All history…",
+			"settings": "Browser settings"
+		},
+		"find": {
+			"close": "Close find bar"
+		},
+		"downloads": {
+			"title": "Downloads",
+			"save": "Download",
+			"cancel": "Cancel",
+			"failed": "{{file}} (failed)"
+		},
+		"login": {
+			"title": "Sign in",
+			"description": "{{site}} asks for a user name and password.",
+			"username": "User name",
+			"password": "Password",
+			"submit": "Sign in"
+		},
+		"start": {
+			"title": "New tab",
+			"description": "Search or enter an address above. The sites you visit most and your bookmarks will show here.",
+			"frequent": "Most visited",
+			"bookmarks": "Bookmarks"
+		},
+		"secure": "The connection is encrypted",
+		"insecure": "The connection is not encrypted",
+		"failed": "This page could not be loaded",
+		"retry": "Try again",
 		"routes": {
 			"private": {
 				"label": "Private",
@@ -3360,7 +3403,7 @@
 		},
 		"about": {
 			"title": "What this browser is for",
-			"supports": "Reading pages, previewing links and taking screenshots, for you and the assistant.",
+			"supports": "Browsing, reading, downloads, printing and screenshots, for you and the assistant.",
 			"limits": "Signing in with another account, such as Google, is not reliable here. Use your default browser for that; the sign-in stays there."
 		}
 	},

@@ -68,7 +68,7 @@ import { pluginLinkId, pluginLinks } from './plugins/plugins_link';
 import { loadLocalEnvironment } from './cloud/environment';
 import { BotsWindow } from './bots_window';
 import { findBrowserProfiles } from './agent/permissions/browsers';
-import { paneEvents } from './agent/tools/web/browser/pane';
+import { paneEvents, paneTabs } from './agent/tools/web/browser/pane';
 import { history } from './browser/history';
 import { configurePrivacy } from './privacy/configure';
 import { isPrivacyEnabled, privacyChanged } from './privacy/state';
@@ -132,6 +132,7 @@ lockChanged.on('change', (state: LockState) => {
 	botsWindow.hide();
 	for (const tab of paneShown.values()) tab.view.setVisible(false);
 	paneShown.clear();
+	for (const { view } of paneTabs.values()) view.webContents.closeDevTools();
 	for (const { window } of openAppWindows.values()) {
 		if (!window.isDestroyed()) window.hide();
 	}

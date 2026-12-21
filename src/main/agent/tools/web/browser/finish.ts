@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import { logCase } from '../../../../case/log';
 import { discardDownload } from './discard';
-import { paneEvents, type BrowserTab } from './pane';
+import { paneEvents, type PaneDownload } from './pane';
 
 function freePath(folder: string, name: string): string {
 	const extension = path.extname(name);
@@ -14,9 +14,7 @@ function freePath(folder: string, name: string): string {
 }
 
 // Moves an agreed, fully received download from its holding folder into Downloads.
-export function finishDownload(tab: BrowserTab): void {
-	const download = tab.download;
-	if (!download) return;
+export function finishDownload(download: PaneDownload): void {
 	try {
 		const target = freePath(app.getPath('downloads'), download.file);
 		try {
@@ -25,11 +23,13 @@ export function finishDownload(tab: BrowserTab): void {
 			copyFileSync(download.path, target);
 		}
 		discardDownload(download.path);
-		tab.download = { ...download, path: target, file: path.basename(target), state: 'done' };
+		download.path = target;
+		download.file = path.basename(target);
+		download.state = 'done';
 	} catch {
-		tab.download = { ...download, state: 'failed' };
+		download.state = 'failed';
 	}
-	if (tab.download.state === 'done' && tab.download.sha256)
-		logCase('download', { file: tab.download.file, site: tab.download.site, sha256: tab.download.sha256 }, tab.workspace);
+	if (download.state === 'done' && download.sha256)
+		logCase('download', { file: download.file, site: download.site, sha256: download.sha256 }, download.workspace);
 	paneEvents.emit('change');
 }

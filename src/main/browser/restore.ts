@@ -16,6 +16,7 @@ export function restoreTabs(): void {
 			tabs: {
 				chat: string;
 				agent?: boolean;
+				pinned?: boolean;
 				order: number;
 				entries: { url: string; title: string }[];
 				index: number;
@@ -25,6 +26,7 @@ export function restoreTabs(): void {
 		for (const item of saved.tabs) {
 			const tab = createTab(item.chat, undefined, 'direct');
 			tab.agent = item.agent === true;
+			tab.pinned = item.pinned;
 			tab.pending = { entries: item.entries, index: item.index, scroll: item.scroll };
 			tab.order = item.order;
 			pane.order = Math.max(pane.order, item.order);

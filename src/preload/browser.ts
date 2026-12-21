@@ -20,6 +20,7 @@ export const browserPane: BrowserPaneApi = {
 		);
 	},
 	onChanged: (callback) => typedOn(BrowserChannels.changed, callback),
+	onShortcut: (callback) => typedOn(BrowserChannels.shortcut, callback),
 	onManagePasswords: (callback) => typedOn(BrowserChannels.managePasswords, () => callback()),
 	onPasswordsLocked: (callback) => typedOn(BrowserChannels.passwordsLocked, (targetId) => callback(targetId)),
 	passwordsUnlock: (password) => typedInvokeUnwrap(BrowserChannels.passwordsUnlock, password),
@@ -64,7 +65,8 @@ export const browserPane: BrowserPaneApi = {
 	addressesList: () => typedInvokeUnwrap(BrowserChannels.addressesList),
 	addressesSave: (id, values) => typedInvokeUnwrap(BrowserChannels.addressesSave, id, values),
 	addressesDelete: (id) => typedInvokeUnwrap(BrowserChannels.addressesDelete, id),
-	downloadAnswer: (targetId, answer) => typedInvokeUnwrap(BrowserChannels.downloadAnswer, targetId, answer),
+	downloadAnswer: (id, answer) => typedInvokeUnwrap(BrowserChannels.downloadAnswer, id, answer),
+	loginAnswer: (targetId, credentials) => typedInvokeUnwrap(BrowserChannels.loginAnswer, targetId, credentials),
 	permissionAnswer: (targetId, answer) => typedInvokeUnwrap(BrowserChannels.permissionAnswer, targetId, answer),
 	dangerContinue: (targetId) => typedInvokeUnwrap(BrowserChannels.dangerContinue, targetId),
 	connections: () => typedInvokeUnwrap(BrowserChannels.connections),

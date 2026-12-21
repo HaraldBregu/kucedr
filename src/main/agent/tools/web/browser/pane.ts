@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { BrowserWindow, DownloadItem, WebContents, WebContentsView } from 'electron';
+import type { BrowserWindow, DownloadItem, Rectangle, WebContents, WebContentsView } from 'electron';
 import type { Workspace } from '../../../../workspaces/types';
 import type {
 	BrowserBlocked,
@@ -20,9 +20,6 @@ export interface BrowserTab {
 	trackers: number;
 	danger?: string;
 	passed?: Set<string>;
-	// path is the holding file until the user agrees, then the file in Downloads; received is set
-	// when the bytes arrived before the answer.
-	download?: BrowserDownload & { readonly item: DownloadItem; readonly path: string; readonly received?: boolean };
 	// A site permission request waiting for the user's answer in the pane.
 	permission?: BrowserPermissionRequest & { readonly origin: string; readonly answer: (allowed: boolean) => void };
 	// What the user allowed on this page, as `origin kind`; cleared when the tab navigates.
@@ -32,6 +29,13 @@ export interface BrowserTab {
 	agent?: boolean;
 	order: number;
 	position: number;
+	pinned?: boolean;
+	source?: string;
+	searched?: string;
+	found?: { active: number; matches: number };
+	login?: { origin: string; answer: (username?: string, password?: string) => void };
+	full?: Rectangle;
+	wanted?: string;
 	error?: string;
 	refused?: boolean;
 	touched?: number;
@@ -67,8 +71,26 @@ export interface FrameWorld {
 	readonly context: number;
 }
 
+// path is the holding file until the user agrees, then the file in Downloads; received is set
+// when the bytes arrived before the answer.
+export interface PaneDownload {
+	readonly id: string;
+	readonly targetId: string;
+	readonly route: BrowserRoute;
+	readonly workspace: Workspace;
+	readonly item: DownloadItem;
+	readonly site: string;
+	file: string;
+	path: string;
+	state: BrowserDownload['state'];
+	received?: boolean;
+	dismissed?: boolean;
+	sha256?: string;
+}
+
 export const pane = { width: 1280, height: 800, order: 0, position: 0, next: 1 };
 export const paneTabs = new Map<string, BrowserTab>();
+export const paneDownloads: PaneDownload[] = [];
 export const paneEvents = new EventEmitter();
 export const acting = new Map<string, number>();
 // The tab each app window currently shows in its pane, keyed by that window's renderer.

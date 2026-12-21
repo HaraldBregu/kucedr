@@ -4,23 +4,22 @@ const SAMPLES = [0.1, 0.5, 0.9];
 
 export function BrowserScreen({
 	targetId,
-	error,
 	suppressed,
-	danger,
+	cover,
 }: {
 	readonly targetId: string;
-	readonly error?: string;
 	readonly suppressed?: boolean;
-	readonly danger?: ReactElement;
+	readonly cover?: ReactElement;
 }): ReactElement {
 	const box = useRef<HTMLDivElement>(null);
-	const blocked = danger !== undefined;
+	const hidden = suppressed || cover !== undefined;
+	useEffect(() => () => window.browserPane.view(null), []);
 
 	// ponytail: the page is a native view above the app, so any layout or DOM change re-checks where
 	// the box is and whether an app overlay covers it; an overlay shown by CSS alone (:hover) is missed
 	useEffect(() => {
 		const element = box.current;
-		if (!element || error || suppressed || blocked) {
+		if (!element || hidden) {
 			// Hidden while a renderer overlay (the address dropdown) needs to show over the page.
 			window.browserPane.view(null);
 			return;
@@ -67,17 +66,12 @@ export function BrowserScreen({
 			window.removeEventListener('resize', queue);
 			for (const type of ['scroll', 'transitionend', 'animationend'])
 				document.removeEventListener(type, queue, { capture: true });
-			window.browserPane.view(null);
 		};
-	}, [targetId, error, suppressed, blocked]);
+	}, [targetId, hidden]);
 
 	return (
-		<div ref={box} aria-label="Web page" className="flex min-h-0 flex-1 items-center justify-center bg-background p-6">
-			{danger ?? (error ? (
-				<p role="alert" className="text-center text-sm text-muted-foreground">
-					This page could not be loaded. {error}
-				</p>
-			) : null)}
+		<div ref={box} aria-label="Web page" className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto bg-background p-6">
+			{cover}
 		</div>
 	);
 }

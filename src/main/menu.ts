@@ -3,7 +3,10 @@ import { is } from '@electron-toolkit/utils';
 import { loadTranslations } from './i18n';
 import { openAppWindows } from './apps/app_render';
 import { getWindowSize, setWindowSize } from './settings_store';
-import { paneTabs } from './agent/tools/web/browser/pane';
+import { forward } from './agent/tools/web/browser/forward';
+import { paneTabs, type BrowserTab } from './agent/tools/web/browser/pane';
+import { zoom as zoomPage } from './agent/tools/web/browser/zoom';
+import { AppChannels } from '../shared/ipc_channels_definitions';
 import { WINDOW_SIZES, type WindowSize } from '../shared/window_size';
 import {
 	APP_FONTS,
@@ -15,6 +18,7 @@ import {
 	getShortcutAccelerator,
 	type AppFont,
 	type ChatTextSize,
+	type ShortcutId,
 	type ZoomFactor,
 } from '../shared/app_types';
 
@@ -94,25 +98,50 @@ export class Menu {
 			this.callbacks.onThemeChange?.(theme);
 			this.buildMenu();
 		};
+		// With the keyboard in the browser pane's page, the keys are the browser's.
+		const pageTab = (): BrowserTab | undefined => {
+			const focusedWindow = BrowserWindow.getFocusedWindow();
+			return [...paneTabs.values()].find(
+				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
+			);
+		};
 		const navigate = (offset: -1 | 1): void => {
 			const focusedWindow = BrowserWindow.getFocusedWindow();
 			const appContents = Array.from(openAppWindows.values()).find(
 				(appWindow) => appWindow.window === focusedWindow
 			)?.contents;
-			// With the keyboard in the browser pane's page, the keys are the browser's: the tab moves.
-			const page = [...paneTabs.values()].find(
-				(tab) => tab.host === focusedWindow && !tab.view.webContents.isDestroyed() && tab.view.webContents.isFocused()
-			)?.view.webContents;
-			const history = (page ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
+			const history = (pageTab()?.view.webContents ?? appContents ?? focusedWindow?.webContents)?.navigationHistory;
 			if (offset === -1 && history?.canGoBack()) history.goBack();
 			if (offset === 1 && history?.canGoForward()) history.goForward();
 		};
 		const currentWorkspace = this.callbacks.getWindowWorkspace?.();
 		const zoom = (offset: -1 | 1): void => {
+			const tab = pageTab();
+			if (tab) return zoomPage(tab, offset === 1 ? 'in' : 'out');
 			const index = ZOOM_FACTORS.indexOf(this.callbacks.getZoomFactor?.() ?? 1) + offset;
 			const factor = ZOOM_FACTORS[index];
 			if (factor) this.callbacks.onZoomFactorChange?.(factor);
 		};
+		const resetZoom = (): void => {
+			const tab = pageTab();
+			if (tab) zoomPage(tab, 'reset');
+			else this.callbacks.onZoomFactorChange?.(1);
+		};
+		const { keys } = (
+			loadTranslations(this.currentLanguage, 'main') as unknown as {
+				settings: { shortcuts: { keys: Record<ShortcutId, string> } };
+			}
+		).settings.shortcuts;
+		const browse = (id: ShortcutId): Electron.MenuItemConstructorOptions => ({
+			label: keys[id],
+			accelerator: getShortcutAccelerator(id),
+			click: (_item, _window, event): void => {
+				const host = pageTab()?.host;
+				if (host) void forward(host, { id });
+				else if (!event.triggeredByAccelerator)
+					BrowserWindow.getFocusedWindow()?.webContents.send(AppChannels.shortcut, id);
+			},
+		});
 
 		const template: Electron.MenuItemConstructorOptions[] = [
 			...(isMac
@@ -192,7 +221,7 @@ export class Menu {
 					{
 						label: m.actualSize,
 						accelerator: getShortcutAccelerator('zoomReset'),
-						click: (): void => this.callbacks.onZoomFactorChange?.(1),
+						click: resetZoom,
 					},
 					{ label: m.zoomIn, accelerator: getShortcutAccelerator('zoomIn'), click: (): void => zoom(1) },
 					{
@@ -208,6 +237,24 @@ export class Menu {
 								{ type: 'separator' as const },
 								{ label: m.toggleFullscreen, role: 'togglefullscreen' as const },
 							]),
+				],
+			},
+			{
+				label: m.browser,
+				submenu: [
+					browse('browserNewTab'),
+					browse('browserReopenTab'),
+					{ type: 'separator' as const },
+					browse('browserAddress'),
+					browse('browserFind'),
+					browse('browserFindNext'),
+					browse('browserFindPrevious'),
+					{ type: 'separator' as const },
+					browse('browserBookmark'),
+					browse('browserSave'),
+					browse('browserPrint'),
+					{ type: 'separator' as const },
+					browse('browserInspect'),
 				],
 			},
 			{

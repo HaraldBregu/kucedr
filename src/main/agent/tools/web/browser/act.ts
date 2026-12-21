@@ -204,7 +204,11 @@ export async function act(tab: BrowserTab, params: BrowserAct, signal?: AbortSig
 			const direction = params.direction ?? 'down';
 			const vertical = direction === 'up' || direction === 'down';
 			const [width, height] = await js<[number, number]>('[innerWidth, innerHeight]');
-			const delta = (vertical ? height : width) * (params.amount ?? 1) * (direction === 'up' || direction === 'left' ? -1 : 1);
+			const delta =
+				(vertical ? height : width) *
+				contents.getZoomFactor() *
+				(params.amount ?? 1) *
+				(direction === 'up' || direction === 'left' ? -1 : 1);
 			await mouse('mouseWheel', tab.pointer ?? { x: width / 2, y: height / 2 }, {
 				deltaX: vertical ? 0 : delta,
 				deltaY: vertical ? delta : 0,

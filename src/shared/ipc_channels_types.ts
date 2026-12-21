@@ -1613,7 +1613,11 @@ export interface BrowserInvokeChannelMap {
 	};
 	[BrowserChannels.addressesDelete]: { args: [id: string]; result: boolean };
 	[BrowserChannels.downloadAnswer]: {
-		args: [targetId: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'];
+		args: [id: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'];
+		result: void;
+	};
+	[BrowserChannels.loginAnswer]: {
+		args: [targetId: string, credentials: { username: string; password: string } | null];
 		result: void;
 	};
 	[BrowserChannels.permissionAnswer]: { args: [targetId: string, answer: 'allow' | 'block' | 'dismiss']; result: void };
@@ -1636,6 +1640,7 @@ export interface BrowserInvokeChannelMap {
 
 export interface BrowserEventChannelMap {
 	[BrowserChannels.changed]: { data: import('./browser').BrowserPaneState };
+	[BrowserChannels.shortcut]: { data: import('./browser').BrowserShortcut };
 	[BrowserChannels.vpnChanged]: { data: import('./vpn').VpnStatus };
 	[BrowserChannels.managePasswords]: { data: null };
 	[BrowserChannels.passwordsLocked]: { data: string };

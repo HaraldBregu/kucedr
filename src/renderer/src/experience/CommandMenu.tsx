@@ -411,7 +411,17 @@ export function CommandMenu({
 
 	useEffect(() => {
 		return window.app.onShortcut((shortcut) => {
-			if (shortcut === 'commandMenu' && shortcutEnabled) {
+			if (document.activeElement?.closest('[data-browser-pane]') && (shortcut === 'commandMenu' || shortcut === 'chatHistory'))
+				return;
+			if (shortcut.startsWith('browser')) {
+				if (location.pathname !== '/home') navigateTo('/home');
+				if (document.querySelector('[data-browser-pane]')) return;
+				const reopened =
+					shortcut === 'browserReopenTab' ? window.browserPane.command({ command: 'reopen', focus: true }) : Promise.resolve();
+				void reopened.then(() =>
+					window.setTimeout(() => window.dispatchEvent(new Event(APP_EVENTS.showBrowser)), 0)
+				);
+			} else if (shortcut === 'commandMenu' && shortcutEnabled) {
 				playSound('navigate');
 				setOpen(true);
 			} else if (shortcut === 'settings') {

@@ -1,3 +1,4 @@
+import type { Rectangle } from 'electron';
 import type { BrowserRoute } from '../../../../../shared/browser';
 import { wake } from '../../../../browser/wake';
 import { matchLogins } from '../../../../browser/passwords';
@@ -10,6 +11,7 @@ import { createTab } from './create';
 import { cursor } from './cursor';
 import { dismissAutofill } from './dismiss';
 import { loaded } from './loaded';
+import { answerLogin } from './login';
 import { locate } from './locate';
 import { connectedVia } from './prepare';
 import { saveCapture, type CaptureKind } from './record';
@@ -103,6 +105,7 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 		}
 		tab.passed = undefined;
 		tab.order = ++pane.order;
+		answerLogin(tab, null);
 		await wake(tab);
 		return tab;
 	};
@@ -119,11 +122,19 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 			...(tab.route === 'direct' ? {} : { route: tab.route }),
 			...(tab.blocked.length ? { blocked: tab.blocked.slice(-10) } : {}),
 		});
-	const capture = (tab: BrowserTab, options: object = {}): Promise<Capture> =>
-		tab.view.webContents.debugger.sendCommand('Page.captureScreenshot', {
+	const capture = (tab: BrowserTab, clip?: Rectangle): Promise<Capture> => {
+		const contents = tab.view.webContents;
+		const zoom = contents.getZoomFactor();
+		return contents.debugger.sendCommand('Page.captureScreenshot', {
 			format: 'png',
-			...options,
+			...(clip
+				? {
+						clip: { x: clip.x * zoom, y: clip.y * zoom, width: clip.width * zoom, height: clip.height * zoom, scale: 1 },
+						captureBeyondViewport: true,
+					}
+				: {}),
 		}) as Promise<Capture>;
+	};
 	const save = async (tab: BrowserTab, kind: CaptureKind, base64: string): Promise<string> => {
 		const contents = tab.view.webContents;
 		const saved = await saveCapture(
@@ -241,19 +252,16 @@ export async function run(params: BrowserRun, signal?: AbortSignal): Promise<str
 				const clip = (await tab.view.webContents.executeJavaScript(
 					`(() => {
 						const rect = document.querySelector('[data-agent-ref="${params.ref}"]').getBoundingClientRect();
-						return { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height, scale: 1 };
+						return { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height };
 					})()`,
 					true
-				)) as object;
-				shot = await capture(tab, { clip, captureBeyondViewport: true });
+				)) as Rectangle;
+				shot = await capture(tab, clip);
 			} else if (params.fullPage) {
 				const { cssContentSize } = (await tab.view.webContents.debugger.sendCommand(
 					'Page.getLayoutMetrics'
 				)) as { cssContentSize: { width: number; height: number } };
-				shot = await capture(tab, {
-					clip: { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height, scale: 1 },
-					captureBeyondViewport: true,
-				});
+				shot = await capture(tab, { x: 0, y: 0, width: cssContentSize.width, height: cssContentSize.height });
 			} else shot = await capture(tab);
 			return save(tab, params.ref ? 'screenshot-element' : params.fullPage ? 'screenshot-full' : 'screenshot', shot.data);
 		}

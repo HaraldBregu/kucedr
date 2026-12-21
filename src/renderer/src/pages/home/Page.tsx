@@ -241,12 +241,16 @@ function PageContent(): ReactElement {
 		const show = (event: Event): void => {
 			setBrowserHidden(false);
 			const url = event instanceof CustomEvent && typeof event.detail === 'string' ? event.detail : undefined;
-			if (url || !browserAlive)
-				void window.browserPane.command({ command: 'new', chat: chatSessionId, url }).catch(() => undefined);
+			void window.browserPane
+				.state()
+				.then(async ({ tabs }) => {
+					if (url || !tabs.length) await window.browserPane.command({ command: 'new', chat: chatSessionId, url });
+				})
+				.catch(() => undefined);
 		};
 		window.addEventListener(APP_EVENTS.showBrowser, show);
 		return () => window.removeEventListener(APP_EVENTS.showBrowser, show);
-	}, [browserAlive, chatSessionId]);
+	}, [chatSessionId]);
 	const { current: space } = useSpaces();
 	const { open: shellOpen, setOpen: setShellOpen, start: startShell, full: shellWide } = useShells();
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
@@ -789,8 +793,7 @@ function PageContent(): ReactElement {
 				{browserOpen && browserCovers && !libraryOpen ? (
 					<div className="absolute inset-x-0 bottom-0 top-0 z-40 bg-background">
 						<BrowserPane
-							tabs={browser.tabs}
-							acting={browser.acting}
+							{...browser}
 							chat={chatSessionId}
 							onStop={agent.stopResponse}
 							onClose={() => setBrowserHidden(true)}
@@ -809,8 +812,7 @@ function PageContent(): ReactElement {
 					/>
 					<Panel id="home-browser" defaultSize="45%" minSize={320} className="min-w-0">
 						<BrowserPane
-							tabs={browser.tabs}
-							acting={browser.acting}
+							{...browser}
 							chat={chatSessionId}
 							onStop={agent.stopResponse}
 							onClose={() => setBrowserHidden(true)}

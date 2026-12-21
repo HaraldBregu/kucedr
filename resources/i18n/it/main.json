@@ -243,6 +243,7 @@
 			"groups": { "app": "Applicazione", "chat": "Chat", "workspace": "Editor dell'area di lavoro", "browser": "Browser" },
 			"keys": {
 				"commandMenu": "Apri il menu dei comandi", "settings": "Apri le impostazioni", "newChat": "Avvia una nuova chat", "focusComposer": "Vai al campo di chat", "dictate": "Avvia o ferma la dettatura", "chatHistory": "Apri la cronologia chat", "newWindow": "Apri una nuova finestra", "lockNow": "Blocca l'app", "zoomReset": "Reimposta lo zoom", "zoomIn": "Aumenta lo zoom", "zoomOut": "Riduci lo zoom", "back": "Vai indietro", "forward": "Vai avanti",
+				"browserNewTab": "Nuova scheda", "browserCloseTab": "Chiudi scheda", "browserReopenTab": "Riapri la scheda chiusa", "browserNextTab": "Scheda successiva", "browserPreviousTab": "Scheda precedente", "browserSelectTab": "Vai a una scheda in base alla posizione (9 è l'ultima)", "browserAddress": "Vai alla barra degli indirizzi", "browserReload": "Ricarica", "browserHardReload": "Ricarica senza la cache", "browserInspect": "Strumenti per sviluppatori", "browserFind": "Trova nella pagina", "browserFindNext": "Risultato successivo", "browserFindPrevious": "Risultato precedente", "browserBookmark": "Aggiungi la pagina ai segnalibri", "browserSave": "Salva la pagina con nome…", "browserPrint": "Stampa…", "browserZoomIn": "Aumenta lo zoom", "browserZoomOut": "Riduci lo zoom", "browserZoomReset": "Dimensioni reali",
 				"editorUndo": "Annulla", "editorRedo": "Ripeti", "editorHeading1": "Titolo 1", "editorHeading2": "Titolo 2", "editorHeading3": "Titolo 3", "editorBold": "Grassetto", "editorItalic": "Corsivo", "editorUnderline": "Sottolineato", "editorStrikethrough": "Barrato", "editorInlineCode": "Codice in linea", "editorClearFormatting": "Rimuovi formattazione", "editorBulletedList": "Elenco puntato", "editorNumberedList": "Elenco numerato", "editorTaskList": "Elenco attività", "editorQuote": "Citazione", "editorCodeBlock": "Blocco di codice", "editorSave": "Salva file", "editorLink": "Inserisci collegamento", "editorInsertFile": "Inserisci file", "browserMoveTabLeft": "Sposta scheda a sinistra", "browserMoveTabRight": "Sposta scheda a destra"
 			}
 		},
@@ -3308,6 +3309,48 @@
 		"busy": "L'assistente sta usando questa scheda. Fermalo per continuare."
 	},
 	"browserPane": {
+		"tab": {
+			"duplicate": "Duplica scheda",
+			"pin": "Fissa scheda",
+			"unpin": "Sblocca scheda",
+			"mute": "Disattiva l'audio della scheda",
+			"unmute": "Riattiva l'audio della scheda",
+			"closeOthers": "Chiudi le altre schede",
+			"closeAfter": "Chiudi le schede a destra"
+		},
+		"menu": {
+			"title": "Menu del browser",
+			"allBookmarks": "Tutti i segnalibri…",
+			"importBookmarks": "Importa da un altro browser…",
+			"allHistory": "Tutta la cronologia…",
+			"settings": "Impostazioni del browser"
+		},
+		"find": {
+			"close": "Chiudi la barra di ricerca"
+		},
+		"downloads": {
+			"title": "Download",
+			"save": "Scarica",
+			"cancel": "Annulla",
+			"failed": "{{file}} (non riuscito)"
+		},
+		"login": {
+			"title": "Accedi",
+			"description": "{{site}} chiede un nome utente e una password.",
+			"username": "Nome utente",
+			"password": "Password",
+			"submit": "Accedi"
+		},
+		"start": {
+			"title": "Nuova scheda",
+			"description": "Cerca o inserisci un indirizzo qui sopra. I siti che visiti di più e i tuoi segnalibri compariranno qui.",
+			"frequent": "Più visitati",
+			"bookmarks": "Segnalibri"
+		},
+		"secure": "La connessione è cifrata",
+		"insecure": "La connessione non è cifrata",
+		"failed": "Impossibile caricare la pagina",
+		"retry": "Riprova",
 		"routes": {
 			"private": {
 				"label": "Privata",
@@ -3360,7 +3403,7 @@
 		},
 		"about": {
 			"title": "A cosa serve questo browser",
-			"supports": "Leggere pagine, vedere anteprime dei link e fare schermate, per te e per l'assistente.",
+			"supports": "Navigare, leggere, scaricare, stampare e fare schermate, per te e per l'assistente.",
 			"limits": "L'accesso con un altro account, come Google, qui non è affidabile. Usa il browser predefinito; l'accesso resta lì."
 		}
 	},

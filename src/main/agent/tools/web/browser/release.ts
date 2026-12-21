@@ -1,22 +1,25 @@
 import { shell } from 'electron';
 import { discardDownload } from './discard';
 import { finishDownload } from './finish';
-import { paneEvents, type BrowserTab } from './pane';
+import { paneDownloads, paneEvents, type PaneDownload } from './pane';
 
-export function answerDownload(tab: BrowserTab, answer: 'save' | 'cancel' | 'dismiss' | 'show'): void {
-	const download = tab.download;
-	if (!download) return;
-	if (answer === 'save' && download.state === 'asking') {
-		tab.download = { ...download, state: 'saving' };
-		if (download.received) return finishDownload(tab);
-		download.item.resume();
-	} else if (answer === 'cancel' && (download.state === 'asking' || download.state === 'saving')) {
-		tab.download = undefined;
-		if (download.received) discardDownload(download.path);
-		else download.item.cancel();
-	} else if (answer === 'dismiss' && (download.state === 'done' || download.state === 'failed')) {
-		tab.download = undefined;
-	} else if (answer === 'show' && download.state === 'done') {
+export function answerDownload(download: PaneDownload, answer: 'save' | 'cancel' | 'dismiss' | 'show'): void {
+	const { item, state } = download;
+	const broken = state === 'failed' && item.canResume();
+	if (answer === 'save' && (state === 'asking' || broken)) {
+		download.state = 'saving';
+		if (download.received) return finishDownload(download);
+		item.resume();
+	} else if (answer === 'cancel' && (state === 'asking' || state === 'saving')) {
+		if (download.received) {
+			paneDownloads.splice(paneDownloads.indexOf(download), 1);
+			discardDownload(download.path);
+		} else item.cancel();
+	} else if (answer === 'dismiss' && broken) {
+		item.cancel();
+	} else if (answer === 'dismiss' && (state === 'done' || state === 'failed')) {
+		download.dismissed = true;
+	} else if (answer === 'show' && state === 'done') {
 		shell.showItemInFolder(download.path);
 	}
 	paneEvents.emit('change');

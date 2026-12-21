@@ -1,12 +1,16 @@
 import { BrowserWindow, clipboard, dialog, shell, systemPreferences, type WebContents } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
+import { BROWSER_COMMANDS, BROWSER_ROUTES, type BrowserConnections } from '../../shared/browser';
 import { BrowserChannels } from '../../shared/ipc_channels_definitions';
 import { pollAutofill } from '../agent/tools/web/browser/autofill';
+import { closedTabs } from '../agent/tools/web/browser/closed';
 import { command } from '../agent/tools/web/browser/command';
 import { findTab } from '../agent/tools/web/browser/find';
-import { acting, pane, paneEvents, paneShown, paneTabs } from '../agent/tools/web/browser/pane';
+import { leaveFullScreen } from '../agent/tools/web/browser/leave';
+import { answerLogin } from '../agent/tools/web/browser/login';
+import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs } from '../agent/tools/web/browser/pane';
+import { currentWorkspace } from '../workspaces/current';
 import { workspaceScope } from '../workspaces/scope';
 import { tabs } from '../agent/tools/web/browser/tabs';
 import { profileFiles } from '../browser/files';
@@ -80,8 +84,11 @@ const targetId = z.string().regex(/^t\d+$/);
 const edge = z.number().int().min(0).max(16_384);
 const commandSchema = z.object({
 	targetId: targetId.optional(),
-	command: z.enum(['back', 'forward', 'reload', 'stop', 'navigate', 'focus', 'close', 'new', 'move', 'handoff', 'dismiss']),
+	command: z.enum(BROWSER_COMMANDS),
 	url: z.string().max(4096).optional(),
+	text: z.string().max(1024).optional(),
+	back: z.boolean().optional(),
+	focus: z.boolean().optional(),
 	chat: z.string().min(1).max(256).optional(),
 	index: z.number().int().min(0).max(10_000).optional(),
 	route: z.enum(BROWSER_ROUTES).optional(),
@@ -153,7 +160,15 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			}, 100);
 		});
 		trusted.query(BrowserChannels.state, () => tabs());
-		trusted.command(BrowserChannels.command, (request) => command(commandSchema.parse(request)));
+		const wishes = new WeakSet<WebContents>();
+		trusted.commandWithEvent(BrowserChannels.command, async ({ sender }, request) => {
+			const parsed = commandSchema.parse(request);
+			await command(parsed);
+			if (!parsed.focus) return;
+			const current = paneShown.get(sender);
+			if (current && current.id === parsed.targetId && paneTabs.has(current.id)) current.view.webContents.focus();
+			else wishes.add(sender);
+		});
 		trusted.query(BrowserChannels.sources, () => browserSources());
 		trusted.command(BrowserChannels.importData, async (request) => {
 			const chosen = importSchema.parse(request);
@@ -230,7 +245,12 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				text().clearHistoryConfirm.replace('{{count}}', String(history().length)),
 				text().clearHistoryDetail
 			);
-			if (confirmed) history([], true);
+			if (confirmed) {
+				history([], true);
+				const { id } = currentWorkspace();
+				closedTabs.splice(0, Infinity, ...closedTabs.filter((closed) => closed.workspace !== id));
+				paneEvents.emit('change');
+			}
 			return confirmed;
 		});
 		trusted.commandWithEvent(BrowserChannels.bookmarksClear, async ({ sender }) => {
@@ -402,8 +422,18 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			await fillOrUnlock(tab, z.string().max(64).parse(loginId));
 		});
 		trusted.command(BrowserChannels.downloadAnswer, (id, answer) => {
+			const wanted = z.string().uuid().parse(id);
+			const workspace = currentWorkspace().id;
+			const download = paneDownloads.find((item) => item.id === wanted && item.workspace.id === workspace);
+			if (download) answerDownload(download, z.enum(['save', 'cancel', 'dismiss', 'show']).parse(answer));
+		});
+		trusted.command(BrowserChannels.loginAnswer, (id, credentials) => {
 			const tab = findTab(targetId.parse(id));
-			if (tab) answerDownload(tab, z.enum(['save', 'cancel', 'dismiss', 'show']).parse(answer));
+			if (tab)
+				answerLogin(
+					tab,
+					z.object({ username: z.string().max(1024), password: z.string().max(4096) }).nullable().parse(credentials)
+				);
 		});
 		trusted.command(BrowserChannels.permissionAnswer, (id, answer) => {
 			const tab = findTab(targetId.parse(id));
@@ -453,16 +483,27 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 			const tab = next ? findTab(next.targetId) : undefined;
 			const window = BrowserWindow.fromWebContents(sender);
 			const current = paneShown.get(sender);
-			if (current && current !== tab && paneTabs.has(current.id)) current.view.setVisible(false);
+			const wished = wishes.delete(sender);
+			let typing = false;
+			if (current && current !== tab && paneTabs.has(current.id)) {
+				typing = current.view.webContents.isFocused();
+				if (current.full) void leaveFullScreen(current);
+				current.view.setVisible(false);
+			}
 			paneShown.delete(sender);
-			if (!next || !tab || !window) return;
+			if (!next || !tab || !window) {
+				if (typing) sender.focus();
+				return;
+			}
 			pane.width = next.width;
 			pane.height = next.height;
 			if (tab.host !== window) {
 				window.contentView.addChildView(tab.view);
 				tab.host = window;
 			}
-			tab.view.setBounds({ x: next.x, y: next.y, width: next.width, height: next.height });
+			const bounds = { x: next.x, y: next.y, width: next.width, height: next.height };
+			if (tab.full) tab.full = bounds;
+			else tab.view.setBounds(bounds);
 			tab.view.setVisible(true);
 			paneShown.set(sender, tab);
 			if (!watched.has(sender)) {
@@ -470,6 +511,7 @@ export class BrowserIpc implements IpcModule<BrowserIpcDeps> {
 				sender.once('destroyed', () => paneShown.delete(sender));
 			}
 			void wake(tab).catch(() => undefined);
+			if (typing || wished) void tab.ready.then(() => tab.view.webContents.focus()).catch(() => undefined);
 		});
 	}
 }

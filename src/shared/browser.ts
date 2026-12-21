@@ -12,6 +12,7 @@ import type {
 	BrowserSource,
 	BrowserVisit,
 } from './browser_import';
+import type { ShortcutId } from './app_types';
 import type { VpnStatus } from './vpn';
 
 // How a tab connects: the shared profile with logins, a disposable private profile, or a
@@ -19,15 +20,47 @@ import type { VpnStatus } from './vpn';
 export const BROWSER_ROUTES = ['direct', 'private', 'tor', 'proxy', 'vpn'] as const;
 export type BrowserRoute = (typeof BROWSER_ROUTES)[number];
 
+export const BROWSER_COMMANDS = [
+	'back',
+	'forward',
+	'reload',
+	'hardReload',
+	'stop',
+	'navigate',
+	'focus',
+	'close',
+	'new',
+	'move',
+	'reopen',
+	'duplicate',
+	'pin',
+	'mute',
+	'zoomIn',
+	'zoomOut',
+	'zoomReset',
+	'find',
+	'print',
+	'save',
+	'inspect',
+	'entries',
+	'handoff',
+	'dismiss',
+] as const;
+
 export interface BrowserBlocked {
 	readonly url: string;
 	readonly reason: 'local' | 'secret' | 'route' | 'download' | 'onion' | 'tracker' | 'dangerous' | 'popup';
 }
 
 export interface BrowserDownload {
+	readonly id: string;
+	readonly targetId: string;
 	readonly file: string;
 	readonly site: string;
 	readonly state: 'asking' | 'saving' | 'done' | 'failed';
+	readonly progress?: number;
+	readonly retry?: boolean;
+	readonly dismissed?: boolean;
 	// The SHA-256 of the file, once it has arrived, so it can be checked before it is opened.
 	readonly sha256?: string;
 }
@@ -57,6 +90,12 @@ export interface BrowserPaneTab {
 	readonly back: boolean;
 	readonly forward: boolean;
 	readonly route: BrowserRoute;
+	readonly pinned?: boolean;
+	readonly audible?: boolean;
+	readonly muted?: boolean;
+	readonly zoom?: number;
+	readonly found?: { readonly active: number; readonly matches: number };
+	readonly login?: string;
 	readonly error?: string;
 	readonly icon?: string;
 	// A manual sign-in waiting for "Save password?"; never carries the password.
@@ -64,7 +103,6 @@ export interface BrowserPaneTab {
 	readonly blocked?: readonly BrowserBlocked[];
 	readonly trackers?: number;
 	readonly danger?: string;
-	readonly download?: BrowserDownload;
 	readonly permission?: BrowserPermissionRequest;
 	readonly handoff?: 'signin' | 'refused';
 }
@@ -72,15 +110,25 @@ export interface BrowserPaneTab {
 export interface BrowserPaneState {
 	readonly tabs: readonly BrowserPaneTab[];
 	readonly acting: readonly string[];
+	readonly downloads: readonly BrowserDownload[];
+	readonly reopen: boolean;
 }
 
 export interface BrowserPaneCommand {
 	readonly targetId?: string;
-	readonly command: 'back' | 'forward' | 'reload' | 'stop' | 'navigate' | 'focus' | 'close' | 'new' | 'move' | 'handoff' | 'dismiss';
+	readonly command: (typeof BROWSER_COMMANDS)[number];
 	readonly url?: string;
+	readonly text?: string;
+	readonly back?: boolean;
 	readonly chat?: string;
 	readonly index?: number;
 	readonly route?: BrowserRoute;
+	readonly focus?: boolean;
+}
+
+export interface BrowserShortcut {
+	readonly id: ShortcutId;
+	readonly digit?: number;
 }
 
 export interface BrowserPaneView {
@@ -96,6 +144,7 @@ export interface BrowserPaneApi {
 	command(request: BrowserPaneCommand): Promise<void>;
 	view(request: BrowserPaneView | null): void;
 	onChanged(callback: (state: BrowserPaneState) => void): () => void;
+	onShortcut(callback: (shortcut: BrowserShortcut) => void): () => void;
 	// The autofill list's "Manage passwords" row was chosen in a tab this window shows.
 	onManagePasswords(callback: () => void): () => void;
 	// A login was picked, or a sign-in saved, while the saved passwords were locked.
@@ -143,7 +192,8 @@ export interface BrowserPaneApi {
 	addressesList(): Promise<BrowserAddress[]>;
 	addressesSave(id: string | null, values: BrowserAddressValues): Promise<void>;
 	addressesDelete(id: string): Promise<boolean>;
-	downloadAnswer(targetId: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'): Promise<void>;
+	downloadAnswer(id: string, answer: 'save' | 'cancel' | 'dismiss' | 'show'): Promise<void>;
+	loginAnswer(targetId: string, credentials: { username: string; password: string } | null): Promise<void>;
 	permissionAnswer(targetId: string, answer: 'allow' | 'block' | 'dismiss'): Promise<void>;
 	dangerContinue(targetId: string): Promise<void>;
 	connections(): Promise<BrowserConnections>;

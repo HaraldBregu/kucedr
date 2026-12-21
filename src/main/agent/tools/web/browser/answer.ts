@@ -1,4 +1,4 @@
-import { acting, paneEvents, type BrowserTab } from './pane';
+import { acting, paneEvents, paneTabs, type BrowserTab } from './pane';
 
 // Allow lasts for this origin until the tab navigates, and only while the tab still shows that
 // origin and the agent is not driving it; Block and closing the bar deny this request.
@@ -6,7 +6,7 @@ export function answerPermission(tab: BrowserTab, answer: 'allow' | 'block' | 'd
 	const request = tab.permission;
 	if (!request) return;
 	tab.permission = undefined;
-	const url = tab.view.webContents.isDestroyed() ? '' : tab.view.webContents.getURL();
+	const url = paneTabs.has(tab.id) ? tab.view.webContents.getURL() : '';
 	const allowed =
 		answer === 'allow' &&
 		URL.canParse(url) &&

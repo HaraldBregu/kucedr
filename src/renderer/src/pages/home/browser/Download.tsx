@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Download, X } from 'lucide-react';
 import type { BrowserDownload } from '../../../../../shared/browser';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ export function BrowserDownloadBar({
 	readonly download: BrowserDownload;
 	readonly onAnswer: (answer: 'save' | 'cancel' | 'dismiss' | 'show') => void;
 }): ReactElement {
+	const { t } = useTranslation();
 	const running = download.state === 'asking' || download.state === 'saving';
 	return (
 		<div role="region" aria-label="Download" className="flex shrink-0 items-center gap-2 border-b bg-muted/50 px-3 py-2 text-xs">
@@ -22,7 +24,8 @@ export function BrowserDownloadBar({
 					</>
 				) : download.state === 'saving' ? (
 					<>
-						Downloading <span className="font-medium">{download.file}</span>…
+						Downloading <span className="font-medium">{download.file}</span>
+						{download.progress === undefined ? '…' : ` (${Math.round(download.progress * 100)}%)`}
 					</>
 				) : download.state === 'done' ? (
 					<>
@@ -42,6 +45,11 @@ export function BrowserDownloadBar({
 			{download.state === 'asking' ? (
 				<Button type="button" size="sm" onClick={() => onAnswer('save')}>
 					Download
+				</Button>
+			) : null}
+			{download.retry ? (
+				<Button type="button" size="sm" onClick={() => onAnswer('save')}>
+					{t('browserPane.retry')}
 				</Button>
 			) : null}
 			{download.state === 'done' ? (

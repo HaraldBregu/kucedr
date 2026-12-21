@@ -23,6 +23,7 @@ export async function locate(
 		if (!hit || !(el.contains(hit) || hit.contains(el))) return 'is covered by another element';
 		return { x, y };
 	})()`;
+	await tab.view.webContents.debugger.sendCommand('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
 	const deadline = Date.now() + timeoutMs;
 	for (;;) {
 		signal?.throwIfAborted();

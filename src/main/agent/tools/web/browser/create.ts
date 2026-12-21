@@ -9,24 +9,32 @@ import { block } from './block';
 import { resetAutofill } from './autofill';
 import { watchMouseButtons } from './buttons';
 import { drop, readCapture } from './capture';
+import { showPageMenu } from './context';
 import { favicon } from './favicon';
+import { fillWindow } from './fill';
 import { answerPermission } from './answer';
-import { acting, pane, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
+import { acting, pane, paneDownloads, paneEvents, paneShown, paneTabs, type BrowserTab } from './pane';
 import { vpnChanged } from '../../../../vpn/state';
 import { prepare, VPN_DOWN, vpnBroken } from './prepare';
 import { answerDownload } from './release';
 import { disguise } from './disguise';
 import { attachFrames } from './frames';
-import { workspaceTabs } from './local';
+import { watchKeys } from './keys';
+import { leaveFullScreen } from './leave';
+import { answerLogin } from './login';
+import { openMail } from './mail';
 import { opens } from './opens';
 import { popup } from './popup';
+import { spawn } from './spawn';
+import { zoom } from './zoom';
 import { currentWorkspace } from '../../../../workspaces/current';
 import { workspaceRoute } from '../../../../workspaces/route';
 import { workspaceScope } from '../../../../workspaces/scope';
 import { isAnonymous } from '../../../session/session_is_anonymous';
 import { CONSOLE_BUFFER_MAX } from './limits';
 
-const TABS_MAX = 50;
+const PAGE = /^(https?|blob):/i;
+const PINCH_MAX = 4;
 let disposable = 0;
 
 // Direct tabs share the profile with the user's logins. Every other tab gets its own in-memory
@@ -47,6 +55,7 @@ export function createTab(
 			sandbox: true,
 			contextIsolation: true,
 			nodeIntegration: false,
+			focusOnNavigation: false,
 			...(route === 'tor' ? { disableBlinkFeatures: 'SharedWorker' } : {}),
 		},
 	});
@@ -83,16 +92,21 @@ export function createTab(
 		changed();
 	});
 	contents.setWebRTCIPHandlingPolicy(webrtc(isPrivacyEnabled() || route === 'tor' || route === 'proxy' || route === 'vpn'));
-	void contents.debugger
-		.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
-		.catch(() => undefined);
-	contents.setWindowOpenHandler(({ url }) => {
+	const emulateFocus = (): void =>
+		void contents.debugger
+			.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true })
+			.catch(() => undefined);
+	emulateFocus();
+	contents.on('devtools-closed', emulateFocus);
+	contents.setVisualZoomLevelLimits(1, PINCH_MAX).catch(() => undefined);
+	const driven = (): boolean => tab.chat !== undefined && acting.has(tab.chat);
+	contents.setWindowOpenHandler(({ url, disposition, referrer, postBody }) => {
 		if (/^https?:/i.test(url) && tracker(new URL(url).hostname, 'popup', contents.getURL())) {
 			block(tab, url, 'tracker');
 		} else if (
 			opens({
 				route,
-				agent: tab.agent === true || (tab.chat !== undefined && acting.has(tab.chat)),
+				agent: tab.agent === true || driven(),
 				open: tab.popup !== undefined && !tab.popup.isDestroyed(),
 				touched: tab.touched,
 				top: contents.getURL(),
@@ -100,28 +114,29 @@ export function createTab(
 			})
 		) {
 			return { action: 'allow', createWindow: (options) => popup(tab, options) };
-		} else if (/^https?:/i.test(url) && workspaceScope.run(workspace, workspaceTabs).length >= TABS_MAX) {
-			if (!tab.blocked.some((item) => item.reason === 'popup')) block(tab, url, 'popup');
-		} else if (/^https?:/i.test(url)) {
-			const popup = workspaceScope.run(workspace, () =>
-				createTab(tab.chat, tab.owner, route, partition)
-			);
-			popup.agent = tab.agent;
-			popup.opener = contents.getURL();
-			const target = popup.view.webContents;
-			void popup.ready
-				.then(async () => {
-					if (!target.isDestroyed()) await target.loadURL(url);
-				})
-				.catch(() => undefined);
-		}
+		} else if (PAGE.test(url)) {
+			spawn(tab, url, {
+				background: disposition === 'background-tab' && !driven(),
+				load: {
+					httpReferrer: referrer,
+					...(postBody
+						? {
+								postData: postBody.data,
+								extraHeaders: `content-type: ${postBody.contentType}${postBody.boundary ? `; boundary=${postBody.boundary}` : ''}`,
+							}
+						: {}),
+				},
+			});
+		} else openMail(tab, url);
 		return { action: 'deny' };
 	});
 	contents.on('input-event', (_event, input) => {
 		if (input.type !== 'mouseMove' && input.type !== 'mouseWheel') tab.touched = Date.now();
 	});
 	contents.on('will-navigate', (event, url) => {
-		if (!/^https?:/i.test(url)) event.preventDefault();
+		if (PAGE.test(url)) return;
+		event.preventDefault();
+		openMail(tab, url);
 	});
 	contents.on('will-prevent-unload', (event) => event.preventDefault());
 	contents.on('console-message', (event) => {
@@ -130,25 +145,26 @@ export function createTab(
 		if (tab.logs.length > CONSOLE_BUFFER_MAX) tab.logs.shift();
 	});
 	contents.on('did-start-navigation', (event) => {
-		if (!event.isMainFrame || event.isSameDocument) return;
+		if (!event.isMainFrame || event.isSameDocument || !PAGE.test(event.url)) return;
 		tab.blocked.length = 0;
 		tab.trackers = 0;
 		tab.danger = undefined;
 		tab.error = route === 'vpn' && vpnBroken(partition) ? VPN_DOWN : undefined;
 		tab.refused = undefined;
-		tab.icon = undefined;
 		tab.pointer = undefined;
+		tab.login = undefined;
 		resetAutofill(tab);
 		changed();
 	});
+	let site = '';
 	contents.on('page-favicon-updated', (_event, icons) => {
 		const icon = icons.find((candidate) => /^https?:|^data:/i.test(candidate));
 		if (!icon) return;
-		const page = contents.getURL();
+		const page = site;
 		void tab.ready
 			.then(() => (contents.isDestroyed() ? undefined : favicon(contents.session, icon)))
 			.then((data) => {
-				if (!data || contents.isDestroyed() || contents.getURL() !== page) return;
+				if (!data || contents.isDestroyed() || site !== page) return;
 				tab.icon = data;
 				changed();
 			})
@@ -157,14 +173,38 @@ export function createTab(
 	contents.on('did-fail-load', (_event, code, description, _url, isMainFrame) => {
 		if (!isMainFrame || code === -3) return;
 		tab.error = description || `Error ${code}`;
+		tab.icon = undefined;
+		site = '';
 		changed();
 	});
+	contents.on('render-process-gone', (_event, { reason }) => {
+		if (reason === 'clean-exit') return;
+		tab.error = 'The page stopped working.';
+		changed();
+	});
+	contents.on('login', (event, details, auth, answer) => {
+		const mainFrame = 'isMainFrame' in details && details.isMainFrame === true;
+		if (auth.isProxy || !mainFrame || !tab.chat || driven()) return;
+		event.preventDefault();
+		answerLogin(tab, null);
+		tab.login = { origin: new URL(details.url).origin, answer };
+		changed();
+	});
+	contents.on('found-in-page', (_event, { activeMatchOrdinal, matches }) => {
+		if (tab.searched === undefined) return;
+		tab.found = { active: activeMatchOrdinal, matches };
+		changed();
+	});
+	contents.on('context-menu', (_event, params) => showPageMenu(tab, params));
+	contents.on('enter-html-full-screen', () => (driven() ? void leaveFullScreen(tab) : fillWindow(tab)));
+	contents.on('zoom-changed', (_event, direction) => zoom(tab, direction));
 	for (const name of [
 		'did-start-loading',
 		'did-stop-loading',
 		'did-navigate',
 		'did-navigate-in-page',
 		'page-title-updated',
+		'audio-state-changed',
 	] as const)
 		contents.on(name as 'did-stop-loading', changed);
 	// History keeps the user's own browsing in direct tabs only.
@@ -172,7 +212,10 @@ export function createTab(
 	const record = (url: string, title?: string): void =>
 		workspaceScope.run(workspace, () => visit(url, title));
 	contents.on('did-navigate', (_event, url, code) => {
-		if (/^https?:/i.test(url))
+		const origin = /^https?:/i.test(url) ? new URL(url).origin : '';
+		if (origin !== site) tab.icon = undefined;
+		site = origin;
+		if (origin)
 			void contents.insertCSS(cosmetic(new URL(url).hostname), { cssOrigin: 'user' }).catch(() => undefined);
 		tab.refused = /^https?:/i.test(url) && (code === 403 || code === 429);
 		tab.granted = undefined;
@@ -188,6 +231,7 @@ export function createTab(
 		if (user()) record(contents.getURL(), title);
 	});
 	watchMouseButtons(contents);
+	watchKeys(tab);
 	// Alt+Left and Alt+Right move the tab when the page has the keyboard (Windows and Linux; on
 	// macOS ⌘[ and ⌘] reach the tab through the app menu).
 	contents.on('before-input-event', (event, input) => {
@@ -209,7 +253,8 @@ export function createTab(
 		paneTabs.delete(tab.id);
 		for (const [sender, shown] of paneShown) if (shown === tab) paneShown.delete(sender);
 		if (tab.popup && !tab.popup.isDestroyed()) tab.popup.close();
-		if (tab.download?.state === 'asking') answerDownload(tab, 'cancel');
+		for (const download of [...paneDownloads])
+			if (download.targetId === tab.id && download.state === 'asking') answerDownload(download, 'cancel');
 		answerPermission(tab, 'dismiss');
 		if (route !== 'direct' && ![...paneTabs.values()].some((other) => other.partition === partition))
 			void session.fromPartition(partition).clearData().catch(() => undefined);

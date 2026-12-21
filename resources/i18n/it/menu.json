@@ -60,5 +60,19 @@
 	"front": "Porta tutto in primo piano",
 	"tasks": "Attività",
 	"showConsole": "Mostra Console",
-	"refresh": "Ricarica"
+	"refresh": "Ricarica",
+	"browser": "Browser",
+	"openLink": "Apri il link in una nuova scheda",
+	"openLinkPrivate": "Apri il link in una nuova scheda privata",
+	"copyLink": "Copia l'indirizzo del link",
+	"downloadLink": "Scarica il file collegato",
+	"openImage": "Apri l'immagine in una nuova scheda",
+	"copyImage": "Copia l'immagine",
+	"copyImageAddress": "Copia l'indirizzo dell'immagine",
+	"downloadImage": "Scarica l'immagine",
+	"downloadMedia": "Scarica il contenuto multimediale",
+	"searchFor": "Cerca “{{text}}” sul web",
+	"savePage": "Salva la pagina con nome…",
+	"print": "Stampa…",
+	"inspect": "Ispeziona"
 }

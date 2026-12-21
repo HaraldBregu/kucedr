@@ -60,5 +60,19 @@
 	"front": "Bring All to Front",
 	"tasks": "Tasks",
 	"showConsole": "Show Console",
-	"refresh": "Reload"
+	"refresh": "Reload",
+	"browser": "Browser",
+	"openLink": "Open link in new tab",
+	"openLinkPrivate": "Open link in new private tab",
+	"copyLink": "Copy link address",
+	"downloadLink": "Download linked file",
+	"openImage": "Open image in new tab",
+	"copyImage": "Copy image",
+	"copyImageAddress": "Copy image address",
+	"downloadImage": "Download image",
+	"downloadMedia": "Download media",
+	"searchFor": "Search the web for “{{text}}”",
+	"savePage": "Save page as…",
+	"print": "Print…",
+	"inspect": "Inspect"
 }

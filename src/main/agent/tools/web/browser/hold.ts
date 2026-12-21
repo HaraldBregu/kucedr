@@ -8,11 +8,14 @@ import { block } from './block';
 import { discardDownload } from './discard';
 import { finishDownload } from './finish';
 import { tabFor } from './owner';
-import { paneEvents } from './pane';
+import { paneDownloads, paneEvents, type PaneDownload } from './pane';
+import { answerDownload } from './release';
+
+const ASKING_MAX = 5;
 
 // A download goes to a holding folder, paused, and reaches Downloads only when the user agrees
-// in the pane, whoever started it. A small file can arrive before the answer; it then waits in
-// the holding folder. Tor tabs never download.
+// in the pane, whoever started it, or picked it from the page's own menu. A small file can arrive
+// before the answer; it then waits in the holding folder. Tor tabs never download.
 export function holdDownload(event: Event, item: DownloadItem, contents: WebContents, route: BrowserRoute): void {
 	const tab = tabFor(contents);
 	if (!tab || route === 'tor') {
@@ -20,38 +23,62 @@ export function holdDownload(event: Event, item: DownloadItem, contents: WebCont
 		if (tab) block(tab, item.getURL(), 'download');
 		return;
 	}
+	const site = URL.canParse(item.getURL()) ? new URL(item.getURL()).host : '';
+	const waiting = paneDownloads.filter(
+		(other) => other.state === 'asking' && (other.targetId === tab.id || other.site === site)
+	);
+	if (waiting.length >= ASKING_MAX) {
+		event.preventDefault();
+		block(tab, item.getURL(), 'download');
+		return;
+	}
 	const folder = path.join(app.getPath('temp'), 'kucedr-downloads', randomUUID());
 	mkdirSync(folder, { recursive: true });
 	const file = path.basename(item.getFilename()) || 'download';
 	item.setSavePath(path.join(folder, file));
 	item.pause();
-	if (tab.download?.state === 'asking') {
-		tab.download.item.cancel();
-		discardDownload(tab.download.path);
-	}
-	const site = URL.canParse(item.getURL()) ? new URL(item.getURL()).host : '';
-	tab.download = { item, path: path.join(folder, file), file, site, state: 'asking' };
+	const download: PaneDownload = {
+		id: randomUUID(),
+		targetId: tab.id,
+		route,
+		workspace: tab.workspace,
+		item,
+		site,
+		file,
+		path: path.join(folder, file),
+		state: 'asking',
+	};
+	for (const other of paneDownloads) if (other.targetId === tab.id && other.state === 'done') other.dismissed = true;
+	paneDownloads.push(download);
+	const wanted = item.getURLChain()[0] === tab.wanted;
+	if (wanted) tab.wanted = undefined;
+	item.on('updated', (_event, state) => {
+		if (download.state !== 'saving') return;
+		if (state === 'interrupted') download.state = 'failed';
+		paneEvents.emit('change');
+	});
 	item.once('done', (_event, state) => {
-		const current = tab.download;
-		if (current?.item !== item) return;
 		if (state !== 'completed') {
-			tab.download = state === 'cancelled' ? undefined : { ...current, state: 'failed' };
-			discardDownload(current.path);
+			if (state === 'cancelled') paneDownloads.splice(paneDownloads.indexOf(download), 1);
+			else download.state = 'failed';
+			discardDownload(download.path);
 			paneEvents.emit('change');
-		} else if (current.state === 'saving') finishDownload(tab);
-		else tab.download = { ...current, received: true };
+			return;
+		}
+		if (download.state === 'saving') finishDownload(download);
+		else download.received = true;
 		// The held file is hashed as it arrives, so it can be looked up before anyone opens it.
 		const hash = createHash('sha256');
-		createReadStream((tab.download ?? current).path)
+		createReadStream(download.path)
 			.on('data', (chunk) => hash.update(chunk))
 			.on('end', () => {
-				if (tab.download?.item !== item) return;
-				tab.download = { ...tab.download, sha256: hash.digest('hex') };
-				if (tab.download.state === 'done')
-					logCase('download', { file: tab.download.file, site: tab.download.site, sha256: tab.download.sha256 }, tab.workspace);
+				download.sha256 = hash.digest('hex');
+				if (download.state === 'done')
+					logCase('download', { file: download.file, site: download.site, sha256: download.sha256 }, download.workspace);
 				paneEvents.emit('change');
 			})
 			.on('error', () => undefined);
 	});
-	paneEvents.emit('change');
+	if (wanted) answerDownload(download, 'save');
+	else paneEvents.emit('change');
 }
