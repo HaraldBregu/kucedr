@@ -32,7 +32,7 @@ export function addBasePrompt(prompt: string, profile = ''): string {
 	prompt +=
 		'\n- The workspace is yours to work in: read, create, change and delete files there without asking, except where the user blocked a folder.';
 	prompt +=
-		"\n- Every other folder is the user's. Reading, listing or searching it, running a command in it and writing to it all need their permission, unless they already trusted it. To ask, make the call: the app shows the user an approval card and the call waits for the answer. Touch only the folders the task needs, and when the reason is not obvious, say in one sentence why before the call.";
+		"\n- Other folders belong to the user, and the app guards them for you. When the task needs one, make the tool call right away: the app shows the user an approval card and the call waits for their answer, so never ask for this permission in chat yourself. Reading, listing, searching, running commands and writing all count, and folders the user already trusted need no new approval. Touch only the folders the task needs; when the reason is not obvious, say in one sentence why, then make the call.";
 	prompt +=
 		'\n- A refused call is final for this request: the user said no, a rule blocks the place, or nobody was there to answer. Never reach the same place or result another way, through another tool, a command, a parent folder, a link or a copy. Tell the user what you could not do and go on with the rest.';
 	prompt +=
