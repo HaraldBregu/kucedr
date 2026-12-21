@@ -10,16 +10,14 @@ import {
 	ComboboxChip,
 	ComboboxChips,
 	ComboboxChipsInput,
-	ComboboxCollection,
 	ComboboxContent,
 	ComboboxEmpty,
-	ComboboxGroup,
 	ComboboxItem,
-	ComboboxLabel,
 	ComboboxList,
 	ComboboxValue,
 	useComboboxAnchor,
 } from '@/components/ui/combobox';
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import {
 	SettingsEmptyState,
@@ -32,15 +30,13 @@ import {
 } from '../../components';
 import { ORDERED_AGENT_TOOL_GROUPS } from '../assistant/tools/groups';
 
-// The main chat's tools a channel may have, by group, and their names.
-const GROUPS = ORDERED_AGENT_TOOL_GROUPS.map((group) => ({
-	value: group.titleKey.charAt(0).toUpperCase() + group.titleKey.slice(1),
-	tools: [...(group.titleKey === 'web' ? [['Search web', 'search_web', 'Searches the web.'] as const] : []), ...group.tools].filter(
-		([, id]) => CHANNEL_TOOLS.includes(id)
-	),
-})).filter((group) => group.tools.length > 0);
-const TOOLS = GROUPS.map((group) => ({ value: group.value, items: group.tools.map(([, id]) => id) }));
-const NAMES: Record<string, string> = Object.fromEntries(GROUPS.flatMap((group) => group.tools.map(([name, id]) => [id, name])));
+// The main chat's tools a channel may have, and their names.
+const NAMES: Record<string, string> = Object.fromEntries(
+	ORDERED_AGENT_TOOL_GROUPS.flatMap((group) => [...(group.titleKey === 'web' ? [['Search web', 'search_web'] as const] : []), ...group.tools])
+		.filter(([, id]) => CHANNEL_TOOLS.includes(id))
+		.map(([name, id]) => [id, name])
+);
+const TOOLS = Object.keys(NAMES);
 
 export default function ChannelsSettingsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -218,46 +214,41 @@ export default function ChannelsSettingsPage(): React.JSX.Element {
 				);
 			})}
 			{state ? (
-				<SettingsSection title={t('settings.channels.tools')} description={t('settings.channels.toolsDescription')}>
+				<Field>
+					<FieldLabel>{t('settings.channels.tools')}</FieldLabel>
 					<Combobox
 						multiple
 						autoHighlight
 						items={TOOLS}
-						itemToStringLabel={(id: string) => NAMES[id] ?? id}
+						itemToStringValue={(item: string) => NAMES[item] || item}
 						value={state.tools.filter((id) => CHANNEL_TOOLS.includes(id))}
 						onValueChange={(tools: string[]) => run(() => window.app.channelsTools(tools))}
 					>
 						<ComboboxChips ref={anchor}>
 							<ComboboxValue>
 								{(values: string[]) => (
-									<>
-										{values.map((id) => (
-											<ComboboxChip key={id}>{NAMES[id]}</ComboboxChip>
+									<React.Fragment>
+										{values.map((value) => (
+											<ComboboxChip key={value}>{NAMES[value] || value}</ComboboxChip>
 										))}
 										<ComboboxChipsInput placeholder={t('settings.channels.chooseTools')} />
-									</>
+									</React.Fragment>
 								)}
 							</ComboboxValue>
 						</ComboboxChips>
 						<ComboboxContent anchor={anchor}>
 							<ComboboxEmpty>{t('settings.channels.noTools')}</ComboboxEmpty>
 							<ComboboxList>
-								{(group: (typeof TOOLS)[number]) => (
-									<ComboboxGroup key={group.value} items={group.items}>
-										<ComboboxLabel>{group.value}</ComboboxLabel>
-										<ComboboxCollection>
-											{(id: string) => (
-												<ComboboxItem key={id} value={id}>
-													{NAMES[id]}
-												</ComboboxItem>
-											)}
-										</ComboboxCollection>
-									</ComboboxGroup>
+								{(item: string) => (
+									<ComboboxItem key={item} value={item}>
+										{NAMES[item] || item}
+									</ComboboxItem>
 								)}
 							</ComboboxList>
 						</ComboboxContent>
 					</Combobox>
-				</SettingsSection>
+					<FieldDescription>{t('settings.channels.toolsDescription')}</FieldDescription>
+				</Field>
 			) : null}
 		</SettingsPageShell>
 	);

@@ -208,7 +208,7 @@
 			"unlink": "Scollega",
 			"tools": "Strumenti",
 			"toolsDescription": "Una sola selezione per tutti i canali. In una chat che arriva da un canale l'assistente ha solo questi strumenti, eseguiti senza chiedere. Senza strumenti selezionati può solo parlare.",
-			"chooseTools": "Scegli strumenti",
+			"chooseTools": "Aggiungi strumenti",
 			"noTools": "Nessuno strumento corrisponde."
 		},
 		"messaging": {
