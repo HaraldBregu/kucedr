@@ -1133,7 +1133,8 @@ export class Agent {
 				});
 				sendToWorkspace(currentWorkspace().id, AgentChannels.sessionsChanged);
 			}
-			// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked.
+			// A chat that came from a channel, run with nobody at a window: the channels' own tools, and nothing asked when a linked
+			// sender's message started the run. A report that woke the chat is not the user's word: what needs an approval is refused.
 			const channel =
 				request.category === 'main' && !bot && options.windowId === undefined && currentWorkspace().id === DEFAULT_WORKSPACE &&
 				channelSession(request.sessionId) !== undefined;
