@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { Columns2, Maximize2, Minimize2, Plus, SquareTerminal, Trash2, X } from 'lucide-react';
 import { Group, Panel, Separator, useDefaultLayout } from 'react-resizable-panels';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { IS_MAC } from '@/lib/platform';
 import { cn } from '@/lib/utils';
 import { scoped } from '@/spaces/scoped';
 import { stored } from '../stored';
-import type { Layout } from './layout';
+import { frames } from './frames';
+import { layout, type Layout } from './layout';
 import { shown } from './live';
 import { Terminal } from './Terminal';
 
@@ -16,11 +18,13 @@ interface Saved {
 	readonly active: string;
 	readonly names: Record<string, number>;
 	readonly layouts: Record<string, Layout>;
+	readonly titles?: Record<string, string>;
 }
 
 // The home chat's terminal drawer, laid out as in VS Code: the shown terminal, and at its right the list of terminals, a
-// terminal's split panes bracketed together, each with its Split and Kill. Each terminal is a shell in cwd; those not shown
-// keep running. Killing the last one calls onEmpty. The terminals, their panes and names are kept for the workspace, so a
+// terminal's split panes bracketed together, each with its Split and Kill, and Rename, Split, Unsplit and Kill on a right
+// click. Each terminal is a shell in cwd; those not shown keep running, and a pane moved out by Unsplit keeps its shell.
+// Killing the last one calls onEmpty. The terminals, their panes and names are kept for the workspace, so a
 // reloaded window, or the app started again, lays them out again and shows the shells, which ran on.
 // ponytail: panes are named Terminal 1, 2… in the order they opened; the shell's own title when one is wanted.
 export function Drawer({
@@ -47,10 +51,13 @@ export function Drawer({
 	const [layouts, setLayouts] = useState<Record<string, Layout>>(saved?.layouts ?? {});
 	const listLayout = useDefaultLayout({ id: 'terminal-list', onlySaveAfterUserInteractions: true, panelIds: ['terminal-panes', 'terminal-list'] });
 	const [names, setNames] = useState<Record<string, number>>(saved?.names ?? {});
+	const [titles, setTitles] = useState<Record<string, string>>(saved?.titles ?? {});
+	// The pane being renamed in place.
+	const [renaming, setRenaming] = useState<string>();
 	useEffect(() => {
 		const kept = Object.fromEntries(groups.flatMap((group) => (layouts[group] ? [[group, layouts[group]]] : [])));
-		localStorage.setItem(scoped('terminal-drawer', workspace), JSON.stringify({ groups, active, names, layouts: kept }));
-	}, [workspace, groups, active, names, layouts]);
+		localStorage.setItem(scoped('terminal-drawer', workspace), JSON.stringify({ groups, active, names, layouts: kept, titles }));
+	}, [workspace, groups, active, names, layouts, titles]);
 	// The pane a click in the list asked for, focused once its terminal shows.
 	const [focusing, setFocusing] = useState<{ readonly id: string }>();
 	useEffect(() => {
@@ -74,7 +81,10 @@ export function Drawer({
 		setGroups((current) => [...current, id]);
 		setActive(id);
 	};
+	// Ends panes' shells; a pane taken from the page otherwise leaves its shell running.
+	const end = (ids: string[]): void => ids.forEach((id) => shown.get(id)?.close(true));
 	const close = (group: string): void => {
+		end(panes[group] ?? [group]);
 		const left = groups.filter((id) => id !== group);
 		if (left.length === 0) {
 			localStorage.removeItem(scoped('terminal-drawer', workspace));
@@ -88,8 +98,38 @@ export function Drawer({
 		changes.current[group]?.(id, false);
 	};
 	const kill = (group: string, id: string): void => {
-		if ((panes[group] ?? [group]).length > 1) changes.current[group]?.(id);
-		else close(group);
+		if ((panes[group] ?? [group]).length < 2) return close(group);
+		end([id]);
+		changes.current[group]?.(id);
+	};
+	// Moves a pane out of its terminal into one of its own, after it; the terminal's first pane keeps the terminal, the rest
+	// moving out together.
+	const unsplit = (group: string, id: string): void => {
+		const rest = layout(layouts[group] ?? group, id);
+		if (rest === undefined) return;
+		const moving = id === group ? frames(rest).map((frame) => frame.id) : [id];
+		const key = moving[0];
+		for (const pane of moving) changes.current[group]?.(pane);
+		setLayouts((current) => ({ ...current, [key]: id === group ? rest : id }));
+		setGroups((current) => current.flatMap((item) => (item === group ? [item, key] : [item])));
+		setActive(id);
+		setFocusing({ id });
+	};
+	const menu = (group: string, id: string): void => {
+		void window.win
+			.showContextMenu([
+				{ id: 'rename', label: 'Rename' },
+				{ id: 'split', label: 'Split' },
+				...((panes[group] ?? [group]).length > 1 ? [{ id: 'unsplit', label: 'Unsplit' }] : []),
+				{ type: 'separator' as const },
+				{ id: 'kill', label: 'Kill Terminal' },
+			])
+			.then((action) => {
+				if (action === 'rename') setRenaming(id);
+				if (action === 'split') split(group, id);
+				if (action === 'unsplit') unsplit(group, id);
+				if (action === 'kill') kill(group, id);
+			});
 	};
 
 	return (
@@ -136,7 +176,35 @@ export function Drawer({
 								)}
 								onMouseDown={(event) => event.button === 1 && event.preventDefault()}
 								onAuxClick={(event) => event.button === 1 && kill(group, id)}
+								onContextMenu={(event) => {
+									event.preventDefault();
+									menu(group, id);
+								}}
 							>
+								{renaming === id ? (
+									<Input
+										autoFocus
+										maxLength={64}
+										defaultValue={titles[id] ?? `Terminal ${names[id] ?? ''}`}
+										aria-label="Rename"
+										className="h-5 min-w-0 flex-1 border-0 bg-transparent px-1.5 text-[13px] shadow-none outline-none focus-visible:outline-none! ring-0 focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+										onKeyDown={(event) => {
+											if (event.key === 'Enter') event.currentTarget.blur();
+											if (event.key === 'Escape') {
+												event.currentTarget.value = titles[id] ?? `Terminal ${names[id] ?? ''}`;
+												event.currentTarget.blur();
+											}
+										}}
+										onBlur={(event) => {
+											const next = event.currentTarget.value.trim();
+											setRenaming(undefined);
+											setTitles((current) => {
+												const { [id]: _previous, ...others } = current;
+												return next && next !== `Terminal ${names[id] ?? ''}` ? { ...others, [id]: next } : others;
+											});
+										}}
+									/>
+								) : (
 								<button
 									type="button"
 									className="flex min-w-0 flex-1 items-center gap-1 pl-1.5 text-left"
@@ -149,8 +217,9 @@ export function Drawer({
 										<span className="w-3 shrink-0 font-mono text-xs opacity-60">{index === 0 ? '┌' : index === ids.length - 1 ? '└' : '├'}</span>
 									)}
 									<SquareTerminal className="size-3.5 shrink-0" strokeWidth={1.6} />
-									<span className="truncate">Terminal {names[id] ?? ''}</span>
+									<span className="truncate">{titles[id] ?? `Terminal ${names[id] ?? ''}`}</span>
 								</button>
+								)}
 								<div className="flex items-center opacity-0 group-hover/row:opacity-100 focus-within:opacity-100">
 									<Tooltip>
 										<TooltipTrigger

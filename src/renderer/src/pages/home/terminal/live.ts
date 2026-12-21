@@ -28,8 +28,8 @@ export const shown = new Map<string, Live>();
 
 // The terminal of a chat, shown in host and known by the chat id. A bot chat's program runs in main: it keeps running when
 // the window stops showing it or closes, and a window that opens it while it runs draws what it printed so far, or starts it
-// again, resuming it, when it no longer runs; it ends when it is restarted, which ends it in every window. A shell runs only
-// while its window shows it. A program that exits by itself leaves its terminal to the user's shell, in the same folder,
+// again, resuming it, when it no longer runs; it ends when it is restarted, which ends it in every window. A shell known by
+// the session runs on the same way until it is closed with kill. A program that exits by itself leaves its terminal to the user's shell, in the same folder,
 // until the terminal is restarted or the window stops showing it. split asks for a pane beside it, or below it when down;
 // exited takes the place of the ended line when a shell exits.
 export function liveTerminal(
@@ -183,9 +183,10 @@ export function liveTerminal(
 		if (!replaying) window.terminalAPI.write({ id, data });
 	});
 	const resize = term.onResize(({ cols, rows }) => window.terminalAPI.resize({ id, cols, rows }));
-	// Leaving a bot chat's program running, or ending it; a shell ends either way.
+	// Leaving the session's program or shell running, or ending it; the shell that took over from an exited program ends
+	// either way.
 	const leave = (kill: boolean): void => {
-		if (kill || !start.program || id !== start.session) void window.terminalAPI.kill({ id }).catch(() => undefined);
+		if (kill || id !== start.session) void window.terminalAPI.kill({ id }).catch(() => undefined);
 		else window.terminalAPI.detach({ id });
 	};
 	let closed: boolean | undefined;
