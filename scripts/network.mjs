@@ -13,7 +13,8 @@ if (!executable || !(idleMinutes >= 0)) {
 	process.exit(1);
 }
 
-const ALLOWED = { setup: ['raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com'] };
+const UPDATES = ['github.com', 'api.github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com'];
+const ALLOWED = { setup: ['raw.githubusercontent.com', ...UPDATES], chat: UPDATES };
 const SYSTEM = process.platform === 'win32' ? ['wpad'] : [];
 const PORT = 11434;
 const MODEL = 'network-check';
@@ -118,7 +119,7 @@ try {
 			app.waitForEvent('window'),
 			page.getByRole('button', { name: 'Finish', exact: true }).click(),
 		]);
-		await chat.getByRole('button', { name: 'Not now', exact: true }).click();
+		await chat.locator('[data-slot="home-composer-shell"]').waitFor();
 
 		chatAt = Date.now();
 		const editor = chat.locator('[data-slot="home-composer-shell"] [role="textbox"]');
@@ -198,7 +199,7 @@ const report = {
 	flags: ['--user-data-dir', '--log-net-log', ...flags],
 	steps: [
 		`idle: first launch on a new data folder, then ${idleMinutes} minutes at the welcome screen with no input`,
-		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish, answer "Not now" to update checks`,
+		`setup: Get started, skip sign-in, install the Ollama plugin from the catalogue, continue past providers with a local model server on port ${PORT}, choose its model, Finish; the main window then checks GitHub for updates`,
 		'chat: one message to the local model, its reply, then 10 seconds',
 		`control: one request from Electron's net module to the local model server, to show that the net log records`,
 	],

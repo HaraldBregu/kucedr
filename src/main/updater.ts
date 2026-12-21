@@ -38,6 +38,10 @@ export function startUpdater(eventBus: EventBus, logger: LoggerService): void {
 		eventBus.broadcast(AppChannels.updateAvailable, null);
 		check();
 	});
-	check();
-	setInterval(check, CHECK_INTERVAL_MS);
+	let timer: ReturnType<typeof setInterval> | undefined;
+	eventBus.on('main:opened', () => {
+		if (timer) return;
+		check();
+		timer = setInterval(check, CHECK_INTERVAL_MS);
+	});
 }
