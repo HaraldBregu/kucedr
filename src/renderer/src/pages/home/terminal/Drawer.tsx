@@ -66,8 +66,8 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 							<div
 								key={id}
 								className={cn(
-									'group/row flex h-7 items-center gap-1.5 rounded-md pr-1 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-									group === active && 'bg-accent text-accent-foreground'
+									'group/row flex h-7 items-center gap-1.5 pr-1 text-sm text-muted-foreground hover:text-foreground',
+									group === active && 'text-foreground'
 								)}
 							>
 								<button type="button" className="flex min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left" onClick={() => setActive(group)}>
