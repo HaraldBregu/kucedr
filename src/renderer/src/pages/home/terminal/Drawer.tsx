@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { Plus, SquareTerminal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -12,9 +12,14 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 	const [groups, setGroups] = useState<string[]>(() => [crypto.randomUUID()]);
 	const [active, setActive] = useState(groups[0]);
 	const [panes, setPanes] = useState<Record<string, string[]>>({});
-	const names = useRef(new Map<string, number>());
+	const [names, setNames] = useState<Record<string, number>>({});
 	const report = useCallback((group: string, ids: string[]): void => {
-		for (const id of ids) if (!names.current.has(id)) names.current.set(id, names.current.size + 1);
+		setNames((current) => {
+			const added = ids.filter((id) => !(id in current));
+			if (added.length === 0) return current;
+			let count = Object.keys(current).length;
+			return { ...current, ...Object.fromEntries(added.map((id) => [id, ++count])) };
+		});
 		setPanes((current) => (current[group]?.join() === ids.join() ? current : { ...current, [group]: ids }));
 	}, []);
 	const add = (): void => {
@@ -57,7 +62,7 @@ export function Drawer({ cwd, onEmpty }: { readonly cwd?: string; readonly onEmp
 										<span className="w-3 shrink-0 font-mono text-xs">{index === 0 ? '┌' : index === ids.length - 1 ? '└' : '├'}</span>
 									)}
 									<SquareTerminal className="size-4 shrink-0" strokeWidth={1.8} />
-									<span className="truncate">Terminal {names.current.get(id) ?? ''}</span>
+									<span className="truncate">Terminal {names[id] ?? ''}</span>
 								</button>
 								{index === 0 && (
 									<Button

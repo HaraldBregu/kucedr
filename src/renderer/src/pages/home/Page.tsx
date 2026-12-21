@@ -63,6 +63,7 @@ import { FollowUps } from './components/FollowUps';
 import { LibraryPicker } from './components/LibraryPicker';
 import { Messages } from './Messages';
 import { Harness } from './Harness';
+import { Drawer } from './terminal/Drawer';
 import { Terminal } from './terminal/Terminal';
 import { ChatOutline } from './Outline';
 import { ChatDetails } from './Details';
@@ -246,7 +247,6 @@ function PageContent(): ReactElement {
 	}, [browserAlive, chatSessionId]);
 	const spaces = useSpaces();
 	const shellFolder = spaces.workspaces.find((space) => space.id === spaces.current)?.folder;
-	const [shellId] = useState(() => crypto.randomUUID());
 	const [shellOpen, setShellOpen] = useState(false);
 	const terminal = agent.harness?.terminal && (!agent.readOnly || agent.harness.program) ? agent.harness : undefined;
 	const shellShown = shellOpen && !terminal;
@@ -772,7 +772,7 @@ function PageContent(): ReactElement {
 							className="relative h-px shrink-0 bg-border outline-none after:absolute after:inset-x-0 after:-top-1 after:h-2 hover:bg-ring focus-visible:bg-ring"
 						/>
 						<Panel id="home-terminal" defaultSize="35%" minSize={120} className="flex min-h-0 min-w-0 flex-col">
-							<Terminal session={shellId} cwd={shellFolder} />
+							<Drawer cwd={shellFolder} onEmpty={() => setShellOpen(false)} />
 						</Panel>
 					</>
 				) : null}
